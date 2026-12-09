@@ -1,0 +1,90 @@
+import { Controller } from '@hotwired/stimulus';
+
+/**
+ * Fresh 💬 counts (docs/features/home-feed/phase-4-comments.md "Fresh state"): a page shown again from a cache - the
+ * apps' "shown again" / background refresh after Back (native_page_refresh.js), the web's restoration visit and the
+ * bfcache - asks result_comments_counts for every comment entry on it and writes the numbers into their reserved slots
+ * (.rc-entry-n-<time id>), in place. The same hooks as reactions_controller.js hookRefresh; hooked once per document
+ * lifetime, whichever entry connects first.
+ */
+const COUNTS_MAX_IDS = 30;
+let hooked = false;
+let restoring = false;
+
+export async function refreshCommentCounts(countsUrl, root = document) {
+    const ids = [...new Set(Array.from(root.querySelectorAll('.post-comments[data-rc-time]')).map((entry) => entry.dataset.rcTime))];
+
+    if (ids.length === 0 || !countsUrl) {
+        return;
+    }
+
+    const format = new Intl.NumberFormat(document.documentElement.lang || undefined);
+    const chunks = [];
+
+    for (let index = 0; index < ids.length; index += COUNTS_MAX_IDS) {
+        chunks.push(ids.slice(index, index + COUNTS_MAX_IDS));
+    }
+
+    await Promise.all(chunks.map(async (chunk) => {
+        try {
+            const url = new URL(countsUrl, window.location.href);
+            url.searchParams.set('ids', chunk.join(','));
+
+            const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+
+            if (!response.ok) {
+                return;
+            }
+
+            const { counts } = await response.json();
+
+            chunk.forEach((id) => {
+                const fresh = counts?.[id];
+
+                // Left out = not shown to the viewer any more: the entry waits for the next full render
+                if (typeof fresh !== 'number') {
+                    return;
+                }
+
+                root.querySelectorAll(`.rc-entry-n-${CSS.escape(id)}`).forEach((slot) => {
+                    slot.textContent = fresh > 0 ? format.format(fresh) : '';
+                });
+            });
+        } catch (error) {
+            // Counts stay as they were - nothing to tell the player
+        }
+    }));
+}
+
+export default class extends Controller {
+    static values = {
+        url: String,
+    };
+
+    connect() {
+        if (hooked) {
+            return;
+        }
+
+        hooked = true;
+        const url = this.urlValue;
+        const refresh = () => refreshCommentCounts(url);
+
+        document.addEventListener('msp:page-refreshed', refresh);
+        document.addEventListener('msp:shown-again', refresh);
+        document.addEventListener('turbo:visit', (event) => {
+            restoring = event.detail?.action === 'restore';
+        });
+        document.addEventListener('turbo:load', () => {
+            if (restoring) {
+                restoring = false;
+                refresh();
+            }
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                refresh();
+            }
+        });
+    }
+}

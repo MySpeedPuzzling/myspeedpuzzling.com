@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\FormType\ContentReportFormType;
 use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetGallery;
+use SpeedPuzzling\Web\Query\GetReactableResult;
+use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -42,6 +44,8 @@ final class ReportContentController extends AbstractController
         readonly private GetGallery $getGallery,
         readonly private GalleryReportProof $galleryReportProof,
         readonly private GetEventPhotos $getEventPhotos,
+        readonly private GetResultComments $getResultComments,
+        readonly private GetReactableResult $getReactableResult,
     ) {
     }
 
@@ -50,7 +54,7 @@ final class ReportContentController extends AbstractController
         name: 'report_content',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
-            'type' => 'player|result|listing|gallery|event_photo',
+            'type' => 'player|result|listing|gallery|event_photo|result_comment',
             'subjectId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ],
         methods: ['GET', 'POST'],
@@ -73,6 +77,10 @@ final class ReportContentController extends AbstractController
 
         if ($subjectType === ReportedContentType::EventPhoto) {
             $this->checkEventPhoto($subjectId, $player->playerId);
+        }
+
+        if ($subjectType === ReportedContentType::ResultComment) {
+            $this->checkResultComment($subjectId, $player->playerId);
         }
 
         $data = new ContentReportFormData();
@@ -157,6 +165,26 @@ final class ReportContentController extends AbstractController
     private function checkEventPhoto(string $photoId, string $reporterId): void
     {
         if ($this->getEventPhotos->seenBy($photoId, $reporterId) === null) {
+            throw new ReportedContentNotFound();
+        }
+    }
+
+    /**
+     * A comment the reporter is not shown (the thread's rules - a shadowed comment is shown to its author only), on a
+     * result they cannot open, or their own: the 404 an unknown id gets, before anything renders - the handler asks the
+     * same (docs/features/home-feed/phase-4-comments.md "Edit, delete, report, block")
+     *
+     * @throws ReportedContentNotFound
+     */
+    private function checkResultComment(string $commentId, string $reporterId): void
+    {
+        $comment = $this->getResultComments->shownTo($commentId, $reporterId);
+
+        if (
+            $comment === null
+            || strtolower($comment['author_id']) === strtolower($reporterId)
+            || $this->getReactableResult->forViewer([$comment['time_id']], $reporterId) === []
+        ) {
             throw new ReportedContentNotFound();
         }
     }

@@ -21,4 +21,7 @@ enum ReportedContentType: string
     case Gallery = 'gallery';
     // A photo uploaded to an event's Photos page, Official or Community (docs/features/galleries.md §4.3)
     case EventPhoto = 'event_photo';
+    // Another player's comment on a result (docs/features/home-feed/phase-4-comments.md) - by the comment id, so a masked
+    // author ("Hidden Puzzler") can be reported too
+    case ResultComment = 'result_comment';
 }

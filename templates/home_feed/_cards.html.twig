@@ -6,6 +6,9 @@
 {# Reactions on the finish cards (FEED_REACTIONS, phase-3-reactions-share.md): one counts statement per page, none while
    the feature is hidden from the viewer #}
 {% set rx_counts = result_reaction_feed_counts(cards) %}
+{# Comments on the finish cards (FEED_COMMENTS, phase-4-comments.md): one summaries statement per page, none while comments
+   are hidden from the viewer #}
+{% set rc_summaries = result_comment_feed_summaries(cards) %}
 {% for card in cards %}
-    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts}) }}
+    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries}) }}
 {% endfor %}

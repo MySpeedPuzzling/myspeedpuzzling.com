@@ -1243,6 +1243,10 @@ competition_referees:
   notify_reactions_help: "Applaus für deine Ergebnisse"
   notify_faster: "Jemand war schneller als ich"
   notify_faster_feed_help: "Blendet auch die Karte auf Start aus"
+  notify_comments: "Kommentare zu meinen Ergebnissen"
+  notify_comments_help: "Wenn andere Puzzler deine Ergebnisse kommentieren"
+  notify_comment_replies: "Antworten auf meine Kommentare"
+  notify_comment_replies_help: "Wenn jemand unter deinem Kommentar antwortet"
 "puzzle_name_display":
   "matched": "Treffer: %name%"
   "language_not_set": "Sprache nicht angegeben"
@@ -1719,6 +1723,14 @@ competition_referees:
   faster:
       text: "%name% war schneller als du bei %puzzle%"
       vs_yours: "gegenüber deinen %yours%"
+  comments:
+    named_alone: "%name% hat dein Ergebnis bei %puzzle% kommentiert"
+    named: "%name% und 1 weitere Person haben dein Ergebnis bei %puzzle% kommentiert|%name% und %count% weitere haben dein Ergebnis bei %puzzle% kommentiert"
+    anonymous: "1 Puzzler hat dein Ergebnis bei %puzzle% kommentiert|%count% Puzzler haben dein Ergebnis bei %puzzle% kommentiert"
+  comment_replies:
+    named_alone: "%name% hat auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet"
+    named: "%name% und 1 weitere Person haben auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet|%name% und %count% weitere haben auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet"
+    anonymous: "1 Puzzler hat auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet|%count% Puzzler haben auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet"
 
 xp:
     level_chip: "Lv %level%"
@@ -3167,6 +3179,7 @@ badges:
     "listing": "Angebot melden"
     "gallery": "Galerie melden"
     "event_photo": "Foto melden"
+    result_comment: "Melden"
   "title":
     "player": "Spieler melden"
     "result": "Ergebnis melden"
@@ -3174,6 +3187,7 @@ badges:
     "photo": "Dieses Foto melden"
     "gallery": "Diese Galerie melden"
     "event_photo": "Dieses Foto melden"
+    result_comment: "Diesen Kommentar melden"
   "intro":
     "player": "Sagen Sie uns, was mit dem Profil dieses Spielers nicht stimmt - Name, Bild, Beschreibung oder Links."
     "result": "Sagen Sie uns, was mit diesem Ergebnis oder seinem Kommentar nicht stimmt."
@@ -3181,6 +3195,7 @@ badges:
     "photo": "Sagen Sie uns, was mit diesem Foto nicht stimmt - wir sehen, welches Foto des Ergebnisses Sie meinen."
     "gallery": "Sag uns, was an dieser Galerie nicht stimmt - ihr Titel oder ihre Beschreibung. Ein Foto daraus meldest du mit „Foto melden“ in der Fotoansicht."
     "event_photo": "Sag uns, was mit diesem Foto von einer Veranstaltung nicht stimmt."
+    result_comment: "Sag uns, was mit diesem Kommentar nicht stimmt."
   "form":
     "reason": "Warum melden Sie das?"
     "details": "Möchten Sie uns noch etwas mitteilen? (optional)"
@@ -17578,6 +17593,7 @@ native_app:
             followed: "Puzzler, denen du folgst"
             reactions: "Applaus"
             faster: "Jemand war schneller als du"
+            comments: "Kommentare"
         categories:
             messages:
                 label: "Nachrichten"
@@ -17603,6 +17619,9 @@ native_app:
             faster:
                 label: "Jemand war schneller als du"
                 help: "Ein Puzzler hat ein Puzzle, das du gelegt hast, schneller als deine Bestzeit gelegt"
+            comments:
+                label: "Kommentare"
+                help: "Kommentare zu deinen Ergebnissen und Antworten auf deine Kommentare"
         settings:
             title: "Push-Benachrichtigungen"
             intro: "Wähle, worüber dein Handy dich informiert. Auf der Seite Benachrichtigungen bleibt ohnehin alles."
@@ -17643,6 +17662,8 @@ native_app:
                 text: "Erlaube Benachrichtigungen, um zu erfahren, wenn ein Puzzler, dem du folgst, eine Zeit einträgt. Du kannst das jederzeit unter Push-Benachrichtigungen ändern."
         faster_body: "%name% in %time% - vor deiner Bestzeit %yours%"
         faster_body_no_best: "%name% in %time%"
+        comment_body: "%name%: %text%"
+        comment_reply_body: "%name% antwortet: %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19482,3 +19503,53 @@ share_card:
 og:
     result_title: "%name%: %time% bei %puzzle%"
     result_title_relax: "%name% hat %puzzle% gelegt"
+result_comments:
+  heading: "Kommentare"
+  sign_in: "Melde dich an, um Kommentare zu lesen und zu schreiben"
+  show_earlier: "1 älteren Kommentar zeigen|%count% ältere Kommentare zeigen"
+  placeholder: "Kommentar schreiben…"
+  field_label: "Kommentar"
+  post: "Senden"
+  reply: "Antworten"
+  replying_to: "Antwort an %name%"
+  cancel_reply: "Antwort abbrechen"
+  cancel: "Abbrechen"
+  save: "Speichern"
+  edit: "Bearbeiten"
+  delete: "Löschen"
+  remove: "Entfernen"
+  delete_confirm: "Diesen Kommentar löschen?"
+  remove_confirm: "Diesen Kommentar entfernen?"
+  edited: "bearbeitet"
+  deleted_line: "Kommentar gelöscht"
+  hidden_line: "Verborgener Kommentar"
+  turned_off: "Kommentare sind ausgeschaltet"
+  private_note: "Andere sehen deinen Kommentar als von einem Versteckten Puzzler, außer sie dürfen dein Profil sehen."
+  actions: "Aktionen zum Kommentar"
+  muted: "Du kannst gerade nicht kommentieren."
+  too_many: "Du kommentierst sehr viel - versuch es in ein paar Minuten wieder."
+  empty: "Schreib zuerst etwas."
+  too_long: "Ein Kommentar darf höchstens %max% Zeichen lang sein."
+  failed: "Das hat nicht geklappt - versuch es noch einmal"
+  posted: "Kommentar gesendet"
+  saved: "Kommentar gespeichert"
+  deleted: "Kommentar gelöscht"
+  removed: "Kommentar entfernt"
+  entry_label: "Kommentare: %count%"
+  back_to_result: "Zurück zum Ergebnis"
+  mine:
+    title: "Deine Kommentare"
+    intro: "Alle Kommentare, die du zu Ergebnissen anderer geschrieben hast. Du kannst jeden hier löschen - auch wenn Kommentare für dich ausgeblendet sind."
+    empty: "Du hast noch keine Kommentare geschrieben."
+    on_result: "Zu einem Ergebnis bei %puzzle% (%date%)"
+    unavailable: "Zu einem Ergebnis, das du nicht mehr sehen kannst"
+    reply: "Deine Antwort"
+    deleted: "Gelöscht - 30 Tage lang für die Moderation aufbewahrt, dann entfernt."
+    open: "Öffnen"
+    more: "Mehr anzeigen"
+comments_opt_out:
+  label: "Kommentare ausblenden"
+  help: "Kommentare verschwinden für dich, und niemand kann deine Ergebnisse kommentieren. Nichts wird gelöscht."
+reactions_opt_out:
+  label: "Applaus ausblenden"
+  help: "Applaus verschwindet für dich, und niemand kann deinen Ergebnissen applaudieren. Nichts wird gelöscht."

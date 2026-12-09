@@ -14,6 +14,8 @@ final class FeaturesOptionsFormData
     public bool $experienceSystemOptedOut = false;
     public bool $karmaOptedOut = false;
     public bool $achievementsOptedOut = false;
+    public bool $commentsOptedOut = false;
+    public bool $reactionsOptedOut = false;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {
@@ -24,6 +26,8 @@ final class FeaturesOptionsFormData
         $data->experienceSystemOptedOut = $playerProfile->experienceSystemOptedOut;
         $data->karmaOptedOut = $playerProfile->karmaOptedOut;
         $data->achievementsOptedOut = $playerProfile->achievementsOptedOut;
+        $data->commentsOptedOut = $playerProfile->commentsOptedOut;
+        $data->reactionsOptedOut = $playerProfile->reactionsOptedOut;
 
         return $data;
     }

@@ -1,0 +1,40 @@
+{#
+    Writing a comment, in place on every platform (docs/features/home-feed/phase-4-comments.md D-one-surface): in-flow -
+    the last element of the thread, never position: fixed. Return is a new line; Ctrl/Cmd+Enter posts on desktop. Reply
+    sets the "Replying to …" chip (UI only - never part of the text, D-at-name). Turbo submits it with the stream Accept:
+    the answer re-renders the thread (the comment appears, the field is cleared); without JS a 303 back.
+    Inputs: time_id, error (null|string), text (string), parent_id (null|string), parent_name (null|string: the chip's
+    name after a refused reply - the reply's top-level comment's author)
+#}
+{%- set tid = time_id|lower -%}
+{%- set error = error|default(null) -%}
+<form class="rc-composer" method="post" action="{{ path('result_comments_add', {timeId: tid}) }}" id="rc-composer-{{ tid }}"
+      data-result-comments-target="form" data-action="turbo:submit-start->result-comments#submitStart turbo:submit-end->result-comments#submitEnd">
+    <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+    <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: tid}) }}">
+    <input type="hidden" name="parent" value="{{ parent_id|default('') }}" data-result-comments-target="parent">
+    <div class="rc-replying{{ parent_id|default(null) is null ? ' d-none' }}" data-result-comments-target="replying">
+        <span data-result-comments-target="replyingName" data-template="{{ 'result_comments.replying_to'|trans({'%name%': '__NAME__'}) }}">
+            {{- parent_name|default(null) is not null ? 'result_comments.replying_to'|trans({'%name%': parent_name}) -}}
+        </span>
+        <button type="button" class="rc-replying-cancel" data-action="result-comments#cancelReply" aria-label="{{ 'result_comments.cancel_reply'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    {% if logged_user.profile and logged_user.profile.isPrivateProfile %}
+        {# D-private-commenters: told before writing #}
+        <p class="rc-muted rc-private-note">{{ 'result_comments.private_note'|trans }}</p>
+    {% endif %}
+    <label class="visually-hidden" for="rc-field-{{ tid }}">{{ 'result_comments.field_label'|trans }}</label>
+    <textarea class="form-control rc-field{{ error is not null ? ' is-invalid' }}" id="rc-field-{{ tid }}" name="text" rows="1"
+              maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH') }}"
+              placeholder="{{ 'result_comments.placeholder'|trans }}"
+              aria-describedby="rc-counter-{{ tid }}{{ error is not null ? ' rc-error-' ~ tid }}"
+              data-result-comments-target="field"
+              data-action="input->result-comments#input keydown->result-comments#keydown">{{ text|default('') }}</textarea>
+    {% if error is not null %}
+        <p class="rc-error" id="rc-error-{{ tid }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
+    {% endif %}
+    <div class="rc-composer-foot">
+        <span class="rc-counter" id="rc-counter-{{ tid }}" data-result-comments-target="counter" aria-live="polite"></span>
+        <button type="submit" class="btn btn-primary btn-sm rc-post" data-result-comments-target="submit"{% if text|default('')|trim == '' %} disabled{% endif %}>{{ 'result_comments.post'|trans }}</button>
+    </div>
+</form>

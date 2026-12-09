@@ -120,4 +120,13 @@ enum NotificationType: string
     // A public player finished a puzzle faster than the reader's best on it (phase 2's overtake rule, sent an hour after
     // the finish and checked again then - "FasterThanYou"). Actor = the finisher, target = the finisher's result
     case FasterThanYou = 'FasterThanYou';
+
+    // Other players' comments on the reader's result (docs/features/home-feed/phase-4-comments.md "ResultComments"): ONE
+    // row per reader and result ever, reopened by every new comment (no damper - each is new content); no actor - the
+    // text is built when it is read (who the reader may name, the newest comment). Target = the result
+    case ResultComments = 'ResultComments';
+
+    // Replies in a sub-thread the reader is part of - their comment, or a reply under the same comment ("ResultCommentReplies").
+    // One row per reader and result, reopened per reply, no actor. Target = the result
+    case ResultCommentReplies = 'ResultCommentReplies';
 }

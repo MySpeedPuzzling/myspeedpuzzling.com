@@ -25,6 +25,14 @@ readonly final class ReactableResult
         public bool $isPublic,
         public null|int $seconds,
         public \DateTimeImmutable $trackedAt,
+        // Comments (docs/features/home-feed/phase-4-comments.md "Who may comment"): the same rules as `reactable` - one
+        // gate for both features (D-unfinished)
+        public bool $commentable = false,
+        // No registered owner opted out of comments / of applause: the result takes new ones (D-optout-reach, D-pairs)
+        public bool $commentsAccepted = true,
+        public bool $reactionsAccepted = true,
+        // Closed only because the time needs verification: its owners (and admins) still read the thread (rule 1)
+        public bool $closedForVerification = false,
     ) {
     }
 
@@ -56,9 +64,39 @@ readonly final class ReactableResult
         return array_values(array_unique(array_map('strtolower', $ids)));
     }
 
-    public function canBeReactedToBy(null|string $playerId): bool
+    /**
+     * $on = false (taking one's applause back) is allowed while an owner has hidden applause: the opt-out stops NEW
+     * applause only (D-optout-reach), never a player removing their own
+     */
+    public function canBeReactedToBy(null|string $playerId, bool $on = true): bool
     {
-        return $this->reactable && $playerId !== null && $this->isOwnedBy($playerId) === false;
+        return $this->reactable
+            && ($on === false || $this->reactionsAccepted)
+            && $playerId !== null
+            && $this->isOwnedBy($playerId) === false;
+    }
+
+    /**
+     * New comments and replies: owners comment on their own result too (answering is the point of a thread) - unless
+     * an owner opted out of comments, which closes the result for everybody (D-pairs)
+     */
+    public function canBeCommentedOnBy(null|string $playerId): bool
+    {
+        return $this->commentable && $this->commentsAccepted && $playerId !== null;
+    }
+
+    /**
+     * Thread rule 1 (docs/features/home-feed/phase-4-comments.md "What a viewer sees of a thread"): the result is
+     * commentable, or it is closed only because the time needs verification and the viewer is an owner or an admin.
+     * An owner's opt-out does not hide the thread (narrow reading of D-optout-reach).
+     */
+    public function threadShownTo(null|string $viewerId, bool $viewerIsAdmin): bool
+    {
+        if ($this->commentable) {
+            return true;
+        }
+
+        return $this->closedForVerification && ($viewerIsAdmin || $this->isOwnedBy($viewerId));
     }
 
     public function canBeSharedBy(null|string $playerId): bool

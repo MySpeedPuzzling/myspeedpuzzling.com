@@ -140,7 +140,11 @@ start (the player can silence one in the OS too). Importance since Night 2026-12
 (docs/features/home-feed/phase-3-reactions-share.md, `FEED_REACTIONS`): `reactions` (on by default) and `faster` (off
 by default - never buzz a phone about being slower unless asked), both opening the Home tab, listed on the Push
 notifications page only while the feature is visible (a hidden one keeps its stored value). Their Android channels come
-with the next batched app build (docs/TODO.md) - until then they fall back to the default channel. A tap
+with the next batched app build (docs/TODO.md) - until then they fall back to the default channel. Phase 4
+(docs/features/home-feed/phase-4-comments.md, `FEED_COMMENTS`) adds `comments` (on by default, opening the Home tab) for
+`ResultComments` and `ResultCommentReplies`: titled by the puzzle, the body quotes the newest comment ("Anna: Beautiful
+colours…", "A puzzler: …" when its author is private to the receiver), listed only while comments are shown to the
+player (flag, not opted out); its Android channel comes with the same batched build. A tap
 reaches MainActivity only through the non-exported alias `PushOpen` (FcmClient's `click_action` unchanged).
 
 ## Asking for permission (soft ask, 2026-12-03)

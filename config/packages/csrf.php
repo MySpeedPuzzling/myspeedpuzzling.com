@@ -124,6 +124,8 @@ return App::config([
                 // Reactions on a result and the story share (docs/features/home-feed/phase-3-reactions-share.md): on Home's
                 // finish cards and the result detail - also while the feed is off, so not the feed's id
                 'result_social',
+                // Comments on results (docs/features/home-feed/phase-4-comments.md)
+                'result_comments',
             ],
         ],
     ],

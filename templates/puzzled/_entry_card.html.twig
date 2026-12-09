@@ -4,8 +4,8 @@
    profile) names it for the tests.
 
    The whole card is the year's colour: a slow "lava lamp" of soft coral, plum and indigo blobs drifting on navy
-   (still with reduced motion), white text, the site's puzzle icon (never sparkles), a white chevron; the title is a
-   stretched link, so the whole card opens the story. × hides it for good for this player (dismiss-hint,
+   (still with reduced motion), white text, the site's puzzle icon (never sparkles), no arrow (Jan 2026-12-09: an arrow
+   next to the × read oddly - the title is a stretched link, the whole card opens the story). × hides it for good for this player (dismiss-hint,
    HintType::Puzzled2026Entry - on every device, both placements); the story stays in the account menu, which the ×
    says. On the web a plain navigation (the story is a standalone page with its own assets: a Turbo visit would fetch
    it, see other tracked assets and load it a second time); in the apps a Turbo visit, which the path configuration
@@ -23,7 +23,6 @@
             <a href="{{ path('puzzled_story') }}" class="puzzled-entry__title stretched-link"{% if is_web() %} data-turbo="false"{% endif %}>Puzzled 2026</a>
             <span class="puzzled-entry__line">{{ 'puzzled.entry.card'|trans }}</span>
         </span>
-        <i class="bi bi-chevron-right puzzled-entry__chevron" aria-hidden="true"></i>
     </div>
     <button type="button"
             class="puzzled-entry__close"

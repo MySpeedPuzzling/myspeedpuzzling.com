@@ -405,7 +405,7 @@ All behind `puzzled_visible()` (the gate AND a year with a solve):
 - **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps) and on the
   player's **own** profile. The marketing homepage has none. The whole card is the year's colour: soft coral, plum and
   indigo blobs drifting slowly like a lava lamp on navy (`_puzzled-entry.scss`; still with reduced motion; dim enough
-  that white text keeps 4.5:1), white text and chevron, the site's puzzle icon (Jan 2026-12-09: no sparkles - they
+  that white text keeps 4.5:1), white text, no arrow (only the × in the corner - the whole card is the link), the site's puzzle icon (Jan 2026-12-09: no sparkles - they
   read as "AI"). The title is a stretched link. **×** hides the card for good for this player, on both places and every
   device (`HintType::Puzzled2026Entry` through `dismiss-hint`; `puzzled_entry_shown()` = gate AND not hidden); its
   label says where the story stays: the account menu.

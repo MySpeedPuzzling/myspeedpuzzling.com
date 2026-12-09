@@ -37,7 +37,7 @@
         display: flex;
         align-items: center;
         gap: .875rem;
-        padding: .9rem 3rem .9rem 1rem;
+        padding: .9rem 2.75rem .9rem 1rem;
     }
 
     &__icon {
@@ -89,16 +89,6 @@
         color: rgba(255, 255, 255, .92);
     }
 
-    &__chevron {
-        flex-shrink: 0;
-        font-size: 1.1rem;
-        transition: transform .2s ease;
-    }
-
-    &:hover &__chevron {
-        transform: translateX(3px);
-    }
-
     // Above the stretched link's cover (z-index 1): × hides, it never opens the story
     &__close {
         position: absolute;
@@ -139,9 +129,5 @@
 @media (prefers-reduced-motion: reduce) {
     .puzzled-entry__lava span {
         animation: none;
-    }
-
-    .puzzled-entry__chevron {
-        transition: none;
     }
 }

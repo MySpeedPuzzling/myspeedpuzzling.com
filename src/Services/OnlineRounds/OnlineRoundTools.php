@@ -15,7 +15,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * "Personal links" for a round (docs/features/online-competitions/): only for a round that uses online timing, and
  * only to a viewer who may set it up (ONLINE_ROUNDS_MANAGE).
  *
- * Costs nothing while the feature is off for the viewer (OnlineRoundsFeature - no statement), else one statement per
+ * Costs nothing for a guest (no statement), else one statement per
  * event and request: the event's rounds with their online timing (GetRoundsWithOnlineTiming), read once for every round
  * of it the page lists. The template asks only for rounds of online events.
  */
@@ -29,7 +29,6 @@ final class OnlineRoundTools implements ResetInterface
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private OnlineRoundsFeature $onlineRoundsFeature,
         readonly private GetRoundsWithOnlineTiming $getRoundsWithOnlineTiming,
         readonly private AuthorizationCheckerInterface $authorizationChecker,
     ) {
@@ -42,7 +41,7 @@ final class OnlineRoundTools implements ResetInterface
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($profile === null || $this->onlineRoundsFeature->isAvailableTo($profile->playerId) === false) {
+        if ($profile === null) {
             return null;
         }
 

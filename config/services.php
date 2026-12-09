@@ -236,9 +236,6 @@ return static function (ContainerConfigurator $configurator): void {
     // The pair/team prediction model's rows (docs/features/feature_flags.md): written by its daily command only while 1.
     $parameters->set('predictionGroupRows', '%env(bool:PREDICTION_GROUP_ROWS)%');
 
-    // Online competitions (docs/features/feature_flags.md): organisers may set up online timing only while 1, admins always.
-    $parameters->set('onlineRoundsForOrganisers', '%env(bool:ONLINE_ROUNDS_FOR_ORGANISERS)%');
-
     // The imgproxy preset display pictures are served with (DisplayImages) - empty = the original upload
     $parameters->set('displayImagePreset', '%env(trim:string:DISPLAY_IMAGE_PRESET)%');
 
@@ -279,7 +276,6 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$signInLinkReuseGraceSeconds', '%signInLinkReuseGraceSeconds%')
         ->bind('$kernelSecret', '%kernel.secret%')
         ->bind('$pairsTeamsPickerPublic', '%pairsTeamsPickerPublic%')
-        ->bind('$onlineRoundsForOrganisers', '%onlineRoundsForOrganisers%')
         ->bind('$displayImagePreset', '%displayImagePreset%')
         ->bind('$insightsPublic', '%insightsPublic%')
         ->bind('$puzzled2026', '%puzzled2026%')

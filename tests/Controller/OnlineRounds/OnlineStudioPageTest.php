@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -28,8 +27,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * The host's studio page (`online_studio`, contract phase-1b.md §5, stream VM): the organisers of the event for whom
- * online rounds are on (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE), rounds with online timing only; without live video it
+ * The host's studio page (`online_studio`, contract phase-1b.md §5, stream VM): the organisers of the event
+ * (ONLINE_ROUNDS_MANAGE = COMPETITION_EDIT), rounds with online timing only; without live video it
  * says why and nothing more; with it the page carries the studio's addresses and texts. Asked for JSON it answers every
  * participant's latest invitation with its status as of now, in a constant number of statements.
  */
@@ -37,10 +36,8 @@ final class OnlineStudioPageTest extends WebTestCase
 {
     use LiveVideoTesting;
     use OnlineReviewSeeding;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
@@ -54,7 +51,6 @@ final class OnlineStudioPageTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        $this->restoreFeatureFlagEnv();
         $this->restoreLiveVideo();
 
         parent::tearDown();
@@ -73,12 +69,10 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertSame(['error' => 'sign_in_required'], $this->json($browser));
     }
 
-    public function testOnlyTheEventsOrganisersForWhomOnlineRoundsAreOn(): void
+    public function testOnlyTheEventsOrganisers(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
         self::turnRoundVideoOn($this->connection($browser));
-        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
 
         // Olivia's player - a participant, no organiser
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -88,7 +82,7 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         self::assertSame(['error' => 'forbidden'], $this->json($browser));
 
-        // An organiser of the event while online rounds are for admins only
+        // The Results Cup's organiser - not (yet) an organiser of this event: no COMPETITION_EDIT
         TestingLogin::asPlayer($browser, self::ORGANISER);
         $browser->request('GET', self::PAGE);
         self::assertResponseStatusCodeSame(403);
@@ -98,8 +92,8 @@ final class OnlineStudioPageTest extends WebTestCase
         $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
 
+        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
         self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::ORGANISER);
         $browser->request('GET', self::PAGE);

@@ -1120,9 +1120,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Online competitions (`docs/features/online-competitions/`, round clock - stream D)
 
-- [ ] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser once
-      the test cups are done: drop `can_schedule` in `manage_round_stopwatch.html.twig` and the `requiredAttribute`
-      of `ScheduleRoundStartController` / `CancelRoundStartController` (feature_flags.md `ONLINE_ROUNDS_FOR_ORGANISERS`).
+- [x] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser: done
+      2026-12-09 with the retired flag `ONLINE_ROUNDS_FOR_ORGANISERS` (join-link.md D1). The `scheduling_unavailable`
+      texts (`competition.stopwatch.flash.*`, `online_rounds.control.error.*`) are no longer produced - drop them with
+      the next texts pass.
 - [ ] The acting player of a scheduled start and of a cancel is carried by the messages but not stored anywhere yet
       (no column) - add it when the control room or the review needs to say who started a round.
 - [x] A stopwatch page left open across the deploy that added the CSRF token fails its first action (Start, Stop,

@@ -165,8 +165,7 @@ the same on every platform, in the finish card's existing empty `<footer class="
 ### Web, phone (< 992 px)
 
 - **Row:** as above.
-- **"Who applauded":** the site modal (`modal-frame`), which shows as a bottom sheet on phones since #701; from inside
-  the result detail modal, inline (as iOS).
+- **"Who applauded":** the site modal (`modal-frame`); from inside the result detail modal, inline (as iOS).
 - **Share:** the share sheet page in the site modal. **Share** uses `navigator.share({files: [card], url})` where
   `navigator.canShare({files})` (iOS Safari, Android Chrome); the image is fetched when the sheet opens, so Safari still
   counts the tap as the user's (the Puzzled precedent). Without file sharing: **Save image** (a `download` link) +
@@ -263,7 +262,9 @@ precedent); over it the POST answers 429 and the row reverts with "Too many taps
   (`LockUntilCommittedMiddleware`), so two reactions at once see each other's notification row.
 - **The text is built when it is read** (`GetNotifications` branch, reading `FROM page notification`): the 👏 and ♡
   counts on the result now, and the newest applauder the **receiver** may see (not hidden, public or revealed by
-  `PrivateProfileAccess`). "Anna and 3 others applauded your time on London Postcard" · "Anna applauded …" · "4
+  `PrivateProfileAccess`). **The push is read in the worker, where nobody is hidden**: there the named applauder is
+  picked with the receiver's blocks applied (`GetUserBlocks::blockedEitherWay()` over the newest applauders), and
+  `PushOnNotificationCreated::namedPlayerIds()` gets `reactionNamedPlayerId`, so a push never names a blocked player. "Anna and 3 others applauded your time on London Postcard" · "Anna applauded …" · "4
   puzzlers applauded …" (nobody nameable) · "+ · 2 want this puzzle" · ♡ only: "2 puzzlers want London Postcard after
   your finish". A row whose counts fell to 0 (all withdrawn) is left out of the list.
 - **Link:** the result detail (`puzzle_result_detail`, the opened time = this result).
@@ -289,8 +290,10 @@ precedent); over it the POST answers 429 and the row reverts with "Too many taps
   dispatches `NotifyFasterThanYou` (routed `async`). The backfill and the edit refresh never notify (an edit is not
   news; 30 days of backfill would be a flood).
 - **One statement** finds the receivers (`GetOvertakenPlayers::byFinish()`), with the same predicates as
-  `GetBeatYourTime` from the receiver's side; `GetOvertakenPlayersParityTest` pins that a viewer is a receiver of finish
-  F exactly when `GetBeatYourTime::forViewer(viewer)` lists F (no dismissals, no mutes, inside the window). Then one
+  `GetBeatYourTime` from the receiver's side; `GetOvertakenPlayersParityTest` pins, **for public finishers and before
+  the caps**, that a viewer is a receiver of finish F exactly when `GetBeatYourTime::forViewer(viewer)` lists F (no
+  dismissals, no mutes, inside the window). The one deviation from "the same rule": the card also shows a private
+  finisher who reveals themself to the viewer; the notification never does. Then one
   `Notification` per receiver (`target_solving_time_id` = the finisher's result, `actor_player_id` = the finisher -
   here `notHidden()` dropping it after a later block is right).
 - **Bell row:** "Anna was faster than you on London Postcard · 38:41" (+ " vs your 41:12" while the receiver's best
@@ -325,8 +328,9 @@ Droid fallback, never a tofu box), at ≥ 4.5:1 contrast. A Story only - no og v
 unfinished, not a relay leg, not tracker-less; the puzzle is not secret and its image not held back. A private owner
 gets no Share ([Q16](#open-questions)); a result that becomes non-public later stops being served.
 
-**Who may share:** whoever may edit the result (`PuzzleResultAttempt::isEditableBy()`: the tracker or a registered
-member - the rule of today's `?e=` card), [Q13](#open-questions).
+**Who may share:** the **tracker** (the brief's "the result's owner"); the card shows the tracker's name and avatar,
+and the gate `ReactionsFeature::isOnFor()` asks about the tracker. Registered members sharing too would need the card
+to know whose card it is (the member in the token) - [Q13](#open-questions).
 
 **Signed URL** (the apps' `share` bridge downloads without cookies): `result_social_story_card`,
 `/{_locale}/result/{timeId}/story/{token}.jpg`, `token` = `<card version, 16 hex>-<signature, 32 hex>`, the signature an
@@ -427,7 +431,8 @@ Endpoints (single-action controllers in `src/Controller/ResultSocial/`; localize
 ### Apps: fresh counts in the held block
 
 Home's list is the held block (`data-live-ignore`, never morphed). A toggle on the card itself updates it in place. A
-toggle inside the result detail **modal** is the same document: the Turbo Stream's `targets=".rx-<timeId>"` updates the
+toggle inside the result detail **modal** (the site's `modal-frame` in the WebView - the card's link carries `data-turbo-frame="modal-frame"`;
+**verify in the build walk** that both shells keep it in the page) is the same document: the Turbo Stream's `targets=".rx-<timeId>"` updates the
 card too. A toggle on a **pushed page** (a result opened from a notification) or someone else's applause is not in the
 held copy: on `msp:page-refreshed` and "shown again" (the hooks phase 2 uses for "↑ N new") `reactions_controller.js`
 asks `result_social_counts` for the cards in and near the viewport and updates count and state **in place** (fixed-width
@@ -444,7 +449,7 @@ slot, no reflow). Never a jump, never a stale own state.
 | Secret puzzles | no row, no Want it (`SecretPuzzleAccess`), no card, no "faster" | `SecretPuzzleRouteCanaryTest` gets the `result_social_*` routes |
 | Home's feed | the reactions row carries the time id only (`.rx-<timeId>`, form fields) - never a player id | `HomeFeedCanaryTest` (the reactions row on a finish card of a pair with a private member) |
 | Copy photos | the card draws only the result's finish photo or the box (`ResultCardPhoto`), never `copy_photo` | `CopyPhotosPrivacyCanaryTest` gets the card |
-| User text | names on the card are drawn, not HTML; bell rows escape names (no `|raw` with a name; if a row uses `|raw`, the name is `|e` and the row joins `HtmlEscapingCanaryTest`) | `HtmlEscapingCanaryTest` |
+| User text | names on the card are drawn, not HTML; the bell rows print their translations with `raw` (`notifications/_rows.html.twig`), so the new rows escape every name and puzzle name by hand (`e`) and join `HtmlEscapingCanaryTest` | `HtmlEscapingCanaryTest` |
 | Members-only | none: reactions and sharing are free for everybody (no `_benefits.html.twig` change) | - |
 
 ## Statement budget
@@ -527,6 +532,7 @@ The entry to add (the `HOME_FEED` shape):
 - `NotificationType` (+ `ResultReactions`, `FasterThanYou`), `PushCategory` (+ `Reactions`, `Faster`, both
   `enabledByDefault`, `tab()` = `home`, `ofNotificationType()`), `PushComposer` (two arms), `GetNotifications` +
   `PlayerNotification` + `templates/notifications/_rows.html.twig`, `Notification::happenedAgain()`.
+- `PushOnNotificationCreated::namedPlayerIds()` (+ the named applauder, picked with the receiver's blocks).
 - `PushNotificationSettingsController` + `templates/push/settings.html.twig` (categories by visibility, keep hidden
   ones), `MessagingSettingsFormType` + `EditMessagingSettings(Handler)` + `templates/edit-profile.html.twig`.
 - `FeedEvent::recordedLive()` + `RecordResultInFeedHandler` (one call; the backfill handler unchanged).
@@ -572,7 +578,7 @@ names are not declined - "Potlesk: Anna a 3 další"). ICU plurals render for 0,
   unfinished, relay, tracker-less, secret → refused; ♡ adds and removes the wishlist entry only when it added it; an
   existing entry and its `removeOnCollectionAdd` untouched; Undo.
 - `ReactionNotificationsTest` - one unread row per (receiver, result), `happenedAgain()`, one push per row, the 1-hour
-  rule after read, no actor stored, blocked reactor → nothing, setting off → nothing, flag off for the receiver →
+  rule after read, no actor stored, blocked reactor → nothing, a push never names a blocked applauder (worker side), setting off → nothing, flag off for the receiver →
   nothing (admin receiver → yes), team members each, concurrent reactions (lock) one row.
 - `GetOvertakenPlayersTest` + `GetOvertakenPlayersParityTest` (against `GetBeatYourTime`).
 - `NotifyFasterThanYouTest` - live only (backfill and edit refresh write none), the caps (per puzzle per 24 h, 3 a
@@ -694,8 +700,9 @@ Each has a recommendation; the build uses the **default** unless Jan answers oth
 11. **Guests:** see counts (tap → sign-in) or nothing? *Recommendation:* counts, read-only. *Default:* counts.
 12. **Reactions on the beat card and on group rows.** *Recommendation:* not in v1 (finish cards only; the beat card is
     about you, group rows are summaries). *Default:* no.
-13. **Who may share:** the tracker only, or any registered member? *Recommendation:* whoever may edit (tracker +
-    members), the rule of today's card. *Default:* tracker + members.
+13. **Who may share:** the tracker only, or any registered member? *Recommendation:* the tracker in this phase (one
+    owner per card: the name, the avatar and the gate are the tracker's); members later with the member in the signed
+    token. *Default:* tracker only.
 14. **Relax solves and unfinished results.** *Recommendation:* relax yes (D-relax), unfinished no. *Default:* as
     recommended.
 15. **Image + link from the apps** needs a shell change (both `ShareComponent`s send the image or the link).

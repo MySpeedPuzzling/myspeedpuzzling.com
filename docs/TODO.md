@@ -4,6 +4,30 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
+
+- [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then
+  `myspeedpuzzling:feed:backfill --days=1` at night (timed), then `--days=30`; read-only `EXPLAIN` of the feed
+  statements on production before the flag goes on
+- [ ] Switch on (Jan): `HOME_FEED=1` after a look as admin on web, iOS and Android
+- [ ] Achievements in the feed: `BadgeEarned` with the `announce` flag on `RecalculateBadgesForPlayer` (bulk callers
+  `false`), the achievement card + group card, members only, re-dated badges hidden (D4, D-badge) - not built in v1
+- [ ] System cards: new puzzles, events this weekend + the "Live now" line, day in numbers, their discovery cards (D10,
+  D22) - not built; their Customize switches are not shown until they are
+- [ ] Seller group card on the Market chip; busy player over 6 hours (v1: within the hour)
+- [ ] The everyone layer's 30 s cache and the beat query's 5 min cache (statements are counted without them)
+- [ ] The round results card's podium (v1: event, round, number of results)
+- [ ] Apps: Android Back returning to All before leaving the tab (overlay bridge), page recycling after ~8 pages, the
+  pill as the Home tab's re-tap target (`data-native-tab-retap` is the You page's alone - `NativeContractTest`), a
+  settings-version check when the Customize sheet is swiped away (v1: Done reloads Home)
+- [ ] Phone web: Customize as a bottom offcanvas instead of the site modal; a no-JS save of the switches
+- [ ] "Since" words by the viewer's time zone (last night / this morning) - v1 says "Since your last visit"; the seen
+  beacon's 5-minute throttle
+- [ ] Production measurement of the weights and the 60-120 cards a day (build step 0), `EXPLAIN` on a synthetic 150k log
+- [ ] The shared personal-best SQL builder with `PlayerMomentDetector` and a parity test
+- [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
+- [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
+
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 
 - [ ] Switch on at the launch (Jan): `PUZZLED_2026=1` on production; optionally `PUZZLED_2026_ANNOUNCEMENT=1` for the

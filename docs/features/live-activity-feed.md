@@ -588,7 +588,9 @@ Animations that the controller starts for every refresh cycle (`currentTime` = t
 1. **Interval: 60 s.**
 2. **Auto-refresh on the Hub and the global Recent activity page only.** Homepage and profile do not
    refresh; their labels still count up.
-3. **New rows appear by themselves**, no "N new results" pill.
+3. **New rows appear by themselves**, no "N new results" pill. *(Superseded on Home by the feed of
+   docs/features/home-feed/phase-2-feed.md behind `HOME_FEED`: new rows wait behind "↑ N new" - the list never moves.
+   The Recent activity page keeps this rule.)*
 4. **Stop after 30 min without interaction**, and resume on the next interaction.
 5. **WCAG 2.2.2:** the ring pauses and resumes (§8).
 6. **No Mercure** for now.

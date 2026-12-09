@@ -293,6 +293,27 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   exists to gate - an added pair/team time costs no statement either way
 - **Remove when:** pair/team predictions are shown (a decision of their own) or dropped
 
+## Home feed (`HOME_FEED`)
+
+- **Feature:** Home as the catch-up feed (docs/features/home-feed/phase-2-feed.md): the `feed_event` log read into
+  cards, the six chips, Customize feed, the card ⋯ menu, "↑ N new", "Since your last visit", the caught-up marker,
+  "Someone was faster than you"
+- **Flag:** env var `HOME_FEED` → parameter `homeFeed` (`config/services.php`, default `0` as an `env(...)` parameter -
+  **no `.env` line**), bound as `$homeFeed` → `HomeFeedFeature::isVisible()` (`src/Services/HomeFeed/`), the single
+  decision point: `ADMIN_ACCESS` (admins, not moderators - D16), or the flag on (guests included). Twig function
+  `home_feed_visible()` (`HomeFeedTwigExtension`)
+- **Default:** off. `hub` renders today's `hub.html.twig` (the two Recent activity tabs) for everybody but admins,
+  statement for statement (the check reads the session's roles only); every `hub_feed_*` route answers **404** to
+  everybody but an admin - a guest too, never a sign-in redirect (`HomeFeedGateTest` reads the routes from the router)
+- **Not gated:** the writers (`RecordResultInFeed`, listings, round results), `myspeedpuzzling:feed:backfill`,
+  `myspeedpuzzling:feed:prune` - the log is full the day the flag goes on
+- **Gated files:** `src/Controller/HubController.php` (the branch), `src/Controller/HomeFeed/*` (every `hub_feed_*`
+  route), `templates/home_feed/*`
+- **Switch on:** Jan, after looking at Home as admin on production (web, iOS, Android). Kill switch: `0` (the log keeps
+  being written)
+- **Remove when:** a few weeks after it is on for everybody - then the flag, `RecentActivity` on Home, `hub.html.twig`
+  and the `hub.recent_*` / `hub.no_favorites` / `hub.not_logged` keys go. The Recent activity page stays (D15)
+
 ## Puzzled 2026 (`PUZZLED_2026`)
 
 - **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story

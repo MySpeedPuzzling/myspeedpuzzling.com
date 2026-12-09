@@ -168,7 +168,7 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
 ### Phase 2 - Feed v1 on a `feed_event` log
 
 Plan: [`phase-2-feed.md`](phase-2-feed.md). It is decided (2026-12-09) and **wins over this summary where they
-differ**. Changes against this summary:
+differ**. **v1 built 2026-12-09, dark behind `HOME_FEED`** (draft PR; what is left: its "As built" and docs/TODO.md). Changes against this summary:
 - The Market listings (wishlist matches in All, every listing under Market) and the in-feed "Someone beat your time"
   card are pulled forward from Phase 3. The notification stays in Phase 3.
 - The feed opens on All on every launch; the last chip is not remembered.

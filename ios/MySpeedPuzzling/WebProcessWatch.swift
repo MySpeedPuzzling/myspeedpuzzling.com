@@ -23,9 +23,12 @@ final class NavigationDelegateProxy: NSObject, WKNavigationDelegate {
 
     // Everything else: as if WebKit talked to Hotwire's delegate itself. WebKit asks which methods the delegate has when
     // it is set (before any forwarding), so both answers come from the target.
+    // The termination too only when the target handles it (Hotwire's Session): a delegate without it (ColdBootVisit,
+    // during a cold boot) leaves the recovery to WebKit, which then reloads by itself - answering yes here would take
+    // that away. Such a termination goes unreported.
     override func responds(to aSelector: Selector!) -> Bool {
         if aSelector == #selector(WKNavigationDelegate.webViewWebContentProcessDidTerminate(_:)) {
-            return true
+            return target?.responds(to: aSelector) ?? false
         }
         return super.responds(to: aSelector) || (target?.responds(to: aSelector) ?? false)
     }

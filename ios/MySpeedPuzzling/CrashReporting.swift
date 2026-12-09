@@ -160,20 +160,36 @@ enum CrashReporting {
     // MARK: Events
 
     /// The web view's content process ended (memory pressure, a WebKit crash): Hotwire reloads the page itself
-    /// (Navigator `reloadIfPermitted`, in the background on return) - this says that it happened, and where
+    /// (Navigator `reloadIfPermitted`, in the background on return) - this says that it happened, and where. iOS ends
+    /// several web views' processes at once (each tab and sheet has its own): a burst within a second is one event with
+    /// the count and the paths, so a wave never eats the key's 300 events an hour.
+    @MainActor
     static func webContentProcessTerminated(url: URL?) {
         guard isRunning else { return }
         let path = url.map(DiagnosticsScrubber.pathTemplate(of:)) ?? "-"
-        let inForeground = UIApplication.shared.applicationState != .background
         breadcrumb("webview", "web content process terminated \(path)", level: .warning)
 
-        let event = Event(level: .warning)
-        event.message = SentryMessage(formatted: "Web content process terminated")
-        event.fingerprint = ["webview-process-terminated"]
-        event.tags = ["app.in_foreground": inForeground ? "yes" : "no"]
-        event.context = ["web_view": ["path": path, "in_foreground": inForeground]]
-        SentrySDK.capture(event: event)
+        terminatedPaths.append(path)
+        guard terminatedPaths.count == 1 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            let paths = terminatedPaths
+            terminatedPaths = []
+            let inForeground = UIApplication.shared.applicationState != .background
+
+            let event = Event(level: .warning)
+            event.message = SentryMessage(formatted: "Web content process terminated")
+            event.fingerprint = ["webview-process-terminated"]
+            event.tags = ["app.in_foreground": inForeground ? "yes" : "no"]
+            event.context = ["web_view": [
+                "count": paths.count,
+                "paths": Array(Set(paths)).sorted().prefix(10).joined(separator: ", "),
+                "in_foreground": inForeground,
+            ]]
+            SentrySDK.capture(event: event)
+        }
     }
+
+    @MainActor private static var terminatedPaths: [String] = []
 
     /// The stuck-screen watchdog's one report for a screen (StuckScreen.swift)
     static func reportStuckScreen(path: String, stage: StuckVisitStage, waited: TimeInterval, webViewAttached: Bool, webViewPath: String?, readyState: String, presented: Bool) {
@@ -204,14 +220,24 @@ enum CrashReporting {
     // MARK: Self test (never in a shipped build)
 
     /// `-MSPSentrySelfTest crash` on the launch command (simctl/Xcode) crashes the app 5 s after launch - its report is
-    /// sent on the next launch. Compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` in
-    /// SWIFT_ACTIVE_COMPILATION_CONDITIONS on the xcodebuild command line (crash-reporting.md "As built → iOS")
+    /// sent on the next launch; `-MSPSentrySelfTest hang` blocks the main thread for 4 s 5 s after launch (an app hang).
+    /// Compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` in SWIFT_ACTIVE_COMPILATION_CONDITIONS on the
+    /// xcodebuild command line (crash-reporting.md "As built → iOS")
     private static func startSelfTest() {
 #if DEBUG || MSP_SENTRY_SELFTEST
-        guard UserDefaults.standard.string(forKey: "MSPSentrySelfTest") == "crash" else { return }
-        breadcrumb("selftest", "crash requested")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-            SentrySDK.crash()
+        switch UserDefaults.standard.string(forKey: "MSPSentrySelfTest") {
+        case "crash":
+            breadcrumb("selftest", "crash requested")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                SentrySDK.crash()
+            }
+        case "hang":
+            breadcrumb("selftest", "hang requested")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                Thread.sleep(forTimeInterval: 4)
+            }
+        default:
+            break
         }
 #endif
     }

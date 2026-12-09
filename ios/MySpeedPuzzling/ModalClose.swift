@@ -17,6 +17,7 @@ final class MspWebViewController: HotwireWebViewController {
     private var visitStage = StuckVisitStage.proposed
     /// Sheet opened/closed breadcrumbs (CrashReporting), once each
     private var announcedSheet = false
+    private var sheetClosing = false
     /// No page in front after 15 s: one report (StuckScreen.swift, crash-reporting.md)
     private lazy var stuckWatch = StuckScreenWatch(
         isInFront: { [weak self] in self?.isInFront ?? false },
@@ -78,10 +79,18 @@ final class MspWebViewController: HotwireWebViewController {
         stuckWatch.screenAppeared()
     }
 
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // Only while it goes is the sheet "being dismissed"; once gone it has no presenter to tell
+        sheetClosing = announcedSheet && (navigationController?.isBeingDismissed == true || isBeingDismissed)
+    }
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         stuckWatch.screenDisappeared()
-        if isSheetRoot, navigationController?.isBeingDismissed == true || isBeingDismissed {
+        if sheetClosing {
+            sheetClosing = false
+            announcedSheet = false
             CrashReporting.breadcrumb("sheet", "sheet closed \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
         }
     }

@@ -124,10 +124,13 @@ Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM produ
   page answers within 1 s, `in_sheet`). A sheet's own screen counts (it is in front); the screen under it does not.
   Hotwire's session ready state is private in 1.3.1 - `document.readyState` stands for it.
 - `WebProcessWatch.swift` + `MspWebView.navigationDelegate` (TabBar.swift) - a proxy in front of Hotwire's navigation
-  delegate (Session / ColdBootVisit) reports `webViewWebContentProcessDidTerminate` (breadcrumb + warning event
-  `Web content process terminated`, fingerprint `["webview-process-terminated"]`, tag `app.in_foreground`) and passes it
-  on, so Hotwire's own reload still runs. Reading `navigationDelegate` back returns Hotwire's delegate (ColdBootVisit
-  compares it).
+  delegate (Session / ColdBootVisit) reports `webViewWebContentProcessDidTerminate` (a breadcrumb per web view; one
+  warning event `Web content process terminated` per burst within 1 s - iOS ends several tabs' processes at once -
+  with `count`, `paths`, fingerprint `["webview-process-terminated"]`, tag `app.in_foreground`) and passes it on, so
+  Hotwire's own reload still runs. Only where Hotwire's delegate handles the termination (Session): during a cold boot
+  (ColdBootVisit has no handler) WebKit reloads by itself and nothing is reported. Background terminations are sent
+  too (tagged `app.in_foreground=no`) - filter or drop them in Sentry if they turn out to be noise. Reading
+  `navigationDelegate` back returns Hotwire's delegate (ColdBootVisit compares it).
 - Breadcrumbs from the shell (category: message, path template in `data.path`): `visit` proposed
   (`SceneController.handle`, with context/presentation), started (`showVisitableActivityIndicator` - Hotwire skips it for
   a cached snapshot or a page refresh), rendered (`visitableDidRender`), completed (`requestDidFinish` = the visit's
@@ -143,7 +146,7 @@ Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM produ
   `SENTRY_AUTH_TOKEN` secret it warns and passes.
 
 **How to send a test event**: the launch argument `-MSPSentrySelfTest crash` crashes the app 5 s after launch (the report
-goes out on the next launch). It is compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` on the command line,
+goes out on the next launch); `-MSPSentrySelfTest hang` blocks the main thread for 4 s instead. It is compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` on the command line,
 never into a shipped build:
 ```bash
 cd ios && xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling -configuration Release \
@@ -168,12 +171,14 @@ XCUITest walk):
   (Release build with `MSP_BASE_URL` set to it - local only). The preloaded hidden Community tab stayed silent for 20 s;
   shown, it reported 15 s later: `screen.path=/native/tab/community`, `visit=started`, web view attached, fingerprint
   `screen-stuck` + path.
-- Web content process terminated (`IOS-3`): the app's WebContent processes killed; one event per web view, and
-  Hotwire's reload still rendered the page in front.
-- Silent in a normal session: tab switches (incl. the preloaded tabs), push + back, the search screen, the sign-in
-  sheet and the ☰ sheet, each screen up ≥ 18 s - no event.
-- Not verifiable on the simulator: app hangs, watchdog / out-of-memory terminations (need a device and real memory
-  pressure), the dSYM upload (needs the `SENTRY_AUTH_TOKEN` secret in the TestFlight job).
-- Seen on the events, not ours to change in code: Sentry still shows a city (`user.geo`, derived from the connection
-  IP before it is dropped), and its server-side scrubber shows the bridge crumb `connect auth-state` as `[Filtered]`
-  (the word "auth").
+- Web content process terminated (`IOS-3`): the app's WebContent processes killed - one event for the burst (4 web
+  views: `count` + `paths`), a breadcrumb each, and Hotwire's reload still rendered the page in front.
+- App hang (`IOS-4`): `-MSPSentrySelfTest hang` - "App Hang Fully Blocked", 4.4-5.2 s.
+- Silent in a normal session: tab switches (incl. the preloaded tabs), push + back, the sign-in sheet (`sheet opened` /
+  `sheet closed` crumbs), each screen up ≥ 18 s - no event.
+- Not verified: watchdog / out-of-memory terminations (need a device and real memory pressure), the background pause
+  of the watchdog end to end (unit test only), `tab started over` (needs a signed-in account), the dSYM upload (needs
+  the `SENTRY_AUTH_TOKEN` secret in the TestFlight job - never ran).
+- Open, seen on the events: Sentry still shows a city (`user.geo`) although no IP is stored - setting
+  `sdk.settings.infer_ip = never` in `beforeSend` did not remove it (tried, reverted); a project setting may. Its
+  server-side scrubber shows the bridge crumb `connect auth-state` as `[Filtered]` (the word "auth").

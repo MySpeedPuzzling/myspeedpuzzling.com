@@ -186,6 +186,7 @@ final class StoryPlanTest extends TestCase
             colours: $colours && $has ? new RecapColours(['#ff0000'], ['red' => 1.0], []) : null,
             themes: [],
             personality: $personality && $solves >= 5 ? PuzzledPersonality::Zen : null,
+            personalityReason: $personality && $solves >= 5 ? new \SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason(4, $solves) : null,
             personalityOneIn: $personality && $solves >= 5 ? 9 : null,
             percentile: null,
             community: new RecapCommunity(100, 1000, 500000, []),

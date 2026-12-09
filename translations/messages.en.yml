@@ -19251,7 +19251,8 @@ puzzled:
             hint: "Drag the piece into the gap, or tap it"
             place: "Place the last piece"
             personality: "Your puzzle personality"
-            one_in: "About 1 in %count% puzzlers share it."
+            one_in: "About 1 in %count% puzzlers got this one too."
+            what: "Picked from your year: the habit where you stood out most among puzzlers."
         see_you:
             kicker: "That's a wrap on %year%"
             title: "See you in %next%"
@@ -19283,30 +19284,39 @@ puzzled:
         perfectionist:
             name: "The Polisher"
             line: "You come back to a puzzle to make it even smoother."
+            reason: "%count% of your %total% puzzles was a repeat, not a 1st try|%count% of your %total% puzzles were repeats, not a 1st try"
         weekender:
             name: "The Weekend Puzzler"
             line: "Saturdays and Sundays belong to puzzles."
+            reason: "%percent%% of your puzzles were on a Saturday or Sunday"
         explorer:
             name: "The Explorer"
             line: "You try brand after brand."
+            reason: "Puzzles from %count% brand|Puzzles from %count% different brands"
         event_regular:
             name: "The Event Regular"
             line: "You turn up where puzzlers meet."
+            reason: "%count% of your %total% puzzles was at an event|%count% of your %total% puzzles were at events"
         no_peeking:
             name: "The No-Peeker"
             line: "You puzzle without looking at the box."
+            reason: "%count% of your %total% puzzles was unboxed, without a peek at the picture|%count% of your %total% puzzles were unboxed, without a peek at the picture"
         team_player:
             name: "The Team Player"
             line: "Puzzles are better together, and you prove it."
+            reason: "%count% of your %total% puzzles was in a pair or team|%count% of your %total% puzzles were in a pair or team"
         zen:
             name: "The Zen Puzzler"
             line: "You often puzzle just for the joy of it, no clock needed."
+            reason: "%count% puzzle without a clock|%count% puzzles without a clock"
         steady:
             name: "The Metronome"
             line: "Month after month, you keep the rhythm."
+            reason: "[0,11]Puzzles in %count% of the 12 months|[12,Inf[Puzzles in every month of the year"
         marathoner:
             name: "The Marathoner"
             line: "You go for the big ones."
+            reason: "%count% of your %total% puzzles had 1000 pieces or more|%count% of your %total% puzzles had 1000 pieces or more"
     card:
         personality: "My puzzle personality"
         short: "Piece by piece, my puzzle year"

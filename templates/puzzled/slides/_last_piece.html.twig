@@ -1,6 +1,8 @@
 {# The last piece: one piece of a cover is missing - the player drags it in (or taps it, or presses Enter), it snaps,
-   pieces burst out and the personality is revealed (puzzled_last_piece_controller.js). The board is the same jigsaw as
-   everywhere (puzzled_grid_lines 4 × 3), the hole is its cell (2, 1), so the piece fits exactly. A waiting slide. #}
+   pieces burst out and the personality is revealed (puzzled_last_piece_controller.js): its emblem, name, one line,
+   why (the player's own number for the habit that won + what a personality is) and "about 1 in N got this one too".
+   The board is the same jigsaw as everywhere (puzzled_grid_lines 4 × 3), the hole is its cell (2, 1), so the piece
+   fits exactly. A waiting slide. #}
 {%- set picture = recap.biggest ?? (recap.covers|first ?: null) -%}
 {%- set picture = picture is not null and picture.image is not null ? picture : (recap.covers|filter(c => c.image is not null)|first ?: null) -%}
 {%- set image = picture is not null ? picture.image|thumbnail('puzzle_medium') : null -%}
@@ -42,7 +44,15 @@
     {%- endif -%}
     <p class="pz-mid">{{ ('puzzled.personality.' ~ personality ~ '.name')|trans }}</p>
     <p class="pz-t">{{ ('puzzled.personality.' ~ personality ~ '.line')|trans }}</p>
+    {# Why this one: the player's own numbers behind the habit that won, then what a personality is #}
+    {%- set reason = recap.personalityReason -%}
+    <div class="pz-why">
+        {%- if reason is not null -%}
+            <p class="pz-why-stat">{{ ('puzzled.personality.' ~ personality ~ '.reason')|trans({'%count%': reason.count, '%total%': reason.of, '%percent%': reason.percent}) }}</p>
+        {%- endif -%}
+        <p class="pz-why-what">{{ 'puzzled.story.last_piece.what'|trans }}</p>
+    </div>
     {%- if recap.personalityOneIn is not null -%}
-        <p class="pz-s">{{ 'puzzled.story.last_piece.one_in'|trans({'%count%': recap.personalityOneIn}) }}</p>
+        <p class="pz-s pz-one-in">{{ 'puzzled.story.last_piece.one_in'|trans({'%count%': recap.personalityOneIn}) }}</p>
     {%- endif -%}
 </div>

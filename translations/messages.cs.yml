@@ -18983,7 +18983,8 @@ puzzled:
             hint: "Přetáhni dílek do mezery, nebo na něj klepni"
             place: "Polož poslední dílek"
             personality: "Tvoje puzzle osobnost"
-            one_in: "Má ji zhruba 1 z %count% puzzlerů."
+            one_in: "Stejnou osobnost má zhruba 1 z %count% puzzlerů."
+            what: "Vybráno z tvého roku: zvyk, ve kterém mezi puzzlery nejvíc vynikáš."
         see_you:
             kicker: "A to byl rok %year%"
             title: "Uvidíme se v roce %next%"
@@ -19015,30 +19016,39 @@ puzzled:
         perfectionist:
             name: "Vylaďovač"
             line: "K puzzle se vracíš, aby šlo ještě hladčeji."
+            reason: "%count% z tvých %total% puzzlí nebylo prvním pokusem|%count% z tvých %total% puzzlí nebyla prvním pokusem|%count% z tvých %total% puzzlí nebylo prvním pokusem"
         weekender:
             name: "Víkendový skládač"
             line: "Soboty a neděle patří puzzlím."
+            reason: "%percent% % tvých puzzlí bylo o sobotách a nedělích"
         explorer:
             name: "Objevitel"
             line: "Zkoušíš jednu značku za druhou."
+            reason: "Puzzle od %count% značky|Puzzle od %count% různých značek|Puzzle od %count% různých značek"
         event_regular:
             name: "Stálice akcí"
             line: "Jsi tam, kde se puzzleři potkávají."
+            reason: "%count% z tvých %total% puzzlí bylo na akci|%count% z tvých %total% puzzlí byla na akcích|%count% z tvých %total% puzzlí bylo na akcích"
         no_peeking:
             name: "Skládač naslepo"
             line: "Skládáš bez koukání na krabici."
+            reason: "%count% z tvých %total% puzzlí bylo naslepo, bez koukání na obrázek|%count% z tvých %total% puzzlí byla naslepo, bez koukání na obrázek|%count% z tvých %total% puzzlí bylo naslepo, bez koukání na obrázek"
         team_player:
             name: "Týmový duch"
             line: "Společně se skládá líp, a ty to dokazuješ."
+            reason: "%count% z tvých %total% puzzlí bylo ve dvojici nebo v týmu|%count% z tvých %total% puzzlí byla ve dvojici nebo v týmu|%count% z tvých %total% puzzlí bylo ve dvojici nebo v týmu"
         zen:
             name: "Zen skládač"
             line: "Často skládáš jen pro radost, bez stopek."
+            reason: "%count% puzzle bez stopek|%count% puzzle bez stopek|%count% puzzlí bez stopek"
         steady:
             name: "Metronom"
             line: "Měsíc za měsícem držíš rytmus."
+            reason: "[0,11]Puzzle v %count% z 12 měsíců|[12,Inf[Puzzle v každém měsíci roku"
         marathoner:
             name: "Maratonec"
             line: "Jdeš do těch velkých."
+            reason: "%count% z tvých %total% puzzlí mělo 1000 dílků a víc|%count% z tvých %total% puzzlí měla 1000 dílků a víc|%count% z tvých %total% puzzlí mělo 1000 dílků a víc"
     card:
         personality: "Moje puzzle osobnost"
         short: "Dílek po dílku, můj puzzle rok"

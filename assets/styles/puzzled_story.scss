@@ -1307,6 +1307,52 @@ body {
         background: #fff;
         box-shadow: 0 2cqw 6cqw -2cqw rgba(0, 0, 0, .45);
     }
+
+    // Why this one: the player's own number (a stat, the slide's second headline) and what a personality is
+    .pz-why {
+        align-self: stretch;
+        margin-top: 6cqw;
+        padding: 4.5cqw 5cqw;
+        border-radius: 4cqw;
+        background: rgba(255, 255, 255, .1);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+    }
+
+    .pz-why-stat {
+        margin: 0 0 2.5cqw;
+        font-size: 6cqw;
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -.015em;
+        text-wrap: balance;
+    }
+
+    .pz-why-what {
+        margin: 0;
+        font-size: 3.7cqw;
+        line-height: 1.4;
+        opacity: .88;
+        text-wrap: pretty;
+    }
+
+    .pz-one-in {
+        margin-top: 4cqw;
+        padding-top: 0;
+    }
+
+    // The kicker stays where every slide has it; the rest is centred in the space below it (no gap at the bottom)
+    > .pz-k + * {
+        margin-top: auto;
+    }
+
+    > :last-child {
+        margin-bottom: auto;
+    }
+}
+
+:lang(ja) :is(.pz-why-stat, .pz-why-what) {
+    font-family: Rubik, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", YuGothic, Meiryo, sans-serif;
+    word-break: auto-phrase;
 }
 
 .pz-solved {

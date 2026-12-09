@@ -46,7 +46,9 @@ readonly final class YearRecap
         public null|RecapColours $colours,
         public array $themes,
         public null|PuzzledPersonality $personality,
-        // "About 1 in N puzzlers share it" (players with a personality)
+        // Why: the player's own numbers behind the habit that won ("12 of your 40 puzzles were at events")
+        public null|RecapPersonalityReason $personalityReason,
+        // "About 1 in N puzzlers got this one too" (players with a personality)
         public null|int $personalityOneIn,
         // "More puzzles than N % of puzzlers" - only from 50 and when the player did not opt out of rankings
         public null|int $percentile,

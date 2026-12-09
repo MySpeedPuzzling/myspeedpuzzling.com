@@ -106,7 +106,8 @@ the doc and this file when behaviour changes.
   month/year never shows a day (`DatePrecision`); active days and the streak are the calendar's own
   (`GetPlayerActivityCalendar`, `ActivityCalendarStreakCalculator`). Never custom values, birth year, time zone, copy
   photos or members-only numbers.
-- Payload keys: doc "Payload keys". `themes`, `brands`, `distinctPuzzles`, `firstTries` are stored but not shown.
+- Payload keys: doc "Payload keys". `themes`, `brands`, `distinctPuzzles`, `firstTries` are stored but not shown
+  (`brands` only as the explorer's reason, from `habitCounts`).
 
 ## Personality
 
@@ -115,7 +116,11 @@ the doc and this file when behaviour changes.
   ties by `PuzzledPersonality` case order - **never reorder the cases**, add new ones at the end.
   `zeroRanksNobody()`: a habit the player does not have ranks 0 for event_regular, team_player, marathoner, zen,
   no_peeking. Habit values rounded to `YearRecapPersonResults::HABIT_SCALE` in SQL. `PersonalityParityTest` pins it.
-- "About 1 in N share it" from the snapshot's `personalities`; "more puzzles than N %" only from 50 % (cap 99) and
+- **The reveal says why**: the player's own number for the winning habit (`habitCounts` → `YearRecap::personalityReason`,
+  never shown for a count of 0, never worded as a majority - the pick is relative) and what a personality is (doc
+  "Why this one"). `sqlHabits()` and `sqlHabitCounts()` share one expression per habit (`habitHits()`) - change both
+  through it, never one alone.
+- "About 1 in N puzzlers got this one too" from the snapshot's `personalities`; "more puzzles than N %" only from 50 % (cap 99) and
   never with the ranking opt-out.
 
 ## The story page

@@ -132,10 +132,19 @@ enum CrashReporting {
         event.request = nil
         event.serverName = nil
         // Only the SDK's random installation id - never an e-mail, a name or an IP
-        if let user = event.user {
-            event.user = user.userId.map { User(userId: $0) }
-        }
+        event.user = noLocation(userId: event.user?.userId)
         return event
+    }
+
+    /// A user with an empty `geo`: Sentry looks the city up from the connection IP (even with IP storage off) unless
+    /// the event brings a geo of its own - an empty one leaves it null. Set in `beforeSend` only (it runs for crash
+    /// reports of the previous run too), where the SDK has already put its installation id in: a user on the scope
+    /// would stop the SDK from adding that id (tried - the events came without a user).
+    static func noLocation(userId: String? = nil) -> User {
+        let user = User()
+        user.userId = userId
+        user.geo = Geo()
+        return user
     }
 
     // MARK: Breadcrumbs from the shell

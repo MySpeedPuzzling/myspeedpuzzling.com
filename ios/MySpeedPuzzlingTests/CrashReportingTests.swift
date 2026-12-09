@@ -49,6 +49,16 @@ final class CrashReportingTests: XCTestCase {
         XCTAssertNil(scrubbed?.user?.email)
         XCTAssertNil(scrubbed?.user?.ipAddress)
         XCTAssertNil(scrubbed?.user?.name)
+        // An empty geo, so Sentry does not look up a city from the connection IP
+        let geo = scrubbed?.user?.serialize()["geo"] as? [String: Any]
+        XCTAssertNotNil(geo)
+        XCTAssertEqual(geo?.isEmpty, true)
+    }
+
+    func testEventWithoutUserStillGetsAnEmptyGeo() {
+        let scrubbed = CrashReporting.scrub(Event(level: .error))
+        XCTAssertNil(scrubbed?.user?.userId)
+        XCTAssertEqual((scrubbed?.user?.serialize()["geo"] as? [String: Any])?.isEmpty, true)
     }
 
     @MainActor

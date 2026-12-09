@@ -107,7 +107,9 @@ Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM produ
   performance tracing, UIViewController/user-interaction/file/CoreData tracing explicitly off, `tracesSampleRate` nil,
   no screenshot, no view hierarchy, replay rates 0, `sendDefaultPii` off, `maxBreadcrumbs` 150. `beforeBreadcrumb` and
   `beforeSend` run every crumb and event through the sanitizer; `beforeSend` also drops `request` and `serverName` and
-  keeps only `user.id` (the SDK's installation id). Also: `BridgeTrail` (bridge component + event, a page's `connect`s
+  keeps only `user.id` (the SDK's installation id) plus an empty `user.geo` - Sentry looks a city up from the
+  connection IP unless the event brings a geo of its own (`CrashReporting.noLocation`). Not on the scope: a user there
+  stops the SDK from adding its installation id (tried - events came without a user). Also: `BridgeTrail` (bridge component + event, a page's `connect`s
   coalesced into one crumb), `webContentProcessTerminated`, `reportStuckScreen`.
 - `DiagnosticsScrubber.swift` - the sanitizer (pure). A URL or path → path template: no scheme/host/query/fragment; a
   segment survives only as a lowercase word (`a-z`, `-`, `_`, `.`, ≤ 40 chars, a single word ≤ 20, not a hex run),
@@ -179,6 +181,7 @@ XCUITest walk):
 - Not verified: watchdog / out-of-memory terminations (need a device and real memory pressure), the background pause
   of the watchdog end to end (unit test only), `tab started over` (needs a signed-in account), the dSYM upload (needs
   the `SENTRY_AUTH_TOKEN` secret in the TestFlight job - never ran).
-- Open, seen on the events: Sentry still shows a city (`user.geo`) although no IP is stored - setting
-  `sdk.settings.infer_ip = never` in `beforeSend` did not remove it (tried, reverted); a project setting may. Its
-  server-side scrubber shows the bridge crumb `connect auth-state` as `[Filtered]` (the word "auth").
+- No location (`IOS-4` hang, `IOS-1` crash from the previous run, build 9008): `user.id` = the installation id,
+  `user.ip` and `user.geo` null.
+- Open, seen on the events: Sentry's server-side scrubber shows the bridge crumb `connect auth-state` as `[Filtered]`
+  (the word "auth").

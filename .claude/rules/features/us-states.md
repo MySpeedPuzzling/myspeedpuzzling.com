@@ -24,7 +24,7 @@ changes.
   `ConvertCompetitionToSeries` take the state along.
 - **Messages**: `EditProfile::$subdivisionCode`, `EditCompetition(Series)::$subdivisionCode` are required (no default:
   a caller that forgets it would clear the state); `AddCompetition(Series)` default null.
-- **Forms**: `EditProfileFormType` (edit profile + `finish_profile`, `_country_field.html.twig` with `state_field`),
+- **Forms**: `EditProfileFormType` (edit profile only - `finish_profile` passes `state: false`; `_country_field.html.twig` with `state_field`),
   `CompetitionFormType` (wizard basics, series basics, edit event, edit series) and `PastEventFormType`
   (`_us_state_row.html.twig`): a plain `<select>` shown while the country is the US (`us_state_field_controller.js`
   on the wrapper; event forms' country options are indexes, each carries `data-country-code`). The server renders it

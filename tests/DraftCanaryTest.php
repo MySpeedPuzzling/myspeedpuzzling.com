@@ -1466,7 +1466,7 @@ final class DraftCanaryTest extends WebTestCase
 
     /**
      * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the events of the year are tickets - never a draft,
-     * in the owner's own story nor in an admin's preview of it
+     * in the owner's own story, an admin's preview of it, nor the owner's opt-in public page
      */
     public function testThePuzzledStoryShowsNoDraftEvent(): void
     {
@@ -1485,6 +1485,14 @@ final class DraftCanaryTest extends WebTestCase
                 $this->setDraft(self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, true);
                 self::assertStringNotContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, $this->surface($browser, $url, null), 'A draft event is a ticket of the story.');
             }
+
+            // The owner's opt-in public page, watched by a guest (docs/features/puzzled-2026.md "The public page")
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+            $browser->getCookieJar()->clear();
+            $this->setDraft(self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, false);
+            self::assertStringContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, $this->surface($browser, '/en/puzzled/2026/player1', null), 'The public page does not show the event once it is published - it is no canary.');
+            $this->setDraft(self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, true);
+            self::assertStringNotContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, $this->surface($browser, '/en/puzzled/2026/player1', null), 'A draft event is a ticket of the public page.');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

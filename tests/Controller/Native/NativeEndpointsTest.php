@@ -155,8 +155,8 @@ final class NativeEndpointsTest extends WebTestCase
 
     /**
      * Puzzled 2026 (FULL_SCREEN_STORY_ROUTES): a full-screen modal whose taps and swipes are the story's - no swipe-down
-     * dismiss, no pull; Android the plain web fragment in the modal context, not the bottom sheet. Only the story's own
-     * path: the public pages and card images under it stay default pushes.
+     * dismiss, no pull; Android the plain web fragment in the modal context, not the bottom sheet. The story's own path
+     * and the owner's opt-in public page (the same story, read-only); the card images under it stay default pushes.
      */
     public function testThePuzzledStoryOpensAsAFullScreenModal(): void
     {
@@ -164,7 +164,7 @@ final class NativeEndpointsTest extends WebTestCase
         $ios = $this->pathConfiguration($browser, 'ios');
         $android = $this->pathConfiguration($browser, 'android');
 
-        foreach (['/en/puzzled/2026', '/cs/puzzled/2026', '/en/puzzled/2026?as=player1'] as $url) {
+        foreach (['/en/puzzled/2026', '/cs/puzzled/2026', '/en/puzzled/2026?as=player1', '/en/puzzled/2026/player1', '/ja/puzzled/2026/Player1'] as $url) {
             $properties = $this->propertiesFor($ios, $url);
             self::assertSame('modal', $properties['context'], $url);
             self::assertSame('full', $properties['modal_style'] ?? null, $url);
@@ -178,7 +178,7 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertArrayNotHasKey('modal_style', $properties, $url);
         }
 
-        foreach (['/en/puzzled/2026/player1', '/en/puzzled/2026/card/story/covers/1.jpg', '/en/puzzled', '/en/puzzle'] as $url) {
+        foreach (['/en/puzzled/2026/card/story/covers/1.jpg', '/en/puzzled/2026/mosaic/0190a3c4-0000-7000-8000-000000000000/0123456789abcdef.webp', '/en/puzzled', '/en/puzzle'] as $url) {
             self::assertSame('default', $this->propertiesFor($ios, $url)['context'], $url);
             self::assertSame('default', $this->propertiesFor($android, $url)['context'], $url);
         }

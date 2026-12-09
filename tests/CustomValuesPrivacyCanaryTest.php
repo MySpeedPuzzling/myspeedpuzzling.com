@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
@@ -417,7 +418,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
 
     /**
      * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the pair partner's story tells the shared result
-     * (A is in "Better together") but never A's own values - in B's own story nor in an admin's preview of it
+     * (A is in "Better together") but never A's own values - in B's own story, an admin's preview of it, nor B's opt-in
+     * public page (to another player and to a guest)
      */
     public function testThePuzzledStoryCarriesNothingOfThem(): void
     {
@@ -438,6 +440,23 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
                 }
 
                 $this->assertCarriesNothingOfA($content, $secrets, $url);
+            }
+
+            // B's opt-in public page (docs/features/puzzled-2026.md "The public page"): to C and to a guest
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::B]);
+
+            foreach ([self::C, null] as $viewer) {
+                $browser->getCookieJar()->clear();
+
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $browser->request('GET', '/en/puzzled/2026/player3');
+                self::assertResponseIsSuccessful();
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'The public page does not tell the shared result - it is no canary.');
+                $this->assertCarriesNothingOfA($content, $secrets, 'the public page');
             }
         } finally {
             $this->restoreFeatureFlagEnv();

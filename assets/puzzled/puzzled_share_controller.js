@@ -22,11 +22,18 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
  * - Otherwise (no file sharing, or the share failed): Save image (download link).
  * - Under the primary button, in every case: Copy image (ClipboardItem with a Promise - what Safari needs; browsers
  *   write PNG only, so a JPEG card is turned into a PNG first; only where the browser can) and Copy link.
- *   Copy link copies the site's address only: the story's URL is personal. Once the opt-in public page exists (M4),
- *   it copies that page's address.
+ *   Copy link copies the public page's address while it is open, else the site's address only: the story's URL is
+ *   personal.
+ * - The public page switch (the owner's only - docs/features/puzzled-2026.md "The public page"): sent by fetch to
+ *   PuzzledPublicPageSwitchController (the story has no Turbo and keeps its place), answered with the page's address.
+ *   A private owner turning it on first sees the warning step inside the slide (a 409 shows it too) and confirms it
+ *   there; a failure puts the switch back and says so.
  */
 export default class PuzzledShareController extends Controller {
-    static targets = ['share', 'save', 'copyImage', 'copyLink', 'status', 'preview', 'styles'];
+    static targets = [
+        'share', 'save', 'copyImage', 'copyLink', 'status', 'preview', 'styles',
+        'publicForm', 'publicEnabled', 'publicConfirmed', 'publicSwitch', 'publicLine', 'publicWarning',
+    ];
 
     // A load quicker than this shows no progress at all (the first card's shimmer, a tapped chip's ring)
     static SHIMMER_DELAY = 150;
@@ -36,6 +43,8 @@ export default class PuzzledShareController extends Controller {
         fileName: String,
         text: String,
         siteUrl: String,
+        publicUrl: String,
+        publicFailed: String,
         nativeShare: Boolean,
         copiedImage: String,
         copiedLink: String,
@@ -394,10 +403,100 @@ export default class PuzzledShareController extends Controller {
         event?.preventDefault();
 
         try {
-            await navigator.clipboard.writeText(this.siteUrlValue);
+            await navigator.clipboard.writeText(this.publicUrlValue || this.siteUrlValue);
             this.say(this.copiedLinkValue);
         } catch {
             this.say(this.failedValue);
+        }
+    }
+
+    // The public page switch: on for a private owner opens the warning first, everything else is sent at once
+    switchPublic(event) {
+        const wanted = event.target.checked;
+
+        if (wanted && this.hasPublicWarningTarget) {
+            this.publicSwitchTarget.checked = false;
+            this.showWarning(true);
+
+            return;
+        }
+
+        this.sendPublic(wanted, false);
+    }
+
+    // Enter in the form (and the no-JavaScript button's form): the same as flipping the switch
+    submitPublic(event) {
+        event.preventDefault();
+    }
+
+    confirmPublic(event) {
+        event?.preventDefault();
+        this.showWarning(false);
+        this.sendPublic(true, true);
+    }
+
+    cancelPublic(event) {
+        event?.preventDefault();
+        this.showWarning(false);
+        this.publicSwitchTarget.focus();
+    }
+
+    showWarning(visible) {
+        if (!this.hasPublicWarningTarget) {
+            return;
+        }
+
+        this.publicWarningTarget.hidden = !visible;
+
+        if (visible) {
+            this.publicWarningTarget.focus();
+        }
+    }
+
+    async sendPublic(enabled, confirmed) {
+        const form = this.publicFormTarget;
+        const body = new FormData(form);
+        body.set('enabled', enabled ? '1' : '0');
+        body.set('privateOwnerConfirmed', confirmed ? '1' : '0');
+        this.publicSwitchTarget.disabled = true;
+        this.say('');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body,
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+
+            if (response.status === 409 && this.hasPublicWarningTarget) {
+                this.applyPublic(false, '');
+                this.showWarning(true);
+
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(`The switch answered ${response.status}`);
+            }
+
+            const answer = await response.json();
+            this.applyPublic(answer.open === true, typeof answer.url === 'string' ? answer.url : '');
+        } catch {
+            this.applyPublic(!enabled, this.publicUrlValue);
+            this.say(this.publicFailedValue);
+        } finally {
+            this.publicSwitchTarget.disabled = false;
+        }
+    }
+
+    applyPublic(open, url) {
+        this.publicSwitchTarget.checked = open;
+        this.publicEnabledTarget.value = open ? '0' : '1';
+        this.publicUrlValue = open ? url : '';
+
+        if (this.hasPublicLineTarget) {
+            this.publicLineTarget.textContent = open ? this.publicLineTarget.dataset.on : this.publicLineTarget.dataset.off;
         }
     }
 

@@ -1,7 +1,9 @@
 <!DOCTYPE html>
-{# Puzzled 2026, the year-in-review story (PuzzledStoryController, docs/features/puzzled-2026.md "The story page"): the
-   viewer's own year, or an admin's read-only preview of another player's (`isAdminPreview` - no share, no public-page
-   toggle). Standalone on purpose - a story, not a page of the site: no header or footer (a desktop gets a minimal bar
+{# Puzzled 2026, the year-in-review story (PuzzledStoryPage, docs/features/puzzled-2026.md "The story page"): the
+   viewer's own year, an admin's read-only preview of another player's (`isAdminPreview` - no share, no public-page
+   switch), or the owner's opt-in public page for anyone with the link (`isPublicPage`, PuzzledPublicPageController: a
+   bar "The year of NAME", link-preview meta with the og card, the owner's Story card at the end and "See your own
+   Puzzled 2026" - never the owner's share buttons or switch). Standalone on purpose - a story, not a page of the site: no header or footer (a desktop gets a minimal bar
    with the way out), its own small Encore entry `puzzled_story` (assets/puzzled_story.js). In the native apps (a
    full-screen modal, NativePathConfiguration::FULL_SCREEN_STORY_ROUTES) the page adds Turbo (`live_entry_native`): their
    WebView finishes a visit only on a page that runs it; the shell's own close / Android's system Back ends the story.
@@ -10,9 +12,17 @@
    partial `slides/_<name>.html.twig`. The background colour is set before first paint (inline style) - no white flash,
    in the apps neither. "Puzzled 2026" is the brand name in every locale - never a translation key.
 
-   Variables: owner (PlayerProfile), isAdminPreview, recap (null|YearRecap), plan (StoryPlan), year, phoneQr (null|svg),
-   mosaicUrl (null|string - the colour slide's picture, puzzled_mosaic). #}
+   Variables: owner (PlayerProfile), isAdminPreview, isPublicPage, recap (null|YearRecap), plan (StoryPlan), year,
+   phoneQr (null|svg), publicUrl (the owner's public page, absolute - shown only once it is open), ownStoryUrl
+   (null|string - the public page's "See your own Puzzled 2026"), mosaicUrl (null|string - the colour slide's picture,
+   puzzled_mosaic).
+
+   The owner's name is theirs as they see it (a private owner's too: they opened the page after a warning, Jan
+   2026-12-09); the people in the slides follow the viewer (GetYearRecap). #}
 {%- set name = player_display_name(owner.playerName, owner.code) -%}
+{%- set isPublicPage = isPublicPage ?? false -%}
+{#- The signed URLs of the owner's cards (the share step; the public page's og:image) - asked once per page -#}
+{%- set cardUrls = puzzled_card_urls(owner, recap, isAdminPreview, isPublicPage) -%}
 {#- The share slide ends on the Dark style's navy with its soft glows (.pz-wash--glow, like the intro): white texts,
     chips and buttons keep 4.5:1 there - on the coral gradient they reached 2.9:1 -#}
 {%- set looks = {
@@ -32,14 +42,38 @@
     invite: {a: '#1f9e6b', b: '#0f6e4c', g1: '#1f9e6b', g2: '#4e54c8'},
     share: {a: '#232a3b', b: '#232a3b', g1: '#fe696a', g2: '#4e54c8'},
 } -%}
-{#- The way out on the web: the player's profile (the apps close the modal natively) -#}
-{%- set closeUrl = path('player_profile', {playerId: owner.playerId}) -%}
+{#- The way out on the web: the player's profile, a visitor of the public page the site (the apps close the modal
+    natively) -#}
+{%- set closeUrl = isPublicPage ? path('homepage') : path('player_profile', {playerId: owner.playerId}) -%}
 <html lang="{{ app.request.locale }}" style="background:#0c0e15">
 <head>
     <meta charset="UTF-8">
+    {%- if isPublicPage %}
+    {%- set publicTitle = 'puzzled.public.title'|trans({'%player%': name, '%name%': 'Puzzled 2026'}) %}
+    <title>{{ publicTitle }}</title>
+    {%- else %}
     <title>Puzzled 2026 · {{ name }}</title>
+    {%- endif %}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
+    {%- if isPublicPage %}
+    {# The link preview of a shared public page (chat apps, social sites): the owner's og card - its signed URL is
+       fetched without cookies, which works once the flag is on. No JSON-LD. #}
+    <meta name="description" content="{{ 'puzzled.public.description'|trans({'%name%': 'Puzzled 2026'}) }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MySpeedPuzzling">
+    <meta property="og:title" content="{{ publicTitle }}">
+    <meta property="og:description" content="{{ 'puzzled.public.description'|trans({'%name%': 'Puzzled 2026'}) }}">
+    <meta property="og:url" content="{{ publicUrl }}">
+    {%- if cardUrls is not null %}
+    <meta property="og:image" content="{{ cardUrls.og }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ cardUrls.og }}">
+    {%- endif %}
+    <meta name="twitter:title" content="{{ publicTitle }}">
+    {%- endif %}
     <meta name="format-detection" content="telephone=no">
     <meta name="theme-color" content="#0c0e15">
     <meta name="color-scheme" content="dark">
@@ -78,6 +112,8 @@
 
     {% if isAdminPreview %}
         <p class="pz-admin" role="status" data-testid="puzzled-admin-preview">{{ 'puzzled.admin_preview'|trans({'%player%': name}) }}</p>
+    {% elseif isPublicPage %}
+        <p class="pz-admin pz-public-bar" data-testid="puzzled-public-bar">{{ 'puzzled.public.bar'|trans({'%player%': name}) }}</p>
     {% endif %}
 
     {% if is_web() %}

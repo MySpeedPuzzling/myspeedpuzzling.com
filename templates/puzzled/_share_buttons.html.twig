@@ -4,9 +4,17 @@
    primary button, Copy image and Copy link side by side.
 
    Variables: cardUrls (null|{style, story, og, styles, year, about} - PuzzledCardUrls::forOwner(), the signed URLs of
-   the viewer's OWN cards, per style, and what the card says - or the previewed player's in an admin's `?as=` preview),
-   isAdminPreview (bool). Renders nothing without URLs. A preview never shares: the card and the style chips only,
-   then a note instead of Share / Save / Copy (Jan 2026-12-09).
+   the viewer's OWN cards, per style, and what the card says - or the previewed player's in an admin's `?as=` preview,
+   or the owner's on their public page), isAdminPreview (bool), isPublicPage (bool), and for the owner's switch recap
+   (YearRecap.publicPageOpen), owner (PlayerProfile.isPrivateProfile) and publicUrl. Renders nothing without URLs. A
+   preview never shares: the card and the style chips only, then a note instead of Share / Save / Copy (Jan
+   2026-12-09). The public page shows the owner's card in its default style only - no chips, no buttons (the slide adds
+   "See your own Puzzled 2026").
+
+   - The public page switch (the owner only, docs/features/puzzled-2026.md "The public page"): off by default; on, it
+     says "Anyone with the link can watch your Puzzled 2026" and Copy link copies the page's address. A private owner
+     turning it on first gets a warning step inside the slide (not a browser dialog) and confirms it there. Sent by
+     fetch (the story has no Turbo) to PuzzledPublicPageSwitchController - the story keeps its place.
 
    - The card's style: a radio group of chips with a swatch and a short label (Light, Dark, Colour, My puzzles - the
      last only when the card has a cover picture; the default is checked: From my puzzles, else Light). Picking one
@@ -19,11 +27,20 @@
      screen, so Safari still counts the tap as the user's when navigator.share() is called.
    - Elsewhere (and without JavaScript): Save image (a download link).
    - Under it, in every case: Copy image (where the browser can write images to the clipboard) and Copy link. Copy link
-     copies the site's address only - the story's URL is personal; once the opt-in public page exists (M4) it copies
-     that page's address instead. #}
-{%- if (cardUrls ?? null) is not null -%}
+     copies the public page's address while it is open, else the site's address only - the story's URL is personal. #}
+{%- if (cardUrls ?? null) is not null and (isPublicPage ?? false) -%}
+    {%- set about = {'%year%': cardUrls.year, '%line%': cardUrls.about.line, '%numbers%': cardUrls.about.numbers} -%}
+    <div class="pz-share pz-share--public" data-testid="puzzled-public-card">
+        <div class="pz-preview">
+            <div class="pz-preview-card">
+                <img class="pz-preview-img" src="{{ cardUrls.story }}" alt="{{ 'puzzled.public.preview'|trans(about|merge({'%player%': player_display_name(owner.playerName, owner.code)})) }}" width="1080" height="1920" decoding="async" draggable="false">
+            </div>
+        </div>
+    </div>
+{%- elseif (cardUrls ?? null) is not null -%}
     {%- set extension = cardUrls.story|split('.')|last -%}
     {%- set about = {'%year%': cardUrls.year, '%line%': cardUrls.about.line, '%numbers%': cardUrls.about.numbers} -%}
+    {%- set publicOpen = recap.publicPageOpen ?? false -%}
     <div class="pz-share"
          data-testid="puzzled-share"
          data-controller="puzzled-share"
@@ -31,6 +48,8 @@
          data-puzzled-share-file-name-value="puzzled-2026"
          data-puzzled-share-text-value="{{ 'puzzled.share.text'|trans }}"
          data-puzzled-share-site-url-value="{{ app.request.schemeAndHttpHost }}"
+         data-puzzled-share-public-url-value="{{ publicOpen ? (publicUrl ?? '') : '' }}"
+         data-puzzled-share-public-failed-value="{{ 'puzzled.share.public.failed'|trans }}"
          data-puzzled-share-native-share-value="{{ native_bridge_component('share') ? 'true' : 'false' }}"
          data-puzzled-share-copied-image-value="{{ 'puzzled.share.copied_image'|trans }}"
          data-puzzled-share-copied-link-value="{{ 'puzzled.share.copied_link'|trans }}"
@@ -69,6 +88,36 @@
             <button type="button" class="pz-btn pz-btn--ghost pz-btn--small" style="display:none" data-puzzled-share-target="copyImage" data-action="puzzled-share#copyImage">{{ 'puzzled.share.copy_image'|trans }}</button>
             <button type="button" class="pz-btn pz-btn--ghost pz-btn--small" data-puzzled-share-target="copyLink" data-action="puzzled-share#copyLink">{{ 'puzzled.share.copy_link'|trans }}</button>
         </div>
+        {#- The brand never breaks across lines (a no-break space inside it) -#}
+        {%- set ownerIsPrivate = owner.isPrivateProfile ?? false -%}
+        <form class="pz-public" method="post" action="{{ path('puzzled_public_switch') }}"
+              data-testid="puzzled-public-switch"
+              data-pz-no-tap
+              data-puzzled-share-target="publicForm"
+              data-action="submit->puzzled-share#submitPublic">
+            <input type="hidden" name="_token" value="{{ csrf_token('puzzled_public_page') }}">
+            <input type="hidden" name="enabled" value="{{ publicOpen ? '0' : '1' }}" data-puzzled-share-target="publicEnabled">
+            <input type="hidden" name="privateOwnerConfirmed" value="0" data-puzzled-share-target="publicConfirmed">
+            <label class="pz-public-row">
+                <span class="pz-public-text">
+                    <b>{{ 'puzzled.share.public.label'|trans }}</b>
+                    <span class="pz-public-line" data-puzzled-share-target="publicLine"
+                          data-on="{{ 'puzzled.share.public.on'|trans({'%name%': 'Puzzled 2026'}) }}"
+                          data-off="{{ 'puzzled.share.public.off'|trans({'%name%': 'Puzzled 2026'}) }}">{{ (publicOpen ? 'puzzled.share.public.on' : 'puzzled.share.public.off')|trans({'%name%': 'Puzzled 2026'}) }}</span>
+                </span>
+                <input type="checkbox" role="switch" class="pz-switch" data-puzzled-share-target="publicSwitch" data-action="change->puzzled-share#switchPublic" {{ publicOpen ? 'checked' }}>
+            </label>
+            <noscript><button type="submit" class="pz-btn pz-btn--ghost pz-btn--small">{{ (publicOpen ? 'puzzled.share.public.turn_off' : 'puzzled.share.public.turn_on')|trans }}</button></noscript>
+            {%- if ownerIsPrivate -%}
+            {#- A private owner: the warning before the page opens - inside the slide, never a browser dialog -#}
+            <div class="pz-public-warning" role="alertdialog" aria-modal="true" aria-labelledby="pz-public-warning-title" aria-describedby="pz-public-warning-text" tabindex="-1" hidden data-puzzled-share-target="publicWarning" data-testid="puzzled-public-warning">
+                <p class="pz-public-warning-title" id="pz-public-warning-title">{{ 'puzzled.share.public.warning.title'|trans }}</p>
+                <p class="pz-public-warning-text" id="pz-public-warning-text">{{ 'puzzled.share.public.warning.text'|trans({'%name%': 'Puzzled 2026'}) }}</p>
+                <button type="button" class="pz-btn" data-action="puzzled-share#confirmPublic">{{ 'puzzled.share.public.warning.confirm'|trans }}</button>
+                <button type="button" class="pz-quiet-btn pz-public-cancel" data-action="puzzled-share#cancelPublic">{{ 'puzzled.share.public.warning.cancel'|trans }}</button>
+            </div>
+            {%- endif -%}
+        </form>
         {%- endif -%}
     </div>
 {%- endif -%}

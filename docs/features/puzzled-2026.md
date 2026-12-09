@@ -17,7 +17,8 @@ Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/featur
     download it without cookies - "Share images"): flag on → every owner's card, flag off → only an admin's own;
   - `isMosaicServedTo(?PlayerProfile $viewer, string $ownerId)`: the colour slide's picture, asked by the story page
     with the session - an admin always (the `?as=` preview shows it too), the owner of the year once the flag is on;
-  - `isPublicPageVisible()`: for the public page, which is not built - no caller.
+  - `isPublicPageVisible()`: the public page's gate - the flag on (anybody, guests too), or an admin while dark;
+    `isPublicPageOpenTo(PuzzledPublicPage)` adds the owner's opt-in and no block either way ("The public page").
 - **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
   parameter, no `.env` line), bound as `$puzzled2026`.
 - **Twig:** `puzzled_visible()` (`PuzzledTwigExtension`) wraps every link - a viewer the gate keeps out gets no trace
@@ -34,15 +35,18 @@ Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/featur
 |---|---|---|
 | `puzzled_story` | `GET /{_locale}/puzzled/2026` (+ `?as=`) | the story, always the signed-in player's own year; `private, no-store` |
 | `puzzled_card` | `GET /{_locale}/puzzled/2026/card/{variant}/{version}.{ext}` | a share image: `story` or `og`, `png` or `jpg` |
-| `puzzled_mosaic` | `GET /{_locale}/puzzled/2026/mosaic/{playerId}/{version}.webp` | the colour slide's picture ("The colour slide"); `private, no-store` |
+| `puzzled_mosaic` | `GET /{_locale}/puzzled/2026/mosaic/{playerId}/{version}.webp` | the colour slide's picture ("The colour slide"); `private, no-store`; also served to whoever may watch the owner's opened public page |
+| `puzzled_public` | `GET /{_locale}/puzzled/2026/{code}` | the owner's opt-in public page ("The public page"); `private, no-store` |
+| `puzzled_public_switch` | `POST /{_locale}/puzzled/2026/public-page` | the owner's switch (CSRF `puzzled_public_page`, stateless); JSON or a 303 |
 
 All are `noindex`.
 
 ## Data
 
 - **`player_year_recap`** (`PlayerYearRecap`): `player_id` (CASCADE) + `year` unique, `payload` jsonb,
-  `facts_version`, `computed_at`; plus `public_page_enabled(_at)` and `enablePublicPage()` / `disablePublicPage()` for
-  the public page that is not built (nothing sets them).
+  `facts_version`, `computed_at`; plus the public page's switch: `public_page_enabled(_at)` and
+  `public_page_confirmed_while_private` (`enablePublicPage()` / `disablePublicPage()` / `isPublicPageOpen()`, set only
+  through `ChangePuzzledPublicPage` - "The public page"). A recompute keeps them.
 - **`year_recap_community`** (`YearRecapCommunity`): one row per year, `payload`, `facts_version`, `computed_at`.
 - Payloads hold **ids and numbers only** - never a name, nothing that depends on who looks. A player's payload holds
   raw co-puzzler ids (blocked and private included) and facts still to be filtered: it is read **only** by
@@ -375,7 +379,7 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
   name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two; the full tier's why line 32 px, one
   line while it fits at 30 px, else two lines - the longest, fr perfectionist with 4-digit figures, takes 30 px) and the site - no text under 30 px
-  (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
+  (`OG_MIN_TEXT`). The public page's link preview (`og:image`, `twitter:image`).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a card without any cover is a
   pattern of tints - brand coral, indigo and pale ones, on Colour white, navy, indigo and soft pink (never coral on
   coral).
@@ -406,9 +410,12 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
   128 bits; the route is `/{_locale}/puzzled/2026/card/{variant}/{style}/{version}.jpg` - a token opens only its style;
 - **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION`, the
   style and the icon file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
-- only the owner gets URLs: `puzzled_card_urls(owner, recap, preview)` (`PuzzledCardTwigExtension` →
+- only the owner gets URLs: `puzzled_card_urls(owner, recap, preview, publicPage)` (`PuzzledCardTwigExtension` →
   `PuzzledCardUrls`) is null unless the owner is the signed-in viewer - or, with `preview`, the viewer is an admin (the
-  `?as=` preview's read-only share step, Jan 2026-12-09).
+  `?as=` preview's read-only share step, Jan 2026-12-09) - or, with `publicPage`, the owner's public page is open to
+  this viewer (`PuzzledFeature::isPublicPageOpenTo()`): the visitor's last slide and the og meta. A card URL stays
+  valid after the owner turns the page off - it is the same signed URL the owner shares anyway, and it dies with the
+  next card version.
 
 Per request: signature → owner → `isCardServedTo()` = `isOwnCardServed()` (dark: a non-admin's card 404s even when
 signed) or an admin's session (the preview; `private, no-store` while dark, so no cache keeps it) → recap → facts
@@ -458,7 +465,10 @@ Jan saw the Close button cut off and a picker without a picture): the title, the
 - **Web with file sharing** (`navigator.canShare({files})`): Share; the image is fetched as soon as the slide shows
   (Safari drops the tap's user activation across a slow fetch).
 - **Otherwise:** Save image (download link). Copy image is a `ClipboardItem` with a Promise (a JPEG turned into
-  PNG); Copy link copies the **site's address only** (the story's URL is personal).
+  PNG); Copy link copies the owner's **public page** once it is open, else the **site's address only** (the story's URL
+  is personal).
+- **Public page switch** under the buttons ("The public page"): a row "Public page" with a line saying what it means
+  and a switch (`role="switch"`, ≥ 44 px), off by default. Without JavaScript a form with a button.
 
 ## Personality icons
 
@@ -547,6 +557,57 @@ Personality names in cs/de/es/fr use the generic masculine, like the site's badg
   pictures (never a copy photo, no player), resolved at read time like every puzzle of the story
   (`GetYearRecapTest`, `PuzzledStoryControllerTest`).
 
+## The public page
+
+Jan 2026-12-09: a player may open their whole story to anybody with the link - opt-in, per player, off by default.
+
+- **The switch** is on the owner's own share step (never in an admin's preview): `puzzled_public_switch` (POST, CSRF,
+  sent by `fetch` with a JSON answer `{open, url}`, a 303 back to the story without JavaScript) dispatches
+  `ChangePuzzledPublicPage` → `ChangePuzzledPublicPageHandler` (the controller decides nothing). Off → the page is a
+  404 at once. Turned on, Copy link copies the page's URL (`/{locale}/puzzled/2026/{code}`), the line says "Anyone
+  with the link can watch your Puzzled 2026"; off it says "Off - only you can watch your Puzzled 2026".
+- **A private owner** may open it too, but first answers a warning **inside the step** (`role="alertdialog"`, never a
+  browser dialog): "Your profile is private - with the public page on, anyone with the link can watch your Puzzled
+  2026: your name, your puzzles and your numbers. Your profile itself stays private." Without the confirmation the
+  handler throws `PrivateOwnerMustConfirmPuzzledPublicPage` (JSON 409 `{confirm: true}`, the warning shows). The
+  confirmation is stored (`public_page_confirmed_while_private`): **a public owner who later goes private gets a
+  closed page** until they confirm (`PlayerYearRecap::isPublicPageOpen()`, the same rule in SQL in `GetYearRecap` and
+  `GetPuzzledPublicPage`). Turning it off clears the confirmation.
+- **The page** `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (code case-insensitive) renders the same story
+  (`PuzzledStoryPage`, mode `PuzzledStoryMode::PublicPage`): the guess and the last piece stay playable, a bar "The
+  year of NAME" (`player_display_name()`), the intro and the last slide in the third person ("That was the 2026 of
+  NAME - and what did your year look like?"). Never the owner's share buttons, chips or switch. The last slide shows
+  the owner's default Story card (the signed JPEG, read-only), then **"See your own Puzzled 2026"** (`puzzled_story`:
+  a guest goes through the sign-in and back; shown also to a signed-in viewer with a story) or "Discover
+  MySpeedPuzzling" (a signed-in viewer without a solve this year), and Watch again. Close leads to the homepage; the
+  desktop QR code to the public page. Other slides keep their second-person wording ("You puzzled with friends") -
+  read under the bar as addressed to the owner.
+- **Gate, one 404 for every refusal**, decided before anything says whether the code exists: `isPublicPageVisible()`
+  (dark: admins only - and they see only opted-in pages here; anybody else's story only through `?as=`); then
+  `GetPuzzledPublicPage::byCode()` with the viewer → `isPublicPageOpenTo()` = opted in (+ confirmed when private) and
+  no block between owner and viewer; then the owner by `GetPlayerProfile` and a solve of the year (`hasYear`).
+  `X-Robots-Tag: noindex` + `<meta name="robots" content="noindex">`, `private, no-store`; not in the sitemap, no
+  JSON-LD.
+- **Link preview:** `og:title` / `<title>` "NAME's Puzzled 2026", a description, `og:url`, `og:image` = the owner's og
+  card 1200×630 (signed URL), `twitter:card` `summary_large_image`.
+- **Whose rules:** the owner's own data as the owner sees it - their name even when the profile is private (they
+  opted in past the warning). Everybody else follows the **viewer** (`GetYearRecap` with the viewer's
+  `HiddenPlayers` / `PrivateProfileAccess`): a private co-puzzler stays masked for a guest or a stranger (no id, code,
+  name, link or avatar); drafts, secrets and opt-outs as anywhere.
+- **Blocks (decision):** a block between owner and viewer, **either way**, is a 404 for that viewer - like a gallery
+  shared by link (`GetGallery`); a guest cannot be checked (a blocked player signed out sees the page - the link is
+  public by the owner's choice). A co-puzzler **the owner blocked** is left out of the public view for everybody (the
+  owner's own story does not name them; `GetYearRecap::forOwner(publicPage: true)`), one the viewer blocked for that
+  viewer.
+- **The colour mosaic** is served to whoever may watch the opened page (`PuzzledMosaicController` asks
+  `isPublicPageOpenTo()` after `isMosaicServedTo()`).
+- **Known gap:** the cards follow the owner's own privacy (`PuzzledCardFacts`), so a private owner's og/Story card
+  shows `#CODE` while the page shows the name.
+- **Apps:** `puzzled_public` is in `FULL_SCREEN_STORY_ROUTES` (the full-screen modal like the story). It is not in the
+  apps' universal links (`NativeAppLinks`), so a shared link opens in the browser.
+- Tests: `PuzzledPublicPageTest`, `ChangePuzzledPublicPageHandlerTest`, `PuzzledGateTest` (both routes), the six
+  canaries' public-page cases, `BlocklistQueryCoverageTest` (`GetPuzzledPublicPage` allow-listed).
+
 ## Computing recaps from the console
 
 `php bin/console myspeedpuzzling:puzzled:compute [--year=2026] [--player=CODE]` (`ComputePuzzledRecapsConsoleCommand`)
@@ -561,8 +622,6 @@ stale; a failing player is logged and skipped, the run then fails. **Not schedul
 
 ## Not built
 
-- The opt-in public page (`/puzzled/2026/{code}`) and its og card - only the unused `isPublicPageVisible()` and the
-  `public_page_enabled*` columns exist.
 - The share variants Collectible card, Receipt and Colour poster.
 - The colour mosaic as a share image (a 5th style "Mosaic" on the share step).
 - Sound in the story.

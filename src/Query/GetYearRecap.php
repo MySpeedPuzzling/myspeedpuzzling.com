@@ -39,7 +39,9 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  * - puzzles: names, brands, pictures - a deleted, merged-away or secret puzzle is left out, a secret picture has no image;
  * - the colour mosaic: a secret puzzle or picture is left out entirely - not even its colour;
  * - co-puzzlers: players the viewer hides are left out (HiddenPlayers); a private player the viewer may not see is
- *   masked - the row carries the number of shared solves only (PrivateProfileAccess), up to 5 rows;
+ *   masked - the row carries the number of shared solves only (PrivateProfileAccess), up to 5 rows; on the owner's
+ *   public page (`$publicPage`, read for a visitor) also every player the OWNER blocked - their own story never names
+ *   them, so the page they share does not either;
  * - events: only publicly visible ones (IsCompetitionPubliclyVisible - no draft, nothing unapproved);
  * - the personality and "about 1 in N" against the community snapshot (PersonalityCalculator), its reason from the
  *   stored `habitCounts` (only a count above 0);
@@ -47,7 +49,9 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  * - the streak: never when the owner turned streaks off - also for a recap stored before (a frozen year is never
  *   recomputed).
  *
- * Returns null while nothing is stored (EnsureYearRecap computes it first).
+ * Returns null while nothing is stored (EnsureYearRecap computes it first). The viewer is always this request's
+ * (the owner, an admin's `?as=` preview, or a visitor of the opt-in public page): third parties follow the viewer's
+ * rules, never the owner's.
  */
 readonly final class GetYearRecap
 {
@@ -64,15 +68,16 @@ readonly final class GetYearRecap
     ) {
     }
 
-    public function forOwner(string $ownerId, int $year): null|YearRecap
+    public function forOwner(string $ownerId, int $year, bool $publicPage = false): null|YearRecap
     {
         if (Uuid::isValid($ownerId) === false) {
             return null;
         }
 
-        /** @var false|array{streak_opted_out: bool, ranking_opted_out: bool, payload: string, computed_at: string} $row */
+        /** @var false|array{streak_opted_out: bool, ranking_opted_out: bool, payload: string, computed_at: string, public_page_open: bool} $row */
         $row = $this->database->executeQuery(
-            'SELECT owner.streak_opted_out, owner.ranking_opted_out, recap.payload, recap.computed_at
+            'SELECT owner.streak_opted_out, owner.ranking_opted_out, recap.payload, recap.computed_at,
+                (recap.public_page_enabled AND (owner.is_private = false OR recap.public_page_confirmed_while_private)) AS public_page_open
             FROM player_year_recap recap
             INNER JOIN player owner ON owner.id = recap.player_id
             WHERE recap.player_id = :ownerId AND recap.year = :year',
@@ -120,7 +125,7 @@ readonly final class GetYearRecap
             last: self::puzzleOnDay(self::map($payload['last'] ?? null), $puzzles),
             biggest: $puzzles[self::string(self::map($payload['biggest'] ?? null)['puzzleId'] ?? null)] ?? null,
             speed: self::speed(self::map($payload['speed'] ?? null), $puzzles),
-            coPuzzlers: $this->coPuzzlers(self::list($payload['coPuzzlers'] ?? null)),
+            coPuzzlers: $this->coPuzzlers(self::list($payload['coPuzzlers'] ?? null), $publicPage ? strtolower($ownerId) : null),
             events: $this->events(self::list($payload['events'] ?? null)),
             colours: self::colours(self::map($payload['colours'] ?? null), $puzzles),
             themes: self::themes(self::list($payload['themes'] ?? null)),
@@ -129,6 +134,7 @@ readonly final class GetYearRecap
             personalityOneIn: $personality === null ? null : self::oneIn(self::map($community['personalities'] ?? null), $personality->value),
             percentile: $row['ranking_opted_out'] || $solves === 0 ? null : self::percentile(self::map($community['solveCounts'] ?? null), $solves),
             community: self::communityOf($community, $puzzles),
+            publicPageOpen: $row['public_page_open'],
         );
     }
 
@@ -209,9 +215,10 @@ readonly final class GetYearRecap
 
     /**
      * @param list<mixed> $stored
+     * @param null|string $blockedByOwner the owner on their public page: the players they blocked are left out too
      * @return list<RecapCoPuzzler>
      */
-    private function coPuzzlers(array $stored): array
+    private function coPuzzlers(array $stored, null|string $blockedByOwner): array
     {
         /** @var array<string, int> $counts */
         $counts = [];
@@ -231,13 +238,20 @@ readonly final class GetYearRecap
 
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('pl');
         $notHidden = $this->hiddenPlayers->sqlExclude('pl.id');
+        $parameters = ['playerIds' => array_keys($counts)];
+        $notBlockedByOwner = '';
+
+        if ($blockedByOwner !== null) {
+            $notBlockedByOwner = ' AND NOT EXISTS (SELECT 1 FROM user_block WHERE user_block.blocker_id = :ownerId AND user_block.blocked_id = pl.id)';
+            $parameters['ownerId'] = $blockedByOwner;
+        }
 
         /** @var list<array{id: string, name: null|string, code: string, avatar: null|string, is_private: bool}> $rows */
         $rows = $this->database->executeQuery(
             "SELECT pl.id, pl.name, pl.code, pl.avatar, {$isPrivate} AS is_private
             FROM player pl
-            WHERE pl.id IN (:playerIds){$notHidden}",
-            ['playerIds' => array_keys($counts)],
+            WHERE pl.id IN (:playerIds){$notHidden}{$notBlockedByOwner}",
+            $parameters,
             ['playerIds' => ArrayParameterType::STRING],
         )->fetchAllAssociative();
 

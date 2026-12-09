@@ -118,6 +118,9 @@ return App::config([
                 // Home's feed (docs/features/home-feed/phase-2-feed.md): the card menus, Customize feed's autosave and the
                 // seen beacon - on Home, the page a player opens most
                 'home_feed',
+                // The Puzzled 2026 public page switch (PuzzledPublicPageSwitchController, docs/features/puzzled-2026.md): on the
+                // story's share step, which the apps and the web open without writing a session
+                'puzzled_public_page',
             ],
         ],
     ],

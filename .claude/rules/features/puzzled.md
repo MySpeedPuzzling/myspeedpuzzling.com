@@ -46,7 +46,8 @@ the doc and this file when behaviour changes.
 - **Card URLs are signed** (`PuzzledCardSignature`) because the apps' `share` bridge downloads the image **without
   cookies** - the URL must say whose card it is and prove the server issued it. Only the owner gets them
   (`puzzled_card_urls()` is null for anybody else) - except an admin's `?as=` preview (`preview` argument: card and
-  chips read-only, never a button; served to an admin's session, `PuzzledFeature::isCardServedTo()`). The controller rebuilds the
+  chips read-only, never a button; served to an admin's session, `PuzzledFeature::isCardServedTo()`) and the visitor
+  of an opened public page (`publicPage` argument, asks `isPublicPageOpenTo()`: the last slide's card + og meta). The controller rebuilds the
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private
   never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
   `private, no-store` while dark.
@@ -68,10 +69,22 @@ the doc and this file when behaviour changes.
   `isOwnCardServed($owner)` = flag on, or the card's owner is an admin (decided by the owner, never the session);
   `isCardServedTo($owner)` = that, or an admin's session (the preview's share step; `private, no-store` while dark);
   `isMosaicServedTo($viewer, $ownerId)` = admin, or flag on and the viewer owns the year (the session decides - the
-  story page asks); `isOn()`, `isAdmin()`; `isPublicPageVisible()` has no caller (the public page is not built).
+  story page asks; also served to whoever may watch the owner's opened public page); `isOn()`, `isAdmin()`;
+  `isPublicPageVisible()` = flag on (guests too) or an admin; `isPublicPageOpenTo(PuzzledPublicPage)` = that AND the
+  owner opted in (a private owner also confirmed the warning) AND no block between owner and viewer, either way.
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
   flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
+- `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (`PuzzledPublicPageController`, code case-insensitive): the
+  owner's opt-in public page (doc "The public page") - the same story via `PuzzledStoryPage` (mode `PublicPage`),
+  read-only, bar "The year of NAME", never the owner's share controls. Every refusal is the same 404 before the code
+  is revealed: gate → `GetPuzzledPublicPage::byCode()` + `isPublicPageOpenTo()` → owner → `hasYear`. Admins while dark
+  see only opted-in pages here. `private, no-store`, `noindex` (header + meta), og meta with the og card, no JSON-LD.
+  Owner data as the owner sees it (their name even when private); everybody else by the VIEWER's rules; co-puzzlers
+  the owner blocked are left out for everybody.
+- `puzzled_public_switch` `POST /{_locale}/puzzled/2026/public-page` (`PuzzledPublicPageSwitchController`, stateless
+  CSRF `puzzled_public_page`): dispatches `ChangePuzzledPublicPage`; JSON `{open, url}` / 409 `{confirm}` (a private
+  owner without the confirmation, `PrivateOwnerMustConfirmPuzzledPublicPage`) / 422 bad token, or a 303 without JS.
 - `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
   (`PuzzledCardController`), `noindex`; the style is signed.
 - **No solve of the year = no story** (`PuzzledStoryAvailability::isStoryFor()` = the gate AND `HasYearInPuzzles`,
@@ -90,8 +103,9 @@ the doc and this file when behaviour changes.
 
 ## Data
 
-- Tables `player_year_recap` (`PlayerYearRecap`, unique player + year, CASCADE; `public_page_enabled(_at)` unused until
-  a public page exists) and `year_recap_community` (`YearRecapCommunity`, one row per year).
+- Tables `player_year_recap` (`PlayerYearRecap`, unique player + year, CASCADE; `public_page_enabled(_at)` +
+  `public_page_confirmed_while_private` = the public page's switch, only through `ChangePuzzledPublicPageHandler`;
+  open = `isPublicPageOpen()`, the same rule in SQL in `GetYearRecap` / `GetPuzzledPublicPage`) and `year_recap_community` (`YearRecapCommunity`, one row per year).
 - **On demand, no cron:** `EnsureYearRecap::ensure()` before the story renders - community first, then the player -
   each a message handled at once in its own transaction (`ComputeYearRecapCommunity`, `ComputePlayerYearRecap` + their
   handlers). A card GET never computes.
@@ -145,7 +159,7 @@ the doc and this file when behaviour changes.
 - Standalone page with its own Encore entry `puzzled_story` (Stimulus + `assets/puzzled/*` only - no `app` bundle, no
   Turbo, no Bootstrap; outside split chunks, in the service worker's `PRECACHE_SKIP_ENTRIES`). Background inline
   before first paint (no white flash).
-- Apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` (full-screen modal, no swipe-down dismiss, no
+- Apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` (`puzzled_story` + `puzzled_public`; full-screen modal, no swipe-down dismiss, no
   pull-to-refresh; close / system Back end it); the page loads `live_entry_native`; `is_web()` hides the web bar.
   `puzzled_card` is in `DOWNLOAD_ROUTES`.
 
@@ -184,8 +198,8 @@ the doc and this file when behaviour changes.
   control ≥ 44 px tall), the style chips in ONE row as wide as the buttons
   (swatch + short label, scrolls sideways inside that column when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
   the `share` bridge, falling back to the web buttons; web with file sharing → prefetch on slide show,
-  `navigator.share`; else Save image), Copy image + Copy link side by side (the site's address only - the story URL
-  is personal), Watch again + Close as a quiet text row. A preview: card + chips + the note "sharing is off", no button.
+  `navigator.share`; else Save image), Copy image + Copy link side by side (the owner's public page once open, else the site's address -
+  the story URL is personal), the "Public page" switch (a private owner gets the in-page warning first), Watch again + Close as a quiet text row. A preview: card + chips + the note "sharing is off", no button.
 
 ## Emblems
 

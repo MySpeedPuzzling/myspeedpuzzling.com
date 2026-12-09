@@ -1075,12 +1075,11 @@ stream replace of its own `rc-body-<id>` with the typed text and the message, Ca
 (`?cancel=1`); the reply chip names the parent after a refused reply; the comment head is a `<div>` (a `<header>` with
 the critical CSS's backdrop-filter was the fixed ⋯ menu's containing block - the menu opened off screen; the critical
 CSS now blurs `header.sticky-top` only), name / time / "edited" wrap in `.rc-meta` beside the avatar column, text,
-Reply, replies and the edit form share `$rc-indent`; the post footer wraps the stamp to its own line instead of
-overlapping (320 px, two-digit counts, Android 48 dp, the owner's Edit) and the first footer item - whichever it is -
-sits on the text edge; Post / Save / Cancel reach 44 pt (48 dp in the apps) by an invisible hit area. Measured in
-headless Chrome: ⋯ menu 3 px under its button at 320 / 390 px and in the web modal (was 354 px below); footer stamp on
-line two at 320 px in en/de/fr/ja/cs and Android 360, beside the actions at 390 px; first icon on the text edge (feed
-92 px, detail 31 px) with the applause or the bubble first.
+Reply, replies and the edit form share `$rc-indent`; Post / Save / Cancel reach 44 pt (48 dp in the apps) by an
+invisible hit area. The footer findings (Edit over the date, two-digit counts against the stamp, the first icon off the
+text edge) are settled by main's footer redesign (`1bd68b76d`, merged into this branch): no stamp in the footer any
+more, the same 20 px between icons, the first icon on the text edge. Measured in headless Chrome: ⋯ menu 3 px under its
+button at 320 / 390 px and in the web modal (was 354 px below).
 
 **Rebased on the reactions redesign (main `6cf13d007`, "The post's footer"):** the feed's 💬 entry is no longer a
 partial of its own - it fills phase 3's hook `result_social/_comments_entry.html.twig` inside the post footer: the

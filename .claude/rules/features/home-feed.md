@@ -62,27 +62,25 @@ behaviour changes.
   `ResultPhotosVisibility`, the marketplace's listing rule + private-to-viewer and marketplace-banned sellers out, the
   feed mutes (`feed_settings.hidden_player_ids`). Guards: `HomeFeedCanaryTest` (blocked, private, needs verification,
   Hidden players list) - **add a new feed surface there**.
-- **Ranking "Balanced"** (Jan 2026-12-09, `ranking.md`): All's last 24 h are planned by `FeedPlanner` (PHP only, no
-  clock) with `FeedScore` (S = notable + photo + min(you, 60) + novelty, ≥ 25; no stored score - weights are code).
-  Units = absolute 2-hour UTC blocks × part (new since the seen mark / seen); multi-row cards never cross one. Own and
-  followed always (session 3+ = busy card, lift 120 min), rare always (one player's in a block = streak via the busy
-  card, lift 60), one new puzzler's first result per block (`first_result` fact, public only, takes an hour slot), the
-  hour's best of everyone in 1-3 slots by volume with penalties (lift 20), per unit one busy/group + one "N more".
-  `FeedPlan::order()`: part first, then moment + lift, then the diversity pass. A lift is minutes, never decay.
+- **Most recent first** (Jan 2026-12-09 evening, reverting "Balanced" - `ranking.md` top): All's last 24 h in strict
+  time order, every finish shown; `FeedPlanner` only groups (one player's session of 3+ = busy card, one puzzle by 3+
+  people = puzzle group, gaps < 45 min), a group at its newest row; facts only decorate. No lift, no score, no "N more".
 - **Pages**: `GetHomeFeedRows::candidates()` (the window's narrow rows, same `conditions()`) + `GetFeedViewerSets`
-  (viewer's puzzles + best solo time, partners, wishlist, collection; live) → plan → `pageRead()` of the page's time
-  range only. The window is anchored at the page mark (uuid7, `fe.id <= mark`); the cursor carries the block edge +
-  mark (`FeedCursor::$pageMark`), a page = whole blocks until 25 cards or 150 rows: no row twice or skipped. No cache
+  (the viewer's best solo time per puzzle; live) → groups → `pageRead()` of the page's time range only. The window is
+  anchored at the page mark (uuid7, `fe.id <= mark`); the cursor = the last card's moment + first row id + mark
+  (`FeedCursor::$pageMark`), 25 cards or 150 rows a page: no card twice or skipped. Infinite scroll: the sentinel
+  `.hf-next` is observed 1.5 screens ahead, `fetchText()` loads the fragment (missing until 2026-12-09 - scrolling never
+  loaded; `HomeFeedNewItemsScriptTest`). No cache
   for a signed-in viewer. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
-  ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (between the
-  parts; else at 24 h), settled once across pages (`seen=done`); it marks where
+  ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (before the first card at or
+  under the seen mark; else at 24 h), settled once across pages (`seen=done`); it marks where
   the part seen before this visit starts and only moves with that mark. Nothing after the mark (own rows aside) =
   "Nothing new since your last visit" instead of the "Since" line, no marker, `seen=done` for every later read (the pill
   never puts a marker under the cards it brings). The seen beacon goes after 2 s with the top in view (and on leaving if
   the top moved). "↑ N new"
   counts rows written after the read mark (uuid7 in the top cursor), never by moment; a tap plans only those rows and
-  puts them on the very top (above any lifted card), tinted 1.5 s; the list below never reorders; a followed session
-  that grew to 3+ comes as one merged busy card and its old cards leave (`X-Feed-Replaces`). A guest's window rows: 30 s
+  puts them on the very top, tinted 1.5 s; the list below never reorders; a session that grew to 3+ comes as one
+  merged busy card and its old cards leave (`X-Feed-Replaces`). A guest's window rows: 30 s
   `HomeFeedGuestCache`. Beat your time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more", driven from
   the results tracked in 7 days - `GetBeatYourTimeTest` pins parity) on the first All page. Cards: "You: 41:12"
   (`extra.viewer_seconds`), "New puzzler · first puzzle logged". Counters `feed_daily_stats` (no player id; Redis

@@ -316,9 +316,10 @@ rows, `RefreshedPageRowIdsTest`).
 
 ### Ordering and grouping (`FeedAssembler`)
 
-> **Superseded for the All chip's 24 hours by the "Balanced" ranking (2026-12-09): `ranking.md`** - a score picks the
-> cards, 2-hour blocks, pages at block edges with a page mark, "↑ N new" as its own block. What follows is the hour
-> budget as first built; earlier days and the other chips still work as described here.
+> **Superseded for the All chip's 24 hours (2026-12-09): `ranking.md`** - first by the "Balanced" ranking, then the
+> same evening by **most recent first** (every finish, only sessions and one puzzle's finishes grouped, pages a keyset
+> over the cards, "↑ N new" on top). What follows is the hour budget as first built; earlier days and the other chips
+> still work as described here.
 
 **Pages.** A page is a slice of **whole hours**.
 - The read fetches up to **400 rows**. The busiest hour of the measured week is about 150, so splits are practically
@@ -1206,8 +1207,8 @@ Worth a glance, though decided:
 
 ## As built
 
-**Ranking (2026-12-09):** the All chip's 24 hours are planned ("Balanced") - design, decisions, statements, tests and
-the replay of production in `ranking.md`. The weight re-tune ("beat own time by ≥ 10 %" = weight 1) and the
+**Ordering (2026-12-09):** the All chip's 24 hours were planned ("Balanced"), then the same evening shown most recent
+first with sessions and one puzzle's finishes grouped - `ranking.md`. The weight re-tune ("beat own time by ≥ 10 %" = weight 1) and the
 `first_result` fact are part of it.
 
 Built 2026-12-09 on branch `home-feed-p2-feed` (commits "Home feed: …"). The rule file

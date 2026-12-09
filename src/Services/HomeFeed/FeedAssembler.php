@@ -12,11 +12,12 @@ use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedEventKind;
+use SpeedPuzzling\Web\Value\FeedFacts;
 use SpeedPuzzling\Web\Value\FeedWeight;
 
 /**
  * Turns feed rows into cards (docs/features/home-feed/phase-2-feed.md "Ordering and grouping"). PHP only, no SQL.
- * The All chip's last 24 hours are planned by FeedPlanner ("Balanced", docs/features/home-feed/ranking.md); here:
+ * The All chip's last 24 hours come from FeedPlanner (most recent first, docs/features/home-feed/ranking.md); here:
  * earlier days as highlights (at most 12 cards a day), every other chip one card a row, and the one caught-up marker.
  */
 final class FeedAssembler
@@ -124,7 +125,27 @@ final class FeedAssembler
      */
     public static function effectiveWeight(FeedRow $row, FeedPreferences $preferences): int
     {
-        return FeedScore::effectiveWeight($row->facts, $row->weight, $row->hasPhoto(), $preferences);
+        return self::weightFor($row->facts, $row->weight, $row->hasPhoto(), $preferences);
+    }
+
+    /**
+     * The same from a row's parts (FeedPlanner reads narrow rows)
+     */
+    public static function weightFor(FeedFacts $facts, int $weight, bool $hasPhoto, FeedPreferences $preferences): int
+    {
+        if ($preferences->isOn(FeedCardKind::Milestones) === false && ($facts->isMilestone() || $facts->firstOfPieces !== null)) {
+            $weight = $facts->puzzleRecord ? $weight : min($weight, FeedWeight::CARD);
+        }
+
+        if ($preferences->isOn(FeedCardKind::Records) === false && $facts->isRecordType()) {
+            $weight = $facts->isMilestone() && $preferences->isOn(FeedCardKind::Milestones) ? $weight : FeedWeight::PLAIN;
+        }
+
+        if ($preferences->isOn(FeedCardKind::Photos) && $hasPhoto) {
+            $weight = max($weight, FeedWeight::CARD);
+        }
+
+        return $weight;
     }
 
     /**

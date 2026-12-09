@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Query\GetHomeFeedRows;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPlanContext;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
-use SpeedPuzzling\Web\Services\HomeFeed\FeedCountryBaseline;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedPlanner;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedSettingsProvider;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedView;
@@ -29,8 +28,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Read-only (no message: it changes nothing) - docs/features/home-feed/ranking.md "How we'll know":
- * - the All chip's plan replayed over the last N full UTC days for a guest with the default settings: cards per 24 h,
- *   the kinds, the largest jump above a newer card, the longest run of one player;
+ * - the All chip's cards over the last N full UTC days for a guest with the default settings: cards per 24 h, the
+ *   kinds, the largest jump above a newer card (0: most recent first), the longest run of one player;
  * - `--viewer=<id> --time=25`: the first page built N times for that player (no Twig), p50/p90 of the whole and of its
  *   statements - the production measurement of the < 150 ms / < 60 ms budget.
  */
@@ -43,7 +42,6 @@ final class FeedReplayConsoleCommand extends Command
     public function __construct(
         private readonly GetHomeFeedRows $getHomeFeedRows,
         private readonly FeedPlanner $planner,
-        private readonly FeedCountryBaseline $countryBaseline,
         private readonly HomeFeedView $homeFeedView,
         private readonly GetPlayerProfile $getPlayerProfile,
         private readonly GetBeatYourTime $getBeatYourTime,
@@ -81,8 +79,7 @@ final class FeedReplayConsoleCommand extends Command
 
     private function replay(SymfonyStyle $io, int $days): void
     {
-        $baseline = $this->countryBaseline->get();
-        $context = new FeedPlanContext(rareCountries: $baseline['rare'], bigCountries: $baseline['big']);
+        $context = new FeedPlanContext();
         $today = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->setTime(0, 0);
         $rows = [];
 
@@ -101,7 +98,7 @@ final class FeedReplayConsoleCommand extends Command
             );
             $candidates = $this->getHomeFeedRows->candidates($query, firstPage: false)['rows'];
             $started = hrtime(true);
-            $cards = $this->planner->plan($candidates, $context)->all();
+            $cards = $this->planner->plan($candidates, $context)->cards;
             $planMs = (hrtime(true) - $started) / 1e6;
 
             $kinds = [];
@@ -176,7 +173,7 @@ final class FeedReplayConsoleCommand extends Command
             $timings['  viewer lists'][] = (hrtime(true) - $started) / 1e6;
 
             $started = hrtime(true);
-            $this->planner->plan($candidates, new FeedPlanContext(viewerId: $viewer->playerId, sets: $sets, preferences: $preferences))->all();
+            $this->planner->plan($candidates, new FeedPlanContext(viewerId: $viewer->playerId, sets: $sets, preferences: $preferences));
             $timings['  planning (PHP)'][] = (hrtime(true) - $started) / 1e6;
 
             $started = hrtime(true);

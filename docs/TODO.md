@@ -93,18 +93,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
 - [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
 
-## Home feed ranking (`docs/features/home-feed/ranking.md`, 2026-12-09)
+## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
-- [ ] A streak card of its own ("Noah set 3 puzzle records today") - v1 shows a streak through the busy card
-- [ ] A small "New · since 20:41" label over the block "↑ N new" puts on top; the new block's per-player caps seeded
-  from the list below
-- [ ] Group and "N more" contents as lazy frames on open (`hub_feed_group`), reason chips, "Why am I seeing this?" in ⋯
-- [ ] Earlier days' highlights picked by `FeedScore` (v1: by weight)
-- [ ] Admin-only `?feed_rank=fresh|balanced` comparison; mutual follows as an ordering signal
-- [ ] Two weeks of `feed_daily_stats` before any weight changes; a look at the numbers after the switch-on
-- [ ] First page under 150 ms total / 60 ms DB (measured 163 ms TTFB p50, data 60-66 ms - ranking.md "Measured"): the
-  window statement (20 ms) without the photo-visibility subquery per row, the viewer lists of heavy players (11 ms),
-  the page's Twig (363 KB) - group contents as lazy frames
+- [ ] Most recent first (Jan reverted "Balanced" the same day): a week of `feed_daily_stats` (pages read, cards by kind)
+  before any new ordering idea; the replay command prints cards per day
+- [ ] First page under 150 ms total / 60 ms DB (measured 163 ms TTFB p50 with "Balanced"; re-measure most recent first)
+- [ ] Earlier days' highlights: still picked by weight - decide whether they should also be most recent first
 
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 

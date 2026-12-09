@@ -113,11 +113,6 @@ return App::config([
                 'home_feed_guest_cache' => [
                     'adapters' => ['cache.app'],
                 ],
-                // Home feed ranking's country baseline (FeedCountryBaseline): which countries are rare or big in the feed, the
-                // same for everybody, an hour - from community_scope_stats. Disposable
-                'home_feed_baseline_cache' => [
-                    'adapters' => ['cache.app'],
-                ],
                 // Every entry's best time per Times board (TimesBoardSnapshot): the same for every viewer who hides
                 // nobody, ten minutes (newer times and the viewer's own are read live) - the board, its actions ("Show more",
                 // the gap row) and the overview's tables share it

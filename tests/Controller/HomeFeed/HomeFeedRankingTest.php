@@ -68,7 +68,15 @@ final class HomeFeedRankingTest extends WebTestCase
         $first = $reader->page($viewer, FeedChip::All, null, $preferences, null);
         self::assertNotNull($first->nextCursor);
         self::assertNotNull($first->nextCursor->pageMark, 'A planned page carries its page mark');
-        self::assertSame(0, $first->nextCursor->occurredAt->getTimestamp() % 7200, 'A page ends at a 2-hour block edge');
+        $withRows = array_values(array_filter($first->cards, static fn (FeedCard $card): bool => $card->row !== null || $card->rows !== []));
+        self::assertNotSame([], $withRows);
+        self::assertEquals($withRows[count($withRows) - 1]->at, $first->nextCursor->occurredAt, 'The next page starts under this page\'s last card');
+
+        // Most recent first: no card above a newer one
+        $moments = array_map(static fn (FeedCard $card): int => $card->at->getTimestamp(), array_values(array_filter($first->cards, static fn (FeedCard $card): bool => $card->row !== null || $card->rows !== [])));
+        $sorted = $moments;
+        rsort($sorted);
+        self::assertSame($sorted, $moments);
         self::assertNotNull($first->topCursor);
 
         // A row written after page 1 was read, with a moment deep inside the day: never on a later page
@@ -108,7 +116,7 @@ final class HomeFeedRankingTest extends WebTestCase
         TestingViewer::signOut($container);
     }
 
-    public function testNewItemsGoOnTopEvenWhenAnOlderFollowedCardHasABiggerLift(): void
+    public function testNewItemsComeAloneWhateverIsOnTheList(): void
     {
         self::bootKernel();
         $container = self::getContainer();
@@ -117,7 +125,7 @@ final class HomeFeedRankingTest extends WebTestCase
         $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 3');
         $database->executeStatement('UPDATE player SET favorite_players = :ids WHERE id = :id', ['ids' => json_encode([PlayerFixture::PLAYER_ADMIN]), 'id' => self::VIEWER]);
 
-        // A followed player's finish 50 minutes ago rises above newer cards (lift 2 h): the list's first card
+        // A followed player's finish 50 minutes ago and somebody's 40 minutes ago
         self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[0], 2000, 50);
         self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[1], 2100, 40);
         self::backfillHomeFeed($container);
@@ -126,7 +134,7 @@ final class HomeFeedRankingTest extends WebTestCase
         $reader = $container->get(HomeFeedReader::class);
         $first = $reader->page($viewer, FeedChip::All, null, new FeedPreferences(), null);
         self::assertNotNull($first->topCursor);
-        self::assertSame(FeedCard::REASON_FOLLOWED, $first->cards[0]->reason, 'The followed card is the list\'s top');
+        self::assertNotSame(FeedCard::REASON_FOLLOWED, $first->cards[0]->reason, 'Most recent first: following lifts nothing');
 
         // Somebody's plain finish arrives (written after the read, a moment between the two)
         $new = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[2], 2200, 45);
@@ -134,7 +142,8 @@ final class HomeFeedRankingTest extends WebTestCase
         /** @var string $newEvent */
         $newEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $new]);
 
-        // "↑ N new" brings it alone - the controller puts it above everything; nothing of the list is in it
+        // "↑ N new" brings it alone - the controller puts it above everything (HomeFeedNewItemsScriptTest); nothing of the
+        // list is in it
         $block = $reader->newerPage($viewer, FeedChip::All, $first->topCursor, new FeedPreferences());
         self::assertSame([$newEvent], self::rowIds($block));
         self::assertSame([], $block->replaces);
@@ -142,7 +151,7 @@ final class HomeFeedRankingTest extends WebTestCase
         TestingViewer::signOut($container);
     }
 
-    public function testAFollowedSessionThatGrewIsOneCardOnTopAndLeavesTheList(): void
+    public function testASessionThatGrewIsOneCardOnTopAndLeavesTheList(): void
     {
         self::bootKernel();
         $container = self::getContainer();

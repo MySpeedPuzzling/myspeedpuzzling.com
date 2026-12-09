@@ -179,15 +179,30 @@ export default class extends Controller {
             next.replaceWith(fragment);
             this.numberArticles();
         } catch {
-            // A failed page keeps its "Show more": a tap tries again
+            // A failed page shows its "Show more" (it was only there for keyboards): a tap tries again
             next.classList.remove('is-loading');
             next.dataset.manual = 'true';
+            next.querySelector('.hf-skeleton')?.remove();
+            next.querySelector('a.visually-hidden-focusable')?.classList.replace('visually-hidden-focusable', 'btn');
+            next.querySelector('a.btn')?.classList.add('btn-outline-primary', 'hf-show-more');
         } finally {
             window.clearTimeout(slow);
             this.listTarget.setAttribute('aria-busy', 'false');
             this.loadingNext = false;
             this.observeNext();
         }
+    }
+
+    // A next page's fragment - infinite scroll's only request. Before 2026-12-09 this method was missing: every load
+    // threw, the catch above turned the sentinel manual, and the list never grew by scrolling
+    async fetchText(url) {
+        const response = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+
+        if (!response.ok) {
+            throw new Error(String(response.status));
+        }
+
+        return response.text();
     }
 
     numberArticles() {

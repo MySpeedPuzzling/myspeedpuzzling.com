@@ -51,7 +51,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'MessageHandler/QueueFeedEventWhenPuzzleSolved.php' => self::NEUTRAL . ' Queues the feed row by the result id; RecordResultInFeedHandler skips an unfinished result.',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::HISTORY . ' Counts a round\'s finished results (`pieces_placed IS NULL`) for the feed card.',
         'Query/GetBeatYourTime.php' => self::PERFORMANCE,
-        'Query/GetFeedViewerSets.php' => self::ACTIVITY . ' The viewer\'s own puzzles and partners for Home\'s ranking (docs/features/home-feed/ranking.md) - an unfinished try is still a puzzle they worked on; the best time reads finished solo times only.',
+        'Query/GetFeedViewerSets.php' => self::PERFORMANCE . ' The viewer\'s own best solo time per puzzle ("You: 41:12", docs/features/home-feed/ranking.md).',
         'Query/GetHomeFeedRows.php' => self::HISTORY . ' The feed lists finish rows, which are never written for an unfinished result.',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => 'neutral: picks the puzzles to recompute - PuzzleStatisticsCalculator leaves unfinished results out of the counts.',
         'ConsoleCommands/WarmupImgproxyCacheConsoleCommand.php' => self::NEUTRAL,

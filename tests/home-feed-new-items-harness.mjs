@@ -1,7 +1,10 @@
-// "↑ N new" of Home's feed (assets/controllers/home_feed_controller.js, the real Stimulus in jsdom) for
-// tests/HomeFeedNewItemsScriptTest.php: a tap puts the new cards on the very top - above a followed card that the
-// ranking lifted to the list's top - tints them briefly, takes off the cards a merged session card replaces
-// (X-Feed-Replaces) and never reorders the rest. Input on stdin: {replaces?: list<string>}; prints the facts as JSON.
+// Home's feed (assets/controllers/home_feed_controller.js, the real Stimulus in jsdom) for
+// tests/HomeFeedNewItemsScriptTest.php:
+// - "↑ N new": a tap puts the new cards on the very top, tints them briefly, takes off the cards a merged session card
+//   replaces (X-Feed-Replaces) and never reorders the rest;
+// - infinite scroll (`scroll`): the sentinel coming near the viewport loads the next page under the list, and the page's
+//   own sentinel the one after; a failed page shows its "Show more".
+// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool}; prints facts as JSON.
 
 import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -40,6 +43,7 @@ const dom = new JSDOM('<!doctype html><html><body>'
     + card('feed-card-followed', 'followed, lifted to the top')
     + card('feed-card-old-1', 'old one')
     + card('feed-card-old-2', 'old two')
+    + '<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C2&page=2" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="/en/hub/feed?chip=all&cursor=C2&page=2" data-action="home-feed#loadNext">Show more</a></div>'
     + '</div></div>'
     + '<button data-home-feed-target="pill" hidden><span data-home-feed-target="pillText"></span></button>'
     + '</div></body></html>', { url: 'https://msp.test/en/hub', pretendToBeVisual: true });
@@ -49,9 +53,25 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 }
 globalThis.CSS = { escape: (value) => value };
 window.CSS = globalThis.CSS;
+// The observer of the next page's sentinel: the scenario says when it comes into the margin
+const observed = [];
 globalThis.IntersectionObserver = class {
-    observe() {}
-    disconnect() {}
+    constructor(callback) {
+        this.callback = callback;
+        globalThis.feedObserver = this;
+    }
+
+    observe(element) {
+        observed.push(element);
+    }
+
+    disconnect() {
+        observed.length = 0;
+    }
+
+    intersect() {
+        this.callback(observed.map((target) => ({ target, isIntersecting: true })));
+    }
 };
 window.IntersectionObserver = globalThis.IntersectionObserver;
 const scrolls = [];
@@ -61,6 +81,23 @@ window.matchMedia = (query) => ({ matches: input.reducedMotion === true && query
 const fetched = [];
 globalThis.fetch = async (url) => {
     fetched.push(String(url));
+
+    // A next page of the infinite scroll: its cards and its own sentinel
+    if (String(url).includes('cursor=')) {
+        const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
+
+        if (input.failNext === true) {
+            return { ok: false, status: 500, text: async () => '' };
+        }
+
+        return {
+            ok: true,
+            text: async () => card(`feed-card-p${page}-1`, 'next page') + card(`feed-card-p${page}-2`, 'next page')
+                + `<div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&cursor=C${page + 1}&page=${page + 1}" data-manual="false"><div class="hf-skeleton"></div><a class="visually-hidden-focusable" href="#">Show more</a></div>`,
+            headers: { get: () => null },
+        };
+    }
+
     const headers = { 'X-Feed-Top': 'TOP2', 'X-Feed-Replaces': (input.replaces ?? []).join(' ') };
 
     return {
@@ -79,9 +116,29 @@ await settle();
 
 const element = window.document.querySelector('[data-controller="home-feed"]');
 const controller = application.getControllerForElementAndIdentifier(element, 'home-feed');
+const ids = () => [...window.document.querySelectorAll('[data-home-feed-target="list"] > article')].map((article) => article.id);
+
+if (input.scroll === true) {
+    const scrolled = { observedAtConnect: observed.map((target) => target.dataset.url) };
+    globalThis.feedObserver.intersect();
+    await settle();
+    scrolled.afterFirst = { ids: ids(), fetched: [...fetched], observed: observed.map((target) => target.dataset.url) };
+
+    if (input.failNext !== true) {
+        globalThis.feedObserver.intersect();
+        await settle();
+        scrolled.afterSecond = { ids: ids(), fetched: [...fetched], sentinels: window.document.querySelectorAll('.hf-next').length };
+    } else {
+        const next = window.document.querySelector('.hf-next');
+        scrolled.failed = { manual: next?.dataset.manual, button: next?.querySelector('a')?.className ?? null, skeleton: next?.querySelector('.hf-skeleton') !== null };
+    }
+
+    process.stdout.write(JSON.stringify(scrolled));
+    process.exit(0);
+}
+
 await controller.showNew();
 
-const ids = () => [...window.document.querySelectorAll('[data-home-feed-target="list"] > article')].map((article) => article.id);
 const out = {
     fetched,
     ids: ids(),

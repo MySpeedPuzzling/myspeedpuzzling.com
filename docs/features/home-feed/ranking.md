@@ -6,6 +6,39 @@ stays in time order" (measurements on 30 days of production, a replay of 5-8 Dec
 cost of every statement). Following, Photos, Records, Market and Events stay in plain time order: a chip is a filter,
 and filters do not reorder.
 
+## Most recent first (Jan, 2026-12-09 evening - the "Balanced" ranking reverted)
+
+After the first afternoon with "Balanced" on production, Jan as a user: "previously it was changing very frequently and
+saw what is new, now it seems like there was nothing new for the 35 minutes". His screen read, top to bottom: "2 more
+finishes · 15:00-17:00 · fastest 57:39", Jasmine "43 min", Emma "48 min", YouYu "19 min" - the order jumped in time
+and the 2-hour "N more" block hid fresh finishes. His decision: "the most recent first … (appreciated the grouping for
+same people or same puzzle etc)". Also: "the infinite scrolling does not work, going to the end does not load more".
+
+**As built now:**
+- **Strict most recent first** on All's 24 hours: no lift (own and followed included), no selection, no "N more"
+  leftovers - every finish is visible in time order. `FeedPlanner` is a grouping pass only:
+  1. one player's session - 3+ finishes with gaps under 45 minutes - is one busy card (public players);
+  2. of the rest, one puzzle finished by 3+ people (a pair counts 2) with gaps under 45 minutes is one puzzle group;
+  3. every other row its own card.
+  A group sits at the moment of its newest row. Facts (record, personal best, "You: 41:12", "New puzzler") only decorate
+  cards (`FeedCard::$reason` is own / followed / new_puzzler / rare / chip - the menu and the context line read it).
+- **Pages:** a keyset over the cards - the last card's moment and first row id, plus the page mark (`FeedCursor`), 25
+  cards or 150 rows a page. The window is still read whole and anchored at the mark, so every page groups the same rows:
+  no card twice, none skipped, whatever group a row falls in.
+- The caught-up marker goes before the first card at or under the seen mark (`placeSeenMarker()`); cards are no longer
+  cut at the mark. "Nothing new" unchanged. "↑ N new" as below (on top, tinted, a grown session of any public player
+  merged with `X-Feed-Replaces`).
+- **Removed:** `FeedScore` and its test, `FeedCountryBaseline` and its cache pool, lifts, slots, the diversity pass,
+  2-hour blocks, "N more" leftovers. `GetFeedViewerSets` reads only the viewer's best solo time per puzzle. The weight
+  re-tune and the stored `first_result` fact stay (earlier days still pick highlights by weight).
+- **Infinite scroll:** `home_feed_controller.js` called `this.fetchText()`, which had never existed (phase 2, #691): every
+  next-page load threw, the `catch` turned the sentinel manual, and the list never grew by scrolling (the access log
+  showed the same page-2 URL fetched again and again by the hidden "Show more" link). Now `fetchText()` exists, and a
+  page that fails shows its "Show more" as a button for a retry. `HomeFeedNewItemsScriptTest` (jsdom, the real
+  controller) scrolls two pages and fails one.
+
+The sections below describe "Balanced" as it was built and measured on 2026-12-09; they are history now.
+
 ## Jan's decisions (2026-12-09)
 
 1. **Variant B · Balanced.**

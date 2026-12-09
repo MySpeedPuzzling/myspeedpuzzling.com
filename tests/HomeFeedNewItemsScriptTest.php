@@ -9,10 +9,13 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * "↑ N new" on Home (docs/features/home-feed/ranking.md; Jan 2026-12-09: "I clicked and nothing displayed because the
- * algorithm put it under the post that was on 1st position"): the new cards go on the very top - above a followed card
- * the ranking lifted there - tinted for 1.5 s, the list below keeps its order, a card a merged session replaces leaves
- * (tests/home-feed-new-items-harness.mjs, the real Stimulus)
+ * Home's feed in the browser (tests/home-feed-new-items-harness.mjs, the real Stimulus):
+ * - "↑ N new" (docs/features/home-feed/ranking.md; Jan 2026-12-09: "I clicked and nothing displayed because the
+ *   algorithm put it under the post that was on 1st position"): the new cards go on the very top, tinted for 1.5 s, the
+ *   list below keeps its order, a card a merged session replaces leaves;
+ * - infinite scroll (Jan 2026-12-09: "going to the end does not load more" - the controller called a fetchText() that
+ *   did not exist): the sentinel near the viewport loads the next page, then the one after; a failed page shows its
+ *   "Show more" for a retry.
  */
 final class HomeFeedNewItemsScriptTest extends TestCase
 {
@@ -36,6 +39,30 @@ final class HomeFeedNewItemsScriptTest extends TestCase
 
         self::assertSame(['feed-card-new-1', 'feed-busy-new-2', 'feed-card-followed', 'feed-card-old-2'], $result['ids']);
         self::assertSame(['instant'], $result['scrolls'], 'Reduced motion: no smooth scroll');
+    }
+
+    public function testScrollingToTheEndLoadsTheNextPagesOneAfterAnother(): void
+    {
+        $result = $this->harness(['scroll' => true]);
+
+        self::assertSame(['/en/hub/feed?chip=all&cursor=C2&page=2'], $result['observedAtConnect'], 'The sentinel is watched from the start');
+        /** @var array{ids: list<string>, fetched: list<string>, observed: list<string>} $first */
+        $first = $result['afterFirst'];
+        self::assertSame(['/en/hub/feed?chip=all&cursor=C2&page=2'], $first['fetched']);
+        self::assertSame(['feed-card-followed', 'feed-card-old-1', 'feed-card-old-2', 'feed-card-p2-1', 'feed-card-p2-2'], $first['ids']);
+        self::assertSame(['/en/hub/feed?chip=all&cursor=C3&page=3'], $first['observed'], 'The new page\'s sentinel is watched');
+        /** @var array{ids: list<string>, fetched: list<string>, sentinels: int} $second */
+        $second = $result['afterSecond'];
+        self::assertSame('/en/hub/feed?chip=all&cursor=C3&page=3', $second['fetched'][1]);
+        self::assertCount(7, $second['ids']);
+        self::assertSame(1, $second['sentinels']);
+    }
+
+    public function testAFailedPageShowsItsShowMore(): void
+    {
+        $result = $this->harness(['scroll' => true, 'failNext' => true]);
+
+        self::assertSame(['manual' => 'true', 'button' => 'btn btn-outline-primary hf-show-more', 'skeleton' => false], $result['failed']);
     }
 
     /**

@@ -5,155 +5,70 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use DateTimeImmutable;
-use DateTimeZone;
 
 /**
- * The planned All chip of one 24-hour window, block by block (FeedPlanner, docs/features/home-feed/ranking.md). A page
- * takes whole 2-hour blocks until it holds about 25 cards and ends at a block's start - a time edge, never a page
- * number - so a later change (a photo made public, a new follow) can move a row between its own card and its block's
- * group, never to another page: no row repeats or goes missing.
+ * The All chip's cards of one 24-hour window, most recent first (FeedPlanner, docs/features/home-feed/ranking.md). A
+ * page is a keyset over the planned cards - (moment, first row id) of the last card - so pages of one reading (one page
+ * mark) never repeat or skip a card, whatever groups the rows form.
  */
 readonly final class FeedPlan
 {
-    // The rows a page reads and renders in full: a group card inlines its rows, so rows are the page's weight. 400 made
-    // a 614 KB first page on production (2026-12-09, ~100 ms of Twig); 150 keeps the first page light - the next one
-    // is asked for 1.5 screens ahead
+    // The rows a page reads and renders in full: a group card inlines its rows (400 made a 614 KB first page)
     public const int MAX_ROWS_PER_PAGE = 150;
 
     /**
-     * @param array<int, list<FeedPlannedCard>> $blocks block start (unix) => its cards, newest block first
+     * @param list<FeedPlannedCard> $cards most recent first
      */
     public function __construct(
-        public array $blocks,
+        public array $cards,
     ) {
     }
 
     /**
-     * The blocks under `$edge` (all of them when null) until the page holds at least `$minCards` cards or `$maxRows`
-     * rows (a busy evening's groups inline every leftover row - the page stays light), at least one block, in reading
-     * order. `bottom` = where the page ends (the next page's edge), `more` = blocks are left under it.
+     * The cards under the keyset (all of them when null) until `$maxCards` cards or `$maxRows` rows (at least one card).
+     * `last` = the page's last card (the next page's keyset), `more` = cards are left under it.
      *
-     * @return array{cards: list<FeedPlannedCard>, bottom: null|DateTimeImmutable, more: bool}
+     * @return array{cards: list<FeedPlannedCard>, last: null|FeedPlannedCard, more: bool}
      */
-    public function page(null|DateTimeImmutable $edge, int $minCards, int $maxRows = self::MAX_ROWS_PER_PAGE): array
+    public function page(null|DateTimeImmutable $afterAt, null|string $afterId, int $maxCards, int $maxRows = self::MAX_ROWS_PER_PAGE): array
     {
-        $edgeAt = $edge?->getTimestamp();
         $cards = [];
         $rows = 0;
-        $bottom = null;
         $more = false;
 
-        foreach ($this->blocks as $blockStart => $blockCards) {
-            if ($edgeAt !== null && $blockStart >= $edgeAt) {
+        foreach ($this->cards as $card) {
+            if ($afterAt !== null && $afterId !== null && $card->isBelow($afterAt, $afterId) === false) {
                 continue;
             }
 
-            if ($cards !== [] && (count($cards) >= $minCards || $rows >= $maxRows)) {
+            if ($cards !== [] && (count($cards) >= $maxCards || $rows + count($card->rowIds) > $maxRows)) {
                 $more = true;
 
                 break;
             }
 
-            foreach ($blockCards as $card) {
-                // An edge inside a block (a cursor of the feed before planning): only what lies under it
-                if ($edgeAt === null || $card->at->getTimestamp() < $edgeAt) {
-                    $cards[] = $card;
-                    $rows += count($card->rowIds);
-                }
-            }
-
-            $bottom = (new DateTimeImmutable('@' . $blockStart))->setTimezone(new DateTimeZone('UTC'));
+            $cards[] = $card;
+            $rows += count($card->rowIds);
         }
 
-        return ['cards' => self::order($cards), 'bottom' => $bottom, 'more' => $more];
+        return ['cards' => $cards, 'last' => $cards[count($cards) - 1] ?? null, 'more' => $more];
     }
 
     /**
-     * Every card of the plan, in reading order
+     * Most recent first: the newest row's moment, then the first row id (both descending)
      *
-     * @return list<FeedPlannedCard>
-     */
-    public function all(): array
-    {
-        return self::order(array_merge([], ...array_values($this->blocks)));
-    }
-
-    public function cardCount(): int
-    {
-        return array_sum(array_map('count', $this->blocks));
-    }
-
-    /**
-     * Split first, then rank: the cards new since the seen mark, then the ones seen before; each part by moment + lift
-     * (ties: newer, a finish before a group, the row id), then the diversity pass. A lift never crosses the part.
-     *
-     * @param list<FeedPlannedCard> $cards
-     * @return list<FeedPlannedCard>
-     */
-    public static function order(array $cards): array
-    {
-        $new = array_values(array_filter($cards, static fn (FeedPlannedCard $card): bool => $card->isNew));
-        $seen = array_values(array_filter($cards, static fn (FeedPlannedCard $card): bool => $card->isNew === false));
-
-        return [...self::diversify(self::sorted($new)), ...self::diversify(self::sorted($seen))];
-    }
-
-    /**
      * @param list<FeedPlannedCard> $cards
      * @return list<FeedPlannedCard>
      */
     public static function sorted(array $cards): array
     {
-        usort($cards, static fn (FeedPlannedCard $a, FeedPlannedCard $b): int => [$b->sortKey(), $b->at, self::typeRank($a), $b->firstRowId()]
-            <=> [$a->sortKey(), $a->at, self::typeRank($b), $a->firstRowId()]);
+        usort($cards, static fn (FeedPlannedCard $a, FeedPlannedCard $b): int => [$b->at, $b->firstRowId()] <=> [$a->at, $a->firstRowId()]);
 
         return $cards;
     }
 
-    /**
-     * Never three cards of one player in a row, never two cards of one puzzle side by side: swap with the next card that
-     * fits, at most 3 places down
-     *
-     * @param list<FeedPlannedCard> $cards
-     * @return list<FeedPlannedCard>
-     */
-    public static function diversify(array $cards): array
+    public function cardCount(): int
     {
-        $count = count($cards);
-
-        for ($i = 1; $i < $count; $i++) {
-            $actor = $cards[$i]->actorId;
-            $puzzle = $cards[$i]->puzzleId;
-            $run = $i >= 2 && $actor !== null && $actor === $cards[$i - 1]->actorId && $actor === $cards[$i - 2]->actorId;
-            $twin = $puzzle !== null && $puzzle === $cards[$i - 1]->puzzleId;
-
-            if ($run === false && $twin === false) {
-                continue;
-            }
-
-            for ($j = $i + 1; $j < min($i + 4, $count); $j++) {
-                $candidate = $cards[$j];
-
-                if (
-                    ($candidate->actorId === null || $candidate->actorId !== $cards[$i - 1]->actorId)
-                    && ($candidate->puzzleId === null || $candidate->puzzleId !== $cards[$i - 1]->puzzleId)
-                ) {
-                    [$cards[$i], $cards[$j]] = [$cards[$j], $cards[$i]];
-
-                    break;
-                }
-            }
-        }
-
-        return array_values($cards);
-    }
-
-    private static function typeRank(FeedPlannedCard $card): int
-    {
-        return match ($card->type) {
-            FeedCard::BUSY, FeedCard::PUZZLE_GROUP => 1,
-            FeedCard::MORE => 2,
-            default => 0,
-        };
+        return count($this->cards);
     }
 }

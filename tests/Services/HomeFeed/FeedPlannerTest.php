@@ -12,19 +12,16 @@ use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPlan;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPlanContext;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPlannedCard;
-use SpeedPuzzling\Web\Results\HomeFeed\FeedViewerSets;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedPlanner;
-use SpeedPuzzling\Web\Services\HomeFeed\FeedScore;
 use SpeedPuzzling\Web\Value\FeedEventKind;
 use SpeedPuzzling\Web\Value\FeedFacts;
 use SpeedPuzzling\Web\Value\FeedWeight;
 
 /**
- * The "Balanced" plan of the All chip (docs/features/home-feed/ranking.md), on a replay-like day: production's volume
- * per UTC hour, binge players, records, personal bests, photos and new puzzlers in production's shares (the replay of
- * 5-8 December 2026 behind the proposal, sim.py). Pinned: no clock, every row exactly once, pages at block edges, lifts
- * bounded, nothing crosses the seen mark, the diversity pass, sessions and streaks, slots by volume, leftovers per
- * 2-hour block, one new puzzler per block and 60-120 cards a day.
+ * The All chip most recent first (Jan 2026-12-09, docs/features/home-feed/ranking.md "Most recent first"), on a
+ * replay-like day at production's hourly volume: every finish is shown, in time order; only a player's session (3+
+ * close together) and one puzzle's finishes by 3+ people are grouped, at the moment of their newest row; no clock;
+ * pages are a keyset over the cards - every row once
  */
 final class FeedPlannerTest extends TestCase
 {
@@ -34,241 +31,120 @@ final class FeedPlannerTest extends TestCase
     private const array HOURLY = [40, 34, 28, 24, 22, 23, 26, 30, 36, 40, 44, 46, 48, 52, 58, 64, 72, 82, 96, 120, 154, 110, 70, 50];
     private const string DAY = '2026-12-06';
 
-    public function testTheSamePlanWhateverTheOrderAndWhenever(): void
+    public function testTheSameCardsWhateverTheOrderOfTheRows(): void
     {
         $rows = self::day();
-        $context = self::viewer();
-        $planner = new FeedPlanner(new FeedScore());
+        $planner = new FeedPlanner();
 
-        $first = self::shape($planner->plan($rows, $context)->all());
+        $first = self::shape($planner->plan($rows, self::viewer())->cards);
         shuffle($rows);
-        $second = self::shape($planner->plan($rows, $context)->all());
 
-        self::assertSame($first, $second, 'The plan depends on the order of the rows.');
+        self::assertSame($first, self::shape($planner->plan($rows, self::viewer())->cards));
     }
 
-    public function testEveryRowIsInExactlyOneCardAndThePagesEndAtBlockEdges(): void
+    public function testMostRecentFirstAndEveryFinishShown(): void
     {
         $rows = self::day();
-        $plan = (new FeedPlanner(new FeedScore()))->plan($rows, self::viewer(seen: new DateTimeImmutable(self::DAY . ' 17:10:00', new DateTimeZone('UTC'))));
+        $cards = (new FeedPlanner())->plan($rows, self::viewer())->cards;
 
+        // Strictly by the newest row's moment - no lift, nothing picked
+        for ($i = 1, $count = count($cards); $i < $count; $i++) {
+            self::assertGreaterThanOrEqual($cards[$i]->at, $cards[$i - 1]->at, 'A card above a newer one');
+        }
+
+        $shown = array_merge([], ...array_map(static fn (FeedPlannedCard $card): array => $card->rowIds, $cards));
+        self::assertCount(count($rows), $shown);
+        self::assertCount(count($rows), array_unique($shown), 'A row twice');
+        self::assertSame([], array_values(array_filter($cards, static fn (FeedPlannedCard $card): bool => $card->type === FeedCard::MORE)), 'No "N more" hides finishes');
+    }
+
+    public function testPagesAreAKeysetOverTheCards(): void
+    {
+        $rows = self::day();
+        $plan = (new FeedPlanner())->plan($rows, self::viewer());
         $seen = [];
-        $edge = null;
+        $afterAt = null;
+        $afterId = null;
         $pages = 0;
 
         do {
-            $page = $plan->page($edge, 25);
+            $page = $plan->page($afterAt, $afterId, 25);
             $pages++;
+            $rowsOnPage = 0;
 
             foreach ($page['cards'] as $card) {
                 foreach ($card->rowIds as $id) {
-                    self::assertArrayNotHasKey($id, $seen, 'A row twice');
+                    self::assertArrayNotHasKey($id, $seen, 'A row on two pages');
                     $seen[$id] = true;
                 }
 
-                if ($edge !== null) {
-                    self::assertLessThan($edge, $card->at, 'A card above the page edge');
-                }
-
-                self::assertNotNull($page['bottom']);
-                self::assertGreaterThanOrEqual($page['bottom'], $card->blockStart, 'A card below the page edge');
+                $rowsOnPage += count($card->rowIds);
             }
 
-            if ($page['more']) {
-                $pageRows = array_sum(array_map(static fn (FeedPlannedCard $card): int => count($card->rowIds), $page['cards']));
-                self::assertTrue(count($page['cards']) >= 25 || $pageRows >= FeedPlan::MAX_ROWS_PER_PAGE, 'A page ended before its budget');
-                self::assertNotNull($page['bottom']);
-                self::assertSame(0, $page['bottom']->getTimestamp() % FeedPlanner::BLOCK_SECONDS, 'A page ends at a 2-hour block edge');
-            }
+            self::assertLessThanOrEqual(25, count($page['cards']));
+            self::assertTrue($rowsOnPage <= FeedPlan::MAX_ROWS_PER_PAGE || count($page['cards']) === 1, 'A page over its rows');
+            $afterAt = $page['last']?->at;
+            $afterId = $page['last']?->firstRowId();
+        } while ($page['more'] && $pages < 200);
 
-            $edge = $page['bottom'];
-        } while ($page['more'] && $pages < 50);
-
-        self::assertCount(count($rows), $seen, 'A row missing from every page');
-        self::assertGreaterThan(2, $pages);
+        self::assertCount(count($rows), $seen, 'A row on no page');
     }
 
-    public function testCardsRiseAboveNewerOnesByTheirLiftAtMostAndNeverAcrossTheSeenMark(): void
-    {
-        $seenUntil = new DateTimeImmutable(self::DAY . ' 17:10:00', new DateTimeZone('UTC'));
-        $plan = (new FeedPlanner(new FeedScore()))->plan(self::day(), self::viewer(seen: $seenUntil));
-        $cards = $plan->all();
-
-        // The new part, then the seen part
-        $firstSeen = null;
-
-        foreach ($cards as $index => $card) {
-            if ($card->isNew === false) {
-                $firstSeen ??= $index;
-            } else {
-                self::assertNull($firstSeen, 'A new card under the seen part');
-            }
-
-            // Multi-row cards are cut at the mark: the newest row decides for all
-            self::assertSame($card->isNew, $card->at > $seenUntil);
-        }
-
-        // Before the diversity pass: a card sits above a newer one by its lift at most
-        foreach ([true, false] as $part) {
-            $sorted = FeedPlan::sorted(array_values(array_filter($cards, static fn (FeedPlannedCard $card): bool => $card->isNew === $part)));
-
-            foreach ($sorted as $i => $card) {
-                foreach (array_slice($sorted, $i + 1) as $below) {
-                    self::assertLessThanOrEqual(60 * $card->lift, $below->at->getTimestamp() - $card->at->getTimestamp(), 'A lift beyond its bound');
-                }
-            }
-
-            self::assertLessThanOrEqual(FeedPlanner::LIFT_PERSONAL, max([0, ...array_map(static fn (FeedPlannedCard $card): int => $card->lift, $sorted)]));
-        }
-    }
-
-    public function testNeverThreeOfOnePlayerInARowNorTwoOfOnePuzzleSideBySide(): void
-    {
-        $cards = (new FeedPlanner(new FeedScore()))->plan(self::day(), self::viewer())->all();
-        $violations = 0;
-
-        foreach ($cards as $i => $card) {
-            if ($i >= 2 && $card->actorId !== null && $card->actorId === $cards[$i - 1]->actorId && $card->actorId === $cards[$i - 2]->actorId) {
-                $violations++;
-            }
-
-            if ($i >= 1 && $card->puzzleId !== null && $card->puzzleId === $cards[$i - 1]->puzzleId) {
-                $violations++;
-            }
-        }
-
-        self::assertSame(0, $violations);
-
-        // The pass itself: a run of three is broken by the next card that fits
-        $run = [self::card('a', 'p1', 100), self::card('a', 'p2', 90), self::card('a', 'p3', 80), self::card('b', 'p4', 70)];
-        self::assertSame(['a', 'a', 'b', 'a'], array_map(static fn (FeedPlannedCard $card): null|string => $card->actorId, FeedPlan::diversify($run)));
-    }
-
-    public function testABingeIsOneBusyCardAndARecordStreakOneStreak(): void
+    public function testASessionIsOneBusyCardAtItsNewestFinish(): void
     {
         $rows = [];
 
-        // A followed player's 5 finishes 10 minutes apart in one block
-        for ($i = 0; $i < 5; $i++) {
-            $rows[] = self::row(sprintf('%02d', $i), '18:' . sprintf('%02d', 50 - 10 * $i) . ':00', self::FOLLOWED, 'f' . $i);
-        }
-
-        // Somebody's 4 puzzle records in one block
+        // Somebody's 4 finishes 10 minutes apart, and one more 2 hours earlier (another session)
         for ($i = 0; $i < 4; $i++) {
-            $rows[] = self::row('r' . $i, '19:' . sprintf('%02d', 40 - 10 * $i) . ':00', '018d0000-0000-7000-8000-0000000000e1', 'r' . $i, new FeedFacts(rank: 1, of: 15, puzzleRecord: true));
+            $rows[] = self::row('s' . $i, '18:' . sprintf('%02d', 50 - 10 * $i) . ':00', '018d0000-0000-7000-8000-0000000000e1', 'p' . $i);
         }
 
-        $cards = (new FeedPlanner(new FeedScore()))->plan($rows, self::viewer())->all();
-        $byReason = [];
+        $rows[] = self::row('s9', '16:00:00', '018d0000-0000-7000-8000-0000000000e1', 'p9');
+        // Somebody else in between
+        $rows[] = self::row('x1', '18:35:00', '018d0000-0000-7000-8000-0000000000e2', 'px');
 
-        foreach ($cards as $card) {
-            $byReason[$card->type . ':' . $card->reason][] = count($card->rowIds);
-        }
+        $cards = (new FeedPlanner())->plan($rows, new FeedPlanContext())->cards;
 
-        self::assertSame([5], $byReason['busy:followed'] ?? null);
-        self::assertSame([4], $byReason['busy:rare'] ?? null);
-        self::assertCount(2, $cards);
+        self::assertSame([[FeedCard::BUSY, 4, '18:50'], [FeedCard::FINISH, 1, '18:35'], [FeedCard::FINISH, 1, '16:00']], array_map(
+            static fn (FeedPlannedCard $card): array => [$card->type, count($card->rowIds), $card->at->format('H:i')],
+            $cards,
+        ));
     }
 
-    public function testASessionAcrossTheSeenMarkIsCutThere(): void
-    {
-        $rows = [];
-
-        for ($i = 0; $i < 6; $i++) {
-            $rows[] = self::row(sprintf('%02d', $i), '18:' . sprintf('%02d', 55 - 10 * $i) . ':00', self::FOLLOWED, 'f' . $i);
-        }
-
-        $cards = (new FeedPlanner(new FeedScore()))->plan($rows, self::viewer(seen: new DateTimeImmutable(self::DAY . ' 18:27:00', new DateTimeZone('UTC'))))->all();
-
-        self::assertSame([[true, 3], [false, 3]], array_map(static fn (FeedPlannedCard $card): array => [$card->isNew, count($card->rowIds)], $cards));
-    }
-
-    public function testSlotsFollowTheHoursVolume(): void
-    {
-        self::assertSame(1, FeedPlanner::slots(22));
-        self::assertSame(2, FeedPlanner::slots(40));
-        self::assertSame(3, FeedPlanner::slots(154));
-
-        $plan = (new FeedPlanner(new FeedScore()))->plan(self::day(), new FeedPlanContext());
-        $best = [];
-
-        foreach ($plan->all() as $card) {
-            if ($card->reason === FeedCard::REASON_BEST) {
-                $hour = (int) $card->at->format('G');
-                $best[$hour] = ($best[$hour] ?? 0) + 1;
-            }
-        }
-
-        foreach ($best as $hour => $count) {
-            self::assertLessThanOrEqual(FeedPlanner::slots(self::HOURLY[$hour]), $count, "Hour {$hour}");
-        }
-    }
-
-    public function testLeftoversAreOneMoreCardPerBlockAndADayFitsTheBudget(): void
-    {
-        $plan = (new FeedPlanner(new FeedScore()))->plan(self::day(), new FeedPlanContext());
-        $more = [];
-        $newPuzzlers = [];
-        $types = [];
-
-        foreach ($plan->all() as $card) {
-            $types[$card->type . ':' . $card->reason] = ($types[$card->type . ':' . $card->reason] ?? 0) + 1;
-
-            if ($card->type === FeedCard::MORE) {
-                $more[$card->blockStart->getTimestamp()] = ($more[$card->blockStart->getTimestamp()] ?? 0) + 1;
-            }
-
-            if ($card->reason === FeedCard::REASON_NEW_PUZZLER) {
-                $newPuzzlers[$card->blockStart->getTimestamp()] = ($newPuzzlers[$card->blockStart->getTimestamp()] ?? 0) + 1;
-            }
-        }
-
-        self::assertCount(12, $more, 'One "N more" per 2-hour block: 12 a day');
-        self::assertSame([1], array_values(array_unique($more)));
-        self::assertNotEmpty($newPuzzlers);
-        self::assertSame([1], array_values(array_unique($newPuzzlers)), 'At most one new puzzler per block');
-
-        $cards = $plan->cardCount();
-        self::assertGreaterThanOrEqual(60, $cards, json_encode($types, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(120, $cards, json_encode($types, JSON_THROW_ON_ERROR));
-    }
-
-    public function testASingleWeakFinishIsAOneRowMoreCardNeverItsOwn(): void
-    {
-        $cards = (new FeedPlanner(new FeedScore()))->plan([self::row('w1', '18:10:00', '018d0000-0000-7000-8000-0000000000b1', 'w1')], new FeedPlanContext())->all();
-
-        self::assertCount(1, $cards);
-        self::assertSame(FeedCard::MORE, $cards[0]->type);
-    }
-
-    public function testAPrivateNewcomerGetsNoCardAndAFirstResultOnlyOne(): void
+    public function testOnePuzzleOfThreePeopleIsAGroupAndTwoAreNot(): void
     {
         $rows = [
-            self::row('n1', '18:50:00', '018d0000-0000-7000-8000-0000000000d1', 'n1', new FeedFacts(firstResult: true)),
-            self::row('n2', '18:40:00', '018d0000-0000-7000-8000-0000000000d2', 'n2', new FeedFacts(firstResult: true)),
-            self::row('n3', '18:30:00', '018d0000-0000-7000-8000-0000000000d3', 'n3', new FeedFacts(firstResult: true), masked: true),
+            self::row('a1', '18:40:00', '018d0000-0000-7000-8000-0000000000a1', 'shared'),
+            self::row('a2', '18:30:00', '018d0000-0000-7000-8000-0000000000a2', 'shared'),
+            self::row('a3', '18:10:00', '018d0000-0000-7000-8000-0000000000a3', 'shared'),
+            self::row('b1', '18:20:00', '018d0000-0000-7000-8000-0000000000b1', 'pair-only'),
+            self::row('b2', '18:15:00', '018d0000-0000-7000-8000-0000000000b2', 'pair-only'),
         ];
 
-        $cards = (new FeedPlanner(new FeedScore()))->plan($rows, new FeedPlanContext())->all();
-        $newcomers = array_values(array_filter($cards, static fn (FeedPlannedCard $card): bool => $card->reason === FeedCard::REASON_NEW_PUZZLER));
+        $cards = (new FeedPlanner())->plan($rows, new FeedPlanContext())->cards;
 
-        self::assertCount(1, $newcomers);
-        self::assertNotSame('n3', substr($newcomers[0]->firstRowId(), -2));
+        self::assertSame([FeedCard::PUZZLE_GROUP, FeedCard::FINISH, FeedCard::FINISH], array_map(static fn (FeedPlannedCard $card): string => $card->type, $cards));
+        self::assertSame('18:40', $cards[0]->at->format('H:i'));
+        self::assertCount(3, $cards[0]->rowIds);
     }
 
-    public function testYouSolvedItTooWinsTheHoursSlot(): void
+    public function testFactsAndPeopleOnlyDecorate(): void
     {
-        $rows = [];
+        $rows = [
+            self::row('r1', '18:00:00', '018d0000-0000-7000-8000-0000000000c1', 'p1', new FeedFacts(rank: 1, of: 20, puzzleRecord: true)),
+            self::row('f1', '17:00:00', self::FOLLOWED, 'p2'),
+            self::row('n1', '18:30:00', '018d0000-0000-7000-8000-0000000000c2', 'p3', new FeedFacts(firstResult: true)),
+            self::row('o1', '16:00:00', self::VIEWER, 'p4'),
+            self::row('m1', '18:45:00', '018d0000-0000-7000-8000-0000000000c3', 'p5', masked: true),
+        ];
 
-        for ($i = 0; $i < 10; $i++) {
-            $rows[] = self::row(sprintf('%02d', $i), '18:' . sprintf('%02d', 50 - $i) . ':00', sprintf('018d0000-0000-7000-8000-0000000000%02d', $i), 'p' . $i, new FeedFacts(rank: 4, of: 40));
-        }
+        $cards = (new FeedPlanner())->plan($rows, self::viewer())->cards;
 
-        $context = self::viewer(sets: new FeedViewerSets(solved: ['p7' => 1800]));
-        $best = array_values(array_filter((new FeedPlanner(new FeedScore()))->plan($rows, $context)->all(), static fn (FeedPlannedCard $card): bool => $card->reason === FeedCard::REASON_BEST));
-
-        self::assertCount(1, $best, 'A quiet hour: one slot');
-        self::assertSame('p7', $best[0]->puzzleId);
+        self::assertSame(
+            ['18:45 chip', '18:30 new_puzzler', '18:00 rare', '17:00 followed', '16:00 own'],
+            array_map(static fn (FeedPlannedCard $card): string => $card->at->format('H:i') . ' ' . $card->reason, $cards),
+        );
+        self::assertNull($cards[0]->actorId, 'A masked actor carries no id');
     }
 
     /**
@@ -280,74 +156,44 @@ final class FeedPlannerTest extends TestCase
         return array_map(static fn (FeedPlannedCard $card): string => $card->type . ':' . $card->reason . ':' . implode(',', $card->rowIds), $cards);
     }
 
-    private static function viewer(null|DateTimeImmutable $seen = null, FeedViewerSets $sets = new FeedViewerSets()): FeedPlanContext
+    private static function viewer(): FeedPlanContext
     {
-        return new FeedPlanContext(
-            viewerId: self::VIEWER,
-            followedIds: [self::FOLLOWED => true],
-            viewerCountry: 'de',
-            sets: $sets,
-            seenUntil: $seen,
-            bigCountries: ['us' => true, 'de' => true],
-        );
+        return new FeedPlanContext(viewerId: self::VIEWER, followedIds: [self::FOLLOWED => true]);
     }
 
     /**
-     * A replayed day: production's hourly volume, players with a binge, the shares of facts measured on 30 days
+     * A replayed day: production's hourly volume, a tenth of the finishes from ten binge players
      *
      * @return list<FeedCandidate>
      */
     private static function day(): array
     {
         mt_srand(20261206);
-        $countries = ['us', 'us', 'de', 'de', 'cz', 'gb', 'fr', 'pl', 'nl', 'es', 'ca', 'au', 'br', 'it', 'jp'];
         $rows = [];
         $serial = 0;
 
         foreach (self::HOURLY as $hour => $count) {
             for ($i = 0; $i < $count; $i++) {
                 $serial++;
-                // A tenth of the finishes come from ten binge players, the rest from 600 others
                 $actor = mt_rand(1, 10) === 1 ? mt_rand(1, 10) : mt_rand(11, 610);
-                $seconds = mt_rand(600, 7200);
-                $roll = mt_rand(1, 1000);
-                $facts = match (true) {
-                    $roll <= 13 => new FeedFacts(rank: 1, of: mt_rand(10, 40), puzzleRecord: true),
-                    $roll <= 23 => new FeedFacts(nthResult: 100),
-                    $roll <= 150 => new FeedFacts(pbPrevious: (int) ($seconds * 1.08)),
-                    $roll <= 186 => new FeedFacts(rank: 2, of: 14),
-                    $roll <= 240 => new FeedFacts(rank: 5, of: 60),
-                    $roll <= 400 => new FeedFacts(ownBestPrevious: (int) ($seconds * 1.15)),
-                    $roll <= 408 => new FeedFacts(firstResult: true),
-                    default => new FeedFacts(),
-                };
-                $facts = new FeedFacts(
-                    rank: $facts->rank,
-                    of: $facts->of,
-                    puzzleRecord: $facts->puzzleRecord,
-                    pbPrevious: $facts->pbPrevious,
-                    ownBestPrevious: $facts->ownBestPrevious,
-                    firstTry: mt_rand(1, 100) <= 53,
-                    nthResult: $facts->nthResult,
-                    firstResult: $facts->firstResult,
-                );
                 $actorId = sprintf('018d0000-0000-7000-8000-%012d', $actor);
+                $facts = mt_rand(1, 1000) <= 13 ? new FeedFacts(rank: 1, of: 20, puzzleRecord: true) : new FeedFacts(firstTry: mt_rand(1, 100) <= 53);
 
                 $rows[] = new FeedCandidate(
                     id: sprintf('018d0000-0000-7000-9000-%012d', $serial),
                     kind: FeedEventKind::Finish,
                     occurredAt: new DateTimeImmutable(sprintf('%s %02d:%02d:%02d', self::DAY, $hour, mt_rand(0, 59), mt_rand(0, 59)), new DateTimeZone('UTC')),
-                    weight: FeedWeight::of($facts, $seconds, false),
+                    weight: FeedWeight::of($facts, 1800, false),
                     facts: $facts,
                     actorId: $actorId,
                     actorMasked: false,
                     participantIds: [$actorId],
-                    actorCountry: $countries[$actor % count($countries)],
-                    piecesCount: [500, 500, 1000, 1000, 300, 1500, 2000][mt_rand(0, 6)],
-                    puzzleId: 'puzzle-' . mt_rand(1, 700),
-                    seconds: $seconds,
+                    actorCountry: 'de',
+                    piecesCount: 500,
+                    puzzleId: 'puzzle-' . mt_rand(1, 300),
+                    seconds: 1800,
                     people: 1,
-                    hasPhoto: mt_rand(1, 100) <= 16,
+                    hasPhoto: false,
                 );
             }
         }
@@ -373,12 +219,5 @@ final class FeedPlannerTest extends TestCase
             people: 1,
             hasPhoto: false,
         );
-    }
-
-    private static function card(string $actor, string $puzzle, int $minute): FeedPlannedCard
-    {
-        $at = new DateTimeImmutable(self::DAY . ' 18:00:00', new DateTimeZone('UTC'));
-
-        return new FeedPlannedCard(FeedCard::FINISH, [$actor . $puzzle], $at->modify("+{$minute} seconds"), FeedCard::REASON_BEST, 0, $at, true, $actor, $puzzle);
     }
 }

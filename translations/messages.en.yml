@@ -8281,6 +8281,8 @@ multiscan:
     tray:
         title: "Scanned"
         clear: "Clear all"
+        clear_done: "Clear done (%count%)"
+        clear_confirm: "Clear all %count% scans from the list? Nothing in your library changes."
         empty: "Point the camera at the barcode on a box."
         empty_hint: "Every box lands here. When the pile is done, pick what to do with all of them below."
         unresolved: "Not resolved yet (%count%)"
@@ -8306,7 +8308,8 @@ multiscan:
         not_in_any_collection: "not in any of your collections"
         pick_source: "choose which collection it leaves"
     row:
-        change: "Pick a different match"
+        not_this: "Not this one?"
+        none_of_these: "None of these - find the right puzzle"
         remove: "Remove"
         ambiguous: "%count% puzzles share the code %ean% - which one is it?"
         unknown: "Unknown puzzle"
@@ -8431,6 +8434,12 @@ multiscan:
         full_form: "Open the full form"
         create_help: "A photo of the box is needed so everyone recognises the puzzle. It is usable right away and our moderators review it later."
         skip: "Skip for now"
+        # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle
+        wrong:
+            title: "Find the right puzzle"
+            intro: "In our catalogue this barcode belongs to %names%. If your box is a different puzzle, find it below or add it - both will share the barcode."
+            link_help: "Your puzzle is used right away. A moderator checks the shared barcode before it is saved to that puzzle."
+            create_help: "The new puzzle gets the same barcode - several puzzles can share one."
         error:
             fill_all: "Name, pieces and brand are needed."
             invalid_ean: "This barcode was not read right. Remove the row and scan the box again, steadier and a little further away."

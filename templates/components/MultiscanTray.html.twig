@@ -71,12 +71,30 @@
                 {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'multiscan.tray.title'|trans }}
                 <span class="badge rounded-pill text-bg-primary ms-1">{{ actionable|length }}</span>
             </span>
-            {% if rows|length > 0 %}
-                <button type="button" class="btn btn-link btn-sm text-muted p-0" data-action="live#action" data-live-action-param="clear">
-                    {{ 'multiscan.tray.clear'|trans }}
-                </button>
+            {% if rows|length > 0 and not this.confirmingClear %}
+                <span class="d-flex align-items-center gap-2">
+                    {# What an Apply took: they stay for the next action, a full tray drops the oldest of them itself #}
+                    {% if this.doneCount > 0 %}
+                        <button type="button" class="btn btn-link btn-sm text-muted p-0" data-action="live#action" data-live-action-param="clearDone" data-testid="multiscan-clear-done">
+                            {{ 'multiscan.tray.clear_done'|trans({'%count%': this.doneCount}) }}
+                        </button>
+                    {% endif %}
+                    {# Small and asked first: one tap must never empty a pile #}
+                    <button type="button" class="btn btn-link btn-sm text-muted p-0 px-1" data-action="live#action" data-live-action-param="askClear" title="{{ 'multiscan.tray.clear'|trans }}" aria-label="{{ 'multiscan.tray.clear'|trans }}" data-testid="multiscan-clear-all">
+                        <i class="bi-trash3"></i>
+                    </button>
+                </span>
             {% endif %}
         </div>
+        {% if this.confirmingClear and rows|length > 0 %}
+            <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom bg-body-tertiary" role="alertdialog" aria-live="polite">
+                <span class="small">{{ 'multiscan.tray.clear_confirm'|trans({'%count%': rows|length}) }}</span>
+                <span class="d-flex gap-2 flex-shrink-0">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="cancelClear">{{ 'forms.cancel'|trans }}</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-action="live#action" data-live-action-param="clear" data-testid="multiscan-clear-confirm">{{ 'multiscan.tray.clear'|trans }}</button>
+                </span>
+            </div>
+        {% endif %}
 
         {% if rows|length == 0 %}
             <div class="card-body text-center text-muted py-4">
@@ -117,6 +135,10 @@
                                         {% elseif row.reason %}
                                             <span class="small text-warning-emphasis"><i class="bi-skip-forward me-1"></i>{{ ('multiscan.reason.' ~ row.reason)|trans(row.reasonParams) }}</span>
                                         {% endif %}
+                                        {# A shared code can match the wrong box: another match of the code, or find the right puzzle #}
+                                        <button type="button" class="btn btn-link btn-sm p-0 small text-muted text-decoration-underline multiscan-not-this" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}" data-testid="multiscan-not-this">
+                                            {{ 'multiscan.row.not_this'|trans }}
+                                        </button>
                                     </div>
                                     {% if row.sourceOptions is not empty %}
                                         <div class="d-flex flex-wrap gap-1 mt-1 multiscan-source-pick">
@@ -130,9 +152,6 @@
                                         </div>
                                     {% endif %}
                                 </div>
-                                <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="reopen" data-live-row-param="{{ row.key }}" title="{{ 'multiscan.row.change'|trans }}" aria-label="{{ 'multiscan.row.change'|trans }}">
-                                    <i class="bi-arrow-repeat"></i>
-                                </button>
                                 <button type="button" class="btn btn-sm btn-link text-muted px-1" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ row.key }}" title="{{ 'multiscan.row.remove'|trans }}" aria-label="{{ 'multiscan.row.remove'|trans }}">
                                     <i class="bi-x-lg"></i>
                                 </button>
@@ -156,6 +175,9 @@
                                         <i class="bi-check2"></i>
                                     </button>
                                 {% endfor %}
+                                <button type="button" class="btn btn-link btn-sm text-muted text-start p-0 mt-1" data-action="live#action" data-live-action-param="noneOfThese" data-live-row-param="{{ row.key }}" data-testid="multiscan-none-of-these">
+                                    {{ 'multiscan.row.none_of_these'|trans }}
+                                </button>
                             </div>
                         {% endif %}
                     </div>
@@ -415,7 +437,8 @@
         <div class="multiscan-sheet card shadow-lg" role="dialog" aria-modal="true" aria-labelledby="multiscan-sheet-title">
             <div class="card-header d-flex align-items-start justify-content-between gap-2 py-2 px-3">
                 <div>
-                    <div class="fw-medium" id="multiscan-sheet-title"><i class="bi-question-diamond me-1 text-warning"></i>{{ 'multiscan.resolve.title'|trans }}</div>
+                    {% set rejected_puzzles = this.rejectedIds is empty ? [] : this.rejectedPuzzles %}
+                    <div class="fw-medium" id="multiscan-sheet-title"><i class="bi-question-diamond me-1 text-warning"></i>{{ (rejected_puzzles is empty ? 'multiscan.resolve.title' : 'multiscan.resolve.wrong.title')|trans }}</div>
                     <div class="small text-muted">
                         <span class="font-monospace">{{ this.resolvingEan }}</span>
                         {% if this.resolveBrandName %}
@@ -430,7 +453,11 @@
                     <div class="alert alert-warning small py-2 mb-2"><i class="bi-lightbulb me-1"></i>{{ 'multiscan.resolve.wrong_barcode_hint'|trans }}</div>
                 {% endif %}
 
-                <p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>
+                {% if rejected_puzzles is empty %}
+                    <p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>
+                {% else %}
+                    <p class="small mb-2">{{ 'multiscan.resolve.wrong.intro'|trans({'%names%': rejected_puzzles|map(p => p.puzzleName ~ ' (' ~ p.manufacturerName ~ ')')|join(', ')}) }}</p>
+                {% endif %}
 
                 {% if this.resolveError %}
                     <div class="alert alert-danger small py-2 mb-2">{{ this.resolveError|trans }}</div>
@@ -475,7 +502,7 @@
                                 </button>
                             {% endfor %}
                         </div>
-                        <p class="small text-muted mb-2">{{ 'multiscan.resolve.link_help'|trans }}</p>
+                        <p class="small text-muted mb-2">{{ (rejected_puzzles is empty ? 'multiscan.resolve.link_help' : 'multiscan.resolve.wrong.link_help')|trans }}</p>
                     {% elseif this.resolveQuery|trim|length >= 2 %}
                         <p class="small text-muted mb-2">{{ 'multiscan.resolve.no_results'|trans }}</p>
                     {% endif %}
@@ -549,13 +576,23 @@
                             </a>
                         </div>
                         <p class="small text-muted mt-2 mb-0">{{ 'multiscan.resolve.create_help'|trans }}</p>
+                        {% if rejected_puzzles is not empty %}
+                            <p class="small text-muted mt-1 mb-0">{{ 'multiscan.resolve.wrong.create_help'|trans }}</p>
+                        {% endif %}
                     </div>
                 {% endif %}
             </div>
             <div class="card-footer d-flex justify-content-between gap-2 py-2 px-3">
-                <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="closeResolve">
-                    <i class="bi-skip-forward me-1"></i>{{ 'multiscan.resolve.skip'|trans }}
-                </button>
+                {% if rejected_puzzles is empty %}
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="closeResolve">
+                        <i class="bi-skip-forward me-1"></i>{{ 'multiscan.resolve.skip'|trans }}
+                    </button>
+                {% else %}
+                    {# Nothing changed yet: the row keeps what it had #}
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="live#action" data-live-action-param="closeResolve">
+                        {{ 'forms.cancel'|trans }}
+                    </button>
+                {% endif %}
                 <button type="button" class="btn btn-link btn-sm text-danger" data-action="live#action" data-live-action-param="remove" data-live-row-param="{{ this.resolvingRowKey }}">
                     {{ 'multiscan.row.remove'|trans }}
                 </button>

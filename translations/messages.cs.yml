@@ -7835,6 +7835,8 @@ multiscan:
     tray:
         title: "Naskenováno"
         clear: "Vymazat vše"
+        clear_done: "Odebrat hotové (%count%)"
+        clear_confirm: "Odebrat ze seznamu všech %count% naskenovaných? V tvé knihovně se nic nezmění."
         empty: "Namiř kameru na čárový kód na krabici."
         empty_hint: "Každá krabice se objeví tady. Až bude hromada hotová, vyber dole, co s nimi všemi udělat."
         unresolved: "Zatím nerozpoznáno (%count%)"
@@ -7860,7 +7862,8 @@ multiscan:
         not_in_any_collection: "není v žádné tvé sbírce"
         pick_source: "vyber, ze které sbírky odchází"
     row:
-        change: "Vybrat jiné puzzle"
+        not_this: "Není to ono?"
+        none_of_these: "Žádné z nich – najít správné puzzle"
         remove: "Odebrat"
         ambiguous: "Kód %ean% má %count% puzzlí - které to je?"
         unknown: "Neznámé puzzle"
@@ -7985,6 +7988,12 @@ multiscan:
         full_form: "Otevřít celý formulář"
         create_help: "Fotka krabice je potřeba, aby puzzle všichni poznali. Puzzle jde používat hned, naši moderátoři ho zkontrolují později."
         skip: "Zatím přeskočit"
+        # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle
+        wrong:
+            title: "Najdi správné puzzle"
+            intro: "V našem katalogu patří tento čárový kód k %names%. Pokud máš v ruce jiné puzzle, najdi ho níže nebo ho přidej – čárový kód pak budou sdílet."
+            link_help: "Tvoje puzzle se použije hned. Sdílený čárový kód k němu uloží moderátor po kontrole."
+            create_help: "Nové puzzle dostane stejný čárový kód – jeden kód může mít víc puzzlí."
         error:
             fill_all: "Název, počet dílků a značka jsou povinné."
             invalid_ean: "Tento čárový kód se nenačetl správně. Odeberte řádek a naskenujte krabici znovu, klidněji a z trochu větší vzdálenosti."

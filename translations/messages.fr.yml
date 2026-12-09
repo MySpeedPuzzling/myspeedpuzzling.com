@@ -7827,6 +7827,8 @@ multiscan:
     tray:
         title: "Scannés"
         clear: "Tout effacer"
+        clear_done: "Retirer les terminés (%count%)"
+        clear_confirm: "Retirer les %count% scans de la liste ? Rien ne change dans votre bibliothèque."
         empty: "Visez le code-barres d'une boîte avec la caméra."
         empty_hint: "Chaque boîte atterrit ici. Quand la pile est terminée, choisissez ci-dessous quoi faire de toutes."
         unresolved: "Pas encore identifiés (%count%)"
@@ -7852,7 +7854,8 @@ multiscan:
         not_in_any_collection: "dans aucune de tes collections"
         pick_source: "choisis la collection qu’il quitte"
     row:
-        change: "Choisir une autre correspondance"
+        not_this: "Pas celui-ci ?"
+        none_of_these: "Aucun de ceux-ci : trouver le bon puzzle"
         remove: "Retirer"
         ambiguous: "%count% puzzles partagent le code %ean% - lequel est-ce ?"
         unknown: "Puzzle inconnu"
@@ -7977,6 +7980,12 @@ multiscan:
         full_form: "Ouvrir le formulaire complet"
         create_help: "Une photo de la boîte est nécessaire pour que tout le monde reconnaisse le puzzle. Il est utilisable immédiatement et sera vérifié plus tard par nos modérateurs."
         skip: "Passer pour l'instant"
+        # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle
+        wrong:
+            title: "Trouver le bon puzzle"
+            intro: "Dans notre catalogue, ce code-barres appartient à %names%. Si votre boîte est un autre puzzle, trouvez-le ci-dessous ou ajoutez-le : les deux partageront le code-barres."
+            link_help: "Votre puzzle est utilisé tout de suite. Un modérateur vérifie le code-barres partagé avant de l'enregistrer sur ce puzzle."
+            create_help: "Le nouveau puzzle reçoit le même code-barres : plusieurs puzzles peuvent en partager un."
         error:
             fill_all: "Le nom, le nombre de pièces et la marque sont requis."
             invalid_ean: "Ce code-barres n'a pas été lu correctement. Retirez la ligne et scannez à nouveau la boîte, plus stable et un peu plus loin."

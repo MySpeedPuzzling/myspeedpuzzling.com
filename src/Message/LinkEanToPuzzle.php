@@ -17,6 +17,10 @@ readonly final class LinkEanToPuzzle implements SerializedByLock
         public string $puzzleId,
         public string $playerId,
         public string $ean,
+        // The player said the box is not the puzzle (or puzzles) that already carry the code ("Not this puzzle?" in
+        // multiscan, docs/features/multiscan/README.md §6): a shared code is proposed to the moderators instead of
+        // refused. False = the code belongs to one puzzle only, another one carrying it refuses the link
+        public bool $alsoOnOtherPuzzles = false,
     ) {
     }
 

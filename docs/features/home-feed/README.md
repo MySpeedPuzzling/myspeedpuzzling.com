@@ -239,8 +239,9 @@ Changes against this summary:
 - **Per-player opt-out, two separate switches** (Jan 2026-12-09): "Hide comments" and "Hide applause" in Edit profile
   → Features options. Off = the feature does not exist for that player (no UI, no bell, no push) and their own results
   take none from others; nothing is deleted. Replaces the "allow comments" setting below and phase 3's D-optout.
-- **Blocks**: the blocked side's comment on the blocker's result is accepted and shown to its author only (the blocked
-  side must never be able to tell); private players' results take no comments.
+- **Recommended, open (phase-4 Q14, Q2, Q19)**: the blocked side's comment on the blocker's result is accepted and
+  shown to its author only (the blocked side must never be able to tell); private players' results take no comments;
+  an opted-out player's own results take none from others.
 
 - Threads (one level deep) on the result detail page (the home of the thread - readable from a notification, a profile
   or a shared link), the latest comment and counts on the feed card.

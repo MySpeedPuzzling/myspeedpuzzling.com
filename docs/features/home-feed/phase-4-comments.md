@@ -99,7 +99,7 @@ Twig: `comments_shown()` and `reactions_shown()` (= `forViewer()`); `reactions_v
 | `result_social_reactions` (who applauded) | flag | + viewer not opted out + owners accept (else 404) |
 | `result_social_counts` | flag | + viewer not opted out (else `{}`); ids of an opted-out owner left out |
 | `ReactionNotifications::reacted()` (writer) | `isOnFor(receiver)` + `notify_reactions` | `ReactionsVisibility::forReceiver()` + `notify_reactions` |
-| `GetNotifications::socialRowsShown()` `ResultReactions` | flag or admin | + reader not `reactions_opted_out` (list, badge and oldest-unread alike) |
+| `GetNotifications::socialRowsShown()` `ResultReactions` | flag or admin | + reader not `reactions_opted_out` **and no registered owner of the result opted out** (a pair's other member loses the row too, as the row is gone from the result) - list, badge and oldest-unread alike |
 | `NotifyFasterThanYouHandler`, `FasterThanYou` rows, the beat switch | flag | **unchanged** - "faster" is not applause ([Q17](#open-questions)) |
 | Edit profile "Reactions to my results" switch | flag | `reactions_shown()` (hidden = the stored value kept, null in `EditMessagingSettings`) |
 | Edit profile "Someone was faster than me" | flag | unchanged |
@@ -299,8 +299,10 @@ already has and one `EXISTS` over the members' JSON it already expands). Its com
 
 A comment `c` on result `r` is shown to viewer `v` when:
 1. the thread is shown at all: `r` commentable for display (as above, without the muted / rate rules), **or `v` is an
-   owner or an admin** (an owner keeps reading and deleting on a result that later needs verification or whose tracker
-   went private - nobody else sees it then);
+   owner or an admin and the only reason it is closed is that the time needs verification or the tracker went private**
+   (an owner keeps reading and deleting then - nobody else sees it). **An owner's opt-out outranks this exception:** while
+   any registered owner opted out, nobody sees the thread - not the co-member who did not opt out, not admins outside
+   the report queue (the opt-out rules below);
 2. `c` is not deleted (a deleted one with visible replies shows as the "Comment deleted" line only);
 3. `c`'s author is not hidden for `v` (`HiddenPlayers::sqlExclude('c.player_id')`, the viewer's own blocks);
 4. **no registered owner of `r` blocks `c`'s author** (`NOT EXISTS user_block WHERE blocker_id IN owners AND blocked_id =
@@ -379,6 +381,13 @@ statement per page ([Statement budget](#statement-budget)).
 
 ### `ResultComments` - a comment on your result
 
+**One rule for both types: a shadowed comment notifies nobody.** A comment whose author **any** registered owner of the
+result blocks (rule 4 - it is shown to its author only) creates, reopens and pushes **no** row of either type, for any
+receiver: not the co-owner of a pair who does not block the author, not the parent's author or earlier repliers of a
+reply. Otherwise they would get a ghost row with nothing new to read - and a tell. `CommentNotifications` checks
+`GetUserBlocks::blockersOf(author)` against the result's owners first, then the per-receiver checks below. The bell's
+read-time arms use the thread predicate for the reader, so an older row reopened before a block shows nothing of it.
+
 - **Receivers:** every registered owner of the result, never the commenter; each only when
   `CommentsVisibility::forReceiver()` (flag for them, not opted out), `feed_settings.notify_comments` not off, no block
   either way with the commenter (`GetUserBlocks::blockedEitherWay()` - async-safe).
@@ -393,7 +402,8 @@ statement per page ([Statement budget](#statement-budget)).
   private to the reader, no block either way), and the newest comment's text (one line, clamped in CSS):
   "Anna and 2 others commented on your finish of London Postcard" · "Anna commented on your finish of …" · "3 puzzlers
   commented on your finish of …" (nobody nameable) - then the quoted text muted on the next line. Left out of list and
-  badge when no comment is left for the reader, when the reader opted out, or when the flag is off for them - one more
+  badge when no comment is left for the reader, when the reader or **any registered owner** opted out, or when the flag
+  is off for them - one more
   arm in the shared fragment (`socialRowsShown()`), never a filter after the LIMIT. `COUNT(c.id)`, never `COUNT(*)`
   (the badge guard in `NotificationsControllerTest`).
 - **Link:** the result detail at `#comments-<timeId>`.
@@ -406,8 +416,8 @@ statement per page ([Statement budget](#statement-budget)).
   commenters (no "someone also commented" noise).
 - **One row per (receiver, result)**, reopened per reply, no actor, text read live: "Anna replied to your comment on
   Petr's finish of London Postcard" / "Anna and 2 others replied on …" (the owner named by the same rules: a private
-  owner not revealed to the reader → "a puzzler's finish of …"). A reader who opted out of comments, or whose comments
-  under that result are all gone, does not see the row.
+  owner not revealed to the reader → "a puzzler's finish of …"). A reader who opted out of comments, a result with an
+  opted-out owner, or a sub-thread where the reader's comments are all gone: no row.
 
 ### Push (both types, `PushCategory::Comments`, default on)
 
@@ -479,7 +489,7 @@ Additive only: one new table, four boolean columns with constant defaults, no ba
 |---|---|---|
 | `AddResultComment(commentId, playerId, timeId, ?parentId, text)` | `AddResultCommentHandler` | `SerializedByLock` (`result-social:<timeId>`); re-checks the gate (`GetReactableResult` for the author + `commentable` + not muted + parent valid); writes the row; calls `CommentNotifications::commented()` |
 | `EditResultComment(commentId, playerId, text)` | `EditResultCommentHandler` | author + window + comments still shown for them; `ResultComment::edit()` |
-| `DeleteResultComment(commentId, playerId)` | `DeleteResultCommentHandler` | author or registered owner (the owner even while the thread is hidden for others); delete or tombstone; tombstone cleanup when its last reply goes |
+| `DeleteResultComment(commentId, playerId)` | `DeleteResultCommentHandler` | author or registered owner (the owner also while the thread is closed for needs-verification / private-tracker reasons - not while an owner opted out: then nobody sees it, rule 1); the author always may delete their own; delete or tombstone; tombstone cleanup when its last reply goes |
 | `RemoveResultCommentByModerators(commentId, adminId, ?reportId)` | `RemoveResultCommentByModeratorsHandler` | admins; delete / tombstone with `deleted_by = moderator`; `ModerationActionType::ResultCommentRemoved` on the author's history; the report stays pending (Remove photo precedent) |
 | - | `CommentNotifications` (service) | receivers for both types, settings, blocks, opt-outs, create or `happenedAgain()` |
 | `EditFeaturesOptions` (changed) | `EditFeaturesOptionsHandler` | two new nullable bools (`commentsOptedOut`, `reactionsOptedOut`): `null` = not shown, keep |
@@ -625,6 +635,8 @@ The entry to add (the `FEED_REACTIONS` shape):
   `PushComposer` (two types), `PushOnNotificationCreated` (named commenter, limiters), `NotificationType` (+2).
 - `GetNotifications` (two arms + the shared fragment), `PlayerNotification`, `templates/notifications/_rows.html.twig`.
 - `GetReactableResult` / `ReactableResult` (commentable, owners' opt-outs) and its comparison test.
+- `GetResultReactions::countsFor()` + `ReactionCounts` (`ownersAccept`: no registered owner opted out of applause -
+  read in the same statement over the tracker and the members' JSON), `GetResultReactions::applauders()` callers.
 - `ReactionNotifications` (`ReactionsVisibility::forReceiver()`), `ReactToResultController`, `ResultReactionsController`,
   `ResultReactionCountsController` (opt-outs), `ResultSocialTwigExtension` (counts still run on the flag for Share).
 - `templates/home_feed/cards/finish.html.twig` (reactions row on `reactions_shown()` + owners; include
@@ -632,7 +644,8 @@ The entry to add (the `FEED_REACTIONS` shape):
 - `templates/puzzle_result/_body.html.twig` (reactions on `reactions_shown()`; Share out of the row's `if`; the thread
   under the opened attempt; "💬 N" on the others), `PuzzleResultDetailController` (summaries + thread while shown).
 - `NativePathConfiguration` (`COMMENTS_SHEET_ROUTES` = `result_comments_thread`, medium on iOS, no pull-to-refresh) and
-  its test.
+  its test - `exactPatternsFor()` ends its patterns in `(?:\?.*)?$`, so `?compose=1` / `?reply=` still match (checked
+  2026-12-09).
 - `ReportedContentType` (+`ResultComment`), `ReportContentController` (route regex, reasons without "Inappropriate
   picture"), `ReportContentHandler` (snapshot, visibility), `GetContentReports` / admin section (the comment as it is
   now + "Remove comment"), `ModerationActionType` (+`ResultCommentRemoved`), `block_by_content` (+type).
@@ -671,8 +684,10 @@ time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 
 - **en** (for `privacy_policy.content_v2`, section 23 next to "Applause and sharing your results"): Comments. When you
   comment on a result, we store your comment with that result, your account and the time, and the time of any edit.
   Anyone signed in who can see the result can read its comments; your name is shown with your comment only if your
-  profile is public or you have let them see it - otherwise it shows as "Private puzzler". A comment you write on the
-  result of a player who has blocked you is shown to you only. The result's owner can delete comments on their result,
+  profile is public or you have let them see it - otherwise it shows as "Private puzzler". [For Jan: the shadow rule is
+  left out on purpose - saying "a comment on the result of a player who has blocked you is shown to you only" would tell
+  the blocked side how to find out; "we do not show comments to players who blocked their author" is the neutral form
+  if a line is wanted.] The result's owner can delete comments on their result,
   and we can remove comments that break the rules. The owner of the result and the people you reply to get a
   notification, which you can switch off. You can edit a comment for 15 minutes and delete it at any time; your
   comments are part of your data download and are deleted with your account. You can hide comments and applause
@@ -748,7 +763,9 @@ time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 
   + owner delete + block, admin remove, the e-mail on every report. The numbers decide whether community moderators
   get the queue ([Q5](#open-questions)).
 - **The shadow rule is invisible by design** - a blocked player may keep writing into a void. Accepted (the alternative
-  tells them they are blocked); the rate limits bound it.
+  tells them they are blocked); the rate limits bound it. **Known tell, accepted:** the author's own signed-in count
+  includes their shadowed comment, so it is one higher than what a guest or a second account sees for the same result
+  (the blocklist doc's "signed out or on a second account" limit, player-blocklist.md "What it cannot do").
 - **Per-viewer counts** cost a predicate per comment row per page (blocks of owners, the viewer's hidden list) - fine at
   expected sizes; the `EXPLAIN`s before switch-on confirm.
 - **Pair results and opt-outs**: one member's switch closes comments for the pair ([Q7](#open-questions)) - may surprise
@@ -803,3 +820,8 @@ Each has a recommended default; the build starts on the defaults.
     own switch (Customize feed / Edit profile); the story Share also stays.
 18. **Privacy policy lines** (legal, Jan's OK): the en draft above; the five other locales in the PR. `FEED_COMMENTS`
     goes on for everybody only after they are live.
+19. **Does an opt-out close the player's own results to everybody else?** Jan said "completely hide for the user";
+    closing their results to others is this plan's addition (recommended by the brief): it also hides, for everybody,
+    the applause and comments others already gave on those results, until the player switches back. *Recommended:* yes
+    - nothing should happen on a post its owner cannot see or moderate. Alternative: hide only for the player; others
+    keep applauding / commenting and the player is simply never told.

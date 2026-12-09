@@ -763,9 +763,28 @@ $hf-chips-fade: 28px;
     text-align: right;
 }
 
+// A row card's puzzle line and the "faster than you" line: one line, "…" (the whole text in the title)
 .hf-row-card .hf-puzzle-name,
 .hf-beat-line {
+    display: block;
+    overflow: hidden;
     font-size: .9375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// The meta line ("1,000 pieces · Trefl · finished Tue"): one line too
+.hf-row-card > .hf-puzzle-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// "New" after a new puzzler's name: the neutral result pill, a touch smaller
+.hf-new-tag {
+    flex: none;
+    padding: 0 5px;
+    font-size: .625rem;
 }
 
 .hf-beat-line {
@@ -823,11 +842,15 @@ $hf-chips-fade: 28px;
 }
 
 // The fact line wraps and is never cut: it is the card's point
+// The pills and facts flow as one wrapping row of text (never one per line: a fact that does not fit continues on the
+// next line instead of moving there whole)
 .hf-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-    margin-top: .375rem;
+    margin-top: .25rem;
+    line-height: 1.65;
+
+    > * + * {
+        margin-left: .375rem;
+    }
 }
 
 // The result's pills (1st try, Unboxed - _result-pills.scss) a size up, then the facts as icon + grey text
@@ -838,12 +861,16 @@ $hf-chips-fade: 28px;
 }
 
 .hf-facts .result-fact {
+    display: inline;
     font-size: .8125rem;
-    line-height: 1.35;
+
+    > .bi {
+        margin-right: .1875rem;
+    }
 }
 
 .hf-facts .result-fact + .result-fact {
-    margin-left: .25rem;
+    margin-left: .5rem;
 }
 
 .hf-caption {

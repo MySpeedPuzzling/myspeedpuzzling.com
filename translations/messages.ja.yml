@@ -19211,7 +19211,7 @@ home_feed:
         first_result: "新しいパズラー・初めての記録"
         your_time: "あなた: %time%"
         relax: "リラックス · タイムなし"
-        finished_on: "%day%に完成"
+        finished_short: "%day%に完成"
     card:
         pieces_brand: "%pieces%ピース · %brand%"
         milestone: "%n%個のパズルを完成"
@@ -19221,6 +19221,7 @@ home_feed:
         show_all: "すべて表示"
         more: "ほかに%count%件の完成"
         busy: "%count%個のパズルを完成"
+        new_tag: "新規"
         puzzlers: "%count%人のパズラー"
         puzzles_count: "%count%個のパズル"
         listing:

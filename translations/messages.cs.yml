@@ -19245,7 +19245,7 @@ home_feed:
         first_result: "Nový puzzler · první zapsané puzzle"
         your_time: "Ty: %time%"
         relax: "Relax · bez času"
-        finished_on: "Složeno: %day%"
+        finished_short: "složeno %day%"
     card:
         pieces_brand: "%pieces% dílků · %brand%"
         milestone: "%n% složených puzzle"
@@ -19255,6 +19255,7 @@ home_feed:
         show_all: "Zobrazit vše"
         more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"
         busy: "{1}Složil/a 1 puzzle|[2,4]Složil/a %count% puzzle|[0,Inf[Složil/a %count% puzzle"
+        new_tag: "Nový"
         puzzlers: "{1}1 puzzler|[2,4]%count% puzzleři|[0,Inf[%count% puzzlerů"
         puzzles_count: "{1}1 puzzle|[0,Inf[%count% puzzle"
         listing:

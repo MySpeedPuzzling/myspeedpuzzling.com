@@ -21,7 +21,7 @@
     </header>
     {# The compact row: the puzzle with the price right-aligned, then "For sale · pieces · brand · condition" #}
     <div class="hf-row-line">
-        <span class="hf-puzzle-name" id="{{ card.domId }}-head">{{ row.puzzleName }}</span>
+        <span class="hf-puzzle-name" id="{{ card.domId }}-head" title="{{ row.puzzleName }}">{{ row.puzzleName }}</span>
         {% if row.price is not null and row.price > 0 and row.listingType in ['sell', 'both'] %}
             <span class="hf-row-result hf-price">{{ row.price|format_number }}{% if row.currency %} {{ row.currency }}{% endif %}</span>
         {% endif %}

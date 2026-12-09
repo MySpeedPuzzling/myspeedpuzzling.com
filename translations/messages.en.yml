@@ -19503,7 +19503,7 @@ home_feed:
         first_result: "New puzzler · first puzzle logged"
         your_time: "You: %time%"
         relax: "Relax · no time"
-        finished_on: "Finished %day%"
+        finished_short: "finished %day%"
     card:
         pieces_brand: "%pieces% pieces · %brand%"
         milestone: "%n% puzzles finished"
@@ -19513,6 +19513,7 @@ home_feed:
         show_all: "Show all"
         more: "{1}1 more finish|[0,Inf[%count% more finishes"
         busy: "Finished %count% puzzles"
+        new_tag: "New"
         puzzlers: "{1}1 puzzler|[0,Inf[%count% puzzlers"
         puzzles_count: "{1}1 puzzle|[0,Inf[%count% puzzles"
         listing:

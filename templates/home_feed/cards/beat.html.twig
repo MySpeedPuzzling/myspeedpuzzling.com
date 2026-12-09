@@ -17,7 +17,7 @@
             {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: beat.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, beat_event: beat.feedEventId}) }}
         </div>
     </header>
-    <p class="hf-beat-line" id="{{ card.domId }}-head">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
+    <p class="hf-beat-line" id="{{ card.domId }}-head" title="{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
     <p class="hf-puzzle-meta tabular-nums">
         {{- 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }} · <span class="hf-beat-delta">{{ 'home_feed.card.beat_your_time_by'|trans({'%delta%': home_feed_delta(beat.viewerSeconds - beat.seconds)}) }}</span>
     </p>

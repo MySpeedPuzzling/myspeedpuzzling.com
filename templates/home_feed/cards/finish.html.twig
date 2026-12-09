@@ -26,6 +26,8 @@
                 {% if row.members|length > 3 %}<span class="hf-more-people">+{{ row.members|length - 3 }}</span>{% endif %}
             {% elseif row.actor is not null %}
                 {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
+                {#- A new puzzler's first result: a short "New" tag after the name, not a long fact line -#}
+                {%- if row.facts.firstResult and not row.actor.isPrivate %}<span class="result-pill hf-new-tag" title="{{ 'home_feed.fact.first_result'|trans }}">{{ 'home_feed.card.new_tag'|trans }}</span>{% endif -%}
             {% endif %}
             {# Why the card is here: the list puts own and followed cards first within an hour, so it says so #}
             {% set context = [] %}
@@ -59,11 +61,16 @@
         </p>
     {% endif %}
 
+    {# One line each (Jan: "tidy and predictable"): the puzzle (ends in "…", the whole name in its title) with the time;
+       "pieces · brand · finished Tue"; then the pills and facts flowing on one wrapping row #}
     <div class="hf-row-line">
-        <a class="hf-puzzle-name hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+        <a class="hf-puzzle-name hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" title="{{ row.puzzleName }}">{{ row.puzzleName }}</a>
         <span class="hf-row-result">{{ include('home_feed/_time.html.twig', {row: row}) }}</span>
     </div>
-    <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }}</span>
+    <span class="hf-puzzle-meta">
+        {{- 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) -}}
+        {%- if row.finishedOnAnotherDay %} · {{ 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)}) }}{% endif -%}
+    </span>
 
     {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}
 
@@ -83,7 +90,7 @@
     {% endif %}
 
     {% set event_label = row.eventLabel %}
-    {% if event_label is not null or row.finishedOnAnotherDay %}
+    {% if event_label is not null %}
         <p class="hf-tags">
             {% if event_label is not null %}
                 {# An edition links with its series (edition slugs are unique only within one), a missing slug never links #}
@@ -93,9 +100,6 @@
                 {% else %}
                     <span class="hf-tag"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</span>
                 {% endif %}
-            {% endif %}
-            {% if row.finishedOnAnotherDay %}
-                <span class="hf-tag hf-tag-plain">{{ 'home_feed.fact.finished_on'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEEE', locale: app.request.locale)}) }}</span>
             {% endif %}
         </p>
     {% endif %}

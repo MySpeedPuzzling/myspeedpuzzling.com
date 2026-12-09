@@ -28,10 +28,7 @@
 {%- if facts.nthOfBrand is not null and row.brandName is not null -%}
     {%- set parts = parts|merge([{icon: 'bi-collection', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
 {%- endif -%}
-{#- A new puzzler's first result (the actor is public: a masked row has no first-result card) -#}
-{%- if facts.firstResult and row.actor is not null and not row.actor.isPrivate -%}
-    {%- set parts = parts|merge([{icon: 'bi-emoji-smile', text: 'home_feed.fact.first_result'|trans, win: false}]) -%}
-{%- endif -%}
+{#- A new puzzler's first result is the "New" tag after the name (cards/finish.html.twig), not a fact -#}
 {%- if viewer_seconds|default(null) is not null -%}
     {%- set parts = parts|merge([{icon: 'bi-person', text: 'home_feed.fact.your_time'|trans({'%time%': home_feed_delta(viewer_seconds)}), win: false}]) -%}
 {%- endif -%}

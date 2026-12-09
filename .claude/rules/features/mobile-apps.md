@@ -195,10 +195,10 @@ progress: `STATUS.md` there.
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
   form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
   typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
-  `<body>` by `native_feel_controller.js` once a POST form is touched and on drag handles, and on a touched horizontal scroller (`native_horizontal_scroll.js`, polish.md "Horizontal strips"); the same controller does the
+  `<body>` by `native_feel_controller.js` once a POST form is touched and on drag handles, `native_horizontal_scroll.js` on a touched sideways scroller; the same controller does the
   opt-in haptics (`data-native-haptic` on a link/button/form, switches, 422, chat send) - rendered at the end of
-  `base.html.twig`, never on `TIME_FORM_ROUTES` (pages with the add-result form), and it ignores events inside `#modal-frame` (the edit-time modal) and the time form. Long press / press states / hidden web "← Back" links live in
-  `_native-app.scss`; its custom properties are the theme's `--cz-*` (never `--bs-*`, undefined here) - prefer SCSS
+  `base.html.twig`, never on `TIME_FORM_ROUTES` (add-result form pages), and it ignores events inside `#modal-frame` and the time form. Long press / press states / hidden web "← Back" links live in
+  `_native-app.scss`; its custom properties are the theme's `--cz-*` - prefer SCSS
   variables. `native_menu`, `players_scope`: half height on iOS (native-chrome.md). Profile sub-tabs replace each
   other in the apps (`data-turbo-action="replace"` on sub-tab pages only, never from the profile - a replaced tab root
   blanks on Android). Pages are put in place at once (`html.native-app { scroll-behavior: auto }`); the shells'

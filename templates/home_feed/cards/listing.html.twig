@@ -5,7 +5,6 @@
     <header class="hf-card-head">
         <div class="hf-people">
             {% if row.actor is not null %}{{ include('home_feed/_person.html.twig', {member: row.actor}) }}{% endif %}
-            <span class="hf-context">{{ ('home_feed.card.listing.' ~ row.listingType)|trans }}</span>
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
@@ -25,10 +24,12 @@
             <span class="hf-puzzle-name" id="{{ card.domId }}-head">{{ row.puzzleName }}</span>
             <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }} · {{ ('sell_swap_list.condition.' ~ row.condition)|trans }}</span>
         </div>
+        {# "For sale / swap" with the price, not in the header: the seller's name keeps its room #}
         <div class="hf-result">
             {% if row.price is not null and row.price > 0 and row.listingType in ['sell', 'both'] %}
                 <span class="hf-price">{{ row.price|format_number }}{% if row.currency %} {{ row.currency }}{% endif %}</span>
             {% endif %}
+            <span class="hf-listing-type">{{ ('home_feed.card.listing.' ~ row.listingType)|trans }}</span>
         </div>
     </div>
     {% if row.onWishlist %}

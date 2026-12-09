@@ -19128,8 +19128,6 @@ mark_solved:
             invalid: "Takové datum neexistuje. Vyber rok, potom měsíc a nakonec den."
             future: "Toto datum je v budoucnosti."
 
-    placeholder: "Příběh roku už brzy."
-
 home_feed:
     label: "Přehled"
     skip: "Přeskočit přehled"
@@ -19172,7 +19170,7 @@ home_feed:
         pieces_milestone: "%n% složených dílků"
         nth_of_brand: "%brand% č. %n%"
         first_of_pieces: "První puzzle s %pieces% dílky"
-        unboxed: "Unboxed"
+        unboxed: "Naslepo"
         relax: "Relax · bez času"
         finished_on: "Složeno: %day%"
     card:
@@ -19183,7 +19181,7 @@ home_feed:
         fastest: "nejrychleji %time%"
         show_all: "Zobrazit vše"
         more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"
-        busy: "%name% složil/a %count% puzzle"
+        busy: "{1}Složil/a 1 puzzle|[2,4]Složil/a %count% puzzle|[0,Inf[Složil/a %count% puzzle"
         listing:
             sell: "Na prodej"
             swap: "Na výměnu"
@@ -19194,9 +19192,9 @@ home_feed:
         round_results: "Výsledky: %round% · %event%"
         results_count: "{1}1 výsledek|[2,4]%count% výsledky|[0,Inf[%count% výsledků"
         results_link: "Výsledky"
-        beat_your_time: "%name% byl/a rychlejší než ty na %puzzle%"
+        beat_your_time: "Byl/a rychlejší než ty na %puzzle%"
         beat_your_time_meta: "%time% vs. tvých %yours%"
-        beat_your_time_more: "{1}Tento týden byl rychlejší než ty ještě 1 člověk|[0,Inf[Tento týden byli rychlejší než ty ještě %count% lidé"
+        beat_your_time_more: "{1}Tento týden byl rychlejší než ty ještě 1 člověk|[2,4]Tento týden byli rychlejší než ty ještě %count% lidé|[0,Inf[Tento týden bylo rychlejších než ty ještě %count% lidí"
     menu:
         label: "Další akce"
         show_fewer: "Zobrazovat méně takových"
@@ -19259,9 +19257,9 @@ home_feed:
         show_again: "Znovu zobrazit"
     rail:
         today: "Dnes v komunitě"
-        today_numbers: "%puzzles% puzzle · %puzzlers% puzzlerů"
+        today_puzzles: "{1}1 puzzle|[2,4]%n% puzzle|[0,Inf[%n% puzzle"
+        today_puzzlers: "{1}1 puzzler|[2,4]%n% puzzleři|[0,Inf[%n% puzzlerů"
         community: "Komunita"
-        discover: "Objevuj"
         events: "Akce"
         recent_activity: "Nedávná aktivita"
         links: "Další"
@@ -19271,3 +19269,15 @@ home_feed:
     following:
         empty: "Zatím nikoho nesleduješ. Sleduj puzzlery a uvidíš tu jejich složení."
         find: "Najít puzzlery"
+    context:
+        you: "Ty"
+        following: "Sleduješ"
+        pair: "Dvojice"
+        team: "Tým"
+    when:
+        second: "%count% s"
+        minute: "%count% min"
+        hour: "%count% h"
+        day: "%count% d"
+        now: "teď"
+        delta_seconds: "%count% s"

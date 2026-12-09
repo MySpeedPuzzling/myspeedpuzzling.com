@@ -25,21 +25,8 @@
         {% endif %}
     </h1>
 
-    {% if review_counts is not null and not review_counts.isEmpty %}
-        <div class="mt-3">{{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}</div>
-    {% endif %}
-
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
         <twig:XpRevealInvite playerId="{{ logged_user.profile.playerId }}" />
-    {% endif %}
-
-    {# The same entry points above the feed as on today's Home (templates/hub.html.twig) #}
-    {% if logged_user.profile is not null and puzzled_visible() %}
-        <div class="mt-3">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
-    {% endif %}
-
-    {% if getting_started is not null %}
-        {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}
     {% endif %}
 
     {# home_feed_controller.js on the layout: the desktop left rail's chips are in its scope; #home-feed below is the
@@ -72,12 +59,26 @@
         <div class="hf-main">
             {% if web %}<a class="visually-hidden-focusable hf-skip" href="#hf-after-feed">{{ 'home_feed.skip'|trans }}</a>{% endif %}
 
+            {# The same entry points above the feed as on today's Home (templates/hub.html.twig) - in the feed's column, so
+               they share its width and left edge on every breakpoint #}
+            {% if review_counts is not null and not review_counts.isEmpty %}
+                <div class="mt-3">{{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}</div>
+            {% endif %}
+
+            {% if logged_user.profile is not null and puzzled_visible() %}
+                <div class="mt-3">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
+            {% endif %}
+
+            {% if getting_started is not null %}
+                {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}
+            {% endif %}
+
             <div id="home-feed"
                  class="hf-feed"
                  data-live-ignore
                  data-msp-refresh-hold
                  data-controller="relative-time"
-                 data-relative-time-messages-value="{{ relative_time_messages()|json_encode }}"
+                 data-relative-time-messages-value="{{ home_feed_when_messages()|json_encode }}"
                  data-relative-time-locale-value="{{ app.request.locale }}"
                  data-relative-time-server-now-value="{{ now()|date('U') }}"
             >
@@ -121,14 +122,13 @@
             <aside class="hf-rail hf-rail-right" aria-label="{{ 'home_feed.rail.today'|trans }}">
                 <section class="hf-rail-card">
                     <h2 class="hf-rail-title">{{ 'home_feed.rail.today'|trans }}</h2>
-                    <p class="hf-rail-numbers mb-2">{{ 'home_feed.rail.today_numbers'|trans({'%puzzles%': today.solved|format_number, '%puzzlers%': today.puzzlers|format_number}) }}</p>
+                    <p class="hf-rail-numbers mb-2">
+                        <span class="text-nowrap">{{ 'home_feed.rail.today_puzzles'|trans({'%count%': today.solved, '%n%': today.solved|format_number}) }}</span>
+                        · <span class="text-nowrap">{{ 'home_feed.rail.today_puzzlers'|trans({'%count%': today.puzzlers, '%n%': today.puzzlers|format_number}) }}</span>
+                    </p>
                     <a class="hf-rail-more" href="{{ path('players') }}">{{ 'home_feed.rail.community'|trans }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                 </section>
-                <section class="hf-rail-card">
-                    <h2 class="hf-rail-title">{{ 'home_feed.rail.discover'|trans }}</h2>
-                    <a class="hf-rail-more d-block mb-1" href="{{ path('events') }}">{{ 'home_feed.rail.events'|trans }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                    <a class="hf-rail-more d-block" href="{{ path('marketplace') }}">{{ 'home_feed.chips.market'|trans }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                </section>
+                {# "This weekend" and "Trending puzzles" are not built yet (docs/TODO.md "Home feed") #}
             </aside>
         {% endif %}
     </div>

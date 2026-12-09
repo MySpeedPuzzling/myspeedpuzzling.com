@@ -9,7 +9,7 @@
             {{ include('home_feed/_menu.html.twig', {card: card, row: first, step: 'finishes_from', hide_name: name, open_url: null, open_label: null}) }}
         </div>
     </header>
-    <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.busy'|trans({'%name%': name, '%count%': card.rows|length}) }}</p>
+    <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.busy'|trans({'%count%': card.rows|length}) }}</p>
     <div class="hf-thumbs">
         {% for item in card.rows|slice(0, 4) %}
             <a class="hf-above" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" tabindex="-1" aria-hidden="true">{{ include('_puzzle_row_image.html.twig', {image: item.puzzleImage, alt: '', position: 10, ratio: item.puzzleImageRatio}) }}</a>

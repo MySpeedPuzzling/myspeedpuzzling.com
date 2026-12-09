@@ -71,7 +71,11 @@ export default class extends Controller {
             }
         };
         this.onLeave = () => this.sendSeen();
-        this.onRefreshed = () => this.poll();
+        // The held block's state, never the fresh page's values the morph just wrote onto the layout
+        this.onRefreshed = () => {
+            this.readState();
+            this.poll();
+        };
         document.addEventListener('visibilitychange', this.onVisibility);
         document.addEventListener('turbo:before-visit', this.onLeave);
         window.addEventListener('pagehide', this.onLeave);

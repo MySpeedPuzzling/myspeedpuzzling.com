@@ -19,6 +19,17 @@
             {% elseif row.actor is not null %}
                 {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
             {% endif %}
+            {# Why the card is here: the list puts own and followed cards first within an hour, so it says so #}
+            {% set context = [] %}
+            {% if row.isGroup %}{% set context = context|merge([(row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans]) %}{% endif %}
+            {% if card.reason == 'own' or (viewer_id is not null and row.involves(viewer_id)) %}
+                {% set context = context|merge(['home_feed.context.you'|trans]) %}
+            {% elseif card.reason == 'followed' %}
+                {% set context = context|merge(['home_feed.context.following'|trans]) %}
+            {% elseif row.actor is not null and not row.actor.isPrivate and row.actor.playerCountry is not null and row.members is empty %}
+                {% set context = context|merge([row.actor.playerCountry|upper|country_name]) %}
+            {% endif %}
+            {% if context is not empty %}<span class="hf-context">{{ context|join(' · ') }}</span>{% endif %}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}

@@ -3,7 +3,8 @@
 {% set fastest = card.fastest %}
 {% set zone = home_feed_zone() %}
 <article class="hf-card hf-card-more" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
-    <details class="hf-expand">
+    {# One leftover is one compact row: shown, not hidden behind a tap #}
+    <details class="hf-expand"{{ card.rows|length == 1 ? ' open' }}>
         <summary class="hf-more-summary">
             {{ include('home_feed/_stack.html.twig', {card: card}) }}
             <span class="hf-more-text">

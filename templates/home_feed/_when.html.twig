@@ -1,2 +1,3 @@
-{# "… ago", counted up by relative_time_controller.js; older than a day: the date stays exact #}
-<time class="hf-when" datetime="{{ at|date('c') }}" data-relative-time>{{ at|ago }}</time>
+{# Compact "12 min", "2 h", "3 d" (home_feed.when.*), counted up by relative_time_controller.js with the same words; the
+   full date in the title. From 28 days the server's text stays. #}
+<time class="hf-when" datetime="{{ at|date('c') }}" title="{{ at|format_datetime('medium', 'short', locale: app.request.locale) }}" data-relative-time>{{ home_feed_when(at) }}</time>

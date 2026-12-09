@@ -261,7 +261,9 @@ SQL;
             )) . ')';
         }
 
-        $recordFact = "(fe.facts ->> 'puzzle_record' IS NOT NULL OR fe.facts ->> 'pb_previous' IS NOT NULL OR fe.facts ->> 'own_best_previous' IS NOT NULL"
+        // The Records chip: a puzzle record, a personal best on the piece count, a top 3 of 10+ - "beat own time" on one
+        // puzzle alone is no record (it stays a fact on the card in All)
+        $recordFact = "(fe.facts ->> 'puzzle_record' IS NOT NULL OR fe.facts ->> 'pb_previous' IS NOT NULL"
             . " OR (CAST(fe.facts ->> 'rank' AS INT) <= 3 AND CAST(fe.facts ->> 'of' AS INT) >= " . FeedWeight::MIN_SOLVERS_TOP3 . '))';
 
         $kindOf = match ($query->chip) {

@@ -1211,12 +1211,23 @@ Built 2026-12-09 on branch `home-feed-p2-feed` (commits "Home feed: …"). The r
   `EXISTS` on `wish_list_item`). Earlier days read with `highlightsOnly` (weight ≥ 2, a photo, a listing or round, own or
   followed) instead of a separate day-photos statement. `GetBeatYourTime`, `GetFeedSettings`, `GetFeedHiddenPlayers` and
   `sinceSummary()` (one statement with three `FILTER` counts) complete it.
-- **Not built:** the everyone layer's 30-second cache and the beat query's 5-minute cache. Statements are counted
-  without them (below).
+- **The everyone layer, partly cached:** a guest's rows (no viewer, default settings) are kept 30 s by
+  `HomeFeedGuestCache` (`HOME_FEED_GUEST_CACHE`, off in tests), keyed by the statement, its parameters and the
+  30-second window, together with their read mark. A signed-in viewer's rows are read live (blocks, allow lists, own
+  rows and follows are in the statement). **Not built:** the beat query's 5-minute cache.
 - `FeedAssembler`: the hour budget as planned; the busy player is grouped **within the hour** (not 6 hours); hours are
   UTC hours, labelled in the viewer's zone; earlier days in the viewer's zone (`HomeFeedReader::zoneOf()`).
 - The "Since" line says "Since your last visit:" (no "last night / this morning" words yet). The seen beacon moves the
   mark forward on every leave (no 5-minute throttle yet).
+
+**"↑ N new" (review 2026-12-09):** counted by insertion, not by moment: the top cursor carries a uuid7 read mark made
+just before the rows were read (`GetHomeFeedRows::pageRead()`), and the count is `fe.id > mark` over the last 24 hours,
+at most 100 ("99+"). A row the async worker writes late with an older moment still counts. The seen beacon keeps the
+cursor's moment (the newest row).
+
+**The caught-up marker (review 2026-12-09):** placed once - `FeedPage::$markerSettled` turns the next pages' `seen` into
+`done`; a next page whose first card is at or under the mark gets it on top; when every row of the day was newer than
+the mark it closes the day. Never a second one.
 
 **Statement budget (`HomeFeedActionsTest`, upper bounds):** guest Home ≤ 2 when the rail's numbers are cached; signed-in
 Home ≤ 14 (today's signed-in Home + settings, rows, beat, since); a next page ≤ 4; the "↑ N new" poll ≤ 4 (profile,
@@ -1245,6 +1256,23 @@ private viewer's own cards were masked for her; "↑ N new" put a second "N more
 now reloads the list from the top on the chip); the desktop rail's chips were outside the controller (full page loads);
 the desktop ⋯ dropdown did not close on an outside click; plural messages crashed on a count of 0 (`[0,Inf[`); the
 earlier-day header counted the highlights slice as "finishes" (now records and photos only).
+
+**Fixed in the second review (2026-12-09):** bulk "Mark as solved" backlogs and imports queue no feed message
+(`PuzzleSolved::$newsworthy`) and get no row (live and backfill); an edit that makes a result unfinished or a relay leg
+removes its row, and the read filter checks both; event tags and round cards link editions with their series
+(`edition_detail`, `edition_round_results`), series picks to the series, and never without a slug; no round row
+without a finished result; a tie with the record is no puzzle record; the beat card's 500 (missing `ratio`), its feed
+mutes and relay legs; the "Since" counts cut to listings and followed people before the joins; the feed settings row is
+created race-free; the JS keeps top, chip and seen in fields mirrored onto the held `#home-feed` (the apps' morph never
+resets them), and only the latest chip reload writes the list. UI: the ⋯ sheet above its backdrop (offcanvas layer), the
+desktop dropdown clickable (the site's `header` backdrop-filter made a stacking context that put the stretched link over
+⋯ - `.hf-card-head` turns it off), compact times ("12 min", `FeedTimeWords`), compact deltas ("15 s", "1:28"), a
+context line on finish cards (You / Following / Pair / country), the time under the puzzle below 400 px, tonal pill and
+piece-bucket chips, entry cards in the feed's column, Customize at the default modal width (a sheet on phones). The
+Records chip no longer takes "beat own time" alone.
+
+**Not built (second review):** the right rail's "This weekend" and "Trending puzzles" (the "Discover" card was removed),
+the round card's podium, a visual check of the finish photo strip (the preview has no photo files). In docs/TODO.md.
 
 **Not measured yet:** build step 0 on production (weights, the 60-120 cards a day), `EXPLAIN` on a synthetic 150k-row
 log, the backfill's runtime per day on production (on the preview's fixture-sized log a day takes well under a second).

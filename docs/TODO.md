@@ -15,8 +15,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] System cards: new puzzles, events this weekend + the "Live now" line, day in numbers, their discovery cards (D10,
   D22) - not built; their Customize switches are not shown until they are
 - [ ] Seller group card on the Market chip; busy player over 6 hours (v1: within the hour)
-- [ ] The everyone layer's 30 s cache and the beat query's 5 min cache (statements are counted without them)
+- [ ] The beat query's 5 min cache; a signed-in viewer's rows are read live (only a guest's rows are cached, 30 s)
 - [ ] The round results card's podium (v1: event, round, number of results)
+- [ ] Desktop right rail: "This weekend: N events · N online" and "Trending puzzles" (from GetPopularPuzzles' chart),
+  each cached 5 min - v1 shows "Today in the community" only
+- [ ] Look at the finish photo strip (phones) and grid (desktop) with real photos before the switch-on - the preview had
+  no photo files
 - [ ] Apps: Android Back returning to All before leaving the tab (overlay bridge), page recycling after ~8 pages, the
   pill as the Home tab's re-tap target (`data-native-tab-retap` is the You page's alone - `NativeContractTest`), a
   settings-version check when the Customize sheet is swiped away (v1: Done reloads Home)

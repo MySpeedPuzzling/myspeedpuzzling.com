@@ -19386,8 +19386,6 @@ mark_solved:
             invalid: "This date doesn't exist. Pick a year, then a month, then a day."
             future: "This date is in the future."
 
-    placeholder: "The story of the year is coming soon."
-
 home_feed:
     label: "Home feed"
     skip: "Skip the feed"
@@ -19441,7 +19439,7 @@ home_feed:
         fastest: "fastest %time%"
         show_all: "Show all"
         more: "{1}1 more finish|[0,Inf[%count% more finishes"
-        busy: "%name% finished %count% puzzles"
+        busy: "Finished %count% puzzles"
         listing:
             sell: "For sale"
             swap: "For swap"
@@ -19452,7 +19450,7 @@ home_feed:
         round_results: "Results of %round% at %event%"
         results_count: "{1}1 result|[0,Inf[%count% results"
         results_link: "Results"
-        beat_your_time: "%name% was faster than you on %puzzle%"
+        beat_your_time: "Was faster than you on %puzzle%"
         beat_your_time_meta: "%time% vs your %yours%"
         beat_your_time_more: "{1}1 more person was faster than you this week|[0,Inf[%count% more people were faster than you this week"
     menu:
@@ -19498,7 +19496,7 @@ home_feed:
             milestones: "Milestones"
             wishlist: "Market: wishlist matches"
             events: "Events and results"
-            beat_your_time: "Someone beat my time"
+            beat_your_time: "Someone was faster than me"
         kind_help:
             photos: "Big photos of finished puzzles"
             records: "Puzzle records, top 3 and personal bests"
@@ -19517,9 +19515,9 @@ home_feed:
         show_again: "Show again"
     rail:
         today: "Today in the community"
-        today_numbers: "%puzzles% puzzles · %puzzlers% puzzlers"
+        today_puzzles: "{1}1 puzzle|[0,Inf[%n% puzzles"
+        today_puzzlers: "{1}1 puzzler|[0,Inf[%n% puzzlers"
         community: "Community"
-        discover: "Discover"
         events: "Events"
         recent_activity: "Recent activity"
         links: "More"
@@ -19529,3 +19527,15 @@ home_feed:
     following:
         empty: "You don't follow anybody yet. Follow puzzlers to see their finishes here."
         find: "Find puzzlers"
+    context:
+        you: "You"
+        following: "Following"
+        pair: "Pair"
+        team: "Team"
+    when:
+        second: "%count% s"
+        minute: "%count% min"
+        hour: "%count% h"
+        day: "%count% d"
+        now: "now"
+        delta_seconds: "%count% s"

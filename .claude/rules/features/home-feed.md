@@ -1,7 +1,23 @@
 ---
 paths:
   - "src/**/HomeFeed/**"
-  - "src/**/*Feed*"
+  - "src/**/*FeedEvent*"
+  - "src/**/*FeedSetting*"
+  - "src/**/*InFeed*"
+  - "src/ConsoleCommands/Feed*ConsoleCommand.php"
+  - "src/Value/FeedC*"
+  - "src/Value/FeedE*"
+  - "src/Value/FeedF*"
+  - "src/Value/FeedP*"
+  - "src/Value/FeedQ*"
+  - "src/Value/FeedW*"
+  - "src/**/*HomeFeed*"
+  - "src/**/*FeedPlayer*"
+  - "src/**/MarkFeedSeen*"
+  - "src/**/GetBeatYourTime.php"
+  - "src/**/*BeatenTime*"
+  - "src/**/*FeedRefresh*"
+  - "src/**/*FeedHidden*"
   - "src/Controller/HubController.php"
   - "templates/home_feed/**"
   - "templates/hub.html.twig"
@@ -29,8 +45,9 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
   `facts` jsonb (`FeedFacts`, never names or another player's id). Pruned at 90 days (`myspeedpuzzling:feed:prune`).
 - **Writers never slow the add form**: `QueueFeedEventWhenPuzzleSolved` (sync `PuzzleSolved`) and the two refresh
   queuers only dispatch `RecordResultInFeed` / `RefreshResultInFeed` (routed `async`); the add handlers are untouched.
-  `FeedResultRows::belongsInFeed()` = tracker, not imported, finished, not a relay leg, solve day ≤ 7 days before
-  logging (D3). Facts by `FeedFactsCalculator` "as of" `tracked_at` (live, edit refresh and backfill alike - two
+  `FeedResultRows::belongsInFeed()` = tracker, not imported, not a bulk "Mark as solved" backlog, finished, not a relay
+  leg, solve day ≤ 7 days before logging (D3); imports and bulk queue nothing (`PuzzleSolved::$newsworthy`), an edit
+  that breaks the rule removes the row. Facts by `FeedFactsCalculator` "as of" `tracked_at` (live, edit refresh and backfill alike - two
   statements a result). `PuzzleListedForSale` (recorded by `SellSwapListItem`, async) → one listing row per listing
   ever; `OfficialRoundResultsPublished` → one row per round. No achievement rows in v1. Backfill
   `myspeedpuzzling:feed:backfill --days=N [--sync]` (one message a day on `imports`, `ON CONFLICT DO NOTHING`).
@@ -43,7 +60,9 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
 - **Assembly** (`FeedAssembler`, PHP only): All's last 24 h in whole hours - own/followed and rare (weight 3) cards
   always, then ≤ 2 best, ≤ 1 busy player or puzzle group (≥ 3 people, a pair = 2), exactly one "N more" (a weak finish
   never gets its own card); then one earlier local day per page (`highlightsOnly`, ≤ 12 cards); other chips one card a
-  row, 25 a page (Following scans 30 days). One caught-up marker (seen within 24 h: there; else at 24 h). Beat your
+  row, 25 a page (Following scans 30 days). One caught-up marker (seen within 24 h: there; else at 24 h), settled once across pages (`seen=done`). "↑ N new"
+  counts rows written after the read mark (uuid7 in the top cursor), never by moment. A guest's rows: 30 s
+  `HomeFeedGuestCache`. Beat your
   time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more") on the first All page.
 - **Settings** `feed_settings` (`FeedSettings`, one row per player on the first change): Finishes from, kind switches
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat

@@ -19130,8 +19130,6 @@ mark_solved:
             invalid: "Dieses Datum gibt es nicht. Wähle ein Jahr, dann einen Monat, dann einen Tag."
             future: "Dieses Datum liegt in der Zukunft."
 
-    placeholder: "Die Geschichte des Jahres kommt bald."
-
 home_feed:
     label: "Feed"
     skip: "Feed überspringen"
@@ -19140,7 +19138,7 @@ home_feed:
     photo_alt: "Fertiges Puzzle: %puzzle%"
     chips:
         all: "Alle"
-        following: "Gefolgt"
+        following: "Folge ich"
         photos: "Fotos"
         records: "Rekorde"
         market: "Marktplatz"
@@ -19174,18 +19172,18 @@ home_feed:
         pieces_milestone: "%n% gelegte Teile"
         nth_of_brand: "%brand% Nr. %n%"
         first_of_pieces: "Erstes Puzzle mit %pieces% Teilen"
-        unboxed: "Unboxed"
+        unboxed: "Blind gelegt"
         relax: "Relax · ohne Zeit"
         finished_on: "Fertig am %day%"
     card:
         pieces_brand: "%pieces% Teile · %brand%"
         milestone: "%n% Puzzles fertig"
         open_result: "Ergebnis öffnen: %puzzle%"
-        puzzle_group: "%count% Puzzler haben %puzzle% fertig"
+        puzzle_group: "{1}1 Puzzler hat %puzzle% gelegt|[0,Inf[%count% Puzzler haben %puzzle% gelegt"
         fastest: "am schnellsten %time%"
         show_all: "Alle anzeigen"
         more: "{1}1 weiteres fertiges Puzzle|[0,Inf[%count% weitere fertige Puzzles"
-        busy: "%name% hat %count% Puzzles fertig"
+        busy: "{1}1 Puzzle gelegt|[0,Inf[%count% Puzzles gelegt"
         listing:
             sell: "Zu verkaufen"
             swap: "Zum Tauschen"
@@ -19196,7 +19194,7 @@ home_feed:
         round_results: "Ergebnisse: %round% · %event%"
         results_count: "{1}1 Ergebnis|[0,Inf[%count% Ergebnisse"
         results_link: "Ergebnisse"
-        beat_your_time: "%name% war bei %puzzle% schneller als du"
+        beat_your_time: "War bei %puzzle% schneller als du"
         beat_your_time_meta: "%time% gegen deine %yours%"
         beat_your_time_more: "{1}Diese Woche war noch 1 Person schneller als du|[0,Inf[Diese Woche waren noch %count% Personen schneller als du"
     menu:
@@ -19261,9 +19259,9 @@ home_feed:
         show_again: "Wieder anzeigen"
     rail:
         today: "Heute in der Community"
-        today_numbers: "%puzzles% Puzzles · %puzzlers% Puzzler"
+        today_puzzles: "{1}1 Puzzle|[0,Inf[%n% Puzzles"
+        today_puzzlers: "{1}1 Puzzler|[0,Inf[%n% Puzzler"
         community: "Community"
-        discover: "Entdecken"
         events: "Events"
         recent_activity: "Letzte Aktivität"
         links: "Mehr"
@@ -19273,3 +19271,15 @@ home_feed:
     following:
         empty: "Du folgst noch niemandem. Folge Puzzlern, um ihre fertigen Puzzles hier zu sehen."
         find: "Puzzler finden"
+    context:
+        you: "Du"
+        following: "Folge ich"
+        pair: "Paar"
+        team: "Team"
+    when:
+        second: "%count% s"
+        minute: "%count% Min."
+        hour: "%count% Std."
+        day: "%count% T."
+        now: "jetzt"
+        delta_seconds: "%count% s"

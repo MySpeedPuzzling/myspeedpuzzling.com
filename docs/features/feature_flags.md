@@ -314,6 +314,15 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
 - **Remove when:** a few weeks after it is on for everybody - then the flag, `RecentActivity` on Home, `hub.html.twig`
   and the `hub.recent_*` / `hub.no_favorites` / `hub.not_logged` keys go. The Recent activity page stays (D15)
 
+## Home feed guest cache (`HOME_FEED_GUEST_CACHE`)
+
+- **Feature:** a guest's Home feed rows (no viewer, default settings) kept for 30 seconds with their read mark
+  (`HomeFeedGuestCache`, docs/features/home-feed/phase-2-feed.md "As built")
+- **Flag:** env var `HOME_FEED_GUEST_CACHE` (`config/services.php`, default `1` as an `env(...)` parameter - no `.env`
+  line), `0` in `.env.test` (tests seed rows and read again within one kernel; `HomeFeedActionsTest` switches it on)
+- **Default:** on. Kill switch: `0` - every guest reads the statement live
+- **Remove when:** never planned - a switch for load testing and tests, like `TIMES_BOARD_GUEST_CACHE`
+
 ## Puzzled 2026 (`PUZZLED_2026`)
 
 - **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story

@@ -1,9 +1,12 @@
 // Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md). Light only (the apps and the site have no
-// dark theme). Stacking, bottom to top: cards → sticky chips (1010) → "↑ N new" (1015) → header / tab bar (1030) →
-// the ⋯ and Customize sheets (1045) → toasts (1090).
+// dark theme). Stacking, bottom to top: cards (a card with its ⋯ dropdown open: 5) → sticky chips (1010) → "↑ N new"
+// (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
+// above its own backdrop, else every tap closes it) → toasts (1090).
 
 $hf-chip-selected-bg: mix($primary, $white, 18%);
 $hf-chip-selected-text: mix($primary, $black, 35%);
+// Small link text inside the feed: coral itself is 2.8:1 on white (fails AA below 18 px)
+$hf-link: $hf-chip-selected-text;
 $hf-card-radius: .875rem;
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
@@ -256,9 +259,10 @@ $hf-card-radius: .875rem;
     display: flex;
     align-items: center;
     gap: .5rem;
-    height: 40px;
+    min-height: 40px;
     margin-top: .25rem;
-    padding: 0 .75rem;
+    padding: .5rem .75rem;
+    line-height: 1.3;
     border-radius: .625rem;
     color: $gray-700;
     font-size: .9375rem;
@@ -294,8 +298,9 @@ $hf-card-radius: .875rem;
     padding: 0 1rem;
     border: 0;
     border-radius: 999px;
-    background: $primary;
-    color: $white;
+    // Tonal on every platform: white on coral is 2.8:1 (D-design 10)
+    background: $hf-chip-selected-bg;
+    color: $hf-chip-selected-text;
     font-size: .875rem;
     font-weight: $font-weight-semibold;
     box-shadow: 0 .375rem 1rem rgba($black, .18);
@@ -305,10 +310,9 @@ $hf-card-radius: .875rem;
     }
 }
 
-// Android: a tonal M3 pill
+// Android: the M3 tonal pill, a little flatter
 .hf-pill-android {
-    background: $hf-chip-selected-bg;
-    color: $hf-chip-selected-text;
+    box-shadow: 0 .125rem .5rem rgba($black, .16);
 }
 
 // --- "Since you were here" -------------------------------------------------------------------------------------------
@@ -333,13 +337,18 @@ $hf-card-radius: .875rem;
 }
 
 .hf-since-part {
+    max-width: 100%;
+    min-width: 0;
+    color: $hf-link;
     text-decoration: none;
-    white-space: nowrap;
+    // A long part wraps inside itself, never past the screen edge (D-design 14)
+    white-space: normal;
 
     & + &::before {
         content: "·";
         margin-right: .5rem;
         color: $gray-500;
+        white-space: nowrap;
     }
 }
 
@@ -365,7 +374,13 @@ $hf-card-radius: .875rem;
     border-radius: $hf-card-radius;
     background: $white;
     box-shadow: 0 1px 2px rgba($black, .06), 0 2px 10px rgba($black, .05);
-    overflow-wrap: anywhere;
+    // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
+    overflow-wrap: break-word;
+
+    // Its ⋯ dropdown open (desktop): above the next cards and its own stretched link
+    &:has(.hf-menu-items.show) {
+        z-index: 5;
+    }
 
     &:focus-visible {
         outline: 2px solid $primary;
@@ -384,6 +399,9 @@ $hf-card-radius: .875rem;
 }
 
 .hf-card-head {
+    // The site's `header` rule blurs what is behind it - that makes a stacking context at level 0, which put the card's
+    // stretched link (z 1) over ⋯ and its dropdown: a click opened the result instead
+    backdrop-filter: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -401,6 +419,9 @@ $hf-card-radius: .875rem;
 
 .hf-person {
     display: inline-flex;
+    // The name first: the context line gives way before it (the name ends in "…" only when it is alone too long)
+    flex: 0 0 auto;
+    max-width: 100%;
     align-items: center;
     gap: .375rem;
     min-width: 0;
@@ -419,20 +440,29 @@ $hf-card-radius: .875rem;
 }
 
 .hf-more-people {
-    color: $gray-600;
-    font-size: .8125rem;
-}
-
-.hf-context {
+    flex: none;
     color: $gray-600;
     font-size: .8125rem;
     white-space: nowrap;
 }
 
+// Why the card is here ("Following", "You", a country): gives way to the name, ends in "…"
+.hf-context {
+    flex: 0 100 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: $gray-600;
+    font-size: .8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Compact ("12 min", "2 h"), the full date in its title
 .hf-when {
     flex: none;
     color: $gray-600;
     font-size: .8125rem;
+    white-space: nowrap;
 }
 
 .hf-card-body {
@@ -474,6 +504,24 @@ $hf-card-radius: .875rem;
     text-align: right;
 }
 
+// Narrow phones: the time on its own row under the puzzle (the proposal's card), the puzzle text gets the full width
+@media (max-width: 399.98px) {
+    .hf-card-body {
+        flex-wrap: wrap;
+    }
+
+    .hf-card-finish .hf-result,
+    .hf-card-listing .hf-result {
+        flex-basis: 100%;
+        padding-left: calc(72px + .75rem);
+        text-align: left;
+    }
+
+    .hf-card-listing .hf-result:empty {
+        display: none;
+    }
+}
+
 .hf-time {
     font-size: 1.25rem;
     font-weight: $font-weight-bold;
@@ -484,6 +532,22 @@ $hf-card-radius: .875rem;
     font-size: 1.0625rem;
     font-weight: $font-weight-semibold;
     color: $gray-900;
+}
+
+.hf-listing-type {
+    display: block;
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+// Narrow phones: price and "For sale" on one line under the puzzle
+@media (max-width: 399.98px) {
+    .hf-card-listing .hf-result {
+        display: flex;
+        align-items: baseline;
+        gap: .5rem;
+    }
 }
 
 // The fact line wraps and is never cut: it is the card's point
@@ -532,7 +596,7 @@ $hf-card-radius: .875rem;
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    color: $primary;
+    color: $hf-link;
     font-size: .8125rem;
     text-decoration: none;
 }
@@ -636,6 +700,16 @@ $hf-card-radius: .875rem;
     white-space: normal;
 }
 
+// Desktop's dropdown: wide enough for "Hide %name% from my feed" on one line
+.hf-menu-items {
+    z-index: 6;
+    min-width: 16rem;
+
+    .hf-menu-item {
+        white-space: nowrap;
+    }
+}
+
 // --- Group cards ------------------------------------------------------------------------------------------------------
 
 .hf-group-top {
@@ -665,6 +739,7 @@ $hf-card-radius: .875rem;
 
 .hf-stack {
     display: inline-flex;
+    flex: none;
     align-items: center;
 
     .lb-avatar + .lb-avatar {
@@ -680,6 +755,14 @@ $hf-card-radius: .875rem;
     margin-left: .375rem;
     color: $gray-600;
     font-size: .8125rem;
+    white-space: nowrap;
+}
+
+// Narrow phones: at most three faces, so the title keeps its width ("+N" counts the rest)
+@media (max-width: 399.98px) {
+    .hf-stack .lb-avatar:nth-of-type(n + 4) {
+        display: none;
+    }
 }
 
 .hf-expand {
@@ -703,7 +786,7 @@ $hf-card-radius: .875rem;
     min-height: 44px;
     padding: 0 .25rem;
     border: 0;
-    color: $primary;
+    color: $hf-link;
     font-size: .875rem;
 }
 
@@ -788,12 +871,48 @@ $hf-card-radius: .875rem;
 }
 
 .hf-thumbs {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .375rem;
+    max-width: calc(4 * 72px + 3 * .375rem);
     margin-top: .5rem;
+
+    // The covers fill their column, never wider than the card
+    > a,
+    > a > * {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        object-fit: cover;
+    }
+}
+
+.hf-card-group > .hf-expand {
+    margin-top: .25rem;
+}
+
+.hf-results-link,
+.hf-dismiss {
+    color: $hf-link;
+}
+
+// The round card: its title beside the trophy, "Event results · N results" on its own line under it
+.hf-round-title {
+    min-width: 0;
+}
+
+.hf-round-label {
+    color: $gray-700;
 }
 
 .hf-event-icon {
+    flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -894,7 +1013,8 @@ $hf-card-radius: .875rem;
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 1045;
+    // Bootstrap's offcanvas layer, above its backdrop (1079)
+    z-index: $zindex-offcanvas;
     display: flex;
     flex-direction: column;
     max-width: 640px;
@@ -1037,6 +1157,7 @@ $hf-card-radius: .875rem;
     }
 
     > .bi {
+        flex: none;
         width: 1.25rem;
         color: $gray-600;
     }
@@ -1064,12 +1185,41 @@ $hf-card-radius: .875rem;
     display: flex;
     flex-wrap: wrap;
     gap: .5rem;
+}
 
-    .btn {
-        min-height: 40px;
-        display: inline-flex;
-        align-items: center;
+// The piece buckets as filter chips (M3 filter chip): outlined off, tonal with a check on - never solid coral
+.hf-bucket {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 40px;
+    padding: 0 .875rem;
+    border: 1px solid $gray-400;
+    border-radius: .5rem;
+    background: $white;
+    color: $gray-800;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    .bi {
+        display: none;
     }
+}
+
+.btn-check:checked + .hf-bucket {
+    border-color: transparent;
+    background: $hf-chip-selected-bg;
+    color: $hf-chip-selected-text;
+
+    .bi {
+        display: inline;
+    }
+}
+
+.btn-check:focus-visible + .hf-bucket {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
 }
 
 .hf-hidden-list {

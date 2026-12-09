@@ -60,7 +60,7 @@
                     <input type="checkbox" class="btn-check" name="pieces[]" value="{{ bucket }}"
                            {{ preferences.pieceBuckets is null or bucket in piece_values ? 'checked' }}
                            data-setting="pieces" data-action="change->home-feed-settings#save">
-                    <span class="btn btn-outline-primary btn-sm">{{ ('home_feed.settings.pieces_bucket.' ~ bucket)|trans }}</span>
+                    <span class="hf-bucket"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ ('home_feed.settings.pieces_bucket.' ~ bucket)|trans }}</span>
                 </label>
             {% endfor %}
         </div>

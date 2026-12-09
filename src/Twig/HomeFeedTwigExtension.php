@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use SpeedPuzzling\Web\Services\HomeFeed\FeedTimeWords;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedRail;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
@@ -20,6 +21,7 @@ final class HomeFeedTwigExtension extends AbstractExtension
         readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedRail $homeFeedRail,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private FeedTimeWords $feedTimeWords,
     ) {
     }
 
@@ -34,6 +36,10 @@ final class HomeFeedTwigExtension extends AbstractExtension
             new TwigFunction('home_feed_rail_today', $this->homeFeedRail->today(...)),
             // The viewer's days and hours (D9): their time zone, else their country's, else UTC
             new TwigFunction('home_feed_zone', fn (): string => HomeFeedReader::zoneOf($this->retrieveLoggedUserProfile->getProfile())->getName()),
+            // Compact times: a card's "12 min" and its words for the browser, an improvement's "15 s" / "1:28"
+            new TwigFunction('home_feed_when', $this->feedTimeWords->when(...)),
+            new TwigFunction('home_feed_when_messages', $this->feedTimeWords->browserMessages(...)),
+            new TwigFunction('home_feed_delta', $this->feedTimeWords->delta(...)),
         ];
     }
 }

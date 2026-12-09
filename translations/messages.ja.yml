@@ -19094,8 +19094,6 @@ mark_solved:
             invalid: "この日付は存在しません。年、月、日の順に選んでください。"
             future: "この日付は未来です。"
 
-    placeholder: "1年のストーリーはまもなく公開されます。"
-
 home_feed:
     label: "フィード"
     skip: "フィードをスキップ"
@@ -19138,7 +19136,7 @@ home_feed:
         pieces_milestone: "%n%ピース達成"
         nth_of_brand: "%brand% %n%個目"
         first_of_pieces: "初めての%pieces%ピース"
-        unboxed: "Unboxed"
+        unboxed: "箱なし"
         relax: "リラックス · タイムなし"
         finished_on: "%day%に完成"
     card:
@@ -19149,7 +19147,7 @@ home_feed:
         fastest: "最速 %time%"
         show_all: "すべて表示"
         more: "ほかに%count%件の完成"
-        busy: "%name%さんが%count%個のパズルを完成"
+        busy: "%count%個のパズルを完成"
         listing:
             sell: "販売"
             swap: "交換"
@@ -19160,7 +19158,7 @@ home_feed:
         round_results: "結果：%round% · %event%"
         results_count: "%count%件の結果"
         results_link: "結果"
-        beat_your_time: "%name%さんが%puzzle%であなたより速く完成しました"
+        beat_your_time: "%puzzle%であなたより速く完成しました"
         beat_your_time_meta: "%time%（あなたは%yours%）"
         beat_your_time_more: "今週ほかに%count%人があなたより速く完成しました"
     menu:
@@ -19225,9 +19223,9 @@ home_feed:
         show_again: "再表示"
     rail:
         today: "今日のコミュニティ"
-        today_numbers: "パズル%puzzles%個 · パズラー%puzzlers%人"
+        today_puzzles: "パズル%n%個"
+        today_puzzlers: "パズラー%n%人"
         community: "コミュニティ"
-        discover: "見つける"
         events: "イベント"
         recent_activity: "最近のアクティビティ"
         links: "その他"
@@ -19237,3 +19235,15 @@ home_feed:
     following:
         empty: "まだ誰もフォローしていません。パズラーをフォローすると、ここに完成が表示されます。"
         find: "パズラーを探す"
+    context:
+        you: "あなた"
+        following: "フォロー中"
+        pair: "ペア"
+        team: "チーム"
+    when:
+        second: "%count%秒"
+        minute: "%count%分"
+        hour: "%count%時間"
+        day: "%count%日"
+        now: "今"
+        delta_seconds: "%count%秒"

@@ -1,6 +1,7 @@
-{# Customize feed in the site modal (desktop and phone web) #}
+{# Customize feed in the site modal (desktop and phone web): the default width (the app page is 560 px too), a sheet on
+   phones, only the body scrolls #}
 <turbo-frame id="modal-frame">
-    <div data-modal-size="modal-lg">
+    <div data-modal-size="" data-modal-sheet data-modal-scrollable>
         <div class="modal-header">
             <h2 class="modal-title h5">{{ 'home_feed.settings.title'|trans }}</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

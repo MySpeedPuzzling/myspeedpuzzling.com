@@ -3,6 +3,7 @@ package com.myspeedpuzzling.app.billing
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.util.Log
+import com.myspeedpuzzling.app.ShellTrail
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -34,6 +35,7 @@ class StoreSubscriptionComponent(
         get() = (activity?.application as? MspApplication)?.storeBilling
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         val billing = billing
         if (billing == null) {
             Log.w(TAG, "store-subscription message without store billing: ${message.event}")

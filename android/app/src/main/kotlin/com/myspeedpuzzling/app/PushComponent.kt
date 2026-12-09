@@ -17,6 +17,7 @@ class PushComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         val activity = delegate.destination.fragment.activity as? MainActivity ?: return
 
         when (message.event) {

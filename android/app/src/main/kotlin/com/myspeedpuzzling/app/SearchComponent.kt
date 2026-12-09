@@ -21,6 +21,7 @@ class SearchComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         val screen = delegate.destination.fragment as? MspSearchFragment ?: return
 
         when (message.event) {

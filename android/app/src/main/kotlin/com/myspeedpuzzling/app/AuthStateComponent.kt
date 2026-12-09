@@ -27,6 +27,7 @@ class AuthStateComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != "connect") return
 
         val (signedIn, account) = try {

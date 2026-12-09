@@ -6,6 +6,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("io.sentry.android.gradle")
 }
 
 // Which site the app shows. Debug: the local Docker stack through `adb reverse tcp:8080 tcp:8080`
@@ -22,6 +23,17 @@ val debugLinkHost = (findProperty("msp.linkHost") as String?) ?: "myspeedpuzzlin
 // -Pmsp.storeBilling=false builds the library-only bundle (V1-PLAN WP1): billing-ktx and its BILLING permission stay in,
 // no component is registered (so the user agent does not advertise it) and nothing creates a BillingClient.
 val storeBilling = ((findProperty("msp.storeBilling") as String?) ?: "true").toBoolean()
+
+// Crash reporting (docs/features/mobile-apps/crash-reporting.md). A DSN only lets a build send events (it is inside
+// every binary, not a secret): release builds carry the android project's key, debug builds none - they send nothing.
+// -Pmsp.sentryDsn=<dsn> points any build at a DSN for a test (empty: a release build that sends nothing).
+// -Pmsp.sentryTestHooks=true compiles in the test triggers (CrashReporting.testHook) - never in a store build
+val releaseSentryDsn = "https://9401c4f153ed034a0484350b24fcd6c5@o4506172941991936.ingest.us.sentry.io/4512572737912832"
+val sentryDsnOverride = findProperty("msp.sentryDsn") as String?
+val sentryTestHooks = ((findProperty("msp.sentryTestHooks") as String?) ?: "false").toBoolean()
+// The R8 mapping goes to Sentry only from a build with a token (the signed release job: repo secret SENTRY_AUTH_TOKEN).
+// GitHub passes an unset secret as an empty string: blank = no token - local and PR builds upload nothing
+val sentryAuthToken: String? = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
 
 // Release signing: android/keystore.properties locally, environment variables in CI. Never in git.
 val keystoreProperties = Properties().apply {
@@ -66,6 +78,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
         buildConfigField("boolean", "STORE_BILLING", "$storeBilling")
+        buildConfigField("boolean", "SENTRY_TEST_HOOKS", "$sentryTestHooks")
     }
 
     signingConfigs {
@@ -85,6 +98,7 @@ android {
             isDebuggable = true
             applicationIdSuffix = ".debug"
             buildConfigField("String", "BASE_URL", "\"$debugBaseUrl\"")
+            buildConfigField("String", "SENTRY_DSN", "\"${sentryDsnOverride ?: ""}\"")
             buildConfigField("String", "LINK_HOST", "\"$debugLinkHost\"")
             manifestPlaceholders["linkHost"] = debugLinkHost
         }
@@ -101,6 +115,7 @@ android {
             // ships symbols (needs an NDK: CI has one)
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
+            buildConfigField("String", "SENTRY_DSN", "\"${sentryDsnOverride ?: releaseSentryDsn}\"")
             buildConfigField("String", "LINK_HOST", "\"$releaseLinkHost\"")
             manifestPlaceholders["linkHost"] = releaseLinkHost
             if (signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH") != null) {
@@ -137,6 +152,30 @@ kotlin {
     }
 }
 
+// The Sentry Gradle plugin only for the R8 mapping of release builds (docs/features/mobile-apps/crash-reporting.md
+// "Symbols"): every release build gets a mapping id (the SDK sends it with each event), and the mapping is uploaded when
+// a token is there. Everything else it can do is off: no auto-installed integrations (OkHttp, navigation, fragment,
+// Compose, SQLite - they would add HTTP and screen breadcrumbs with full URLs), no bytecode instrumentation (tracing,
+// logcat), no source upload, no dependency report, no telemetry to Sentry about our builds
+sentry {
+    org.set("speedpuzzling")
+    projectName.set("android")
+    authToken.set(sentryAuthToken)
+    includeProguardMapping.set(true)
+    autoUploadProguardMapping.set(sentryAuthToken != null)
+    uploadNativeSymbols.set(false)
+    includeSourceContext.set(false)
+    includeDependenciesReport.set(false)
+    telemetry.set(false)
+    ignoredBuildTypes.set(setOf("debug"))
+    autoInstallation {
+        enabled.set(false)
+    }
+    tracingInstrumentation {
+        enabled.set(false)
+    }
+}
+
 // Compose (pulled in by Glance) still names kotlin-stdlib-common, which ends at Kotlin 1.9 - its classes are in
 // kotlin-stdlib since then; without the exclusion a clean cache cannot resolve kotlin-stdlib-common:2.3.0
 configurations.configureEach {
@@ -163,6 +202,12 @@ dependencies {
     // published to a track (H section 4)
     implementation("com.android.billingclient:billing-ktx:9.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    // Crash, ANR and stuck-screen reporting (docs/features/mobile-apps/crash-reporting.md): the Android SDK with its NDK
+    // part for native crashes - no other integration (the Gradle plugin's auto-installation is off: an OkHttp or
+    // navigation integration would put full URLs into breadcrumbs)
+    implementation("io.sentry:sentry-android-core:8.67.0")
+    implementation("io.sentry:sentry-android-ndk:8.67.0")
 
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")

@@ -37,6 +37,12 @@
         android:networkSecurityConfig="@xml/network_security_config"
         tools:ignore="GoogleAppIndexingWarning,UnusedAttribute">
 
+        <!-- Crash reporting (docs/features/mobile-apps/crash-reporting.md): the Sentry SDK starts in MspApplication
+             (CrashReporting.start) with our options and only when the build has a DSN - never on its own -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
+
         <!-- configChanges: rotating, folding, split screen or a keyboard must not recreate the activity - the WebViews
              and a pending social sign-in (NativeSignIn) live in it. Nor a dark-mode switch (uiMode): the app is light
              only (MspTheme), so nothing changes with it.

@@ -64,6 +64,7 @@ class MainActivity : HotwireActivity() {
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         // Back closes a page's open overlay only on the tab in front (OverlayComponent)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
+            ShellTrail.tabSelected(tab.configuration.name)
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             OverlayComponent.refreshAll()
@@ -91,6 +92,8 @@ class MainActivity : HotwireActivity() {
             openIncoming(intent)
             openWidget(intent)
         }
+        // Only in a build with -Pmsp.sentryTestHooks=true (crash-reporting.md "As built")
+        CrashReporting.testHook(this, intent)
 
         WebViewVersionCompatibility.displayUpdateDialogIfOutdated(
             activity = this,
@@ -168,6 +171,7 @@ class MainActivity : HotwireActivity() {
         super.onNewIntent(intent)
         // The Custom Tab fallback of social sign-in comes back through the app's custom scheme
         if (nativeSignIn.handleCallbackIntent(intent)) return
+        CrashReporting.testHook(this, intent)
         openPush(intent)
         openIncoming(intent)
         openWidget(intent)
@@ -370,6 +374,7 @@ class MainActivity : HotwireActivity() {
         val replaceRoot = {
             frontChains.end(name)
             android.util.Log.d("MspTabStartOver", "$name in front: start URL routed (REPLACE)")
+            ShellTrail.tabStartedOver(name, inFront = true)
             navigator.route(
                 tab.configuration.startLocation,
                 dev.hotwire.core.turbo.visit.VisitOptions(action = dev.hotwire.core.turbo.visit.VisitAction.REPLACE)
@@ -572,6 +577,7 @@ class MainActivity : HotwireActivity() {
             TabStartOver.Poll.RESET -> {
                 // Hidden here (TabStartOver.poll): its pages may still report the old state until it is reloaded
                 loadedHidden += name
+                ShellTrail.tabStartedOver(name, inFront = false)
                 navigator.reset()
                 startingOver.remove(name)?.forEach { it() }
             }

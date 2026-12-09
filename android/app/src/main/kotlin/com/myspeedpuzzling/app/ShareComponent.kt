@@ -26,6 +26,7 @@ class ShareComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != "share") return
 
         val data = try {

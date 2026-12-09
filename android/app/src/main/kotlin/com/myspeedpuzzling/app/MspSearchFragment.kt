@@ -158,6 +158,7 @@ class MspSearchFragment : HotwireWebFragment() {
     override fun onVisitErrorReceived(location: String, error: VisitError) {
         failedLocation = location
         VisitErrorBeacon.send(location, error)
+        ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? dev.hotwire.core.turbo.errors.HttpError)?.statusCode)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
     }

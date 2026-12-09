@@ -135,6 +135,10 @@ jobs:
                     MSP_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.MSP_UPLOAD_KEYSTORE_PASSWORD }}
                     MSP_UPLOAD_KEY_ALIAS: ${{ secrets.MSP_UPLOAD_KEY_ALIAS }}
                     MSP_UPLOAD_KEY_PASSWORD: ${{ secrets.MSP_UPLOAD_KEY_PASSWORD }}
+                    # The Sentry Gradle plugin uploads this build's R8 mapping to speedpuzzling/android, so crash
+                    # reports from it are readable (docs/features/mobile-apps/crash-reporting.md "Symbols"). Only this
+                    # step has the token: without it (PR builds, the build job, local) the plugin uploads nothing
+                    SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
                     # versionCode must grow with every upload: the run number does
                     RUN_NUMBER: ${{ github.run_number }}
                 run: ./gradlew --no-daemon bundleRelease -Pmsp.versionCode=$((1000 + RUN_NUMBER))

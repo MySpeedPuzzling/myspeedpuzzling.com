@@ -31,8 +31,16 @@ object WebViewHandOver {
 
     /** Before the screen's own onStart (Hotwire attaches the WebView and visits there) */
     fun takeIfHeldByStoppedScreen(screen: Fragment, webView: WebView) {
+        val holder = holder(screen, webView)
+        if (!shouldTake(holder)) return
+        Log.w(TAG, "WebView taken over from a stopped screen")
+        (webView.parent as? ViewGroup)?.removeView(webView)
+    }
+
+    /** Who holds the tab's WebView, seen from [screen] - also what a stuck-screen report says (StuckScreen) */
+    fun holder(screen: Fragment, webView: WebView): Holder {
         val parent = webView.parent as? ViewGroup
-        val holder = when {
+        return when {
             parent == null -> Holder.NONE
             else -> {
                 val owner = try {
@@ -51,8 +59,5 @@ object WebViewHandOver {
                 }
             }
         }
-        if (!shouldTake(holder)) return
-        Log.w(TAG, "WebView taken over from a stopped screen")
-        parent?.removeView(webView)
     }
 }

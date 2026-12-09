@@ -66,6 +66,7 @@ class NavButtonComponent(
     private var titleObservedFor: LifecycleOwner? = null
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event == "badges") {
             // A page the app loaded in a hidden tab by itself may be from before a sign-in / sign-out (AuthStateTracker)
             if (!counts()) return

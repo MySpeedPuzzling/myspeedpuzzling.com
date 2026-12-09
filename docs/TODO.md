@@ -9,7 +9,7 @@ that would otherwise be forgotten. Newest section on top.
   (and Sentry `android`) that the "setGraph() before getGraph()" crash is gone on builds 1327+, then close #707
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
 - [x] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - Android
-  #711 (build 1338), iOS #712 (TestFlight build 1302, 2026-12-09)
+  #711 (build 1338), iOS #712 + #720 (TestFlight build 1306, 2026-12-10)
 - [x] Store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs, sent for review) and Sentry "Prevent storing
   of IP addresses" - 2026-12-09
 - [ ] First real reports from 1338 / the TestFlight build: Android frames deobfuscated (R8 mapping uploaded), iOS frames

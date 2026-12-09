@@ -118,7 +118,7 @@ Membership) opening in the browser is by design.
 - [x] **Crash reporting (#708, 2026-12-09)** - done by Claude in Jan's signed-in Chrome 2026-12-09: Sentry "Prevent
       Storing of IP Addresses" on in both projects `android` / `ios`; App Store Connect App Privacy published with Crash
       Data (C11, 15 types); Play Data safety "Crash logs" (C12) sent for review after the 1.0.0 (1327) review cleared.
-      Shipped: Android #711 (build 1338, closed test), iOS #712 (TestFlight build 1302, 2026-12-09)
+      Shipped: Android #711 (build 1338, closed test), iOS #712 + #720 (TestFlight build 1306, 2026-12-10)
 
 - [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)
 - [x] Play: identity verification, trader status, Android device check (the closed test was approved 2026-12-02)

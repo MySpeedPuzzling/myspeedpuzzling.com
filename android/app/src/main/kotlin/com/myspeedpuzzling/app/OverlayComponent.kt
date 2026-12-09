@@ -58,6 +58,7 @@ class OverlayComponent(
     }
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != EVENT_CHANGE) return
 
         answers++

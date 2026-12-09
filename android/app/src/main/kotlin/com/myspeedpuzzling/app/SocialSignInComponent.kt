@@ -20,6 +20,7 @@ class SocialSignInComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != "start") return
 
         val activity = delegate.destination.fragment.activity as? MainActivity

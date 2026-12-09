@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import dev.hotwire.core.turbo.errors.HttpError
 import dev.hotwire.core.turbo.errors.VisitError
 import dev.hotwire.core.turbo.webview.HotwireWebView
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
@@ -71,10 +72,38 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     override fun onStart() {
         WebViewHandOver.takeIfHeldByStoppedScreen(this, navigator.session.webView)
         super.onStart()
+        stuck.resume()
     }
+
+    // Back from the background or covered by a pushed screen: its time does not count (StuckScreen)
+    override fun onStop() {
+        stuck.pause()
+        super.onStop()
+    }
+
+    // A screen in front without a rendered page for 15 s is reported once (StuckScreen, crash-reporting.md)
+    private val stuck = StuckScreen.Ticker(
+        name = { "${navigator.configuration.name} ${ReportScrubber.pathTemplate(location)}" },
+        inFront = {
+            isResumed && (activity as? MainActivity)?.isFrontNavigator(navigator) == true && navigator.currentDestination === this
+        },
+        report = { watch ->
+            val session = navigator.session
+            StuckScreen.Report(
+                path = ReportScrubber.pathTemplate(location),
+                tab = navigator.configuration.name,
+                progress = watch.progress,
+                secondsWaited = watch.waitedMs / 1000,
+                webView = WebViewHandOver.holder(this, session.webView).name.lowercase(),
+                sessionReady = session.isReady,
+                lastProposal = ShellTrail.lastProposal(navigator.configuration.name),
+            )
+        },
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
         // The tab's last known actions until this page sends its own (R2-2)
@@ -130,6 +159,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         showsErrorScreen = true
         errorState.failed(error)
         VisitErrorBeacon.send(location, error)
+        ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? HttpError)?.statusCode)
+        stuck.settle("error screen")
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
         (activity as? MainActivity)?.visitSettled(this)
@@ -146,6 +177,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         super.onVisitRendered(location)
         showsErrorScreen = false
         errorState.rendered()
+        ShellTrail.visitRendered(navigator.configuration.name, location)
+        stuck.settle("rendered")
         FirstPaint.pageShown()
         // The first page in front starts the tab preload (TabPreload)
         (activity as? MainActivity)?.pageRendered(navigator)
@@ -153,6 +186,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onVisitCompleted(location: String, completedOffline: Boolean) {
         super.onVisitCompleted(location, completedOffline)
+        ShellTrail.visitCompleted(navigator.configuration.name, location)
+        stuck.settle("completed")
         liftBar?.let { bar -> attachedWebView?.let { TopBarLift.sync(bar, it) } }
         FirstPaint.pageShown()
         // A tab starting over in front waits for this visit (MainActivity.startOverInFront)
@@ -167,6 +202,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         OverlayComponent.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
         (activity as? MainActivity)?.pageVisitStarted(navigator, this)
+        ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
+        stuck.watch.progressed(StuckScreen.Progress.VISIT_STARTED)
         super.onVisitStarted(location)
     }
 
@@ -174,13 +211,28 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         OverlayComponent.releaseFor(this)
         (activity as? MainActivity)?.visitStarted(navigator)
         (activity as? MainActivity)?.pageVisitStarted(navigator, this)
+        ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
+        stuck.watch.progressed(StuckScreen.Progress.COLD_BOOT_STARTED)
         super.onColdBootPageStarted(location)
+    }
+
+    override fun onVisitRequestFinished(location: String) {
+        super.onVisitRequestFinished(location)
+        stuck.watch.progressed(StuckScreen.Progress.REQUEST_FINISHED)
+    }
+
+    // An error with the page's snapshot still on screen: there is a page
+    override fun onVisitErrorReceivedWithCachedSnapshotAvailable(location: String, error: VisitError) {
+        ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? HttpError)?.statusCode)
+        stuck.settle("error, snapshot shown")
+        super.onVisitErrorReceivedWithCachedSnapshotAvailable(location, error)
     }
 
     // The page's HTML is in: Turbo reports the render only after the next repaints (requestAnimationFrame), which the
     // held splash may keep from coming - let the app draw from here on
     override fun onColdBootPageCompleted(location: String) {
         super.onColdBootPageCompleted(location)
+        stuck.watch.progressed(StuckScreen.Progress.PAGE_LOADED)
         FirstPaint.pageShown()
         // A tab starting over in front waits for this load (MainActivity.startOverInFront)
         (activity as? MainActivity)?.visitSettled(this)
@@ -195,6 +247,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     // Replaced or popped mid-load: its visit's end never comes - no tab start-over waits for it (MainActivity.visitsRunning)
     override fun onDestroy() {
         (activity as? MainActivity)?.visitSettled(this)
+        stuck.settle("screen gone")
         super.onDestroy()
     }
 }
@@ -210,6 +263,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        ShellTrail.sheet(opened = true, tab = navigator.configuration.name, location = location)
         // Too little room with the keyboard up (a phone in landscape): the top bar steps aside until it goes down
         val appBar = view.findViewById<View>(dev.hotwire.navigation.R.id.app_bar) ?: return
         val handle = view.findViewById<View>(R.id.msp_sheet_handle)
@@ -226,6 +280,11 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
                 handle?.isVisible = visible
             }
         }
+    }
+
+    override fun onDestroyView() {
+        ShellTrail.sheet(opened = false, tab = navigator.configuration.name, location = location)
+        super.onDestroyView()
     }
 
     // A sheet opens fully instead of its half-height peek (the sign-in form's fields were cut off)
@@ -256,11 +315,13 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
     // A sign-in / sign-out in a sheet starts in front: its report counts even after a quick switch of tab
     override fun onVisitStarted(location: String) {
         (activity as? MainActivity)?.visitStarted(navigator)
+        ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = false)
         super.onVisitStarted(location)
     }
 
     override fun onColdBootPageStarted(location: String) {
         (activity as? MainActivity)?.visitStarted(navigator)
+        ShellTrail.visitStarted(navigator.configuration.name, location, coldBoot = true)
         super.onColdBootPageStarted(location)
     }
 
@@ -269,6 +330,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
         super.onVisitRendered(location)
         showsErrorScreen = false
         errorState.rendered()
+        ShellTrail.visitRendered(navigator.configuration.name, location)
     }
 
     private var failedLocation: String? = null
@@ -286,6 +348,7 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
         showsErrorScreen = true
         errorState.failed(error)
         VisitErrorBeacon.send(location, error)
+        ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? HttpError)?.statusCode)
         super.onVisitErrorReceived(location, error)
     }
 }

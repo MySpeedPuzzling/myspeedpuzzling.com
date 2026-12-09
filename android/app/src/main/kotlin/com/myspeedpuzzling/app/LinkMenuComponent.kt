@@ -38,6 +38,7 @@ class LinkMenuComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != "show") return
 
         val data = try {

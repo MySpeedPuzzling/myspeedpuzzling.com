@@ -19075,6 +19075,7 @@ puzzled:
     entry:
         menu: "%name% - tvůj puzzle rok"
         card: "Tvůj puzzle rok v jednom krátkém příběhu."
+        hide: "Skrýt - %name% najdeš v menu"
     announcement:
         title: "Tvůj %name% je připravený"
         text: "Tvůj puzzle rok jako krátký příběh. Udělej si pár minut a ohlédni se."

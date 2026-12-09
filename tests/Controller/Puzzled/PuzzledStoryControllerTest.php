@@ -162,21 +162,49 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertSame(['intro', 'single', 'hours', 'see_you', 'community', 'share'], self::slides($this->adminPreviewOf('storysingle')));
     }
 
-    public function testACommunityYear(): void
+    /**
+     * A year without a solve has no story at all (Jan 2026-12-09): no menu row, no Hub card, the story URL sends the
+     * player to the Hub - and so does an admin's preview. Unfinished, suspicious and last year's results are no solve
+     * of the year.
+     */
+    public function testAYearWithoutASolveHasNoStory(): void
     {
-        YearRecapSeeding::player($this->database, 'storynone');
+        $playerId = YearRecapSeeding::player($this->database, 'storynone');
+        $this->database->executeStatement("UPDATE player SET user_id = 'test|storynone' WHERE id = :id", ['id' => $playerId]);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-05-05 10:00:00', seconds: null, piecesPlaced: 300);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-06-05 10:00:00', seconds: 900, suspicious: true);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2025-06-05 10:00:00', seconds: 5400);
 
-        $crawler = $this->adminPreviewOf('storynone');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/puzzled/2026?as=storynone');
+        self::assertResponseRedirects('/en/hub');
 
-        self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
-        self::assertIntroIsAJigsaw($crawler);
-        // The preview never invites anybody to add a puzzle on their behalf
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-slide-invite"] a'));
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        TestingLogin::asPlayer($this->browser, $playerId);
+
+        $this->browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseRedirects('/en/hub');
+
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-hub"]'));
+        self::assertCount(0, $crawler->filter('a[data-testid="menu-puzzled"]'));
+        self::assertStringNotContainsString('/puzzled/2026', (string) $this->browser->getResponse()->getContent());
+
+        // The first solve of the year opens it
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-07-05 10:00:00', seconds: 5400);
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-entry-hub"]'));
+        $this->browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
     }
 
     public function testTheAdminPreviewHasNothingToShare(): void
     {
-        YearRecapSeeding::player($this->database, 'storypreview');
+        $playerId = YearRecapSeeding::player($this->database, 'storypreview');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-05-05 10:00:00', seconds: 5400);
 
         $crawler = $this->adminPreviewOf('storypreview');
 

@@ -19156,6 +19156,7 @@ puzzled:
     entry:
         menu: "%name% - your year in puzzles"
         card: "Your year in puzzles, in one short story."
+        hide: "Hide - you'll find %name% in your menu"
     announcement:
         title: "Your %name% is ready"
         text: "Your year in puzzles, told as a short story. Take a few minutes and look back."

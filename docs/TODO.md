@@ -23,8 +23,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Cut: the share variants Collectible card, Receipt and Colour poster (`PuzzledCardVariant` has Story + og only)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
-- [ ] The announcement modal opens also for players without a 2026 puzzle (their story is the community's year) -
-  consider a has-results condition in `Puzzled2026AnnouncementRule`
+- [ ] A year without a solve has no story since 2026-12-09 (`PuzzledStoryAvailability`): the community tier
+  (`PuzzledTier::Community`, the `invite` slide, the community share card and its renderer branches,
+  `puzzled.card.community*` texts) is reached by nobody - remove it with a `RecapFacts::VERSION` /
+  `PuzzledCardRenderer::VERSION` bump
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",

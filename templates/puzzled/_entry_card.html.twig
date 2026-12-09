@@ -1,18 +1,33 @@
 {# Puzzled 2026 entry card (docs/features/feature_flags.md "PUZZLED_2026"): on the Hub - the signed-in Home of the web
-   and of the apps - and on the player's OWN profile. The caller renders it only behind puzzled_visible(): whoever the
-   gate keeps out gets nothing, not even the URL. `placement` (hub | profile) names it for the tests.
+   and of the apps - and on the player's OWN profile. The caller renders it only behind puzzled_entry_shown() (the gate
+   and "not hidden by this player"): whoever the gate keeps out gets nothing, not even the URL. `placement` (hub |
+   profile) names it for the tests.
 
-   One calm row in the site's card style: the brand's coral → indigo disc, the name (the brand - never translated),
-   one line, a chevron; the whole card is the link. On the web a plain navigation (the story is a standalone page with
-   its own assets: a Turbo visit would fetch it, see other tracked assets and load it a second time); in the apps a
-   Turbo visit, which the path configuration opens as the full-screen story modal. #}
-<a href="{{ path('puzzled_story') }}" class="card shadow-sm text-decoration-none mb-3" data-testid="puzzled-entry-{{ placement }}"{% if is_web() %} data-turbo="false"{% endif %}>
-    <span class="card-body d-flex align-items-center gap-3 py-2 px-3">
-        <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white flex-shrink-0 fs-5" style="width: 2.5rem; height: 2.5rem; background: linear-gradient(135deg, #fe696a, #4e54c8);" aria-hidden="true"><i class="bi bi-stars"></i></span>
-        <span class="flex-grow-1 lh-sm" style="min-width: 0;">
-            <span class="d-block fw-medium text-dark">Puzzled 2026</span>
-            <span class="d-block fs-sm text-muted mt-1">{{ 'puzzled.entry.card'|trans }}</span>
+   The whole card is the year's colour: a slow "lava lamp" of soft coral, plum and indigo blobs drifting on navy
+   (still with reduced motion), white text, the site's puzzle icon (never sparkles), a white chevron; the title is a
+   stretched link, so the whole card opens the story. × hides it for good for this player (dismiss-hint,
+   HintType::Puzzled2026Entry - on every device, both placements); the story stays in the account menu, which the ×
+   says. On the web a plain navigation (the story is a standalone page with its own assets: a Turbo visit would fetch
+   it, see other tracked assets and load it a second time); in the apps a Turbo visit, which the path configuration
+   opens as the full-screen story modal. #}
+<div class="puzzled-entry mb-3"
+     data-testid="puzzled-entry-{{ placement }}"
+     {{ stimulus_controller('dismiss-hint', {
+         url: path('dismiss_hint'),
+         type: constant('SpeedPuzzling\\Web\\Value\\HintType::Puzzled2026Entry').value,
+     }) }}>
+    <span class="puzzled-entry__lava" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <div class="puzzled-entry__body">
+        <span class="puzzled-entry__icon" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'puzzled-entry__glyph'}) }}</span>
+        <span class="puzzled-entry__text">
+            <a href="{{ path('puzzled_story') }}" class="puzzled-entry__title stretched-link"{% if is_web() %} data-turbo="false"{% endif %}>Puzzled 2026</a>
+            <span class="puzzled-entry__line">{{ 'puzzled.entry.card'|trans }}</span>
         </span>
-        <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
-    </span>
-</a>
+        <i class="bi bi-chevron-right puzzled-entry__chevron" aria-hidden="true"></i>
+    </div>
+    <button type="button"
+            class="puzzled-entry__close"
+            aria-label="{{ 'puzzled.entry.hide'|trans({'%name%': 'Puzzled 2026'}) }}"
+            title="{{ 'puzzled.entry.hide'|trans({'%name%': 'Puzzled 2026'}) }}"
+            {{ stimulus_action('dismiss-hint', 'dismiss') }}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>

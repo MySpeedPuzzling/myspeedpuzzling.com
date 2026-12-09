@@ -19077,6 +19077,7 @@ puzzled:
     entry:
         menu: "%name% - dein Puzzlejahr"
         card: "Dein Puzzlejahr in einer kurzen Geschichte."
+        hide: "Ausblenden - %name% findest du im Menü"
     announcement:
         title: "Dein %name% ist bereit"
         text: "Dein Puzzlejahr als kurze Geschichte. Nimm dir ein paar Minuten und schau zurück."

@@ -26,6 +26,9 @@ enum HintType: string
     // "N puzzles in your collection have no barcode yet" on the player's own library and collections
     // (docs/features/puzzles-needing-improvement.md "Scan the barcodes of your puzzles") - dismissed once for good
     case CollectionBarcodes = 'collection_barcodes';
+    // The Puzzled 2026 entry card on the Hub and the player's own profile (docs/features/puzzled-2026.md "Entry points")
+    // - × hides it for good on both; the story stays in the account menu
+    case Puzzled2026Entry = 'puzzled_2026_entry';
 
     // Not banners: "the player opened this from the Getting started guide", stored the same
     // way so the guide can tick steps that leave no other trace (docs/features/getting-started-guide.md)

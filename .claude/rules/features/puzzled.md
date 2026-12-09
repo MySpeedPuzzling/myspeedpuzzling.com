@@ -167,7 +167,8 @@ the doc and this file when behaviour changes.
   (`PuzzledCardRenderer::why()`: the owner's own count from `PuzzledCardFacts::$personalityReason` -
   `puzzled.card.reason.<key>`, `%count%` for the plural, `%number%`/`%total%` formatted - else, no count above 0,
   `puzzled.card.line.<key>`; written for whoever sees the card, never "you"; one line while it fits at the
-  smallest size (Story 32, og 30 px - a taller identity row shrinks the covers' box), else two; it is in the card's
+  smallest size (Story 32, og 30 px - a taller identity row shrinks the covers' box), else two; the name
+  above it one line down to 78 % on the Story; it is in the card's
   version hash and in `describe()`); figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
   (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a

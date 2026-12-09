@@ -19044,7 +19044,7 @@ puzzled:
             weekender: "パズルの%percent%%が週末"
             explorer: "%number%ブランドのパズルに挑戦"
             event_regular: "%total%個中%number%個がイベント"
-            no_peeking: "%total%個中%number%個は箱の絵を見ずに完成"
+            no_peeking: "%total%個中%number%個は箱を見ずに完成"
             team_player: "%total%個中%number%個がペアかチーム"
             zen: "タイムを計らずに%number%個のパズル"
             steady: "[0,11]12か月のうち%number%か月でパズル|[12,Inf[1年のすべての月でパズル"

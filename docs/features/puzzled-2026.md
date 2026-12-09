@@ -356,7 +356,9 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker, a bold line and - full
   tier - the why line: the kicker's weight in the ink, 36 px; **one line while it fits at 32 px** (the row then
   stays as tall as the disc - a taller row shrinks the covers' box, and 7 covers need 434 px for 4 + 3 where a
-  one-line-name card has 466; Japanese is never broken between two characters), else two balanced lines 36 → 32 px), the three
+  one-line-name card has 466; Japanese is never broken between two characters), else two balanced lines 36 → 32 px;
+  above it the personality's name stays one line down to 78 % (`ONE_LINE_SHRINK_WITH_WHY`: fr "Habitué des événements"
+  at 51 px, the only name that took two lines), the three
   numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
   (60 px; the grid whose pieces cover most of that box AND span most of its width: `storyGrid()`). **Every cover is a
   piece** (round 5): as many places as covers, or one more with the bottom row's first piece double-wide (5 as 3 + 2,

@@ -169,6 +169,11 @@ readonly final class PuzzledCardRenderer
     private const float WIDE_PIECE = 2.1;
     /** The identity row's bold line stays on one line when that shrinks it at most to this share of its size */
     private const float ONE_LINE_SHRINK = 0.88;
+    /**
+     * With a why line under it the name stays one line down to 78 % (fr "Habitué des événements" at 51 px): two lines
+     * of name and a why line made the row 50 px taller, and 7 covers fell from 4 + 3 to one strip
+     */
+    private const float ONE_LINE_SHRINK_WITH_WHY = 0.78;
     /** The smallest a name is drawn before it is shortened (at a word boundary) */
     private const float NAME_MIN_SIZE = 40.0;
 
@@ -601,7 +606,7 @@ readonly final class PuzzledCardRenderer
         // One line when it takes little shrinking (Japanese has no spaces: two lines would split a word), else
         // two balanced lines
         $single = self::fitSize($text, PuzzledCardFonts::EXTRABOLD, $size, $width);
-        [$fitted, $lines] = $single >= ($oneLineMin ?? $size * self::ONE_LINE_SHRINK)
+        [$fitted, $lines] = $single >= ($oneLineMin ?? $size * ($why !== null && $facts->tier === PuzzledTier::Full ? self::ONE_LINE_SHRINK_WITH_WHY : self::ONE_LINE_SHRINK))
             ? [$single, [PuzzledCardFonts::normalize($text)]]
             : PuzzledCardFonts::fit($text, PuzzledCardFonts::EXTRABOLD, $size, $minSize, $width, $boldLines);
 

@@ -9,7 +9,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
   **this file wins** (the decisions below were taken after the proposal was written, see "Where the proposal is
   overruled").
 - Phase 1 plan: [`phase-1-community.md`](phase-1-community.md). Phase 2: [`phase-2-feed.md`](phase-2-feed.md). Phase 3:
-  [`phase-3-reactions-share.md`](phase-3-reactions-share.md).
+  [`phase-3-reactions-share.md`](phase-3-reactions-share.md). Phase 4: [`phase-4-comments.md`](phase-4-comments.md).
 
 ## Status
 
@@ -17,8 +17,8 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 |-------|-------|------|-------|
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | shipped 2026-12-09 (#680); fixes since straight to main |
 | 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | merged 2026-12-09 (#691), on for everybody the same day (`HOME_FEED` removed); follow-ups (compact cards, "Nothing new") on main |
-| 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | built 2026-12-09, draft PR #706, dark behind its own flag `FEED_REACTIONS`; privacy policy lines wait for Jan |
-| 4 | Comments | - | not started |
+| 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | merged 2026-12-09 (#706), dark behind its own flag `FEED_REACTIONS` (on in the sandbox only); privacy policy lines live (applause only); ♡ Want it being removed with the reactions redesign |
+| 4 | Comments on results + per-player opt-out of comments and of applause | `phase-4-comments.md` | planned 2026-12-09 (worktree `home-feed-p4`, branch `home-feed-p4-comments`), own flag `FEED_COMMENTS`; open questions wait for review / Jan |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
 | later | Community posts (the community blog), Challenges | - | deferred |
 | later | Community follow-ups (proposal items Phase 1 leaves out): Records this period, Fastest this month (incl. "fastest, people you follow"), rotation of facts (a first view that changes daily), most-finished brand, first tries and personal bests per period, a country's fastest 500 | - | not started |
@@ -232,6 +232,15 @@ differ**. Changes against this summary:
 - Size estimate from the proposal: likes alone about a week.
 
 ### Phase 4 - Comments
+
+Plan: [`phase-4-comments.md`](phase-4-comments.md) (2026-12-09). It **wins over this summary where they differ**.
+Changes against this summary:
+- **Its own switch, `FEED_COMMENTS`** (admins always, `1` = everybody), the `FEED_REACTIONS` shape.
+- **Per-player opt-out, two separate switches** (Jan 2026-12-09): "Hide comments" and "Hide applause" in Edit profile
+  → Features options. Off = the feature does not exist for that player (no UI, no bell, no push) and their own results
+  take none from others; nothing is deleted. Replaces the "allow comments" setting below and phase 3's D-optout.
+- **Blocks**: the blocked side's comment on the blocker's result is accepted and shown to its author only (the blocked
+  side must never be able to tell); private players' results take no comments.
 
 - Threads (one level deep) on the result detail page (the home of the thread - readable from a notification, a profile
   or a shared link), the latest comment and counts on the feed card.

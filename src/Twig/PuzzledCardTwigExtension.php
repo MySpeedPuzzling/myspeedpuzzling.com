@@ -14,7 +14,7 @@ use Twig\TwigFunction;
 
 /**
  * `puzzled_card_urls(owner, recap)`: the signed URLs of the owner's own Puzzled cards in the page's language
- * ({story, og}, PuzzledCardUrls). Null without a recap, and null unless the owner IS the signed-in viewer - an admin's
+ * ({style, story, og, styles: {<style>: {story, og}}} - the default style's pair at the top, PuzzledCardUrls). Null without a recap, and null unless the owner IS the signed-in viewer - an admin's
  * `?as=` preview never gets a signed URL of somebody else's card, whatever the template passes:
  * `{{ include('puzzled/_share_buttons.html.twig', {cardUrls: puzzled_card_urls(owner, recap), isAdminPreview: isAdminPreview}) }}`.
  */
@@ -38,7 +38,7 @@ final class PuzzledCardTwigExtension extends AbstractExtension
     }
 
     /**
-     * @return null|array{story: string, og: string}
+     * @return null|array{style: string, story: string, og: string, styles: array<string, array{story: string, og: string}>}
      */
     public function cardUrls(PlayerProfile $owner, null|YearRecap $recap): null|array
     {

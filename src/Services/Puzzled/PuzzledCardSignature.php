@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Puzzled;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\Card\CardVersion;
+use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 
 /**
@@ -13,8 +14,9 @@ use SpeedPuzzling\Web\Value\PuzzledCardVariant;
  * 16 hex>-<signature, 32 hex>`. The apps' `share` bridge downloads the image WITHOUT the WebView's cookies (iOS
  * URLSession.shared, Android HttpURLConnection), so the URL itself must say whose card it is and prove the server
  * issued it: the signature is an HMAC-SHA256 with the kernel secret over
- * `puzzled-card|<owner id>|<year>|<variant>|<locale>|<RecapFacts::VERSION>|<card version>`, cut to 128 bits.
- * A URL with any part changed, of another year, variant or language, or of an older facts version is no card (404).
+ * `puzzled-card|<owner id>|<year>|<variant>|<style>|<locale>|<RecapFacts::VERSION>|<card version>`, cut to 128 bits.
+ * A URL with any part changed, of another year, variant, style or language, or of an older facts version is no card
+ * (404).
  * Only the server hands one out, to the card's owner (PuzzledCardUrls).
  */
 readonly final class PuzzledCardSignature
@@ -27,11 +29,11 @@ readonly final class PuzzledCardSignature
     ) {
     }
 
-    public function token(string $playerId, int $year, PuzzledCardVariant $variant, string $locale, string $cardVersion): string
+    public function token(string $playerId, int $year, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale, string $cardVersion): string
     {
         $owner = str_replace('-', '', strtolower($playerId));
 
-        return $owner . '-' . $cardVersion . '-' . $this->signature($owner, $year, $variant, $locale, $cardVersion);
+        return $owner . '-' . $cardVersion . '-' . $this->signature($owner, $year, $variant, $style, $locale, $cardVersion);
     }
 
     /**
@@ -39,7 +41,7 @@ readonly final class PuzzledCardSignature
      *
      * @return null|array{playerId: string, cardVersion: string}
      */
-    public function verify(string $token, int $year, PuzzledCardVariant $variant, string $locale): null|array
+    public function verify(string $token, int $year, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale): null|array
     {
         if (preg_match('/^' . self::PATTERN . '$/D', $token) !== 1) {
             return null;
@@ -51,7 +53,7 @@ readonly final class PuzzledCardSignature
             return null;
         }
 
-        if (hash_equals($this->signature($owner, $year, $variant, $locale, $cardVersion), $signature) === false) {
+        if (hash_equals($this->signature($owner, $year, $variant, $style, $locale, $cardVersion), $signature) === false) {
             return null;
         }
 
@@ -64,9 +66,9 @@ readonly final class PuzzledCardSignature
         return ['playerId' => $playerId, 'cardVersion' => $cardVersion];
     }
 
-    private function signature(string $owner, int $year, PuzzledCardVariant $variant, string $locale, string $cardVersion): string
+    private function signature(string $owner, int $year, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale, string $cardVersion): string
     {
-        $signed = implode('|', ['puzzled-card', $owner, $year, $variant->value, $locale, RecapFacts::VERSION, $cardVersion]);
+        $signed = implode('|', ['puzzled-card', $owner, $year, $variant->value, $style->value, $locale, RecapFacts::VERSION, $cardVersion]);
 
         return substr(hash_hmac('sha256', $signed, $this->kernelSecret), 0, self::SIGNATURE_LENGTH);
     }

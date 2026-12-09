@@ -19001,6 +19001,12 @@ puzzled:
         failed: "ここではうまくいきませんでした。代わりに「画像を保存」をお試しください。"
         preparing: "画像を準備しています…"
         text: "わたしのパズルの1年：MySpeedPuzzlingのPuzzled 2026"
+        style:
+            label: "画像のスタイル"
+            light: "ライト"
+            dark: "ダーク"
+            colour: "カラー"
+            covers: "わたしのパズル"
     entry:
         menu: "%name% - あなたのパズルの1年"
         card: "あなたのパズルの1年を、短いストーリーで。"

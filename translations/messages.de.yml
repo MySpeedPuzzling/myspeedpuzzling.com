@@ -19037,6 +19037,12 @@ puzzled:
         failed: "Das hat hier nicht geklappt. Versuch es stattdessen mit „Bild speichern“."
         preparing: "Dein Bild wird vorbereitet…"
         text: "Mein Puzzlejahr: Puzzled 2026 auf MySpeedPuzzling"
+        style:
+            label: "Bildstil"
+            light: "Hell"
+            dark: "Dunkel"
+            colour: "Farbig"
+            covers: "Aus meinen Puzzles"
     entry:
         menu: "%name% - dein Puzzlejahr"
         card: "Dein Puzzlejahr in einer kurzen Geschichte."

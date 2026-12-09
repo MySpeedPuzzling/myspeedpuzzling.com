@@ -69,7 +69,8 @@ the doc and this file when behaviour changes.
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
   flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
-- `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{version}.{png|jpg}` (`PuzzledCardController`), `noindex`.
+- `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
+  (`PuzzledCardController`), `noindex`; the style is signed.
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
   and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`.
@@ -127,16 +128,20 @@ the doc and this file when behaviour changes.
 ## Share images
 
 - `PuzzledCardRenderer` (Imagick) draws only from `PuzzledCardFacts` (the owner's own privacy decides the name:
-  private → `#CODE`; nothing of anybody else). Variants `PuzzledCardVariant`: Story 1080×1920 (safe zones
-  `SAFE_TOP` / `SAFE_BOTTOM`, PNG without pictures else JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤
-  `OG_MAX_BYTES` (no page links it yet). Contrast ≥ 4.5:1, texts never leave their box (`PuzzledCardRendererTest`).
+  private → `#CODE`; nothing of anybody else) in one of four styles (`PuzzledCardStyle`: light, dark, colour,
+  covers = "From my puzzles", the default; backgrounds `PuzzledCardBackdrop`; covers without a readable picture is
+  drawn as light). Variants `PuzzledCardVariant`: Story 1080×1920 (the board's padding 9/8/7 % of the width holds
+  only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
+  4.5:1 except white on the Colour style's coral (2.3-3.2:1, decided; `COLOUR_CONTRAST`), texts never leave their box
+  (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
   → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
 - `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card.
-- Share slide (`_share_buttons.html.twig`, `puzzled_share_controller.js`): apps → the `share` bridge with the signed
-  URL, falling back to the web buttons; web with file sharing → prefetch on slide show, `navigator.share`; else Save
+- Share slide (`_share_buttons.html.twig`, `puzzled_share_controller.js`): the style picker first (radio chips, one
+  signed URL per style; covers offered only with a cover picture, else light is the default); apps → the `share`
+  bridge with the chosen style's signed URL, falling back to the web buttons; web with file sharing → prefetch on slide show, `navigator.share`; else Save
   image / Copy image / Copy link (the site's address only - the story URL is personal). Never in a preview.
 
 ## Emblems

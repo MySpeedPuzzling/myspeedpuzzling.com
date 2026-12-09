@@ -19302,6 +19302,12 @@ puzzled:
         failed: "That did not work here. Try Save image instead."
         preparing: "Getting your image ready…"
         text: "My year in puzzles: Puzzled 2026 on MySpeedPuzzling"
+        style:
+            label: "Card style"
+            light: "Light"
+            dark: "Dark"
+            colour: "Colour"
+            covers: "From my puzzles"
 participant_names:
     title: "Names in public results"
     button: "Names in public results"

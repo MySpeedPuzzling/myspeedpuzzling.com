@@ -5,6 +5,9 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
  * Puzzled 2026: sharing the Story card from the share slide (templates/puzzled/_share_buttons.html.twig, PLAN §6.4).
  * Registered by the story's own entry (assets/puzzled_story.js) - a plain module, not a lazy controller of the site.
  *
+ * - The style picker (radio chips): each style is its own signed URL; picking one makes it the URL every way of
+ *   sharing below uses, forgets the file fetched for the previous style and fetches the new one at once.
+ *
  * - Apps: the shell's `share` bridge component gets the signed image URL and opens the native share sheet (the shell
  *   downloads the image itself, without cookies - the URL carries its own signature).
  * - Web with file sharing: the image is fetched as a file as soon as the slide is on screen (IntersectionObserver),
@@ -61,6 +64,22 @@ export default class PuzzledShareController extends Controller {
 
     disconnect() {
         this.observer?.disconnect();
+    }
+
+    pick(event) {
+        const url = event.target.dataset.storyUrl;
+
+        if (!url || url === this.imageUrlValue) {
+            return;
+        }
+
+        this.imageUrlValue = url;
+        this.saveTarget.href = url;
+        this.file = null;
+        this.blob = null;
+        this.loading = null;
+        this.say('');
+        this.prefetch().catch(() => {});
     }
 
     async share(event) {
@@ -151,7 +170,8 @@ export default class PuzzledShareController extends Controller {
 
     prefetch() {
         if (this.loading === null) {
-            this.loading = fetch(this.imageUrlValue, { credentials: 'same-origin' })
+            const url = this.imageUrlValue;
+            const loading = fetch(url, { credentials: 'same-origin' })
                 .then((response) => {
                     if (!response.ok) {
                         throw new Error(`The card answered ${response.status}`);
@@ -160,6 +180,11 @@ export default class PuzzledShareController extends Controller {
                     return response.blob();
                 })
                 .then((blob) => {
+                    // Another style was picked meanwhile: this answer is not the card shown any more
+                    if (url !== this.imageUrlValue) {
+                        return this.prefetch();
+                    }
+
                     // The file takes the type the server answered with: a Story is a PNG or a JPEG
                     const type = blob.type === 'image/png' ? 'image/png' : 'image/jpeg';
                     this.blob = blob;
@@ -171,9 +196,13 @@ export default class PuzzledShareController extends Controller {
                     return this.file;
                 });
 
-            // A failed fetch may be tried again by the next tap
-            this.loading.catch(() => {
-                this.loading = null;
+            this.loading = loading;
+
+            // A failed fetch may be tried again by the next tap (unless another style's fetch took its place)
+            loading.catch(() => {
+                if (this.loading === loading) {
+                    this.loading = null;
+                }
             });
         }
 

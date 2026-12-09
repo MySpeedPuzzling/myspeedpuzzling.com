@@ -212,21 +212,37 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
 `PuzzledCardRenderer` draws them with Imagick from `PuzzledCardFacts` only - everything a card draws, nothing else,
 the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `PuzzledCardController` serves `puzzled_card`.
 
-### Variants and tiers
+### Styles, variants and tiers
 
-`PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630.
+**Four styles** (`PuzzledCardStyle`, the player picks one on the share slide; redesign of 2026-12-09, Jan's board
+`puzzled-lab/redesign/round3.html`), backgrounds drawn by `PuzzledCardBackdrop`:
 
-- **Story:** the coral → indigo gradient, eased so every line reaches ≥ 4.5:1 in white or navy; nothing but
-  background in the top `SAFE_TOP` / bottom `SAFE_BOTTOM` px (Instagram's buttons); name and "Puzzled 2026" on top,
-  covers in the middle, identity row, three big numbers and `myspeedpuzzling.com` at the bottom. PNG without any
-  puzzle picture, else JPEG (under `STORY_MAX_BYTES`).
-- **og:** JPEG under `OG_MAX_BYTES`: covers as a jigsaw left; name, emblem + personality name, "Puzzled 2026" and the
-  site right. Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
+- **Light** "Aurora on white": white, a soft coral and a lavender glow behind the covers, navy ink, the year in coral
+  (the brand, a logotype), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
+  panel with a soft shadow.
+- **Dark** "Navy glow": `#232a3b`, a coral glow top right and an indigo glow bottom left, white ink, a frosted panel.
+- **Colour** "Coral to rose": `#ff8a7a → #fe696a → #f65a78`, white ink, a white panel with navy numbers. White on
+  this coral is **2.3-3.2:1** - below 4.5, kept as decided on the board (`COLOUR_CONTRAST` in the checks).
+- **From my puzzles** (the default): the card's own covers shrunk to a few colours, blurred, saturation × 1.35,
+  stretched over the card under a navy veil (.12 → .55 down the Story); where a cover is still too light the veil is
+  darkened just enough for 4.5:1 (`PuzzledCardBackdrop::whiteInk()`). Needs a cover picture: without one that can be
+  read it is drawn as Light (`PuzzledCardImage::$style` says what was drawn) and the share slide does not offer it.
+
+`PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630, both JPEG.
+
+- **Story:** one layout for every style, inside the board's padding (9 / 8 / 7 % of the width - Instagram's bar and
+  reply field sit over the edges): the name and "Puzzled 2026", the covers, the identity row (a white disc with the
+  personality icon from `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a
+  bold line), the three numbers on a panel, the site and code. The free height is shared evenly between the blocks.
+  Under `STORY_MAX_BYTES`.
+- **og:** under `OG_MAX_BYTES`: covers as a jigsaw on the left half; name, "Puzzled 2026", the identity row and the
+  site on the right. Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a place without a cover is a tint.
-- **Tiers:** full - covers, emblem with "My puzzle personality" and its name, puzzles / pieces / hours; short - covers,
-  the piece emblem, a kind line; single - the one cover as one big piece, "One puzzle, and it counts"; community - the
-  community's podium covers and totals, nothing of the player but name and code. Hours "~N"; under an hour minutes;
-  none at all: puzzling days. A personality **without an emblem** (see "Emblems") gets the white piece emblem.
+- **Tiers:** full - covers, the personality icon with "My puzzle personality" and its name, puzzles / pieces /
+  hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
+  counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised), "Our community in
+  2026", the community's totals, nothing of the player but name and code. Hours "~N"; under an hour minutes; none at
+  all: puzzling days. A personality **without an icon file** gets the puzzle icon.
 - **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
   to fit, a name is then shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.
 - **Fonts** (`PuzzledCardFonts`): Rubik, then a committed **Noto Sans JP subset** (`assets/fonts/NotoSansJP/`, OFL;
@@ -240,9 +256,10 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
 `HttpURLConnection`), so the URL says whose card it is and proves the server issued it (`PuzzledCardSignature`):
 
 - `{version}` = `<owner id, 32 hex>-<card version, 16 hex>-<signature, 32 hex>`; signature = HMAC-SHA256 with the
-  kernel secret over `puzzled-card|<owner>|<year>|<variant>|<locale>|<RecapFacts::VERSION>|<card version>`, 128 bits;
-- **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION` and the
-  emblem file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
+  kernel secret over `puzzled-card|<owner>|<year>|<variant>|<style>|<locale>|<RecapFacts::VERSION>|<card version>`,
+  128 bits; the route is `/{_locale}/puzzled/2026/card/{variant}/{style}/{version}.jpg` - a token opens only its style;
+- **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION`, the
+  style and the icon file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
 - only the owner gets URLs: `puzzled_card_urls(owner, recap)` (`PuzzledCardTwigExtension` → `PuzzledCardUrls`) is
   null unless the owner is the signed-in viewer - never in an admin's `?as=` preview.
 
@@ -258,6 +275,10 @@ card at most an hour after its owner went private), not turned private for a sig
 ### The share slide
 
 `templates/puzzled/_share_buttons.html.twig` + `puzzled_share_controller.js`, never in an admin's preview:
+
+- **Card style** first: a radio group of labelled chips with a swatch each (`puzzled.share.style.*`), From my puzzles
+  checked when the card has a cover picture, else Light (`PuzzledCardUrls::offered()` / `defaultStyle()`). Picking
+  one makes its signed URL the one Share, Save, Copy image and the apps' `share` bridge use, and fetches it at once.
 
 - **Apps** (the shell advertises the `share` bridge component): one Share button - the native share sheet gets the
   signed URL; if the bridge cannot be reached, the web buttons appear - never a dead tap. `puzzled_card` is in

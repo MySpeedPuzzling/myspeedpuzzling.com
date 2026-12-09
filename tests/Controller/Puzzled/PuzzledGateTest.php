@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardUrls;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -51,8 +52,9 @@ final class PuzzledGateTest extends WebTestCase
      * passes: 200, or 303 for a POST. The public page + its toggle (M4) are added here with their controllers.
      *
      * A card case names `card`: whose card (a fixture player), which variant, and how its signed `{version}` is made
-     * (`signed` = as the story hands it out, `bad_signature`, `old_version` = signed, but not what the card is now,
-     * `other_locale` = signed for Czech, asked in English). Its 200 is shared-cacheable once the flag is on
+     * (`signed` = as the story hands it out - From my puzzles, `signed_dark` = the same in the Dark style,
+     * `bad_signature`, `old_version` = signed, but not what the card is now, `other_locale` = signed for Czech, asked in
+     * English, `other_style` = signed for Dark, asked as Light). Its 200 is shared-cacheable once the flag is on
      * (`shared_when_on`) - a card URL's bytes never change.
      *
      * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
@@ -112,6 +114,23 @@ final class PuzzledGateTest extends WebTestCase
                 'shared_when_on' => true,
                 'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
                 'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            "the admin's own Story in another style, signed" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'signed_dark'],
+                'shared_when_on' => true,
+                'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'signed for another style' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'other_style'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             'a bad signature' => [
                 'method' => 'GET',
@@ -262,7 +281,7 @@ final class PuzzledGateTest extends WebTestCase
     }
 
     /**
-     * The `variant`, `version` and `ext` of a card URL, made the way the story makes them (PuzzledCardUrls) - or
+     * The `variant`, `style`, `version` and `ext` of a card URL, made the way the story makes them (PuzzledCardUrls) - or
      * spoiled the way the case says
      *
      * @param array{owner: string, variant: string, version: string} $card
@@ -277,15 +296,20 @@ final class PuzzledGateTest extends WebTestCase
         $variant = PuzzledCardVariant::from($card['variant']);
         $urls = $container->get(PuzzledCardUrls::class);
 
-        $parameters = $urls->parameters($facts, $variant, $card['version'] === 'other_locale' ? 'cs' : $locale);
+        $style = in_array($card['version'], ['signed_dark', 'other_style'], true) ? PuzzledCardStyle::Dark : PuzzledCardStyle::default();
+        $parameters = $urls->parameters($facts, $variant, $style, $card['version'] === 'other_locale' ? 'cs' : $locale);
         unset($parameters['_locale']);
+
+        if ($card['version'] === 'other_style') {
+            $parameters['style'] = PuzzledCardStyle::Light->value;
+        }
 
         if ($card['version'] === 'bad_signature') {
             $parameters['version'] = substr($parameters['version'], 0, -1) . (str_ends_with($parameters['version'], '0') ? '1' : '0');
         }
 
         if ($card['version'] === 'old_version') {
-            $parameters['version'] = $container->get(PuzzledCardSignature::class)->token($card['owner'], 2026, $variant, $locale, '0123456789abcdef');
+            $parameters['version'] = $container->get(PuzzledCardSignature::class)->token($card['owner'], 2026, $variant, $style, $locale, '0123456789abcdef');
         }
 
         return $parameters;

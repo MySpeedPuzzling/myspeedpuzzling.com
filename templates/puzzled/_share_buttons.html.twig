@@ -1,8 +1,13 @@
 {# Puzzled 2026: the share buttons of the share slide (assets/puzzled/puzzled_share_controller.js, PLAN §6.4). Sits in
    the slide's `.pz-actions` grid (its buttons are grid items: the wrapper is `display:contents`).
 
-   Variables: cardUrls (null|{story, og} - PuzzledCardUrls::forOwner(), the signed URLs of the viewer's OWN cards),
-   isAdminPreview (bool). Renders nothing for an admin's `?as=` preview or without URLs - a preview never shares.
+   Variables: cardUrls (null|{style, story, og, styles} - PuzzledCardUrls::forOwner(), the signed URLs of the viewer's
+   OWN cards, per style), isAdminPreview (bool). Renders nothing for an admin's `?as=` preview or without URLs - a
+   preview never shares.
+
+   - The card's style first: a radio group of labelled chips (Light, Dark, Colour, From my puzzles - the last only when
+     the card has a cover picture; the default is checked: From my puzzles, else Light). Picking one swaps the URL
+     that Share, Save image, Copy image and the apps' share bridge use, and fetches that card at once.
 
    - In the apps (the shell advertises the `share` bridge component): one Share button, the native share sheet gets
      the image URL (the shell downloads it without cookies - the URL is signed, PuzzledCardSignature).
@@ -25,6 +30,19 @@
          data-puzzled-share-copied-link-value="{{ 'puzzled.share.copied_link'|trans }}"
          data-puzzled-share-preparing-value="{{ 'puzzled.share.preparing'|trans }}"
          data-puzzled-share-failed-value="{{ 'puzzled.share.failed'|trans }}">
+        <fieldset class="pz-styles" data-testid="puzzled-card-styles">
+            <legend>{{ 'puzzled.share.style.label'|trans }}</legend>
+            {%- for style, urls in cardUrls.styles %}
+                <label class="pz-style pz-style--{{ style }}">
+                    <input type="radio" name="puzzled-card-style" value="{{ style }}"
+                           data-story-url="{{ urls.story }}"
+                           data-action="puzzled-share#pick"
+                           {{ style == cardUrls.style ? 'checked' }}>
+                    <span class="pz-style-swatch" aria-hidden="true"></span>
+                    <span>{{ ('puzzled.share.style.' ~ style)|trans }}</span>
+                </label>
+            {%- endfor %}
+        </fieldset>
         <button type="button" class="pz-btn" style="display:none" data-puzzled-share-target="share" data-action="puzzled-share#share">{{ 'puzzled.share.button'|trans }}</button>
         <a class="pz-btn" href="{{ cardUrls.story }}" download="puzzled-2026.{{ extension }}" data-puzzled-share-target="save">{{ 'puzzled.share.save'|trans }}</a>
         <button type="button" class="pz-btn pz-btn--ghost" style="display:none" data-puzzled-share-target="copyImage" data-action="puzzled-share#copyImage">{{ 'puzzled.share.copy_image'|trans }}</button>

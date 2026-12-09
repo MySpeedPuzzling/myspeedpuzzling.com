@@ -14,8 +14,10 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardImage;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardText;
 use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardBackdrop;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardFonts;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardRenderer;
+use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use SpeedPuzzling\Web\Value\PuzzledPersonality;
 use SpeedPuzzling\Web\Value\PuzzledTier;
@@ -23,10 +25,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The automatic image checks of the Puzzled share cards (PLAN §7.1): size and file limits, nothing but the gradient in
- * the Story's safe zones, every text in a font that has its glyphs, every text inside its box, every text ≥ 4.5:1
- * against the background sampled next to it - for every tier in every locale, plus the hard names (long, private,
- * CJK) and the pictures that make the files big (noisy covers, the worst case for JPEG and PNG).
+ * The automatic image checks of the Puzzled share cards (PLAN §7.1): size and file limits, nothing but the background
+ * in the Story's top and bottom padding, every text in a font that has its glyphs, every text inside its box, every
+ * text ≥ 4.5:1 against the background sampled next to it (the Colour style: COLOUR_CONTRAST, white on coral as
+ * decided) - for every tier in every locale and every style, plus the hard names (long, private, CJK), pale covers
+ * under white ink (From my puzzles) and the pictures that make the files big (noisy covers, the worst case for JPEG).
  */
 final class PuzzledCardRendererTest extends KernelTestCase
 {
@@ -62,29 +65,36 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{PuzzledTier, string}>
+     * Every tier in every locale; the four styles take turns, so each tier and each locale meets several of them (a
+     * card with covers for From my puzzles, else it would be Light)
+     *
+     * @return iterable<string, array{PuzzledTier, string, PuzzledCardStyle}>
      */
     public static function tiersAndLocales(): iterable
     {
-        foreach (PuzzledTier::cases() as $tier) {
-            foreach (self::LOCALES as $locale) {
-                yield "{$tier->value}, {$locale}" => [$tier, $locale];
+        $styles = PuzzledCardStyle::cases();
+
+        foreach (PuzzledTier::cases() as $tierIndex => $tier) {
+            foreach (self::LOCALES as $localeIndex => $locale) {
+                $style = $styles[($tierIndex + $localeIndex) % count($styles)];
+                yield "{$tier->value}, {$locale}, {$style->value}" => [$tier, $locale, $style];
             }
         }
     }
 
     #[DataProvider('tiersAndLocales')]
-    public function testTheStoryCardPassesTheImageChecks(PuzzledTier $tier, string $locale): void
+    public function testTheStoryCardPassesTheImageChecks(PuzzledTier $tier, string $locale, PuzzledCardStyle $style): void
     {
-        $facts = self::facts($tier);
-        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $locale, []);
+        $covers = $style === PuzzledCardStyle::Covers ? 4 : 0;
+        $facts = self::facts($tier, covers: $covers);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $style, $locale, self::noisyCovers($covers));
 
-        // No picture: a JPEG like every card, within the limit
+        self::assertSame($style, $image->style);
         self::assertSame('image/jpeg', $image->mimeType);
         self::assertLessThan(PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
 
         $canvas = self::decoded($image, 1080, 1920);
-        self::assertSafeZonesHoldOnlyTheGradient($canvas);
+        self::assertPaddingHoldsOnlyTheBackground($canvas, $style);
         self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
 
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
@@ -96,21 +106,24 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{PuzzledTier}>
+     * @return iterable<string, array{PuzzledTier, PuzzledCardStyle}>
      */
-    public static function tiers(): iterable
+    public static function tiersAndStyles(): iterable
     {
         foreach (PuzzledTier::cases() as $tier) {
-            yield $tier->value => [$tier];
+            foreach (PuzzledCardStyle::cases() as $style) {
+                yield "{$tier->value}, {$style->value}" => [$tier, $style];
+            }
         }
     }
 
-    #[DataProvider('tiers')]
-    public function testTheOgImagePassesTheImageChecks(PuzzledTier $tier): void
+    #[DataProvider('tiersAndStyles')]
+    public function testTheOgImagePassesTheImageChecks(PuzzledTier $tier, PuzzledCardStyle $style): void
     {
         $facts = self::facts($tier, covers: 9);
-        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Og, 'en', self::noisyCovers(count($facts->covers)));
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Og, $style, 'en', self::noisyCovers(count($facts->covers)));
 
+        self::assertSame($style, $image->style);
         self::assertSame('image/jpeg', $image->mimeType);
         self::assertLessThan(PuzzledCardRenderer::OG_MAX_BYTES, strlen($image->content), 'og image over 300 KB');
 
@@ -125,7 +138,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
         self::assertSame(PuzzledCardRenderer::SITE, $drawn[count($drawn) - 1]);
         $allowed = [$facts->name, PuzzledCardRenderer::BRAND, PuzzledCardRenderer::SITE];
         $expected = match ($tier) {
-            PuzzledTier::Full => ['The Metronome'],
+            PuzzledTier::Full => ['The Metronome', 'My puzzle personality'],
             PuzzledTier::Short => ['Piece by piece, my puzzle year'],
             PuzzledTier::Single => ['One puzzle, and it counts'],
             PuzzledTier::Community => ['Part of a year of puzzling', 'Our community in 2026'],
@@ -150,18 +163,92 @@ final class PuzzledCardRendererTest extends KernelTestCase
         $canvas->clear();
     }
 
-    public function testAStoryWithPicturesIsAJpegUnderTheLimit(): void
+    #[DataProvider('styles')]
+    public function testAStoryWithPicturesIsAJpegUnderTheLimit(PuzzledCardStyle $style): void
     {
         $facts = self::facts(PuzzledTier::Full, covers: 9);
-        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, 'de', self::noisyCovers(9));
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $style, 'de', self::noisyCovers(9));
 
+        self::assertSame($style, $image->style);
         self::assertSame('image/jpeg', $image->mimeType);
         self::assertLessThan(PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
 
         $canvas = self::decoded($image, 1080, 1920);
-        self::assertSafeZonesHoldOnlyTheGradient($canvas, tolerance: 6);
+        self::assertPaddingHoldsOnlyTheBackground($canvas, $style);
         self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
         $canvas->clear();
+    }
+
+    /**
+     * @return iterable<string, array{PuzzledCardStyle}>
+     */
+    public static function styles(): iterable
+    {
+        foreach (PuzzledCardStyle::cases() as $style) {
+            yield $style->value => [$style];
+        }
+    }
+
+    /**
+     * From my puzzles needs a picture: without one - none at all, or none that can be read - the card is Light
+     */
+    public function testFromMyPuzzlesWithoutAPictureIsLight(): void
+    {
+        $renderer = $this->renderer();
+
+        foreach ([[], ['not an image', null]] as $covers) {
+            foreach (PuzzledCardVariant::cases() as $variant) {
+                $image = $renderer->draw(self::facts(PuzzledTier::Short, covers: count($covers)), $variant, PuzzledCardStyle::Covers, 'en', $covers);
+                self::assertSame(PuzzledCardStyle::Light, $image->style);
+                $canvas = self::decoded($image, $variant->width(), $variant->height());
+                // Light's white, top left
+                self::assertGreaterThan(245, $canvas->getImagePixelColor(10, 10)->getColor()['r']);
+                self::assertTextsPass($image, $canvas, $variant);
+                $canvas->clear();
+            }
+        }
+
+        self::assertSame(PuzzledCardStyle::Light, PuzzledCardRenderer::drawnStyle(PuzzledCardStyle::Covers, false));
+        self::assertSame(PuzzledCardStyle::Covers, PuzzledCardRenderer::drawnStyle(PuzzledCardStyle::Covers, true));
+        self::assertSame(PuzzledCardStyle::Dark, PuzzledCardRenderer::drawnStyle(PuzzledCardStyle::Dark, false));
+    }
+
+    /**
+     * White, pale yellow and light grey covers under white ink: the veil darkens what is too light, every text keeps
+     * 4.5:1 - the numbers on their frosted panel too
+     */
+    public function testFromMyPuzzlesKeepsWhiteInkReadableOnPaleCovers(): void
+    {
+        $pale = [];
+
+        foreach (['#ffffff', '#fff6b0', '#e8e8e8', '#ffffff'] as $colour) {
+            $cover = self::flat($colour);
+            $cover->setImageFormat('jpeg');
+            $pale[] = $cover->getImageBlob();
+            $cover->clear();
+        }
+
+        foreach ([PuzzledTier::Full, PuzzledTier::Community] as $tier) {
+            foreach (PuzzledCardVariant::cases() as $variant) {
+                $image = $this->renderer()->draw(self::facts($tier, covers: 4), $variant, PuzzledCardStyle::Covers, 'en', $pale);
+                self::assertSame(PuzzledCardStyle::Covers, $image->style);
+                $canvas = self::decoded($image, $variant->width(), $variant->height());
+                self::assertTextsPass($image, $canvas, $variant);
+                $canvas->clear();
+            }
+        }
+    }
+
+    public function testThePuzzleIconIsTheSitesIcon(): void
+    {
+        $template = (string) file_get_contents(__DIR__ . '/../../../templates/_puzzle_icon.html.twig');
+        self::assertSame(1, preg_match('/<path d="([^"]+)"/', $template, $match));
+        self::assertSame($match[1], PuzzledCardRenderer::PUZZLE_ICON);
+
+        // Drawn as a line, not a filled blob: the middle of the piece stays empty
+        $icon = PuzzledCardRenderer::puzzleIcon(240, PuzzledCardRenderer::CORAL);
+        self::assertLessThan(0.05, $icon->getImagePixelColor(120, 120)->getColorValue(Imagick::COLOR_ALPHA));
+        $icon->clear();
     }
 
     /**
@@ -181,7 +268,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
     public function testHardNamesFitWithoutBoxes(string $name, string $locale): void
     {
         $facts = self::facts(PuzzledTier::Full, name: $name);
-        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $locale, []);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, $locale, []);
         $canvas = self::decoded($image, 1080, 1920);
 
         self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
@@ -251,7 +338,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
                 self::assertIsString($text);
 
-                foreach ([PuzzledCardFonts::REGULAR, PuzzledCardFonts::BOLD, PuzzledCardFonts::BLACK] as $weight) {
+                foreach ([PuzzledCardFonts::REGULAR, PuzzledCardFonts::MEDIUM, PuzzledCardFonts::SEMIBOLD, PuzzledCardFonts::BOLD, PuzzledCardFonts::EXTRABOLD, PuzzledCardFonts::BLACK] as $weight) {
                     self::assertSame([], PuzzledCardFonts::missing($text, $weight), "{$locale} {$key}: no font has these characters");
                 }
 
@@ -265,7 +352,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
     public function testAPrivatePlayersCodeIsShownOnceAsTheName(): void
     {
         $facts = self::facts(PuzzledTier::Full, name: '#PZCARD');
-        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, 'en', []);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, PuzzledCardStyle::Light, 'en', []);
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
 
         self::assertSame('#PZCARD', $drawn[0]);
@@ -424,7 +511,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
         }
     }
 
-    public function testAMissingEmblemIsThePieceEmblem(): void
+    public function testAMissingPersonalityIconIsThePuzzleIcon(): void
     {
         $renderer = $this->renderer();
 
@@ -434,7 +521,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
         // Both draw (and pass the checks)
         foreach ([PuzzledPersonality::Steady, PuzzledPersonality::Zen] as $personality) {
-            $image = $renderer->draw(self::facts(PuzzledTier::Full, personality: $personality), PuzzledCardVariant::Story, 'en', []);
+            $image = $renderer->draw(self::facts(PuzzledTier::Full, personality: $personality), PuzzledCardVariant::Story, PuzzledCardStyle::Colour, 'en', []);
             $canvas = self::decoded($image, 1080, 1920);
             self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
             $canvas->clear();
@@ -444,9 +531,11 @@ final class PuzzledCardRendererTest extends KernelTestCase
     public function testAnUnreadableCoverIsAColourTile(): void
     {
         $facts = self::facts(PuzzledTier::Short, covers: 3);
-        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Og, 'en', ['not an image', null, self::noisyCovers(1)[0]]);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Og, PuzzledCardStyle::Covers, 'en', ['not an image', null, self::noisyCovers(1)[0]]);
 
         self::assertSame('image/jpeg', $image->mimeType);
+        // One picture is enough for From my puzzles
+        self::assertSame(PuzzledCardStyle::Covers, $image->style);
         self::decoded($image, 1200, 630)->clear();
     }
 
@@ -537,23 +626,30 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * Instagram's buttons cover the top 250 and the bottom 340 px of a Story: every sampled pixel there is the gradient
+     * The Story's top and bottom padding (the board's 9 % / 7 % of the width) hold only the style's background: nothing
+     * drawn there (Instagram's own bar and reply field sit over those edges). From my puzzles is left out - its
+     * background is the covers, and its veil may darken into the padding.
      */
-    private static function assertSafeZonesHoldOnlyTheGradient(Imagick $canvas, int $tolerance = 3): void
+    private static function assertPaddingHoldsOnlyTheBackground(Imagick $canvas, PuzzledCardStyle $style): void
     {
-        $height = $canvas->getImageHeight();
-        $rows = [...range(0, PuzzledCardRenderer::SAFE_TOP - 1, 3), ...range($height - PuzzledCardRenderer::SAFE_BOTTOM, $height - 1, 3)];
+        if ($style === PuzzledCardStyle::Covers) {
+            return;
+        }
 
+        $background = PuzzledCardBackdrop::draw($style, PuzzledCardVariant::Story);
+        $height = $canvas->getImageHeight();
+        $rows = [...range(0, PuzzledCardRenderer::STORY_TOP - 8, 4), ...range($height - PuzzledCardRenderer::STORY_BOTTOM + 8, $height - 1, 4)];
         $worst = ['deviation' => 0, 'at' => ''];
 
         foreach ($rows as $y) {
-            $expected = PuzzledCardRenderer::gradientAt(PuzzledCardVariant::Story, $y);
-            /** @var list<int> $pixels */
-            $pixels = $canvas->exportImagePixels(0, $y, $canvas->getImageWidth(), 1, 'RGB', Imagick::PIXEL_CHAR);
+            /** @var list<int> $drawn */
+            $drawn = $canvas->exportImagePixels(0, $y, $canvas->getImageWidth(), 1, 'RGB', Imagick::PIXEL_CHAR);
+            /** @var list<int> $expected */
+            $expected = $background->exportImagePixels(0, $y, $canvas->getImageWidth(), 1, 'RGB', Imagick::PIXEL_CHAR);
 
-            for ($i = 0, $count = count($pixels); $i < $count; $i += 3 * 3) {
+            for ($i = 0, $count = count($drawn); $i < $count; $i += 3 * 5) {
                 for ($channel = 0; $channel < 3; $channel++) {
-                    $deviation = abs($expected[$channel] - $pixels[$i + $channel]);
+                    $deviation = abs(($expected[$i + $channel] ?? 0) - $drawn[$i + $channel]);
 
                     if ($deviation > $worst['deviation']) {
                         $worst = ['deviation' => $deviation, 'at' => sprintf('x %d, row %d', intdiv($i, 3), $y)];
@@ -562,7 +658,9 @@ final class PuzzledCardRendererTest extends KernelTestCase
             }
         }
 
-        self::assertLessThanOrEqual($tolerance, $worst['deviation'], "Something but the background in a safe zone at {$worst['at']}");
+        $background->clear();
+        // The background's grain and the JPEG: a few levels
+        self::assertLessThanOrEqual(12, $worst['deviation'], "Something but the background in the padding at {$worst['at']}");
     }
 
     private static function assertTextsPass(PuzzledCardImage $image, Imagick $canvas, PuzzledCardVariant $variant): void
@@ -590,12 +688,18 @@ final class PuzzledCardRendererTest extends KernelTestCase
             self::assertLessThanOrEqual($variant->width(), $text->x + $text->width);
 
             if ($variant === PuzzledCardVariant::Story) {
-                self::assertGreaterThanOrEqual(PuzzledCardRenderer::SAFE_TOP, $text->top, "{$label} is in the top safe zone");
-                self::assertLessThanOrEqual($variant->height() - PuzzledCardRenderer::SAFE_BOTTOM, $text->top + $text->height, "{$label} is in the bottom safe zone");
+                self::assertGreaterThanOrEqual(PuzzledCardRenderer::STORY_TOP - 1, $text->top, "{$label} is in the top padding");
+                self::assertLessThanOrEqual($variant->height() - PuzzledCardRenderer::STORY_BOTTOM + 1, $text->top + $text->height, "{$label} is in the bottom padding");
+                self::assertGreaterThanOrEqual(PuzzledCardRenderer::STORY_SIDE - 1, $text->x, "{$label} is in the side padding");
+                self::assertLessThanOrEqual($variant->width() - PuzzledCardRenderer::STORY_SIDE + 1, $text->x + $text->width, "{$label} is in the side padding");
             }
 
-            // Contrast against the background sampled right next to the line, left and right
+            // Contrast against the background sampled right next to the line, left and right: 4.5:1, the Colour
+            // style's white on coral as decided (COLOUR_CONTRAST)
             $ink = PuzzledCardRenderer::rgb($text->ink);
+            $floor = $image->style === PuzzledCardStyle::Colour && $text->ink === PuzzledCardRenderer::WHITE
+                ? PuzzledCardRenderer::COLOUR_CONTRAST
+                : PuzzledCardRenderer::MIN_CONTRAST;
 
             foreach ([$text->x - 6, $text->x + $text->width + 6] as $x) {
                 $x = (int) max(0, min($variant->width() - 1, round($x)));
@@ -604,7 +708,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
                     $pixel = $canvas->getImagePixelColor($x, (int) round($y))->getColor();
                     $background = [(int) $pixel['r'], (int) $pixel['g'], (int) $pixel['b']];
                     self::assertGreaterThanOrEqual(
-                        PuzzledCardRenderer::MIN_CONTRAST,
+                        $floor,
                         PuzzledCardRenderer::contrast($ink, $background),
                         sprintf('%s: contrast against rgb(%s) at %d,%d', $label, implode(',', $background), $x, (int) $y),
                     );

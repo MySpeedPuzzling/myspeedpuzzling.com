@@ -1447,3 +1447,88 @@ body {
         transform: rotate(var(--r)) !important;
     }
 }
+
+// ---------------------------------------------------------------- share step: the card style picker
+// (templates/puzzled/_share_buttons.html.twig) - a radio group of labelled chips, each with a swatch of its look
+
+.pz-styles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2cqw;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+
+    legend {
+        width: 100%;
+        margin: 0 0 1.6cqw;
+        padding: 0;
+        font: 600 3.4cqw/1.3 Rubik, system-ui, sans-serif;
+        opacity: .9;
+    }
+}
+
+.pz-style {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.8cqw;
+    padding: 1.6cqw 3.2cqw 1.6cqw 1.6cqw;
+    border-radius: 6cqw;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font: 600 3.4cqw/1.2 Rubik, system-ui, sans-serif;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+
+    // The real radio stays in the page (keyboard, screen readers), visually replaced by the chip
+    input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    &:has(input:checked) {
+        background: #fff;
+        color: #2b3445;
+    }
+
+    &:has(input:focus-visible) {
+        outline: .6cqw solid #fff;
+        outline-offset: .6cqw;
+    }
+}
+
+.pz-style-swatch {
+    flex: none;
+    width: 6cqw;
+    height: 6cqw;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 .3cqw rgba(43, 52, 69, .18);
+}
+
+.pz-style--light .pz-style-swatch {
+    background:
+        radial-gradient(circle at 40% 45%, rgba(254, 105, 106, .45), transparent 60%),
+        radial-gradient(circle at 70% 30%, rgba(143, 107, 255, .4), transparent 55%),
+        #fff;
+}
+
+.pz-style--dark .pz-style-swatch {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(254, 105, 106, .8), transparent 60%),
+        radial-gradient(circle at 0% 100%, rgba(78, 84, 200, .9), transparent 60%),
+        #232a3b;
+}
+
+.pz-style--colour .pz-style-swatch {
+    background: linear-gradient(170deg, #ff8a7a, #fe696a 45%, #f65a78);
+}
+
+.pz-style--covers .pz-style-swatch {
+    background: conic-gradient(from 30deg, #e9a15b, #6aa7c9, #9b7fd1, #e46f7c, #e9a15b);
+    filter: blur(.4cqw) saturate(1.35);
+}

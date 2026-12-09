@@ -178,7 +178,7 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertArrayNotHasKey('modal_style', $properties, $url);
         }
 
-        foreach (['/en/puzzled/2026/player1', '/en/puzzled/2026/card/story/1.png', '/en/puzzled', '/en/puzzle'] as $url) {
+        foreach (['/en/puzzled/2026/player1', '/en/puzzled/2026/card/story/covers/1.jpg', '/en/puzzled', '/en/puzzle'] as $url) {
             self::assertSame('default', $this->propertiesFor($ios, $url)['context'], $url);
             self::assertSame('default', $this->propertiesFor($android, $url)['context'], $url);
         }

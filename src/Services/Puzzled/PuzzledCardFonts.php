@@ -21,7 +21,9 @@ use ImagickPixel;
 final class PuzzledCardFonts
 {
     public const string BLACK = 'black';
+    public const string EXTRABOLD = 'extrabold';
     public const string BOLD = 'bold';
+    public const string SEMIBOLD = 'semibold';
     public const string MEDIUM = 'medium';
     public const string REGULAR = 'regular';
 
@@ -70,6 +72,8 @@ final class PuzzledCardFonts
     {
         $chain = match ($weight) {
             self::BLACK => [self::FONTS . '/Rubik/Rubik-Black.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
+            self::EXTRABOLD => [self::FONTS . '/Rubik/Rubik-ExtraBold.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
+            self::SEMIBOLD => [self::FONTS . '/Rubik/Rubik-SemiBold.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
             self::BOLD => [self::FONTS . '/Rubik/Rubik-Bold.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
             self::MEDIUM => [self::FONTS . '/Rubik/Rubik-Medium.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Regular.ttf'],
             default => [self::FONTS . '/Rubik/Rubik-Regular.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Regular.ttf'],
@@ -209,9 +213,16 @@ final class PuzzledCardFonts
 
             // Noto Sans JP's heaviest cut here is Bold: next to Rubik Black (the figures: 約40) and Rubik Bold it is
             // thickened by an outline in its own ink, so a Japanese run has the weight of the Latin around it
-            if (str_contains($file, 'NotoSansJP-Bold') && ($weight === self::BLACK || $weight === self::BOLD)) {
+            $thicken = match ($weight) {
+                self::BLACK => 0.045,
+                self::EXTRABOLD => 0.032,
+                self::BOLD => 0.02,
+                default => 0.0,
+            };
+
+            if ($thicken > 0 && str_contains($file, 'NotoSansJP-Bold')) {
                 $draw->setStrokeColor(new ImagickPixel($color));
-                $draw->setStrokeWidth($size * ($weight === self::BLACK ? 0.045 : 0.02));
+                $draw->setStrokeWidth($size * $thicken);
                 $draw->setStrokeAntialias(true);
             }
 

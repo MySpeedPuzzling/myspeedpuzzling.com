@@ -93,18 +93,28 @@ on 2026-12-03). 1.4.1 is the latest release, and nothing on `main` after it touc
 it ourselves would leave the native bars at the old scale.
 
 **Revised 2026-12-09 (#707)**: Play vitals showed the same crash on two Samsung phones (Galaxy A52s / Android 14,
-Galaxy S24 / Android 17) in normal use, so it is not rare. Still no fork: `RouteWhenReady.kt` is the one route decision
-handler Hotwire asks (it wraps all of ours, MspApplication), and Hotwire asks it in `Navigator.route()` before it builds
-the `NavigatorRule`. When the activity's host for that navigator is gone or its `NavController` has no graph, the visit
-is dropped (CANCEL, `Log.w` "Visit dropped"); otherwise the first of our handlers that matches decides, as Hotwire's own
-Router does. Nothing is drawn for a navigator without a graph, so nobody waits for the dropped visit. Tests:
-`RouteWhenReadyTest`. Walked on `msp_pixel` (debug build): cold start through `/native/tab/*`, a pushed page and Back, tab
-switches, the guest Home's tab link, 6 density changes during loads and a process death in the background - no crash,
-nothing dropped in normal use.
+Galaxy S24 / Android 17), so it is not rare. **The cause, reproduced on `msp_pixel`**: when Android ends the app in the
+background and the player opens it again, the activity restores every tab's pages and each session cold-boots its page,
+but Hotwire builds a navigation graph only for the tab in front (lazy hosts). The hidden tabs then have live pages and no
+graph, and any visit their page proposes - a link, a redirect, a script's `Turbo.visit()` (a reload, a stream) - throws
+in `Navigator.route()`. Reproduced: open Puzzles, Community, Home; Home key; `am kill`; open again; `Turbo.visit('/en/puzzle')`
+in the hidden Community page over DevTools → the exception of the Play trace (through the bridge Hotwire catches and
+logs it as `javascriptMessageFailed`; through `shouldOverrideUrlLoading` - the Play trace - it ends the app).
 
-Seen on that walk and **not** caused by the guard (the same on a build without it): after several density changes and then a
-process death, the first tap on another tab starts that tab over on a blank screen that never loads (the new start
-fragment gets no visit). Separate from #707; tracked in docs/TODO.md.
+Still no fork: `RouteWhenReady.kt` is the one route decision handler Hotwire asks (it wraps all of ours, MspApplication),
+and Hotwire asks it in `Navigator.route()` before it builds the `NavigatorRule`. When the activity's host for that
+navigator is gone or its `NavController` has no graph, the visit is dropped (CANCEL, `Log.w` "Visit dropped");
+otherwise the first of our handlers that matches decides, as Hotwire's own Router does. The same steps with the guard:
+"Visit dropped: navigator 'community' has no navigation graph", the app keeps running, and the hidden page stays where it
+was (the tab still starts from its start URL when it is selected - Hotwire builds its graph then). Tests:
+`RouteWhenReadyTest`. Walked on `msp_pixel` (debug build) besides: cold start through `/native/tab/*`, a pushed page and
+Back, tab switches, the guest Home's tab link, 6 density changes during loads, process death twice - nothing dropped in
+normal use.
+
+**Related, not fixed here** (the same on a build without the guard): after several density changes and then a process
+death, selecting a restored hidden tab shows a blank screen that never loads. Hotwire builds the tab's graph on
+selection and adds its start screen, but the restored page screen still holds the tab's shared WebView, so the new
+screen's `attachWebView` fails (`webView.parent != null`) and it never visits. In docs/TODO.md.
 
 ## Verified (emulator `msp_pixel`, Pixel 8, Android 16 / API 36, debug build against a local server, 2026-12-03)
 

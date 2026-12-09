@@ -8,9 +8,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
   "setGraph() before getGraph()" crash is gone on builds with it
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
-- [ ] Android: after several activity recreations (density changes) and then a process death, the first tap on another
-  tab starts that tab over on a blank screen that never loads (its new start fragment gets no visit) - reproduced on
-  `msp_pixel` with and without the guard; find the cause (TabStartOver / restored tabs)
+- [ ] Android: after several activity recreations (density changes) and then a process death, selecting a restored
+  hidden tab shows a blank screen that never loads: Hotwire builds its graph and adds the start screen while the restored
+  page screen still holds the shared WebView, so the new screen's attach fails and it never visits (keyboard.md §2).
+  Reproduced on `msp_pixel` with and without the guard
 - [ ] Sentry in both shells + stuck-visit detection + store privacy answers (#708)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)

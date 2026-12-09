@@ -1,0 +1,6 @@
+{# The one marker (D-merge): where the viewer left off within the last 24 h, else where the feed crosses 24 h #}
+<div class="hf-marker hf-caught-up" id="{{ card.domId }}" role="separator">
+    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+    <p class="hf-marker-title">{{ 'home_feed.caught_up.title'|trans }}</p>
+    <p class="hf-marker-text">{{ (card.extra.seen ? 'home_feed.caught_up.since_seen' : 'home_feed.caught_up.day')|trans }}</p>
+</div>

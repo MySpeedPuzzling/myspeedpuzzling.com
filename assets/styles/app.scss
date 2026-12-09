@@ -200,6 +200,9 @@
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
+// Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md)
+@import "home-feed";
+
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";
 

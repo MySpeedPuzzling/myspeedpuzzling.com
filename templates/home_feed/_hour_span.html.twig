@@ -1,0 +1,3 @@
+{# "18:00-19:00" - the hour of a group, in the viewer's time zone (never "since yesterday") #}
+{%- set start = card.at|date('Y-m-d H:00:00', 'UTC') -%}
+{{- start|date('H:i', zone) }}–{{ start|date_modify('+1 hour')|date('H:i', zone) -}}

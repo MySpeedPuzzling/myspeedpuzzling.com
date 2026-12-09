@@ -115,6 +115,9 @@ return App::config([
                 // A search screen's scanner reports each code it read (RecordScannedBarcodeController,
                 // docs/features/barcode-scanner/scan-misses.md): the token is rendered on every page with the header search
                 'scanned_barcode',
+                // Home's feed (docs/features/home-feed/phase-2-feed.md): the card menus, Customize feed's autosave and the
+                // seen beacon - on Home, the page a player opens most
+                'home_feed',
             ],
         ],
     ],

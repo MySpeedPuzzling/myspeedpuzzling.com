@@ -1,0 +1,37 @@
+{#
+    The card's ⋯ (D7, D8, D-design 13): a bottom sheet on phones and in the apps (home_feed_controller.js copies this
+    menu into #hf-card-menu), the card's own dropdown on desktop. Items per card kind; "Show fewer like this" moves one
+    visible Customize setting one step. Forms post the card's feed_event id - never a player id.
+    Inputs: card, step (null|string: what "Show fewer" changes), hide_name (null|string), open_url, open_label
+#}
+{% set token = csrf_token('home_feed') %}
+<div class="dropdown hf-menu">
+    <button type="button" class="btn hf-menu-button hf-above" aria-haspopup="true" aria-expanded="false" aria-label="{{ 'home_feed.menu.label'|trans }}" data-action="home-feed#openMenu">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end hf-menu-items">
+        {% if logged_user.profile is not null and step is not null %}
+            <form method="post" action="{{ path('hub_feed_show_fewer') }}" data-action="submit->home-feed#cardAction">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="card" value="{{ card.domId }}">
+                <input type="hidden" name="step" value="{{ step }}">
+                <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'home_feed.menu.show_fewer'|trans }}</button>
+            </form>
+        {% endif %}
+        {% if logged_user.profile is not null and hide_name is not null and row is not null %}
+            <form method="post" action="{{ path('hub_feed_hide_player') }}" data-action="submit->home-feed#cardAction">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="card" value="{{ card.domId }}">
+                <input type="hidden" name="event" value="{{ row.id }}">
+                <input type="hidden" name="name" value="{{ hide_name }}">
+                <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-person-dash" aria-hidden="true"></i> {{ 'home_feed.menu.hide_player'|trans({'%name%': hide_name}) }}</button>
+            </form>
+        {% endif %}
+        {% if open_url is not null %}
+            <a class="dropdown-item hf-menu-item" href="{{ open_url }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ open_label }}</a>
+        {% endif %}
+        {% if logged_user.profile is not null and step is null and hide_name is null and open_url is null %}
+            <span class="dropdown-item-text small text-muted">{{ 'home_feed.menu.nothing'|trans }}</span>
+        {% endif %}
+    </div>
+</div>

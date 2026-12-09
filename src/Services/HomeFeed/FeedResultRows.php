@@ -38,7 +38,8 @@ readonly final class FeedResultRows
      */
     public function belongsInFeed(PuzzleSolvingTime $solvingTime): bool
     {
-        if ($solvingTime->player === null
+        if (
+            $solvingTime->player === null
             || $solvingTime->createdVia === SolvingTimeSource::EventImport
             || $solvingTime->createdVia === SolvingTimeSource::SpreadsheetImport
             || $solvingTime->isUnfinished()

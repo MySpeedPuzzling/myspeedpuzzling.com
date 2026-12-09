@@ -1,0 +1,85 @@
+{#
+    A finish (docs/features/home-feed/phase-2-feed.md "The cards"): photo first when the result shows photos to this
+    viewer (a swipeable strip on phones, a grid on desktop), the time or "Relax · no time", the puzzle, the fact line, the
+    result's comment as a 2-line caption (D13), the event chip, "Finished Tuesday" (D3). One stretched link to the result
+    detail; the names, the puzzle, ⋯ and the strip sit above it. The footer is ready for reactions (Phase 3).
+#}
+{% set viewer_id = logged_user.profile ? logged_user.profile.playerId : null %}
+{% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
+{% set record_type = row.facts.recordType %}
+{% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
+{% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
+<article class="hf-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
+         id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
+    <header class="hf-card-head" id="{{ card.domId }}-head">
+        <div class="hf-people">
+            {% if row.members is not empty %}
+                {% for member in row.members|slice(0, 3) %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
+                {% if row.members|length > 3 %}<span class="hf-more-people">+{{ row.members|length - 3 }}</span>{% endif %}
+            {% elseif row.actor is not null %}
+                {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
+            {% endif %}
+        </div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
+            {{ include('home_feed/_menu.html.twig', {
+            card: card,
+            row: row,
+            step: step,
+            hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
+            open_url: path('puzzle_detail', {puzzleId: row.puzzleId}),
+            open_label: 'home_feed.menu.open_puzzle'|trans,
+        }) }}
+        </div>
+    </header>
+
+    {% if milestone %}
+        <p class="hf-milestone">
+            {% if row.facts.nthResult is not null %}{{ 'home_feed.card.milestone'|trans({'%n%': row.facts.nthResult|format_number}) }}
+            {% elseif row.facts.piecesMilestone is not null %}{{ 'home_feed.fact.pieces_milestone'|trans({'%n%': row.facts.piecesMilestone|format_number}) }}
+            {% else %}{{ 'home_feed.fact.first_of_pieces'|trans({'%pieces%': row.facts.firstOfPieces|format_number}) }}{% endif %}
+        </p>
+    {% endif %}
+
+    {% if row.hasPhoto %}
+        <div class="hf-photos hf-above{{ row.photos|length > 1 ? ' is-strip' }}" data-action="pointerdown->home-feed#stripStart click->home-feed#stripClick">
+            {% for photo in row.photos %}
+                <img class="hf-photo" src="{{ photo|thumbnail('puzzle_medium') }}" alt="{{ 'home_feed.photo_alt'|trans({'%puzzle%': row.puzzleName}) }}" width="600" height="600"{% if not card.extra.eager|default(false) %} loading="lazy"{% endif %} decoding="async">
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="hf-card-body">
+        <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+            {{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}
+        </a>
+        <div class="hf-puzzle">
+            <a class="hf-puzzle-name hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+            <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }}</span>
+        </div>
+        <div class="hf-result">
+            {{ include('home_feed/_time.html.twig', {row: row}) }}
+        </div>
+    </div>
+
+    {{ include('home_feed/_facts.html.twig', {row: row}) }}
+
+    {% if row.comment is not empty %}
+        <p class="hf-caption">{{ row.comment }}</p>
+    {% endif %}
+
+    {% if row.competitionName is not null or row.finishedOnAnotherDay %}
+        <p class="hf-tags">
+            {% if row.competitionName is not null %}
+                <a class="hf-tag hf-above" href="{{ path('event_detail', {slug: row.competitionSlug}) }}"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ row.competitionName }}</a>
+            {% endif %}
+            {% if row.finishedOnAnotherDay %}
+                <span class="hf-tag hf-tag-plain">{{ 'home_feed.fact.finished_on'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEEE', locale: app.request.locale)}) }}</span>
+            {% endif %}
+        </p>
+    {% endif %}
+
+    <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': row.puzzleName}) }}"></a>
+
+    <footer class="feed-card-footer hf-card-foot"></footer>
+</article>

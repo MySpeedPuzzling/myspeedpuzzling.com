@@ -1,0 +1,29 @@
+{# "5 puzzlers finished Air Balloon Valley · fastest 31:05" - the hour's leftovers of one puzzle, ≥ 3 people (a pair
+   counts 2, D21); expands in place (a <details>: the apps' morph keeps it open) #}
+{% set row = card.rows|first %}
+{% set fastest = card.fastest %}
+{% set zone = logged_user.profile and logged_user.profile.timezone ? logged_user.profile.timezone : 'UTC' %}
+<article class="hf-card hf-card-group" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
+    <div class="hf-group-top">
+        <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+            {{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}
+        </a>
+        <div class="hf-group-text">
+            <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.puzzle_group'|trans({'%count%': card.peopleCount, '%puzzle%': row.puzzleName}) }}</p>
+            <p class="hf-group-meta">
+                {{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}
+                {% if fastest is not null %} · {{ 'home_feed.card.fastest'|trans({'%time%': fastest.seconds|puzzlingTime}) }}{% endif %}
+            </p>
+        </div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: 'finishes_from', hide_name: null, open_url: path('puzzle_detail', {puzzleId: row.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans}) }}
+        </div>
+    </div>
+    <details class="hf-expand">
+        <summary class="btn hf-expand-button">{{ include('home_feed/_stack.html.twig', {card: card}) }}<span class="hf-expand-label">{{ 'home_feed.card.show_all'|trans }}</span></summary>
+        <ul class="hf-compact-list">
+            {% for item in card.rows %}{{ include('home_feed/_compact_row.html.twig', {row: item, show_puzzle: false}) }}{% endfor %}
+        </ul>
+    </details>
+    <footer class="feed-card-footer hf-card-foot"></footer>
+</article>

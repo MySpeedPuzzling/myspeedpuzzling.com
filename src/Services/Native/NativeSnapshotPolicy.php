@@ -75,7 +75,7 @@ final readonly class NativeSnapshotPolicy
      * "Page cache, stage B" (the controllers on each page were audited for the morph; a page added here needs the same).
      */
     public const array REFRESH_ROUTES = [
-        'hub' => 'Home: the activity feed (a Live Component, re-rendered at once on Back) and the player\'s own cards; no form, the getting-started card retires itself on the server whatever the copy shows',
+        'hub' => 'Home: the activity feed (a Live Component, re-rendered at once on Back) and the player\'s own cards; no form, the getting-started card retires itself on the server whatever the copy shows. With HOME_FEED (docs/features/home-feed/phase-2-feed.md) the feed is `#home-feed`, held by the morph (data-live-ignore): chips, appended pages and scroll stay as the copy had them, fresh rows come only as "↑ N new" (home_feed_controller.js polls on msp:page-refreshed / msp:shown-again)',
         'recent_activity' => 'the activity feed - one Live Component, re-rendered at once on Back',
         'puzzle_detail' => 'solved-N-times counters, the leaderboard (PuzzleTimes, re-rendered with the filters the player left it with), the viewer\'s own times and collection badges - all a round trip old at most',
         'player_profile' => 'the profile\'s numbers, charts and lists (Live Components, re-rendered with the filters left) and the player\'s activity - a round trip old at most; the "You" page and the sub-tabs stay fresh',

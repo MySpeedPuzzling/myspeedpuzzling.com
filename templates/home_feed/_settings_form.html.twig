@@ -1,0 +1,99 @@
+{#
+    Customize feed (docs/features/home-feed/phase-2-feed.md "Chips and settings"), shared by the apps' native modal, the
+    web's site modal and the plain page. Every switch saves on change (home_feed_settings_controller.js →
+    hub_feed_settings_change), so ✕, a swipe down, Back and Done never lose anything (D-design 3). No Cancel: the
+    shells' ✕ and Back close it (D-design 2).
+#}
+{% set token = csrf_token('home_feed') %}
+{% set kinds = [
+    {kind: 'photos', icon: 'bi-image'},
+    {kind: 'records', icon: 'bi-trophy'},
+    {kind: 'milestones', icon: 'bi-stars'},
+    {kind: 'wishlist', icon: 'bi-heart'},
+    {kind: 'events', icon: 'bi-calendar-event'},
+    {kind: 'beat_your_time', icon: 'bi-stopwatch'},
+] %}
+<div class="hf-settings" data-controller="home-feed-settings"
+     data-home-feed-settings-url-value="{{ path('hub_feed_settings_change') }}"
+     data-home-feed-settings-token-value="{{ token }}">
+    <section class="hf-settings-group">
+        <h2 class="hf-settings-heading">{{ 'home_feed.settings.finishes_from'|trans }}</h2>
+        <div class="hf-settings-options" role="radiogroup" aria-label="{{ 'home_feed.settings.finishes_from'|trans }}">
+            {% for choice in ['everyone', 'country', 'following'] %}
+                {% set disabled = choice == 'country' and not has_country %}
+                <label class="hf-settings-row{{ disabled ? ' is-disabled' }}">
+                    <input class="form-check-input" type="radio" name="finishes_from" value="{{ choice }}"
+                           {{ preferences.finishesFrom.value == choice ? 'checked' }}{{ disabled ? ' disabled' }}
+                           data-setting="finishes_from" data-action="change->home-feed-settings#save">
+                    <span>{{ ('home_feed.settings.from.' ~ choice)|trans }}</span>
+                </label>
+            {% endfor %}
+            {% if not has_country %}
+                <p class="hf-settings-hint"><a href="{{ path('edit_profile') }}" data-turbo-frame="_top">{{ 'home_feed.settings.no_country'|trans }}</a></p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="hf-settings-group">
+        <h2 class="hf-settings-heading">{{ 'home_feed.settings.show_in_all'|trans }}</h2>
+        {% for item in kinds %}
+            <label class="hf-settings-row hf-settings-switch">
+                <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                <span class="hf-settings-label">
+                    {{ ('home_feed.settings.kind.' ~ item.kind)|trans }}
+                    <small>{{ ('home_feed.settings.kind_help.' ~ item.kind)|trans }}</small>
+                </span>
+                <span class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" name="kind_{{ item.kind }}"
+                           {{ kind_states[item.kind] ? 'checked' }}
+                           data-setting="kind:{{ item.kind }}" data-action="change->home-feed-settings#save">
+                </span>
+            </label>
+        {% endfor %}
+    </section>
+
+    <section class="hf-settings-group">
+        <h2 class="hf-settings-heading">{{ 'home_feed.settings.pieces'|trans }}</h2>
+        <div class="hf-settings-pieces">
+            {% for bucket in ['under_500', '500_999', '1000_1499', '1500_plus'] %}
+                <label class="hf-piece-chip">
+                    <input type="checkbox" class="btn-check" name="pieces[]" value="{{ bucket }}"
+                           {{ preferences.pieceBuckets is null or bucket in piece_values ? 'checked' }}
+                           data-setting="pieces" data-action="change->home-feed-settings#save">
+                    <span class="btn btn-outline-primary btn-sm">{{ ('home_feed.settings.pieces_bucket.' ~ bucket)|trans }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="hf-settings-group">
+        <h2 class="hf-settings-heading">{{ 'home_feed.settings.hidden_players'|trans }}</h2>
+        {% if hidden_players is empty %}
+            <p class="hf-settings-hint">{{ 'home_feed.settings.hidden_none'|trans }}</p>
+        {% else %}
+            <ul class="hf-hidden-list">
+                {% for position, member in hidden_players %}
+                    <li class="hf-settings-row">
+                        {{ include('home_feed/_person.html.twig', {member: member, link: false}) }}
+                        <form method="post" action="{{ path('hub_feed_show_player') }}" class="ms-auto">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <input type="hidden" name="position" value="{{ position }}">
+                            <input type="hidden" name="back" value="settings">
+                            <button type="submit" class="btn btn-sm btn-link">{{ 'home_feed.settings.show_again'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+
+    <div class="hf-settings-actions">
+        <form method="post" action="{{ path('hub_feed_settings_reset') }}">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <button type="submit" class="btn btn-link">{{ 'home_feed.settings.reset'|trans }}</button>
+        </form>
+        <form method="post" action="{{ path('hub_feed_settings_done') }}" data-turbo-frame="_top">
+            <button type="submit" class="btn btn-primary hf-settings-done">{{ 'home_feed.settings.done'|trans }}</button>
+        </form>
+    </div>
+</div>

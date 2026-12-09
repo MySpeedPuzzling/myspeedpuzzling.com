@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Repository\FeedEventRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Value\FeedEventKind;
-
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**

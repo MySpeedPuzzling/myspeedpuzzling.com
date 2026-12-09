@@ -1,0 +1,14 @@
+<div class="hf-card hf-card-note" id="{{ card_id }}">
+    <p class="mb-2"><i class="bi bi-check2" aria-hidden="true"></i> {{ 'home_feed.beaten.off'|trans }}</p>
+    <div class="d-flex gap-2 align-items-center">
+        {% if undo is not null %}
+            <form method="post" action="{{ path('hub_feed_settings_change') }}" data-action="submit->home-feed#undo">
+                <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
+                <input type="hidden" name="setting" value="{{ undo.setting }}">
+                <input type="hidden" name="value" value="{{ undo.value }}">
+                <button type="submit" class="btn btn-sm btn-link">{{ 'home_feed.toast.undo'|trans }}</button>
+            </form>
+        {% endif %}
+        <a class="btn btn-sm btn-link" href="{{ path('hub_feed_settings') }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %}>{{ 'home_feed.toast.customize'|trans }}</a>
+    </div>
+</div>

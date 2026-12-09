@@ -1,0 +1,39 @@
+{# A listing (D-listing): the seller as the marketplace shows them - name and country flag, never a city. In All only the
+   viewer's wishlist matches; under Market every listing the marketplace shows them. #}
+{% set seller_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
+<article class="hf-card hf-card-listing" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
+    <header class="hf-card-head">
+        <div class="hf-people">
+            {% if row.actor is not null %}{{ include('home_feed/_person.html.twig', {member: row.actor}) }}{% endif %}
+            <span class="hf-context">{{ ('home_feed.card.listing.' ~ row.listingType)|trans }}</span>
+        </div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
+            {{ include('home_feed/_menu.html.twig', {
+            card: card,
+            row: row,
+            step: feed_chip.value == 'market' ? null : 'wishlist',
+            hide_name: seller_name,
+            open_url: path('marketplace_puzzle', {puzzleId: row.puzzleId}),
+            open_label: 'home_feed.menu.open_listing'|trans,
+        }) }}
+        </div>
+    </header>
+    <div class="hf-card-body">
+        <span class="hf-puzzle-image">{{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}</span>
+        <div class="hf-puzzle">
+            <span class="hf-puzzle-name" id="{{ card.domId }}-head">{{ row.puzzleName }}</span>
+            <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }} · {{ ('sell_swap_list.condition.' ~ row.condition)|trans }}</span>
+        </div>
+        <div class="hf-result">
+            {% if row.price is not null and row.price > 0 and row.listingType in ['sell', 'both'] %}
+                <span class="hf-price">{{ row.price|format_number }}{% if row.currency %} {{ row.currency }}{% endif %}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% if row.onWishlist %}
+        <p class="hf-facts"><span class="hf-fact hf-fact-strong"><i class="bi bi-heart-fill" aria-hidden="true"></i> {{ 'home_feed.card.listing.on_wishlist'|trans }}</span></p>
+    {% endif %}
+    <a class="stretched-link hf-card-link" href="{{ path('marketplace_puzzle', {puzzleId: row.puzzleId}) }}" aria-label="{{ 'home_feed.menu.open_listing'|trans }}"></a>
+    <footer class="feed-card-footer hf-card-foot"></footer>
+</article>

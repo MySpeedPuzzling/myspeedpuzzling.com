@@ -1,0 +1,14 @@
+{# The answer of a card action (HomeFeedActionResponder): the card out or replaced, a toast with Undo #}
+{% if remove|default(null) is not null %}
+    <turbo-stream action="remove" target="{{ remove }}"></turbo-stream>
+{% endif %}
+{% if replace|default(null) is not null %}
+    <turbo-stream action="replace" target="{{ replace }}">
+        <template>{{ include(replace_template, {card_id: replace, undo: undo|default(null)}) }}</template>
+    </turbo-stream>
+{% endif %}
+{% if toast|default(null) is not null %}
+    <turbo-stream action="append" target="hf-toasts">
+        <template>{{ include('home_feed/_toast.html.twig') }}</template>
+    </turbo-stream>
+{% endif %}

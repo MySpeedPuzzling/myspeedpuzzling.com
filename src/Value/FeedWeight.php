@@ -23,14 +23,16 @@ final class FeedWeight
 
     public static function of(FeedFacts $facts, null|int $seconds, bool $atEvent): int
     {
-        if (($facts->puzzleRecord && ($facts->of ?? 0) >= self::MIN_SOLVERS_RECORD)
+        if (
+            ($facts->puzzleRecord && ($facts->of ?? 0) >= self::MIN_SOLVERS_RECORD)
             || $facts->isMilestone()
             || $facts->firstOfPieces !== null
         ) {
             return self::RARE;
         }
 
-        if ($facts->pbPrevious !== null
+        if (
+            $facts->pbPrevious !== null
             || ($facts->rank !== null && $facts->rank <= 3 && ($facts->of ?? 0) >= self::MIN_SOLVERS_TOP3)
             || ($facts->ownBestPrevious !== null && $seconds !== null && $seconds <= $facts->ownBestPrevious * 0.9)
             || ($facts->nthOfBrand !== null && $facts->nthOfBrand >= 50)
@@ -38,7 +40,8 @@ final class FeedWeight
             return self::BIG;
         }
 
-        if (($facts->rank !== null && ($facts->of ?? 0) >= self::MIN_SOLVERS_TOP10_PERCENT && $facts->rank <= (int) ceil($facts->of * 0.1))
+        if (
+            ($facts->rank !== null && ($facts->of ?? 0) >= self::MIN_SOLVERS_TOP10_PERCENT && $facts->rank <= (int) ceil($facts->of * 0.1))
             || $facts->nthOfBrand !== null
             || $atEvent
         ) {

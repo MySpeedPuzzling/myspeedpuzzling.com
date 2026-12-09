@@ -66,6 +66,15 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Customize feed of Home's feed (docs/features/home-feed/phase-2-feed.md): a modal at the default (large) detent - a
+     * long form with a list, not a short task (HIG); every switch saves on change, so the shell's ✕ or a drag down loses
+     * nothing. Done answers /refresh_historical_location: the sheet closes and Home reloads under it.
+     */
+    public const array FEED_SETTINGS_ROUTES = [
+        'hub_feed_settings',
+    ];
+
+    /**
      * The apps' native search screen (docs/features/site-search.md, bridge component `search`): the shell's own screen -
      * a native search field and scan button above this page - presented full screen. Its own URL, linked only for
      * shells advertising `search`, so older builds never meet it.
@@ -99,7 +108,7 @@ final readonly class NativePathConfiguration
     /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -390,6 +399,8 @@ final readonly class NativePathConfiguration
                 // every app page. iOS opens them at half height, dragged up to full (Hotwire's `modal_style: medium` =
                 // detents medium + large, applied when the sheet is presented); Android's bottom sheet has no such property
                 ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                // Customize feed: a modal at the default detent, never refreshed by a pull (a switch could be mid-save)
+                ['patterns' => $this->exactPatternsFor(self::FEED_SETTINGS_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // The native search screen: full screen over the tab (no backdrop, no sheet), a tapped result is a
                 // default-context visit - Hotwire closes the screen and pushes the page on the tab it was opened from
                 [

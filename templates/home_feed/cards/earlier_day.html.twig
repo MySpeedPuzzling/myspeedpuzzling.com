@@ -1,0 +1,5 @@
+{# "Earlier · Sunday 6 December - 3 records, 12 photos" (the viewer's days, D9) #}
+<div class="hf-marker hf-day" id="{{ card.domId }}" role="separator">
+    <p class="hf-day-title">{{ 'home_feed.earlier.title'|trans({'%day%': card.at|format_datetime(pattern: 'EEEE d MMMM', locale: app.request.locale)}) }}</p>
+    <p class="hf-marker-text">{{ 'home_feed.earlier.summary'|trans({'%finishes%': card.extra.finishes, '%records%': card.extra.records, '%photos%': card.extra.photos}) }}</p>
+</div>

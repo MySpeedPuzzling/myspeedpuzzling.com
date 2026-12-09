@@ -1,0 +1,12 @@
+{# Customize feed in the site modal (desktop and phone web) #}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-lg">
+        <div class="modal-header">
+            <h2 class="modal-title h5">{{ 'home_feed.settings.title'|trans }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            {{ include('home_feed/_settings_form.html.twig') }}
+        </div>
+    </div>
+</turbo-frame>

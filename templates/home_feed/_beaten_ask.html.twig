@@ -1,0 +1,12 @@
+{# D-beat: in the dismissed card's place, inline - the same on every platform, no confirm() #}
+<div class="hf-card hf-card-note hf-beaten-ask" id="{{ card_id }}">
+    <p class="mb-2">{{ 'home_feed.beaten.ask'|trans }}</p>
+    <div class="d-flex gap-2">
+        <form method="post" action="{{ path('hub_feed_stop_beaten') }}" data-action="submit->home-feed#cardAction">
+            <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
+            <input type="hidden" name="card" value="{{ card_id }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'home_feed.beaten.stop'|trans }}</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-link" data-action="home-feed#removeCard">{{ 'home_feed.beaten.keep'|trans }}</button>
+    </div>
+</div>

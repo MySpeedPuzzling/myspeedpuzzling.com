@@ -1,0 +1,18 @@
+{# One person on a card: avatar + name, or a masked "Hidden Puzzler" with no id, link or code (memory: masked rows carry
+   no player id). `member`: FeedMember; `size`: avatar size; `link`: link the name to the profile #}
+{%- if member.isPrivate or member.playerId is null and member.playerName is null -%}
+    <span class="hf-person">
+        {{- include('_player_avatar.html.twig', {player_id: null, name: '#', avatar: null, country_code: null, hidden: true, size: size|default('')}) -}}
+        <span class="hf-name text-muted">{{ 'secret_puzzler_name'|trans }}</span>
+    </span>
+{%- else -%}
+    {%- set name = player_display_name(member.playerName, member.playerCode) -%}
+    <span class="hf-person">
+        {{- include('_player_avatar.html.twig', {player_id: member.playerId, name: name, avatar: member.playerAvatar, country_code: member.playerCountry, size: size|default('')}) -}}
+        {%- if member.playerId is not null and link|default(true) -%}
+            <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}">{{ name }}</a>
+        {%- else -%}
+            <span class="hf-name">{{ name }}</span>
+        {%- endif -%}
+    </span>
+{%- endif -%}

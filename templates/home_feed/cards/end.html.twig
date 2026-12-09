@@ -1,0 +1,7 @@
+<div class="hf-marker hf-end" id="{{ card.domId }}" role="separator">
+    {% if card.extra.empty|default(false) %}
+        <p class="hf-marker-text">{{ 'home_feed.end.empty'|trans }}</p>
+    {% else %}
+        <p class="hf-marker-text">{{ (card.extra.following ? 'home_feed.end.following' : 'home_feed.end.log')|trans }}</p>
+    {% endif %}
+</div>

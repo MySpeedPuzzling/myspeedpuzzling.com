@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
+use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedRail;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -15,6 +16,7 @@ final class HomeFeedTwigExtension extends AbstractExtension
 {
     public function __construct(
         readonly private HomeFeedFeature $homeFeedFeature,
+        readonly private HomeFeedRail $homeFeedRail,
     ) {
     }
 
@@ -25,6 +27,8 @@ final class HomeFeedTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('home_feed_visible', $this->homeFeedFeature->isVisible(...)),
+            // The desktop right rail's numbers (cached 5 min, the same for everybody)
+            new TwigFunction('home_feed_rail_today', $this->homeFeedRail->today(...)),
         ];
     }
 }

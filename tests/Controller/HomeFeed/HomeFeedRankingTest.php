@@ -355,6 +355,47 @@ final class HomeFeedRankingTest extends WebTestCase
         self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
     }
 
+    public function testAPuzzleGroupCountsResultsAndShowsThePieces(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 2');
+        $database->executeStatement('UPDATE puzzle SET pieces_count = 777 WHERE id IN (:a, :b)', ['a' => $puzzles[0], 'b' => $puzzles[1]]);
+
+        // One puzzle: a pair's result and three solo results close together - one of them by a private player this
+        // viewer may not see: 3 results shown, 4 people in them
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[0], 2000, 30, [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[0], 2100, 40);
+        self::insertFeedTime($container, self::VIEWER, $puzzles[0], 2150, 45);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_PRIVATE, $puzzles[0], 2200, 50);
+        // Another puzzle: one result of a pair only - a finish card, never a group
+        $pairOnly = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[1], 2300, 20, [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN]);
+        self::backfillHomeFeed($container);
+        /** @var string $pairEvent */
+        $pairEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $pairOnly]);
+
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+
+        $groups = $crawler->filter('article.hf-card-group:not(.hf-card-busy)');
+        self::assertCount(1, $groups, 'One puzzle group');
+        $group = $groups->first();
+        // The private player's result is hidden from this viewer: the group holds what it shows
+        $results = $group->filter('.hf-compact-list > li')->count();
+        self::assertSame(3, $results);
+        self::assertStringContainsString($results . ' finishes of', $group->filter('.hf-group-title')->text());
+        self::assertStringContainsString('777', $group->filter('.hf-meta')->text(), 'The pieces on the group card');
+        $pictured = $group->filter('.hf-stack > .lb-avatar')->count();
+        $more = $group->filter('.hf-stack-more');
+        self::assertSame($results, $pictured + ($more->count() > 0 ? (int) ltrim($more->text(), '+') : 0), 'The stack and its "+N" are the rows');
+
+        // The pair's lone result is a finish card with both members
+        self::assertCount(1, $crawler->filter('#feed-card-' . $pairEvent));
+    }
+
     /**
      * @return list<string>
      */

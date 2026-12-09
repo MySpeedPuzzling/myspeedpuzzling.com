@@ -111,7 +111,7 @@ final class FeedPlannerTest extends TestCase
         ));
     }
 
-    public function testOnePuzzleOfThreePeopleIsAGroupAndTwoAreNot(): void
+    public function testOnePuzzleOfThreeResultsIsAGroupAndTwoAreNot(): void
     {
         $rows = [
             self::row('a1', '18:40:00', '018d0000-0000-7000-8000-0000000000a1', 'shared'),
@@ -126,6 +126,34 @@ final class FeedPlannerTest extends TestCase
         self::assertSame([FeedCard::PUZZLE_GROUP, FeedCard::FINISH, FeedCard::FINISH], array_map(static fn (FeedPlannedCard $card): string => $card->type, $cards));
         self::assertSame('18:40', $cards[0]->at->format('H:i'));
         self::assertCount(3, $cards[0]->rowIds);
+    }
+
+    public function testOnePairOrTeamResultIsNeverAGroup(): void
+    {
+        // One team result of 4 people (Jan 2026-12-09: "4 puzzlers … +3" over one row)
+        $team = self::row('t1', '15:56:00', '018d0000-0000-7000-8000-0000000000d1', 'inside-out', people: 4);
+        // And one pair result plus one solo on another puzzle: 3 people, 2 results
+        $pair = self::row('t2', '15:40:00', '018d0000-0000-7000-8000-0000000000d2', 'other', people: 2);
+        $solo = self::row('t3', '15:30:00', '018d0000-0000-7000-8000-0000000000d3', 'other');
+
+        $cards = (new FeedPlanner())->plan([$team, $pair, $solo], new FeedPlanContext())->cards;
+
+        self::assertSame([FeedCard::FINISH, FeedCard::FINISH, FeedCard::FINISH], array_map(static fn (FeedPlannedCard $card): string => $card->type, $cards));
+    }
+
+    public function testThreeResultsOneOfThemAPairAreAGroupOfThree(): void
+    {
+        $rows = [
+            self::row('g1', '18:40:00', '018d0000-0000-7000-8000-0000000000a1', 'shared', people: 2),
+            self::row('g2', '18:30:00', '018d0000-0000-7000-8000-0000000000a2', 'shared'),
+            self::row('g3', '18:10:00', '018d0000-0000-7000-8000-0000000000a3', 'shared'),
+        ];
+
+        $cards = (new FeedPlanner())->plan($rows, new FeedPlanContext())->cards;
+
+        self::assertCount(1, $cards);
+        self::assertSame(FeedCard::PUZZLE_GROUP, $cards[0]->type);
+        self::assertCount(3, $cards[0]->rowIds, 'The group holds its 3 results');
     }
 
     public function testFactsAndPeopleOnlyDecorate(): void
@@ -201,7 +229,7 @@ final class FeedPlannerTest extends TestCase
         return $rows;
     }
 
-    private static function row(string $suffix, string $time, string $actor, string $puzzle, FeedFacts $facts = new FeedFacts(), bool $masked = false): FeedCandidate
+    private static function row(string $suffix, string $time, string $actor, string $puzzle, FeedFacts $facts = new FeedFacts(), bool $masked = false, int $people = 1): FeedCandidate
     {
         return new FeedCandidate(
             id: '018d0000-0000-7000-a000-0000000000' . str_pad($suffix, 2, '0', STR_PAD_LEFT),
@@ -216,7 +244,7 @@ final class FeedPlannerTest extends TestCase
             piecesCount: 500,
             puzzleId: $puzzle,
             seconds: 1800,
-            people: 1,
+            people: $people,
             hasPhoto: false,
         );
     }

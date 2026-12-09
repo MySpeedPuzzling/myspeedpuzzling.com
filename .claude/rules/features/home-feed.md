@@ -73,8 +73,8 @@ behaviour changes.
   feed mutes (`feed_settings.hidden_player_ids`). Guards: `HomeFeedCanaryTest` (blocked, private, needs verification,
   Hidden players list) - **add a new feed surface there**.
 - **Most recent first** (Jan 2026-12-09 evening, reverting "Balanced" - `ranking.md` top): All's last 24 h in strict
-  time order, every finish shown; `FeedPlanner` only groups (one player's session of 3+ = busy card, one puzzle by 3+
-  people = puzzle group, gaps < 45 min), a group at its newest row; facts only decorate. No lift, no score, no "N more".
+  time order, every finish shown; `FeedPlanner` only groups (one player's session of 3+ = busy card, one puzzle's 3+ results (never a pair's members) = puzzle
+  group, counted and stacked by results, gaps < 45 min), a group at its newest row; facts only decorate. No lift, no score, no "N more".
 - **Pages**: `GetHomeFeedRows::candidates()` (the window's narrow rows, same `conditions()`) + `GetFeedViewerSets`
   (the viewer's best solo time per puzzle; live) → groups → `pageRead()` of the page's time range only. The window is
   anchored at the page mark (uuid7, `fe.id <= mark`); the cursor = the last card's moment + first row id + mark

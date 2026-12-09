@@ -18,7 +18,11 @@ same people or same puzzle etc)". Also: "the infinite scrolling does not work, g
 - **Strict most recent first** on All's 24 hours: no lift (own and followed included), no selection, no "N more"
   leftovers - every finish is visible in time order. `FeedPlanner` is a grouping pass only:
   1. one player's session - 3+ finishes with gaps under 45 minutes - is one busy card (public players);
-  2. of the rest, one puzzle finished by 3+ people (a pair counts 2) with gaps under 45 minutes is one puzzle group;
+  2. of the rest, one puzzle with 3+ results (solving times - a pair's or team's result is one) with gaps under 45
+     minutes is one puzzle group: "4 finishes of …", the pieces and brand on the icon meta line, the avatars plus "+N"
+     = its results, one row each when expanded. A group left with fewer than 3 results at read time (a block, a private
+     profile) shows them as cards of their own. (Fixed 2026-12-09: one team result of 4 people made "4 puzzlers
+     finished … +3" over one row - the rule counted people, the stack counted distinct members, the rows were results);
   3. every other row its own card.
   A group sits at the moment of its newest row. Facts (record, personal best, "You: 41:12", "New puzzler") only decorate
   cards (`FeedCard::$reason` is own / followed / new_puzzler / rare / chip - the menu and the context line read it).

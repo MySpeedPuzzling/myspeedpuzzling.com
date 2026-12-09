@@ -224,6 +224,18 @@ readonly final class FeedCard
     }
 
     /**
+     * The "+N" after a group card's avatars: what the expanded list holds beyond the people pictured - a puzzle group's
+     * results (one row each, a pair's or team's result once), the "N more" card's players (one block each). Never its
+     * people: one team result of 4 is one row (Jan 2026-12-09, "it says 4 puzzlers and +3 but clicking shows only…")
+     */
+    public function stackRest(): int
+    {
+        $items = $this->type === self::MORE ? count($this->byPlayer()) : count($this->rows);
+
+        return max(0, $items - count($this->stack()));
+    }
+
+    /**
      * Up to 5 public people of a group card for the avatar stack (private people are counted, never pictured)
      *
      * @return list<FeedMember>

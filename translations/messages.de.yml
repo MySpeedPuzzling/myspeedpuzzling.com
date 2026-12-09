@@ -19324,6 +19324,7 @@ home_feed:
         milestone: "%n% Puzzles fertig"
         open_result: "Ergebnis öffnen: %puzzle%"
         puzzle_group: "{1}1 Puzzler hat %puzzle% gelegt|[0,Inf[%count% Puzzler haben %puzzle% gelegt"
+        puzzle_group_finishes: "{1}1 Mal gelegt: %puzzle%|[0,Inf[%count% Mal gelegt: %puzzle%"
         fastest: "am schnellsten %time%"
         show_all: "Alle anzeigen"
         more: "{1}1 weiteres fertiges Puzzle|[0,Inf[%count% weitere fertige Puzzles"

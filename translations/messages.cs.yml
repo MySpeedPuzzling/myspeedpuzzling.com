@@ -19322,6 +19322,7 @@ home_feed:
         milestone: "%n% složených puzzle"
         open_result: "Otevřít výsledek: %puzzle%"
         puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"
+        puzzle_group_finishes: "{1}%count% složení: %puzzle%|[2,4]%count% složení: %puzzle%|[0,Inf[%count% složení: %puzzle%"
         fastest: "nejrychleji %time%"
         show_all: "Zobrazit vše"
         more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"

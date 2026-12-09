@@ -21,8 +21,9 @@ use SpeedPuzzling\Web\Value\FeedWeight;
  *
  * Every finish is shown; only two groupings, each placed at the moment of its newest row:
  * 1. one player's session - 3 or more finishes with gaps under 45 minutes - is one busy card (public players only);
- * 2. of what is left, one puzzle finished by 3 or more people (a pair counts 2) with gaps under 45 minutes is one
- *    puzzle group.
+ * 2. of what is left, one puzzle with 3 or more results (solving times - a pair's or team's result is one, never
+ *    its members) with gaps under 45 minutes is one puzzle group (Jan 2026-12-09: one team result of 4 people made a
+ *    "4 puzzlers" group of one row).
  * Everything else is a card of its own. Facts (records, personal bests, "You: 41:12", a new puzzler) only decorate a
  * card; nothing is lifted, picked or hidden.
  */
@@ -30,7 +31,7 @@ final class FeedPlanner
 {
     public const int SESSION_GAP_SECONDS = 45 * 60;
     public const int BUSY_MIN_FINISHES = 3;
-    public const int GROUP_MIN_PEOPLE = 3;
+    public const int GROUP_MIN_RESULTS = 3;
 
     /**
      * @param list<FeedCandidate> $rows the window, in any order
@@ -66,7 +67,7 @@ final class FeedPlanner
             }
         }
 
-        // 2. One puzzle, 3+ people, close together
+        // 2. One puzzle, 3+ results, close together
         $byPuzzle = [];
 
         foreach ($rows as $row) {
@@ -77,7 +78,7 @@ final class FeedPlanner
 
         foreach ($byPuzzle as $puzzleId => $puzzleRows) {
             foreach (self::chains($puzzleRows) as $chain) {
-                if (self::peopleIn($chain) < self::GROUP_MIN_PEOPLE) {
+                if (count($chain) < self::GROUP_MIN_RESULTS) {
                     continue;
                 }
 
@@ -173,26 +174,5 @@ final class FeedPlanner
     private static function gap(DateTimeImmutable $newer, DateTimeImmutable $older): int
     {
         return $newer->getTimestamp() - $older->getTimestamp();
-    }
-
-    /**
-     * People in rows, as FeedCard::peopleIn(): a pair/team counts its members, a solo player once
-     *
-     * @param list<FeedCandidate> $rows
-     */
-    private static function peopleIn(array $rows): int
-    {
-        $solo = [];
-        $people = 0;
-
-        foreach ($rows as $row) {
-            if ($row->isTeam()) {
-                $people += $row->people;
-            } else {
-                $solo[$row->actorMasked || $row->actorId === null ? 'row:' . $row->id : $row->actorId] = true;
-            }
-        }
-
-        return $people + count($solo);
     }
 }

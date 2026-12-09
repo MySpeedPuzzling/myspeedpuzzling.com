@@ -19320,6 +19320,7 @@ home_feed:
         milestone: "%n% puzzles terminés"
         open_result: "Ouvrir le résultat : %puzzle%"
         puzzle_group: "%count% puzzleurs ont terminé %puzzle%"
+        puzzle_group_finishes: "{1}1 résultat pour %puzzle%|[0,Inf[%count% résultats pour %puzzle%"
         fastest: "le plus rapide %time%"
         show_all: "Tout afficher"
         more: "{1}1 puzzle terminé de plus|[0,Inf[%count% puzzles terminés de plus"

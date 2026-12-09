@@ -19288,6 +19288,7 @@ home_feed:
         milestone: "%n%個のパズルを完成"
         open_result: "結果を開く：%puzzle%"
         puzzle_group: "%count%人が%puzzle%を完成"
+        puzzle_group_finishes: "%puzzle%を%count%件完成"
         fastest: "最速 %time%"
         show_all: "すべて表示"
         more: "ほかに%count%件の完成"

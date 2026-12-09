@@ -19580,6 +19580,7 @@ home_feed:
         milestone: "%n% puzzles finished"
         open_result: "Open the result: %puzzle%"
         puzzle_group: "%count% puzzlers finished %puzzle%"
+        puzzle_group_finishes: "{1}1 finish of %puzzle%|[0,Inf[%count% finishes of %puzzle%"
         fastest: "fastest %time%"
         show_all: "Show all"
         more: "{1}1 more finish|[0,Inf[%count% more finishes"

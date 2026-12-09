@@ -513,19 +513,31 @@ readonly final class HomeFeedReader
             $first = $cardRows[0];
 
             if (in_array($card->type, [FeedCard::FINISH, FeedCard::LISTING, FeedCard::ROUND_RESULTS], true)) {
-                // "You: 41:12" - the viewer's own best on a puzzle they solved, on somebody else's finish
-                $viewerSeconds = $card->type === FeedCard::FINISH && $context->viewerId !== null && $first->involves($context->viewerId) === false
-                    ? $context->sets->bestSecondsOn($first->puzzleId)
-                    : null;
-
                 $cards[] = new FeedCard(
                     type: $card->type,
                     domId: 'feed-card-' . $first->id,
                     at: $first->occurredAt,
                     row: $first,
                     reason: $card->reason,
-                    extra: $viewerSeconds !== null ? ['viewer_seconds' => $viewerSeconds] : [],
+                    extra: $card->type === FeedCard::FINISH ? self::viewerSecondsOf($first, $context) : [],
                 );
+
+                continue;
+            }
+
+            // A group left with fewer than 3 results (rows hidden since the plan - a block, a profile made private): its
+            // rows as cards of their own, a group never says more than it shows
+            if (count($cardRows) < FeedPlanner::GROUP_MIN_RESULTS) {
+                foreach ($cardRows as $row) {
+                    $cards[] = new FeedCard(
+                        type: FeedCard::FINISH,
+                        domId: 'feed-card-' . $row->id,
+                        at: $row->occurredAt,
+                        row: $row,
+                        reason: in_array($card->reason, [FeedCard::REASON_OWN, FeedCard::REASON_FOLLOWED], true) ? $card->reason : FeedCard::REASON_CHIP,
+                        extra: self::viewerSecondsOf($row, $context),
+                    );
+                }
 
                 continue;
             }
@@ -548,6 +560,20 @@ readonly final class HomeFeedReader
         }
 
         return $cards;
+    }
+
+    /**
+     * "You: 41:12" - the viewer's own best on a puzzle they solved, on somebody else's finish
+     *
+     * @return array<string, int>
+     */
+    private static function viewerSecondsOf(FeedRow $row, FeedPlanContext $context): array
+    {
+        $seconds = $context->viewerId !== null && $row->involves($context->viewerId) === false
+            ? $context->sets->bestSecondsOn($row->puzzleId)
+            : null;
+
+        return $seconds !== null ? ['viewer_seconds' => $seconds] : [];
     }
 
     /**

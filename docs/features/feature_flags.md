@@ -342,17 +342,22 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   reads the routes from the router); no reactions row, no Share, no og tags, no recap link, no new notification, no new
   setting - a hidden push category keeps its stored value when the page is saved
 - **Not gated:** nothing writes on its own - reactions come only from people who see the buttons (admins while dark);
-  the "faster" handler asks `isOn()` per receiver (admins only while dark)
+  the "faster" handler asks `isOn()` per receiver (admins only while dark). One app behaviour change is ungated on
+  purpose: `puzzle_result_detail` is in `NativeSnapshotPolicy::REVISIT_ROUTES` for everybody (a result opened as a page
+  is fetched again on Back instead of shown from the snapshot) - the reactions row's counts and the viewer's own state
+  must never come back stale once the flag is on, and a per-viewer snapshot rule would split one route's cache
+  behaviour by a flag; the page holds no typed text, so a fresh fetch costs nothing but the request
 - **Gated files:** `src/Controller/ResultSocial/*`, `templates/result_social/*`, the reactions branches in
   `templates/home_feed/cards/finish.html.twig`, `templates/home_feed/_menu.html.twig`, `templates/home_feed/_cards.html.twig`,
   `templates/puzzle_result/_body.html.twig`, `templates/puzzle_result/detail.html.twig` (og), `added_time_recap.html.twig`
-  (the link), `templates/edit-profile.html.twig` + `PushNotificationSettingsController` (the switches), the two
-  `GetNotifications` branches' receivers (`ReactionNotifications`, `NotifyFasterThanYouHandler`)
+  (the link), `templates/edit-profile.html.twig` + `PushNotificationSettingsController` (the switches),
+  `templates/home_feed/_settings_form.html.twig` (the "Also as a notification" line under Customize feed's
+  beat_your_time), `GetNotifications::socialRowsShown()` (which bell rows the list, badge and dropdown show) and the
+  receivers (`ReactionNotifications`, `NotifyFasterThanYouHandler`)
 - **Switch on:** Jan, after trying it as admin on production (web, iOS, Android) **and after approving the privacy
   policy lines for reactions and after they are live** (the PR's draft, D-legal). Kill switch: `0`
-- **Kill switch runbook** (a production write - only with Jan's OK in chat): mark the two types read for non-admins so
-  the bell badge matches the list, `UPDATE notification SET read_at = now() WHERE read_at IS NULL AND type IN
-  ('ResultReactions', 'FasterThanYou') AND player_id NOT IN (SELECT id FROM player WHERE is_admin);`
+- **Kill switch:** `0` empties the two types from a non-admin's list, bell badge, dropdown and the apps' badge at once
+  - all four pick their rows with `GetNotifications::socialRowsShown()` (`ResultSocialGateTest`); no data write needed
 - **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
   branches go, and this section moves to "Retired"
 

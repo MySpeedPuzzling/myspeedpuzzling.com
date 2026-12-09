@@ -143,7 +143,9 @@ Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, De
 - **Bell**: one `ResultReactions` row per (receiver, result) ever, reopened by a new reaction (one reactor at most once
   a day, limiter `reaction_notify_per_reactor`); no actor stored - `GetNotifications` reads the counts now and the
   newest applauder the reader may name (never private, never blocked either way - the push worker reveals nobody);
-  left out once every reaction is withdrawn. Counts in that statement are `COUNT(rr.id)`: the bell-badge guard counts
+  left out once every reaction is withdrawn. Which reaction/faster rows exist is ONE fragment,
+  `GetNotifications::socialRowsShown()` (flag or admin, a reaction still there, faster still true), used by the page
+  CTE, the badge count and the oldest-unread read alike - never a filter after the LIMIT. Counts in that statement are `COUNT(rr.id)`: the bell-badge guard counts
   `COUNT(*)` statements. Push category `reactions` (on), limiters per result (6 h) and per receiver (8/day), none for a
   result older than 30 days.
 - **"Faster than you"** (`FasterThanYou`): `RecordResultInFeedHandler` (live finishes only - the dedupe key stops the
@@ -152,8 +154,12 @@ Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, De
   finisher public) and asks `GetOvertakenPlayers::byFinish()` - phase 2's overtake rule from the finish (parity with
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
   feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
-  24 h. The bell row shows only while still true. Push category `faster` (off by default), titled by the puzzle.
-- **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick), the tracker's own public result only; signed URL per
+  24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
+- **Feed row**: the finish card's footer line (`.hf-card-foot.has-reactions`), left-aligned, 👏 first, icon + count -
+  never on the pieces · brand line (it cut the piece count at 320 px); "Want it" as a word only on the result detail.
+  `reactions_controller.js` chains one result's POSTs in tap order; ♡ updates every heart of the puzzle on the page.
+- **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
+  under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
   time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on
   every request, `private, no-cache`. Share page (web: Web Share API with the file, download fallback); apps: ⋯ →
   Share hands the image to the share bridge. og tags on the result detail while visible.

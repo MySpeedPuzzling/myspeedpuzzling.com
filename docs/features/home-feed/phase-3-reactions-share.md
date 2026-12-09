@@ -973,12 +973,17 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   listener (`ResultRecordedInFeed` / `QueueFasterThanYouWhenRecorded` were not needed): the handler runs for live
   finishes only (`QueueFeedEventWhenPuzzleSolved`), and the dedupe key stops a second run, so the backfill and the edit
   refresh never notify. `FeedEvent::recordedLive()` was therefore not added.
-- **Row placement** (D-row-place): the reactions row sits at the right end of the pieces · brand line
-  (`.hf-meta-line`), zero extra height. Measured at 390 px (en, de, cs; web, iOS, Android) and 320 px (all 6 locales,
-  web + iOS fr/ja + Android es, the widest case: 👏 3 and ♡ 2): one line everywhere, no wrap; at 320 px the meta text
-  keeps the piece number with an ellipsis ("1,000…", "1 000…", "1,000ピ…") - the word "pieces" and the brand go first.
-  That is a little short of the body's "1000 pieces…" bar; the footer-line fallback was not taken (Jan to judge on
-  the screenshots `web320-*-home.png`).
+- **Row placement** (D-row-place, changed after review): the reactions row is the card's **footer line**
+  (`<footer class="hf-card-foot has-reactions">`), left-aligned under the text column with 👏 first - about 22 px more
+  per card, overlapping the card's bottom padding. On the pieces · brand line it cut the piece count at 320 px ("50…"
+  for 500 pièces, "1.00…" for 1.000 Teile on Android) and the brand at 375-390 px, and its right alignment made the 👏
+  wander between cards. Measured after the change (preview, 320 px all 6 locales web + Android de, 390 px web + iOS,
+  1280 px): no pieces · brand line is cut, no page overflow, the 👏 sits at the same x on every card (105 px at 320/390,
+  372 px on desktop). The emoji is pulled onto the text's edge (`margin-left: -8px`, Android -10px); the result
+  detail's row does the same.
+- **"Want it" word**: only on the result detail (`inline: true`, left-aligned with room). On the feed row the ♡ is
+  icon + count (Jan's density rule); the word going after the first tap made the right-aligned row jump under the
+  finger. The heart's label and title carry "Want it - adds the puzzle to your wishlist", the toast confirms.
 - **Browser walk** (preview, player2): 👏 on an older attempt and on a feed card update in place and persist; ♡ on →
   "Added to your wishlist"; ♡ off → "Removed from your wishlist · Undo", Undo restores the entry and the reaction; the
   👏 count opens "who applauded" inline in the result detail. The result detail with `HOME_FEED` off is covered by
@@ -1070,3 +1075,35 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   速くパズルを完成させると、最大10人にあなたの名前とタイムを含む通知が届くことがあります（プロフィールが公開で、ランキングから
   除外していない場合のみ）。記録のストーリー画像はあなた自身の公開された記録にだけ作成され、共有できるのはあなただけで、
   サーバーには最長48時間保存されます。
+
+### Review fixes (2026-12-09)
+
+- **Bell rows, one rule**: `GetNotifications::socialRowsShown()` decides which `ResultReactions` / `FasterThanYou` rows
+  exist for the reader - the flag (or an admin), "some reaction is still there", "faster still true" (finisher public
+  by their own setting via `PrivateProfileAccess::sqlPublicByOwnSetting()`, **not opted out of rankings** - the feed
+  card's rule, not needing verification, still faster) - and the page CTE, `countUnreadForPlayer()` and
+  `getOldestUnreadNotifiedAtForPlayer()` all use it. Before, the badge counted rows the list dropped, and rows dropped
+  after the LIMIT cost "Show more". The badge count is no longer index-only (reads `type` of ≤ 100 unread rows) - to
+  measure on production with the other EXPLAINs (docs/TODO.md). The kill switch needs no data write any more.
+- **A withdrawn last reaction** leaves the bell row in place (one row per receiver and result, ever - a later reaction
+  reuses it) but out of the list and the badge.
+- **A want left on a moved result's old puzzle** is re-pointed by `ResultReaction::wantedAgain()` when the viewer taps
+  ♡ again (a delete + insert would hit the unique constraint), and the owner hears about it.
+- **Taps run in order**: `reactions_controller.js` chains the POSTs of one result, so the server ends in the state of
+  the last tap. After ♡ every heart of the same puzzle on the page follows (`data-rx-puzzle`). Fresh counts: every row
+  in chunks of 30, a count dropping to 0 is cleared, own and guest rows hook the refresh too
+  (`reactions_refresh_controller.js`). The client-built toast's close label is translated (`#toast-container`
+  `data-close-label`).
+- **Guest sign-in** from a feed card returns to Home (`return_url`), never to a feed fragment (`hub_feed_page`,
+  `hub_feed_new_items`).
+- **Story card** (VERSION 2): laid out from the bottom first (`layout()`), the contained picture fits between the top
+  bar and 40 px above the name (`pictureBox()`, `ResultStoryCardRendererTest`); the scrim fades from ~35 % (at least
+  480 px above the text) to 0.6 black at the name and darkens the blurred copy only; without a picture the text block
+  sits in the middle over a soft primary glow.
+- **Share page**: the title centred; Save image is primary until Share shows (file Web Share). The ⋯ item reads
+  "Share to story". Edit profile's "Reactions to my results" has a help line.
+- **Tests added**: FasterThanYou bell row in `BlocklistCanaryTest` and `PrivateProfileCanaryTest` (private, opted out),
+  the per-puzzle cap with a second finisher and followers first at the limit (`NotifyFasterThanYouHandlerTest`), Edit
+  profile's switches (`EditMessagingSettingsHandlerTest`, `ResultSocialGateTest`), the kill switch on list and badge,
+  a withdrawn last reaction, pair members (`ResultReactionsTest`), a private pair member on the story card
+  (`GetResultStoryFactsTest`).

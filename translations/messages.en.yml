@@ -19302,7 +19302,6 @@ popular_puzzles:
         show_all_time: "Show all time"
 puzzled:
     entry:
-        menu: "%name% - your year in puzzles"
         card: "Your year in puzzles, in one short story."
         hide: "Hide - you'll find %name% in your menu"
     announcement:

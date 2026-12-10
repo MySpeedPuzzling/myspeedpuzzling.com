@@ -19287,7 +19287,6 @@ puzzled:
                 confirm: "それでもオンにする"
                 cancel: "キャンセル"
     entry:
-        menu: "%name% - あなたのパズルの1年"
         card: "あなたのパズルの1年を、短いストーリーで。"
         hide: "非表示にする - %name% はメニューから開けます"
     announcement:

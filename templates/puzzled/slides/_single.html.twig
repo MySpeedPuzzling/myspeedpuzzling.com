@@ -3,7 +3,7 @@
 {%- set puzzle = recap.covers|first ?: (recap.first.puzzle ?? recap.biggest) -%}
 <p class="pz-k pz-pop">{{ (voice ~ 'single.kicker')|trans({'%year%': year, '%player%': ownerName}) }}</p>
 <p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.single.title'|trans }}</p>
-<div class="pz-fill">{{ pz.cover(puzzle, 'puzzle_medium', 'pz-single-cover', eager, puzzle.name ?? '') }}</div>
+<div class="pz-fill">{{ pz.cover(puzzle, 'puzzle_large', 'pz-single-cover', eager, puzzle.name ?? '') }}</div>
 {%- if puzzle is not null -%}
     <p class="pz-t pz-pop" style="--d:1s">{{ puzzle.brandName ? 'puzzled.story.puzzle_by'|trans({'%puzzle%': puzzle.name, '%brand%': puzzle.brandName}) : puzzle.name }}</p>
 {%- endif -%}

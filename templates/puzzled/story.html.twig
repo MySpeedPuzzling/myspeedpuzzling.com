@@ -150,7 +150,16 @@
             </div>
 
             <div class="pz-top">
-                <span class="pz-av" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#fe696a"/></svg></span>
+                {#- The owner's own picture, else their country's flag (round), else the piece -#}
+                <span class="pz-av" aria-hidden="true">
+                    {%- if owner.avatar -%}
+                        <img src="{{ owner.avatar|thumbnail('avatar') }}" alt="" decoding="async">
+                    {%- elseif owner.countryCode is not null -%}
+                        <img src="{{ asset('build/images/' ~ owner.countryCode.name ~ '.svg') }}" alt="" decoding="async">
+                    {%- else -%}
+                        <svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#fe696a"/></svg>
+                    {%- endif -%}
+                </span>
                 <span class="pz-who"><b>Puzzled 2026</b> <span>· {{ name }}</span></span>
                 <span class="pz-tools">
                     <button type="button" class="pz-tool" data-puzzled-story-target="pause" data-action="puzzled-story#togglePause" aria-pressed="false" aria-label="{{ 'puzzled.story.pause'|trans }}">

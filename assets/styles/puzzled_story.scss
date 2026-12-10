@@ -343,10 +343,17 @@ body {
         background: #fff;
         display: grid;
         place-items: center;
+        overflow: hidden;
 
         svg {
             width: 6cqw;
             height: 6cqw;
+        }
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
     }
 

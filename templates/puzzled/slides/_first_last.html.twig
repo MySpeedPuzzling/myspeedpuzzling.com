@@ -6,7 +6,7 @@
 <div class="pz-ends pz-centred">
     {%- for end in [recap.first, recap.last] -%}
         <figure style="--r:{{ loop.first ? '-4deg' : '4deg' }}">
-            {{ pz.cover(end.puzzle, 'puzzle_medium', 'pz-cover', eager) }}
+            {{ pz.cover(end.puzzle, 'puzzle_large', 'pz-cover', eager) }}
             <figcaption><b>{{ end.date|events_date('MMMMd') }}</b>{{ end.puzzle.name }}</figcaption>
         </figure>
     {%- endfor -%}

@@ -31,11 +31,11 @@
             {% endif %}
         </div>
     {% else %}
-        {# A held Early Adopter counts (one achievement, no tiers): it can no longer be earned, so it is in its holders' total only #}
+        {# A held single-tier achievement (Early Adopter, Santa Claus) counts: one achievement, no tiers - a bonus, so it is in its holders' total only #}
         <p class="achievements-summary mb-0">
             <span>{{ 'badges.shelf.summary'|trans({
-                '%earned%': (lists.earnedTypes + (has_supporter ? 1 : 0))|plain_number,
-                '%total%': (lists.totalTypes + (has_supporter ? 1 : 0))|plain_number,
+                '%earned%': (lists.earnedTypes + single_badges|length)|plain_number,
+                '%total%': (lists.totalTypes + single_badges|length)|plain_number,
                 '%tiers_earned%': lists.earnedTiers|plain_number,
                 '%tiers_total%': lists.totalTiers|plain_number,
             })|raw }}</span>
@@ -53,8 +53,9 @@
             personal: true,
             player_id: player.playerId,
             own: is_own,
-            show_supporter: show_supporter,
-            supporter_first: supporter_first,
+            shown_singles: shown_singles,
+            singles_first: singles_first,
+            unrevealed_singles: unrevealed_singles,
         }) }}
     {% endif %}
 {% endblock %}

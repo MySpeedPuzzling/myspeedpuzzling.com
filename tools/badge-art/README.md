@@ -1,6 +1,6 @@
 # Badge art generator (`tools/badge-art`)
 
-This tool draws every achievement badge image of MySpeedPuzzling: 22 badge types, 106 badge images, each as an
+This tool draws every achievement badge image of MySpeedPuzzling: 23 badge types, 107 badge images, each as an
 optimised SVG plus WebP and PNG rasters. Everything is generated from code in this directory and committed:
 - the art in `public/img/badges/`;
 - the icon sources in `icons/svg/`;
@@ -55,6 +55,8 @@ git add tools/badge-art public/img/badges    # commit code and generated files t
    - A one-off badge has a `set_colour` (`coral`, `sky`, `lavender` or `teal`) and an optional icon `accent`.
    - The accent is chosen per badge by its meaning, but should follow the set colour; it defaults to the set colour.
    - Supporter is a one-off: coral set, coral accent.
+   - Santa Claus (2026-12-10) is a one-off: sky set, coral accent - Santa's hat (`santa_hat`: the icon rules allow no
+     faces, so the hat stands for him; its fur brim is a smile-curved band, so the hat keeps 53 % of the badge).
 5. **Everything is committed** on the badges branch: generator, frozen bases, icon sources, QA gate, docs and the
    generated art.
 6. **Ship both formats:** an optimised SVG, and pre-rendered rasters (WebP for the site, PNG for e-mails).

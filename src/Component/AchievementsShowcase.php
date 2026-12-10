@@ -88,25 +88,20 @@ final class AchievementsShowcase
     }
 
     /**
-     * Counted like the achievements pages: the 16 that can be earned, plus Early Adopter for its holders (it can no
-     * longer be earned, so it is only in its holders' total)
+     * Counted like the achievements pages: the tiered ones, plus the single-tier ones (Early Adopter, Santa Claus) for
+     * their holders - a bonus, so only in their holders' total
      */
     public function totalTypes(): int
     {
         $tiered = count(array_filter(BadgeType::cases(), static fn (BadgeType $type): bool => $type->isTiered()));
 
-        return $tiered + ($this->holdsSupporter() ? 1 : 0);
+        return $tiered + count(BadgeType::heldSingleTier($this->badges));
     }
 
     public function earnedTypes(): int
     {
         return count(array_filter($this->badges, static fn (BadgeResult $badge): bool => $badge->type->isTiered()))
-            + ($this->holdsSupporter() ? 1 : 0);
-    }
-
-    private function holdsSupporter(): bool
-    {
-        return array_filter($this->badges, static fn (BadgeResult $badge): bool => $badge->type === BadgeType::Supporter) !== [];
+            + count(BadgeType::heldSingleTier($this->badges));
     }
 
     /**
@@ -134,7 +129,7 @@ final class AchievementsShowcase
     }
 
     /**
-     * The one-off Early Adopter first, then the highest tier first - Diamond, Platinum, ... - newest first within a tier
+     * The one-offs (Early Adopter, Santa Claus) first, then the highest tier first - Diamond, Platinum, ... - newest first within a tier
      * (Jan 2026-10-12: the same order as the achievements page; pinning is a later feature).
      *
      * @param list<BadgeResult> $badges

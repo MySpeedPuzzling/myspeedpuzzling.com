@@ -2547,6 +2547,7 @@ badges:
         showing_player: "Showing %name%'s tiers"
         held_at_launch: "Held at launch"
         no_longer_earnable: "Can no longer be earned"
+        secret: "Secret"
         serial_of: "No. %serial% of %total%"
         share: "Held by 1 puzzler (%percent%)|Held by %count% puzzlers (%percent%)"
         share_below: "Held by 1 puzzler (< %percent%)|Held by %count% puzzlers (< %percent%)"
@@ -2585,6 +2586,7 @@ badges:
         earned: "Earned"
         next_tier: "Next: %tier%"
         single_tier_note: "It can no longer be earned - a thank-you that stays with its holders."
+        secret_note: "A secret one - how it is earned stays Santa's secret."
         you_hold: "You hold %tier%."
     tier:
         bronze: "Bronze"
@@ -2594,6 +2596,7 @@ badges:
         diamond: "Diamond"
     badge:
         supporter: "Early Adopter"
+        santa_claus: "Santa Claus"
         puzzles_solved: "Puzzle Explorer"
         pieces_solved: "Piece Cruncher"
         speed_500_pieces: "Speed Demon (500pc)"
@@ -2617,6 +2620,7 @@ badges:
         online_competitor: "Online Competitor"
     description:
         supporter: "Awarded to the puzzlers who believed in MySpeedPuzzling early and helped it grow."
+        santa_claus: "Someone was a very good puzzler this year. Santa made sure they knew it."
         puzzles_solved: "Solve distinct puzzles to climb this ladder."
         pieces_solved: "The more pieces, the better — count every one you've ever placed."
         speed_500_pieces: "Your fastest 500-piece solo solve sets your tier."

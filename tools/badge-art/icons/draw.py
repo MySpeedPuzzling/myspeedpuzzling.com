@@ -1015,3 +1015,50 @@ def online_competitor():
               notes="competitor's trophy (same cup, handles, stem, base, tier colour) with a navy Wi-Fi sign on the "
                     "cup - a dot and two thick arcs: the same competition, online")
     return trophy(ic, mark="wifi")
+
+
+# =============================================================================================== 21 santa-claus
+# Owner 2026-12-10: concept B of the Santa Claus sheet - Santa's hat alone (the icon rules allow no faces, so no Santa
+# himself); worn on the sky ribbon seal with the hat in coral (registry: set_colour sky, accent coral).
+def santa_hat_body(x0, x1, yb, top, tip):
+    """Santa's hat: a dome rising from the brim line (x0..x1 at yb) and leaning right, its tip flopping down to `tip`
+    (no notch under the fold - a notch read as a bite at 48 px); plus the fold's crease line."""
+    tx, ty = tip
+    w = x1 - x0
+    body = Path().M(x0, yb).C(x0 - 0.02 * w, yb - 0.45 * (yb - top), x0 + 0.22 * w, top, x0 + 0.52 * w, top)
+    body.C(x0 + 0.80 * w, top - 0.02 * (yb - top), tx + 0.06 * w, ty - 0.55 * (ty - top), tx + 0.03 * w, ty)
+    body.C(tx - 0.02 * w, ty + 0.35 * (yb - ty), x1 - 0.04 * w, yb - 0.25 * (yb - ty), x1, yb).Z()
+    crease = Path().M(x0 + 0.62 * w, top + 0.20 * (ty - top))
+    crease.C(x0 + 0.74 * w, top + 0.35 * (ty - top), tx - 0.10 * w, ty - 0.35 * (ty - top), tx - 0.07 * w,
+             ty - 0.02 * (ty - top))
+    return body, crease
+
+
+def santa_hat_brim(cx, x0, y_end, y_mid, half):
+    """The fur brim: a band of half-width `half` along a smile curve from (x0, y_end) down to (cx, y_mid) and up to
+    the mirrored end, round ends. Curved, its ends rise - the hat's far points stay inside the plate (a straight brim
+    made the icon boxy: 48.7 % of the badge)."""
+    from shapely.geometry import LineString
+    span = cx - x0
+    pts = [(x0 + 2 * span * i / 40, y_mid - (y_mid - y_end) * ((x0 + 2 * span * i / 40 - cx) / span) ** 2)
+           for i in range(41)]
+    return shapely_path(LineString(pts).buffer(half, quad_segs=12, cap_style="round", join_style="round"))
+
+
+def santa_hat():
+    ic = Icon("santa-hat", "Santa Claus - Santa's hat", symmetric=False,
+              notes="Santa's hat: the accent body leaning right with its tip flopping down, a white fur brim and a "
+                    "white pompom at the tip (both in the accent layer, in front of the body), a navy fold crease")
+    body, crease = santa_hat_body(20.0, 80.0, 72.0, 17.0, (84.0, 50.0))
+    brim = santa_hat_brim(50.0, 13.0, 72.0, 78.0, 8.5)
+    pom = circle(84.0, 52.0, 9.5)
+    ic.clip_out("front", Path().extend(brim).extend(pom))
+    ic.fill("accent", body, "acc", clip="front")
+    light(ic, "accent", body, tl={"thresh": 0.3, "trim": 0.08}, br={"thresh": 0.5}, clip="front")
+    ic.fill("accent", brim, "snow")
+    ic.fill("accent", pom, "snow")
+    ic.line(body, clip="front")
+    ic.line(crease, width=3.0, clip="front")
+    ic.line(brim)
+    ic.line(pom)
+    return ic

@@ -1,5 +1,5 @@
 {
- "version": "e933076b62e6",
+ "version": "cd1ec428d0d2",
  "generator": "tools/badge-art/build.py",
  "frame": "F1 seal ladder v2 (tiers) + F1S-A ribbon seal (one-offs)",
  "bases": {
@@ -8,7 +8,8 @@
   "t3": "frozen",
   "t4": "frozen",
   "t5": "frozen",
-  "single-coral": "frozen"
+  "single-coral": "frozen",
+  "single-sky": "frozen"
  },
  "formats": {
   "svg": true,
@@ -287,6 +288,16 @@
    ],
    "title": "Supporter",
    "set_colour": "coral",
+   "accent": "coral"
+  },
+  "santa_claus": {
+   "icon": "santa-hat",
+   "kind": "single",
+   "tiers": [
+    "single"
+   ],
+   "title": "Santa Claus",
+   "set_colour": "sky",
    "accent": "coral"
   }
  },
@@ -1964,6 +1975,7 @@
   "png/144/puzzles_solved-t3.png": "07a5ca0938c1a335ed27c6092c3f262b876d1a68aba4cf3264008de0c98b9b89",
   "png/144/puzzles_solved-t4.png": "988213dadc09ff553bb9e2a093baa4fa7c9a03ac08e5e42f20aaecd3ce564e87",
   "png/144/puzzles_solved-t5.png": "42489775cba341767928f06ae92745f5a3ce1e5ab5b5d835bb25aa53ca23e221",
+  "png/144/santa_claus-single.png": "a4b3a3598bebebd0479d2f48315ede9b97643f3e2798c69b6160144efe764b35",
   "png/144/speed_1000_pieces-t1.png": "9a6875b7f4287090fc86cb5a6f0ea7564b50507c157981ca2c2c5c1db79e9dd0",
   "png/144/speed_1000_pieces-t2.png": "d827a67b2a73e08cb0fdd7d47dbc51f36228fff84d09b6dbf82119fd61363bbd",
   "png/144/speed_1000_pieces-t3.png": "5c1d96f11c634faa2196a0ab64b824a327703a3563b9bd4b08076a7d297f9448",
@@ -2070,6 +2082,7 @@
   "png/96/puzzles_solved-t3.png": "da0b1c8ce8a93fe14e265743b18c7df4a0bce31000b736ef50d53e999eafb2f4",
   "png/96/puzzles_solved-t4.png": "986f346b335d4e3d99408da6c343716d7336fa136025f152387ae78636c70e65",
   "png/96/puzzles_solved-t5.png": "2e1c697d53237d557343032b57254fc2302aafa3813f8461081220b9e5037211",
+  "png/96/santa_claus-single.png": "23672845a1dc0176afbfd87a7524160d39e2b76ed33b88c4fa1239bab288fbb0",
   "png/96/speed_1000_pieces-t1.png": "43379a60950e8f7f5f4f9d9ff4a272a27c04d4b6ea009744f4654ee59f4f8f84",
   "png/96/speed_1000_pieces-t2.png": "4e065d4685a5fc823e064ccc454c978468e193ae9d8b6981efc6db50b9695bef",
   "png/96/speed_1000_pieces-t3.png": "d7c4c307066d4ebbc3ee4ef97d9379d0bbce40e8c1bddd61b76acd42a6aad125",
@@ -2176,6 +2189,7 @@
   "svg/puzzles_solved-t3.svg": "b156970c0c6b05fa84a7e4d64a176d99a2d2ee068a263eb42254bb0ce6186133",
   "svg/puzzles_solved-t4.svg": "997d79320fbfa0ba41eb315815d12daf319ea76bf6946368a5b7a27b819512cf",
   "svg/puzzles_solved-t5.svg": "c54cac8a7a4a1b480d9b6e24d0443deea38be55fdcd3b941f5f559c6048169cb",
+  "svg/santa_claus-single.svg": "04bc9246d30919b0deb79a2afc6545af6527ba645e107b2b138aacdbfc0b70d0",
   "svg/speed_1000_pieces-t1.svg": "5cc66024949c41816dd2bc4aec3241818273d2c987dee217b1ba995c2954f263",
   "svg/speed_1000_pieces-t2.svg": "2b2fcae5e0865260ec8bac34e66443665794f7998141abef6c1065b6ed63c2be",
   "svg/speed_1000_pieces-t3.svg": "42b26a6b5832a597bd830b289c90b4e352bbdad5549c7c2d70525aeee29069c6",
@@ -2282,6 +2296,7 @@
   "webp/144/puzzles_solved-t3.webp": "aa09bf37c2308503255b1fd585a0338160c5d49380bfd90d73256274adf657cb",
   "webp/144/puzzles_solved-t4.webp": "13254fa34216d11472be7bcad93250f1b11859fb450f97304b12b7120d351f31",
   "webp/144/puzzles_solved-t5.webp": "1a9843319419858067f44387e9d741450d773a3f3b772dfc00a095c75b8861ba",
+  "webp/144/santa_claus-single.webp": "44fe82b7522582e47d8cdd4b26d0734075b587d3a6240984ceb094179f749363",
   "webp/144/speed_1000_pieces-t1.webp": "e292a20134f800db2f152bef000a191b7a959d9304cbd0111311b85a7192b359",
   "webp/144/speed_1000_pieces-t2.webp": "4dd4315a5b38bc1c1bf9d85b786d13deffe4c1735ad0357ad40e3d47f68eceee",
   "webp/144/speed_1000_pieces-t3.webp": "872f40362ff400f0c363768b157e14eba1bd22c05530e0062cd936034f9be6e1",
@@ -2388,6 +2403,7 @@
   "webp/192/puzzles_solved-t3.webp": "681616b3dc2281a023c5538ed8aff14b1a0a36f3a5a3379923769e2d8f4c49bf",
   "webp/192/puzzles_solved-t4.webp": "0cff1fe00a2d45281f43a683117173a705a11d3c212fedcacdced4a041c2f650",
   "webp/192/puzzles_solved-t5.webp": "1c632d02383dfaa0af7d1d104c5ddc723877e9fb56645e5cc2afc08eb0ca5022",
+  "webp/192/santa_claus-single.webp": "9e756c431f17ff502cb7126218022e9531bb9d435941a991f7678b99bdd0d617",
   "webp/192/speed_1000_pieces-t1.webp": "60bb522b38e23b1a2c088a913cc96dad3e09211effa6d0d0b0b8fae3543b5e78",
   "webp/192/speed_1000_pieces-t2.webp": "da055c917ea7645196a5ac3a62aa87300eae07bbc564d47dd754e8a4d42449ea",
   "webp/192/speed_1000_pieces-t3.webp": "aa8efbf51bd5077191e01e000e52bde6eeb4c8b792c064fd7caa0a1384029f0b",
@@ -2494,6 +2510,7 @@
   "webp/320/puzzles_solved-t3.webp": "dcf11a769d8d706c3d81e7325cebc268bd1b06ebf8787c3d7efc2bb764878f82",
   "webp/320/puzzles_solved-t4.webp": "9ff523257c607bdec741d99afd76b7a5c3d1fd06f1e1eaf2362ee192d368a370",
   "webp/320/puzzles_solved-t5.webp": "c347ea0138b439cdaaa97656c9c9b3c39d2f0c0221c72eb6a006f60a3ee944d8",
+  "webp/320/santa_claus-single.webp": "d6fc651a3c8bbf9e0bd3b9db3d75f4703b7e9552d2a1087ba4bd7b3242af1f64",
   "webp/320/speed_1000_pieces-t1.webp": "c3d9c1b445009ffdea18f72d0edfa062882b4dfdc613968958731537372b7cb7",
   "webp/320/speed_1000_pieces-t2.webp": "eca5bbbc0bc42462145bd094d23dda36181ffb3a6b42099f27cdd8f2d48b28dd",
   "webp/320/speed_1000_pieces-t3.webp": "b9c178c27a878d968727d0354dcd444473bf190df13c9286d34018613d55c27f",
@@ -2600,6 +2617,7 @@
   "webp/480/puzzles_solved-t3.webp": "b945b08cf03e97f92cc3f1f4731350c6c350de5a94f302ce43cb1e98c073e4d3",
   "webp/480/puzzles_solved-t4.webp": "42a956faf1f8613753a044476646c2b60f63e10412015a353d27802cf21a1c89",
   "webp/480/puzzles_solved-t5.webp": "501fd41d4d7161830d76dc98a085bc270942e12cf12b1d2c28edebd870250db1",
+  "webp/480/santa_claus-single.webp": "f2d9ea8e81e38c7ccd255a6df1538e0ad037c0427f31ce02c695cd86d3089d04",
   "webp/480/speed_1000_pieces-t1.webp": "26849c533b482a762d038cea781a130abaff61ba7f826049a6644af84b236f8b",
   "webp/480/speed_1000_pieces-t2.webp": "24a64fab14099c3a5f8d9ce5a08af7647a4e784cdc6b1e64bbd276d1c3de8908",
   "webp/480/speed_1000_pieces-t3.webp": "93e1bda225b54688057e98bb6055ed84d9ee361710cf8cd66807210ddd77635c",
@@ -2706,6 +2724,7 @@
   "webp/96/puzzles_solved-t3.webp": "00b7f4ef468b116e4f777ff8cc816c8a72922dd4f7da324e7fa7046adb8e82bf",
   "webp/96/puzzles_solved-t4.webp": "1f67d02997dabfd0475fd7781f269bcd77d744646b6e235032e1da77c35ad8c0",
   "webp/96/puzzles_solved-t5.webp": "5c41a504011cb33001cd32d92d48f1cdeae78c6298b3012f2c698d6724a8008e",
+  "webp/96/santa_claus-single.webp": "b6aac1c8eab24521999c92fc61b63b780f772dcf24bd83e241722105d45a13c7",
   "webp/96/speed_1000_pieces-t1.webp": "c806d76f80ae4c637779a7303c55ec4ff3a7eb933e4e15a8ea8d8f526db6f55a",
   "webp/96/speed_1000_pieces-t2.webp": "88a7d2ff614170d7f5570bdeb1957c1f30c852391d138e309182a3be10cfa1f5",
   "webp/96/speed_1000_pieces-t3.webp": "e4a19c022612f995b1fd3d4353002d34192da928a3d0f326634b33597e130fbe",

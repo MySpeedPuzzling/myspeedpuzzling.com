@@ -105,7 +105,8 @@ readonly final class GetXpLaunchRevealBadges
 
         return array_map(static function (XpLaunchRevealBadge $badge) use ($rarest): XpLaunchRevealBadge {
             $highlight = match (true) {
-                $badge->tier === null => XpLaunchRevealHighlight::Thanks,
+                // The thanks belong to Early Adopter; another one-off (Santa Claus) has no highlight
+                $badge->tier === null => $badge->type === BadgeType::Supporter ? XpLaunchRevealHighlight::Thanks : null,
                 $badge->isTopTier() => XpLaunchRevealHighlight::TopTier,
                 $badge === $rarest => XpLaunchRevealHighlight::Rarest,
                 $badge->progress !== null && $badge->progress->percent >= self::WITHIN_REACH_PERCENT => XpLaunchRevealHighlight::WithinReach,

@@ -13,10 +13,13 @@
       - player_id (null|string): whose medal the sheet shows - the page's player; null on the catalogue
       - own (bool): the viewer looks at their own achievements - the closest next steps are shown to them only
         ("Your first one is close" when they have none yet)
-      - show_supporter (bool, optional): the single-tier Early Adopter is shelved after the earned ones
-      - supporter_first (bool, optional): ... or first (the rarest-first order: it can no longer be earned)
+      - shown_singles (list<BadgeType>, optional): the held single-tier achievements (Early Adopter, Santa Claus),
+        shelved after the earned ones
+      - singles_first (bool, optional): ... or first (the rarest-first order: a one-off leads)
+      - unrevealed_singles (list<string>, optional): the owner's single-tier ones not revealed yet (type values) - the
+        "?" cell leading to the reveal page, like an unrevealed tier
 #}
-{%- set show_supporter = show_supporter|default(false) -%}
+{%- set shown_singles = shown_singles|default([]) -%}
 {%- set next_rows = [] -%}
 {%- set next_title = 'badges.shelf.closest_next'|trans -%}
 {%- if personal and own and lists is not null -%}
@@ -28,15 +31,29 @@
     {%- endif -%}
 {%- endif -%}
 
-{% macro supporter_cell(player_id) %}
-    <li class="achievement-cell">
-        <a href="{{ path('achievement_info', {type: 'supporter', player: player_id, from: 'shelf'}|merge(sheet_return|default({}))) }}" data-turbo-frame="modal-frame" class="achievement-cell-link">
-            <span class="achievement-cell-seal">{{ badge_art('supporter', null, 92, attrs = {alt: ''}) }}</span>
-            <span class="achievement-cell-name">{{ 'badges.badge.supporter'|trans }}</span>
-            {# What it means to its holder - "one-off" was our own word for it (Jan 2026-10-11) #}
-            <span class="achievement-cell-goal">{{ 'badges.description.supporter'|trans }}</span>
+{% macro single_cells(types, player_id, unrevealed) %}
+    {% for type in types %}
+    {% if type.value in unrevealed %}
+    <li class="achievement-cell is-unrevealed">
+        <a href="{{ path('badge_reveals') }}" class="achievement-cell-link" aria-label="{{ type.translationKey()|trans }}, {{ 'badges.shelf.unrevealed'|trans }}">
+            <span class="achievement-cell-seal">
+                <span class="achievement-cell-tray" aria-hidden="true"></span>
+            </span>
+            <span class="achievement-cell-name">{{ type.translationKey()|trans }}</span>
+            <span class="achievement-cell-tier achievement-cell-reveal">{{ 'badges.shelf.unrevealed'|trans }}</span>
         </a>
     </li>
+    {% else %}
+    <li class="achievement-cell">
+        <a href="{{ path('achievement_info', {type: type.value, player: player_id, from: 'shelf'}|merge(sheet_return|default({}))) }}" data-turbo-frame="modal-frame" class="achievement-cell-link">
+            <span class="achievement-cell-seal">{{ badge_art(type, null, 92, attrs = {alt: ''}) }}</span>
+            <span class="achievement-cell-name">{{ type.translationKey()|trans }}</span>
+            {# What it means to its holder - "one-off" was our own word for it (Jan 2026-10-11) #}
+            <span class="achievement-cell-goal">{{ ('badges.description.' ~ type.value)|trans }}</span>
+        </a>
+    </li>
+    {% endif %}
+    {% endfor %}
 {% endmacro %}
 
 <div class="achievements-layout{{ next_rows is not empty ? ' has-side' }}" data-controller="progress-fill">
@@ -59,25 +76,25 @@
         </nav>
         {% endif %}
 
-        {% if rows|length == 0 and not show_supporter %}
+        {% if rows|length == 0 and shown_singles is empty %}
             <p class="text-body-secondary">{{ ('badges.catalogue.empty.' ~ filter.value)|trans }}</p>
         {% else %}
             <ul class="achievement-shelf">
-                {%- set supporter_shown = not show_supporter -%}
-                {# Rarest first: the one that can no longer be earned leads #}
-                {% if not supporter_shown and supporter_first|default(false) %}
-                    {{ _self.supporter_cell(player_id) }}
-                    {%- set supporter_shown = true -%}
+                {%- set singles_shown = shown_singles is empty -%}
+                {# Rarest first: the one-offs lead #}
+                {% if not singles_shown and singles_first|default(false) %}
+                    {{ _self.single_cells(shown_singles, player_id, unrevealed_singles|default([])) }}
+                    {%- set singles_shown = true -%}
                 {% endif %}
                 {% for row in rows %}
-                    {% if not supporter_shown and row.earnedTier is null %}
-                        {{ _self.supporter_cell(player_id) }}
-                        {%- set supporter_shown = true -%}
+                    {% if not singles_shown and row.earnedTier is null %}
+                        {{ _self.single_cells(shown_singles, player_id, unrevealed_singles|default([])) }}
+                        {%- set singles_shown = true -%}
                     {% endif %}
                     {{ include('_achievement_cell.html.twig', {row: row, personal: personal, player_id: player_id}) }}
                 {% endfor %}
-                {% if not supporter_shown %}
-                    {{ _self.supporter_cell(player_id) }}
+                {% if not singles_shown %}
+                    {{ _self.single_cells(shown_singles, player_id, unrevealed_singles|default([])) }}
                 {% endif %}
             </ul>
         {% endif %}

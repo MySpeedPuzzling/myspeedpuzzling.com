@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
+use SpeedPuzzling\Web\Message\AwardSantaClaus;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\NotifyFasterThanYou;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
@@ -169,6 +170,9 @@ return App::config([
                 // An online round's replaced or removed reference image, after the commit (OnlineReferenceImages)
                 DeleteOnlineReferenceImage::class => 'async',
                 RecalculateBadgesForPlayer::class => 'async',
+                // Its own message on the queue, never inside GiftVouchersPurchased: a failing award must not roll back
+                // the buyer's voucher e-mail (the event's other handler) - docs/features/badges.md "Santa Claus"
+                AwardSantaClaus::class => 'async',
                 RecalculateXpForPlayer::class => 'async',
                 // Karma after a moderation decision - never in the way of the decision (docs/features/karma.md)
                 RecalculateKarma::class => 'async',

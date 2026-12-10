@@ -2000,6 +2000,7 @@ badges:
         showing_player: "Rangos de %name%"
         held_at_launch: "Desde el lanzamiento"
         no_longer_earnable: "Ya no se puede conseguir"
+        secret: "Secreto"
         serial_of: "N.º %serial% de %total%"
         share: "Lo tiene 1 puzzlero (%percent%)|Lo tienen %count% puzzleros (%percent%)"
         share_below: "Lo tiene 1 puzzlero (< %percent%)|Lo tienen %count% puzzleros (< %percent%)"
@@ -2038,6 +2039,7 @@ badges:
         earned: "Conseguido"
         next_tier: "Siguiente: %tier%"
         single_tier_note: "Ya no se puede conseguir: es un agradecimiento que se queda con quienes lo tienen."
+        secret_note: "Un logro secreto: cómo se consigue sigue siendo el secreto de Papá Noel."
         you_hold: "Tienes el rango %tier%."
     tier:
         bronze: "Bronce"
@@ -2047,6 +2049,7 @@ badges:
         diamond: "Diamante"
     badge:
         supporter: "Pionero"
+        santa_claus: "Papá Noel"
         puzzles_solved: "Explorador de Puzzles"
         pieces_solved: "Devorapiezas"
         speed_500_pieces: "Demonio de la Velocidad (500p)"
@@ -2070,6 +2073,7 @@ badges:
         online_competitor: "Competidor Online"
     description:
         supporter: "Otorgado a los puzzleros que creyeron pronto en MySpeedPuzzling y lo ayudaron a crecer."
+        santa_claus: "Alguien ha sido un puzzlero muy bueno este año. Papá Noel se aseguró de que lo supiera."
         puzzles_solved: "Resuelve puzzles distintos para subir esta escalera."
         pieces_solved: "Cuantas más piezas, mejor — cuenta cada una que hayas colocado en tu vida."
         speed_500_pieces: "Tu resolución más rápida de 500 piezas en solitario define tu rango."

@@ -2069,6 +2069,7 @@ competition_referees:
     "showing_player": "Paliers de %name%"
     "held_at_launch": "Dès le lancement"
     "no_longer_earnable": "Ne peut plus être obtenu"
+    "secret": "Secret"
     "serial_of": "N° %serial% sur %total%"
     "share": "Obtenu par 1 puzzleur (%percent%)|Obtenu par %count% puzzleurs (%percent%)"
     "share_below": "Obtenu par 1 puzzleur (< %percent%)|Obtenu par %count% puzzleurs (< %percent%)"
@@ -2107,6 +2108,7 @@ competition_referees:
     "earned": "Obtenu"
     "next_tier": "Ensuite : %tier%"
     "single_tier_note": "Il ne peut plus être obtenu : un remerciement qui reste à ceux qui l'ont."
+    "secret_note": "Un succès secret : comment l'obtenir reste le secret du Père Noël."
     "you_hold": "Vous avez le palier %tier%."
   "tier":
     "bronze": "Bronze"
@@ -2116,6 +2118,7 @@ competition_referees:
     "diamond": "Diamant"
   "badge":
     "supporter": "Pionnier"
+    "santa_claus": "Père Noël"
     "puzzles_solved": "Explorateur de puzzles"
     "pieces_solved": "Croqueur de pièces"
     "speed_500_pieces": "Démon de vitesse (500 pcs)"
@@ -2139,6 +2142,7 @@ competition_referees:
     "online_competitor": "Compétiteur en ligne"
   "description":
     "supporter": "Décerné aux puzzleurs qui ont cru en MySpeedPuzzling dès le début et l'ont aidé à grandir."
+    "santa_claus": "Quelqu'un a été un puzzleur très sage cette année. Le Père Noël a veillé à ce qu'il le sache."
     "puzzles_solved": "Résolvez des puzzles différents pour gravir cette échelle."
     "pieces_solved": "Plus il y a de pièces, mieux c'est — chaque pièce jamais posée compte."
     "speed_500_pieces": "Votre résolution solo la plus rapide d'un 500 pièces détermine votre palier."

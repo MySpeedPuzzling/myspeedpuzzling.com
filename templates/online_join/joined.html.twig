@@ -29,7 +29,7 @@
             <p class="small text-muted" data-joined-start>
                 <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
                 <span class="ev-time"><time datetime="{{ round.startsAt|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" data-event-time data-event-zone="{{ round.displayTimezone }}">{{ zoned_datetime(round.startsAt, round.displayTimezone, round.timezoneAssumed) }}</time>
-                <span class="d-block" data-local-time hidden></span></span>
+                <span class="online-joined-yours" data-local-time hidden></span></span>
             </p>
 
             {% if joined.waitlisted %}

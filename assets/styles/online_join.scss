@@ -188,3 +188,9 @@
         overflow-wrap: anywhere;
     }
 }
+
+// The visitor's own time on its own line under the event's - only once the controller fills and shows it
+// (a display utility on the element would beat its `hidden`, HiddenAttributeDisplayUtilityTest)
+.online-joined-yours:not([hidden]) {
+    display: block;
+}

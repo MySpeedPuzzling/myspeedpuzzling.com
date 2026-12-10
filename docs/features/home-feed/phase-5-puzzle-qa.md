@@ -4,7 +4,8 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "Ask the people who actually solved it" and the content type "Puzzle questions and tips"). Worktree
 `.claude/worktrees/home-feed-p5`, branch `home-feed-p5-puzzle-qa`, test databases `sp_hf5_test*`, preview on port 18101.
 
-Status: **plan, decided 2026-12-10** - business, design and platform reviews folded in; every open question answered
+Status: **built 2026-12-10, dark behind `FEED_QA`** ([As built](#as-built) - what differs from the plan, the step 0
+numbers and what is left). The plan, decided 2026-12-10 - business, design and platform reviews folded in; every open question answered
 in [Decisions](#decisions) (the planner's Q1-Q15 keep their numbers, the reviewers' questions are named). Written from
 Jan's decisions (README, phase 2-4 Decisions, memory `project_home_feed_and_community`, his visual rules in
 `feedback_white_cards_need_shadow`, the photo decision of 2026-12-07 in `project_result_photos_public`) and the code on
@@ -1058,3 +1059,59 @@ the sitemap's `lastmod` takes `COALESCE(edited_at, created_at)` of guest-visible
 guests; the composer's public line becomes "Shown on the puzzle page to everyone, also without an account"; the privacy
 line about search engines is added. Cost: a shadowed author signed out sees the list without their answer. Switching it
 on is one constant in `PuzzleQaFeature` plus the privacy line.
+
+## As built
+
+Built on branch `home-feed-p5-puzzle-qa` (2026-12-10), dark behind `FEED_QA`. Where the build differs from the plan
+above, this section wins.
+
+**Step 0 (production, read-only, 2026-12-10).** Of the 10,903 puzzles with a result logged in the last 30 days, by the
+routing's rules ("solved" + a newsworthy result in the window):
+
+| Eligible solvers | 60 days | 120 days |
+|---|---|---|
+| 0 | 4 | 4 |
+| 1-4 | 5,613 (51.5 %) | 5,539 |
+| 5-9 | 1,619 | 1,623 |
+| 10+ | 3,667 | 3,737 |
+
+3,718 players logged a result in the last 60 days. **Not weighted by page views** (Tempo / Loki were not read), so the
+adjustment rule could not be applied as written: unweighted, 48.5 % of the puzzles have ≥ 5 eligible solvers at 60 days
+and 49.2 % at 120 - the longer window buys almost nothing, so the build keeps **60 days and wave 2 after 24 hours**;
+weighted by views the share is expected to be higher (popular puzzles have more solvers). The weighted count and the
+plans (`EXPLAIN`) are in `docs/TODO.md`. Production's `MESSENGER_TRANSPORT_DSN` is Doctrine (checked): wave 2's
+`DelayStamp` survives deploys.
+
+**What differs from the plan**
+- **"Not now" and "Stop asking me"** are two small routes of the feed (`hub_feed_dismiss_question`,
+  `hub_feed_stop_questions`, the beat card's pair) instead of a new `ChangeFeedSetting` action - the same CSRF id,
+  stream answers and Undo; listed in `HomeFeedGateTest`.
+- **Editing** an answer or a tip uses the same form as asking (site modal / native modal - `puzzle_qa_edit` is in
+  `QA_FORM_ROUTES`), not an in-place frame.
+- **A hidden question** (its asker blocked by the viewer) and a deleted one are left out of the section and the list;
+  the question page shows the "Hidden question" / "Question deleted" tombstone with the answers.
+- **The migration:** `NOT VALID` + `VALIDATE` are two statements, but the migrations run all-or-nothing
+  in one transaction (`doctrine_migrations.all_or_nothing`), so the ADD's lock is held through the scan - the cost of
+  the precedent `Version20261208102106` (a scan of NULLs), with `lock_timeout = 5s` on the wait.
+- **The answer composer's 15-minute edit** is offered by the template from the app clock (`now()`), checked again by
+  the handler.
+- **The guest line** is "1 tip and 1 question from puzzlers. Sign in to read them" (two plural fragments, no ICU).
+
+**Not built in this branch** (`docs/TODO.md`): "Your questions and tips" (`/my-questions`), the data download's
+`puzzle_qa` section, the `private_profile_help` variant, the `PuzzleQaQueryBudgetTest` and the Q&A-on budget cases
+(flag-off budgets are pinned and green), the Android `questions` channel (batched app build). Not run: the device walk
+(step 5) and the sandbox routing walk.
+
+**Tests:** `PuzzleQaTest` (end to end: ask → routed → answer → bell → This helped → ask again; tips need a solve, one
+per player; guests see counts only; dark = today's page; private author masked; the shadow rule; delete / admin
+remove; a merged-away puzzle's link 301s; the feed card, its done state, "Not now", "Stop asking me", Reset keeps it),
+`PuzzleQaGateTest` (every `puzzle_qa_*` route from the router), `PuzzleQaRoutingTest` (solved = not unfinished, not
+needing verification; inactive and imports; the switch and the mutes; dark = admins only; the caps, once per puzzle per
+30 days, fatigue, language first, wave 1 stamps and asks, wave 2 skips an answered question, the recorded ask rechecks
+the caps), the canaries (`HtmlEscapingCanaryTest`, `PrivateProfileCanaryTest`, `BlocklistCanaryTest`), the merge /
+revert and account deletion cases, the coverage lists, `PushComposerTest`.
+
+### Privacy policy lines - the five other locales (drafted, NOT added; Jan approves)
+
+In the PR body (cs, de, es, fr, ja), from the English draft above.
+

@@ -9390,6 +9390,7 @@ participants_sheet_people:
   source_self_joined: "Auto-inscrit(e)"
   source_imported: "Importé(e)"
   source_manual: "Ajouté(e) par un organisateur"
+  source_join_link: "Inscrit(e) via le lien"
   status_reserved: "Réservé"
   status_paid: "Payé"
   status_waitlisted: "Liste d'attente"
@@ -10943,6 +10944,30 @@ compete:
         turned_on: "L'organisateur a activé la détection de l'arrivée – rechargez la page pour l'utiliser."
         turned_on_reload: "Recharger"
 online_rounds:
+    join_link:
+        title: "Lien d'inscription"
+        intro: "Un seul lien pour tout l'événement : qui l'a s'inscrit lui-même à une manche ouverte – son nom, ses partenaires – et reçoit aussitôt son lien personnel. Partagez-le dans votre groupe, votre newsletter ou votre stream."
+        switch: "Toute personne ayant le lien peut s'inscrire"
+        enable: "Activer"
+        disable: "Désactiver"
+        disable_confirm: "Désactiver le lien d'inscription ? Il cesse de fonctionner aussitôt – le réactiver crée un nouveau lien."
+        off_note: "Le désactiver arrête le lien aussitôt ; le réactiver crée un nouveau lien."
+        share: "Partager"
+        joined: "{0}Personne ne s'est encore inscrit via le lien.|{1}1 personne s'est inscrite via le lien.|]1,Inf[%count% personnes se sont inscrites via le lien."
+        round_open: "Proposer %round% sur le lien d'inscription"
+        closes: "Fin des inscriptions"
+        closes_at_start: "Au départ de la manche"
+        closes_round_end: "À la fin de la manche (retardataires bienvenus)"
+        save_round: "Enregistrer"
+        regenerate: "Nouveau lien"
+        regenerate_confirm: "Créer un nouveau lien d'inscription ? L'ancien cesse aussitôt de fonctionner – tous ceux déjà inscrits gardent leur lien personnel."
+        flash:
+            enable: "Le lien d'inscription est activé."
+            disable: "Le lien d'inscription est désactivé."
+            regenerate: "Un nouveau lien d'inscription est prêt. L'ancien ne fonctionne plus."
+            round: "Enregistré."
+            expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
+            unavailable: "Le lien d'inscription n'est pas disponible pour cet événement."
     settings:
         title: "Chronométrage en ligne"
         unavailable:
@@ -17094,6 +17119,8 @@ participant_linking:
         import: "import"
         online_link: "lien personnel"
         approved: "approuvé"
+        join_link: "lien d'inscription"
+        join_invite: "a accepté une demande d'équipe"
     flash:
         requested: "Envoyé – l'organisateur va le confirmer."
         dispute_sent: "Ce nom est relié à un autre profil. Nous avons demandé à l'organisateur de vérifier."
@@ -19673,3 +19700,114 @@ comments_opt_out:
 reactions_opt_out:
   label: "Masquer les applaudissements"
   help: "Vous ne verrez plus les applaudissements et ne recevrez aucune notification à leur sujet. Rien n'est supprimé."
+online_join:
+    title: "S'inscrire : %event%"
+    eyebrow: "Compétition en ligne"
+    copy: "Copier"
+    copied: "Copié"
+    round:
+        choose: "Choisissez une manche"
+        solo: "Solo"
+        duo: "Duos"
+        team: "Équipes"
+        team_of: "[0,Inf[Équipes de %count%"
+    known:
+        line: "Ce navigateur s'est inscrit sous le nom %name%."
+        not_you: "Ce n'est pas vous ?"
+    form:
+        you_label: "Vous vous inscrivez en tant que"
+        you: "Vous (%name%)"
+        name: "Votre nom"
+        partners_pair: "Votre partenaire"
+        partners_team: "Vos coéquipiers"
+        partner_label: "Partenaire %number%"
+        partner_placeholder: "Nom"
+        partner_optional: "Nom (facultatif)"
+        pick_label: "Ou choisissez un puzzleur que vous connaissez"
+        pick_placeholder: "Choisissez parmi les personnes avec qui vous avez puzzlé"
+        pick_why: "Le puzzleur choisi reçoit une demande – son nom n'est relié qu'une fois qu'il l'accepte."
+        add_teammate: "Ajouter un coéquipier"
+        team_name_pair: "Nom du duo"
+        team_name_team: "Nom de l'équipe"
+        optional: "(facultatif)"
+        country: "Pays"
+        country_none: "Choisissez votre pays"
+        email: "E-mail"
+        email_why: "Uniquement pour vous envoyer votre lien personnel – pour ne jamais le perdre."
+        submit: "S'inscrire"
+        what_next: "Vous recevez tout de suite votre lien personnel vers la compétition."
+    error:
+        expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
+        check_failed: "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Veuillez réessayer."
+        check_unavailable: "La vérification n'est pas disponible pour le moment. Veuillez réessayer dans une minute."
+        check_not_loaded: "La vérification ne s'est pas chargée. Veuillez recharger la page."
+        too_many: "Trop de tentatives – veuillez patienter quelques minutes."
+    refusal:
+        name_missing: "Veuillez saisir votre nom."
+        name_too_long: "Ce nom est trop long."
+        too_few_members: "Veuillez ajouter vos partenaires."
+        too_many_members: "Il y a trop de personnes pour cette manche."
+        picked_twice: "Le même puzzleur est choisi deux fois."
+        pick_not_offered: "Ce puzzleur ne peut pas être choisi."
+        pick_already_in: "Ce puzzleur est déjà dans cette manche."
+        team_name_too_long: "Ce nom est trop long."
+        email_invalid: "Cette adresse e-mail ne semble pas correcte."
+    state:
+        link_off:
+            title: "Ce lien ne fonctionne pas"
+            line: "Le lien d'inscription a été désactivé ou remplacé. Demandez le lien actuel à l'organisateur."
+        not_online:
+            title: "Ce lien ne fonctionne pas"
+            line: "Le lien d'inscription a été désactivé ou remplacé. Demandez le lien actuel à l'organisateur."
+        round_not_open:
+            title: "Rien à rejoindre pour le moment"
+            line: "Aucune manche n'est ouverte sur ce lien pour le moment. Revenez plus tard ou demandez à l'organisateur."
+        joining_closed:
+            title: "Les inscriptions sont closes"
+            line: "La manche a commencé, les inscriptions sont donc closes. Si vous pensez devoir y être, demandez à l'organisateur."
+        registration_closed:
+            title: "L'inscription est close"
+            line: "L'événement est complet ou l'inscription est terminée. Demandez à l'organisateur."
+        already_joined:
+            title: "Vous êtes inscrit(e) à toutes les manches ouvertes"
+            line: "Vous êtes déjà inscrit(e) à toutes les manches ouvertes sur ce lien. Votre lien personnel est dans votre e-mail ou enregistré dans ce navigateur."
+    joined:
+        title: "Vous êtes inscrit(e) !"
+        waitlisted_title: "Vous êtes en liste d'attente"
+        waitlisted_line: "L'événement est complet pour le moment. L'organisateur vous préviendra quand une place se libérera – vous recevrez alors votre lien personnel."
+        link_intro: "Voici votre lien personnel vers la compétition. Ouvrez-le sur l'appareil avec lequel vous ferez le puzzle."
+        open: "Ouvrir ma page de compétition"
+        qr_hint: "Scannez-le avec le téléphone que vous utiliserez."
+        saved: "Enregistré dans ce navigateur – revenez sur cette page quand vous voulez."
+        mailed: "Nous vous l'avons aussi envoyé par e-mail."
+        partners: "Votre équipe"
+        claim_share: "Envoyer son lien"
+        claim_share_title: "Votre place à %event%"
+        claim_why: "Vos partenaires relient leur propre profil grâce à leur lien – leurs résultats deviennent les leurs. Personne n'y est obligé."
+        request_sent: "Demande envoyée à %name%"
+        linked: "Relié"
+        another: "S'inscrire à une autre manche"
+    invite:
+        line_pair: "%name% vous a choisi(e) comme partenaire."
+        line_team: "%name% vous a choisi(e) pour son équipe."
+        why: "Si vous acceptez, la place est reliée à votre profil – le résultat sera le vôtre. Si vous refusez, votre nom reste simplement tel quel."
+        accept: "Accepter"
+        decline: "Refuser"
+        open:
+            title: "Puzzler ensemble ?"
+        accepted:
+            title: "Vous êtes inscrit(e) !"
+            line: "La place est reliée à votre profil."
+        declined:
+            title: "Refusé"
+            line: "Rien n'a été relié à votre profil."
+        not_available:
+            title: "Cette demande n'est pas disponible"
+            line: "Elle a peut-être déjà reçu une réponse ou n'est plus ouverte."
+        already_in:
+            title: "Vous êtes déjà dans cette manche"
+            line: "Votre place reste telle quelle, cette demande ne peut donc pas être acceptée."
+    notification:
+        invited: "%name% vous a choisi(e) pour %event%."
+        invited_push: "%name% vous a choisi(e) pour %event% – acceptez ou refusez."
+        answer: "Répondre"

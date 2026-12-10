@@ -9398,6 +9398,7 @@ participants_sheet_people:
     source_self_joined: "Vlastní přihláška"
     source_imported: "Import"
     source_manual: "Přidal organizátor"
+    source_join_link: "Přihlášen(a) přes odkaz"
     status_reserved: "Rezervováno"
     status_paid: "Zaplaceno"
     status_waitlisted: "Čekací listina"
@@ -10946,6 +10947,30 @@ compete:
         turned_on: "Organizátor zapnul rozpoznávání dokončení - pro jeho použití stránku znovu načtěte."
         turned_on_reload: "Znovu načíst"
 online_rounds:
+    join_link:
+        title: "Odkaz pro přihlášení"
+        intro: "Jeden odkaz pro celou akci: kdo ho má, přihlásí se sám do otevřeného kola - své jméno, své parťáky - a hned dostane svůj osobní odkaz. Sdílejte ho ve své skupině, newsletteru nebo streamu."
+        switch: "Přihlásit se může kdokoli s odkazem"
+        enable: "Zapnout"
+        disable: "Vypnout"
+        disable_confirm: "Vypnout odkaz pro přihlášení? Odkaz okamžitě přestane fungovat - opětovné zapnutí vytvoří nový odkaz."
+        off_note: "Vypnutím odkaz okamžitě přestane fungovat; opětovné zapnutí vytvoří nový odkaz."
+        share: "Sdílet"
+        joined: "{0}Přes odkaz se zatím nikdo nepřihlásil.|{1}Přes odkaz se přihlásil 1 člověk.|[2,4]Přes odkaz se přihlásili %count% lidé.|[5,Inf[Přes odkaz se přihlásilo %count% lidí."
+        round_open: "Nabídnout kolo %round% přes odkaz pro přihlášení"
+        closes: "Přihlašování končí"
+        closes_at_start: "Se startem kola"
+        closes_round_end: "S koncem kola (pozdní příchozí vítáni)"
+        save_round: "Uložit"
+        regenerate: "Nový odkaz"
+        regenerate_confirm: "Vytvořit nový odkaz pro přihlášení? Starý okamžitě přestane fungovat - všichni, kdo už jsou přihlášeni, si ponechají svůj osobní odkaz."
+        flash:
+            enable: "Odkaz pro přihlášení je zapnutý."
+            disable: "Odkaz pro přihlášení je vypnutý."
+            regenerate: "Nový odkaz pro přihlášení je připravený. Starý už nefunguje."
+            round: "Uloženo."
+            expired: "Stránka byla otevřená příliš dlouho - zkuste to prosím znovu."
+            unavailable: "Odkaz pro přihlášení není pro tuto akci dostupný."
     settings:
         title: "Online časomíra"
         unavailable:
@@ -17096,6 +17121,8 @@ participant_linking:
         import: "import"
         online_link: "osobní odkaz"
         approved: "schváleno"
+        join_link: "odkaz pro přihlášení"
+        join_invite: "přijal(a) žádost do týmu"
     flash:
         requested: "Odesláno – organizátor to potvrdí."
         dispute_sent: "Toto jméno je propojené s jiným profilem. Požádali jsme organizátora, aby to zkontroloval."
@@ -19675,3 +19702,114 @@ comments_opt_out:
 reactions_opt_out:
   label: "Skrýt potlesk"
   help: "Potlesk neuvidíš a nebudou ti o něm chodit upozornění. Nic se nemaže."
+online_join:
+    title: "Přihlásit se: %event%"
+    eyebrow: "Online soutěž"
+    copy: "Zkopírovat"
+    copied: "Zkopírováno"
+    round:
+        choose: "Vyberte kolo"
+        solo: "Sólo"
+        duo: "Dvojice"
+        team: "Týmy"
+        team_of: "[0,Inf[Týmy po %count%"
+    known:
+        line: "Z tohoto prohlížeče jste přihlášeni jako %name%."
+        not_you: "Nejste to vy?"
+    form:
+        you_label: "Přihlašujete se jako"
+        you: "Vy (%name%)"
+        name: "Vaše jméno"
+        partners_pair: "Váš parťák"
+        partners_team: "Vaši spoluhráči"
+        partner_label: "Parťák %number%"
+        partner_placeholder: "Jméno"
+        partner_optional: "Jméno (nepovinné)"
+        pick_label: "Nebo vyberte puzzlera, kterého znáte"
+        pick_placeholder: "Vyberte z lidí, se kterými jste skládali"
+        pick_why: "Vybraný puzzler dostane žádost - jeho jméno se propojí, až když ji přijme."
+        add_teammate: "Přidat spoluhráče"
+        team_name_pair: "Název dvojice"
+        team_name_team: "Název týmu"
+        optional: "(nepovinné)"
+        country: "Země"
+        country_none: "Vyberte svou zemi"
+        email: "E-mail"
+        email_why: "Jen abychom vám poslali váš osobní odkaz - ať o něj nikdy nepřijdete."
+        submit: "Přihlásit se"
+        what_next: "Osobní odkaz do soutěže dostanete hned."
+    error:
+        expired: "Stránka byla otevřená příliš dlouho - zkuste to prosím znovu."
+        check_failed: "Nepodařilo se ověřit, že nejste robot. Zkuste to prosím znovu."
+        check_unavailable: "Ověření teď není dostupné. Zkuste to prosím za minutu."
+        check_not_loaded: "Ověření se nenačetlo. Načtěte prosím stránku znovu."
+        too_many: "Příliš mnoho pokusů - počkejte prosím několik minut."
+    refusal:
+        name_missing: "Napište prosím své jméno."
+        name_too_long: "Toto jméno je příliš dlouhé."
+        too_few_members: "Přidejte prosím své parťáky."
+        too_many_members: "Na toto kolo je to příliš mnoho lidí."
+        picked_twice: "Stejný puzzler je vybraný dvakrát."
+        pick_not_offered: "Tohoto puzzlera nelze vybrat."
+        pick_already_in: "Tento puzzler už v tomto kole je."
+        team_name_too_long: "Tento název je příliš dlouhý."
+        email_invalid: "Tato e-mailová adresa nevypadá správně."
+    state:
+        link_off:
+            title: "Tento odkaz nefunguje"
+            line: "Odkaz pro přihlášení byl vypnut nebo nahrazen. Požádejte organizátora o aktuální."
+        not_online:
+            title: "Tento odkaz nefunguje"
+            line: "Odkaz pro přihlášení byl vypnut nebo nahrazen. Požádejte organizátora o aktuální."
+        round_not_open:
+            title: "Teď se není kam přihlásit"
+            line: "Přes tento odkaz teď není otevřené žádné kolo. Zkuste to později nebo se zeptejte organizátora."
+        joining_closed:
+            title: "Přihlašování skončilo"
+            line: "Kolo už začalo, takže přihlašování je uzavřené. Pokud si myslíte, že byste v něm měli být, zeptejte se organizátora."
+        registration_closed:
+            title: "Registrace je uzavřená"
+            line: "Akce je plná nebo registrace skončila. Zeptejte se organizátora."
+        already_joined:
+            title: "Jste přihlášeni do všech otevřených kol"
+            line: "Do všech kol otevřených přes tento odkaz už jste přihlášeni. Svůj osobní odkaz máte v e-mailu nebo uložený v tomto prohlížeči."
+    joined:
+        title: "Jste přihlášeni!"
+        waitlisted_title: "Jste na čekací listině"
+        waitlisted_line: "Akce je teď plná. Až se uvolní místo, organizátor vám dá vědět - osobní odkaz dostanete potom."
+        link_intro: "Toto je váš osobní odkaz do soutěže. Otevřete ho na zařízení, na kterém budete skládat."
+        open: "Otevřít moji soutěžní stránku"
+        qr_hint: "Naskenujte ho telefonem, který budete používat."
+        saved: "Uloženo v tomto prohlížeči - na tuto stránku se můžete kdykoli vrátit."
+        mailed: "Poslali jsme vám ho i e-mailem."
+        partners: "Váš tým"
+        claim_share: "Poslat jejich odkaz"
+        claim_share_title: "Vaše místo na %event%"
+        claim_why: "Vaši parťáci si přes svůj odkaz propojí vlastní profil - jejich výsledky pak budou jejich. Nikdo nemusí."
+        request_sent: "Žádost odeslána: %name%"
+        linked: "Propojeno"
+        another: "Přihlásit se do dalšího kola"
+    invite:
+        line_pair: "%name% si vás vybral(a) jako parťáka."
+        line_team: "%name% si vás vybral(a) do svého týmu."
+        why: "Když přijmete, místo se propojí s vaším profilem - výsledek bude váš. Když odmítnete, vaše jméno prostě zůstane, jak je."
+        accept: "Přijmout"
+        decline: "Odmítnout"
+        open:
+            title: "Budete skládat spolu?"
+        accepted:
+            title: "Jste přihlášeni!"
+            line: "Místo je propojené s vaším profilem."
+        declined:
+            title: "Odmítnuto"
+            line: "S vaším profilem se nic nepropojilo."
+        not_available:
+            title: "Tato žádost není dostupná"
+            line: "Možná už byla zodpovězena, nebo už není otevřená."
+        already_in:
+            title: "V tomto kole už jste"
+            line: "Vaše místo zůstává, jak je, proto tuto žádost nelze přijmout."
+    notification:
+        invited: "%name% si vás vybral(a) na %event%."
+        invited_push: "%name% si vás vybral(a) na %event% - přijměte, nebo odmítněte."
+        answer: "Odpovědět"

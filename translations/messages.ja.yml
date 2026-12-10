@@ -9299,6 +9299,7 @@ participants_sheet_people:
   source_self_joined: "本人が登録"
   source_imported: "インポート"
   source_manual: "主催者が追加"
+  source_join_link: "リンクから参加"
   status_reserved: "予約済み"
   status_paid: "支払い済み"
   status_waitlisted: "キャンセル待ち"
@@ -10939,6 +10940,30 @@ compete:
         turned_on: "主催者が完成の検出をオンにしました。使うにはページを再読み込みしてください。"
         turned_on_reload: "再読み込み"
 online_rounds:
+    join_link:
+        title: "参加リンク"
+        intro: "イベント全体で使える1つのリンクです。リンクを持っている人は、受付中のラウンドに自分で参加登録（名前とパートナーを入力）し、すぐに専用リンクを受け取れます。グループ、ニュースレター、配信などで共有してください。"
+        switch: "リンクを知っている人は誰でも参加可能"
+        enable: "有効にする"
+        disable: "無効にする"
+        disable_confirm: "参加リンクを無効にしますか？リンクはすぐに使えなくなります。もう一度有効にすると新しいリンクが作成されます。"
+        off_note: "無効にするとリンクはすぐに使えなくなり、もう一度有効にすると新しいリンクが作成されます。"
+        share: "共有"
+        joined: "{0}まだ誰もリンクから参加していません。|]0,Inf[%count%人がリンクから参加しました。"
+        round_open: "%round%を参加リンクで受け付ける"
+        closes: "参加受付の締め切り"
+        closes_at_start: "ラウンド開始時"
+        closes_round_end: "ラウンド終了時（途中参加も可）"
+        save_round: "保存"
+        regenerate: "新しいリンク"
+        regenerate_confirm: "新しい参加リンクを作成しますか？古いリンクはすぐに使えなくなります。すでに参加登録した人は、それぞれの専用リンクをそのまま使えます。"
+        flash:
+            enable: "参加リンクを有効にしました。"
+            disable: "参加リンクを無効にしました。"
+            regenerate: "新しい参加リンクを作成しました。古いリンクは使えなくなりました。"
+            round: "保存しました。"
+            expired: "ページが長時間開かれていました。もう一度お試しください。"
+            unavailable: "このイベントでは参加リンクを利用できません。"
     settings:
         title: "オンライン計時"
         unavailable:
@@ -17090,6 +17115,8 @@ participant_linking:
         import: "インポート"
         online_link: "個人リンク"
         approved: "承認済み"
+        join_link: "参加リンク"
+        join_invite: "チームのリクエストを承認"
     flash:
         requested: "送信しました。主催者が確認します。"
         dispute_sent: "この名前は別のプロフィールと連携しています。主催者に確認を依頼しました。"
@@ -19641,3 +19668,114 @@ comments_opt_out:
 reactions_opt_out:
   label: "拍手を非表示"
   help: "拍手が表示されなくなり、拍手の通知も届きません。何も削除されません。"
+online_join:
+    title: "%event%に参加する"
+    eyebrow: "オンライン大会"
+    copy: "コピー"
+    copied: "コピーしました"
+    round:
+        choose: "ラウンドを選択"
+        solo: "ソロ"
+        duo: "ペア"
+        team: "チーム"
+        team_of: "[0,Inf[%count%人チーム"
+    known:
+        line: "このブラウザでは%name%として参加登録しています。"
+        not_you: "ご本人ではありませんか？"
+    form:
+        you_label: "参加者"
+        you: "あなた（%name%）"
+        name: "あなたの名前"
+        partners_pair: "パートナー"
+        partners_team: "チームメンバー"
+        partner_label: "パートナー%number%"
+        partner_placeholder: "名前"
+        partner_optional: "名前（任意）"
+        pick_label: "または知っているパズラーを選ぶ"
+        pick_placeholder: "一緒にパズルを組んだことのある人から選ぶ"
+        pick_why: "選ばれたパズラーにはリクエストが届きます。名前が連携されるのは、その人が承認したときだけです。"
+        add_teammate: "メンバーを追加"
+        team_name_pair: "ペア名"
+        team_name_team: "チーム名"
+        optional: "（任意）"
+        country: "国"
+        country_none: "国を選択"
+        email: "メールアドレス"
+        email_why: "あなた専用のリンクを送るためだけに使います。リンクをなくす心配がありません。"
+        submit: "参加する"
+        what_next: "大会へのあなた専用のリンクがすぐに発行されます。"
+    error:
+        expired: "ページが長時間開かれていました。もう一度お試しください。"
+        check_failed: "ロボットではないことを確認できませんでした。もう一度お試しください。"
+        check_unavailable: "現在、確認を利用できません。1分ほどしてからもう一度お試しください。"
+        check_not_loaded: "確認を読み込めませんでした。ページを再読み込みしてください。"
+        too_many: "試行回数が多すぎます。数分待ってからお試しください。"
+    refusal:
+        name_missing: "名前を入力してください。"
+        name_too_long: "名前が長すぎます。"
+        too_few_members: "パートナーを追加してください。"
+        too_many_members: "このラウンドには人数が多すぎます。"
+        picked_twice: "同じパズラーが2回選ばれています。"
+        pick_not_offered: "このパズラーは選べません。"
+        pick_already_in: "このパズラーはすでにこのラウンドに参加しています。"
+        team_name_too_long: "名前が長すぎます。"
+        email_invalid: "メールアドレスが正しくないようです。"
+    state:
+        link_off:
+            title: "このリンクは使えません"
+            line: "参加リンクは無効にされたか、新しいリンクに置き換えられました。主催者に現在のリンクを尋ねてください。"
+        not_online:
+            title: "このリンクは使えません"
+            line: "参加リンクは無効にされたか、新しいリンクに置き換えられました。主催者に現在のリンクを尋ねてください。"
+        round_not_open:
+            title: "現在、参加できるものはありません"
+            line: "現在、このリンクで参加できるラウンドはありません。後でもう一度確認するか、主催者にお問い合わせください。"
+        joining_closed:
+            title: "参加受付は終了しました"
+            line: "ラウンドが始まったため、参加受付は終了しました。参加できるはずだと思う場合は、主催者にお問い合わせください。"
+        registration_closed:
+            title: "申し込みは締め切られました"
+            line: "イベントが満員か、申し込み期間が終了しています。主催者にお問い合わせください。"
+        already_joined:
+            title: "受付中のすべてのラウンドに参加済みです"
+            line: "このリンクで受付中のすべてのラウンドに、すでに参加登録しています。あなた専用のリンクはメールに届いているか、このブラウザに保存されています。"
+    joined:
+        title: "参加登録が完了しました！"
+        waitlisted_title: "キャンセル待ちに登録されました"
+        waitlisted_line: "現在、イベントは満員です。枠が空いたら主催者から連絡があり、そのときにあなた専用のリンクが届きます。"
+        link_intro: "これが大会へのあなた専用のリンクです。パズルを組むときに使う端末で開いてください。"
+        open: "自分の大会ページを開く"
+        qr_hint: "使用するスマートフォンで読み取ってください。"
+        saved: "このブラウザに保存しました。いつでもこのページに戻れます。"
+        mailed: "メールでもお送りしました。"
+        partners: "あなたのチーム"
+        claim_share: "リンクを送る"
+        claim_share_title: "%event%でのあなたの枠"
+        claim_why: "パートナーは自分のリンクから自分のプロフィールを連携できます。そうすると結果はその人のものになります。連携は任意です。"
+        request_sent: "%name%さんにリクエストを送信しました"
+        linked: "連携済み"
+        another: "別のラウンドに参加する"
+    invite:
+        line_pair: "%name%さんがあなたをパートナーに選びました。"
+        line_team: "%name%さんがあなたをチームに選びました。"
+        why: "承認すると、この枠があなたのプロフィールに連携され、結果はあなたのものになります。辞退しても、名前はそのまま残ります。"
+        accept: "承認する"
+        decline: "辞退する"
+        open:
+            title: "一緒にパズルを組みますか？"
+        accepted:
+            title: "参加が確定しました！"
+            line: "この枠はあなたのプロフィールに連携されました。"
+        declined:
+            title: "辞退しました"
+            line: "プロフィールには何も連携されていません。"
+        not_available:
+            title: "このリクエストは利用できません"
+            line: "すでに回答済みか、受付が終了している可能性があります。"
+        already_in:
+            title: "このラウンドにはすでに参加しています"
+            line: "現在の枠はそのままのため、このリクエストは承認できません。"
+    notification:
+        invited: "%name%さんが%event%のメンバーにあなたを選びました。"
+        invited_push: "%name%さんが%event%のメンバーにあなたを選びました。承認または辞退してください。"
+        answer: "回答する"

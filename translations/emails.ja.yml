@@ -681,3 +681,23 @@ gift_vouchers_purchased:
         <p>ギフト券は<b>%validUntil%</b>まで利用できます。</p>
     buyer_note: "購入された方へ：ギフト券と利用状況は<a href=\"%membershipUrl%\" style=\"color: #6b7488;\">メンバーシップページ</a>でいつでも確認できます。"
     thanks: "MySpeedPuzzlingを応援し、パズルの楽しさを広めてくださりありがとうございます！"
+
+online_join_link:
+    subject: "%event% へのあなた専用のリンク"
+    preheader: "オンライン大会へのあなた専用のリンクです。このメールは保管しておいてください。"
+    title: "参加登録が完了しました：%event%"
+    greeting: "%name%さん、こんにちは"
+    intro: "%round%（開始：%time%）に参加登録しました。パズルを組むときに使う端末で、あなた専用のリンクを開いてください。"
+    button: "自分の大会ページを開く"
+    keep_private: "このリンクはあなただけのものです。リンクを持っている人は誰でもあなたとして出場できるため、他の人と共有しないでください。"
+    why: "%event% への参加登録の際にこのアドレスが入力されたため、このメールをお送りしています。"
+
+competition_join_invite:
+    subject: "%sender%さんが%event%のメンバーにあなたを選びました"
+    preheader: "MySpeedPuzzlingで承認または辞退してください。回答するまで何も連携されません。"
+    title: "%sender%さんが一緒にパズルを組む相手にあなたを選びました"
+    greeting: "%name%さん、こんにちは"
+    intro: "%sender%さんが%event%の%round%に参加登録し、あなたをパートナーに選びました。"
+    button: "承認または辞退する"
+    why: "承認すると、この枠があなたのプロフィールに連携され、結果はあなたのものになります。回答するまで何も起こりません。"
+    opt_out: "メール通知がオンになっているため、このメールをお送りしています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">このメールを停止する</a>"

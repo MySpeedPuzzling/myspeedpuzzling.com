@@ -681,3 +681,23 @@ gift_vouchers_purchased:
         <p>El cupón se puede canjear hasta el <b>%validUntil%</b>.</p>
     buyer_note: "Para quien compra: tus cupones y si ya se han canjeado están siempre en <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">tu página de membresía</a>."
     thanks: "¡Gracias por apoyar MySpeedPuzzling y por compartir la alegría de los puzzles!"
+
+online_join_link:
+    subject: "Tu enlace para %event%"
+    preheader: "Tu enlace personal a la competición en línea: guarda este correo."
+    title: "¡Estás dentro! %event%"
+    greeting: "Hola %name%,"
+    intro: "Te has inscrito en %round%, que empieza el %time%. Abre tu enlace personal en el dispositivo con el que vas a armar el puzzle."
+    button: "Abrir mi página de la competición"
+    keep_private: "Este enlace es solo tuyo: quien lo tenga puede competir como tú, así que no lo compartas."
+    why: "Recibes este correo porque diste esta dirección al inscribirte en %event%."
+
+competition_join_invite:
+    subject: "%sender% te ha elegido para %event%"
+    preheader: "Acepta o rechaza en MySpeedPuzzling: no se vincula nada hasta que respondas."
+    title: "%sender% te ha elegido para armar juntos"
+    greeting: "Hola %name%,"
+    intro: "%sender% se ha inscrito en %round% de %event% y te ha elegido como compañero."
+    button: "Aceptar o rechazar"
+    why: "Si aceptas, la plaza se vincula a tu perfil y el resultado será tuyo. No pasa nada hasta que respondas."
+    opt_out: "Recibes este correo porque tienes activadas las notificaciones por correo. <a href=\"%settingsUrl%\">Ajustes de correo</a> · <a href=\"%unsubscribeUrl%\">Dejar de recibir estos correos</a>"

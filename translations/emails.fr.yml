@@ -681,3 +681,23 @@ gift_vouchers_purchased:
         <p>Le bon peut être utilisé jusqu'au <b>%validUntil%</b>.</p>
     buyer_note: "Pour l'acheteur : vos bons et leur utilisation sont toujours visibles sur <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">votre page d'adhésion</a>."
     thanks: "Merci de soutenir MySpeedPuzzling et de partager le plaisir des puzzles !"
+
+online_join_link:
+    subject: "Votre lien pour %event%"
+    preheader: "Votre lien personnel vers la compétition en ligne – gardez cet e-mail."
+    title: "Vous êtes inscrit(e) : %event%"
+    greeting: "Bonjour %name%,"
+    intro: "Vous êtes inscrit(e) à %round%, qui commence le %time%. Ouvrez votre lien personnel sur l'appareil avec lequel vous ferez le puzzle."
+    button: "Ouvrir ma page de compétition"
+    keep_private: "Ce lien n'appartient qu'à vous – toute personne qui l'a peut concourir à votre place, ne le partagez donc pas."
+    why: "Vous recevez cet e-mail parce que vous avez indiqué cette adresse en vous inscrivant à %event%."
+
+competition_join_invite:
+    subject: "%sender% vous a choisi(e) pour %event%"
+    preheader: "Acceptez ou refusez sur MySpeedPuzzling – rien n'est relié avant votre réponse."
+    title: "%sender% vous a choisi(e) pour puzzler ensemble"
+    greeting: "Bonjour %name%,"
+    intro: "%sender% s'est inscrit(e) à %round% de %event% et vous a choisi(e) comme partenaire."
+    button: "Accepter ou refuser"
+    why: "Si vous acceptez, la place est reliée à votre profil et le résultat sera le vôtre. Rien ne se passe tant que vous n'avez pas répondu."
+    opt_out: "Vous recevez cet e-mail parce que vos notifications par e-mail sont activées. <a href=\"%settingsUrl%\">Paramètres des e-mails</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"

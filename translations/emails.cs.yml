@@ -681,3 +681,23 @@ gift_vouchers_purchased:
         <p>Poukaz lze uplatnit do <b>%validUntil%</b>.</p>
     buyer_note: "Pro kupujícího: své poukazy a to, zda už byly uplatněny, najdete vždy na <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">stránce svého členství</a>."
     thanks: "Děkujeme, že podporujete MySpeedPuzzling - a že šíříte radost ze skládání!"
+
+online_join_link:
+    subject: "Váš odkaz na %event%"
+    preheader: "Váš osobní odkaz do online soutěže - tento e-mail si uschovejte."
+    title: "Jste přihlášeni: %event%"
+    greeting: "Ahoj %name%,"
+    intro: "Přihlásili jste se do kola %round%, které začíná %time%. Svůj osobní odkaz otevřete na zařízení, na kterém budete skládat."
+    button: "Otevřít moji soutěžní stránku"
+    keep_private: "Tento odkaz patří jen vám - kdokoli, kdo ho má, může soutěžit za vás, proto ho prosím nikomu neposílejte."
+    why: "Tento e-mail dostáváte, protože jste tuto adresu zadali při přihlášení do soutěže %event%."
+
+competition_join_invite:
+    subject: "%sender% si vás vybral(a) na %event%"
+    preheader: "Přijměte nebo odmítněte na MySpeedPuzzling - dokud neodpovíte, nic se nepropojí."
+    title: "%sender% si vás vybral(a) ke společnému skládání"
+    greeting: "Ahoj %name%,"
+    intro: "%sender% se přihlásil(a) do kola %round% soutěže %event% a vybral(a) si vás jako parťáka."
+    button: "Přijmout nebo odmítnout"
+    why: "Když přijmete, místo se propojí s vaším profilem a výsledek bude váš. Dokud neodpovíte, nic se nestane."
+    opt_out: "Tento e-mail dostáváte, protože máte zapnutá e-mailová upozornění. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Vypnout tyto e-maily</a>"

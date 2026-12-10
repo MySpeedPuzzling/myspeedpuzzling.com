@@ -635,6 +635,14 @@
   faster:
       text: "%name%さんが%puzzle%であなたより速く完成しました"
       vs_yours: "あなたは%yours%"
+  comments:
+    named_alone: "%name%さんが%puzzle%の完成にコメントしました"
+    named: "%name%さんほか%count%人が%puzzle%の完成にコメントしました"
+    anonymous: "%count%人のパズラーが%puzzle%の完成にコメントしました"
+  comment_replies:
+    named_alone: "%name%さんが%puzzle%の結果へのあなたのコメントに返信しました"
+    named: "%name%さんほか%count%人が%puzzle%の結果へのあなたのコメントに返信しました"
+    anonymous: "%count%人のパズラーが%puzzle%の結果へのあなたのコメントに返信しました"
 "claim_voucher":
   "title": "バウチャーを利用する"
   "intro": "バウチャーコードを入力して、メンバーシップの特典を受け取りましょう。"
@@ -1583,6 +1591,10 @@ competition_referees:
   notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
   notify_faster_feed_help: "ホームのカードも非表示になります"
+  notify_comments: "自分の結果へのコメント"
+  notify_comments_help: "他のパズラーがあなたの結果にコメントしたとき"
+  notify_comment_replies: "自分のコメントへの返信"
+  notify_comment_replies_help: "あなたのコメントに誰かが返信したとき"
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
@@ -3169,6 +3181,7 @@ badges:
     "listing": "出品を報告"
     "gallery": "ギャラリーを報告"
     "event_photo": "写真を報告"
+    result_comment: "報告"
   "title":
     "player": "このプレイヤーを報告"
     "result": "この結果を報告"
@@ -3176,6 +3189,7 @@ badges:
     "photo": "この写真を報告"
     "gallery": "このギャラリーを報告"
     "event_photo": "この写真を報告"
+    result_comment: "このコメントを報告"
   "intro":
     "player": "このプレイヤーのプロフィール（名前、画像、自己紹介、リンク）の何が問題かをお知らせください。"
     "result": "この結果またはそのコメントの何が問題かをお知らせください。"
@@ -3183,6 +3197,7 @@ badges:
     "photo": "この写真の何が問題かをお知らせください。結果のどの写真かはこちらでわかります。"
     "gallery": "このギャラリーのタイトルや説明に問題があればお知らせください。写真を報告するには、写真ビューアの「写真を報告」を使ってください。"
     "event_photo": "イベントのこの写真の問題をお知らせください。"
+    result_comment: "このコメントの何が問題か教えてください。"
   "form":
     "reason": "報告の理由"
     "details": "ほかに伝えたいことはありますか？（任意）"
@@ -17536,6 +17551,7 @@ native_app:
             followed: "フォロー中のパズラー"
             reactions: "拍手"
             faster: "あなたより速いパズラーがいました"
+            comments: "コメント"
         categories:
             messages:
                 label: "メッセージ"
@@ -17561,6 +17577,9 @@ native_app:
             faster:
                 label: "あなたより速いパズラー"
                 help: "あなたが完成したパズルを、あなたのベストより速く完成したパズラーがいたとき"
+            comments:
+                label: "コメント"
+                help: "あなたの結果へのコメントと、あなたのコメントへの返信"
         settings:
             title: "プッシュ通知"
             intro: "スマートフォンに知らせる内容を選んでください。通知ページにはどちらにしてもすべて残ります。"
@@ -17601,6 +17620,8 @@ native_app:
                 text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。プッシュ通知の設定からいつでも変更できます。"
         faster_body: "%name%さんが%time%で完成 - あなたのベスト%yours%より速い記録です"
         faster_body_no_best: "%name%さんが%time%で完成"
+        comment_body: "%name%：%text%"
+        comment_reply_body: "%name%さんの返信：%text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -18219,6 +18240,7 @@ league_roster:
         tickets: "チケットのエクスポート"
         orders: "注文のエクスポート"
         questionnaire: "アンケートの回答"
+        participant_list: "参加者リスト"
     whitelist: "読み込むのは注文番号、チケットのタイトル、名前、チーム名の質問、パートナーの列、アンケートのメールアドレスだけです。電話番号、住所、支払い、チェックインは読み込みも保存もしません。"
     captain_only: "今のところキャプテンだけのチーム: %count%。パートナーは後から追加できます - 参加者シートで、または次のアップロードでパートナーの列を使って。"
     event:
@@ -18231,6 +18253,7 @@ league_roster:
         not_recognised: "「%file%」はチケットのエクスポートとして認識できません。チケットまたは注文のエクスポートとアンケートの回答をアップロードしてください。"
         ambiguous: "「%file%」は2種類のエクスポートのように見えるため、どちらか判断できません。"
         role_twice: "「%file%」と「%other%」は同じ種類のエクスポートです。種類ごとに1つずつアップロードしてください。"
+        list_alone: "「%file%」は参加者リストです。ほかのエクスポートと一緒にせず、単独でアップロードしてください。"
         unreadable: "「%file%」を読み込めませんでした: %reason%"
         no_orders: "これらのファイルに注文番号が見つかりませんでした。"
         not_in_tickets: "アンケートにあってチケットのエクスポートにない注文(%count%件): %orders%。チケットのタイトルがないため、下でラウンドを選んでください。"
@@ -19506,3 +19529,53 @@ recap_prediction:
         half_value: "2回に1回"
         half: "濃い帯に入る完成の割合"
         half_and_80: "濃い帯に入る完成の割合 · 薄い帯には10回に8回"
+result_comments:
+  heading: "コメント"
+  sign_in: "ログインしてコメントを読む・書く"
+  show_earlier: "以前のコメントを%count%件表示"
+  placeholder: "コメントを追加…"
+  field_label: "コメント"
+  post: "投稿"
+  reply: "返信"
+  replying_to: "%name%さんに返信"
+  cancel_reply: "返信をやめる"
+  cancel: "キャンセル"
+  save: "保存"
+  edit: "編集"
+  delete: "削除"
+  remove: "削除（管理者）"
+  delete_confirm: "このコメントを削除しますか？"
+  remove_confirm: "このコメントを削除しますか？"
+  edited: "編集済み"
+  deleted_line: "削除されたコメント"
+  hidden_line: "非表示のコメント"
+  turned_off: "コメントはオフになっています"
+  private_note: "あなたのプロフィールを見られない人には、コメントは秘密のパズラーからとして表示されます。"
+  actions: "コメントの操作"
+  muted: "現在コメントできません。"
+  too_many: "コメントが多すぎます。数分後にもう一度お試しください。"
+  empty: "先に何か書いてください。"
+  too_long: "コメントは%max%文字までです。"
+  failed: "うまくいきませんでした。もう一度お試しください"
+  posted: "コメントを投稿しました"
+  saved: "コメントを保存しました"
+  deleted: "コメントを削除しました"
+  removed: "コメントを削除しました"
+  entry_label: "コメント %count%件"
+  back_to_result: "結果に戻る"
+  mine:
+    title: "あなたのコメント"
+    intro: "他のプレイヤーの結果に書いたすべてのコメントです。コメントを非表示にしている間も、ここから削除できます。"
+    empty: "まだコメントを書いていません。"
+    on_result: "%puzzle%の結果へ（%date%）"
+    unavailable: "もう見られない結果へ"
+    reply: "あなたの返信"
+    deleted: "削除済み - モデレーションのため30日間保管された後、消去されます。"
+    open: "開く"
+    more: "もっと見る"
+comments_opt_out:
+  label: "コメントを非表示"
+  help: "コメントが表示されなくなり、誰もあなたの結果にコメントできなくなります。何も削除されません。"
+reactions_opt_out:
+  label: "拍手を非表示"
+  help: "拍手が表示されなくなり、誰もあなたの結果に拍手できなくなります。何も削除されません。"

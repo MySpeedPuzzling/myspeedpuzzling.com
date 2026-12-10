@@ -134,9 +134,30 @@ self.addEventListener('activate', (event) => {
                     .filter((key) => !key.endsWith('-' + CACHE_VERSION))
                     .map((key) => caches.delete(key))
             );
-        }).then(() => self.clients.claim())
+        }).then(() => enableNavigationPreload()).then(() => self.clients.claim())
     );
 });
+
+// Navigation preload: the browser stops an idle worker after about 30 seconds, and a navigation then waited for the
+// worker to start before its request could leave at all (2026-12-09, desktop Chrome after a pause: the worker began
+// to start at 23 ms, the request left at 48 ms; phones are slower). With preload on, the browser sends the page
+// request itself while the worker starts and hands the answer over as `event.preloadResponse`.
+//
+// The setting is stored on the REGISTRATION, not in this file: it stays on after the code that reads
+// `event.preloadResponse` is gone, and every navigation is then requested twice (once by the browser, once by
+// fetch()). To turn it off, ship a worker that calls `navigationPreload.disable()` here - never just delete this.
+//
+// Must never keep the worker from taking over: a browser without the API, or one that refuses, simply keeps
+// fetching as before.
+async function enableNavigationPreload() {
+    try {
+        if (self.registration && self.registration.navigationPreload) {
+            await self.registration.navigationPreload.enable();
+        }
+    } catch (e) {
+        // Navigations use fetch() as before
+    }
+}
 
 // ─── Messages ───────────────────────────────────────────────────────
 self.addEventListener('message', (event) => {
@@ -280,7 +301,7 @@ async function networkFirstNavigation(event, request) {
     let firstError;
 
     try {
-        return await fetch(request);
+        return await firstNavigationAnswer(event, request);
     } catch (e) {
         firstError = e;
     }
@@ -305,6 +326,17 @@ async function networkFirstNavigation(event, request) {
         reportNavigationFailure(event, request, 'offline-page', firstError, retryError);
         return offlinePage();
     }
+}
+
+// The first attempt of a navigation: the answer to the request the browser already sent while this worker was
+// starting (enableNavigationPreload()), else a fetch. `preloadResponse` resolves with undefined when no preload was
+// sent (the API is missing or off, a browser that skipped it) and rejects when that request failed - which the
+// callers treat exactly like a rejected fetch(): the one retry, then the offline page. Every navigation the worker
+// answers must start here: a path that calls fetch(request) first asks the server for the page twice.
+async function firstNavigationAnswer(event, request) {
+    const preloaded = event.preloadResponse ? await event.preloadResponse : undefined;
+
+    return preloaded || fetch(request);
 }
 
 async function offlinePage() {
@@ -422,7 +454,7 @@ async function liveEntryNavigation(event, request, locale) {
 
     const network = (async () => {
         try {
-            return await fetch(request);
+            return await firstNavigationAnswer(event, request);
         } catch (e) {
             firstError = e;
         }

@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Message\MarkOnlineMomentGap;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -30,22 +29,13 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class OnlineAccuracyControllerTest extends WebTestCase
 {
     use OnlineReviewSeeding;
-    use OverridesFeatureFlagEnv;
 
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string PAGE = '/en/online-rounds/' . self::ROUND . '/accuracy';
     private const string FORMULA_NAME = '=HYPERLINK("https://evil.example","Prize")';
     private const string IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
     private const string ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36';
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testTheReportShowsEachAdjustmentAndTheirSpread(): void
     {
@@ -321,11 +311,10 @@ final class OnlineAccuracyControllerTest extends WebTestCase
         self::assertNull($confirmed['source']);
     }
 
-    public function testOnlyTheEventsOrganisersWithTheFeatureSeeIt(): void
+    public function testAPlayerWithoutCompetitionEditIsRefused(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
-        $browser->getContainer()->get(Connection::class)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        // The Results Cup's organiser - not an organiser of the Online Test Cup
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $browser->request('GET', self::PAGE);

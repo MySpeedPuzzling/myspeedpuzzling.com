@@ -206,6 +206,7 @@
 // Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md)
 @import "home-feed";
 @import "result-social";
+@import "result-comments";
 
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";

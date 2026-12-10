@@ -17,6 +17,9 @@ readonly final class ReactionCounts
         // The puzzle is secret (no applause - PuzzleSecrecy) / its picture is held back (no story card)
         public bool $secret = false,
         public bool $imageHeld = false,
+        // No registered owner opted out of applause (docs/features/home-feed/phase-4-comments.md): false = the count
+        // shows as text without the toggle - what was given stays, nothing new (D-optout-reach)
+        public bool $ownersAccept = true,
     ) {
     }
 

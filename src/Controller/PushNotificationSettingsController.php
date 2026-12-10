@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushInstallationCookie;
+use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +36,8 @@ final class PushNotificationSettingsController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private ReactionsFeature $reactionsFeature,
+        readonly private ReactionsVisibility $reactionsVisibility,
+        readonly private CommentsVisibility $commentsVisibility,
     ) {
     }
 
@@ -45,11 +49,14 @@ final class PushNotificationSettingsController extends AbstractController
      */
     private function shownCategories(): array
     {
-        $reactionsVisible = $this->reactionsFeature->isVisible();
+        $reactionsFlag = $this->reactionsFeature->isVisible();
+        // Applause / comments shown to the player (flag + not opted out - docs/features/home-feed/phase-4-comments.md)
+        $reactionsShown = $this->reactionsVisibility->forViewer();
+        $commentsShown = $this->commentsVisibility->forViewer();
 
         return array_values(array_filter(
             PushCategory::cases(),
-            static fn (PushCategory $category): bool => $reactionsVisible || $category->isReactionsCategory() === false,
+            static fn (PushCategory $category): bool => $category->shownFor($reactionsFlag, $reactionsShown, $commentsShown),
         ));
     }
 

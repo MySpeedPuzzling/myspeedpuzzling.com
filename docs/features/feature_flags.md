@@ -39,6 +39,19 @@ Recent activity page stays (D15). `HomeFeedFeature`, the `homeFeed` parameter an
 personal actions - `HomeFeedGateTest`). `HOME_FEED_GUEST_CACHE` stays. A box `.env` that still sets the flag is
 harmless - nothing reads it.
 
+## Retired: `ONLINE_ROUNDS_FOR_ORGANISERS` (removed 2026-12-09)
+
+Removed 2026-12-09, Jan (docs/features/online-competitions/join-link.md D1: "no feature flag, everyone from day 1"):
+online timing of competition rounds (personal links, the participant page, the control room, the review, the studio)
+is for every organiser of an online event. `OnlineRoundsFeature`, the `onlineRoundsForOrganisers` parameter and binding
+are gone; `ONLINE_ROUNDS_MANAGE` (`OnlineRoundsVoter`) stays as the attribute name the online pages ask and grants
+exactly `COMPETITION_EDIT` on the competition. The scheduled start of the round stopwatch ("Start in 10 s", "Start at a
+set time", "Cancel the start") is for every organiser too: `can_schedule` and `AbstractRoundStopwatchController::act()`'s
+`requiredAttribute` are gone (the `scheduling_unavailable` texts are no longer produced). `OnlineRoundTools` now costs a
+signed-in viewer one statement per online event (before: none while the flag was off). Tests:
+`OnlineRoundsVoterTest`, `ScheduledStartAccessTest` (was `ScheduledStartFeatureFlagTest`). A box `.env` that still sets
+the flag is harmless - nothing reads it.
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -312,6 +325,30 @@ harmless - nothing reads it.
   line), `0` in `.env.test` (tests seed rows and read again within one kernel; `HomeFeedActionsTest` switches it on)
 - **Default:** on. Kill switch: `0` - every guest reads the statement live
 - **Remove when:** never planned - a switch for load testing and tests, like `TIMES_BOARD_GUEST_CACHE`
+
+## Comments on results (`FEED_COMMENTS`)
+
+- **Feature:** comments on results (the thread on the result detail - read, write, reply, edit, delete, report, block,
+  admin remove), the feed card's 💬 entry, "Your comments", the `ResultComments` / `ResultCommentReplies` notifications
+  and their pushes (category `comments`), their switches in Edit profile and on the push page, the "Hide comments"
+  opt-out switch, the `result_comment` report type (docs/features/home-feed/phase-4-comments.md)
+- **Flag:** env var `FEED_COMMENTS` → parameter `feedComments` (`config/services.php`, default `0` as an `env(...)`
+  parameter - **no `.env` line**), bound as `$feedComments` → `CommentsFeature` (`src/Services/ResultSocial/`):
+  `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a receiver without a
+  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`,
+  `sqlOwnersAccept()`); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
+  switch and "Your comments")
+- **Independent of `FEED_REACTIONS`:** either can be on alone. The applause opt-out ("Hide applause",
+  `ReactionsVisibility`) ships with `FEED_REACTIONS`, not with this flag
+- **Default:** off. Every `result_comments_*` route answers **404** to everybody but an admin (`ResultCommentsGateTest`
+  reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
+  category keeps its stored value when the page is saved
+- **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
+- **Switch on (Jan):** after trying it as admin on production (web, iOS, Android), after the privacy policy lines are
+  approved and live, and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
+  (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
+- **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
+  and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay
 
 ## Reactions, the story share card and "faster than you" notifications (`FEED_REACTIONS`)
 
@@ -640,21 +677,6 @@ harmless - nothing reads it.
   - `src/Controller/PuzzleAddController.php`, `src/Controller/EditTimeController.php` — pass `copuzzler_picker_enabled`; the old rows' favorites query only runs while the old UI renders
   - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
 - **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
-
-## Online competitions for organisers (`ONLINE_ROUNDS_FOR_ORGANISERS`)
-
-- **Feature:** online timing of competition rounds - personal links, the participant page, the control room and the review (`docs/features/online-competitions/`, the prototype on its way to the first public online competition in Q1 2027)
-- **Flag:** env var `ONLINE_ROUNDS_FOR_ORGANISERS` → parameter `onlineRoundsForOrganisers` (`config/services.php`, bound as `$onlineRoundsForOrganisers`) → `OnlineRoundsFeature::isAvailableTo(?string $playerId)`, the single decision point → voter attribute `ONLINE_ROUNDS_MANAGE` (`OnlineRoundsVoter`, subject = competition id: `COMPETITION_EDIT` **and** the feature). Not a Twig global - templates ask `is_granted('ONLINE_ROUNDS_MANAGE', competitionId)`
-- **Default:** `0` (`.env`). Admins (`is_granted('ADMIN_ACCESS')`) always have it - they set up the test cups; `1` opens it to every organiser of an event (anyone with `COMPETITION_EDIT` on it)
-- **Gated files:**
-  - `src/Services/OnlineRounds/OnlineRoundsFeature.php` — `isAvailableTo()`
-  - `src/Security/OnlineRoundsVoter.php` — `ONLINE_ROUNDS_MANAGE`
-  - the organiser pages and menu entries of online timing check the voter (added by the Phase 1 streams - list them here)
-    - C1 (organiser set-up): `src/Controller/OnlineRounds/{OnlineRoundSettings,OnlineLinks,OnlineLinksCsv,OnlineLinksQrSheet,RegenerateOnlineLink}Controller.php` (`denyAccessUnlessGranted(ONLINE_ROUNDS_MANAGE)`); the event's ⋯ menu "Online timing" (`templates/events/_manage_items.html.twig`, `is_granted('ONLINE_ROUNDS_MANAGE', item.id)` for online events); the round tools "Online timing" + "Personal links" (`templates/official_results/_round_tool_links.html.twig` → Twig `online_round_tools()` → `OnlineRoundTools`: `OnlineRoundsFeature` first - no statement while it is off - the voter last)
-  - the scheduled start of the round stopwatch (stream D) - `templates/manage_round_stopwatch.html.twig`: "Start in 10 s", "Start at a set time" and "Cancel the start" only with `can_schedule` (`is_granted('ONLINE_ROUNDS_MANAGE', competitionId)`); `src/Controller/ScheduleRoundStartController.php` + `src/Controller/CancelRoundStartController.php` pass `requiredAttribute: ONLINE_ROUNDS_MANAGE` to `AbstractRoundStopwatchController::act()` (403 `{"error": "scheduling_unavailable"}` for JSON, a flash otherwise, nothing changes). Start / Stop / Reset and the countdown display stay for every organiser (`COMPETITION_EDIT`)
-- **Not gated:** a personal link (`/{_locale}/compete/{token}` and its API) - the token is the access right, and a link exists only after someone the voter allowed turned online timing on. Nor are the places that show existing links to whom they already belong: the event page's "Open my competition page" (the participant's own link) and the participants sheet's read-only "Personal link" column (organisers with `COMPETITION_EDIT` of an event whose round uses online timing)
-- **Tests:** `OverridesFeatureFlagEnv` (`overrideFeatureFlagEnv('ONLINE_ROUNDS_FOR_ORGANISERS', true)` before the kernel boots), `tests/Security/OnlineRoundsVoterTest.php`, `tests/Controller/ScheduledStartFeatureFlagTest.php`
-- **Remove when:** the public launch opens online competitions to every organiser (implementation-plan.md 4.7) - delete the flag and `OnlineRoundsFeature`; `ONLINE_ROUNDS_MANAGE` becomes `COMPETITION_EDIT` alone (or the voter goes). The scheduled start may open earlier, right after the test cups (docs/TODO.md "Online competitions"): drop `can_schedule` and the two `requiredAttribute` arguments
 
 ## Display image preset (`DISPLAY_IMAGE_PRESET` = configuration, no flag)
 

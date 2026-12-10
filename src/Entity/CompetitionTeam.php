@@ -31,6 +31,12 @@ class CompetitionTeam
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|CompetitionDivision $division = null;
 
+    // The member row that holds the team's online entry in an online round (docs/features/online-competitions/
+    // join-link.md §2, §3.3) - the joiner, or the first member who opens a link; null = none yet. Lazy, never fetch-joined
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|CompetitionParticipantRound $onlineCaptainRound = null;
+
     /**
      * @throws CompetitionTeamNameTooLong
      */
@@ -51,6 +57,11 @@ class CompetitionTeam
     public function entryRef(): RoundEntryRef
     {
         return RoundEntryRef::team($this->id->toString());
+    }
+
+    public function makeOnlineCaptain(null|CompetitionParticipantRound $memberRound): void
+    {
+        $this->onlineCaptainRound = $memberRound;
     }
 
     public function changeDivision(null|CompetitionDivision $division): void

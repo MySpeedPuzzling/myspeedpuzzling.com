@@ -261,6 +261,7 @@ extension SceneController: UIWindowSceneDelegate {
     /// the player looks, and counts.
     private func startOver(_ tab: HotwireTab, _ navigator: Navigator) {
         guard !navigator.rootViewController.viewControllers.isEmpty else { return }
+        CrashReporting.breadcrumb("tab", "tab started over \(tab.url.lastPathComponent)")
 
         let proposal = VisitProposal(
             url: tab.url,
@@ -295,6 +296,9 @@ extension SceneController: UIWindowSceneDelegate {
 
 extension SceneController: NavigatorDelegate {
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        // The trail of a crash or stuck-screen report: path template only (CrashReporting)
+        CrashReporting.visit("proposed", url: proposal.url, data: ["context": "\(proposal.context)", "presentation": "\(proposal.presentation)"])
+
         // A redirect during a push (a page from the menu sheet) waits until the stack stands still (RedirectAfterTransition)
         if RedirectAfterTransition.deferIfMoving(proposal, on: navigator) {
             return .reject
@@ -346,8 +350,17 @@ extension SceneController: NavigatorDelegate {
         return .accept
     }
 
+    /// A visit's request finished (Hotwire calls this for the page that owns the web view) - a breadcrumb (CrashReporting)
+    func requestDidFinish(at url: URL) {
+        CrashReporting.visit("completed", url: url)
+    }
+
     /// Our own error screen (ErrorScreen, via Hotwire.config.makeCustomErrorView) - and a line on the server about it
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        CrashReporting.visit("failed", url: visitable.initialVisitableURL, data: ["error": ErrorKind(error).rawValue, "status": error.statusCode ?? 0])
+        // An error screen is not a stuck screen: it has the beacon below (StuckScreen.swift)
+        (visitable as? MspWebViewController)?.visitFailed()
+
         // One error screen per page without Turbo: Hotwire reports it twice (not ready, then not present), and its own
         // 30 s timer reports it again after TurboLessPage did - the screen already shown stays (its Try again still
         // retries the visit). Any other failure replaces the screen shown

@@ -26,7 +26,8 @@ interface RosterExportFormat
      * a column not returned here is never read.
      *
      * @param list<string> $headers as written in the file
-     * @return null|array<value-of<RosterField>, int> field => column index; always has the order number
+     * @return null|array<value-of<RosterField>, int> field => column index; always has the order number, except for a
+     *                                                 participant list (RosterFileRole::ParticipantList)
      */
     public function columns(array $headers): null|array;
 

@@ -952,6 +952,10 @@
   notify_reactions_help: "Aplausos en tus resultados"
   notify_faster: "Alguien fue más rápido que yo"
   notify_faster_feed_help: "También oculta la tarjeta en Inicio"
+  notify_comments: "Comentarios en mis resultados"
+  notify_comments_help: "Cuando otros puzzleros comentan tus resultados"
+  notify_comment_replies: "Respuestas a mis comentarios"
+  notify_comment_replies_help: "Cuando alguien responde bajo un comentario tuyo"
 "puzzle_name_display":
   "matched": "Coincidencia: %name%"
   "language_not_set": "idioma no indicado"
@@ -1729,6 +1733,14 @@ competition_referees:
   faster:
       text: "%name% fue más rápido que tú en %puzzle%"
       vs_yours: "frente a tu %yours%"
+  comments:
+    named_alone: "%name% comentó tu resultado en %puzzle%"
+    named: "%name% y 1 persona más comentaron tu resultado en %puzzle%|%name% y %count% personas más comentaron tu resultado en %puzzle%"
+    anonymous: "1 puzzlero comentó tu resultado en %puzzle%|%count% puzzleros comentaron tu resultado en %puzzle%"
+  comment_replies:
+    named_alone: "%name% respondió a tu comentario en un resultado de %puzzle%"
+    named: "%name% y 1 persona más respondieron a tu comentario en un resultado de %puzzle%|%name% y %count% personas más respondieron a tu comentario en un resultado de %puzzle%"
+    anonymous: "1 puzzlero respondió a tu comentario en un resultado de %puzzle%|%count% puzzleros respondieron a tu comentario en un resultado de %puzzle%"
 
 xp:
     level_chip: "Nv %level%"
@@ -3176,6 +3188,7 @@ badges:
     "listing": "Reportar anuncio"
     "gallery": "Denunciar la galería"
     "event_photo": "Denunciar foto"
+    result_comment: "Denunciar"
   "title":
     "player": "Reportar a este jugador"
     "result": "Reportar este resultado"
@@ -3183,6 +3196,7 @@ badges:
     "photo": "Reportar esta foto"
     "gallery": "Denunciar esta galería"
     "event_photo": "Denunciar esta foto"
+    result_comment: "Denunciar este comentario"
   "intro":
     "player": "Cuéntanos qué está mal en el perfil de este jugador: su nombre, imagen, descripción o enlaces."
     "result": "Cuéntanos qué está mal en este resultado o en su comentario."
@@ -3190,6 +3204,7 @@ badges:
     "photo": "Cuéntanos qué está mal en esta foto; veremos a qué foto del resultado te refieres."
     "gallery": "Cuéntanos qué está mal en esta galería: su título o su descripción. Para denunciar una de sus fotos, usa «Denunciar foto» en el visor de fotos."
     "event_photo": "Cuéntanos qué está mal en esta foto de un evento."
+    result_comment: "Cuéntanos qué está mal en este comentario."
   "form":
     "reason": "¿Por qué lo reportas?"
     "details": "¿Algo más que debamos saber? (opcional)"
@@ -17575,6 +17590,7 @@ native_app:
             followed: "Puzzleros que sigues"
             reactions: "Aplausos"
             faster: "Alguien fue más rápido que tú"
+            comments: "Comentarios"
         categories:
             messages:
                 label: "Mensajes"
@@ -17600,6 +17616,9 @@ native_app:
             faster:
                 label: "Alguien fue más rápido que tú"
                 help: "Un puzzler terminó un puzzle que tú resolviste más rápido que tu mejor marca"
+            comments:
+                label: "Comentarios"
+                help: "Comentarios en tus resultados y respuestas a tus comentarios"
         settings:
             title: "Notificaciones push"
             intro: "Elige de qué te avisa tu teléfono. En la página de Notificaciones lo tendrás todo de todos modos."
@@ -17640,6 +17659,8 @@ native_app:
                 text: "Permite las notificaciones para saber cuándo un puzzlero que sigues añade un tiempo. Puedes cambiarlo cuando quieras en Notificaciones push."
         faster_body: "%name% terminó en %time% - por delante de tu mejor marca %yours%"
         faster_body_no_best: "%name% terminó en %time%"
+        comment_body: "%name%: %text%"
+        comment_reply_body: "%name% respondió: %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -18258,6 +18279,7 @@ league_roster:
         tickets: "exportación de entradas"
         orders: "exportación de pedidos"
         questionnaire: "respuestas del cuestionario"
+        participant_list: "lista de participantes"
     whitelist: "Solo leemos el número de pedido, el título de la entrada, los nombres, la pregunta del equipo, una columna de pareja y el e-mail del cuestionario. Los teléfonos, direcciones, pagos y registros de entrada nunca se leen ni se guardan."
     captain_only: "Equipos que por ahora solo tienen a su capitán: %count%. Las parejas se pueden añadir más tarde - en la hoja de participantes o con una columna de pareja en una próxima subida."
     event:
@@ -18270,6 +18292,7 @@ league_roster:
         not_recognised: "No reconocemos «%file%» como una exportación de entradas. Sube la exportación de entradas o de pedidos y las respuestas del cuestionario."
         ambiguous: "«%file%» parece dos tipos de exportación a la vez - no sabemos cuál es."
         role_twice: "«%file%» y «%other%» son el mismo tipo de exportación. Sube uno de cada tipo."
+        list_alone: "«%file%» es una lista de participantes: súbela sola, sin otras exportaciones."
         unreadable: "No se pudo leer «%file%»: %reason%"
         no_orders: "No encontramos números de pedido en estos archivos."
         not_in_tickets: "Pedidos del cuestionario que no están en la exportación de entradas (%count%): %orders%. No tienen título de entrada - elige su ronda abajo."
@@ -19545,3 +19568,53 @@ recap_prediction:
         half_value: "1 de 2"
         half: "Las resoluciones caen en la banda oscura"
         half_and_80: "Las resoluciones caen en la banda oscura · la clara recoge 8 de 10"
+result_comments:
+  heading: "Comentarios"
+  sign_in: "Inicia sesión para leer y escribir comentarios"
+  show_earlier: "Ver 1 comentario anterior|Ver %count% comentarios anteriores"
+  placeholder: "Escribe un comentario…"
+  field_label: "Comentario"
+  post: "Publicar"
+  reply: "Responder"
+  replying_to: "Respondiendo a %name%"
+  cancel_reply: "Cancelar la respuesta"
+  cancel: "Cancelar"
+  save: "Guardar"
+  edit: "Editar"
+  delete: "Eliminar"
+  remove: "Quitar"
+  delete_confirm: "¿Eliminar este comentario?"
+  remove_confirm: "¿Quitar este comentario?"
+  edited: "editado"
+  deleted_line: "Comentario eliminado"
+  hidden_line: "Comentario oculto"
+  turned_off: "Los comentarios están desactivados"
+  private_note: "Los demás verán tu comentario como de un Puzzlero Oculto, salvo que puedan ver tu perfil."
+  actions: "Acciones del comentario"
+  muted: "Ahora mismo no puedes comentar."
+  too_many: "Estás comentando mucho - inténtalo de nuevo en unos minutos."
+  empty: "Escribe algo primero."
+  too_long: "Un comentario puede tener como máximo %max% caracteres."
+  failed: "No ha funcionado - inténtalo de nuevo"
+  posted: "Comentario publicado"
+  saved: "Comentario guardado"
+  deleted: "Comentario eliminado"
+  removed: "Comentario quitado"
+  entry_label: "Comentarios: %count%"
+  back_to_result: "Volver al resultado"
+  mine:
+    title: "Tus comentarios"
+    intro: "Todos los comentarios que escribiste en resultados de otros. Puedes eliminar cualquiera aquí, también mientras tienes los comentarios ocultos."
+    empty: "Todavía no has escrito ningún comentario."
+    on_result: "En un resultado de %puzzle% (%date%)"
+    unavailable: "En un resultado que ya no puedes ver"
+    reply: "Tu respuesta"
+    deleted: "Eliminado - se guarda 30 días para la moderación y luego se borra."
+    open: "Abrir"
+    more: "Ver más"
+comments_opt_out:
+  label: "Ocultar comentarios"
+  help: "Los comentarios desaparecen para ti y nadie podrá comentar tus resultados. No se borra nada."
+reactions_opt_out:
+  label: "Ocultar aplausos"
+  help: "Los aplausos desaparecen para ti y nadie podrá aplaudir tus resultados. No se borra nada."

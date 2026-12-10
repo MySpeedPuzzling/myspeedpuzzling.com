@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -33,22 +32,13 @@ use Twig\Environment;
 final class OnlineControlRoomControllerTest extends WebTestCase
 {
     use OnlineReviewSeeding;
-    use OverridesFeatureFlagEnv;
 
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string ROUND_WITHOUT = '018d0050-0000-0000-0000-0000000001c2';
     private const string PAGE = '/en/online-rounds/' . self::ROUND . '/control';
     private const string LIVE = '/en/online-rounds/' . self::ROUND . '/live.json';
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testGuestsAreSentToSignInAndTheJsonSaysSo(): void
     {
@@ -63,9 +53,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertSame(['error' => 'sign_in_required'], $this->json($browser));
     }
 
-    public function testAdminsOpenItWhileTheFlagIsOff(): void
+    public function testAdminsOpenIt(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
@@ -95,11 +84,10 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-online-control-target="endDialog"]'), '"End now" asks in the page');
     }
 
-    public function testAnOrganiserOpensItOnlyWhileTheFlagIsOn(): void
+    public function testAnOrganiserWithoutCompetitionEditIsRefusedAndOneWithItOpensIt(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
-        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
+        // The Results Cup's organiser - not (yet) an organiser of the Online Test Cup
         TestingLogin::asPlayer($browser, self::ORGANISER);
 
         $browser->request('GET', self::PAGE);
@@ -108,8 +96,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         self::assertSame(['error' => 'forbidden'], $this->json($browser));
 
+        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
         self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::ORGANISER);
 
@@ -119,9 +107,8 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testOtherPlayersAreRefusedWhateverTheFlag(): void
+    public function testOtherPlayersAreRefused(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
         // Olivia's player - a participant, no organiser
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

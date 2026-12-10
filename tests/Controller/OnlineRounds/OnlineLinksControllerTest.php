@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -26,20 +25,10 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final class OnlineLinksControllerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string LINKS = '/en/online-competitions/' . self::COMPETITION . '/links';
     private const string REMOVED = '018d0050-0000-0000-0000-0000000002c1';
     private const string WAITLISTED = '018d0050-0000-0000-0000-0000000002c2';
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testEverybodyGoingIsListedWithTheirLink(): void
     {
@@ -144,7 +133,7 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
     }
 
-    public function testOnlyOrganisersForWhomTheFeatureIsOnSeeTheLinks(): void
+    public function testOnlyTheEventsOrganisersSeeTheLinks(): void
     {
         $browser = self::createClient();
         $browser->request('GET', self::LINKS);
@@ -152,10 +141,8 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertStringContainsString('/login', (string) $browser->getResponse()->headers->get('Location'));
 
         self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
-        // PLAYER_WITH_STRIPE organises the Online Test Cup too
-        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        // PLAYER_WITH_STRIPE organises the Results Cup, not (yet) the Online Test Cup - no COMPETITION_EDIT here
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         foreach ([self::LINKS, self::LINKS . '.csv', self::LINKS . '/qr-sheet'] as $url) {
@@ -163,8 +150,9 @@ final class OnlineLinksControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(403, $url);
         }
 
+        // Now an organiser of the Online Test Cup too
+        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 

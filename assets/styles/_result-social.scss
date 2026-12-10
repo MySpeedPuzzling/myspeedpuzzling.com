@@ -5,9 +5,11 @@
 // comes from padding hanging into the row (negative margins), never from visible space - the visible row stays 20 px.
 // Colours: the primary and its tint only, greys.
 //
-// The arithmetic (web; Android in brackets): an icon action = 12 (14) padding around its 20 px icon, -2 (-4) margin on
-// each side - two neighbours' icons stand 12 - 2 - 2 + 12 = 20 px apart. The hands put their extra padding on the left
-// (20 + 20 + 4 = 44): the count's own target starts right after them, 4 px from the icon, and ends with 12 (14) px.
+// The arithmetic (web; Android in brackets): an icon action = 12 (14) padding around its icon, -2 (-4) margin on each
+// side - two neighbours' icons stand 12 - 2 - 2 + 12 = 20 px apart. The hands put their extra padding on the left
+// (18 + 22 + 4 = 44): the count's own target starts right after them, 4 px from the icon, and ends with 12 (14) px.
+// The icons are 2 px bigger than the site's 1.25 rem glyphs (Jan: "slightly bigger, like 2 px"): --post-icon; every
+// 44 (48) px target is centred on the row by margins of (row - 44) / 2.
 
 // --- The footer row ---------------------------------------------------------------------------------------------------
 
@@ -15,19 +17,22 @@
     position: relative;
     // Above the card's stretched link on every platform: a near miss never opens the result detail behind it
     z-index: 2;
+    --post-icon: calc(1.25rem + 2px);
+    --post-hang: calc((var(--post-icon) - 44px) / 2);
     display: flex;
     align-items: center;
-    height: 20px;
-    margin-top: .25rem;
-    // The hands' 20 px of left padding hang into the space before the text column: the icon lines up with the text
-    margin-left: -20px;
+    height: var(--post-icon);
+    // + 1 px (Jan: "an extra 1 px margin top")
+    margin-top: calc(.25rem + 1px);
+    // The hands' 18 px of left padding hang into the space before the text column: the icon lines up with the text
+    margin-left: -18px;
     font-size: .8125rem;
     line-height: 1;
     color: $gray-700;
 
     // A footer without applause (your own result with none yet): its first icon lines up with the text too
     > :first-child:not(.rx-row) {
-        margin-left: 8px;
+        margin-left: 6px;
     }
 }
 
@@ -35,7 +40,7 @@
     grid-column: 2;
 }
 
-// An icon action (comments, share, edit): the 20 px icon in a 44 px target
+// An icon action (comments, edit, the detail's ⋯): the icon in a 44 px target
 .post-action {
     display: inline-flex;
     flex: none;
@@ -44,7 +49,7 @@
     gap: 4px;
     min-width: 44px;
     height: 44px;
-    margin: -12px -2px;
+    margin: var(--post-hang) -2px;
     padding: 0 12px;
     border: 0;
     border-radius: 999px;
@@ -56,7 +61,7 @@
     -webkit-tap-highlight-color: transparent;
 
     > .bi {
-        font-size: 1.125rem;
+        font-size: calc(1.125rem + 2px);
         line-height: 1;
     }
 
@@ -66,9 +71,12 @@
     }
 }
 
-.post-share-menu {
+.post-more {
     display: flex;
     flex: none;
+    margin-left: auto;
+    // Its ⋯ ends on the text column's edge
+    margin-right: -12px;
 }
 
 .post-count {
@@ -84,7 +92,7 @@
 .post-icon,
 .rx-clap-icon {
     display: inline-flex;
-    font-size: 1.25rem;
+    font-size: var(--post-icon, 1.25rem);
     line-height: 1;
 
     svg {
@@ -107,22 +115,22 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    height: 20px;
+    height: var(--post-icon, 20px);
     margin-right: -2px;
     line-height: 1;
     font-size: .8125rem;
     color: $gray-700;
 }
 
-// The hands: 20 px padding on the left, 4 on the right - the count (when there is one) starts 4 px after the icon
+// The hands: 18 px padding on the left, 4 on the right - the count (when there is one) starts 4 px after the icon
 .rx-glyph {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: -12px 0;
-    padding: 0 4px 0 20px;
+    margin: var(--post-hang, -12px) 0;
+    padding: 0 4px 0 18px;
     border: 0;
     background: transparent;
     color: $gray-700;
@@ -172,7 +180,7 @@
     display: inline-flex;
     align-items: center;
     height: 44px;
-    margin: -12px 0;
+    margin: var(--post-hang, -12px) 0;
     padding: 0 12px 0 0;
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
@@ -225,17 +233,22 @@ a.rx-count-link {
 
 // Android: 48 dp targets (M3 icon buttons) - the server says it (is_android()); the same 20 px between icons
 .post-footer.is-android {
-    margin-left: -24px;
+    --post-hang: calc((var(--post-icon) - 48px) / 2);
+    margin-left: -22px;
 
     > :first-child:not(.rx-row) {
-        margin-left: 10px;
+        margin-left: 8px;
     }
 
     .post-action {
         min-width: 48px;
         height: 48px;
-        margin: -14px -4px;
+        margin: var(--post-hang) -4px;
         padding: 0 14px;
+    }
+
+    .post-more {
+        margin-right: -14px;
     }
 
     .rx-row {
@@ -245,13 +258,13 @@ a.rx-count-link {
     .rx-glyph {
         width: 48px;
         height: 48px;
-        margin: -14px 0;
-        padding: 0 4px 0 24px;
+        margin: var(--post-hang) 0;
+        padding: 0 4px 0 22px;
     }
 
     .rx-count {
         height: 48px;
-        margin: -14px 0;
+        margin: var(--post-hang) 0;
         padding-right: 14px;
 
         &:empty {

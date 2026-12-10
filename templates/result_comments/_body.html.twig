@@ -1,0 +1,7 @@
+{#
+    A comment's text in its rc-body-<id> frame (the frame Edit turns into the edit form, and Cancel turns back).
+    Inputs: comment_id, content (auto-escaped + nl2br, never |raw)
+#}
+<turbo-frame id="rc-body-{{ comment_id }}" class="d-block">
+    <p class="rc-text">{{ content|nl2br }}</p>
+</turbo-frame>

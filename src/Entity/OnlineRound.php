@@ -15,7 +15,10 @@ use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
+use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -24,11 +27,37 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * A round that uses online timing (docs/features/online-competitions/README.md): participants compete at home on
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
- * changeYoutubeUrl() and changeReferenceImage().
+ * changeTimingMode(), changeJoining(), changeYoutubeUrl() and changeReferenceImage().
  */
 #[Entity]
 class OnlineRound
 {
+    /**
+     * The join link offers this round (docs/features/online-competitions/join-link.md §2, §3.4) - and until when (D6)
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $joinOpen = false;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: OnlineJoinCloses::class, options: ['default' => 'at_start'])]
+    public OnlineJoinCloses $joinCloses = OnlineJoinCloses::AtStart;
+
+    /**
+     * Camera on the puzzle or the simple timer (join-link.md D3, §3.1) - every round enabled before 2026-12-09 keeps
+     * `required`, the database default
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: OnlineCameraMode::class, options: ['default' => 'required'])]
+    public OnlineCameraMode $cameraMode = OnlineCameraMode::Required;
+
+    /**
+     * The organiser's review or automatic confirmation of a Finished tap (join-link.md D4, §3.2)
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: OnlineConfirmation::class, options: ['default' => 'review'])]
+    public OnlineConfirmation $confirmation = OnlineConfirmation::Review;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -115,6 +144,25 @@ class OnlineRound
     public function detectionModeLockedAt(DateTimeImmutable $now): bool
     {
         return RoundClock::fromRound($this->round, $now)->isWaiting() === false;
+    }
+
+    /**
+     * How participants take part and how their taps become results (join-link.md §3.1, §3.2) - kept apart from
+     * changeSettings(), whose callers stay as they are
+     */
+    public function changeTimingMode(OnlineCameraMode $cameraMode, OnlineConfirmation $confirmation): void
+    {
+        $this->cameraMode = $cameraMode;
+        $this->confirmation = $confirmation;
+    }
+
+    /**
+     * Whether the join link offers this round and until when (join-link.md §3.4, D6)
+     */
+    public function changeJoining(bool $joinOpen, OnlineJoinCloses $joinCloses): void
+    {
+        $this->joinOpen = $joinOpen;
+        $this->joinCloses = $joinCloses;
     }
 
     /**

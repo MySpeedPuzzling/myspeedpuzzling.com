@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Your comments" (docs/features/home-feed/phase-4-comments.md D-own-earlier): the player's own comments with Delete -
+    whatever the opt-out says, so an author always reaches their words. Never another player's id, name or text; the
+    puzzle's name only while the player may still open the result.
+#}
+{% block title %}{{ 'result_comments.mine.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    <div class="container py-3 rc-mine">
+        <h1 class="h3 mb-2">{{ 'result_comments.mine.title'|trans }}</h1>
+        <p class="text-muted fs-sm">{{ 'result_comments.mine.intro'|trans }}</p>
+        {% if comments is empty %}
+            <p class="text-muted">{{ 'result_comments.mine.empty'|trans }}</p>
+        {% else %}
+            <ul class="list-unstyled rc-mine-list">
+                {% for comment in comments %}
+                    <li class="rc-mine-item card card-body shadow-sm mb-2" id="my-comment-{{ comment.id }}">
+                        <p class="fs-sm text-muted mb-1">
+                            {%- if comment.puzzleName is not null -%}
+                                {#- The date never breaks inside itself (a no-break space between its parts) -#}
+                                {{ 'result_comments.mine.on_result'|trans({'%puzzle%': comment.puzzleName, '%date%': comment.resultAt|format_date('medium')|replace({' ': ' '})}) }}
+                            {%- else -%}
+                                {{ 'result_comments.mine.unavailable'|trans }}
+                            {%- endif -%}
+                            <br><time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|ago }}</time>
+                            {%- if comment.isReply %} <span class="badge text-bg-light border fw-normal">{{ 'result_comments.mine.reply'|trans }}</span>{% endif -%}
+                            {%- if comment.editedAt is not null %} <span>{{ 'result_comments.edited'|trans }}</span>{% endif -%}
+                        </p>
+                        <p class="mb-2 text-break">{{ comment.content|nl2br }}</p>
+                        {% if comment.deletedAt is not null %}
+                            <p class="fs-sm text-muted mb-0">{{ 'result_comments.mine.deleted'|trans }}</p>
+                        {% else %}
+                            <div class="d-flex gap-2 flex-wrap">
+                                {% if comment.puzzleName is not null and comments_shown() %}
+                                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_result_detail', {timeId: comment.timeId, comment: comment.id}) }}" rel="nofollow">{{ 'result_comments.mine.open'|trans }}</a>
+                                {% endif %}
+                                <form method="post" action="{{ path('result_comments_delete', {commentId: comment.id}) }}" data-turbo-confirm="{{ 'result_comments.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'result_comments.delete'|trans }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+                                    <input type="hidden" name="from" value="mine">
+                                    <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'result_comments.delete'|trans }}</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if has_more %}
+                <a class="btn btn-outline-primary btn-sm" href="{{ path('result_comments_mine', {offset: next_offset}) }}">{{ 'result_comments.mine.more'|trans }}</a>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

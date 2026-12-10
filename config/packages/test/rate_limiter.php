@@ -42,6 +42,43 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '24 hours',
             ],
+            // Comments (phase-4-comments.md): per player / result, and the fixture players are the same in every run - so
+            // out of reach here; the refusals at the limit are not covered by a test yet (docs/TODO.md, phase 4)
+            'comment_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'comment_per_player_day' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
+            'comment_per_result_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
+            'comment_per_result_owner' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
+            'comment_edit_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'push_comments_per_result' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'push_comments_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
             'push_register' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

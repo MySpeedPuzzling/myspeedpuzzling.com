@@ -1,9 +1,10 @@
 import Foundation
 import HotwireNative
 
-/// Tells our server that a page failed to load in the app (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP12 -
-/// no crash-reporting SDK in v1): the URL, the kind of failure, the HTTP status, the app version (in the user agent).
-/// Fire and forget; offline it cannot arrive and is not retried.
+/// Tells our server that a page failed to load in the app (docs/features/mobile-apps/native-chrome.md, V1-PLAN WP12):
+/// the URL, the kind of failure, the HTTP status, the app version (in the user agent). Fire and forget; offline it cannot
+/// arrive and is not retried. Crashes, hangs and stuck screens go to Sentry instead (CrashReporting.swift, #708); there
+/// the failure is a breadcrumb only.
 enum VisitErrorBeacon {
     static func send(url: URL, error: HotwireNativeError) {
         let kind = ErrorKind(error)

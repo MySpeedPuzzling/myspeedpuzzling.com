@@ -92,8 +92,9 @@ final class EventManageMenuControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . EventsPageFixture::EDITION_HARBOR_1, server: $this->frameHeader());
 
         self::assertResponseIsSuccessful();
-        // Back to draft is for whoever edits it; moving it to another series only for its series' team
-        self::assertSame(['Edit event', 'Rounds & puzzles', 'Participants', 'Results', 'Page content', 'Photos', 'Add these nights to my league', 'Duplicate', 'Unpublish…'], $this->itemLabels($crawler));
+        // Back to draft is for whoever edits it; moving it to another series only for its series' team; online timing
+        // for every organiser of an online event (join-link.md D1, no flag)
+        self::assertSame(['Edit event', 'Rounds & puzzles', 'Participants', 'Results', 'Online timing', 'Page content', 'Photos', 'Add these nights to my league', 'Duplicate', 'Unpublish…'], $this->itemLabels($crawler));
         self::assertCount(0, $crawler->filter('details[data-delete]'));
 
         $browser->request('GET', '/en/event-actions/series/' . EventsPageFixture::SERIES_HARBOR_NIGHTS, server: $this->frameHeader());

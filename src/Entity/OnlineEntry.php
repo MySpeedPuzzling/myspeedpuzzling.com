@@ -70,6 +70,11 @@ class OnlineEntry
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $reviewedAt = null;
 
+    // When the confirmation was made by itself (docs/features/online-competitions/join-link.md D4, §3.2) - the review
+    // shows "recorded automatically"; null = confirmed by a reviewer, or not confirmed
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $autoConfirmedAt = null;
+
     /**
      * What the review should look at ("arrived late", "camera lost", ...) - each flag once, see addFlag()
      *

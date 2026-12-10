@@ -121,6 +121,32 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * Comments (docs/features/home-feed/phase-4-comments.md): an imported result has no tracker - nobody to talk to,
+     * nobody to notify - so no thread on its result detail, and a comment POST on it writes nothing
+     */
+    public function testAnImportedResultHasNoComments(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            self::ensureKernelShutdown();
+            $this->browser = self::createClient();
+            [$pals] = $this->seed();
+            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+            $detail = $this->page('/en/result/' . $pals->id->toString());
+            self::assertStringContainsString(self::PALS, $detail, 'The imported result is not shown - no canary.');
+            self::assertStringNotContainsString('rc-thread', $detail);
+
+            $this->browser->request('POST', '/en/result/' . $pals->id->toString() . '/comments', ['_token' => 'csrf-token', 'text' => 'Hello'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseStatusCodeSame(404);
+            self::assertEquals(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_comment WHERE solving_time_id = :id', ['id' => $pals->id->toString()]));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
     public function testPagesShowEveryAnonymousTeamAsItsOwnResult(): void
     {
         [$pals, $crew] = $this->seed();

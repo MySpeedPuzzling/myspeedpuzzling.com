@@ -168,8 +168,8 @@ final class ResultReactionsTest extends WebTestCase
 
     /**
      * The result detail's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
-     * it, the opened attempt's footer also shares; the date stays on each attempt's first line (Jan: "put the time back
-     * up") - the footer is actions only
+     * it, the opened attempt's footer ends in ⋯ with the share items; the date stays on each attempt's first line (Jan:
+     * "put the time back up") - the footer is actions only
      */
     public function testTheDetailFooterCarriesApplauseAndShare(): void
     {
@@ -179,8 +179,9 @@ final class ResultReactionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertGreaterThan(1, $crawler->filter('.pr-attempt .post-footer .rx-row')->count(), 'One attempt only - the test needs two.');
-        self::assertCount(1, $crawler->filter('.pr-attempt[aria-current] .post-footer .post-share'));
-        self::assertCount(1, $crawler->filter('.pr-attempt .post-share'));
+        // Share is in the opened attempt's ⋯ (Jan: "move the share under the 3 dots")
+        self::assertCount(1, $crawler->filter('.pr-attempt[aria-current] .post-footer .post-more [data-controller="share-link"]'));
+        self::assertCount(1, $crawler->filter('.pr-attempt .post-more'));
         self::assertCount($crawler->filter('.pr-attempt')->count(), $crawler->filter('.pr-attempt-line .pr-attempt-date'));
         self::assertCount(0, $crawler->filter('.post-footer time'));
         self::assertStringContainsString('Applaud ', (string) $crawler->filter('.rx-' . self::TIME . ' .rx-clap')->attr('aria-label'));

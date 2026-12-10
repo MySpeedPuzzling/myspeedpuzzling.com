@@ -13,6 +13,16 @@ final class MspWebViewController: HotwireWebViewController {
     /// The top bar's buttons put in before the page connected (NavBarPrefill), until NavButtonComponent adopts them
     private var navBarPrefill: NavBarItems?
     private var didPrefillNavBar = false
+    /// How far this screen's visit got, for the stuck-screen report (StuckScreen.swift)
+    private var visitStage = StuckVisitStage.proposed
+    /// Sheet opened/closed breadcrumbs (CrashReporting), once each
+    private var announcedSheet = false
+    private var sheetClosing = false
+    /// No page in front after 15 s: one report (StuckScreen.swift, crash-reporting.md)
+    private lazy var stuckWatch = StuckScreenWatch(
+        isInFront: { [weak self] in self?.isInFront ?? false },
+        report: { [weak self] waited in self?.reportStuck(waited: waited) }
+    )
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -60,6 +70,31 @@ final class MspWebViewController: HotwireWebViewController {
         }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if isSheetRoot, !announcedSheet {
+            announcedSheet = true
+            CrashReporting.breadcrumb("sheet", "sheet opened \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
+        }
+        stuckWatch.screenAppeared()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // Only while it goes is the sheet "being dismissed"; once gone it has no presenter to tell
+        sheetClosing = announcedSheet && (navigationController?.isBeingDismissed == true || isBeingDismissed)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        stuckWatch.screenDisappeared()
+        if sheetClosing {
+            sheetClosing = false
+            announcedSheet = false
+            CrashReporting.breadcrumb("sheet", "sheet closed \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
+        }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         insetUnderGlassBars()
@@ -80,6 +115,7 @@ final class MspWebViewController: HotwireWebViewController {
 
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
+        visitStage = .started
         loading.webViewActivated(webView)
         insetUnderGlassBars()
     }
@@ -152,6 +188,8 @@ final class MspWebViewController: HotwireWebViewController {
         super.visitableDidRender()
         loading.pageRendered(in: visitableView.webView)
         NotificationCenter.default.post(name: Self.didRender, object: self)
+        stuckWatch.finish()
+        CrashReporting.visit("rendered", url: currentVisitableURL)
 
         // A page without the `button` component (no `connect` coming) keeps no buttons it cannot answer
         if navBarPrefill != nil {
@@ -173,9 +211,16 @@ final class MspWebViewController: HotwireWebViewController {
         navBarPrefill = nil
     }
 
+    /// The error screen is shown: it has its own beacon, the watchdog has nothing to add (StuckScreen.swift)
+    func visitFailed() {
+        stuckWatch.finish()
+    }
+
     // Our loading logo instead of Hotwire's grey spinner (LoadingState)
     override func showVisitableActivityIndicator() {
         loading.loadingStarted()
+        visitStage = .started
+        CrashReporting.visit("started", url: currentVisitableURL)
         // Hotwire calls this when a visit of this page starts (a reload, pull to refresh and Try again too), never for a
         // tab merely shown: a load in front makes the tab the player's again (TabStartOver.visitStarted)
         TabStartOver.visitStarted?(self)
@@ -184,6 +229,42 @@ final class MspWebViewController: HotwireWebViewController {
     override func hideVisitableActivityIndicator() {
         loading.loadingEnded()
         super.hideVisitableActivityIndicator()
+    }
+
+    /// In front for the stuck-screen watchdog: in the window, the top of its stack, and that stack is the one shown - a
+    /// tab's stack with nothing presented over the tab bar, or the presented stack on top (StuckScreen.swift)
+    private var isInFront: Bool {
+        guard isViewLoaded, view.window != nil, let stack = navigationController, stack.topViewController === self,
+              var top = view.window?.rootViewController else { return false }
+        while let presented = top.presentedViewController, !presented.isBeingDismissed {
+            top = presented
+        }
+        if top === stack {
+            return true
+        }
+        return stack.presentingViewController == nil && top === stack.tabBarController && stack.tabBarController?.selectedViewController === stack
+    }
+
+    private func reportStuck(waited: TimeInterval) {
+        let path = DiagnosticsScrubber.pathTemplate(of: currentVisitableURL)
+        let stage = visitStage
+        let presented = isPresentedStack
+        guard let webView = visitableView.webView else {
+            CrashReporting.reportStuckScreen(path: path, stage: stage, waited: waited, webViewAttached: false, webViewPath: nil, readyState: "no web view", presented: presented)
+            return
+        }
+        let webViewPath = webView.url.map(DiagnosticsScrubber.pathTemplate(of:))
+        // The page's own state, if its process answers within a second - a hung page may not
+        var sent = false
+        let send: (String) -> Void = { readyState in
+            guard !sent else { return }
+            sent = true
+            CrashReporting.reportStuckScreen(path: path, stage: stage, waited: waited, webViewAttached: true, webViewPath: webViewPath, readyState: readyState, presented: presented)
+        }
+        webView.evaluateJavaScript("document.readyState") { result, _ in
+            send((result as? String).flatMap { ["loading", "interactive", "complete"].contains($0) ? $0 : nil } ?? "unknown")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { send("no answer") }
     }
 
     /// Any screen of a presented stack (a sheet, a modal)

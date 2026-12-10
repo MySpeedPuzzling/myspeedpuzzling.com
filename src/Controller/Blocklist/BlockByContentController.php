@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Controller\Blocklist;
 
 use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
+use SpeedPuzzling\Web\Query\GetReactableResult;
+use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
@@ -44,6 +46,8 @@ final class BlockByContentController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private GetEventPhotos $getEventPhotos,
+        readonly private GetResultComments $getResultComments,
+        readonly private GetReactableResult $getReactableResult,
     ) {
     }
 
@@ -52,7 +56,7 @@ final class BlockByContentController extends AbstractController
         name: 'block_by_content',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
-            'type' => 'gallery|event_photo',
+            'type' => 'gallery|event_photo|result_comment',
             'subjectId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ],
         methods: ['POST'],
@@ -74,6 +78,10 @@ final class BlockByContentController extends AbstractController
             return $this->blockUploader($request, $subjectId, $player->playerId);
         }
 
+        if ($type === 'result_comment') {
+            return $this->blockCommenter($request, $subjectId, $player->playerId);
+        }
+
         $gallery = $this->getGallery->byIdFor($subjectId, $player->playerId);
         $proof = $request->request->getString('proof');
         $proofValid = $gallery !== null && $proof !== '' && $this->galleryReportProof->isValid($proof, $gallery->galleryId, $gallery->shareToken);
@@ -90,6 +98,37 @@ final class BlockByContentController extends AbstractController
         $this->addFlash('success', $this->translator->trans('blocklist.blocked'));
 
         return $this->redirectToRoute('homepage', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * `result_comment` (docs/features/home-feed/phase-4-comments.md): the author of a comment the player is shown, found
+     * by the comment id - also a private author masked as "Hidden Puzzler" - on a result the player can open; never
+     * oneself. Back to the page it came from (`return`, checked), else the result.
+     */
+    private function blockCommenter(Request $request, string $commentId, string $playerId): Response
+    {
+        $comment = $this->getResultComments->shownTo($commentId, $playerId);
+
+        if (
+            $comment === null
+            || strtolower($comment['author_id']) === strtolower($playerId)
+            || $this->getReactableResult->forViewer([$comment['time_id']], $playerId) === []
+        ) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->messageBus->dispatch(new BlockUser(
+            blockerId: $playerId,
+            blockedId: $comment['author_id'],
+        ));
+
+        $this->addFlash('success', $this->translator->trans('blocklist.blocked'));
+        $return = ReturnUrl::tryFrom($request->request->getString('return'));
+
+        return $this->redirect(
+            $return !== null ? (string) $return : $this->generateUrl('puzzle_result_detail', ['timeId' => $comment['time_id']]),
+            Response::HTTP_SEE_OTHER,
+        );
     }
 
     private function blockUploader(Request $request, string $photoId, string $playerId): Response

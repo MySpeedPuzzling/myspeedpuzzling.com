@@ -101,7 +101,7 @@ in `Navigator.route()`. Reproduced: open Puzzles, Community, Home; Home key; `am
 in the hidden Community page over DevTools → the exception of the Play trace (through the bridge Hotwire catches and
 logs it as `javascriptMessageFailed`; through `shouldOverrideUrlLoading` - the Play trace - it ends the app).
 
-Still no fork: `RouteWhenReady.kt` is the one route decision handler Hotwire asks (it wraps all of ours, MspApplication),
+Reported upstream 2026-12-10: hotwired/hotwire-native-android#230. Still no fork: `RouteWhenReady.kt` is the one route decision handler Hotwire asks (it wraps all of ours, MspApplication),
 and Hotwire asks it in `Navigator.route()` before it builds the `NavigatorRule`. When the activity's host for that
 navigator is gone or its `NavController` has no graph, the visit is dropped (CANCEL, `Log.w` "Visit dropped");
 otherwise the first of our handlers that matches decides, as Hotwire's own Router does. The same steps with the guard:

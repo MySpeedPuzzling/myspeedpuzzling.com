@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Message\JoinOnlineRound;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
@@ -65,6 +72,63 @@ final class PrivateProfileCanaryTest extends WebTestCase
         'member' => PlayerFixture::PLAYER_WITH_STRIPE,
         'admin' => PlayerFixture::PLAYER_ADMIN,
     ];
+
+    /**
+     * A team request from the join link (docs/features/online-competitions/join-link.md D5): the private player who
+     * picked is named - the reader puzzled with them - but neither the bell row nor the answer page carries their
+     * picture, profile link, id or code
+     */
+    public function testATeamRequestOfAPrivatePlayerCarriesNoIdNorPicture(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on']);
+        $database = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $receiver = PlayerFixture::PLAYER_WITH_STRIPE;
+        $competitionId = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $pairsRound = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category)
+             VALUES (:id, :competition, 'Pairs round', 60, " . TestClock::SQL_NOW . " + INTERVAL '30 days', 'pairs-round', 'duo')",
+            ['id' => $pairsRound, 'competition' => $competitionId],
+        );
+        $bus->dispatch(new EnableOnlineRound($competitionId, $pairsRound, PlayerFixture::PLAYER_ADMIN));
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ", 'Old pair')", ['id' => $teamId, 'key' => sha1($teamId)]);
+        foreach ([self::OWNER, $receiver] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+                ['position' => ParameterType::INTEGER],
+            );
+        }
+        $bus->dispatch(new EnableOnlineJoin($competitionId));
+        $token = $database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertIsString($token);
+        $bus->dispatch(new JoinOnlineRound($competitionId, $pairsRound, $token, self::OWNER, null, null, [new OnlineJoinMember('Sarah', $receiver)], null, null, null));
+        $memberId = $database->fetchOne(
+            'SELECT entry.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round entry ON entry.id = invite.participant_round_id WHERE invite.invited_player_id = :player',
+            ['player' => $receiver],
+        );
+        self::assertIsString($memberId);
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        TestingLogin::asPlayer($browser, $receiver);
+        $crawler = $browser->request('GET', '/en/notifications');
+        $row = $crawler->filter('[data-testid="join-invite-notification"]');
+        self::assertCount(1, $row, 'No request in the bell - no canary.');
+        $rowHtml = (string) $row->closest('tr')?->outerHtml();
+        $crawler = $browser->request('GET', '/en/team-invite/' . $memberId);
+        self::assertResponseIsSuccessful();
+        $pageHtml = $crawler->filter('[data-join-invite]')->outerHtml();
+
+        foreach (['bell row' => $rowHtml, 'answer page' => $pageHtml] as $surface => $html) {
+            self::assertStringContainsString(self::OWNER_NAME, $html, "The $surface does not name who picked - no canary.");
+            self::assertStringNotContainsString(self::OWNER, $html, "The $surface carries the private player's id.");
+            self::assertStringNotContainsStringIgnoringCase($code, $html, "The $surface carries the private player's code.");
+            self::assertStringNotContainsString('<img', $html, "The $surface shows a picture of the private player.");
+        }
+    }
 
     #[DataProvider('providePagesWhereFriendsSeeThePrivatePlayer')]
     public function testOnlyTheAllowedFriendSeesThePrivatePlayer(string $url, string $needle = self::OWNER_NAME): void

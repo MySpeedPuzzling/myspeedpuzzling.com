@@ -24,7 +24,7 @@ final class OnlinePluralMessagesTest extends KernelTestCase
 {
     /** + the Insights page (docs/features/insights/page.md) and Puzzled 2026 (docs/features/puzzled-2026.md) - the same
      * plural formats, the same failure modes */
-    private const array ROOTS = ['compete.', 'online_rounds.', 'insights.', 'puzzled.'];
+    private const array ROOTS = ['compete.', 'online_rounds.', 'insights.', 'puzzled.', 'online_join.'];
 
     private const array EXTRA_COUNTS = [100, 1000];
 

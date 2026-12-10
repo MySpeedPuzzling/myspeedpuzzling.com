@@ -402,4 +402,7 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   the form's mistakes, both e-mails), `OnlineJoinControllerTest` (redirect, dead link, guest + Turnstile + cookie +
   "You're in" + "Not you?", 422 by field, signed in, the per-address limit, organiser card, 403, invite page and the
   bell → accept), `OnlineTokenRedactorTest`, `OnlineTokenSentryScrubberTest`, `HtmlEscapingCanaryTest`
-  (`testOnlineJoinPages` + both e-mails), `DraftCanaryTest` (`testAnOnlineDraftsJoinLinkWorksOnlyByItsToken`).
+  (`testOnlineJoinPages` + both e-mails), `DraftCanaryTest` (`testAnOnlineDraftsJoinLinkWorksOnlyByItsToken`), `BlocklistCanaryTest`
+  (`testTheJoinLinksPickListAndTeamRequestsKeepTheBlocklist`: the pick list either way, the bell row and the answer page
+  after a block), `PrivateProfileCanaryTest` (`testATeamRequestOfAPrivatePlayerCarriesNoIdNorPicture`). The bundled
+  path configurations of both shells are regenerated (`BundledPathConfigurationTest`).

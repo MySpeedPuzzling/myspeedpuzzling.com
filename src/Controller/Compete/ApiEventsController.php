@@ -90,7 +90,11 @@ final class ApiEventsController extends AbstractController
 
         try {
             // A pair's/team's first phone to make contact holds the team's online entry (join-link.md §3.3)
-            $this->onlineTeamCaptainClaim->claimIfNeeded($access);
+            // in every round the batch names (an offline phone flushes an earlier round's events late)
+            $this->onlineTeamCaptainClaim->claimFor($access, [
+                $access->round->id->toString(),
+                ...array_map(static fn (mixed $event): mixed => is_array($event) ? ($event['roundId'] ?? null) : null, $events),
+            ]);
 
             $envelope = $this->messageBus->dispatch(new RecordOnlineEntryEvents(
                 participantId: $access->participant->id->toString(),

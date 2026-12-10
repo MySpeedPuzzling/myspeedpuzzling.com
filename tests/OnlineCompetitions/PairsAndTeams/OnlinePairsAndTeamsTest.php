@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
@@ -201,7 +202,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM online_entry WHERE entry_id IN (:a, :b) AND auto_confirmed_at IS NOT NULL', ['a' => $sara['rowId'], 'b' => $tomas['rowId']]));
     }
 
-    public function testTheFirstClaimWinsAndACaptainWhoLeftHandsTheEntryOver(): void
+    public function testTheFirstClaimWinsAndACaptainWhoLeftWithNothingRecordedIsReplaced(): void
     {
         $pair = $this->seedTeam(RoundCategory::Duo, ['Gina Gale', 'Hugo Hill']);
         [$gina, $hugo] = $pair['members'];
@@ -211,31 +212,153 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertTrue($this->claim($pair, $gina['participantId']));
         self::assertFalse($this->claim($pair, $hugo['participantId']));
         self::assertFalse($this->claim($pair, $gina['participantId']), 'claiming again is no change');
-        self::assertSame($gina['rowId'], $this->database()->fetchOne('SELECT online_captain_round_id FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
+        self::assertSame($gina['rowId'], $this->captainRow($pair));
 
-        $this->ready($gina['token'], 'phone-g', $pair['roundId']);
-        self::assertSame([$gina['rowId']], $this->onlineEntryRows($pair));
-
-        // The organiser takes Gina out of the pair: Hugo's next contact makes him captain and the pair's entry follows
-        $ginasRow = $this->em()->find(CompetitionParticipantRound::class, $gina['rowId']);
-        assert($ginasRow instanceof CompetitionParticipantRound);
-        $ginasRow->removeFromTeam();
-        $this->em()->flush();
+        // The organiser takes Gina out of the pair before her phone recorded anything: Hugo's phone makes him captain
+        $this->takeOutOfTheTeam($gina['rowId']);
         $this->forgetLinks($pair);
 
         $this->ready($hugo['token'], 'phone-h', $pair['roundId']);
-        self::assertSame($hugo['rowId'], $this->database()->fetchOne('SELECT online_captain_round_id FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
-        self::assertSame(1, $this->database()->fetchOne('SELECT COUNT(*) FROM online_entry WHERE entry_id IN (:gina, :hugo)', ['gina' => $gina['rowId'], 'hugo' => $hugo['rowId']]));
-        self::assertSame(2, $this->database()->fetchOne(
-            'SELECT COUNT(*) FROM online_entry_event e INNER JOIN online_entry oe ON oe.id = e.online_entry_id WHERE oe.entry_id = :row',
-            ['row' => $hugo['rowId']],
-        ), 'Gina\'s ready came along - the evidence stays the pair\'s');
+        self::assertSame($hugo['rowId'], $this->captainRow($pair));
+        self::assertSame([$hugo['rowId']], $this->onlineEntryRows($pair));
 
-        // Gina, out of the pair, is not entered in the round any more - her link never opens the pair's entry
+        // Gina, out of the pair, is not entered in the round any more
         $state = $this->state($gina['token']);
         self::assertNull($state['entry']);
         self::assertNull($state['team']);
         $this->events($gina['token'], 'phone-g', [self::phoneEvent('camera.lost', TestClock::milliseconds(), $pair['roundId'])], expectRefused: 'not_entered');
+    }
+
+    /**
+     * The evidence is never stranded: the pair's captain finished, then the organiser took her out of the pair - her row
+     * still anchors the pair's entry: the review shows the tap, the teammate's page too, the automatic confirmation
+     * writes the pair's result
+     */
+    public function testACaptainTakenOutAfterFinishingStillAnchorsThePairsEvidence(): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Gina Gale', 'Hugo Hill']);
+        [$gina, $hugo] = $pair['members'];
+        $this->forgetLinks($pair);
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId']);
+        self::assertInstanceOf(OnlineRound::class, $onlineRound);
+        $onlineRound->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+
+        $this->ready($gina['token'], 'phone-g', $pair['roundId']);
+        $tapMs = $startMs + 1_234_567;
+        $this->events($gina['token'], 'phone-g', [self::phoneEvent('finish.button', $tapMs, $pair['roundId'])]);
+
+        $this->takeOutOfTheTeam($gina['rowId']);
+        $this->forgetLinks($pair);
+
+        // Still the pair's entry, on Gina's row - nobody else claims the captaincy
+        $this->ready($hugo['token'], 'phone-h', $pair['roundId']);
+        self::assertSame($gina['rowId'], $this->captainRow($pair));
+        self::assertSame([$gina['rowId']], $this->onlineEntryRows($pair));
+        $state = $this->state($hugo['token']);
+        self::assertIsArray($state['entry']);
+        self::assertSame(1, $state['entry']['taps'], 'Hugo sees the tap - no second Finished');
+
+        $review = $this->review($pair['roundId']);
+        self::assertCount(1, $review);
+        self::assertNotNull($review[0]->onlineEntryId);
+        self::assertSame(1, $review[0]->taps);
+        self::assertSame($tapMs, $review[0]->suggestion->momentMs);
+        self::assertSame($hugo['participantId'], $review[0]->participantId, 'a current member stands for the pair');
+
+        // The round's safety net confirms the pair's result
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AutoConfirmOnlineRound($pair['competitionId'], $pair['roundId']), [new ReceivedStamp('async')]);
+        self::assertSame(1234, $this->database()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
+
+        // Gina's own link opens nothing of the pair's
+        self::assertNull($this->state($gina['token'])['entry']);
+    }
+
+    /**
+     * A row holds one online entry: a captain moved over to another pair keeps anchoring his first pair's evidence, so
+     * the new pair's captain is its next member - nothing is stranded either way
+     */
+    public function testAMemberWhoseRowHoldsAnotherPairsEntryNeverBecomesCaptain(): void
+    {
+        $first = $this->seedTeam(RoundCategory::Duo, ['Ivo Ivy', 'Jana Juno']);
+        [$ivo, $jana] = $first['members'];
+        $second = $this->seedAnotherTeam($first['roundId'], ['Karel Kale']);
+        [$karel] = $second['members'];
+        $this->forgetLinks($first);
+
+        $this->ready($ivo['token'], 'phone-i', $first['roundId']);
+        self::assertSame($ivo['rowId'], $this->captainRow($first));
+
+        // The organiser moves Ivo to Karel's pair
+        $ivosRow = $this->em()->find(CompetitionParticipantRound::class, $ivo['rowId']);
+        assert($ivosRow instanceof CompetitionParticipantRound);
+        $secondTeam = $this->em()->find(CompetitionTeam::class, $second['teamId']);
+        assert($secondTeam instanceof CompetitionTeam);
+        $ivosRow->assignToTeam($secondTeam);
+        $this->em()->flush();
+        $this->forgetLinks($first);
+
+        // Ivo's phone writes for his new pair: his row holds the first pair's entry, so Karel becomes the captain
+        $this->ready($ivo['token'], 'phone-i', $first['roundId']);
+        self::assertSame($karel['rowId'], $this->database()->fetchOne('SELECT online_captain_round_id FROM competition_team WHERE id = :id', ['id' => $second['teamId']]));
+        self::assertSame($ivo['rowId'], $this->captainRow($first), 'the first pair\'s evidence stays where it is');
+        self::assertSame(1, $this->database()->fetchOne(
+            'SELECT COUNT(*) FROM online_entry_event e INNER JOIN online_entry oe ON oe.id = e.online_entry_id WHERE oe.entry_id = :row',
+            ['row' => $ivo['rowId']],
+        ));
+        self::assertSame(1, $this->database()->fetchOne(
+            'SELECT COUNT(*) FROM online_entry_event e INNER JOIN online_entry oe ON oe.id = e.online_entry_id WHERE oe.entry_id = :row',
+            ['row' => $karel['rowId']],
+        ));
+
+        // Jana still reads her pair's entry; the review lists both pairs
+        $state = $this->state($jana['token']);
+        self::assertIsArray($state['entry']);
+        self::assertCount(2, $this->review($first['roundId']));
+    }
+
+    /**
+     * A phone that was offline flushes the events of a round after the next round became the current one: the pair
+     * gets its captain in the round the events name, and nothing is refused
+     */
+    public function testAnOfflinePhoneFlushesAnEarlierRoundsEventsAfterTheNextBecameCurrent(): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Lea Lime', 'Max Myrtle']);
+        [, $max] = $pair['members'];
+        $startMs = $this->startRound($pair['roundId']);
+        $round = $this->em()->find(CompetitionRound::class, $pair['roundId']);
+        assert($round instanceof CompetitionRound);
+        $round->stopStopwatch(TestClock::now()->modify('-60 seconds'));
+        $this->em()->flush();
+        $later = $this->seedLaterOnlineRound($pair['roundId']);
+        $this->forgetLinks($pair);
+
+        $access = self::getContainer()->get(OnlineAccess::class)->forToken($max['token']);
+        self::assertSame($later, $access->round?->id->toString(), 'the later round is the current one');
+
+        $this->events($max['token'], 'phone-m', [
+            self::phoneEvent('device.ready', $startMs + 1_000, $pair['roundId'], ['browser' => 'test']),
+            self::phoneEvent('finish.button', $startMs + 1_200_000, $pair['roundId']),
+        ]);
+        self::assertSame($max['rowId'], $this->captainRow($pair));
+        self::assertSame([$max['rowId']], $this->onlineEntryRows($pair));
+    }
+
+    /**
+     * @param array{competitionId: string, roundId: string, teamId: string, members: list<array{participantId: string, rowId: string, token: string, name: string}>} $team
+     */
+    private function captainRow(array $team): mixed
+    {
+        return $this->database()->fetchOne('SELECT online_captain_round_id FROM competition_team WHERE id = :id', ['id' => $team['teamId']]);
+    }
+
+    private function takeOutOfTheTeam(string $rowId): void
+    {
+        $row = $this->em()->find(CompetitionParticipantRound::class, $rowId);
+        assert($row instanceof CompetitionParticipantRound);
+        $row->removeFromTeam();
+        $this->em()->flush();
     }
 
     /**

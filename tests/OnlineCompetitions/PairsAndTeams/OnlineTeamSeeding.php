@@ -134,6 +134,70 @@ trait OnlineTeamSeeding
     }
 
     /**
+     * Another pair/team in the same round, each member with a link
+     *
+     * @param list<string> $memberNames
+     * @return array{teamId: string, members: list<array{participantId: string, rowId: string, token: string, name: string}>}
+     */
+    private function seedAnotherTeam(string $roundId, array $memberNames): array
+    {
+        $em = $this->em();
+        $round = $em->find(CompetitionRound::class, $roundId);
+        assert($round instanceof CompetitionRound);
+        $team = new CompetitionTeam(Uuid::uuid7(), $round);
+        $em->persist($team);
+        $members = [];
+
+        foreach ($memberNames as $name) {
+            $participant = new CompetitionParticipant(
+                id: Uuid::uuid7(),
+                name: $name,
+                country: 'cz',
+                competition: $round->competition,
+                source: ParticipantSource::Imported,
+            );
+            $token = OnlineToken::generate();
+            $participant->assignOnlineToken($token, TestClock::now()->modify('-1 day'));
+            $em->persist($participant);
+            $row = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team);
+            $em->persist($row);
+            $members[] = ['participantId' => $participant->id->toString(), 'rowId' => $row->id->toString(), 'token' => $token, 'name' => $name];
+        }
+
+        $em->flush();
+
+        return ['teamId' => $team->id->toString(), 'members' => $members];
+    }
+
+    /**
+     * A later round of the same event using online timing, nobody entered in it - its id
+     */
+    private function seedLaterOnlineRound(string $roundId): string
+    {
+        $em = $this->em();
+        $earlier = $em->find(CompetitionRound::class, $roundId);
+        assert($earlier instanceof CompetitionRound);
+        $admin = $em->find(Player::class, PlayerFixture::PLAYER_ADMIN);
+        assert($admin instanceof Player);
+
+        $round = new CompetitionRound(
+            id: Uuid::uuid7(),
+            competition: $earlier->competition,
+            name: 'Later Online',
+            minutesLimit: 60,
+            startsAt: TestClock::now()->modify('+1 day'),
+            category: $earlier->category,
+            slug: 'later-online',
+            timezone: 'Europe/Prague',
+        );
+        $em->persist($round);
+        $em->persist(new OnlineRound(id: Uuid::uuid7(), round: $round, enabledAt: TestClock::now()->modify('-1 day'), enabledBy: $admin));
+        $em->flush();
+
+        return $round->id->toString();
+    }
+
+    /**
      * The round's clock started $secondsAgo seconds ago - its start in epoch ms
      */
     private function startRound(string $roundId, int $secondsAgo = 1800): int

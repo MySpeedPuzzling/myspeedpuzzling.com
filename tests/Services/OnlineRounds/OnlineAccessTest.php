@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -218,6 +219,7 @@ final class OnlineAccessTest extends KernelTestCase
             $container->get(CompetitionParticipantRepository::class),
             $container->get(CompetitionParticipantRoundRepository::class),
             $container->get(OnlineRoundRepository::class),
+            $container->get(OnlineEntryRepository::class),
             new MockClock($now ?? TestClock::now()),
         );
     }

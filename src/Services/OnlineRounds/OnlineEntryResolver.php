@@ -23,9 +23,9 @@ use SpeedPuzzling\Web\Value\OnlineEntryHolder;
  * handler's transaction writes it).
  *
  * A pair/team round (docs/features/online-competitions/join-link.md §3.3, OnlineEntryHolder): the team's one online
- * entry, on its captain's member row, whichever member's phone it is. A team without a captain is not entered here yet -
- * the participant API claims the captaincy first (ClaimOnlineTeamCaptain, under the event's participants lock), this
- * never writes a team.
+ * entry, on the row set as its captain (whatever became of that row - the evidence stays the team's), whichever member's
+ * phone it is. A team that needs a captain is not entered here yet - the participant API claims the captaincy first for
+ * every round a request names (ClaimOnlineTeamCaptain, under the event's participants lock), this never writes a team.
  */
 readonly final class OnlineEntryResolver
 {
@@ -59,6 +59,12 @@ readonly final class OnlineEntryResolver
         $onlineEntry = $this->onlineEntryRepository->ofEntry($entry->id->toString());
 
         if ($onlineEntry === null) {
+            // A captain who left the team with nothing recorded is no anchor any more: a new one is claimed first
+            // (CompetitionTeam::needsOnlineCaptain()) - never a new online entry on a row that is not the team's
+            if ($entry !== $memberRound && $memberRound->team?->hasValidOnlineCaptain() === false) {
+                throw new OnlineParticipantNotEntered();
+            }
+
             $onlineEntry = new OnlineEntry(
                 id: Uuid::uuid7(),
                 entry: $entry,

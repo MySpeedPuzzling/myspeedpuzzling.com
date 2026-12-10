@@ -132,7 +132,8 @@ final class ApiMediaController extends AbstractController
 
         try {
             // A pair's/team's first phone to make contact holds the team's online entry (join-link.md §3.3)
-            $this->onlineTeamCaptainClaim->claimIfNeeded($access);
+            // in the round the media belongs to (a late end photo of an earlier round)
+            $this->onlineTeamCaptainClaim->claimFor($access, [$roundId]);
 
             $envelope = $this->messageBus->dispatch(new RegisterOnlineMedia(
                 mediaId: $mediaId,

@@ -8,10 +8,12 @@ namespace SpeedPuzzling\Web\Query;
  * The entrants of a pair/team round with online timing, one row per pair/team (docs/features/online-competitions/
  * join-link.md §3.3) - the SQL the organiser's online pages (control room, review, accuracy report, live.json) read
  * instead of one row per person. A subquery over `:roundId` with:
- * - `participant_id`, `entry_id`: the member who stands for the team in the organiser's actions (confirm, the detail) -
- *   the captain while valid, else the first member by name; any member's id names the team to the handlers;
- * - `online_row_id`: the captain's member row while it is one of the team and going (CompetitionTeam::onlineCaptain(),
- *   the same rule) - the row the team's online entry hangs on; null before the first phone made contact;
+ * - `participant_id`, `entry_id`: the member who stands for the team in the organiser's actions (confirm, the detail,
+ *   the automatic confirmation) - the captain while still one of the team and going, else the first going member by
+ *   name; any current member's id names the team to the handlers, whose online entry they read on the captain's row;
+ * - `online_row_id`: the row set as the team's captain, **whatever has become of it** (CompetitionTeam::onlineEntryRow(),
+ *   the same rule) - the row the team's online entry hangs on, so evidence recorded before the captain was taken out of
+ *   the team or waitlisted stays the team's; null before the first phone wrote (or the row was deleted);
  * - `name`: the team's display name (RoundResultEntry::displayName(): its name, else its members' names joined by ", "
  *   in the organiser's order) - organiser names only, never a linked player's profile; `country` null;
  * - `presence_key`: the team's id (the heartbeat's key for every member's phone, OnlineAccessLightContext);
@@ -28,7 +30,7 @@ final class OnlineTeamEntrants
 SELECT
     holder.participant_id,
     holder.row_id AS entry_id,
-    CASE WHEN holder.row_id = ct.online_captain_round_id THEN holder.row_id END AS online_row_id,
+    ct.online_captain_round_id AS online_row_id,
     COALESCE(ct.name, members.names) AS name,
     NULL::varchar AS country,
     ct.id AS presence_key,

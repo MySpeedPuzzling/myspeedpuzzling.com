@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
@@ -33,6 +34,7 @@ readonly final class OnlineAccess
         private CompetitionParticipantRepository $competitionParticipantRepository,
         private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineEntryRepository $onlineEntryRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -58,7 +60,13 @@ readonly final class OnlineAccess
             ? null
             : $this->competitionParticipantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString());
         $team = $memberRound === null ? null : OnlineEntryHolder::teamOf($memberRound);
-        $awaitsCaptain = $memberRound !== null && OnlineEntryHolder::awaitsCaptain($memberRound);
+        // Whether the captain's row holds the team's evidence is read only for a captain who is no longer one of the team
+        // (rare): a solo round and a team with a valid captain cost no statement more
+        $captain = $team?->onlineEntryRow();
+        $captainHoldsAnEntry = $captain !== null
+            && $team->hasValidOnlineCaptain() === false
+            && $this->onlineEntryRepository->ofEntry($captain->id->toString()) !== null;
+        $awaitsCaptain = $memberRound !== null && OnlineEntryHolder::awaitsCaptain($memberRound, $captainHoldsAnEntry);
         // A pair/team round: the team's captain's row holds the online entry (the member's own row until there is one);
         // a member row in no team is not entered there
         $entry = match (true) {

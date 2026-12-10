@@ -220,26 +220,37 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   (`EditCompetitionRoundHandler`, `OnlineTimingInUse::ROUND_CATEGORY` - any change of category, not only "away from
   solo"; the English text says so).
 - **One rule for "which row holds the online entry":** `Value\OnlineEntryHolder` - solo: the person's row; pair/team:
-  `CompetitionTeam::onlineCaptain()` = `online_captain_round_id` while that row is still one of the team and its person
-  is going (SQL twin: `Query\OnlineTeamEntrants`); a member row of a pair/team round in no team is **not entered**.
-  `OnlineAccess` puts it in `OnlineAccessContext::$entry` (+ `team`, `awaitsCaptain`), so the state, the heartbeat's
-  cached lookup, the video token and `OnlineEntryResolver` all read the team's one entry whichever member's link it is.
-- **The captain rule:** a team without a (valid) captain gets one on the **first write of a member's phone** - the
-  participant API's events and media POSTs call `OnlineTeamCaptainClaim::claimIfNeeded()`, which dispatches
+  `CompetitionTeam::onlineEntryRow()` = `online_captain_round_id` **whatever has become of that row since** (its person
+  taken out of the team, moved to another team, removed or waitlisted) - the team's evidence is never stranded (SQL twin:
+  `Query\OnlineTeamEntrants`, whose `participant_id` / `entry_id` are a current going member so the organiser's actions
+  still name the team); a member row of a pair/team round in no team is **not entered**. `OnlineAccess` puts it in
+  `OnlineAccessContext::$entry` (+ `team`, `awaitsCaptain`), so the state, the heartbeat's cached lookup, the video
+  token and `OnlineEntryResolver` all read the team's one entry whichever member's link it is.
+- **The captain rule:** a team that needs a captain gets one on the **first write of a member's phone** - needs =
+  none set, or the one set is no longer one of the team / going **and** nothing was recorded on their row
+  (`CompetitionTeam::needsOnlineCaptain()`; a captain whose row holds the team's online entry stays its anchor for good,
+  so no hand-over is ever needed). The participant API's events and media POSTs call `OnlineTeamCaptainClaim::claimFor()`
+  for **every round the request names** (an offline phone flushing an earlier round's events after the next round became
+  current - pinned by `testAnOfflinePhoneFlushesAnEarlierRoundsEventsAfterTheNextBecameCurrent`), which dispatches
   `ClaimOnlineTeamCaptain` (SerializedByLock, `CompetitionParticipantsLock` - a team write), whose handler re-reads under
-  the lock and sets it only while there is none (`CompetitionTeam::claimOnlineCaptain()`, set once). Two first contacts
+  the lock and sets it only while the team needs one. **A row holds one online entry:** a member whose row already holds
+  an online entry or anchors another team (moved over from a pair where they were the captain) never becomes captain -
+  the next going member by name does, with a warning (`testAMemberWhoseRowHoldsAnotherPairsEntryNeverBecomesCaptain`);
+  nobody eligible = no captain, a warning, `not_entered`. Two first contacts
   at once: the second finds it set and changes nothing - the message `RequiresFreshEntityManagerState`, because the
   request already holds the team as `OnlineAccess` read it (no captain); without a cleared manager Doctrine hands that
   stale object back and the second claim overwrote the first (pinned by
   `testAClaimReadsTheCaptainAnotherRequestCommittedMeanwhile`). A dissolved team (members out, team deleted): every
   member is not entered. A GET (page, state) never writes - before the claim the page
-  shows the member's own row (nothing recorded). The resolver never writes a team: without a captain it refuses
-  (`not_entered`).
-- **A captain who left** (taken out of the team, moved, removed or waitlisted): the next member's contact claims the
-  captaincy and the team's online entry is **handed over** to the new captain's row with everything recorded on it
-  (`OnlineEntry::handOverTo()`); the person who left is not entered any more, so their link never opens the team's
-  entry. A row deleted outright takes its online entry with it (`ON DELETE CASCADE`, as for solo). A new captain whose
-  row already holds an entry (moved over from another team where it was the captain) keeps that one.
+  shows the member's own row (nothing recorded). The resolver never writes a team: while the team needs a captain it
+  refuses (`not_entered`) - never a new online entry on a row that is no longer the team's.
+- **A captain who left** (taken out of the team, moved, removed or waitlisted) **after their phone recorded**: their row
+  keeps anchoring the team's entry - the review, the control room, live.json, the teammates' pages (taps - no second
+  Finished), the confirmation and the automatic one / safety net all still read it
+  (`testACaptainTakenOutAfterFinishingStillAnchorsThePairsEvidence`); the person who left is not entered any more
+  (taken out of the team) or reads their new team's entry (moved), so their link never opens the old team's. Left
+  **before anything was recorded**: the next member's write claims the captaincy. A row deleted outright takes its online
+  entry with it (`ON DELETE CASCADE`, as for solo; the team's captain becomes NULL).
 - **One device at a time:** the existing `activeDeviceId` takeover; a takeover (or a claim) clears **every member's**
   cached heartbeat lookup (`GetOnlineTeamMembers::tokensOf()` → `OnlineAccessLight::forget()`), so the phone that lost
   the entry hears `takenOverBy` on its next beat. Presence is keyed by the team (`OnlineAccessLightContext::presenceKey()`
@@ -258,8 +269,9 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   a teammate's player id, code or profile. Top bar = the team name (people icon, the person in the title); the welcome
   card lists the members as chips with the one-phone rule; camera consent adds D8's line for a team.
 - **Organiser pages:** control room / live.json, review, accuracy report read one row per team (`OnlineTeamEntrants`:
-  display name, the team's official result, the online entry on the captain's row; `participant_id` = the captain, else
-  the first member by name - any member's id names the team to the handlers). Links stay per person (every member gets
+  display name, the team's official result, the online entry on the captain's row; `participant_id` = the captain while
+  still one of the team and going, else the first going member by name - any member's id names the team to the
+  handlers). Links stay per person (every member gets
   one - `OnlinePersonalLinks` unchanged); the links page, QR sheet and CSV label each person with their teams' names
   (the CSV's "Team" column only when somebody is in a team - a solo event's CSV is unchanged).
 - **Left as they were:** studio invitations stay per participant (the control room invites the row's participant - the
@@ -272,6 +284,7 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   else: every read path above works from that.
 - **Tests:** `tests/OnlineCompetitions/PairsAndTeams/` (pair + team of 4 end to end through the participant API, the
   takeover, confirm writes the team, the official results read it, the captain race (sequential + a stale identity
-  map) and hand-over, a dissolved pair, privacy of a private
+  map), a captain who left before / after recording, a row holding another pair's entry, an offline flush of an
+  earlier round, the automatic confirmation of a pair, a dissolved pair, privacy of a private
   teammate in the state and live.json, links per person with team labels + CSV), `HtmlEscapingCanaryTest`
   (`testOnlineTeamAndMemberNames`). The characterisation tests are unchanged.

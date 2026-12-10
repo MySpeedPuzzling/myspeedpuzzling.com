@@ -1164,6 +1164,19 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Nothing typed survives closing the tab or the phone killing the browser while the camera is open - a draft of the
       add form in sessionStorage (like multiscan's tray) would cover it; the photos are already server-side by token.
 
+## Online competitions - join link and simple timer (`docs/features/online-competitions/join-link.md`)
+
+- [ ] Real-phone pass in the iOS and Android apps (join page, You're in, compete page with the simple timer, Finished
+      and undo) - walked in a desktop Chrome with phone emulation on dev 2026-12-10 only.
+- [ ] `ClaimParticipantByToken` / `ParticipantClaims` use `CompetitionSelfJoin::releaseOtherParticipants()` with the
+      old behaviour: a player's own row holding round entries can still be soft-deleted there (the invite path only
+      unlinks since stream C's security review) - give them the same "unlink a row with entries or a link" rule.
+- [ ] The compete page's team line "Any of you can open your own link" is not true for a team that joined through the
+      join link (only the captain has a personal link; partners have a claim link) - say it per source.
+- [ ] "When time is up" + "Missing pieces" still show for the simple timer - check whether an unfinished report
+      without a photo needs its own wording on the phone.
+- [ ] The `scheduling_unavailable` texts (see the round clock section) - drop them with the next texts pass.
+
 ## Online competitions (`docs/features/online-competitions/`, round clock - stream D)
 
 - [x] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser: done

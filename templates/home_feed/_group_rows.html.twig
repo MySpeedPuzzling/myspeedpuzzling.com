@@ -8,6 +8,7 @@
     </ul>
 {% else %}
     <ul class="hf-compact-list">
-        {% for item in card.rows %}{{ include('home_feed/_compact_row.html.twig', {row: item, show_puzzle: false}) }}{% endfor %}
+        {# A puzzle's people: the fastest first, relax finishes last (Jan 2026-12-10) #}
+        {% for item in card.rowsFastestFirst %}{{ include('home_feed/_compact_row.html.twig', {row: item, show_puzzle: false}) }}{% endfor %}
     </ul>
 {% endif %}

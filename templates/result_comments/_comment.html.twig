@@ -102,7 +102,7 @@
             </div>
             {{ include('result_comments/_body.html.twig', {comment_id: comment.id, content: comment.content}) }}
             {% if can_write %}
-                <button type="button" class="rc-reply" data-action="result-comments#reply" data-parent="{{ comment.id }}" data-name="{{ comment.authorMasked ? 'secret_puzzler_name'|trans : name }}">{{ 'result_comments.reply'|trans }}</button>
+                <button type="button" class="rc-reply" data-action="result-comments#reply" data-parent="{{ comment.id }}" data-name="{{ comment.authorMasked ? 'secret_puzzler_name'|trans : name }}"><i class="bi bi-reply" aria-hidden="true"></i>{{ 'result_comments.reply'|trans }}</button>
             {% endif %}
         </article>
         {% if not reply and comment.replies is not empty %}

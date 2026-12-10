@@ -26,12 +26,16 @@
         <p class="rc-muted rc-private-note">{{ 'result_comments.private_note'|trans }}</p>
     {% endif %}
     <label class="visually-hidden" for="rc-field-{{ tid }}">{{ 'result_comments.field_label'|trans }}</label>
+    {#- The field and its send button in one frame, like the chat (Jan 2026-12-10) -#}
+    <div class="rc-input{{ error is not null and not is_notice ? ' is-invalid' }}">
     <textarea class="form-control rc-field{{ error is not null and not is_notice ? ' is-invalid' }}" id="rc-field-{{ tid }}" name="text" rows="1"
               maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH') }}"
               placeholder="{{ 'result_comments.placeholder'|trans }}"
               aria-describedby="rc-counter-{{ tid }}{{ error is not null ? ' rc-error-' ~ tid }}"
               data-result-comments-target="field"
               data-action="input->result-comments#input keydown->result-comments#keydown">{{ text|default('') }}</textarea>
+        <button type="submit" class="btn btn-primary rc-post" data-result-comments-target="submit" aria-label="{{ 'result_comments.post'|trans }}" title="{{ 'result_comments.post'|trans }}"{% if text|default('')|trim == '' %} disabled{% endif %}><i class="bi bi-send" aria-hidden="true"></i></button>
+    </div>
     {% if is_notice %}
         <p class="rc-notice" id="rc-error-{{ tid }}" role="status">
             <i class="bi bi-hourglass-split" aria-hidden="true"></i>
@@ -42,6 +46,5 @@
     {% endif %}
     <div class="rc-composer-foot">
         <span class="rc-counter" id="rc-counter-{{ tid }}" data-result-comments-target="counter" aria-live="polite"></span>
-        <button type="submit" class="btn btn-primary btn-sm rc-post" data-result-comments-target="submit"{% if text|default('')|trim == '' %} disabled{% endif %}>{{ 'result_comments.post'|trans }}</button>
     </div>
 </form>

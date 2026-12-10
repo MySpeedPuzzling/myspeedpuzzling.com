@@ -1718,6 +1718,7 @@ competition_referees:
   "no_activity": "Aucune activité récente"
   "title": "Activité récente"
 "notifications":
+  "settings": "Réglages des notifications"
   "title": "Notifications"
   "solved_puzzle_with_time": "en"
   "solved_puzzle": "a résolu le puzzle"

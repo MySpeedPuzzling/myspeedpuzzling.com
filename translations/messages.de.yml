@@ -1678,6 +1678,7 @@ competition_referees:
   "thank_you": "Vielen Dank für Ihr Feedback!"
   "success_msg": "Wir haben Ihr Feedback erhalten und schätzen es sehr! Wir werden Ihnen bald antworten."
 "notifications":
+  "settings": "Benachrichtigungseinstellungen"
   "title": "Benachrichtigungen"
   "solved_puzzle_with_time": "in"
   "solved_puzzle": "löste Puzzle"

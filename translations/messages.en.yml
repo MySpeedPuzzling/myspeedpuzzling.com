@@ -2195,6 +2195,7 @@ feedback:
     thank_you: "Thank you for your feedback!"
 
 notifications:
+    settings: "Notification settings"
     title: "Notifications"
     solved_puzzle_with_time: "in"
     solved_puzzle: "solved puzzle"

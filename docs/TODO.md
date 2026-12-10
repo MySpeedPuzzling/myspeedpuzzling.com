@@ -63,6 +63,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
+- [ ] Live bell (Jan 2026-12-10: "would be awesome to see it in realtime"): a comment/applause row today shows only
+  after a reload (and the apps' badge poll). Publish the unread count on a per-player Mercure topic when a bell row is
+  written or reopened - the messages' `MercureNotifier::notifyUnreadCountChanged()` pattern - and let the bell badge
+  subscribe
 
 - [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
   notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking

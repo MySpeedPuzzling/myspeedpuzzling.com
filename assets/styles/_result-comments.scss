@@ -189,6 +189,12 @@ $rc-indent: 36px;
     font-size: .75rem;
     font-weight: 600;
 
+    // A quiet arrow before the word (Jan 2026-12-10), the word's colour
+    > .bi {
+        margin-right: .25rem;
+        font-size: .875rem;
+    }
+
     &:hover,
     &:focus-visible {
         color: $primary;
@@ -226,12 +232,47 @@ $rc-indent: 36px;
     line-height: 1.4;
 }
 
+// The field and the send button in one frame (Jan 2026-12-10, like the chat): the frame carries the field's border and
+// focus ring, the field inside has none; the round send icon sits at the bottom right and stays there while it grows
+.rc-input {
+    display: flex;
+    align-items: flex-end;
+    gap: .25rem;
+    padding: 3px 4px 3px 0;
+    border: $input-border-width solid $input-border-color;
+    border-radius: $input-border-radius;
+    background: $input-bg;
+    transition: $input-transition;
+
+    &:focus-within {
+        border-color: $input-focus-border-color;
+        box-shadow: $input-focus-box-shadow;
+    }
+
+    &.is-invalid {
+        border-color: $form-feedback-invalid-color;
+    }
+
+    > .rc-field {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        // The frame's padding + the field's own top it at 44 px for one line (the button's height)
+        padding-top: .5rem;
+        padding-bottom: .5rem;
+    }
+}
+
 .rc-composer-foot {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
     gap: .5rem;
-    margin-top: .375rem;
+
+    &:has(> .rc-counter:empty) {
+        display: none;
+    }
 }
 
 .rc-counter {
@@ -241,7 +282,38 @@ $rc-indent: 36px;
     font-variant-numeric: tabular-nums;
 }
 
-.rc-post,
+// The send icon: a round primary button, grey while there is nothing to send
+.rc-post {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+
+    > .bi {
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    &:disabled {
+        border-color: $gray-200;
+        background: $gray-200;
+        color: $gray-600;
+        opacity: 1;
+    }
+
+    // Compact to the eye, a full target to the finger: 44 pt (48 dp in the Android app, .is-android below)
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
+    }
+}
+
 .rc-edit .btn {
     position: relative;
     min-height: 36px;
@@ -256,7 +328,10 @@ $rc-indent: 36px;
     }
 }
 
-.is-android .rc-post::after,
+.is-android .rc-post::after {
+    inset: -6px;
+}
+
 .is-android .rc-edit .btn::after {
     inset: -6px -2px;
 }
@@ -338,4 +413,11 @@ $rc-indent: 36px;
     -webkit-box-orient: vertical;
     overflow-wrap: anywhere;
     font-style: italic;
+}
+
+// The bell row: the puzzle link stretches over the whole text cell (a tap anywhere opens the thread); the commenter's
+// name stays its own link above it
+.notification-over-stretched {
+    position: relative;
+    z-index: 2;
 }

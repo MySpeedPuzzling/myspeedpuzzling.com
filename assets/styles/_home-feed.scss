@@ -745,6 +745,14 @@ $hf-chips-fade: 28px;
     > .hf-card-foot {
         grid-column: 1 / -1;
     }
+
+    // Under a full-width photo everything starts at the photo's left edge - the caption, the event and the post's
+    // icons - never indented to the text column beside a photo that is not there (Jan 2026-12-10, like Instagram)
+    > .hf-photos ~ .hf-caption,
+    > .hf-photos ~ .hf-tags,
+    > .hf-photos ~ .post-footer {
+        grid-column: 1 / -1;
+    }
 }
 
 // The puzzle and, right-aligned on the same line, the time (or the price)
@@ -1064,6 +1072,15 @@ $hf-chips-fade: 28px;
 .hf-group-title {
     color: $gray-900;
     font-weight: $font-weight-semibold;
+}
+
+// A puzzle group: "59 finishes of" in plain weight, only the puzzle's name bold (Jan 2026-12-10)
+.hf-group-title-puzzle {
+    font-weight: $font-weight-normal;
+
+    > strong {
+        font-weight: $font-weight-semibold;
+    }
 }
 
 .hf-group-meta {

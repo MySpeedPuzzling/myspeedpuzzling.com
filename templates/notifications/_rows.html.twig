@@ -623,7 +623,9 @@
                 ? {timeId: notification.resultTimeId, comment: notification.commentNewestId}
                 : {timeId: notification.resultTimeId, focus: 'comments'}) %}
             {% set named = notification.commentNamedPlayerDisplayName %}
-            {% set puzzle_html = '<a class="text-decoration-underline" href="' ~ result_url ~ '" data-turbo-frame="modal-frame" rel="nofollow">' ~ notification.puzzleName|e ~ '</a>' %}
+            {#- The whole text opens the result's page at the thread (Jan 2026-12-10: the row could not be opened to read the
+                comments) - the page, never the modal: the thread and the composer live there. The name link stays on top -#}
+            {% set puzzle_html = '<a class="text-decoration-underline stretched-link" href="' ~ result_url ~ '" data-turbo-frame="_top" rel="nofollow">' ~ notification.puzzleName|e ~ '</a>' %}
             {% set prefix = notification.isCommentReply ? 'notifications.comment_replies.' : 'notifications.comments.' %}
             {% set comment_count = max(1, notification.commentCount) %}
             <td class="text-center" style="width: 60px;">
@@ -634,10 +636,10 @@
                 {% endif %}
             </td>
 
-            <td class="align-middle fs-sm text-muted" data-notification-kind="comments">
+            <td class="align-middle fs-sm text-muted position-relative" data-notification-kind="comments">
                 <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
                 {% if named is not null %}
-                    {% set name_html = '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.commentNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' %}
+                    {% set name_html = '<a class="text-decoration-underline notification-over-stretched" href="' ~ path('player_profile', {playerId: notification.commentNamedPlayerId}) ~ '" data-turbo-frame="_top">' ~ named|e ~ '</a>' %}
                     {% if comment_count == 1 %}
                         {{ (prefix ~ 'named_alone')|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
                     {% else %}
@@ -653,7 +655,7 @@
 
             <td class="" style="width: 80px;">
                 {% if notification.puzzleImage is not null %}
-                    <a href="{{ result_url }}" data-turbo-frame="modal-frame" rel="nofollow">
+                    <a href="{{ result_url }}" data-turbo-frame="_top" rel="nofollow">
                         {{ include('_puzzle_row_image.html.twig', {image: notification.puzzleImage, alt: notification.puzzleName, position: (position_offset ?? 0) + loop.index, ratio: notification.puzzleImageRatio}) }}
                     </a>
                 {% endif %}

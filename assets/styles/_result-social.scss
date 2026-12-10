@@ -65,9 +65,15 @@
         line-height: 1;
     }
 
+    // Focus (also the focus given back after writing a comment): the icon and its count turn primary - no ring hugging
+    // the icon (Jan 2026-12-10: "the border is way too close")
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -6px;
+        outline: none;
+        color: $primary;
+
+        .post-count {
+            color: $primary;
+        }
     }
 }
 
@@ -146,8 +152,8 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -6px;
+        outline: none;
+        color: $primary;
     }
 }
 

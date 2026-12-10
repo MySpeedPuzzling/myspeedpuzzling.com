@@ -1722,6 +1722,7 @@ competition_referees:
   "send": "Odeslat"
   "thank_you": "Děkujeme za vaši zpětnou vazbu!"
 "notifications":
+  "settings": "Nastavení notifikací"
   "title": "Notifikace"
   "solved_puzzle_with_time": "za"
   "solved_puzzle": "{0,1} poskládal puzzle|[2,Inf] poskládali puzzle"

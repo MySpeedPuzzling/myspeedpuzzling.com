@@ -590,6 +590,7 @@
   "share_mention_myspeedpuzzling": "タグ付け: <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "競技会アカウント接続"
 "notifications":
+  "settings": "通知設定"
   "title": "通知"
   "mark_as_read": "既読にする"
   "mark_all_as_read": "すべて既読にする"

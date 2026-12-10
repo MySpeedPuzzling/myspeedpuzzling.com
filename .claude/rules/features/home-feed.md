@@ -130,7 +130,9 @@ behaviour changes.
   (pill = `btn btn-primary btn-sm rounded-pill btn-shadow`, toggles = `btn-check` + `btn-outline-secondary`); cards =
   card border + `$box-shadow-sm`; a name is always the card's strongest text. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
-  (`FeedCard::byPuzzle()`, "×N" on the cover). Customize in the site modal: actions in the
+  (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
+  title bolds only the puzzle's name (sentence split around a marker, no `|raw`); under a full-width photo caption,
+  event and post footer start at the photo's edge. Customize in the site modal: actions in the
   fixed `.modal-footer`. Phone-web chips bar = `position: fixed` under `--header-height` in a `.hf-chips-slot` of its height (the puzzle page's compact-bar approach; sticky spiked on iOS - Jan 2026-12-09); the apps keep sticky.
 - **Platforms**: one template set (`templates/home_feed/`), branches by `is_web()` / `is_ios()` / `is_android()`. Apps:
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
@@ -236,7 +238,11 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   earlier" answers the frame that asked (`rc-earlier-<time>` or the nested `…-<first id>`). Counts on a page shown
   again from a cache: `result_comments_refresh_controller.js` → `result_comments_counts`. The comment head is a `<div>`
   (never `<header>`: the fixed ⋯ dropdown).
-- **Bell**: `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
+- **Composer**: the field and a round send icon in one frame (`.rc-input`, like the chat), Reply with `bi-reply`;
+  focus on the footer's 💬 / applause = primary colour, no ring.
+- **Bell**: the comment row's whole text opens the result page at the thread (`stretched-link`, `_top`, never the
+  modal); the notifications page has a ⚙ to Edit profile `#notification-settings` (mute a type without hiding it).
+  `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
   owner row - only those who may still open the result, `PrivateProfileAccess::sqlResultOpenTo()`, at write time and in
   `socialRowsShown()`), one row per (receiver, result, type), reopened per comment, no actor; the newest comment and
   ITS author read live in one LATERAL (masked author = anonymous form, never another name with its words); push category

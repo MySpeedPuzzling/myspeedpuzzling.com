@@ -2357,7 +2357,6 @@ badges:
   "insights":
     "title": "Statistiky puzzle"
     "difficulty": "Obtížnost"
-    "predicted_range": "Předpovězené rozmezí"
     "need_more_solvers": "Pro výpočet obtížnosti tohoto puzzle je potřeba více hráčů."
 "added_tracking_recap":
   "meta":
@@ -4607,11 +4606,6 @@ puzzle_intelligence:
         window:
             likely: "Pravděpodobně %range%"
             likely_half: "Pravděpodobně %range% · vejde se sem polovina složení"
-            hit: "Ve vašem pravděpodobném rozmezí – to se podaří jen polovině složení"
-            hit_uncalibrated: "Ve vašem pravděpodobném rozmezí"
-            faster: "O %margin% rychleji, než je pravděpodobné"
-            slower: "O %margin% pomaleji, než je pravděpodobné"
-            first_try_faster: "Vaše rezerva: o %margin% rychleji, než je pravděpodobné"
         explanation: "Na základě vaší historie skládání a obtížnosti tohoto puzzle je zde náš odhad."
         not_available: "Složte ještě %count% %pieces%-dílkových puzzlí pro odemknutí predikcí"
         predicted_label: "Predikce"
@@ -19590,6 +19584,74 @@ share_card:
 og:
     result_title: "%name%: %time% na %puzzle%"
     result_title_relax: "%name% složil(a) %puzzle%"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Přesně v tempu"
+            ahead: "O %margin% rychleji než rozmezí"
+            past: "Těsně za rozmezím"
+            past_far: "Tentokrát to bylo náročnější"
+            back_then: "Tehdejší rozmezí"
+        detail:
+            inside: "%time% padl do rozmezí %range%."
+            ahead: "%time% překonal rozmezí %range%."
+            ahead_first_try: "Rychlejší první pokus, než se předpokládalo."
+            past: "O %margin% přes %end%."
+            back_then: "%time%, přidáno později - proto bez hodnocení, jen předpovězené rozmezí."
+        bar_label: "Rozmezí %range%, čas %time%"
+    eyebrow:
+        attempt: "Předpověď · pokus č. %attempt%"
+        first_try: "Předpověď · první pokus"
+        plain: "Předpověď"
+    headline:
+        inside: "Přesně ve vašem tempu"
+        ahead: "O %margin% před vaším rozmezím"
+        past: "Těsně za vaším rozmezím"
+        past_far: "Tentokrát to bylo náročnější"
+        back_then: "Vaše rozmezí v té době"
+    detail:
+        inside: "%time% se vešlo do vašeho rozmezí %range%."
+        ahead: "%time% překonalo vaše rozmezí %range%. Pěkný pokrok."
+        ahead_first_try: "Rychlejší první pokus, než jsme čekali. Pěkná rezerva."
+        past: "O %margin% nad %end%. Každý přidaný čas zpřesní další předpověď."
+        back_then: "%time%, přidáno později - proto bez hodnocení, jen rozmezí, na které ukazovaly vaše dřívější časy."
+    bar_label: "Rozmezí %range%, váš čas %time%"
+    basis:
+        personal: "Z vašeho dřívějšího složení tohoto puzzle|Z vašich %count% dřívějších složení tohoto puzzle|Z vašich %count% dřívějších složení tohoto puzzle"
+        solves: "Vaše tempo u %pieces% dílků × jak se vedlo %count% hráči|Vaše tempo u %pieces% dílků × jak se vedlo %count% hráčům|Vaše tempo u %pieces% dílků × jak se vedlo %count% hráčům"
+        solves_other_sizes: "Vaše tempo z jiných velikostí × jak se vedlo %count% hráči|Vaše tempo z jiných velikostí × jak se vedlo %count% hráčům|Vaše tempo z jiných velikostí × jak se vedlo %count% hráčům"
+        shrunk: "Vaše tempo × pár složení a podobná puzzle"
+        shrunk_other_sizes: "Vaše tempo z jiných velikostí × pár složení a podobná puzzle"
+        image: "Vaše tempo × co napovídá obrázek"
+        image_other_sizes: "Vaše tempo z jiných velikostí × co napovídá obrázek"
+        general: "Vaše tempo × obtížnost tohoto puzzle"
+        tuned: "vyladěno na puzzle jako toto"
+    why: "Proč?"
+    hide: "Skrýt"
+    why_title: "Proč toto rozmezí"
+    methodology: "Jak předpovědi fungují"
+    next_try:
+        label: "Váš další pokus"
+        likely: "pravděpodobně %range%"
+    fact:
+        first_time: "Váš první čas na tomto puzzle"
+        first_time_on: "Váš první čas na tomto puzzle (%date%)"
+        last_time: "Váš poslední čas na tomto puzzle"
+        last_time_on: "Váš poslední čas na tomto puzzle (%date%)"
+        expected_gain: "Zrychlení, které jsme čekali oproti minule"
+        harder: "Těžší než průměrné puzzle o %pieces% dílcích"
+        easier: "Lehčí než průměrné puzzle o %pieces% dílcích"
+        average_value: "Průměr"
+        average: "Obtížnost mezi puzzle o %pieces% dílcích"
+        from_players: "od %count% hráče|od %count% hráčů|od %count% hráčů"
+        from_few: "z pár složení a podobných puzzle"
+        from_picture: "z toho, co napovídá obrázek"
+        half_value: "1 ze 2"
+        half: "Složení končí v tmavém pásu"
+        half_and_80: "Složení končí v tmavém pásu · světlý pás pojme 8 z 10"
 gift_voucher:
     meta:
         title: "Darujte členství MySpeedPuzzling"

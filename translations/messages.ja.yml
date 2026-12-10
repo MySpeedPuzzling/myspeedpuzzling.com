@@ -2584,7 +2584,6 @@ badges:
   "insights":
     "title": "パズルインサイト"
     "difficulty": "難易度"
-    "predicted_range": "予測範囲"
     "need_more_solvers": "このパズルの難易度を計算するには、もっと多くの完成者が必要です。"
 "added_tracking_recap":
   "meta":
@@ -4596,11 +4595,6 @@ puzzle_intelligence:
         window:
             likely: "見込み %range%"
             likely_half: "見込み %range% · 完成の半分がこの範囲に入ります"
-            hit: "見込み範囲内 – この範囲に入るのは完成の半分だけです"
-            hit_uncalibrated: "見込み範囲内"
-            faster: "見込みより%margin%速い"
-            slower: "見込みより%margin%遅い"
-            first_try_faster: "あなたのマージン: 見込みより%margin%速い"
         explanation: "あなたの個人的な完成履歴とこのパズルの難易度に基づく推定です。"
         not_available: "予測を解除するには、あと%count%個の%pieces%pcパズルを解いてください"
         predicted_label: "予測"
@@ -19556,6 +19550,74 @@ share_card:
 og:
     result_title: "%name%: %puzzle%を%time%で完成"
     result_title_relax: "%name%が%puzzle%を完成"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "ちょうど予測どおり"
+            ahead: "予測範囲より%margin%速い"
+            past: "予測範囲をわずかに超えました"
+            past_far: "今回は少し手ごわかった"
+            back_then: "当時の予測範囲"
+        detail:
+            inside: "%time%は予測範囲%range%に入りました。"
+            ahead: "%time%は予測範囲%range%より速いタイムでした。"
+            ahead_first_try: "予測より速い初挑戦でした。"
+            past: "%end%を%margin%超えました。"
+            back_then: "%time%は後から追加されたため判定はなく、予測範囲のみを表示しています。"
+        bar_label: "予測範囲%range%、タイム%time%"
+    eyebrow:
+        attempt: "予測 · %attempt%回目"
+        first_try: "予測 · 初挑戦"
+        plain: "予測"
+    headline:
+        inside: "ぴったりあなたのペース"
+        ahead: "見込み範囲より%margin%速い"
+        past: "見込み範囲をほんの少し超えました"
+        past_far: "今回は少し手ごわかった"
+        back_then: "当時の見込み範囲"
+    detail:
+        inside: "%time%は見込み範囲 %range% に入りました。"
+        ahead: "%time%は見込み範囲 %range% より速いタイムです。順調に上達しています。"
+        ahead_first_try: "予想より速い初挑戦でした。いいマージンです。"
+        past: "%end%を%margin%超えました。タイムを追加するたびに次の予測がより正確になります。"
+        back_then: "%time%（後から追加）- 判定はなく、それまでのタイムから見た見込み範囲だけを表示しています。"
+    bar_label: "見込み範囲 %range%、あなたのタイム %time%"
+    basis:
+        personal: "このパズルの過去%count%回の完成から"
+        solves: "あなたの%pieces%ピースのペース × %count%人の結果"
+        solves_other_sizes: "他のサイズでのあなたのペース × %count%人の結果"
+        shrunk: "あなたのペース × 少数の完成と似たパズル"
+        shrunk_other_sizes: "他のサイズでのあなたのペース × 少数の完成と似たパズル"
+        image: "あなたのペース × 絵柄から見た難しさ"
+        image_other_sizes: "他のサイズでのあなたのペース × 絵柄から見た難しさ"
+        general: "あなたのペース × このパズルの難易度"
+        tuned: "このようなパズル向けに調整"
+    why: "なぜ？"
+    hide: "閉じる"
+    why_title: "この見込み範囲の理由"
+    methodology: "予測の仕組み"
+    next_try:
+        label: "次の挑戦"
+        likely: "見込み %range%"
+    fact:
+        first_time: "このパズルでの初めてのタイム"
+        first_time_on: "このパズルでの初めてのタイム（%date%）"
+        last_time: "このパズルでの前回のタイム"
+        last_time_on: "このパズルでの前回のタイム（%date%）"
+        expected_gain: "前回から見込んでいた短縮"
+        harder: "平均的な%pieces%ピースのパズルより難しい"
+        easier: "平均的な%pieces%ピースのパズルより易しい"
+        average_value: "平均的"
+        average: "%pieces%ピースのパズルとしての難易度"
+        from_players: "%count%人の結果から"
+        from_few: "少数の完成と似たパズルから"
+        from_picture: "絵柄から見た難しさから"
+        half_value: "2回に1回"
+        half: "濃い帯に入る完成の割合"
+        half_and_80: "濃い帯に入る完成の割合 · 薄い帯には10回に8回"
 gift_voucher:
     meta:
         title: "MySpeedPuzzlingメンバーシップをギフトに"

@@ -175,6 +175,8 @@ Not possible this way: saying "it really was the 1st" (the date is unchanged, so
 - **The add / edit form and everything inside it** (`_solving_time_form.html.twig`, `first_try/_notice.html.twig`,
   `duplicate_check/_notice.html.twig`, the messages, handlers, form types): never touched by a data-import stage.
 - `added_tracking_recap.html.twig` / `GetPuzzleTracking`: reads `puzzle_tracking`, another table.
+- The recap prediction card's "last time" fact (`added_time_recap/_prediction_facts.html.twig`, `GetPredictionBasis::lastSolveDate()`):
+  names the month (`LLL y`) - right for a day or a month; a result known only to its year gets no date.
 - `event_result_claim/*` / `GetEventResultClaims`: an organizer's imported event result is dated by the event's day.
 - `insights/*` templates (`solvedAt|format_date`): the Insights page is not public (`INSIGHTS_PUBLIC`); its counting is
   done (above), its dates are not routed yet.

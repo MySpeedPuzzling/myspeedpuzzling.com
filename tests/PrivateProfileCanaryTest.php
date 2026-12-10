@@ -437,6 +437,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
     /**
      * Her own results do not exist for anybody she did not allow - a page about one player cannot be masked.
      */
+    /**
+     * The recap's prediction card of her solo time: its "Why?" facts are her own history (earlier times, their dates).
+     * A member she never allowed gets no card at all and no "Why?" sheet; an admin sees what she saw (claims are looked
+     * into that way - docs/features/insights/README.md §3 "Prediction windows")
+     */
+    public function testThePredictionCardOfHerSoloTimeIsNotShownToAStranger(): void
+    {
+        $browser = self::createClient();
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $time = $entityManager->find(\SpeedPuzzling\Web\Entity\PuzzleSolvingTime::class, PuzzleSolvingTimeFixture::TIME_02);
+        self::assertNotNull($time);
+        $time->recordPrediction(
+            \SpeedPuzzling\Web\Value\SolvingTimePrediction::predicted(
+                new \SpeedPuzzling\Web\Results\TimePredictionResult(1600, 1500, 1700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 1987),
+                \SpeedPuzzling\Web\Value\TimePredictionSource::Live,
+                3,
+            ),
+            new \DateTimeImmutable('2026-10-01 12:00:00'),
+        );
+        $entityManager->flush();
+
+        $recap = '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_02;
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+        $crawler = $browser->request('GET', $recap);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid^="recap-prediction"]'), 'A stranger is shown the prediction card of a private player.');
+        self::assertStringNotContainsString('33:07', (string) $browser->getResponse()->getContent());
+        $browser->request('GET', $recap . '/prediction');
+        self::assertResponseStatusCodeSame(404);
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
+        $crawler = $browser->request('GET', $recap);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('33:07', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
+    }
+
     public function testResultDetailOfHerSoloTimeExistsForTheFriendOnly(): void
     {
         $browser = self::createClient();

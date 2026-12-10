@@ -2323,7 +2323,6 @@ badges:
   "insights":
     "title": "Información del Puzzle"
     "difficulty": "Dificultad"
-    "predicted_range": "Rango predicho"
     "need_more_solvers": "Se necesitan más resolutores para calcular la dificultad de este puzzle."
 "global_search":
   "info": "¡Bienvenida nueva búsqueda! Busca por nombre del puzzle, ean o código. Busca jugador por nombre o código. Por favor déjanos saber tus comentarios."
@@ -4607,11 +4606,6 @@ puzzle_intelligence:
         window:
             likely: "Probablemente %range%"
             likely_half: "Probablemente %range% · la mitad de las resoluciones caen aquí"
-            hit: "Dentro de tu rango probable: solo la mitad de las resoluciones lo logran"
-            hit_uncalibrated: "Dentro de tu rango probable"
-            faster: "%margin% más rápido de lo probable"
-            slower: "%margin% más lento de lo probable"
-            first_try_faster: "Tu margen: %margin% más rápido de lo probable"
         explanation: "Basado en tu historial personal de resolución y la dificultad de este puzzle, aquí está nuestra estimación."
         not_available: "Resuelve %count% puzzles más de %pieces% piezas para desbloquear predicciones"
         predicted_label: "Predicción"
@@ -19595,6 +19589,74 @@ share_card:
 og:
     result_title: "%name%: %time% en %puzzle%"
     result_title_relax: "%name% terminó %puzzle%"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Justo en el ritmo"
+            ahead: "%margin% por delante del rango"
+            past: "Justo por encima del rango"
+            past_far: "Esta vez costó un poco más"
+            back_then: "El rango de entonces"
+        detail:
+            inside: "%time% quedó dentro del rango %range%."
+            ahead: "%time% superó el rango %range%."
+            ahead_first_try: "Un primer intento más rápido de lo previsto."
+            past: "%margin% por encima de %end%."
+            back_then: "%time%, añadido más tarde: sin veredicto, solo el rango previsto."
+        bar_label: "Rango %range%, tiempo %time%"
+    eyebrow:
+        attempt: "Predicción · intento n.º %attempt%"
+        first_try: "Predicción · primer intento"
+        plain: "Predicción"
+    headline:
+        inside: "Justo a tu ritmo"
+        ahead: "%margin% por delante de tu rango"
+        past: "Justo por encima de tu rango"
+        past_far: "Esta vez costó un poco más"
+        back_then: "Tu rango de entonces"
+    detail:
+        inside: "%time% cayó dentro de tu rango de %range%."
+        ahead: "%time% superó tu rango de %range%. Buen progreso."
+        ahead_first_try: "Un primer intento más rápido de lo que esperábamos. Buen margen."
+        past: "%margin% por encima de %end%. Cada tiempo que añades afina la próxima predicción."
+        back_then: "%time%, añadido después: sin veredicto, solo el rango al que apuntaban tus tiempos anteriores."
+    bar_label: "Rango %range%, tu tiempo %time%"
+    basis:
+        personal: "De tu resolución anterior de este puzzle|De tus %count% resoluciones anteriores de este puzzle"
+        solves: "Tu ritmo en %pieces% piezas × cómo le fue a %count% persona|Tu ritmo en %pieces% piezas × cómo les fue a %count% personas"
+        solves_other_sizes: "Tu ritmo de otros tamaños × cómo le fue a %count% persona|Tu ritmo de otros tamaños × cómo les fue a %count% personas"
+        shrunk: "Tu ritmo × unas pocas resoluciones y puzzles parecidos"
+        shrunk_other_sizes: "Tu ritmo de otros tamaños × unas pocas resoluciones y puzzles parecidos"
+        image: "Tu ritmo × lo que sugiere la imagen"
+        image_other_sizes: "Tu ritmo de otros tamaños × lo que sugiere la imagen"
+        general: "Tu ritmo × la dificultad de este puzzle"
+        tuned: "ajustado a puzzles como este"
+    why: "¿Por qué?"
+    hide: "Ocultar"
+    why_title: "Por qué este rango"
+    methodology: "Cómo funcionan las predicciones"
+    next_try:
+        label: "Tu próximo intento"
+        likely: "probablemente %range%"
+    fact:
+        first_time: "Tu primer tiempo en este puzzle"
+        first_time_on: "Tu primer tiempo en este puzzle (%date%)"
+        last_time: "Tu último tiempo en este puzzle"
+        last_time_on: "Tu último tiempo en este puzzle (%date%)"
+        expected_gain: "La mejora que esperábamos respecto a la última vez"
+        harder: "Más difícil que un puzzle medio de %pieces% piezas"
+        easier: "Más fácil que un puzzle medio de %pieces% piezas"
+        average_value: "Media"
+        average: "Dificultad para un puzzle de %pieces% piezas"
+        from_players: "de 1 persona|de %count% personas"
+        from_few: "de unas pocas resoluciones y puzzles parecidos"
+        from_picture: "de lo que sugiere la imagen"
+        half_value: "1 de 2"
+        half: "Las resoluciones caen en la banda oscura"
+        half_and_80: "Las resoluciones caen en la banda oscura · la clara recoge 8 de 10"
 gift_voucher:
     meta:
         title: "Regala la membresía de MySpeedPuzzling"

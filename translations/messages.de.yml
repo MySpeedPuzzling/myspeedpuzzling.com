@@ -2313,7 +2313,6 @@ badges:
   "insights":
     "title": "Puzzle-Einblicke"
     "difficulty": "Schwierigkeit"
-    "predicted_range": "Vorhergesagter Bereich"
     "need_more_solvers": "Mehr Löser werden benötigt, um die Schwierigkeit für dieses Puzzle zu berechnen."
 "global_search":
   "info": "Willkommen bei der neuen Suche! Suchen Sie nach Puzzle-Namen, EAN oder Code. Suchen Sie Spieler nach Namen oder Code. Bitte lassen Sie uns Ihr Feedback wissen."
@@ -4606,11 +4605,6 @@ puzzle_intelligence:
         window:
             likely: "Wahrscheinlich %range%"
             likely_half: "Wahrscheinlich %range% · die Hälfte aller Lösungen landet hier"
-            hit: "In deinem wahrscheinlichen Bereich – das schafft nur die Hälfte aller Lösungen"
-            hit_uncalibrated: "In deinem wahrscheinlichen Bereich"
-            faster: "%margin% schneller als wahrscheinlich"
-            slower: "%margin% langsamer als wahrscheinlich"
-            first_try_faster: "Dein Vorsprung: %margin% schneller als wahrscheinlich"
         explanation: "Basierend auf deiner persönlichen Lösungsgeschichte und der Schwierigkeit dieses Puzzles, hier ist unsere Schätzung."
         not_available: "Löse %count% weitere %pieces%-Teile-Puzzles, um Vorhersagen freizuschalten"
         predicted_label: "Vorhersage"
@@ -19592,6 +19586,74 @@ share_card:
 og:
     result_title: "%name%: %time% bei %puzzle%"
     result_title_relax: "%name% hat %puzzle% gelegt"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Genau im Tempo"
+            ahead: "%margin% schneller als der Bereich"
+            past: "Knapp über dem Bereich"
+            past_far: "Diesmal etwas kniffliger"
+            back_then: "Der Bereich von damals"
+        detail:
+            inside: "%time% lag im Bereich %range%."
+            ahead: "%time% war schneller als der Bereich %range%."
+            ahead_first_try: "Ein schnellerer erster Versuch als vorhergesagt."
+            past: "%margin% über %end%."
+            back_then: "%time%, später hinzugefügt - daher kein Urteil, nur der vorhergesagte Bereich."
+        bar_label: "Bereich %range%, Zeit %time%"
+    eyebrow:
+        attempt: "Vorhersage · Versuch #%attempt%"
+        first_try: "Vorhersage · erster Versuch"
+        plain: "Vorhersage"
+    headline:
+        inside: "Genau in deinem Tempo"
+        ahead: "%margin% vor deinem Bereich"
+        past: "Knapp über deinem Bereich"
+        past_far: "Diesmal etwas kniffliger"
+        back_then: "Dein Bereich von damals"
+    detail:
+        inside: "%time% liegt in deinem Bereich %range%."
+        ahead: "%time% war schneller als dein Bereich %range%. Schöner Fortschritt."
+        ahead_first_try: "Ein schnellerer erster Versuch als erwartet. Schöner Vorsprung."
+        past: "%margin% über %end%. Jede eingetragene Zeit macht die nächste Vorhersage genauer."
+        back_then: "%time%, später eingetragen - darum ohne Urteil, nur der Bereich, auf den deine früheren Zeiten zeigten."
+    bar_label: "Bereich %range%, deine Zeit %time%"
+    basis:
+        personal: "Aus deiner früheren Lösung dieses Puzzles|Aus deinen %count% früheren Lösungen dieses Puzzles"
+        solves: "Dein Tempo bei %pieces% Teilen × wie es %count% Person ging|Dein Tempo bei %pieces% Teilen × wie es %count% Personen ging"
+        solves_other_sizes: "Dein Tempo aus anderen Größen × wie es %count% Person ging|Dein Tempo aus anderen Größen × wie es %count% Personen ging"
+        shrunk: "Dein Tempo × wenige Lösungen und ähnliche Puzzles"
+        shrunk_other_sizes: "Dein Tempo aus anderen Größen × wenige Lösungen und ähnliche Puzzles"
+        image: "Dein Tempo × was das Motiv vermuten lässt"
+        image_other_sizes: "Dein Tempo aus anderen Größen × was das Motiv vermuten lässt"
+        general: "Dein Tempo × die Schwierigkeit dieses Puzzles"
+        tuned: "abgestimmt auf Puzzles wie dieses"
+    why: "Warum?"
+    hide: "Ausblenden"
+    why_title: "Warum dieser Bereich"
+    methodology: "So funktionieren Vorhersagen"
+    next_try:
+        label: "Dein nächster Versuch"
+        likely: "wahrscheinlich %range%"
+    fact:
+        first_time: "Deine erste Zeit bei diesem Puzzle"
+        first_time_on: "Deine erste Zeit bei diesem Puzzle (%date%)"
+        last_time: "Deine letzte Zeit bei diesem Puzzle"
+        last_time_on: "Deine letzte Zeit bei diesem Puzzle (%date%)"
+        expected_gain: "So viel schneller als beim letzten Mal haben wir erwartet"
+        harder: "Schwerer als ein durchschnittliches %pieces%-Teile-Puzzle"
+        easier: "Leichter als ein durchschnittliches %pieces%-Teile-Puzzle"
+        average_value: "Durchschnitt"
+        average: "Schwierigkeit für ein %pieces%-Teile-Puzzle"
+        from_players: "von 1 Person|von %count% Personen"
+        from_few: "aus wenigen Lösungen und ähnlichen Puzzles"
+        from_picture: "aus dem, was das Motiv vermuten lässt"
+        half_value: "1 von 2"
+        half: "Lösungen landen im dunklen Band"
+        half_and_80: "Lösungen landen im dunklen Band · das helle Band fasst 8 von 10"
 gift_voucher:
     meta:
         title: "MySpeedPuzzling-Mitgliedschaft verschenken"

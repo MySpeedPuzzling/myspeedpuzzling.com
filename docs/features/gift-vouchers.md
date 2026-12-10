@@ -25,7 +25,7 @@ whether each voucher has been redeemed. A voucher can be redeemed for **3 years*
   and ImageMagick's policy blocks the PDF coder anyway (Ghostscript hardening - keep it).
 - **Strip** on the membership page in the Christmas season only (15 Nov - 6 Jan, `GiftVoucherSeason`); a small "Buy a
   gift voucher" link stays all year.
-- **Referral payouts** (assumption, to confirm with Jan): gift purchases pay none - the webhook creates a payout only for an invoice of a subscription (`StripeWebhookGiftVoucherTest`).
+- **Referral payouts**: none yet; Jan 2026-12-10 wants gift purchases to count (not urgent, docs/TODO.md) - the webhook creates a payout only for an invoice of a subscription (`StripeWebhookGiftVoucherTest`).
 
 ## How it works
 

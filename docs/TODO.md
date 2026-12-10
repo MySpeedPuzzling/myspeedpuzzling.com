@@ -11,7 +11,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan buys one voucher on production (then refund it in the Dashboard to see the revoke)
 - [ ] Admin: a "Bought" filter + the purchase amount on `/admin/vouchers` (bought vouchers carry the note "Gift purchase …" meanwhile)
 - [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
-- [ ] Jan: confirm that gift purchases pay no referral share (built that way)
+- [ ] Referral share on gift purchases (Jan 2026-12-10: they should count, not urgent) - today `CreateAffiliatePayout` runs only for subscription invoices; pay 10% of a gift payment to the buyer's referrer
 - [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)

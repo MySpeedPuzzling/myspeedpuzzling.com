@@ -14,6 +14,7 @@ use Sentry\State\Hub;
 use Sentry\Tracing\SpanContext;
 use Sentry\Tracing\TransactionContext;
 use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\Sentry\OnlineTokenSentryScrubber;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -85,6 +86,31 @@ final class OnlineTokenSentryScrubberTest extends TestCase
         self::assertStringNotContainsString(self::TOKEN, $everything);
         self::assertStringContainsString('/en/claim/[redacted]', $everything);
         self::assertSame('GET /claim/[redacted]', $scrubbed->getTransaction());
+    }
+
+    /**
+     * The event's join link (join-link.md §3.4): its token in the path, and the personal link the join cookie holds -
+     * the cookie, and that token wherever else it stands (a statement, the extra)
+     */
+    public function testAJoinPagesEventIsScrubbedEverywhere(): void
+    {
+        $personal = 'AnonymousTestCupToken2';
+        $event = Event::createEvent();
+        $event->setRequest([
+            'url' => 'https://myspeedpuzzling.com/en/join/' . self::TOKEN,
+            'method' => 'POST',
+            'cookies' => [OnlineJoinCookie::NAME => $personal],
+            'headers' => ['Referer' => ['https://myspeedpuzzling.com/join/' . self::TOKEN]],
+        ]);
+        $event->setTransaction('POST /pripojit/' . self::TOKEN);
+        $event->setExtra(['sql' => 'WHERE online_token = ' . $personal]);
+
+        $scrubbed = (new OnlineTokenSentryScrubber(new OnlineTokenRedactor(new RequestStack())))->beforeSend()($event, null);
+
+        $everything = (string) json_encode([$scrubbed->getRequest(), $scrubbed->getTransaction(), $scrubbed->getExtra()], JSON_UNESCAPED_SLASHES);
+        self::assertStringNotContainsString(self::TOKEN, $everything);
+        self::assertStringNotContainsString($personal, $everything);
+        self::assertStringContainsString('/en/join/[redacted]', $everything);
     }
 
     /**

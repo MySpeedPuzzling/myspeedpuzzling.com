@@ -339,3 +339,67 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   stopwatch start, scheduled without a write, manual + the push, no push without online timing, a round's own secret
   puzzle with its stand-in hide dates, a start without the tick - state, page and heartbeat), `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (both hide
   modes), two scenarios in `tests/online-compete-harness.mjs` (the card, the refetch: push, hash, moment).
+
+## As built: Stream C (the join link)
+
+- **Organiser:** the "Join link" card on the Online timing page (`templates/online_rounds/_join_link_card.html.twig`,
+  data from `OnlineRoundSettingsController::joinLinkCard()`), every button a POST to `online_join_link_settings`
+  (`OnlineJoinLinkSettingsController`, `ONLINE_ROUNDS_MANAGE`, stateless CSRF, 303 back to `#online-join-link`):
+  `EnableOnlineJoin` (a new token; only on the switch-on itself it offers every online round whose clock allows -
+  resent while on = nothing changes), `DisableOnlineJoin` (the token is nulled: the link is dead at once, switching on
+  again makes a **new** link - the confirm says so), `RegenerateOnlineJoinLink`, `ChangeOnlineRoundJoining` (this round's
+  `join_open` + `join_closes`). The card shows the link, QR (`NameTagQrCode`), Copy, Share on phones and "N joined"
+  (`CountOnlineJoiners`: live rows with `source = join_link` or `connected_via = join_link`).
+- **Routes:** `online_join_link` `/join/{token}` (locale-free, 302 to the visitor's language) and `online_join_page`
+  (`/pripojit/{token}`, `/{en,es,ja,fr,de}/join/{token}`, GET + POST), `competition_join_invite`
+  (`/pozvanka-do-tymu/{participantId}`, `/{xx}/team-invite/{participantId}`, signed in). All `no-store`, `noindex`;
+  the join page also `Referrer-Policy: same-origin`. Works for a draft (the token is the right; `DraftCanaryTest`
+  documents the exemption). A dead link = a 404 page naming nothing.
+- **The page** (`OnlineJoinController`, `templates/online_join/`): round chooser = links (`?round=`), "You" for a signed-in
+  player / a name for a guest, partner fields per `OnlineJoinPartnerSlots` (pair 1, team `teamSize - 1` with the first
+  required, a team without a size 1 shown + "Add teammate" up to 19), a pick per partner from `OnlineJoinCoPuzzlers`
+  (signed in only: `GetCoPuzzlers` people minus guests, hidden players and anybody blocked either way - TomSelect when it
+  loads), optional pair/team name, country (the player's, else the browser language's region), optional e-mail. Order of
+  checks: CSRF, name, e-mail shape, Turnstile (guests only, action `online_join`), then the limiters (`online_join_ip`
+  30/10 min, `online_join_event` 1000/10 min, `online_join_email` 5/h) - a mistake never spends the Turnstile token.
+  Success = 303 to `?joined=<round>`; a refusal of the form = 422 with the mistake by its field; a refusal of the state
+  (link off, round closed, registration closed) = 422 state page. Native: an ordinary page, in
+  `NO_PULL_TO_REFRESH_EXACT_ROUTES`, no `#[NotInNativeApp]`.
+- **The cookie:** `msp_join` (`OnlineJoinCookie`) = the joiner's personal-link token, set only for the join page's path
+  of this event in every language, Secure, HttpOnly, SameSite=Lax, 60 days. It makes a second round join the same
+  participant (`JoinOnlineRound::$knownParticipantToken`, only a live row of the same event) and brings "You're in" back;
+  "Not you?" forgets it. `OnlineTokenRedactor` / `OnlineTokenSentryScrubber` redact the join token (paths `/join/`,
+  `/pripojit/`, the `online_join*` routes) and the cookie's token.
+- **`JoinOnlineRound`** (SerializedByLock, `CompetitionParticipantsLock`) checks the link, the round
+  (`join_open` + `OnlineJoinWindow`: at start = waiting/scheduled, round end = not ended), the people, then writes:
+  the joiner (a signed-in player's live row is reused, else `CompetitionSelfJoin::takeOwnRow(via: JoinLink)` =
+  `source self_joined` + `connected_via join_link`; a guest = a new row with `source join_link`), the registration for
+  a managed event (a pair/team holds spots or waits together; waitlisted = no link), the joiner's personal link, the
+  entry; for a pair/team a `CompetitionTeam`, `claimOnlineCaptain($joinersRow)` (Stream B's rule - the joiner is the
+  captain), a row + entry per partner: a typed partner gets a claim token, a pick gets a `CompetitionJoinInvite` +
+  notification `CompetitionJoinInvited` + `SendCompetitionJoinInviteEmail` (only with the player's notification
+  e-mails on). A pick that was not offered is refused (`pick_not_offered`) - the picker never shows a blocked player, so
+  the joiner never learns of a block. An e-mail given = `SendOnlineJoinLinkEmail` after the commit (transactional,
+  skipped for a suppressed address).
+- **`ParticipantSource::JoinLink` vs `=== SelfJoined`:** a guest's row is `join_link`; every existing `=== SelfJoined`
+  check is left as it was, so such a row behaves like an organiser's or imported row (a player who claims it later and
+  leaves is unlinked, the row stays on the organiser's list). The sheet labels it "Joined via link";
+  `linkedViaText()` names `join_link` ("join link") and `join_invite` ("accepted a team request").
+- **Invites:** `AnswerCompetitionJoinInvite` (SerializedByLock): decline = the name stays; accept = refused neutrally
+  (`not_available`) on a block either way or when the row is somebody else's meanwhile, else linked
+  (`ParticipantLinkMethod::JoinInvite`) after `releaseOtherParticipants()` - **edge:** accepting releases the player's
+  other rows at the event like any self-join (a self-joined row in another round is removed unless it holds official
+  data). The bell row (`GetNotifications` participant-link branch: who picked = `actor`, named even when private, no
+  picture, hidden by `notHidden()` when the reader blocks them) and the push (`PushCategory::Events`) lead to the
+  invite page.
+- **"You're in"** (`OnlineJoinedView`): the personal link (button, QR, Copy), "saved in this browser" (guests),
+  "sent to your e-mail", the round's start in its zone + the visitor's own (`event-local-time`), a claim link per typed
+  partner (Share/Copy), "Request sent to X" per pick (a declined or never-sent one reads the same), "Linked", and
+  "Join another round".
+- **Tests:** `JoinOnlineRoundHandlerTest` (switches, guest / signed-in solo, already in, pair with a typed partner +
+  captain, pair sizes, team of 4 with a pick accepted, decline, pick not offered, blocked, a team without a size up to
+  20, same browser second round, waitlist, closed at start, round end, closed round, regenerated / switched-off link,
+  the form's mistakes, both e-mails), `OnlineJoinControllerTest` (redirect, dead link, guest + Turnstile + cookie +
+  "You're in" + "Not you?", 422 by field, signed in, the per-address limit, organiser card, 403, invite page and the
+  bell → accept), `OnlineTokenRedactorTest`, `OnlineTokenSentryScrubberTest`, `HtmlEscapingCanaryTest`
+  (`testOnlineJoinPages` + both e-mails), `DraftCanaryTest` (`testAnOnlineDraftsJoinLinkWorksOnlyByItsToken`).

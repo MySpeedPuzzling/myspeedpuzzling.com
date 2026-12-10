@@ -239,7 +239,8 @@ readonly final class JoinOnlineRoundHandler
         $team = new CompetitionTeam(Uuid::uuid7(), $round, $teamName);
         $this->teamRepository->save($team);
         $joinerRound->assignToTeam($team);
-        $team->makeOnlineCaptain($joinerRound);
+        // The joiner is the captain from the start (join-link.md "As built: Stream B"): the team's online entry lives on their row
+        $team->claimOnlineCaptain($joinerRound);
 
         $pickedIds = array_values(array_filter(array_map(static fn (OnlineJoinMember $member): null|string => $member->pickedPlayerId, $members)));
         // A picked player who blocks the joiner is never asked - the member stays the name, nobody can tell

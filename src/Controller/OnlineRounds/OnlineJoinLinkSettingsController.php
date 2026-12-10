@@ -87,7 +87,7 @@ final class OnlineJoinLinkSettingsController extends AbstractController
                 $this->messageBus->dispatch($message);
                 $this->addFlash('success', $this->translator->trans('online_rounds.join_link.flash.' . $action));
             }
-        } catch (OnlineTimingNotAvailable|OnlineRoundNotFound) {
+        } catch (OnlineTimingNotAvailable | OnlineRoundNotFound) {
             $this->addFlash('warning', $this->translator->trans('online_rounds.join_link.flash.unavailable'));
         }
 

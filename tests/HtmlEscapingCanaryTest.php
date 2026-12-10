@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -330,6 +333,38 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online personal links page');
     }
 
+    /**
+     * The join link's pages (join-link.md §3.4): the event's and the round's names on the form, the joiner's and their
+     * partner's and team's names on "You're in"
+     */
+    public function testOnlineJoinPages(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        $competitionId = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $connection->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => 'Cup ' . self::PAYLOAD, 'id' => $competitionId]);
+        $connection->executeStatement('UPDATE competition_round SET name = :name WHERE id = :id', ['name' => 'Round ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineJoin($competitionId));
+        $token = $connection->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertIsString($token);
+
+        $browser->request('GET', '/en/join/' . $token);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page');
+
+        $browser->request('POST', '/en/join/' . $token, [
+            '_token' => 'csrf-token',
+            'action' => 'join',
+            'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            'name' => 'Anna ' . self::PAYLOAD,
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_JOIN_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(303);
+        $browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'join page "You\'re in"');
+    }
+
     public function testOrganizationNameOnTheEventsPage(): void
     {
         $browser = self::createClient();
@@ -497,6 +532,34 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             yield "oauth2 client rejected - $field" => ['emails/oauth2_client_rejected.html.twig', [$field => self::PAYLOAD] + [
                 'clientName' => 'My app',
                 'reason' => 'No',
+            ]];
+        }
+
+        // The join link (docs/features/online-competitions/join-link.md D5, D7): the event's, the round's, the joiner's
+        // and the team's names, each on its own
+        foreach (['participantName', 'eventName', 'roundName'] as $field) {
+            yield "online join link - $field" => ['emails/online_join_link.html.twig', [$field => self::PAYLOAD] + [
+                'locale' => 'en',
+                'participantName' => 'Anna',
+                'eventName' => 'Cup',
+                'roundName' => 'Round 1',
+                'roundStartsAt' => new \DateTimeImmutable('2027-01-15 18:00:00'),
+                'roundTimezone' => 'Europe/Prague',
+                'competeUrl' => 'https://example.com/compete/x',
+            ]];
+        }
+
+        foreach (['receiverName', 'senderName', 'eventName', 'roundName', 'teamName'] as $field) {
+            yield "competition join invite - $field" => ['emails/competition_join_invite.html.twig', [$field => self::PAYLOAD] + [
+                'locale' => 'en',
+                'receiverName' => 'Sarah',
+                'senderName' => 'Michael',
+                'eventName' => 'Cup',
+                'roundName' => 'Pairs',
+                'teamName' => 'Duo',
+                'answerUrl' => 'https://example.com/team-invite/x',
+                'settingsUrl' => 'https://example.com/settings-link',
+                'unsubscribeUrl' => 'https://example.com/unsubscribe-link',
             ]];
         }
 

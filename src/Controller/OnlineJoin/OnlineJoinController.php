@@ -180,15 +180,24 @@ final class OnlineJoinController extends AbstractController
             }
         }
 
-        if ($roundsToJoin === []) {
+        // A refused POST shows its form again - also for a round this visitor is in meanwhile (the mistake stands next
+        // to it, e.g. too many tries), never a 200 state page
+        $formRounds = $roundsToJoin;
+        $posted = $values !== [] ? $this->chosenRound($openRounds, $values['round']) : null;
+
+        if ($posted !== null && $this->chosenRound($formRounds, $posted->round->id->toString()) === null) {
+            $formRounds[] = $posted;
+        }
+
+        if ($formRounds === []) {
             return $this->statePage($competition, $openRounds === [] ? $this->closedReason($onlineRounds, null, $now) : OnlineJoinRefusal::AlreadyJoined, Response::HTTP_OK, $known);
         }
 
-        $chosen = $this->chosenRound($roundsToJoin, $values['round'] ?? $request->query->getString('round')) ?? $roundsToJoin[0];
+        $chosen = $this->chosenRound($formRounds, $values['round'] ?? $request->query->getString('round')) ?? $formRounds[0];
 
         $response = $this->render('online_join/page.html.twig', [
             'competition' => $competition,
-            'rounds' => $roundsToJoin,
+            'rounds' => $formRounds,
             'chosen' => $chosen,
             'partner_slots' => self::partnerSlots($chosen),
             'profile' => $profile,

@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Message\BackfillRoundTimezones;
 use SpeedPuzzling\Web\Message\CancelMembershipSubscription;
 use SpeedPuzzling\Web\Message\CancelRoundStart;
 use SpeedPuzzling\Web\Message\ChangeCompetitionDisplayFollow;
+use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 use SpeedPuzzling\Web\Message\SetRoundSpotlight;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
@@ -602,6 +603,7 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        SendOnlineJoinLinkEmail::class => 'the join link e-mail (join-link.md D7): after the commit, only reads the participant, the round and the link to mail them - never writes a participant, entry or result',
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',
         BackfillFeedEvents::class => 'Home feed backfill: reads a day of results, listings and published rounds and inserts feed_event rows - never a participant, entry or official result',

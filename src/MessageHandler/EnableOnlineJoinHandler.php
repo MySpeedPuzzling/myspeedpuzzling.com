@@ -53,9 +53,12 @@ readonly final class EnableOnlineJoinHandler
 
         $now = $this->clock->now();
 
-        if ($competition->onlineJoinToken === null) {
-            $competition->assignOnlineJoinToken(OnlineToken::generate(), $now);
+        // Already on: nothing changes (a resent switch-on), the organiser's per-round choices stay
+        if ($competition->onlineJoinToken !== null) {
+            return;
         }
+
+        $competition->assignOnlineJoinToken(OnlineToken::generate(), $now);
 
         foreach ($onlineRounds as $onlineRound) {
             if ($onlineRound->joinOpen) {

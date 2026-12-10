@@ -19,10 +19,13 @@ use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\RegenerateOnlineJoinLink;
 use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
+use SpeedPuzzling\Web\MessageHandler\SendCompetitionJoinInviteEmailHandler;
+use SpeedPuzzling\Web\MessageHandler\SendOnlineJoinLinkEmailHandler;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\CountOnlineJoiners;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -105,8 +108,17 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         self::assertSame(1, $this->entries($outcome->participantId, self::SOLO));
         self::assertSame(1, self::getContainer()->get(CountOnlineJoiners::class)->of(self::COMPETITION));
 
-        $mails = array_filter($this->asyncMessages(), static fn (object $message): bool => $message instanceof SendOnlineJoinLinkEmail);
+        $mails = array_values(array_filter($this->asyncMessages(), static fn (object $message): bool => $message instanceof SendOnlineJoinLinkEmail));
         self::assertCount(1, $mails);
+
+        // The e-mail itself: the personal link, the address given, transactional
+        self::getContainer()->get(SendOnlineJoinLinkEmailHandler::class)($mails[0]);
+        self::assertQueuedEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertNotNull($email);
+        self::assertEmailAddressContains($email, 'To', 'anna@example.com');
+        self::assertEmailHtmlBodyContains($email, '/compete/' . $outcome->onlineToken);
+        self::assertEmailHeaderSame($email, 'X-Transport', 'transactional');
     }
 
     public function testASignedInPlayerJoinsAsThemselves(): void
@@ -143,9 +155,16 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
 
         $team = $this->teamOf($outcome->participantId, self::PAIRS);
         self::assertSame('The Bs', $team['name']);
+        // The joiner is the pair's online captain from the start (Stream B's captain rule)
+        self::assertSame(
+            $this->database->fetchOne('SELECT id FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round', ['participant' => $outcome->participantId, 'round' => self::PAIRS]),
+            $this->database->fetchOne('SELECT online_captain_round_id FROM competition_team WHERE id = :id', ['id' => $team['id']]),
+        );
         $members = $this->membersOf($team['id']);
         self::assertCount(2, $members);
-        $partner = array_values(array_filter($members, static fn (array $member): bool => $member['id'] !== $outcome->participantId))[0];
+        $partners = array_values(array_filter($members, static fn (array $member): bool => $member['id'] !== $outcome->participantId));
+        self::assertCount(1, $partners);
+        $partner = $partners[0];
         self::assertSame('Bob Partner', $partner['name']);
         self::assertSame('join_link', $partner['source']);
         self::assertNotNull($partner['claim_token']);
@@ -193,22 +212,29 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         );
         self::assertIsArray($invite);
         // Nothing linked before the answer
-        self::assertNull($this->participantRow((string) $invite['participant_id'])['player_id']);
-        self::assertSame(1, (int) $this->database->fetchOne(
+        self::assertNull($this->participantRow(self::toStr($invite['participant_id']))['player_id']);
+        self::assertSame(1, self::toInt($this->database->fetchOne(
             "SELECT COUNT(*) FROM notification WHERE player_id = :player AND type = 'CompetitionJoinInvited' AND actor_player_id = :actor",
             ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'actor' => PlayerFixture::PLAYER_WITH_FAVORITES],
-        ));
-        self::assertCount(1, array_filter($this->asyncMessages(), static fn (object $message): bool => $message instanceof SendCompetitionJoinInviteEmail));
+        )));
+        $inviteMails = array_values(array_filter($this->asyncMessages(), static fn (object $message): bool => $message instanceof SendCompetitionJoinInviteEmail));
+        self::assertCount(1, $inviteMails);
+        self::getContainer()->get(SendCompetitionJoinInviteEmailHandler::class)($inviteMails[0]);
+        self::assertQueuedEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertNotNull($email);
+        self::assertEmailHtmlBodyContains($email, '/team-invite/' . self::toStr($invite['participant_id']));
+        self::assertEmailHeaderSame($email, 'X-Transport', 'notifications');
 
-        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, (string) $invite['id'], PlayerFixture::PLAYER_WITH_STRIPE, true));
+        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, self::toStr($invite['id']), PlayerFixture::PLAYER_WITH_STRIPE, true));
 
-        $member = $this->participantRow((string) $invite['participant_id']);
+        $member = $this->participantRow(self::toStr($invite['participant_id']));
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $member['player_id']);
         self::assertSame('join_invite', $member['connected_via']);
 
         // Answered: no second answer
         try {
-            $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, (string) $invite['id'], PlayerFixture::PLAYER_WITH_STRIPE, false));
+            $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, self::toStr($invite['id']), PlayerFixture::PLAYER_WITH_STRIPE, false));
             self::fail('An answered request must not be answered again.');
         } catch (HandlerFailedException $failed) {
             self::assertInstanceOf(CompetitionJoinInviteNotAvailable::class, $failed->getPrevious());
@@ -222,15 +248,15 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         $token = $this->enableJoin();
 
         $this->join($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE));
-        $inviteId = (string) $this->database->fetchOne('SELECT id FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $inviteId = self::toStr($this->database->fetchOne('SELECT id FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
 
         $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, $inviteId, PlayerFixture::PLAYER_WITH_STRIPE, false));
 
         self::assertSame('declined', $this->database->fetchOne('SELECT answer FROM competition_join_invite WHERE id = :id', ['id' => $inviteId]));
-        self::assertSame(0, (int) $this->database->fetchOne(
+        self::assertSame(0, self::toInt($this->database->fetchOne(
             "SELECT COUNT(*) FROM competition_participant WHERE competition_id = :competition AND player_id = :player",
             ['competition' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_WITH_STRIPE],
-        ));
+        )));
     }
 
     public function testAPlayerWhoWasNotOfferedCannotBePicked(): void
@@ -242,20 +268,22 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         self::assertSame(OnlineJoinRefusal::PickNotOffered, $this->refusalOf($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE)));
     }
 
-    public function testAPickedPlayerWhoBlocksTheJoinerIsNeverAsked(): void
+    public function testAPlayerWhoBlocksTheJoinerIsNeitherOfferedNorAsked(): void
     {
         $this->addRound(self::PAIRS, 'duo', null);
         $this->seedCoPuzzlers(PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->database->executeStatement(
-            "INSERT INTO user_block (id, blocker_id, blocked_id, created_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
         $token = $this->enableJoin();
 
-        $this->join($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE));
+        // The picker never offers them (blocked either way) - a forged pick is refused like any pick not offered
+        self::assertArrayNotHasKey(PlayerFixture::PLAYER_WITH_STRIPE, self::getContainer()->get(OnlineJoinCoPuzzlers::class)->offeredTo(PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertSame(OnlineJoinRefusal::PickNotOffered, $this->refusalOf($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE)));
 
-        self::assertSame(0, (int) $this->database->fetchOne('SELECT COUNT(*) FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
-        self::assertSame(0, (int) $this->database->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :player AND type = 'CompetitionJoinInvited'", ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
+        self::assertSame(0, self::toInt($this->database->fetchOne('SELECT COUNT(*) FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE])));
+        self::assertSame(0, self::toInt($this->database->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :player AND type = 'CompetitionJoinInvited'", ['player' => PlayerFixture::PLAYER_WITH_STRIPE])));
     }
 
     public function testATeamWithoutASetSizeTakesUpToTwentyPeople(): void
@@ -307,6 +335,8 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
             ['capacity' => $taken + 1, 'id' => self::COMPETITION],
             ['capacity' => ParameterType::INTEGER],
         );
+        // The event as the database has it now (the switch-on loaded it)
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         $going = $this->join($this->guestJoin($token, self::SOLO, [], name: 'First'));
         $waiting = $this->join($this->guestJoin($token, self::SOLO, [], name: 'Second'));
@@ -475,10 +505,10 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
 
     private function entries(string $participantId, string $roundId): int
     {
-        return (int) $this->database->fetchOne(
+        return self::toInt($this->database->fetchOne(
             'SELECT COUNT(*) FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round',
             ['participant' => $participantId, 'round' => $roundId],
-        );
+        ));
     }
 
     /**
@@ -492,7 +522,7 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         );
         self::assertIsArray($row);
 
-        return ['id' => (string) $row['id'], 'name' => is_string($row['name']) ? $row['name'] : null];
+        return ['id' => self::toStr($row['id']), 'name' => is_string($row['name']) ? $row['name'] : null];
     }
 
     /**
@@ -514,6 +544,20 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         $transport = self::getContainer()->get('messenger.transport.async');
         self::assertInstanceOf(InMemoryTransport::class, $transport);
 
-        return array_map(static fn ($envelope): object => $envelope->getMessage(), $transport->getSent());
+        return array_values(array_map(static fn ($envelope): object => $envelope->getMessage(), $transport->getSent()));
+    }
+
+    private static function toInt(mixed $value): int
+    {
+        self::assertTrue(is_int($value) || (is_string($value) && is_numeric($value)));
+
+        return (int) $value;
+    }
+
+    private static function toStr(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

@@ -46,7 +46,7 @@ readonly final class SendOnlineJoinLinkEmailHandler
         try {
             $participant = $this->participantRepository->get($message->participantId);
             $round = $this->roundRepository->get($message->roundId);
-        } catch (CompetitionParticipantNotFound|CompetitionRoundNotFound) {
+        } catch (CompetitionParticipantNotFound | CompetitionRoundNotFound) {
             return;
         }
 

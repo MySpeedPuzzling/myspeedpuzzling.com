@@ -19505,7 +19505,7 @@ recap_prediction:
             inside: "Přesně v tempu"
             ahead: "O %margin% rychleji než rozmezí"
             past: "Těsně za rozmezím"
-            past_far: "Tentokrát za rozmezím"
+            past_far: "Tentokrát to bylo náročnější"
             back_then: "Tehdejší rozmezí"
         detail:
             inside: "%time% padl do rozmezí %range%."
@@ -19522,7 +19522,7 @@ recap_prediction:
         inside: "Přesně ve vašem tempu"
         ahead: "O %margin% před vaším rozmezím"
         past: "Těsně za vaším rozmezím"
-        past_far: "Tentokrát za vaším rozmezím"
+        past_far: "Tentokrát to bylo náročnější"
         back_then: "Vaše rozmezí v té době"
     detail:
         inside: "%time% se vešlo do vašeho rozmezí %range%."

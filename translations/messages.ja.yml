@@ -19471,7 +19471,7 @@ recap_prediction:
             inside: "ちょうど予測どおり"
             ahead: "予測範囲より%margin%速い"
             past: "予測範囲をわずかに超えました"
-            past_far: "今回は予測範囲を超えました"
+            past_far: "今回は少し手ごわかった"
             back_then: "当時の予測範囲"
         detail:
             inside: "%time%は予測範囲%range%に入りました。"
@@ -19488,7 +19488,7 @@ recap_prediction:
         inside: "ぴったりあなたのペース"
         ahead: "見込み範囲より%margin%速い"
         past: "見込み範囲をほんの少し超えました"
-        past_far: "今回は見込み範囲を超えました"
+        past_far: "今回は少し手ごわかった"
         back_then: "当時の見込み範囲"
     detail:
         inside: "%time%は見込み範囲 %range% に入りました。"

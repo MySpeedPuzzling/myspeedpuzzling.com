@@ -147,7 +147,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6250, 6000, 6500, 1.0),
             3,
             'past',
-            'Past your window this time',
+            'A tougher one this time',
             '9 min over 1h 48min.',
         ];
         // Stored by a model before the calibrated windows (v2): no "1 in 2" claim
@@ -275,7 +275,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame('Your window back then', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('Just past', $content);
-        self::assertStringNotContainsString('Past your window this time', $content);
+        self::assertStringNotContainsString('A tougher one this time', $content);
         self::assertStringNotContainsString('ahead of your window', $content);
     }
 

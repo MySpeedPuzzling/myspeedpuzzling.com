@@ -641,10 +641,14 @@ markdown (spam with SEO value is the obvious abuse of an indexed FAQ - nothing t
   answer's `puzzle_id` is always its question's; the denormalised column exists for reads only. Questions and tips
   written on the survivor after the merge stay there.
 - **Old links**: `puzzle_qa_question` and the edit / delete routes resolve the entry **by its id** and, when the URL's
-  puzzle is not the entry's (a merged-away puzzle in a delivered push, a bell row or a shared link), answer a 301 to the
+  puzzle is not the entry's (a merged-away puzzle in a delivered push, a bell row or a shared link), answer a 302 (private, no-store: a merge is reversible, a cached 301 would loop after a revert) to the
   entry's current puzzle URL (the `puzzle_detail` → survivor precedent). The pages never trust the URL's puzzle id.
 - `PuzzleMergeForeignKeyCoverageTest`: `'puzzle_qa_entry.puzzle_id' => 'moved onto the survivor (reverted by id)'`.
 - `puzzle_question_ask` and `puzzle_qa_helpful` hang on the entry and follow it.
+- **One live tip per player and puzzle** survives the merge: a player with a live tip on both puzzles keeps the newer
+  one; the older one is soft-deleted (`deleted_by = 'merge'`) and listed in the audit (`puzzleQaDuplicateTips`), and the
+  revert brings it back unless it was deleted otherwise meanwhile (or pruned after 30 days). Two open questions of one
+  asker may stay on the survivor - each carries its answers, and "one open question" only stops a new ask.
 
 ## Notifications
 
@@ -734,37 +738,42 @@ route, `PuzzleQaGateTest` reads them from the router; own stateless CSRF id `puz
 | Times that need verification | a time needing verification is no "solved" (routing, tips, "Solved it") and no "You: 41:12" | `SuspiciousTimeQueryCoverageTest` (new statements) + routing tests |
 | Tracker-less results | a claimed member of an imported result is a solver; the tracker-less row itself names nobody | `TrackerlessTimeQueryCoverageTest` (the routing statement) |
 | Unfinished results | not a solve (`CountsAsSolve`) | `SolvingTimeReadersAreClassifiedTest` (the routing and solved statements classified) |
-| Secret / unapproved puzzles | no section, no route answers, no card, no bell row, no push, never named | gate tests + `PuzzleQaGateTest`; a canary case per surface with a `hide_until` puzzle |
+| Secret / unapproved puzzles | no section, no route answers, no card, no bell row, no push, never named | gate tests + `PuzzleQaGateTest` (`testASecretPuzzleIsClosedOnEverySurface`: the ask, tip, list and question routes, the puzzle page, the Home card, the bell row; **the push is not covered yet**) |
 | Drafts / unapproved events | no Q&A statement reads `competition`, `competition_series` or `organization`; none prints an event name | `DraftVisibilityCoverageTest` scans every file that reads those tables, so a later join fails it until it embeds the rule or is listed with a reason; stated in the rule file |
-| Home's feed | the card carries the question id only, never a player id | `HomeFeedCanaryTest` (a private asker, a blocked asker) |
-| User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip on every surface, the bell rows, the push body, the report e-mail) |
+| Home's feed | the card carries the question id only, never a player id | `HomeFeedCanaryTest` (a private asker masked on Home and the Following chip, absent on a content chip; a block either way and a feed mute take it away) |
+| User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip: the ask / tip / answer streams, the puzzle page, the Home card, the Q&A list, the question page, the asked / has-answers / answered / helpful bell rows; **not built: the push body and the report e-mail**) |
 | Members-only | none - free for everybody (no `_benefits.html.twig` change) | - |
 | SEO / guest page | guests get one count line, the same for every guest; no Q&A text, no avatars → the own picture stays the only preview candidate | `PuzzleDetailControllerTest` (guest markup has no Q&A text, no player name / id / code; `testThePuzzlesOwnPictureIsTheOnlyPreviewCandidate` green) |
 | Routing state never reveals | the asker sees "Sent to puzzlers…", never a number or who | `PrivateProfileCanaryTest` (a private solver routed - the asker's pages carry no count, id or name) |
 
 ## Statement budget
 
-Upper bounds; flag-off numbers are today's exactly.
+Pinned by `PuzzleQaQueryBudgetTest` (as built, 2026-12-10): the puzzle page, Home and the bell as the difference to the
+same request with `FEED_QA` off, the Q&A pages exactly. Flag-off numbers are today's exactly
+(`PuzzleDetailQueryBudgetTest`, `HomeFeedActionsTest`).
 
-| Page | Today | `FEED_QA` on |
+| Page | Today | `FEED_QA` on (pinned) |
 |---|---|---|
-| Puzzle page, guest | 13 | **14** (+ the guest counts) |
-| Puzzle page, player | 21 | **22** (+ `sectionOf` with the viewer's marks; "solved it" rides on `puzzle_statuses`) |
-| Puzzle page, member | 25 | **26** |
-| `puzzle_qa_question` (modal frame) | - | ≤ 5 (account, profile, gate + question in one, the viewer's statuses for "Solved it" folded into the statement); full page + the layout's 2 badges ≤ 7 |
-| `puzzle_qa_list` | - | ≤ 7 |
-| Ask POST | - | ≤ 30 incl. transaction control: the ask (≤ 12) + wave 1 in its own transaction (≤ 5 + 2 per receiver, ≤ 5 receivers, + `routed_at`) |
-| Answer POST | - | ≤ 20 incl. transaction control (gate, insert, receivers + blocks + settings, the bell row, the stream's counts) |
-| `RoutePuzzleQuestion` wave 2 (worker) | - | ≤ 5 + 2 per receiver |
-| `puzzle_qa_mine` | - | ≤ 6 (account, profile, own entries, asked to you, the layout's 2 badges) |
-| Home, signed in, first page | `HomeFeedActionsTest` | + 1 (`GetQuestionsForYou`) while visible; guests + 0 |
-| `hub_feed_question_state` (apps' card refresh) | - | ≤ 3 |
-| Notifications page / badge | pinned | + 0 statements (a branch and an arm inside the existing statements) |
+| Puzzle page, guest | 13 | **+ 1** (the guest counts) |
+| Puzzle page, player | 21 | **+ 1** (`sectionOf` with the viewer's marks); **+ 2** for a player whose statuses say solved (+ the tip gate's "solved", `GetPuzzleQaWriteContext::hasSolved()` - "Add your tip" uses the gate's own rule) |
+| `puzzle_qa_question` (page) | - | **6** (account, profile, the question with its puzzle and the viewer's "solved", the answers, the layout's 2 badges) |
+| `puzzle_qa_question` (modal frame) | - | **4** |
+| `puzzle_qa_list` | - | **9** (account, profile, the open check, the puzzle's header, the counts, the list, the viewer's "solved", the 2 badges) - the plan said ≤ 7; folding the open check into the header statement is the obvious saving |
+| `hub_feed_question_state` (apps' card refresh) | - | **3** |
+| Home, signed in, first page | `HomeFeedActionsTest` | **+ 1** (`GetQuestionsForYou`) |
+| Notifications page | - | **+ 0** (a branch and an arm inside the existing statements) |
+| Ask POST | - | planned ≤ 30 incl. transaction control (not pinned) |
+| Answer POST | - | planned ≤ 20 (not pinned) |
+| `RoutePuzzleQuestion` wave 2 (worker) | - | planned ≤ 5 + 2 per receiver (not pinned) |
+| `puzzle_qa_mine` | - | not built |
 
-New `PuzzleQaQueryBudgetTest`; `PuzzleDetailQueryBudgetTest`, `HomeFeedActionsTest` and the notification budget get the
-"Q&A on" cases. **Plans on production sizes** (read-only `EXPLAIN`, step 0 and before the switch-on): the routing
-statement on the puzzle with the most solvers, `sectionOf` on the busiest puzzle, the notifications branch with the
-heaviest reader, the badge arm.
+**Plans on production sizes** (read-only `EXPLAIN`, before the switch-on): the routing statement on the puzzle with the
+most solvers, `sectionOf` on the busiest puzzle, the notifications branch with the heaviest reader, the badge arm. A
+review measured the routing's solver set + "active" on the dev DB for the most-solved puzzle (2,111 solvers): about
+230 ms warm, 1.5-3.7 s cold, every per-candidate check running for every active solver (`ORDER BY … random()` needs
+all rows before `LIMIT 5`); a set-based "active in 60 days" CTE was slower there. If production is similar, pre-limit
+the solver set (for example the 300 most recent solvers plus the people the asker follows) before the per-candidate
+checks - measure first (`docs/TODO.md`).
 
 ## Caching
 
@@ -820,7 +829,7 @@ New key families (en first, the other five in the same commit; the `missing-tran
   - at most two a week."), `edit_profile.notify_question_answers` (+ help).
 - `content_report.action.puzzle_qa_entry`, `content_report.type.puzzle_qa_entry`, the admin queue strings,
   `moderation.action.puzzle_qa_entry_removed`, `blocklist.block_by_content.puzzle_qa_entry`.
-- `privacy_policy` lines: **drafted only** (below; the other five locales drafted in the build, in the PR body).
+- `privacy_policy` lines: **drafted only** (below; the other five locales under "As built" → "Privacy policy lines - the five other locales").
 
 Words: "puzzlers who solved it", "tip", "question", "answer", "helpful" - neutral; never "suspicious" (a time needing
 verification is simply not a solve here), never "rival", never "expert". cs: "tip" = "tip", "Pomohlo" for Helpful (the
@@ -873,7 +882,7 @@ build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in ev
   the counts only (no text, no names).
 - Merge: `ApprovePuzzleMergeRequestHandlerTest` moves the entries and lists them in the audit; the revert test moves them
   back, **moves an answer written on the survivor after the merge back with its question**, and leaves newer questions
-  and tips; a question URL with the merged-away puzzle id answers 301 to the survivor's; `PuzzleMergeForeignKeyCoverageTest`
+  and tips; a question URL with the merged-away puzzle id answers 302 to the survivor's; `PuzzleMergeForeignKeyCoverageTest`
   line.
 - Account deletion: `DeletePlayerHandlerTest` - answers and tips gone, a question with others' answers a tombstone, one
   without deleted.
@@ -1003,7 +1012,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-name (Q12) | Section name | **"Tips and questions"** | "Community" is a tab; the plain words say what is inside |
 | D-question-photos (Q13) | Photos in questions | **Not in v1**; `docs/TODO.md` with the numbers | Moderation of user pictures and privacy; the photo publicity rules took a whole phase |
 | D-recognition (Q14) | Helpful answers on profile / karma | **Not in v1** | Karma counts catalogue contributions only (karma.md); recognition invites gaming before we know the volume |
-| D-legal (Q15 + reviewer retention) | Privacy policy lines | Drafted (en above, five locales in the PR), **not added**; `FEED_QA` on for everybody only after they are live; Jan approves the 30-day retention wording **together with the comments' one** he has not seen yet. **For Jan** | Legal needs Jan's OK (phase 3/4 precedent) |
+| D-legal (Q15 + reviewer retention) | Privacy policy lines | Drafted (en above, five locales under "As built"), **not added**; `FEED_QA` on for everybody only after they are live; Jan approves the 30-day retention wording **together with the comments' one** he has not seen yet. **For Jan** | Legal needs Jan's OK (phase 3/4 precedent) |
 | D-who-answers (reviewer) | Non-solvers answering; solvers first? | Anyone signed in may answer, except the asker on their own question; order: the asker's "This helped", then **answers by solvers ("Solved it")**, then the rest; each by Helpful, then oldest | Keeps the proposal's "ask the people who actually solved it" in the order and the mark, without turning away a brand expert |
 | D-tip-solved (reviewer listing) | Tips need a solve? | Yes, checked in the handler; checked when written | A tip claims experience; also the spam bar |
 | D-delete (reviewer listing) | Can the asker delete answers? | No: authors delete their own, admins anything | An FAQ must not lose a correct answer to its asker's mood; Report covers abuse |
@@ -1096,22 +1105,133 @@ plans (`EXPLAIN`) are in `docs/TODO.md`. Production's `MESSENGER_TRANSPORT_DSN` 
 - **The answer composer's 15-minute edit** is offered by the template from the app clock (`now()`), checked again by
   the handler.
 - **The guest line** is "1 tip and 1 question from puzzlers. Sign in to read them" (two plural fragments, no ICU).
+- **Fatigue** counts an ask as ignored only while it still needed the receiver: no live answer of theirs, the question
+  live, no "This helped" by its asker on a live answer, fewer than `RETIRED_AT` (3) live answers - a question somebody
+  else settled never tires the receiver (review, 2026-12-10).
+- **"Has an answer"** (the asker's edit freeze, "one open question", wave 2's skip) uses no block **either way** between
+  the asker and the answer's author - what the asker is shown.
+- **An old link** with a merged-away puzzle answers **302**, private and no-store (a merge is reversible).
 
 **Not built in this branch** (`docs/TODO.md`): "Your questions and tips" (`/my-questions`), the data download's
-`puzzle_qa` section, the `private_profile_help` variant, the `PuzzleQaQueryBudgetTest` and the Q&A-on budget cases
-(flag-off budgets are pinned and green), the Android `questions` channel (batched app build). Not run: the device walk
-(step 5) and the sandbox routing walk.
+`puzzle_qa` section, the `private_profile_help` variant, the Android `questions` channel (batched app build). Not run:
+the device walk (step 5) and the sandbox routing walk.
+
+**Planned tests not built** (`docs/TODO.md`; the guards named in "Read-side rules and canary tests" above that rely on
+them are marked there): `PuzzleQaNotificationsTest` (the bell rows' rules on their own - covered in part by
+`PuzzleQaTest` and the canaries), `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` and push
+category cases (`QA_FORM_ROUTES`, the `questions` category), a Q&A case in `ReportContentControllerTest` (covered by
+`PuzzleQaTest::testReportAndBlockWorkByEntryButNeverOnOnesOwn`), the push body and report e-mail in
+`HtmlEscapingCanaryTest`, the secret-puzzle push.
 
 **Tests:** `PuzzleQaTest` (end to end: ask → routed → answer → bell → This helped → ask again; tips need a solve, one
 per player; guests see counts only; dark = today's page; private author masked; the shadow rule; delete / admin
-remove; a merged-away puzzle's link 301s; the feed card, its done state, "Not now", "Stop asking me", Reset keeps it),
+remove; a merged-away puzzle's link 302s; the feed card, its done state, "Not now", "Stop asking me", Reset keeps it),
 `PuzzleQaGateTest` (every `puzzle_qa_*` route from the router), `PuzzleQaRoutingTest` (solved = not unfinished, not
 needing verification; inactive and imports; the switch and the mutes; dark = admins only; the caps, once per puzzle per
 30 days, fatigue, language first, wave 1 stamps and asks, wave 2 skips an answered question, the recorded ask rechecks
-the caps), the canaries (`HtmlEscapingCanaryTest`, `PrivateProfileCanaryTest`, `BlocklistCanaryTest`), the merge /
-revert and account deletion cases, the coverage lists, `PushComposerTest`.
+the caps, settled questions never tire a receiver), the canaries (`HtmlEscapingCanaryTest`, `PrivateProfileCanaryTest`,
+`BlocklistCanaryTest`, `HomeFeedCanaryTest`), the merge / revert (one live tip per player) and account deletion cases,
+the coverage lists, `PushComposerTest`; after the review: `PuzzleQaQueryBudgetTest`, `PuzzleQaLimitsTest` (3 questions
+a day, 10 answers in 10 minutes - in-memory limiters of production's shape), `PrunePuzzleQaEntriesTest` (tombstone,
+removal, the cascade), the secret puzzle on every surface (`PuzzleQaGateTest`), and in `PuzzleQaTest` the answer's
+15-minute window, the tombstones, the card's limits and "Add your tip" with the gate's "solved".
 
 ### Privacy policy lines - the five other locales (drafted, NOT added; Jan approves)
 
-In the PR body (cs, de, es, fr, ja), from the English draft above.
+From the English draft above. cs, de and fr use the formal register of the policy's comments section (vy / Sie /
+vous); es and ja match their policy as it is.
+
+**cs**
+- Když položíte otázku k puzzle, odpovíte na ni nebo přidáte tip, uložíme jeho text, jazyk, ve kterém je napsaný,
+  puzzle, váš účet, kdy jste ho napsali a kdy naposledy upravili. Ukládáme také, kterým hráčům byla otázka poslána a kdy.
+- Otázka se automaticky pošle několika aktivním hráčům, kteří puzzle složili (přednostně těm, kteří píší jazykem
+  otázky) - stejnému hráči přijdou nejvýš dvě otázky týdně. Lidé, kterým přijde, uvidí vaše jméno jen při veřejném
+  profilu, jinak „skládač". Nikdy se nedozvíte, komu ani kolika hráčům byla vaše otázka poslána.
+- Otázky, odpovědi a tipy se zobrazují na stránce puzzle přihlášeným hráčům. Lidé bez účtu vidí jen jejich počet.
+  Přihlášení hráči vidí vaše jméno jen při veřejném profilu nebo když jste jim to dovolili - jinak „Utajený Puzzler" -
+  a nikdy, když zablokovali oni vás nebo vy je.
+- Kdokoli přihlášený může odpověď nebo tip označit jako užitečný; ukládáme označení a ukazujeme jen jejich počet.
+  Tazatel se dozví, že jste odpověděli, a pokud vaši odpověď označí, dozvíte se to vy.
+- Otázku můžete upravit, dokud nedostane první odpověď, odpověď 15 minut a tip kdykoli; smazat můžete cokoli kdykoli.
+  Správci MySpeedPuzzling mohou odstranit, co porušuje pravidla; přihlášení hráči to mohou nahlásit. Smazaný záznam
+  ostatní přestanou vidět hned; jeho text uchováme 30 dní jen pro řešení nahlášeného zneužití, pak ho vymažeme (čl. 6
+  odst. 1 písm. f) GDPR).
+- V nastavení můžete vypnout posílání otázek vám i upozornění na odpovědi.
+- Vaše otázky, odpovědi a tipy jsou součástí stažení vašich dat. Při smazání účtu se vaše odpovědi a tipy smažou hned
+  a text vašich otázek se vymaže (odpovědi ostatních zůstanou, bez vaší otázky).
+
+**de**
+- Wenn Sie eine Frage zu einem Puzzle stellen, eine beantworten oder einen Tipp geben, speichern wir den Text, die
+  Sprache, in der er geschrieben ist, das Puzzle, Ihr Konto, wann Sie ihn geschrieben und zuletzt bearbeitet haben. Wir
+  speichern auch, an welche Spieler eine Frage geschickt wurde und wann.
+- Eine Frage geht automatisch an einige aktive Spieler, die das Puzzle gelöst haben (zuerst an die, die in der Sprache
+  der Frage schreiben) - derselbe Spieler bekommt höchstens zwei Fragen pro Woche. Die Empfänger sehen Ihren Namen nur
+  bei einem öffentlichen Profil, sonst „ein Puzzler". Sie erfahren nie, an wen und an wie viele Spieler Ihre Frage ging.
+- Fragen, Antworten und Tipps werden angemeldeten Spielern auf der Puzzleseite gezeigt. Personen ohne Konto sehen nur,
+  wie viele es gibt. Angemeldete Spieler sehen Ihren Namen nur bei einem öffentlichen Profil oder wenn Sie es ihnen
+  erlaubt haben - sonst „Versteckter Puzzler" - und nie, wenn sie Sie oder Sie sie blockiert haben.
+- Jeder Angemeldete kann eine Antwort oder einen Tipp als hilfreich markieren; wir speichern die Markierung und zeigen
+  nur ihre Anzahl. Der Fragende erfährt von Ihrer Antwort, und wenn er sie markiert, erfahren Sie es.
+- Eine Frage können Sie bis zur ersten Antwort bearbeiten, eine Antwort 15 Minuten lang und einen Tipp jederzeit;
+  löschen können Sie alles jederzeit. Die Administratoren von MySpeedPuzzling können entfernen, was gegen die Regeln
+  verstößt; angemeldete Spieler können es melden. Andere sehen einen gelöschten Eintrag sofort nicht mehr; seinen Text
+  bewahren wir 30 Tage nur zur Bearbeitung von Missbrauchsmeldungen auf und löschen ihn dann (Art. 6 Abs. 1 lit. f
+  DSGVO).
+- In den Einstellungen können Sie Fragen an Sie und die Benachrichtigungen über Antworten abschalten.
+- Ihre Fragen, Antworten und Tipps sind Teil Ihres Datendownloads. Wenn Sie Ihr Konto löschen, werden Ihre Antworten
+  und Tipps sofort gelöscht und der Text Ihrer Fragen entfernt (die Antworten anderer bleiben, ohne Ihre Frage).
+
+**es**
+- Cuando haces una pregunta sobre un puzzle, respondes una o dejas un consejo, guardamos su texto, el idioma en que está
+  escrito, el puzzle, tu cuenta, cuándo lo escribiste y cuándo lo editaste por última vez. También guardamos a qué
+  jugadores se envió una pregunta y cuándo.
+- Una pregunta se envía automáticamente a algunos jugadores activos que completaron el puzzle (primero a quienes
+  escriben en el idioma de la pregunta) - el mismo jugador recibe como máximo dos preguntas por semana. Quienes la
+  reciben ven tu nombre solo si tu perfil es público; si no, «un puzzlero». Nunca se te dice a quién ni a cuántos
+  jugadores se envió tu pregunta.
+- Las preguntas, respuestas y consejos se muestran en la página del puzzle a los jugadores con sesión iniciada. Las
+  personas sin cuenta solo ven cuántos hay. Los jugadores con sesión ven tu nombre solo si tu perfil es público o se lo
+  has permitido - si no, «Puzzlero Oculto» - y nunca si te bloquearon o los bloqueaste.
+- Cualquiera con sesión puede marcar una respuesta o un consejo como útil; guardamos la marca y mostramos solo cuántas
+  hay. Quien preguntó se entera de tu respuesta y, si la marca, te enteras tú.
+- Puedes editar una pregunta hasta su primera respuesta, una respuesta durante 15 minutos y un consejo en cualquier
+  momento, y eliminar cualquiera cuando quieras. Los administradores de MySpeedPuzzling pueden retirar lo que incumpla
+  las normas; los jugadores con sesión pueden denunciarlo. Los demás dejan de ver una entrada eliminada al instante;
+  guardamos su texto 30 días solo para tratar denuncias de abuso y luego lo borramos (art. 6.1.f RGPD).
+- En los ajustes puedes dejar de recibir preguntas y desactivar las notificaciones de respuestas.
+- Tus preguntas, respuestas y consejos forman parte de la descarga de tus datos. Al eliminar tu cuenta, tus respuestas
+  y consejos se eliminan al momento y el texto de tus preguntas se borra (las respuestas de otros se quedan, sin tu
+  pregunta).
+
+**fr**
+- Quand vous posez une question sur un puzzle, que vous y répondez ou que vous laissez une astuce, nous enregistrons
+  son texte, la langue dans laquelle il est écrit, le puzzle, votre compte, quand vous l'avez écrit et quand vous l'avez
+  modifié pour la dernière fois. Nous enregistrons aussi à quels joueurs une question a été envoyée et quand.
+- Une question est envoyée automatiquement à quelques joueurs actifs qui ont terminé le puzzle (d'abord ceux qui
+  écrivent dans la langue de la question) - un même joueur reçoit au plus deux questions par semaine. Les destinataires
+  voient votre nom seulement si votre profil est public ; sinon « un puzzleur ». Vous ne savez jamais à qui ni à combien
+  de joueurs votre question a été envoyée.
+- Les questions, réponses et astuces sont affichées sur la page du puzzle aux joueurs connectés. Les personnes sans
+  compte en voient seulement le nombre. Les joueurs connectés voient votre nom seulement si votre profil est public ou
+  si vous le leur avez permis - sinon « Puzzleur masqué » - et jamais s'ils vous ont bloqué ou si vous les avez bloqués.
+- Tout joueur connecté peut marquer une réponse ou une astuce comme utile ; nous enregistrons la marque et n'en montrons
+  que le nombre. La personne qui a demandé apprend votre réponse et, si elle la marque, vous l'apprenez.
+- Vous pouvez modifier une question jusqu'à sa première réponse, une réponse pendant 15 minutes et une astuce à tout
+  moment, et tout supprimer à tout moment. Les administrateurs de MySpeedPuzzling peuvent retirer ce qui enfreint les
+  règles ; les joueurs connectés peuvent le signaler. Les autres ne voient plus une entrée supprimée immédiatement ;
+  nous gardons son texte 30 jours uniquement pour traiter les signalements d'abus, puis nous l'effaçons (art. 6, par. 1,
+  point f du RGPD).
+- Dans les réglages, vous pouvez arrêter de recevoir des questions et désactiver les notifications de réponses.
+- Vos questions, réponses et astuces font partie du téléchargement de vos données. Quand vous supprimez votre compte,
+  vos réponses et astuces sont supprimées tout de suite et le texte de vos questions est effacé (les réponses des autres
+  restent, sans votre question).
+
+**ja**
+- パズルについて質問・回答・コツを書くと、その本文、書かれた言語、パズル、あなたのアカウント、書いた日時と最終編集日時を保存します。質問をどのプレイヤーにいつ送ったかも保存します。
+- 質問は、そのパズルを完成させたアクティブなプレイヤー数人に自動で送られます（質問の言語で書く人が優先）。同じプレイヤーに届く質問は週に2件までです。受け取った人には、プロフィールが公開の場合だけあなたの名前が表示され、それ以外は「パズラー」と表示されます。誰に・何人に送られたかがあなたに知らされることはありません。
+- 質問・回答・コツは、ログインしているプレイヤーにパズルのページで表示されます。アカウントのない人には件数だけが表示されます。ログインしているプレイヤーにあなたの名前が表示されるのは、プロフィールが公開か、あなたが許可した場合だけで、それ以外は「秘密のパズラー」と表示されます。相手があなたをブロックしているか、あなたが相手をブロックしている場合は表示されません。
+- ログインしている人は誰でも回答やコツを「役に立った」と評価できます。評価を保存し、件数だけを表示します。あなたが回答すると質問者に通知され、質問者があなたの回答を評価するとあなたに通知されます。
+- 質問は最初の回答が付くまで、回答は15分間、コツはいつでも編集でき、いつでも削除できます。MySpeedPuzzlingの管理者はルール違反の内容を取り下げることができ、ログインしているプレイヤーは報告できます。削除された内容は他の人からすぐに見えなくなります。本文は不正利用の報告に対応するためだけに30日間保存し、その後消去します（GDPR第6条1項(f)）。
+- 設定で、質問を受け取らないようにしたり、回答の通知をオフにしたりできます。
+- あなたの質問・回答・コツはデータダウンロードに含まれます。アカウントを削除すると、回答とコツはすぐに削除され、質問の本文は消去されます（他の人の回答は、あなたの質問なしで残ります）。
 

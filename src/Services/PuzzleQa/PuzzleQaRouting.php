@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\CountsAsSolve;
+use SpeedPuzzling\Web\Query\GetQuestionsForYou;
 use SpeedPuzzling\Web\Query\IsRelayResult;
 use SpeedPuzzling\Web\Value\CountryLanguage;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
@@ -22,7 +23,8 @@ use SpeedPuzzling\Web\Value\SolvingTimeSource;
  * asker and the asker not in their feed mutes; active - took part in a newsworthy result (not a bulk backlog, a
  * spreadsheet or an event import) in the last ACTIVE_DAYS; under the caps (ASKS_PER_WEEK in 7 days, ASKS_PER_DAY in 24
  * hours, never twice for a question, never twice for the same puzzle within SAME_PUZZLE_DAYS); not tired (their last
- * FATIGUE_ASKS asks all went unanswered by them - skipped for FATIGUE_DAYS after the last of them).
+ * FATIGUE_ASKS asks all went unanswered by them while they still needed help - not settled by somebody else's answer the
+ * asker marked, not retired by RETIRED_AT answers, not deleted - skipped for FATIGUE_DAYS after the last of them).
  *
  * Who first: the question's language (their locale or their country's language), people the asker follows, the most
  * recent solve of this puzzle (by finished_at, nulls last), people who answered before (180 days), then random().
@@ -71,12 +73,30 @@ readonly final class PuzzleQaRouting
             static fn (SolvingTimeSource $source): string => "'{$source->value}'",
             [SolvingTimeSource::Bulk, SolvingTimeSource::SpreadsheetImport, SolvingTimeSource::EventImport],
         ));
-        $answeredByThem = <<<SQL
-EXISTS (
+        $retiredAt = GetQuestionsForYou::RETIRED_AT;
+        // An ask counts as ignored only while it still needed them: they wrote no live answer, the question is live, its
+        // asker marked no live answer "This helped" and it has fewer than RETIRED_AT live answers - a question somebody
+        // else settled (its card retired) or its asker deleted never tires the receiver
+        $ignoredByThem = <<<SQL
+NOT EXISTS (
     SELECT 1 FROM puzzle_qa_entry their_answer
     WHERE their_answer.question_id = recent_ask.question_id
         AND their_answer.player_id = recent_ask.player_id
         AND their_answer.deleted_at IS NULL
+)
+AND EXISTS (
+    SELECT 1 FROM puzzle_qa_entry asked_question
+    WHERE asked_question.id = recent_ask.question_id
+        AND asked_question.deleted_at IS NULL
+        AND NOT EXISTS (
+            SELECT 1 FROM puzzle_qa_entry settled_answer
+                INNER JOIN puzzle_qa_helpful settled_mark ON settled_mark.entry_id = settled_answer.id AND settled_mark.player_id = asked_question.player_id
+            WHERE settled_answer.question_id = asked_question.id AND settled_answer.deleted_at IS NULL
+        )
+        AND (
+            SELECT COUNT(other_answer.id) FROM puzzle_qa_entry other_answer
+            WHERE other_answer.question_id = asked_question.id AND other_answer.deleted_at IS NULL
+        ) < {$retiredAt}
 )
 SQL;
 
@@ -151,14 +171,14 @@ WHERE p.id <> q.asker_id
             AND a.asked_at >= :samePuzzleSince
             AND asked_question.puzzle_id = q.puzzle_id
     )
-    -- Fatigue: the last FATIGUE_ASKS asks all unanswered by them, the last of them within FATIGUE_DAYS
+    -- Fatigue: the last FATIGUE_ASKS asks all ignored by them (still needed them, no answer of theirs), the last of them within FATIGUE_DAYS
     AND NOT (
         (SELECT COUNT(recent_ask.question_id) FROM (
             SELECT a.question_id, a.player_id, a.asked_at FROM puzzle_question_ask a
             WHERE a.player_id = p.id
             ORDER BY a.asked_at DESC
             LIMIT :fatigueAsks
-        ) recent_ask WHERE NOT {$answeredByThem}) >= :fatigueAsks
+        ) recent_ask WHERE {$ignoredByThem}) >= :fatigueAsks
         AND EXISTS (SELECT 1 FROM puzzle_question_ask a WHERE a.player_id = p.id AND a.asked_at >= :fatigueSince)
     )
 ORDER BY

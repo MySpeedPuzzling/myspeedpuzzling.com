@@ -617,10 +617,6 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * A page about one player's results (docs/features/puzzle-result-detail.md) does not mask a blocked player -
-     * for the blocker it does not exist.
-     */
-    /**
      * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Blocks (both ways)"): the blocked player's tip and question
      * are nowhere for the blocker (puzzle page, Q&A page), a bystander sees them; a question is never routed across a
      * block either way.
@@ -670,6 +666,10 @@ final class BlocklistCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * A page about one player's results (docs/features/puzzle-result-detail.md) does not mask a blocked player -
+     * for the blocker it does not exist.
+     */
     public function testResultDetailOfABlockedPlayerDoesNotExistForTheBlocker(): void
     {
         $browser = self::createClient();

@@ -1,4 +1,6 @@
 {% extends 'base.html.twig' %}
+{# No Compare pill over the composer, the form or the last row (the apps have no footer to scroll past) #}
+{% set hide_comparison_launcher = true %}
 
 {# The ask / tip / edit form as a page: the apps open it in a native modal (NativePathConfiguration::QA_FORM_ROUTES - a
    short <title>, the shell's bar takes it), and without JS. #}
@@ -8,7 +10,7 @@
 {% block hreflang %}{% endblock %}
 
 {% block content %}
-    <div class="container py-3 qa-page qa-form-page">
+    <div class="py-3 qa-page qa-form-page">
         {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
         <div class="mt-3">
             {{ include('puzzle_qa/_form_body.html.twig') }}

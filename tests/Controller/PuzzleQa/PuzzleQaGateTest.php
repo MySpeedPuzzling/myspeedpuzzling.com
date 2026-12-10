@@ -6,9 +6,12 @@ namespace SpeedPuzzling\Web\Tests\Controller\PuzzleQa;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -137,5 +140,68 @@ final class PuzzleQaGateTest extends WebTestCase
 
         $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/ask');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * A secret puzzle (hide_until ahead, kept back by a competition round) is closed on every Q&A surface while it is
+     * secret: the ask, tip, list and question routes answer 404, the puzzle page has no section, Home no question card,
+     * the bell no Q&A row - though a question, a tip and an ask existed before it turned secret
+     */
+    public function testASecretPuzzleIsClosedOnEverySurface(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $origin = ['HTTP_ORIGIN' => 'http://localhost'];
+
+        // PLAYER_ADMIN asks while the puzzle is open (routed to its solvers, PLAYER_WITH_STRIPE among them) and leaves no
+        // tip; PLAYER_REGULAR leaves a tip
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('POST', '/en/puzzle/' . self::PUZZLE . '/questions/ask', ['_token' => 'csrf-token', 'text' => 'Secret later?', 'language' => 'en'], server: $origin);
+        self::assertResponseStatusCodeSame(303);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('POST', '/en/puzzle/' . self::PUZZLE . '/tip', ['_token' => 'csrf-token', 'text' => 'Secret tip', 'language' => 'en'], server: $origin);
+        self::assertResponseStatusCodeSame(303);
+        $question = $database->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'");
+        self::assertIsString($question);
+
+        // The positive control: the routed solver has the card and the bell row while the puzzle is open
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('#feed-question-' . $question), 'no card while open - no canary');
+        $browser->request('GET', '/en/notifications');
+        self::assertStringContainsString('data-notification-kind="puzzle-qa"', (string) $browser->getResponse()->getContent(), 'no bell row while open - no canary');
+
+        // Secret: hide_until ahead and a round that hides it everywhere
+        $database->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '5 days' WHERE id = :id", ['id' => self::PUZZLE]);
+        $database->executeStatement(
+            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, hides_everywhere) VALUES (:id, :round, :puzzle, false, true, 'manual', true)",
+            ['id' => Uuid::uuid7()->toString(), 'round' => CompetitionRoundFixture::ROUND_CZECH_FINAL, 'puzzle' => self::PUZZLE],
+        );
+
+        foreach (
+            [
+                '/en/puzzle/' . self::PUZZLE . '/questions/ask',
+                '/en/puzzle/' . self::PUZZLE . '/tip',
+                '/en/puzzle/' . self::PUZZLE . '/tips-and-questions',
+                '/en/puzzle/' . self::PUZZLE . '/questions/' . $question,
+            ] as $path
+        ) {
+            $browser->request('GET', $path);
+            self::assertResponseStatusCodeSame(404, $path);
+        }
+
+        // The puzzle page itself is a 404 for a secret puzzle (SecretPuzzleAccess) - if it ever shows, it has no section
+        $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+
+        if ($browser->getResponse()->getStatusCode() !== 404) {
+            self::assertCount(0, $crawler->filter('#puzzle-qa'), 'the puzzle page has no Q&A section while the puzzle is secret');
+            self::assertStringNotContainsString('Secret tip', (string) $browser->getResponse()->getContent());
+        }
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $question), 'no question card about a secret puzzle');
+        $browser->request('GET', '/en/notifications');
+        self::assertStringNotContainsString('data-notification-kind="puzzle-qa"', (string) $browser->getResponse()->getContent(), 'no Q&A bell row about a secret puzzle');
     }
 }

@@ -2,7 +2,7 @@
     the page, the content in a white card (shadow from 460 px up, an edge-to-edge white block on the grey band below).
     Plain server HTML - no lazy frame, no composer (the apps refresh this kept page in place). Guests: one count line,
     nothing when there is nothing. Signed in: up to 3 tips, up to 3 questions, the buttons.
-    `section`: PuzzleQaSection, `solved`: the viewer solved the puzzle (puzzle_statuses - a hint) -#}
+    `section`: PuzzleQaSection, `solved`: the viewer solved the puzzle (the tip gate's GetPuzzleQaWriteContext::hasSolved()) -#}
 {%- if not (section.isGuest and section.isEmpty()) -%}
 <section class="puzzle-qa" id="puzzle-qa" aria-labelledby="puzzle-qa-title">
     {% if section.isGuest %}

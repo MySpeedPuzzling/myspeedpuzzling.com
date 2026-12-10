@@ -19962,6 +19962,8 @@ puzzle_qa:
     this_helped: "Me ayudó"
     helped: "Ayudó a %name%"
     helped_masked: "Ayudó a quien preguntó"
+    has_helpful_answer: "Tiene una respuesta útil"
+    back_to_puzzle: "Volver al puzzle"
     solved_it: "Lo completó"
     edited: "editado"
     question_deleted: "Pregunta eliminada"

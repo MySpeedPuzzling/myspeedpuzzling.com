@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * One question, its answers and the answer composer (docs/features/home-feed/phase-5-puzzle-qa.md "The question"): the
  * site modal on a wide screen (opened from the section, the list and the feed card), a page everywhere else - a phone,
  * the apps (pushed), a bell row, a push, a shared link. A guest is sent to sign in (a shared link should lead somewhere).
- * The entry is found by its id; when the URL names another puzzle (a merged-away one in an old push) it answers a 301 to
+ * The entry is found by its id; when the URL names another puzzle (a merged-away one in an old push) it answers a 302 (a merge is reversible) to
  * the question's current URL.
  */
 final class PuzzleQuestionController extends AbstractController
@@ -56,7 +56,8 @@ final class PuzzleQuestionController extends AbstractController
         }
 
         if (strtolower($puzzleId) !== $page->question->puzzleId) {
-            return $this->redirectToRoute('puzzle_qa_question', ['puzzleId' => $page->question->puzzleId, 'questionId' => $page->question->id], Response::HTTP_MOVED_PERMANENTLY);
+            // Temporary and never cached: a merge is reversible, a browser-cached 301 would loop after a revert
+            return PuzzleQaResponder::private($this->redirectToRoute('puzzle_qa_question', ['puzzleId' => $page->question->puzzleId, 'questionId' => $page->question->id], Response::HTTP_FOUND));
         }
 
         $inModal = $request->headers->get('Turbo-Frame') === 'modal-frame';

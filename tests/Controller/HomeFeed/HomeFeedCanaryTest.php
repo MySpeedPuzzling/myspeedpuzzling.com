@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsInFeedWhenPublished;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -36,6 +37,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *   anywhere in the HTML (memory: masked rows carry no player id);
  * - a time marked as needing verification is gone from the feed at once (read-time filter);
  * - Customize feed → Hidden players leaves out a player blocked either way and masks one who became private.
+ * - the question card (puzzle Q&A): a private asker masked with no id, gone with a block either way or a feed mute.
  */
 final class HomeFeedCanaryTest extends WebTestCase
 {
@@ -634,5 +636,85 @@ final class HomeFeedCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::PRIVATE_NAME, $content, 'A private pair member or commenter is named.');
         self::assertStringNotContainsString(self::PRIVATE, $content, 'A private player\'s id is in the page.');
         self::assertStringNotContainsStringIgnoringCase('player2', $content, 'A private player\'s code is in the page.');
+    }
+
+    /**
+     * The question card (docs/features/home-feed/phase-5-puzzle-qa.md "The feed card", GetQuestionsForYou): a private
+     * asker's question reaches the routed solver on Home and the Following chip with the asker masked - no id, no code,
+     * no name - never on a content chip; a block either way and a feed mute of the asker take the card away.
+     */
+    public function testTheQuestionCardMasksAPrivateAskerAndKeepsBlocksAndMutes(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        // A stranger to Jane (not on her allow list) who solved PUZZLE_1000_02
+        $receiver = PlayerFixture::PLAYER_WITH_STRIPE;
+        $question = self::asString($database->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at, routed_at) VALUES (gen_uuid_v7(), 'question', :puzzle, :asker, 'en', 'Card canary question?', " . TestClock::SQL_NOW . " - INTERVAL '1 hour', " . TestClock::SQL_NOW . " - INTERVAL '1 hour') RETURNING id::text",
+            ['puzzle' => PuzzleFixture::PUZZLE_1000_02, 'asker' => self::PRIVATE],
+        ));
+        $database->executeStatement(
+            'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour', 1)",
+            ['q' => $question, 'p' => $receiver],
+        );
+        $card = '#feed-question-' . $question;
+        // The Following chip of a player who follows nobody is its empty state - the receiver follows the bystander
+        self::follow($receiver, self::BYSTANDER);
+        TestingLogin::asPlayer($browser, $receiver);
+
+        foreach (['/en/hub', '/en/hub/feed?chip=following'] as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter($card), "{$url}: the routed solver gets the card (else the rest proves nothing).");
+            self::assertStringContainsString('Card canary question?', $crawler->filter($card)->text());
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString(self::PRIVATE_NAME, $content, "{$url}: a private asker is named.");
+            self::assertStringNotContainsString(self::PRIVATE, $content, "{$url}: a private asker's id is in the page.");
+            self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$url}: a private asker's code is in the page.");
+        }
+
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=records');
+        self::assertCount(0, $crawler->filter($card), 'a content chip stays pure (D-card-chips)');
+
+        $block = static function (string $blocker, string $blocked) use ($database): string {
+            $id = Uuid::uuid7()->toString();
+            $database->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => $id, 'blocker' => $blocker, 'blocked' => $blocked],
+            );
+
+            return $id;
+        };
+
+        foreach (['the receiver blocks the asker' => [$receiver, self::PRIVATE], 'the asker blocks the receiver' => [self::PRIVATE, $receiver]] as $case => [$blocker, $blocked]) {
+            $blockId = $block($blocker, $blocked);
+
+            foreach (['/en/hub', '/en/hub/feed?chip=following'] as $url) {
+                $crawler = $browser->request('GET', $url);
+                self::assertCount(0, $crawler->filter($card), "{$url}: {$case} - the card is gone.");
+            }
+
+            $database->executeStatement('DELETE FROM user_block WHERE id = :id', ['id' => $blockId]);
+        }
+
+        $database->executeStatement(
+            "INSERT INTO feed_settings (player_id, updated_at, kinds, hidden_player_ids, dismissed_beaten)
+            VALUES (:player, " . TestClock::SQL_NOW . ", '{}'::jsonb, CAST(:hidden AS jsonb), '[]'::jsonb)
+            ON CONFLICT (player_id) DO UPDATE SET hidden_player_ids = EXCLUDED.hidden_player_ids",
+            ['player' => $receiver, 'hidden' => json_encode([self::PRIVATE])],
+        );
+
+        foreach (['/en/hub', '/en/hub/feed?chip=following'] as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertCount(0, $crawler->filter($card), "{$url}: a feed mute of the asker takes the card away.");
+        }
+    }
+
+    private static function asString(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

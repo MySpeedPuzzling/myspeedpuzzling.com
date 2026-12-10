@@ -1,4 +1,6 @@
 {% extends 'base.html.twig' %}
+{# No Compare pill over the composer, the form or the last row (the apps have no footer to scroll past) #}
+{% set hide_comparison_launcher = true %}
 
 {# "Tips and questions" of one puzzle (docs/features/home-feed/phase-5-puzzle-qa.md "The Q&A page"): one list at a time,
    a switch per platform look - the site's btn-check toggle on the web, a segmented control on iOS (HIG), Material 3
@@ -10,7 +12,10 @@
 {% block hreflang %}{% endblock %}
 
 {% block content %}
-    <div class="container py-3 qa-page">
+    <div class="py-3 qa-page">
+        {% if is_web() %}
+            <a class="qa-back" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.back_to_puzzle'|trans }}</a>
+        {% endif %}
         {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
         {% if is_web() %}
             <h1 class="h4 mt-3 mb-2">{{ 'puzzle_qa.title'|trans }}</h1>

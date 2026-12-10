@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Value\EscalationSubject;
+use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -57,6 +58,7 @@ use SpeedPuzzling\Web\Services\PuzzleImageStorage;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Services\PuzzleMergeSnapshotBuilder;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+use SpeedPuzzling\Web\Value\PuzzleQaKind;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\MergeRequestPuzzles;
 use SpeedPuzzling\Web\Value\NamedPuzzle;
@@ -457,6 +459,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'lentPuzzles' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzleTransfers' => [],
             'puzzleQaEntries' => [],
+            'puzzleQaDuplicateTips' => [],
             'soldSwappedItems' => [],
             'previouslyOwnedPuzzles' => [],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
@@ -617,6 +620,26 @@ readonly final class ApprovePuzzleMergeRequestHandler
             $this->entityManager->createQuery(
                 'UPDATE SpeedPuzzling\Web\Entity\PuzzleQaEntry e SET e.puzzle = :survivor WHERE e.puzzle = :merged'
             )->execute(['survivor' => $survivorPuzzle, 'merged' => $puzzleToMerge]);
+
+            // One live tip per player and puzzle: a player who had a tip on both puzzles keeps the newer one, the older
+            // one is dropped (soft) and listed, so the revert brings it back
+            /** @var list<PuzzleQaEntry> $liveTips */
+            $liveTips = $this->entityManager->createQuery(
+                'SELECT e FROM SpeedPuzzling\Web\Entity\PuzzleQaEntry e WHERE e.puzzle = :survivor AND e.kind = :tip AND e.deletedAt IS NULL AND e.player IS NOT NULL ORDER BY e.createdAt DESC, e.id DESC'
+            )->execute(['survivor' => $survivorPuzzle, 'tip' => PuzzleQaKind::Tip]);
+            $tipAuthors = [];
+
+            foreach ($liveTips as $liveTip) {
+                $authorId = $liveTip->player?->id->toString() ?? '';
+
+                if (isset($tipAuthors[$authorId])) {
+                    $liveTip->droppedAsMergeDuplicate($this->clock->now());
+                    $inventory['puzzleQaDuplicateTips'][] = $liveTip->id->toString();
+                    continue;
+                }
+
+                $tipAuthors[$authorId] = true;
+            }
 
             // Migrate sold/swapped items (historical records - no unique constraint)
             $soldSwappedItems = $this->entityManager->getRepository(SoldSwappedItem::class)->findBy(['puzzle' => $puzzleToMerge]);

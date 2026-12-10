@@ -64,11 +64,13 @@ that would otherwise be forgotten. Newest section on top.
 ## Home feed phase 5: puzzle Q&A (`docs/features/home-feed/phase-5-puzzle-qa.md`, 2026-12-10)
 
 - [ ] Jan: guests reading tips and answered questions without names (Q1, D-guests) - the anonymous FAQ is designed ("Later, with Jan's yes")
-- [ ] Jan: the privacy policy lines (drafted in 6 locales in the PR) - approve, add, then switch `FEED_QA` on
+- [ ] Jan: the privacy policy lines (drafted in 6 locales in the phase doc, "As built") - approve, add, then switch `FEED_QA` on. Before the switch-on the data download's `puzzle_qa` section (and `/my-questions`, if the drafts keep naming it) must have shipped - or the drafts change to stop promising them
 - [ ] Sandbox walk of the routing loop with `FEED_QA=1` (the 8 steps in the plan's "Rollout")
 - [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - not run in the build
 - [ ] Step 0 weighted by puzzle page views (Tempo / Loki) - the build measured the unweighted distribution only (As built); decide the 60 / 120-day window and wave 2 at 24 / 12 h with it
-- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the data download's `puzzle_qa` section, the `private_profile_help` variant (D-private-help), the Android `questions` push channel (batched app build), `PuzzleQaQueryBudgetTest` and the Q&A-on budget cases, the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the data download's `puzzle_qa` section, the `private_profile_help` variant (D-private-help), the Android `questions` push channel (batched app build), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
+- [ ] Routing cost: `EXPLAIN` on production for the most-solved puzzle before the switch-on (dev: ~230 ms warm, 1.5-3.7 s cold, in the ask POST); if similar, pre-limit the solver set (phase doc "Statement budget"). The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
 - [ ] Watch after a week: questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
 - [ ] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset)
 - [ ] Replies under answers (D-follow-ups), photos in questions (D-question-photos), community moderators removing Q&A (D-moderators) - later, with the numbers

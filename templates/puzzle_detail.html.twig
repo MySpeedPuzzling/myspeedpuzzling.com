@@ -563,7 +563,7 @@
         {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the
             DOM; from 992 px placed by its own grid lines under the aside, beside the leaderboard (.puzzle-layout.has-qa) -#}
         {%- if puzzle_qa is not null %}
-            {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_statuses.isSolved(puzzle.puzzleId)}) }}
+            {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_qa_solved}) }}
         {%- endif %}
     </div>
 

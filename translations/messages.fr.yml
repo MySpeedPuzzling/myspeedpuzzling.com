@@ -3299,7 +3299,7 @@ competition_referees:
     "gallery": "Dites-nous ce qui ne va pas dans cette galerie : son titre ou sa description. Pour signaler une de ses photos, utilisez « Signaler la photo » dans la visionneuse."
     "event_photo": "Dites-nous ce qui ne va pas avec cette photo d'un événement."
     result_comment: "Dites-nous ce qui ne va pas avec ce commentaire."
-    puzzle_qa_entry: "Dis-nous ce qui ne va pas avec cette question, réponse ou astuce."
+    puzzle_qa_entry: "Dites-nous ce qui ne va pas avec cette question, réponse ou astuce."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -19581,7 +19581,7 @@ home_feed:
         stop_asking: "Ne plus demander"
         answered: "Tu as répondu à %name%"
         answered_masked: "Tu as répondu"
-        done: "Cette question a ses réponses"
+        done: "Cette question a déjà des réponses"
 reactions:
     applaud: "Applaudir"
     applaud_finish: "Applaudir %name%"
@@ -19955,6 +19955,8 @@ puzzle_qa:
     this_helped: "Ça m'a aidé"
     helped: "A aidé %name%"
     helped_masked: "A aidé la personne qui demandait"
+    has_helpful_answer: "A une réponse utile"
+    back_to_puzzle: "Retour au puzzle"
     solved_it: "L'a terminé"
     edited: "modifié"
     question_deleted: "Question supprimée"

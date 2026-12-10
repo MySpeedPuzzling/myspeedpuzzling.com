@@ -130,6 +130,31 @@ final class PuzzleQaRoutingTest extends KernelTestCase
         self::assertNotContains(PlayerFixture::PLAYER_WITH_STRIPE, $this->routing()->candidatesFor($this->question(self::ASKER)));
     }
 
+    /**
+     * An ask stops needing the receiver when somebody else settled it (the asker's "This helped" on another answer, or
+     * RETIRED_AT answers - the card is gone) or the asker deleted it: such asks never count as ignored
+     */
+    public function testQuestionsSettledBySomebodyElseNeverTireTheReceiver(): void
+    {
+        $helped = $this->ask(PlayerFixture::PLAYER_WITH_STRIPE, '10 days');
+        $answer = $this->answer($helped, PlayerFixture::PLAYER_REGULAR);
+        $this->db()->executeStatement('INSERT INTO puzzle_qa_helpful (entry_id, player_id, created_at) VALUES (:e, :p, ' . TestClock::SQL_NOW . ')', ['e' => $answer, 'p' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+
+        $retired = $this->ask(PlayerFixture::PLAYER_WITH_STRIPE, '12 days');
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN] as $answerer) {
+            $this->answer($retired, $answerer);
+        }
+
+        $deleted = $this->ask(PlayerFixture::PLAYER_WITH_STRIPE, '14 days');
+        $this->db()->executeStatement('UPDATE puzzle_qa_entry SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $deleted]);
+
+        self::assertContains(PlayerFixture::PLAYER_WITH_STRIPE, $this->routing()->candidatesFor($this->question(self::ASKER)));
+
+        // One more ask that still needed them and went unanswered is not enough either - fatigue needs three of them
+        $this->db()->executeStatement('UPDATE puzzle_qa_entry SET deleted_at = NULL WHERE id = :id', ['id' => $deleted]);
+        self::assertContains(PlayerFixture::PLAYER_WITH_STRIPE, $this->routing()->candidatesFor($this->question(self::ASKER)));
+    }
+
     public function testTheQuestionsLanguageGoesFirst(): void
     {
         $this->db()->executeStatement("UPDATE player SET locale = 'de' WHERE id = :p", ['p' => PlayerFixture::PLAYER_PRIVATE]);
@@ -174,13 +199,23 @@ final class PuzzleQaRoutingTest extends KernelTestCase
         self::assertFalse($this->routing()->recordAsk($this->question(self::ASKER), PlayerFixture::PLAYER_WITH_STRIPE, 1), 'a cap reached by another question meanwhile');
     }
 
-    private function ask(string $playerId, string $ago): void
+    private function ask(string $playerId, string $ago): string
     {
         $other = $this->question(PlayerFixture::PLAYER_WITH_FAVORITES, 'en', puzzle: PuzzleFixture::PUZZLE_500_05);
         $this->db()->executeStatement(
             'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . " - CAST(:ago AS INTERVAL), 1)",
             ['q' => $other, 'p' => $playerId, 'ago' => $ago],
         );
+
+        return $other;
+    }
+
+    private function answer(string $questionId, string $playerId): string
+    {
+        return self::asText($this->db()->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), 'answer', :puzzle, :p, :q, 'en', 'Sort the edges', " . TestClock::SQL_NOW . ') RETURNING id::text',
+            ['puzzle' => PuzzleFixture::PUZZLE_500_05, 'p' => $playerId, 'q' => $questionId],
+        ));
     }
 
     private function question(string $askerId, string $language = 'en', bool $routed = true, string $puzzle = self::PUZZLE): string

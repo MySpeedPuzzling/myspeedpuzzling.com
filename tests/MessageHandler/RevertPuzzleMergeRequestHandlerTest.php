@@ -189,6 +189,45 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         self::assertSame(PuzzleFixture::PUZZLE_500_04, $puzzleOf($lateQuestion), 'a question asked on the survivor after the merge stays');
     }
 
+    /**
+     * One live tip per player and puzzle: a player with a tip on both puzzles keeps the newer one on the survivor, the
+     * older one is dropped and comes back with the revert; another player's single tip is untouched
+     */
+    public function testMergeKeepsOneLiveTipPerPlayerAndTheRevertBringsTheOtherBack(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $tip = static fn (string $puzzle, string $player, string $ago): string => self::asText($connection->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at) VALUES (gen_uuid_v7(), 'tip', :puzzle, :p, 'en', 'Edges first', " . TestClock::SQL_NOW . ' - CAST(:ago AS INTERVAL)) RETURNING id::text',
+            ['puzzle' => $puzzle, 'p' => $player, 'ago' => $ago],
+        ));
+        $olderOnSurvivor = $tip(PuzzleFixture::PUZZLE_500_04, PlayerFixture::PLAYER_REGULAR, '3 days');
+        $newerOnMerged = $tip(PuzzleFixture::PUZZLE_500_05, PlayerFixture::PLAYER_REGULAR, '1 day');
+        $otherPlayers = $tip(PuzzleFixture::PUZZLE_500_05, PlayerFixture::PLAYER_PRIVATE, '2 days');
+        $live = static fn (string $id): bool => $connection->fetchOne('SELECT deleted_at FROM puzzle_qa_entry WHERE id = :id', ['id' => $id]) === null;
+
+        $mergeRequestId = $this->merge('Merged Name');
+
+        self::assertFalse($live($olderOnSurvivor), 'the older of the two tips is dropped');
+        self::assertTrue($live($newerOnMerged));
+        self::assertTrue($live($otherPlayers));
+        self::assertSame(1, (int) self::asText($connection->fetchOne(
+            "SELECT COUNT(*)::text FROM puzzle_qa_entry WHERE puzzle_id = :puzzle AND player_id = :p AND kind = 'tip' AND deleted_at IS NULL",
+            ['puzzle' => PuzzleFixture::PUZZLE_500_04, 'p' => PlayerFixture::PLAYER_REGULAR],
+        )));
+
+        $this->entityManager->clear();
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            adminId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+        ));
+        $this->entityManager->clear();
+
+        self::assertTrue($live($olderOnSurvivor), 'the revert brings the dropped tip back');
+        self::assertSame(PuzzleFixture::PUZZLE_500_04, self::asText($connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $olderOnSurvivor])));
+        self::assertSame(PuzzleFixture::PUZZLE_500_05, self::asText($connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $newerOnMerged])));
+    }
+
     public function testRevertingTwiceIsRefused(): void
     {
         $mergeRequestId = $this->merge('Merged Name');

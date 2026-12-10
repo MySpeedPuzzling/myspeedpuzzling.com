@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleQa;
+use SpeedPuzzling\Web\Query\GetPuzzleQaWriteContext;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Value\PuzzleQaLanguage;
 use SpeedPuzzling\Web\Query\GetPuzzleRedirect;
@@ -58,6 +59,7 @@ final class PuzzleDetailController extends AbstractController
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
         readonly private PuzzleQaFeature $puzzleQaFeature,
         readonly private GetPuzzleQa $getPuzzleQa,
+        readonly private GetPuzzleQaWriteContext $getPuzzleQaWriteContext,
     ) {
     }
 
@@ -146,8 +148,14 @@ final class PuzzleDetailController extends AbstractController
         // the viewer and the puzzle is approved (D-unapproved) - otherwise null and the page is statement for statement
         // what it was. A guest gets the counts only
         $puzzleQa = null;
+        $puzzleQaSolved = false;
         if ($puzzle->puzzleApproved && $this->puzzleQaFeature->isVisible()) {
             $puzzleQa = $this->getPuzzleQa->sectionOf($puzzleId, $loggedPlayer?->playerId, PuzzleQaLanguage::ofLocale($request->getLocale()));
+            // "Add your tip" uses the tip gate's own "solved" (no relay leg, no time waiting for verification) - one
+            // statement, and only for a player whose statuses already say solved (the gate is the stricter of the two)
+            $puzzleQaSolved = $loggedPlayer !== null
+                && $puzzleStatuses->isSolved($puzzleId)
+                && $this->getPuzzleQaWriteContext->hasSolved($loggedPlayer->playerId, $puzzleId);
         }
 
         return $this->render('puzzle_detail.html.twig', [
@@ -173,6 +181,7 @@ final class PuzzleDetailController extends AbstractController
             // for the link under the puzzle's box
             'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
             'puzzle_qa' => $puzzleQa,
+            'puzzle_qa_solved' => $puzzleQaSolved,
         ]);
     }
 }

@@ -139,20 +139,20 @@ SQL, ['questionId' => $questionId, 'playerId' => $playerId, 'now' => $this->now(
     }
 
     /**
-     * The question behind `$questionAlias` has an answer its asker is shown (live, the asker does not block its author)
+     * The question behind `$questionAlias` has an answer its asker is shown (live, no block either way between the asker
+     * and its author - the same rule as the asker's answer count on the read side and PuzzleQaNotifications::answered())
      */
     public static function sqlHasAnswer(string $questionAlias): string
     {
+        $noBlock = PuzzleQaRules::sqlNoBlockEitherWay('has_answer.player_id', "{$questionAlias}.player_id");
+
         return <<<SQL
 EXISTS (
     SELECT 1
     FROM puzzle_qa_entry has_answer
     WHERE has_answer.question_id = {$questionAlias}.id
         AND has_answer.deleted_at IS NULL
-        AND NOT EXISTS (
-            SELECT 1 FROM user_block has_answer_block
-            WHERE has_answer_block.blocker_id = {$questionAlias}.player_id AND has_answer_block.blocked_id = has_answer.player_id
-        )
+        AND {$noBlock}
 )
 SQL;
     }

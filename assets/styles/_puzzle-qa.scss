@@ -96,6 +96,15 @@ $qa-avatar: 28px;
             grid-column: 1;
             grid-row: 2;
             align-self: start;
+
+            // The 340 px aside: the two buttons one under the other, full width (they never fit one row in de/fr)
+            .qa-buttons {
+                flex-direction: column;
+
+                .btn {
+                    width: 100%;
+                }
+            }
         }
     }
 }
@@ -249,8 +258,7 @@ $qa-avatar: 28px;
     font-size: .75rem;
     font-weight: $font-weight-semibold;
     letter-spacing: .02em;
-    text-decoration: none;
-    cursor: help;
+    white-space: nowrap;
 }
 
 .qa-row-link {
@@ -350,6 +358,14 @@ $qa-avatar: 28px;
     flex-wrap: wrap;
     gap: .5rem;
     margin-bottom: .5rem;
+
+    // On a phone a wrapped button fills its row, so two rows line up instead of a ragged stack (German and French at
+    // 390 px); wider cards keep the compact natural widths
+    @media (max-width: 459.98px) {
+        .btn {
+            flex: 1 1 auto;
+        }
+    }
 
     @media (max-width: 359.98px) {
         flex-direction: column;
@@ -489,10 +505,22 @@ $qa-avatar: 28px;
     }
 }
 
-.qa-form-puzzle {
-    margin: 0 0 .5rem;
-    color: $gray-700;
-    font-weight: $font-weight-semibold;
+// The question, list and form pages: a reading width on a wide screen (the site modal's modal-lg)
+@include media-breakpoint-up(lg) {
+    .qa-page {
+        max-width: 760px;
+        margin-inline: auto;
+    }
+}
+
+// "Back to the puzzle" above the list page's mini header (web only - the apps have their bar's Back)
+.qa-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    margin-bottom: .75rem;
+    font-size: .875rem;
+    text-decoration: none;
 }
 
 .qa-already {

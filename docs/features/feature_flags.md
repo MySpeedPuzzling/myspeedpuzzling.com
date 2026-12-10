@@ -390,8 +390,11 @@ still sets the flag is harmless - nothing reads it.
   routed to** - an admin's question on production reaches only admins who solved the puzzle. A hidden push category
   keeps its stored value when the page is saved
 - **Switch on (Jan):** the sandbox first (`FEED_QA=1` for the sandbox only - the routing loop is walked there, the
-  8-step checklist in the PR); production after his walk (web, iOS, Android), after the privacy policy lines are
-  approved and live, after the mobile-apps UGC checklist names Q&A, and not while an iOS App Review runs. Kill switch
+  8-step checklist in docs/features/home-feed/phase-5-puzzle-qa.md "Rollout"); production after his walk (web, iOS,
+  Android), after the privacy policy lines are approved and live, after the data download's `puzzle_qa` section (and the
+  "Your questions and tips" page `/my-questions`, if the drafts keep naming it) has shipped - or the drafts were changed
+  to stop promising them (both are not built yet, docs/TODO.md) - after the mobile-apps UGC checklist names Q&A, and not
+  while an iOS App Review runs. Kill switch
   `0`: the section, the card and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 

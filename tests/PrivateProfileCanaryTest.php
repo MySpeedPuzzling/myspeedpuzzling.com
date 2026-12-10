@@ -2574,6 +2574,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $bell = $this->get($browser, '/en/notifications');
             self::assertStringContainsString('data-notification-kind="puzzle-qa"', $bell, 'Her question was not routed to the member - it is no canary.');
             self::assertStringContainsString('Can you help a puzzler?', $bell);
+            $home = $this->get($browser, '/en/hub');
+            self::assertStringContainsString('id="feed-question-' . $question . '"', $home, 'The member has no question card on Home - it is no canary.');
 
             foreach (
                 [
@@ -2581,7 +2583,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 'the puzzle page' => $this->get($browser, '/en/puzzle/' . $puzzle),
                 'the Q&A page' => $this->get($browser, '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=tips'),
                 'the question page' => $this->get($browser, '/en/puzzle/' . $puzzle . '/questions/' . $question),
-                'Home' => $this->get($browser, '/en/hub'),
+                'Home' => $home,
                 ] as $where => $content
             ) {
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");

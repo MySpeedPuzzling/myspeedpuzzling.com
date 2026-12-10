@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\PuzzleQa;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -271,8 +272,10 @@ final class PuzzleQaTest extends WebTestCase
 
         $this->browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_05 . '/questions/' . $question);
 
-        self::assertResponseStatusCodeSame(301);
+        // 302 and never cached: a merge is reversible
+        self::assertResponseStatusCodeSame(302);
         self::assertResponseRedirects('/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
+        self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
     }
 
     public function testTheRoutedSolverGetsTheCardOnHomeUntilAnswered(): void
@@ -389,6 +392,106 @@ final class PuzzleQaTest extends WebTestCase
         self::assertStringNotContainsString('data-notification-kind="puzzle-qa"', (string) $this->browser->getResponse()->getContent());
     }
 
+    public function testAddYourTipUsesTheTipGatesSolved(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertStringContainsString('Add your tip', (string) $this->browser->getResponse()->getContent(), 'a solver gets "Add your tip" - no canary');
+
+        // Her only result of the puzzle waits for verification: still "solved" for her statuses, but not for the tip gate
+        $this->db()->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_40]);
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Add your tip', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testAnAnswerIsEditableFor15Minutes(): void
+    {
+        $inWindow = $this->seedAnswer($this->seed('question', PlayerFixture::PLAYER_ADMIN, 'Edit window one?'), PlayerFixture::PLAYER_WITH_STRIPE, '14 minutes');
+        $late = $this->seedAnswer($this->seed('question', PlayerFixture::PLAYER_REGULAR, 'Edit window two?'), PlayerFixture::PLAYER_WITH_STRIPE, '16 minutes');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->post('/en/puzzle-qa/' . $inWindow . '/edit', ['text' => 'Changed in time']);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('Changed in time', $this->db()->fetchOne('SELECT content FROM puzzle_qa_entry WHERE id = :id', ['id' => $inWindow]));
+
+        $this->post('/en/puzzle-qa/' . $late . '/edit', ['text' => 'Changed too late']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Answer', $this->db()->fetchOne('SELECT content FROM puzzle_qa_entry WHERE id = :id', ['id' => $late]));
+    }
+
+    public function testTheQuestionPageShowsATombstoneWithoutItsAskerOrText(): void
+    {
+        // PLAYER_REGULAR blocks PLAYER_PRIVATE (fixtures): her question is a "Hidden question" for him, its answers stay
+        $hidden = $this->seed('question', PlayerFixture::PLAYER_PRIVATE, 'Her secret question text');
+        $this->seedAnswer($hidden, PlayerFixture::PLAYER_WITH_STRIPE, '1 hour');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $hidden);
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('Hidden question', $content);
+        self::assertStringNotContainsString('Her secret question text', $content);
+        self::assertStringNotContainsString('Jane Smith', $content);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $content);
+
+        // Deleted by its asker: "Question deleted" for everybody, no asker, no text
+        $deleted = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'A question deleted later');
+        $this->seedAnswer($deleted, PlayerFixture::PLAYER_WITH_STRIPE, '1 hour', 'Its answer stays');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post('/en/puzzle-qa/' . $deleted . '/delete', []);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $deleted);
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('Question deleted', $content);
+        self::assertStringNotContainsString('A question deleted later', $content);
+        self::assertStringNotContainsString('Admin User', $content);
+        self::assertStringContainsString('Its answer stays', $content, 'its answers keep their place');
+    }
+
+    /**
+     * The card's limits (D-card-retire, D-card-chips): at most two on Home, newest first; a question is retired once its
+     * asker marked an answer "This helped" or it has three answers; never on a content chip
+     */
+    public function testTheQuestionCardsLimits(): void
+    {
+        $receiver = PlayerFixture::PLAYER_WITH_STRIPE;
+        $questions = [];
+
+        foreach ([PlayerFixture::PLAYER_ADMIN => '1 hour', PlayerFixture::PLAYER_WITH_FAVORITES => '2 hours', PlayerFixture::PLAYER_REGULAR => '3 hours'] as $asker => $ago) {
+            $question = $this->seed('question', $asker, 'Card limits ' . $ago);
+            $this->db()->executeStatement(
+                'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . ' - CAST(:ago AS INTERVAL), 1)',
+                ['q' => $question, 'p' => $receiver, 'ago' => $ago],
+            );
+            $questions[] = $question;
+        }
+
+        [$newest, $middle, $oldest] = $questions;
+        $cards = function (string $url): array {
+            $crawler = $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+
+            return $crawler->filter('article[id^="feed-question-"]')->each(static fn ($card): string => (string) $card->attr('id'));
+        };
+        TestingLogin::asPlayer($this->browser, $receiver);
+
+        self::assertSame(['feed-question-' . $newest, 'feed-question-' . $middle], $cards('/en/hub'), 'two at most, newest first');
+        self::assertSame([], $cards('/en/hub/feed?chip=records'), 'a content chip stays pure');
+
+        // The asker of the newest marks somebody else's answer "This helped": retired
+        $helped = $this->seedAnswer($newest, PlayerFixture::PLAYER_PRIVATE, '30 minutes');
+        $this->db()->executeStatement('INSERT INTO puzzle_qa_helpful (entry_id, player_id, created_at) VALUES (:e, :p, ' . TestClock::SQL_NOW . ')', ['e' => $helped, 'p' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertSame(['feed-question-' . $middle, 'feed-question-' . $oldest], $cards('/en/hub'));
+
+        // Three answers: retired too
+        foreach ([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR] as $answerer) {
+            $this->seedAnswer($middle, $answerer, '20 minutes');
+        }
+
+        self::assertSame(['feed-question-' . $oldest], $cards('/en/hub'));
+    }
+
     /**
      * @param array<string, string> $fields
      */
@@ -405,6 +508,14 @@ final class PuzzleQaTest extends WebTestCase
         ));
 
         return $id;
+    }
+
+    private function seedAnswer(string $questionId, string $playerId, string $ago, string $text = 'Answer'): string
+    {
+        return self::asText($this->db()->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), 'answer', :puzzle, :player, :question, 'en', :text, " . TestClock::SQL_NOW . ' - CAST(:ago AS INTERVAL)) RETURNING id::text',
+            ['puzzle' => self::PUZZLE, 'player' => $playerId, 'question' => $questionId, 'ago' => $ago, 'text' => $text],
+        ));
     }
 
     private function notifications(string $type): int

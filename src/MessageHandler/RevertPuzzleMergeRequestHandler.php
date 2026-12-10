@@ -584,6 +584,9 @@ readonly final class RevertPuzzleMergeRequestHandler
             return true;
         });
 
+        // The older tips the merge dropped as a player's second live tip come back (unless deleted otherwise meanwhile)
+        $movedBack['puzzleQaDuplicateTips'] = $this->each(PuzzleQaEntry::class, self::movedIds($migrated, 'puzzleQaDuplicateTips'), static fn (PuzzleQaEntry $tip): bool => $tip->restoredAfterMergeRevert());
+
         // The inventory lists the tags the merge added to the survivor - a tag both puzzles had stays on the survivor
         $movedBack['tags'] = $this->each(Tag::class, self::movedIds($migrated, 'tags'), static function (Tag $tag) use ($survivor, $restored): bool {
             $tag->puzzles->removeElement($survivor);

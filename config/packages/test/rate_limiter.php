@@ -92,7 +92,7 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '24 hours',
             ],
-            // Puzzle Q&A: out of reach for the fixture players (the limits are tested with their own factories)
+            // Puzzle Q&A: out of reach for the fixture players (PuzzleQaLimitsTest swaps in in-memory limiters of production's shape)
             'puzzle_question_per_player' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

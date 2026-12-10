@@ -16,4 +16,7 @@ enum PuzzleQaDeletedBy: string
     case Moderator = 'moderator';
     // The author deleted their account: a question others answered stays as an empty tombstone
     case Account = 'account';
+    // A puzzle merge left the player with two live tips on the survivor: the older one is dropped (one live tip per player
+    // and puzzle) and a revert of the merge brings it back
+    case Merge = 'merge';
 }

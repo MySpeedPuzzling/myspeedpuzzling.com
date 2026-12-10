@@ -1780,7 +1780,7 @@ competition_referees:
     named: "%name% a %count% další odpověděli na tvůj komentář ke složení puzzle %puzzle%|%name% a %count% další odpověděli na tvůj komentář ke složení puzzle %puzzle%|%name% a %count% dalších odpovědělo na tvůj komentář ke složení puzzle %puzzle%"
     anonymous: "%count% skládač odpověděl na tvůj komentář ke složení puzzle %puzzle%|%count% skládači odpověděli na tvůj komentář ke složení puzzle %puzzle%|%count% skládačů odpovědělo na tvůj komentář ke složení puzzle %puzzle%"
   puzzle_question_asked:
-    open: "Složil(a) jsi %puzzle%. Pomůžeš: %name%?"
+    open: "Složil(a) jsi %puzzle%. %name% se ptá – pomůžeš?"
     open_masked: "Složil(a) jsi %puzzle%. Pomůžeš skládači s otázkou?"
     has_answers: "Otázka od %name% k puzzle %puzzle% už má odpovědi"
     has_answers_masked: "Otázka k puzzle %puzzle% už má odpovědi"
@@ -3307,7 +3307,7 @@ recap_progress:
     "gallery": "Dejte nám vědět, co je s touto galerií špatně - její název nebo popis. Fotku z ní nahlásíte přes „Nahlásit fotku“ v prohlížeči fotek."
     "event_photo": "Napište nám, co je na této fotce z akce špatně."
     result_comment: "Napište nám, co je s tímto komentářem špatně."
-    puzzle_qa_entry: "Napiš nám, co je s touto otázkou, odpovědí nebo tipem špatně."
+    puzzle_qa_entry: "Napište nám, co je s touto otázkou, odpovědí nebo tipem špatně."
   "form":
     "reason": "Proč to nahlašujete?"
     "details": "Chcete nám ještě něco sdělit? (nepovinné)"
@@ -19581,7 +19581,7 @@ home_feed:
     question:
         stop_asking_ask: "Přestat se tě ptát na puzzle, která jsi složil(a)?"
         stop_asking: "Přestat"
-        answered: "Odpověděl(a) jsi: %name%"
+        answered: "Odpověděl(a) jsi na otázku od %name%"
         answered_masked: "Odpověděl(a) jsi"
         done: "Tahle otázka už má odpovědi"
 reactions:
@@ -19954,9 +19954,11 @@ puzzle_qa:
     guest_sign_in: "Přihlas se a přečti si je"
     answer: "Odpovědět"
     answer_label: "Tvoje odpověď"
-    this_helped: "Pomohlo"
-    helped: "Pomohlo: %name%"
+    this_helped: "Tohle pomohlo"
+    helped: "%name% označil(a) jako užitečné"
     helped_masked: "Pomohlo tazateli"
+    has_helpful_answer: "Má užitečnou odpověď"
+    back_to_puzzle: "Zpět na puzzle"
     solved_it: "Složil(a) ho"
     edited: "upraveno"
     question_deleted: "Otázka byla smazána"

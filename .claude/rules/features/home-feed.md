@@ -32,8 +32,11 @@ paths:
   - "src/**/*PuzzleQa*"
   - "src/**/*PuzzleQuestion*"
   - "src/**/*QuestionForYou*"
+  - "src/**/*QuestionsForYou*"
+  - "src/**/*PuzzleTip*"
   - "templates/puzzle_qa/**"
   - "assets/**/puzzle_qa*"
+  - "assets/styles/_puzzle-qa.scss"
   - "assets/**/feed_question*"
   - "tests/**/PuzzleQa/**"
   - "templates/result_comments/**"
@@ -41,6 +44,7 @@ paths:
   - "assets/styles/_result-comments.scss"
   - "tests/**/ResultComments/**"
   - "docs/features/home-feed/phase-4-comments.md"
+  - "docs/features/home-feed/phase-5-puzzle-qa.md"
   - "templates/home_feed/**"
   - "assets/**/home_feed*"
   - "assets/styles/_home-feed.scss"
@@ -273,7 +277,8 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   card and bell; private authors "Hidden Puzzler" with no id (`PrivateProfileAccess`); guests get counts only.
 - **Routing** `PuzzleQaRouting` (one ordered statement): solved (`CountsAsSolve`, not relay, not suspicious, tracker or
   registered member), active 60 days (newsworthy sources), switch on, no block either way, not muted, caps 2/week,
-  1/day, never twice per question, once per puzzle per 30 days, fatigue 3 unanswered; order language → followed →
+  1/day, never twice per question, once per puzzle per 30 days, fatigue 3 ignored (an ask settled by somebody else -
+  the asker's "This helped", 3 answers, deleted - never counts); order language → followed →
   recent solve → answered before → random. Wave 1 (≤ 5) is the ask controller's SECOND dispatch (not routed: own
   transaction; failure logged + re-queued to `async`); wave 2 (≤ 5 more, ≤ 10 total) after 24 h by `DelayStamp` +
   `TransportNamesStamp(['async'])` only without an answer. `recordAsk()` re-checks the caps under an advisory lock.
@@ -288,8 +293,15 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
 - **Bell** `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target
   `notification.target_puzzle_qa_entry_id`, one UNION branch reusing the comment columns, one `socialRowsShown()` arm);
   the asker named in "asked" only when public by own setting; push category `questions` (tab `home`), helpful in-app
-  only. Merge moves every entry (bulk, questions + tips in the audit), the revert moves them back with every answer;
+  only. Merge moves every entry (bulk, questions + tips in the audit; a player's older second live tip is dropped as
+  `deleted_by = 'merge'`, listed as `puzzleQaDuplicateTips`, restored by the revert), the revert moves them back with
+  every answer; an old link with the merged-away puzzle answers 302, never 301 (reversible);
   account deletion deletes answers and tips, erases questions (tombstone while others' answers hang on them).
-- **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest`, `PuzzleQaRoutingTest`, the canaries (HtmlEscaping, PrivateProfile,
-  Blocklist), `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy lines drafted, not added.
+- **"Add your tip"** uses the tip gate's own "solved" (`GetPuzzleQaWriteContext::hasSolved()`, one statement only for a
+  viewer whose statuses say solved), never `puzzle_statuses` alone (a relay leg or a time waiting for verification).
+- **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
+  `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 6, list 9,
+  Home + 1, bell + 0), `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping, PrivateProfile, Blocklist, HomeFeed),
+  `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy lines drafted (6 locales in the phase doc),
+  not added.
 

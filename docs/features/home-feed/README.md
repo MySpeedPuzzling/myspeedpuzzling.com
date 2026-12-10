@@ -254,13 +254,14 @@ Changes against this summary:
 
 ### Phase 5 - Puzzle Q&A
 
-Plan: [`phase-5-puzzle-qa.md`](phase-5-puzzle-qa.md) (2026-12-10, not yet reviewed or decided). It **wins over this
-summary where they differ**. Changes against this summary (each an open question for Jan in the plan):
+Plan: [`phase-5-puzzle-qa.md`](phase-5-puzzle-qa.md) (built 2026-12-10 behind `FEED_QA`, decisions in the plan; its
+"As built" wins). It **wins over this summary where they differ**. Changes against this summary:
 - **No photos in the new section**: Jan's 2026-12-07 photo decision ("link only, never a gallery back onto the puzzle
   page without asking") is later than this summary's "every photo" - the "N player photos" link stays as it is.
 - **Its own switch, `FEED_QA`** (admins always, `1` = everybody); while dark only admins are routed to.
 - **Routing**: 5 solvers at once, 5 more after 24 h without an answer, at most 2 asks per player a week; one "Helpful"
-  mark ranks answers and tips; guests read tips and answered questions without names (recommended).
+  mark ranks answers and tips; guests see the counts only plus "sign in to read them" (D-guests; the anonymous FAQ is
+  parked, Jan decides).
 
 - Questions about a puzzle routed to the players who solved it ("You solved Hello Vinyl. Can you help Kate?"), tips,
   and the puzzle page's new community section: every photo, the questions and answers, the tips.

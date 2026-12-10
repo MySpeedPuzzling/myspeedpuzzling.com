@@ -20215,6 +20215,8 @@ puzzle_qa:
     this_helped: "This helped"
     helped: "Helped %name%"
     helped_masked: "Helped the asker"
+    has_helpful_answer: "Has a helpful answer"
+    back_to_puzzle: "Back to the puzzle"
     solved_it: "Solved it"
     edited: "edited"
     question_deleted: "Question deleted"

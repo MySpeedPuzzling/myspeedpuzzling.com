@@ -174,6 +174,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the ask stream answer');
             $browser->request('POST', '/en/puzzle/' . $puzzleId . '/tip', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $modal);
             self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the tip stream answer');
 
             $questionId = self::asText($connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
 
@@ -191,6 +192,19 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $this->assertEscaped($content, 'the "asked" bell row');
             self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The row does not name its puzzle - no canary.');
 
+            // The question card on Home quotes the question and names the puzzle
+            $crawler = $browser->request('GET', '/en/hub');
+            self::assertCount(1, $crawler->filter('#feed-question-' . $questionId), 'No question card on Home - no canary.');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the Home question card');
+            self::assertStringContainsString('Puzzle ' . self::ESCAPED, (string) $browser->getResponse()->getContent(), 'The card does not name its puzzle - no canary.');
+
+            // The Q&A list page, both panes
+            foreach (['questions', 'tips'] as $pane) {
+                $browser->request('GET', '/en/puzzle/' . $puzzleId . '/tips-and-questions?kind=' . $pane);
+                self::assertResponseIsSuccessful();
+                $this->assertEscaped((string) $browser->getResponse()->getContent(), "the Q&A list ({$pane})");
+            }
+
             $browser->request('POST', '/en/puzzle-qa/' . $questionId . '/answer', ['_token' => 'csrf-token', 'text' => self::PAYLOAD], server: $stream);
             self::assertResponseIsSuccessful();
             $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the answer stream answer');
@@ -204,6 +218,18 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringContainsString('answered your question about', $content, 'No "answered" row - no canary.');
             $this->assertEscaped($content, 'the "answered" bell row');
+
+            // The asker marks the answer "This helped": the answerer's "helpful" row, and the routed solver's "asked" row
+            // turns into its "has answers" variant - both name the asker and the puzzle
+            $answerId = self::asText($connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'answer'"));
+            $browser->request('POST', '/en/puzzle-qa/' . $answerId . '/helpful', ['_token' => 'csrf-token', 'on' => '1'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+            self::assertSame(1, (int) self::asText($connection->fetchOne('SELECT COUNT(*)::text FROM puzzle_qa_helpful WHERE entry_id = :id', ['id' => $answerId])), 'Not marked - no canary.');
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+            $browser->request('GET', '/en/notifications');
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('found your answer about', $content, 'No "helpful" row - no canary.');
+            self::assertStringContainsString('has answers', $content, 'No "has answers" row - no canary.');
+            $this->assertEscaped($content, 'the "helpful" and "has answers" bell rows');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

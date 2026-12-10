@@ -149,6 +149,30 @@ class PuzzleQaEntry
         $this->puzzle = $puzzle;
     }
 
+    /**
+     * A puzzle merge gave the player a second live tip on the survivor: this older one goes (one live tip per player and
+     * puzzle - ApprovePuzzleMergeRequestHandler), and the merge's revert brings it back (restoredAfterMergeRevert())
+     */
+    public function droppedAsMergeDuplicate(DateTimeImmutable $now): void
+    {
+        $this->delete(PuzzleQaDeletedBy::Merge, $now);
+    }
+
+    /**
+     * The revert of the merge that dropped this tip - only while nobody else deleted it meanwhile. True when restored
+     */
+    public function restoredAfterMergeRevert(): bool
+    {
+        if ($this->deletedBy !== PuzzleQaDeletedBy::Merge) {
+            return false;
+        }
+
+        $this->deletedAt = null;
+        $this->deletedBy = null;
+
+        return true;
+    }
+
     public function routed(DateTimeImmutable $now): void
     {
         $this->routedAt ??= $now;

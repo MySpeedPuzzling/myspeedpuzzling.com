@@ -10930,7 +10930,6 @@ online_rounds:
         title: "Cronometraje en línea"
         unavailable:
             in_person_event: "El cronometraje en línea es para eventos en línea: este evento es presencial."
-            not_solo: "Por ahora, el cronometraje en línea funciona en rondas individuales. Las parejas y los equipos llegarán más adelante."
             pick_format: "El cronometraje en línea funciona en rondas con un resultado por ronda. Esta ronda deja que cada participante elija algunos de sus puzzles: cámbialo primero en los ajustes de la ronda."
             edit_event: "Editar el evento"
         off:
@@ -11017,7 +11016,6 @@ online_rounds:
             "on": "Activado"
             "off": "Desactivado"
             in_person_event: "Presencial"
-            not_solo: "Solo rondas individuales"
             pick_format: "Solo un resultado por ronda"
             set_up: "Configurar"
             settings: "Ajustes"

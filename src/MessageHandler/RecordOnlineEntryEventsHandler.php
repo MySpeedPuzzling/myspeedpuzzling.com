@@ -143,7 +143,7 @@ readonly final class RecordOnlineEntryEventsHandler
             $media = null;
 
             if ($input->type === OnlineEventType::MediaUploaded) {
-                $media = $this->participantsMedia($participant, $input->mediaId());
+                $media = $this->participantsMedia($participant, $onlineEntry, $input->mediaId());
 
                 if ($media === null) {
                     $refused[] = ['id' => $input->id, 'reason' => OnlineEventInput::INVALID_FIELDS];
@@ -196,7 +196,9 @@ readonly final class RecordOnlineEntryEventsHandler
                         new AutoConfirmOnlineFinish(
                             competitionId: $participant->competition->id->toString(),
                             roundId: $onlineRound->round->id->toString(),
-                            participantId: $participant->id->toString(),
+                            // The entry's holder - in a pair/team round its captain, whichever member's phone tapped:
+                            // the team's one entry, one confirmation (join-link.md §3.3)
+                            participantId: $onlineEntry->entry->participant->id->toString(),
                         ),
                         [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
                     );
@@ -231,7 +233,11 @@ readonly final class RecordOnlineEntryEventsHandler
         }
     }
 
-    private function participantsMedia(CompetitionParticipant $participant, null|string $mediaId): null|OnlineEntryMedia
+    /**
+     * The participant's own media - or, in a pair/team round, the team's online entry's, whichever member's phone made
+     * them (join-link.md §3.3)
+     */
+    private function participantsMedia(CompetitionParticipant $participant, OnlineEntry $onlineEntry, null|string $mediaId): null|OnlineEntryMedia
     {
         if ($mediaId === null) {
             return null;
@@ -243,7 +249,7 @@ readonly final class RecordOnlineEntryEventsHandler
             return null;
         }
 
-        return $media->onlineEntry->entry->participant->id->equals($participant->id) ? $media : null;
+        return $media->onlineEntry->entry->participant->id->equals($participant->id) || $media->onlineEntry->id->equals($onlineEntry->id) ? $media : null;
     }
 
     /**

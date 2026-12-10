@@ -56,7 +56,7 @@ final class ApiStateControllerTest extends WebTestCase
         self::assertNoCookie($this->browser);
 
         $state = self::json($this->browser);
-        self::assertSame(['serverNowMs', 'asOfMs', 'participant', 'competition', 'round', 'entry', 'mercure', 'studio'], array_keys($state));
+        self::assertSame(['serverNowMs', 'asOfMs', 'participant', 'competition', 'round', 'entry', 'team', 'mercure', 'studio'], array_keys($state));
         self::assertIsInt($state['serverNowMs']);
         self::assertSame($before, $state['serverNowMs']);
         self::assertIsInt($state['asOfMs']);
@@ -133,7 +133,7 @@ final class ApiStateControllerTest extends WebTestCase
         $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'state'));
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['serverNowMs', 'asOfMs', 'participant', 'competition', 'round', 'entry', 'mercure'], array_keys(self::json($this->browser)));
+        self::assertSame(['serverNowMs', 'asOfMs', 'participant', 'competition', 'round', 'entry', 'team', 'mercure'], array_keys(self::json($this->browser)));
     }
 
     public function testAnAnonymousLinkOfADraftCompetitionWorks(): void

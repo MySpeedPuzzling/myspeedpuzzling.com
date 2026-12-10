@@ -147,6 +147,17 @@ class OnlineEntry
         $this->autoConfirmedAt = null;
     }
 
+    /**
+     * A pair's/team's online entry follows the team when its captain left it (docs/features/online-competitions/
+     * join-link.md §3.3, ClaimOnlineTeamCaptainHandler): the member who becomes the new captain takes the entry over with
+     * everything recorded on it - the evidence stays the team's, and the person who left never opens it again (their row
+     * is no longer the team's). The device holding it stays until the new captain's phone says it is ready.
+     */
+    public function handOverTo(CompetitionParticipantRound $newCaptainRound): void
+    {
+        $this->entry = $newCaptainRound;
+    }
+
     public function addFlag(string $flag): void
     {
         if (in_array($flag, $this->flags, true) === false) {

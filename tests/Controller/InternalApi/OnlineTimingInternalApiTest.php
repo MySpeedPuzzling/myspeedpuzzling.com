@@ -103,11 +103,11 @@ final class OnlineTimingInternalApiTest extends WebTestCase
         self::assertStringContainsString('in_person_event', self::text($answer['error']));
         self::assertNull(self::settings(OfficialResultsFixture::ROUND_GROUP_A));
 
-        // A pair round of an online event
+        // A pair round of an online event can use it (join-link.md §3.3 - one entry per pair)
         $pairs = $this->createRound($browser, 'Pairs Round', 'duo');
         self::callInternalApi($browser, 'PUT', self::timingUrl($pairs));
-        self::assertResponseStatusCodeSame(409);
-        self::assertNull(self::settings($pairs));
+        self::assertResponseIsSuccessful();
+        self::assertNotNull(self::settings($pairs));
 
         self::callInternalApi($browser, 'PUT', self::timingUrl(self::UNKNOWN));
         self::assertResponseStatusCodeSame(404);

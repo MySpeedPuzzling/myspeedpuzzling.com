@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
@@ -82,7 +83,7 @@ readonly final class RegisterOnlineMediaHandler
             throw new OnlineEntryAlreadyConfirmed();
         }
 
-        $superseded = $this->supersededMedia($participant, $message->supersededMediaId);
+        $superseded = $this->supersededMedia($participant, $onlineEntry, $message->supersededMediaId);
         $pendingSince = $now->modify(sprintf('-%d seconds', OnlineEntryQuota::PENDING_MEDIA_WINDOW_SECONDS));
         $usage = $this->getOnlineEntryUsage->media($onlineEntry->id->toString(), $pendingSince);
 
@@ -132,9 +133,10 @@ readonly final class RegisterOnlineMediaHandler
     }
 
     /**
-     * The participant's own media the phone gave up - not reported uploaded, not marked before
+     * The participant's own media the phone gave up - not reported uploaded, not marked before. A pair's/team's media are
+     * the team's online entry's, whichever member's phone made them (join-link.md §3.3)
      */
-    private function supersededMedia(CompetitionParticipant $participant, null|string $mediaId): null|OnlineEntryMedia
+    private function supersededMedia(CompetitionParticipant $participant, OnlineEntry $onlineEntry, null|string $mediaId): null|OnlineEntryMedia
     {
         if ($mediaId === null) {
             return null;
@@ -147,7 +149,7 @@ readonly final class RegisterOnlineMediaHandler
         }
 
         if (
-            $media->onlineEntry->entry->participant->id->equals($participant->id) === false
+            ($media->onlineEntry->entry->participant->id->equals($participant->id) === false && $media->onlineEntry->id->equals($onlineEntry->id) === false)
             || $media->uploadedAtMs !== null
             || $media->abandonedAt !== null
         ) {

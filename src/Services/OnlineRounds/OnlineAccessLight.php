@@ -289,6 +289,8 @@ final readonly class OnlineAccessLight
                 entryId: $access->entry?->id->toString(),
                 activeDeviceId: $onlineEntry?->activeDeviceId,
                 generation: $generation,
+                // One control-room row per pair/team (join-link.md §3.3) - whichever member's phone beats
+                presenceKey: $access->team?->id->toString(),
             ))->toArray();
         };
     }

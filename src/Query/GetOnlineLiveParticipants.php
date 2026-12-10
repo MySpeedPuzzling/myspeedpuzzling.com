@@ -20,13 +20,15 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  * `{eventId}`; a run is one start of the round clock - an earlier run's taps lie before its start), the latest finish
  * candidate of the run (Phase 2: raised hands the phone's detector held - with how many the run has) and the latest
  * uploaded periodic photo. One statement, whatever the number of participants; the photos' rows in one more
- * (latestPhotos()) - pinned by OnlineLiveQueryBudgetTest.
+ * (latestPhotos()) - pinned by OnlineLiveQueryBudgetTest. A pair/team round has one row per team (OnlineTeamEntrants,
+ * docs/features/online-competitions/join-link.md §3.3) - labelled by the team, its online entry the captain's.
  *
  * @phpstan-type OnlineLiveRow array{
  *     participant_id: string,
  *     name: string,
  *     country: null|string,
  *     entry_id: string,
+ *     presence_key: string,
  *     online_entry_id: null|string,
  *     active_device_id: null|string,
  *     ready_at_ms: null|int,
@@ -56,24 +58,34 @@ readonly final class GetOnlineLiveParticipants
 
     /**
      * @param null|int $runStartedAtMs the start of the round's current run (RoundClock::$startedAtMs) - null: no run, no tap
+     * @param bool $teams a pair/team round - one row per team (OnlineTeamEntrants)
      * @return list<OnlineLiveRow>
      */
-    public function forRound(string $roundId, null|int $runStartedAtMs): array
+    public function forRound(string $roundId, null|int $runStartedAtMs, bool $teams = false): array
     {
         if (Uuid::isValid($roundId) === false) {
             return [];
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
+
+        // A pair/team round: one row per team (join-link.md §3.3, OnlineTeamEntrants), its online entry on the captain's row
+        if ($teams) {
+            $entrant = 'e.participant_id, e.name, e.country, e.entry_id, e.presence_key';
+            $entrants = "FROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id";
+            $where = 'ORDER BY lower(e.name), e.participant_id';
+        } else {
+            $entrant = 'cp.id AS participant_id, cp.name, cp.country, cpr.id AS entry_id, cp.id AS presence_key';
+            $entrants = "FROM competition_participant_round cpr\nINNER JOIN competition_participant cp ON cp.id = cpr.participant_id\nLEFT JOIN online_entry oe ON oe.entry_id = cpr.id";
+            $where = "WHERE cpr.round_id = :roundId\n    AND {$going}\nORDER BY lower(cp.name), cp.id";
+        }
+
         $tapOfTheRun = $runStartedAtMs === null ? 'AND FALSE' : 'AND e.client_ms >= :runStartedAtMs';
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
-    cp.id AS participant_id,
-    cp.name,
-    cp.country,
-    cpr.id AS entry_id,
+    {$entrant},
     oe.id AS online_entry_id,
     oe.active_device_id,
     (EXTRACT(EPOCH FROM oe.ready_at) * 1000)::bigint AS ready_at_ms,
@@ -91,9 +103,7 @@ SELECT
     candidate.candidates AS candidate_count,
     photo.id AS photo_id,
     photo.taken_ms AS photo_taken_ms
-FROM competition_participant_round cpr
-INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
-LEFT JOIN online_entry oe ON oe.entry_id = cpr.id
+{$entrants}
 LEFT JOIN LATERAL (
     SELECT e.id, e.client_ms, e.received_at_ms
     FROM online_entry_event e
@@ -128,9 +138,7 @@ LEFT JOIN LATERAL (
     ORDER BY m.taken_ms DESC
     LIMIT 1
 ) photo ON TRUE
-WHERE cpr.round_id = :roundId
-    AND {$going}
-ORDER BY lower(cp.name), cp.id
+{$where}
 SQL,
             [
                 'roundId' => strtolower($roundId),
@@ -190,6 +198,7 @@ SQL,
             'name' => self::string($row['name']) ?? '',
             'country' => self::string($row['country']),
             'entry_id' => self::string($row['entry_id']) ?? '',
+            'presence_key' => self::string($row['presence_key']) ?? '',
             'online_entry_id' => self::string($row['online_entry_id']),
             'active_device_id' => self::string($row['active_device_id']),
             'ready_at_ms' => self::integer($row['ready_at_ms']),

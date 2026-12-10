@@ -10942,6 +10942,10 @@ compete:
         meta_description: "The personal page of a participant in an online round on MySpeedPuzzling."
         no_script: "This page needs JavaScript. Turn it on in your browser, or open the link in another browser."
         you_are: "You are %name%"
+        team_label: "Team"
+        your_team: "Your team: %name%"
+        team_one_phone: "Your team competes on one phone. Any of you can open your own link - the phone that gets ready last runs the timing."
+        consent_team: "You hold the phone for your team: by agreeing, you agree for everyone at your table - tell them first."
         not_you: "Not you?"
         not_you_text: "This is the personal link of %name%. If you are someone else, ask the organiser for your own link - every participant has one."
         time_limit: "Time limit: 1 minute|Time limit: %count% minutes"
@@ -11185,7 +11189,6 @@ online_rounds:
         title: "Online timing"
         unavailable:
             in_person_event: "Online timing is for online events - this event takes place in person."
-            not_solo: "Online timing works for solo rounds for now. Pairs and teams come later."
             pick_format: "Online timing works for rounds with one result for the round. This round lets each entrant pick some of its puzzles - change that in the round's settings first."
             edit_event: "Edit the event"
         off:
@@ -11267,7 +11270,7 @@ online_rounds:
             enter: "Enter them in the participants sheet"
             later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs when you open Personal links, its CSV or its QR codes - you hand those out from there."
         in_use:
-            round_category: "Online timing is on for %rounds% - it works for solo rounds only, so the round stays solo."
+            round_category: "Online timing is on for %rounds% - its people already have their links, so the round keeps its category."
             event_in_person: "Online timing is on for %rounds% - it works only at an online event, so the event stays online."
             series_in_person: "Editions of this series use online timing (%rounds%) - it works only at online events, so the series stays online."
             round_move: "Online timing is on for %rounds% - it works only at an online event, so the round can move only to an online event."
@@ -11286,7 +11289,6 @@ online_rounds:
             "on": "On"
             "off": "Off"
             in_person_event: "In person"
-            not_solo: "Solo rounds only"
             pick_format: "One result per round only"
             set_up: "Set up"
             settings: "Settings"
@@ -11321,6 +11323,7 @@ online_rounds:
         csv:
             name: "Name"
             link: "Personal link"
+            team: "Team"
         qr_sheet:
             title: "Personal links - QR codes"
             back: "Back to the personal links"

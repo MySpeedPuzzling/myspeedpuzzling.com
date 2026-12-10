@@ -9,8 +9,9 @@ use SpeedPuzzling\Web\Query\EventIsOnline;
 
 /**
  * Whether a round can use online timing (docs/features/online-competitions/README.md): a round of an online event
- * (EventIsOnline - an edition by its series), and in the prototype a solo one (README §1: pairs and teams are out of
- * scope - an official pair/team result lives on the pair/team, a participant's page on the participant). The one rule:
+ * (EventIsOnline - an edition by its series) whose entries solve the round's one puzzle (not a pick-K-of-N round). Solo,
+ * pair and team rounds alike (join-link.md §3.3: a pair/team competes on one online entry, keyed by its captain's member
+ * row - OnlineEntryHolder). The one rule:
  * the "Online timing" page says why not, EnableOnlineRound refuses (OnlineTimingNotAvailable), and the changes that
  * would break it for a round using online timing are refused (OnlineTimingInUse).
  */
@@ -18,7 +19,6 @@ enum OnlineTimingAvailability: string
 {
     case Available = 'available';
     case InPersonEvent = 'in_person_event';
-    case NotSolo = 'not_solo';
     // A round whose entries pick some of its puzzles (RoundPuzzleFormat::Pick, competition toolkit A2) - the compete
     // page, its evidence and its review are built around one puzzle
     case PickFormat = 'pick_format';
@@ -28,14 +28,13 @@ enum OnlineTimingAvailability: string
         return self::of(EventIsOnline::of($round->competition), $round->category, $round->puzzleFormat);
     }
 
+    /**
+     * The category no longer decides (every category can use online timing) - kept in the signature for the callers
+     */
     public static function of(bool $competitionIsOnline, RoundCategory $category, RoundPuzzleFormat $puzzleFormat = RoundPuzzleFormat::Total): self
     {
         if ($competitionIsOnline === false) {
             return self::InPersonEvent;
-        }
-
-        if ($category !== RoundCategory::Solo) {
-            return self::NotSolo;
         }
 
         if ($puzzleFormat !== RoundPuzzleFormat::Total) {

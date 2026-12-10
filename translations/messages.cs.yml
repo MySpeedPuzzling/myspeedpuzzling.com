@@ -10928,7 +10928,6 @@ online_rounds:
         title: "Online časomíra"
         unavailable:
             in_person_event: "Online časomíra je pro online události - tato událost probíhá prezenčně."
-            not_solo: "Online časomíra zatím funguje jen pro sólová kola. Dvojice a týmy přijdou později."
             pick_format: "Online časomíra funguje pro kola s jedním výsledkem za kolo. V tomto kole si každý soutěžící vybírá některá z puzzlí - nejdřív to změňte v nastavení kola."
             edit_event: "Upravit událost"
         off:
@@ -11015,7 +11014,6 @@ online_rounds:
             "on": "Zapnuto"
             "off": "Vypnuto"
             in_person_event: "Prezenčně"
-            not_solo: "Jen sólová kola"
             pick_format: "Jen jeden výsledek za kolo"
             set_up: "Nastavit"
             settings: "Nastavení"

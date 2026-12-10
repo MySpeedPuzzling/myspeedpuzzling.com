@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Results\ConfirmedOnlineResult;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -38,8 +40,10 @@ use SpeedPuzzling\Web\Value\RoundResultField;
  *   transaction, same lock) with one change (`from` = the result the caller saw: a result entered meanwhile is a
  *   conflict, never overwritten); only then the online entry takes the decision - a reviewer's (OnlineEntry::confirm())
  *   or the automatic one (OnlineEntry::confirmAutomatically(), no reviewer). The same decision again writes nothing.
- * - entryRef(): which round entry an online entry's result goes to - the ONE place of that choice (a solo round's
- *   participant entry today; pairs and teams, join-link.md §3.3, switch it to the team's ref here).
+ * - entryOf() / entryRef(): which round entry an online result goes to - the ONE place of that choice: a solo round's
+ *   entry is the person's own row (`participant_round:<id>`), a pair/team round's is the team (`team:<id>`, join-link.md
+ *   §3.3) - whichever member's row the caller holds. A member row of a pair/team round in no team (taken out of it) has
+ *   nothing to write to: refused `entry_not_found`.
  */
 readonly final class OnlineResultConfirmation
 {
@@ -49,9 +53,26 @@ readonly final class OnlineResultConfirmation
     ) {
     }
 
-    public function entryRef(CompetitionParticipantRound $entry): RoundEntryRef
+    /**
+     * The entry carrying the official result (HasOfficialResult) of a member's row - the row itself, or the team
+     *
+     * @throws OnlineResultRefused a pair/team round's member row in no team
+     */
+    public static function entryOf(CompetitionParticipantRound $memberRound): CompetitionParticipantRound|CompetitionTeam
     {
-        return $entry->entryRef();
+        if ($memberRound->round->category === RoundCategory::Solo) {
+            return $memberRound;
+        }
+
+        return $memberRound->team ?? throw OnlineResultRefused::rejectedByOfficialResults('entry_not_found');
+    }
+
+    /**
+     * @throws OnlineResultRefused a pair/team round's member row in no team
+     */
+    public static function entryRef(CompetitionParticipantRound $memberRound): RoundEntryRef
+    {
+        return self::entryOf($memberRound)->entryRef();
     }
 
     /**
@@ -131,7 +152,8 @@ readonly final class OnlineResultConfirmation
     ): ConfirmedOnlineResult {
         [$result, $momentMs, $source] = $decision;
         $round = $onlineRound->round;
-        $entryRef = $this->entryRef($entry);
+        $officialEntry = self::entryOf($entry);
+        $entryRef = $officialEntry->entryRef();
 
         $recorded = ($this->recordRoundResultsHandler)(new RecordRoundResults(
             competitionId: $round->competition->id->toString(),
@@ -157,7 +179,7 @@ readonly final class OnlineResultConfirmation
         if ($outcome->status === RoundResultChangeStatus::Conflict) {
             throw OnlineResultRefused::conflict(
                 $outcome->reason ?? 'changed_meanwhile',
-                $outcome->current instanceof RoundEntryResult ? $outcome->current : $entry->officialResult(),
+                $outcome->current instanceof RoundEntryResult ? $outcome->current : $officialEntry->officialResult(),
             );
         }
 

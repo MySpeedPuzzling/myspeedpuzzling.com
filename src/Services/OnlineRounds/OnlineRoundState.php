@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
@@ -35,6 +36,11 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   round's current run only (a run is one start of the round clock: events from `startedAtMs` on; before the first
  *   start or after a Reset there is none). The reported pieces and the review are the current run's too (a Reset clears
  *   them - OnlineEntry::startFreshRun()).
+ * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
+ *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
+ *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
+ *   code or profile (a teammate private or blocked elsewhere stays so here). `entry` is then the team's one online
+ *   entry, whichever member's link this is.
  *
  * @phpstan-type OnlineStateRound array{
  *     id: string,
@@ -63,6 +69,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *     competition: array{id: string, name: string},
  *     round: null|OnlineStateRound,
  *     entry: null|OnlineStateEntry,
+ *     team: null|array{id: string, name: string, members: list<array{name: string}>},
  *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
  * }
  */
@@ -72,6 +79,7 @@ readonly final class OnlineRoundState
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private OfficialResultsSubscription $officialResultsSubscription,
+        private GetOnlineTeamMembers $getOnlineTeamMembers,
         private ClockInterface $clock,
     ) {
     }
@@ -106,6 +114,7 @@ readonly final class OnlineRoundState
             ],
             'round' => $round,
             'entry' => $entry,
+            'team' => $this->team($context),
             'mercure' => $mercure,
         ];
     }
@@ -162,6 +171,26 @@ readonly final class OnlineRoundState
             'taps' => max(0, $taps),
             'reportedPieces' => $onlineEntry?->reportedPieces,
             'review' => ($onlineEntry->reviewStatus ?? OnlineReviewStatus::Pending)->value,
+        ];
+    }
+
+    /**
+     * @return null|array{id: string, name: string, members: list<array{name: string}>}
+     */
+    private function team(OnlineAccessContext $context): null|array
+    {
+        $team = $context->team;
+
+        if ($team === null || $context->entry === null) {
+            return null;
+        }
+
+        $names = $this->getOnlineTeamMembers->memberNames($team->id->toString());
+
+        return [
+            'id' => $team->id->toString(),
+            'name' => $team->name ?? implode(', ', $names),
+            'members' => array_map(static fn (string $name): array => ['name' => $name], $names),
         ];
     }
 

@@ -10925,7 +10925,6 @@ online_rounds:
         title: "Chronométrage en ligne"
         unavailable:
             in_person_event: "Le chronométrage en ligne est réservé aux événements en ligne – cet événement a lieu en personne."
-            not_solo: "Pour l'instant, le chronométrage en ligne fonctionne pour les manches en solo. Les duos et les équipes viendront plus tard."
             pick_format: "Le chronométrage en ligne fonctionne pour les manches avec un seul résultat par manche. Dans cette manche, chaque concurrent choisit certains de ses puzzles - modifiez d'abord cela dans les réglages de la manche."
             edit_event: "Modifier l'événement"
         off:
@@ -11012,7 +11011,6 @@ online_rounds:
             "on": "Activé"
             "off": "Désactivé"
             in_person_event: "En personne"
-            not_solo: "Manches en solo uniquement"
             pick_format: "Un seul résultat par manche uniquement"
             set_up: "Configurer"
             settings: "Paramètres"

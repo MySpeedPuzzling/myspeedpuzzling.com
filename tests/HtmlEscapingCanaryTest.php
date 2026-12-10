@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
@@ -34,6 +36,7 @@ use Twig\Environment;
 final class HtmlEscapingCanaryTest extends WebTestCase
 {
     use PopularPuzzlesSeeding;
+    use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
 
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
@@ -308,6 +311,25 @@ final class HtmlEscapingCanaryTest extends WebTestCase
      * An organization's name in the events page's "by …" (series lines and one-time event rows, raw-printed translations)
      * and on its organizer card (docs/features/events-page/README.md "Organizers")
      */
+    /**
+     * A pair's/team's name and its members' names typed by the organiser (docs/features/online-competitions/
+     * join-link.md §3.3): a member's personal page (top bar, welcome card) and the organiser's personal links page
+     */
+    public function testOnlineTeamAndMemberNames(): void
+    {
+        $browser = self::createClient();
+        $team = $this->seedTeam(RoundCategory::Team, ['Member ' . self::PAYLOAD, 'Second Member'], 'Team ' . self::PAYLOAD);
+
+        $browser->request('GET', '/en/compete/' . $team['members'][1]['token']);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'compete page of a team member');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/en/online-competitions/' . $team['competitionId'] . '/links');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online personal links page');
+    }
+
     public function testOrganizationNameOnTheEventsPage(): void
     {
         $browser = self::createClient();

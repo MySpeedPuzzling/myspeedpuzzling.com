@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 
@@ -114,7 +115,7 @@ readonly final class OnlineReview
         $asOfMs = RoundClock::milliseconds($asOf);
         $clock = RoundClock::fromRound($round, $asOf);
         $roundId = $round->id->toString();
-        $row = $this->getOnlineReviewData->entries($roundId, $participantId)[0] ?? null;
+        $row = $this->getOnlineReviewData->entries($roundId, $participantId, self::teams($round))[0] ?? null;
 
         if ($row === null) {
             return null;
@@ -243,7 +244,7 @@ readonly final class OnlineReview
     {
         $now = $this->clock->now();
         $roundId = $round->id->toString();
-        $row = $this->getOnlineReviewData->entries($roundId, $participantId)[0] ?? null;
+        $row = $this->getOnlineReviewData->entries($roundId, $participantId, self::teams($round))[0] ?? null;
 
         if ($row === null) {
             return null;
@@ -276,7 +277,7 @@ readonly final class OnlineReview
         $clock ??= RoundClock::fromRound($round, $now);
         $piecesTotal ??= $round->singlePuzzlePiecesCount();
         $roundId = $round->id->toString();
-        $rows = $this->getOnlineReviewData->entries($roundId);
+        $rows = $this->getOnlineReviewData->entries($roundId, teams: self::teams($round));
         $eventsByEntry = [];
 
         foreach ($this->getOnlineReviewData->events($roundId) as $event) {
@@ -414,5 +415,13 @@ readonly final class OnlineReview
                 ? ['check' => $checks[$media->id->toString()] ?? ($media->abandonedAt === null ? OnlineFinishPhotoCheck::pending() : null)]
                 : []),
         ];
+    }
+
+    /**
+     * A pair/team round - its review has one row per team (docs/features/online-competitions/join-link.md §3.3)
+     */
+    private static function teams(CompetitionRound $round): bool
+    {
+        return $round->category !== RoundCategory::Solo;
     }
 }

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -102,6 +103,8 @@ final class OnlineRoundStateTest extends KernelTestCase
                 'reportedPieces' => null,
                 'review' => 'pending',
             ],
+            // A solo round has no team (join-link.md §3.3)
+            'team' => null,
             'mercure' => $mercure,
         ], $state);
 
@@ -292,6 +295,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(OnlineEntryRepository::class),
             $container->get(OnlineEntryEventRepository::class),
             $container->get(OfficialResultsSubscription::class),
+            $container->get(GetOnlineTeamMembers::class),
             $this->clock,
         );
 

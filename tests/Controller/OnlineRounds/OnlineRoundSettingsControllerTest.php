@@ -198,11 +198,11 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertStringContainsString('this event takes place in person', $crawler->filter('[data-online-timing-unavailable]')->text());
         self::assertNull($this->settings(OfficialResultsFixture::ROUND_GROUP_A));
 
-        // A pair round of an online event
+        // A pair round of an online event can use it since join-link.md §3.3 (stream B)
         $this->addRound($browser, self::PAIRS_ROUND, 'Pairs Round', 'duo');
         $crawler = $browser->request('GET', self::url(self::PAIRS_ROUND));
-        self::assertCount(1, $crawler->filter('[data-online-timing-unavailable="not_solo"]'));
-        self::assertCount(0, $crawler->filter('button[name="enable_online_timing"]'));
+        self::assertCount(0, $crawler->filter('[data-online-timing-unavailable]'));
+        self::assertCount(1, $crawler->filter('button[name="enable_online_timing"]'));
     }
 
     public function testParticipantsNotEnteredInTheRoundAreCountedAndLeadToTheSheet(): void

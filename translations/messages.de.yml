@@ -10930,7 +10930,6 @@ online_rounds:
         title: "Online-Zeitmessung"
         unavailable:
             in_person_event: "Die Online-Zeitmessung ist für Online-Veranstaltungen gedacht – diese Veranstaltung findet vor Ort statt."
-            not_solo: "Die Online-Zeitmessung funktioniert vorerst nur für Solo-Runden. Paare und Teams folgen später."
             pick_format: "Online-Zeitmessung funktioniert für Runden mit einem Ergebnis für die Runde. In dieser Runde wählt jeder Teilnehmer einige ihrer Puzzles – ändern Sie das zuerst in den Einstellungen der Runde."
             edit_event: "Veranstaltung bearbeiten"
         off:
@@ -11017,7 +11016,6 @@ online_rounds:
             "on": "An"
             "off": "Aus"
             in_person_event: "Vor Ort"
-            not_solo: "Nur Solo-Runden"
             pick_format: "Nur ein Ergebnis pro Runde"
             set_up: "Einrichten"
             settings: "Einstellungen"

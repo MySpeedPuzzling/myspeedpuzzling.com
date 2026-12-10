@@ -208,7 +208,70 @@ is settled.
 **Known edges.**
 - An undo that arrives more than about 20 s late (from an offline outbox) after an automatic confirmation is not
   reverted. The organiser corrects it in the review.
-- Pairs and teams are not covered (Stream B).
+- Pairs and teams: covered by Stream B (below - the team's result, one confirmation per team).
 
 **Tests.** `AutoConfirmOnlineFinishHandlerTest`, `OnlineTimingModeTest`, `OnlineTimingModeControllerTest`; harness
 scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/online-compete-harness.mjs`.
+
+## As built: Stream B (pairs & teams online, teams the organiser created)
+
+- **Availability:** `OnlineTimingAvailability::NotSolo` is gone (its `not_solo` texts in all 6 locales too) - any round of
+  an online event that is not a pick-K-of-N round can use online timing. A round using it keeps its category
+  (`EditCompetitionRoundHandler`, `OnlineTimingInUse::ROUND_CATEGORY` - any change of category, not only "away from
+  solo"; the English text says so).
+- **One rule for "which row holds the online entry":** `Value\OnlineEntryHolder` - solo: the person's row; pair/team:
+  `CompetitionTeam::onlineCaptain()` = `online_captain_round_id` while that row is still one of the team and its person
+  is going (SQL twin: `Query\OnlineTeamEntrants`); a member row of a pair/team round in no team is **not entered**.
+  `OnlineAccess` puts it in `OnlineAccessContext::$entry` (+ `team`, `awaitsCaptain`), so the state, the heartbeat's
+  cached lookup, the video token and `OnlineEntryResolver` all read the team's one entry whichever member's link it is.
+- **The captain rule:** a team without a (valid) captain gets one on the **first write of a member's phone** - the
+  participant API's events and media POSTs call `OnlineTeamCaptainClaim::claimIfNeeded()`, which dispatches
+  `ClaimOnlineTeamCaptain` (SerializedByLock, `CompetitionParticipantsLock` - a team write), whose handler re-reads under
+  the lock and sets it only while there is none (`CompetitionTeam::claimOnlineCaptain()`, set once). Two first contacts
+  at once: the second finds it set and changes nothing - the message `RequiresFreshEntityManagerState`, because the
+  request already holds the team as `OnlineAccess` read it (no captain); without a cleared manager Doctrine hands that
+  stale object back and the second claim overwrote the first (pinned by
+  `testAClaimReadsTheCaptainAnotherRequestCommittedMeanwhile`). A dissolved team (members out, team deleted): every
+  member is not entered. A GET (page, state) never writes - before the claim the page
+  shows the member's own row (nothing recorded). The resolver never writes a team: without a captain it refuses
+  (`not_entered`).
+- **A captain who left** (taken out of the team, moved, removed or waitlisted): the next member's contact claims the
+  captaincy and the team's online entry is **handed over** to the new captain's row with everything recorded on it
+  (`OnlineEntry::handOverTo()`); the person who left is not entered any more, so their link never opens the team's
+  entry. A row deleted outright takes its online entry with it (`ON DELETE CASCADE`, as for solo). A new captain whose
+  row already holds an entry (moved over from another team where it was the captain) keeps that one.
+- **One device at a time:** the existing `activeDeviceId` takeover; a takeover (or a claim) clears **every member's**
+  cached heartbeat lookup (`GetOnlineTeamMembers::tokensOf()` → `OnlineAccessLight::forget()`), so the phone that lost
+  the entry hears `takenOverBy` on its next beat. Presence is keyed by the team (`OnlineAccessLightContext::presenceKey()`
+  = team id; a lookup cached by an older release means the participant). Media of any member's phone belong to the
+  team's entry (`media.uploaded` and `previousFailure` checks accept the same online entry).
+- **The entry-ref choice:** one place, Stream A's `OnlineResultConfirmation::entryOf($memberRound)` / `entryRef()` - the
+  person's row in a solo round, the team (`team:<id>`) in a pair/team round (a member row in no team: `entry_not_found`);
+  `record()` writes to it, so the review's confirm and the automatic one alike write the team (any member's participant
+  id names the team; the team's online entry takes the decision). **Automatic confirmation of a pair/team:**
+  `AutoConfirmOnlineFinish` is keyed by the participant of the entry's holder (its captain), whichever member's phone
+  tapped - one confirmation per team; `OnlineReview::row()` / `assessed()` read one row per team, so a message naming any
+  member and the round's safety net find the same entry, confirmed once
+  (`testAnAutomaticRoundWritesThePairsResultOnceWhicheverPhoneTapped`).
+- **State JSON:** `team {id, name, members[{name}]}|null` (after `entry`); `name` = the team's name else the going
+  members' names joined by ", " in the organiser's order (`RoundResultEntry::displayName()`); organiser names only - never
+  a teammate's player id, code or profile. Top bar = the team name (people icon, the person in the title); the welcome
+  card lists the members as chips with the one-phone rule; camera consent adds D8's line for a team.
+- **Organiser pages:** control room / live.json, review, accuracy report read one row per team (`OnlineTeamEntrants`:
+  display name, the team's official result, the online entry on the captain's row; `participant_id` = the captain, else
+  the first member by name - any member's id names the team to the handlers). Links stay per person (every member gets
+  one - `OnlinePersonalLinks` unchanged); the links page, QR sheet and CSV label each person with their teams' names
+  (the CSV's "Team" column only when somebody is in a team - a solo event's CSV is unchanged).
+- **Left as they were:** studio invitations stay per participant (the control room invites the row's participant - the
+  captain; **known limitation:** when a teammate's phone holds the entry, the invitation waits on the captain's link,
+  not on the phone at the table); a member who withdrew media consent takes no photos (`RegisterOnlineMedia` refuses for them), a teammate's
+  phone may. Participant names on the participant's page are the organiser's full names (it is no public page).
+- **For stream C (join link creating teams):** create the `CompetitionParticipantRound` rows, the `CompetitionTeam`, assign
+  every member row to it, then call `$team->claimOnlineCaptain($joinersRow)` in the same handler (under
+  `CompetitionParticipantsLock`) - the joiner is the captain from the start; give links via `OnlinePersonalLinks`. Nothing
+  else: every read path above works from that.
+- **Tests:** `tests/OnlineCompetitions/PairsAndTeams/` (pair + team of 4 end to end through the participant API, the
+  takeover, confirm writes the team, the official results read it, the captain race (sequential + a stale identity
+  map) and hand-over, a dissolved pair, privacy of a private
+  teammate in the state and live.json, links per person with team labels + CSV), `HtmlEscapingCanaryTest`
+  (`testOnlineTeamAndMemberNames`). The characterisation tests are unchanged.

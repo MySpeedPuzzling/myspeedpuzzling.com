@@ -13,6 +13,20 @@
 
     <div class="compete-you">
         <p class="mb-1">{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}</p>
+        {% if state.team is not null %}
+            {# A pair/team (join-link.md §3.3): one entry, one phone at a time - any member's link opens it #}
+            <div class="compete-team">
+                <p class="compete-team-name"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ 'compete.page.your_team'|trans({'%name%': state.team.name}) }}</p>
+                {% if state.team.members|length > 0 %}
+                    <ul class="compete-team-members" aria-label="{{ 'compete.page.team_label'|trans }}">
+                        {% for member in state.team.members %}
+                            <li>{{ member.name }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                <p class="compete-team-hint">{{ 'compete.page.team_one_phone'|trans }}</p>
+            </div>
+        {% endif %}
         <details class="compete-not-you">
             <summary>{{ 'compete.page.not_you'|trans }}</summary>
             <p class="mb-0">{{ 'compete.page.not_you_text'|trans({'%name%': participant.name}) }}</p>
@@ -56,6 +70,10 @@
                 <li>{{ 'compete.page.consent_finish'|trans }}</li>
             </ul>
             <p>{{ 'compete.page.consent_who'|trans }}</p>
+            {% if state.team is not null %}
+                {# D8: the person holding the phone agrees for everyone at the table #}
+                <p class="fw-medium">{{ 'compete.page.consent_team'|trans }}</p>
+            {% endif %}
             <p>{{ 'compete.page.consent_video'|trans }}</p>
             <p>{{ 'compete.page.consent_how_long'|trans }}</p>
             {# The right to object + the privacy policy's online competitions section (LEGAL_TEXTS_V2 section 22, its id) #}

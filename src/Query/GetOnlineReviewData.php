@@ -23,7 +23,8 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *   says whether another event of the entry reached the server between the moment and its arrival (`heard_meanwhile`,
  *   HEARD_GRACE_MS of slack on both sides - the phone was online and sending, yet this one came only later);
  * - media(): one entry's evidence rows, for their short-lived URLs (the entry's detail) - one statement.
- * Both lists can be narrowed to one participant / one online entry (the detail).
+ * Both lists can be narrowed to one participant / one online entry (the detail). A pair/team round reads one row per team
+ * (`$teams`, OnlineTeamEntrants - docs/features/online-competitions/join-link.md §3.3).
  *
  * @phpstan-type OnlineReviewEntryRow array{
  *     participant_id: string,
@@ -67,19 +68,24 @@ readonly final class GetOnlineReviewData
     /**
      * @return list<OnlineReviewEntryRow>
      */
-    public function entries(string $roundId, null|string $participantId = null): array
+    public function entries(string $roundId, null|string $participantId = null, bool $teams = false): array
     {
         if (Uuid::isValid($roundId) === false || ($participantId !== null && Uuid::isValid($participantId) === false)) {
             return [];
         }
 
-        $going = CompetitionParticipantGoing::sql('cp');
-        $oneParticipant = $participantId === null ? '' : 'AND cp.id = :participantId';
         $parameters = ['roundId' => strtolower($roundId)];
 
         if ($participantId !== null) {
             $parameters['participantId'] = strtolower($participantId);
         }
+
+        if ($teams) {
+            return $this->teamEntries($parameters, $participantId !== null);
+        }
+
+        $going = CompetitionParticipantGoing::sql('cp');
+        $oneParticipant = $participantId === null ? '' : 'AND cp.id = :participantId';
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -91,17 +97,7 @@ SELECT
     cpr.result_seconds,
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
-    oe.id AS online_entry_id,
-    (EXTRACT(EPOCH FROM oe.ready_at) * 1000)::bigint AS ready_at_ms,
-    oe.active_device_id,
-    oe.reported_measure,
-    oe.reported_pieces,
-    oe.review_status,
-    oe.confirmed_moment_ms,
-    oe.confirmed_source,
-    (EXTRACT(EPOCH FROM oe.reviewed_at) * 1000)::bigint AS reviewed_at_ms,
-    (EXTRACT(EPOCH FROM oe.auto_confirmed_at) * 1000)::bigint AS auto_confirmed_at_ms,
-    oe.flags
+    {$this->onlineEntryColumns()}
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
 LEFT JOIN online_entry oe ON oe.entry_id = cpr.id
@@ -113,7 +109,67 @@ SQL,
             $parameters,
         );
 
-        return array_map(static fn (array $row): array => [
+        return array_map(self::entryRow(...), $rows);
+    }
+
+    /**
+     * A pair/team round: one row per team (OnlineTeamEntrants, docs/features/online-competitions/join-link.md §3.3) -
+     * labelled by the team, its official result, its online entry on the captain's row. Narrowed to one participant: the
+     * team of that member (any member's id names it).
+     *
+     * @param array<string, string> $parameters
+     * @return list<OnlineReviewEntryRow>
+     */
+    private function teamEntries(array $parameters, bool $oneParticipant): array
+    {
+        $going = CompetitionParticipantGoing::sql('cp');
+        $oneTeam = $oneParticipant === false ? '' : <<<SQL
+WHERE e.team_id = (
+    SELECT cpr.team_id
+    FROM competition_participant_round cpr
+    INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
+    WHERE cpr.round_id = :roundId
+        AND cpr.participant_id = :participantId
+        AND {$going}
+)
+SQL;
+
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT e.participant_id, e.name, e.country, e.entry_id, e.result_seconds, e.result_pieces_placed, e.result_did_not_start, '
+            . $this->onlineEntryColumns()
+            . "\nFROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id\n"
+            . $oneTeam
+            . "\nORDER BY lower(e.name), e.participant_id",
+            $parameters,
+        );
+
+        return array_map(self::entryRow(...), $rows);
+    }
+
+    private function onlineEntryColumns(): string
+    {
+        return <<<SQL
+    oe.id AS online_entry_id,
+    (EXTRACT(EPOCH FROM oe.ready_at) * 1000)::bigint AS ready_at_ms,
+    oe.active_device_id,
+    oe.reported_measure,
+    oe.reported_pieces,
+    oe.review_status,
+    oe.confirmed_moment_ms,
+    oe.confirmed_source,
+    (EXTRACT(EPOCH FROM oe.reviewed_at) * 1000)::bigint AS reviewed_at_ms,
+    (EXTRACT(EPOCH FROM oe.auto_confirmed_at) * 1000)::bigint AS auto_confirmed_at_ms,
+    oe.flags
+SQL;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return OnlineReviewEntryRow
+     */
+    private static function entryRow(array $row): array
+    {
+        return [
             'participant_id' => self::string($row['participant_id']) ?? '',
             'name' => self::string($row['name']) ?? '',
             'country' => self::string($row['country']),
@@ -132,7 +188,7 @@ SQL,
             'reviewed_at_ms' => self::integer($row['reviewed_at_ms']),
             'auto_confirmed_at_ms' => self::integer($row['auto_confirmed_at_ms']),
             'flags' => GetOnlineLiveParticipants::flags($row['flags']),
-        ], $rows);
+        ];
     }
 
     /**

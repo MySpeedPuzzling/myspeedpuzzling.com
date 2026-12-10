@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 
 /**
@@ -15,6 +16,11 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * about now - null while the competition has no round with online timing. `round` and `onlineRound` are null together;
  * `entry` is null when the participant is not entered in that round. `clock` is the round's clock as of `asOfMs`, the
  * moment the rows were read (taken before reading them, so a state never claims to be newer than what it holds).
+ *
+ * Pairs and teams (join-link.md §3.3, OnlineEntryHolder): `team` is the participant's pair/team in a pair/team round, and
+ * `entry` is the row that holds the team's online entry - the captain's member row, whichever member's link this is. A
+ * team without a captain yet (`awaitsCaptain`) shows the member's own row (nothing recorded on it) until the first phone's
+ * contact claims the captaincy; a member row of a pair/team round in no team is not entered (`entry` null).
  */
 final readonly class OnlineAccessContext
 {
@@ -26,6 +32,8 @@ final readonly class OnlineAccessContext
         public null|CompetitionParticipantRound $entry,
         public null|RoundClock $clock,
         public int $asOfMs,
+        public null|CompetitionTeam $team = null,
+        public bool $awaitsCaptain = false,
     ) {
     }
 }

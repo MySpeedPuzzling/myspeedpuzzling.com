@@ -59,9 +59,45 @@ class CompetitionTeam
         return RoundEntryRef::team($this->id->toString());
     }
 
-    public function makeOnlineCaptain(null|CompetitionParticipantRound $memberRound): void
+    /**
+     * The member row that holds the team's online entry now (docs/features/online-competitions/join-link.md §3.3) - null
+     * while there is none, or the captain is no longer one of the team (taken out of it, moved to another team, the person
+     * removed from the event or put on its waitlist - OnlineTeamEntrants reads the same rule in SQL): then the next member
+     * whose phone makes contact becomes the captain.
+     */
+    public function onlineCaptain(): null|CompetitionParticipantRound
     {
+        $captain = $this->onlineCaptainRound;
+
+        if ($captain === null || $captain->team !== $this || $captain->participant->isGoing() === false) {
+            return null;
+        }
+
+        return $captain;
+    }
+
+    /**
+     * The member becomes the team's online captain - only while the team has none (onlineCaptain()), so a captain is set
+     * once and never replaced by another member (ClaimOnlineTeamCaptain, the joiner in stream C). Under the event's
+     * participants lock, so two members' first contacts never make two captains.
+     *
+     * @return bool the member is the captain now (false: another member already is)
+     */
+    public function claimOnlineCaptain(CompetitionParticipantRound $memberRound): bool
+    {
+        if ($memberRound->team !== $this) {
+            throw new \LogicException('Only a member of the team can become its online captain.');
+        }
+
+        $captain = $this->onlineCaptain();
+
+        if ($captain !== null) {
+            return $captain === $memberRound;
+        }
+
         $this->onlineCaptainRound = $memberRound;
+
+        return true;
     }
 
     public function changeDivision(null|CompetitionDivision $division): void

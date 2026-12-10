@@ -7,8 +7,8 @@ namespace SpeedPuzzling\Web\Exceptions;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * A change refused because a round uses online timing, which works only for a solo round of an online event
- * (OnlineTimingAvailability, docs/features/online-competitions/): a round changed away from solo, an event or a series
+ * A change refused because a round uses online timing, which works only for a round of an online event
+ * (OnlineTimingAvailability, docs/features/online-competitions/): a round changed to another category, an event or a series
  * changed to in person, a round or an edition moved into an in-person event or series. Refused rather than turning
  * online timing off by itself - participants may hold their links and be competing right now. `reason` is a key of
  * online_rounds.settings.in_use.*, `rounds` the names of the rounds using it (for the message). Nothing was changed.

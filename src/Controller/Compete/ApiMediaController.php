@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamCaptainClaim;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventInput;
@@ -63,6 +64,7 @@ final class ApiMediaController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly OnlineMediaStorage $onlineMediaStorage,
         private readonly OnlineStoreBreaker $onlineStoreBreaker,
+        private readonly OnlineTeamCaptainClaim $onlineTeamCaptainClaim,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -129,6 +131,9 @@ final class ApiMediaController extends AbstractController
         $mediaId = Uuid::uuid7()->toString();
 
         try {
+            // A pair's/team's first phone to make contact holds the team's online entry (join-link.md §3.3)
+            $this->onlineTeamCaptainClaim->claimIfNeeded($access);
+
             $envelope = $this->messageBus->dispatch(new RegisterOnlineMedia(
                 mediaId: $mediaId,
                 participantId: $access->participant->id->toString(),

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\ConfirmedOnlineResult;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
+use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -42,6 +43,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *    time. Confirming the very same decision again (an unchanged result, the same moment and source) writes nothing.
  *
  * The checks and the writes are OnlineResultConfirmation's - shared with the automatic confirmation (join-link.md §3.2).
+ *
+ * A pair/team round (join-link.md §3.3): any member's participant id names the team - the team's one online entry (on
+ * its captain's row, OnlineEntryHolder) takes the decision, and the official result is the team's (`team:<id>`,
+ * OnlineResultConfirmation::entryOf() - the one place choosing the round entry written to).
  *
  * The controller tells the other open pages after the dispatch returned (OfficialResultsLiveUpdates::entriesChanged()).
  */
@@ -73,7 +78,9 @@ readonly final class ConfirmOnlineResultHandler
         $round = $onlineRound->round;
         $entry = $this->participantRoundRepository->findOfParticipantInRound($message->participantId, $round->id->toString())
             ?? throw OnlineResultRefused::rejectedByOfficialResults('entry_not_found');
-        $onlineEntry = $this->onlineEntryRepository->ofEntry($entry->id->toString())
+        // A pair/team round: the team's one online entry, on its captain's row (join-link.md §3.3)
+        $holder = OnlineEntryHolder::rowOf($entry);
+        $onlineEntry = ($holder === null ? null : $this->onlineEntryRepository->ofEntry($holder->id->toString()))
             ?? throw OnlineResultRefused::because(OnlineResultRefused::NOT_CONNECTED);
         $reviewer = $this->playerRepository->get($message->actingPlayerId);
         $now = $this->clock->now();

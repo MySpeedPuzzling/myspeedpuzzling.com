@@ -10921,7 +10921,6 @@ online_rounds:
         title: "オンライン計時"
         unavailable:
             in_person_event: "オンライン計時はオンラインイベント用です。このイベントは会場開催です。"
-            not_solo: "オンライン計時は、現在ソロラウンドでのみ使えます。ペアとチームには今後対応します。"
             pick_format: "オンライン計時は、ラウンドで1つの結果を記録するラウンドで使えます。このラウンドでは各出場者がパズルの一部を選びます。先にラウンドの設定で変更してください。"
             edit_event: "イベントを編集"
         off:
@@ -11008,7 +11007,6 @@ online_rounds:
             "on": "有効"
             "off": "無効"
             in_person_event: "会場開催"
-            not_solo: "ソロラウンドのみ"
             pick_format: "ラウンドで1つの結果のみ"
             set_up: "設定する"
             settings: "設定"

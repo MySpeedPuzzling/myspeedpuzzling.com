@@ -24,6 +24,9 @@ readonly final class OnlineLinkRow
         public null|string $token,
         public null|DateTimeImmutable $tokenCreatedAt,
         public null|ParticipantsSheetPlayer $player,
+        // The display names of the person's pairs/teams in rounds with online timing (join-link.md §3.3) - empty when solo
+        /** @var list<string> */
+        public array $teams = [],
     ) {
     }
 

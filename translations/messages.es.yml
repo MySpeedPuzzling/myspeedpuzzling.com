@@ -19326,7 +19326,6 @@ puzzled:
                 confirm: "Activarla de todos modos"
                 cancel: "Cancelar"
     entry:
-        menu: "%name% - tu año de puzzles"
         card: "Tu año de puzzles en una historia breve."
         hide: "Ocultar - encontrarás %name% en tu menú"
     announcement:

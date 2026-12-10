@@ -20,7 +20,7 @@
             {#- Their own picture when they have one (a masked person has none - GetYearRecap), else the first letter -#}
             <span style="background:{{ colours[loop.index0 % colours|length] }};--i:{{ loop.index0 }}">
                 {%- if avatars[loop.index0] is not null -%}
-                    <img src="{{ avatars[loop.index0]|thumbnail('puzzle_small') }}" alt="" decoding="async">
+                    <img src="{{ avatars[loop.index0]|thumbnail('avatar') }}" alt="" decoding="async">
                 {%- else -%}
                     {{ name|trim('#')|first|upper }}
                 {%- endif -%}

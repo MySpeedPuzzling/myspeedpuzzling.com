@@ -28,7 +28,7 @@ use SpeedPuzzling\Web\Value\Puzzled\MosaicOrder;
 readonly final class PuzzledMosaicRenderer
 {
     /** Bump with every change of the drawing: the mosaic's URL carries it (PuzzledMosaic::versionOf()) */
-    public const int VERSION = 2;
+    public const int VERSION = 3;
 
     public const int SIZE = 1200;
 
@@ -163,7 +163,7 @@ readonly final class PuzzledMosaicRenderer
         $canvas->drawImage($outline);
 
         $canvas->setImageFormat('webp');
-        $canvas->setImageCompressionQuality(82);
+        $canvas->setImageCompressionQuality(88);
         $canvas->setOption('webp:method', '4');
         $canvas->stripImage();
         $bytes = $canvas->getImageBlob();

@@ -244,6 +244,30 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertSame('share', $slides[count($slides) - 1]);
     }
 
+    /**
+     * The header's round picture is the owner's own: their photo, else their country's flag, the piece only without
+     * either
+     */
+    public function testTheHeaderShowsTheOwnersAvatarElseTheirFlagElseThePiece(): void
+    {
+        foreach (['storyphoto', 'storyflag', 'storyplain'] as $code) {
+            $playerId = YearRecapSeeding::player($this->database, $code);
+            YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2026-02-02 10:00:00');
+        }
+        $this->database->executeStatement("UPDATE player SET avatar = 'avatars/storyphoto.jpg', country = 'de' WHERE code = 'storyphoto'");
+        $this->database->executeStatement("UPDATE player SET country = 'cz' WHERE code = 'storyflag'");
+
+        $photo = $this->adminPreviewOf('storyphoto')->filter('.pz-top .pz-av');
+        self::assertStringContainsString('avatars/storyphoto.jpg', (string) $photo->filter('img')->attr('src'));
+
+        $flag = $this->adminPreviewOf('storyflag')->filter('.pz-top .pz-av');
+        self::assertMatchesRegularExpression('~/build/images/cz(\.[0-9a-f]+)?\.svg$~', (string) $flag->filter('img')->attr('src'));
+
+        $plain = $this->adminPreviewOf('storyplain')->filter('.pz-top .pz-av');
+        self::assertCount(0, $plain->filter('img'));
+        self::assertCount(1, $plain->filter('svg'));
+    }
+
     public function testASingleYear(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'storysingle');

@@ -111,13 +111,14 @@ readonly final class PuzzledMosaic
     }
 
     /**
-     * The smallest rendition that is still sharp at the tile's size
+     * The smallest rendition that is still sharp at the tile's size. A preset fits the picture into its box, so a
+     * landscape cover is shorter than the box (≈ 2/3 of it) and the square tile crops it - hence the headroom
      */
     private static function presetFor(float $side): string
     {
         return match (true) {
-            $side <= 200 => 'puzzle_small',
-            $side <= 400 => 'puzzle_medium',
+            $side <= 130 => 'puzzle_small',
+            $side <= 260 => 'puzzle_medium',
             default => 'puzzle_large',
         };
     }

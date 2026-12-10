@@ -19,7 +19,7 @@
         {%- for rank in order -%}
             {%- set entry = community.podium[rank] -%}
             <div class="pz-pop" style="--d:{{ 1.6 + loop.index0 * 0.1 }}s">
-                {{ pz.cover(entry.puzzle, 'puzzle_small', 'pz-cover', eager) }}
+                {{ pz.cover(entry.puzzle, 'puzzle_medium', 'pz-cover', eager) }}
                 <b>{{ entry.puzzle.name }}</b>
                 {{ 'puzzled.story.community.puzzlers'|trans({'%count%': entry.players, '%puzzlers%': entry.players|format_number}) }}
                 <i style="--h:{{ heights[rank] }};--i:{{ loop.index0 }}">{{ rank + 1 }}</i>

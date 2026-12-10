@@ -19321,7 +19321,6 @@ puzzled:
                 confirm: "Přesto zapnout"
                 cancel: "Zrušit"
     entry:
-        menu: "%name% - tvůj puzzle rok"
         card: "Tvůj puzzle rok v jednom krátkém příběhu."
         hide: "Skrýt - %name% najdeš v menu"
     announcement:

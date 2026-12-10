@@ -45,7 +45,7 @@
             <g clip-path="url(#pz-intro-piece-{{ n }})">
                 {%- if tile is not null and tile.image is not null -%}
                     <rect x="{{ x }}" y="{{ y }}" width="160" height="160" fill="{{ palette[n % palette|length] }}"/>
-                    <image href="{{ tile.image|thumbnail('puzzle_small') }}" x="{{ x }}" y="{{ y }}" width="160" height="160" preserveAspectRatio="xMidYMid slice"/>
+                    <image href="{{ tile.image|thumbnail('puzzle_medium') }}" x="{{ x }}" y="{{ y }}" width="160" height="160" preserveAspectRatio="xMidYMid slice"/>
                 {%- else -%}
                     <rect x="{{ x }}" y="{{ y }}" width="160" height="160" fill="{{ palette[n % palette|length] }}"/>
                 {%- endif -%}

@@ -164,6 +164,10 @@ the doc and this file when behaviour changes.
 - Waiting slides (`StoryPlan::WAITING`: the guess, the last piece): the first Next resolves them (no skipped reveal),
   the second moves on; Watch again resets them (`puzzled:reset`). Pause button (WCAG 2.2.2) vs hold vs hidden tab; reduced motion = still slides, no auto-advance;
   focus moves to the new slide, others `inert`.
+- The header's round picture is the owner's: their photo (`avatar` preset), else their country's flag
+  (`asset('build/images/<cc>.svg')`), the piece only without either. Covers use presets sharp on a 3x phone:
+  `puzzle_large` for the slide-filling ones (single, biggest, first/last, the last piece's board), `puzzle_medium` for
+  grid tiles; the mosaic picks its preset with headroom for a landscape cover's square crop (`PuzzledMosaic::presetFor()`).
 - Standalone page with its own Encore entry `puzzled_story` (Stimulus + `assets/puzzled/*` only - no `app` bundle, no
   Turbo, no Bootstrap; outside split chunks, in the service worker's `PRECACHE_SKIP_ENTRIES`). Background inline
   before first paint (no white flash).

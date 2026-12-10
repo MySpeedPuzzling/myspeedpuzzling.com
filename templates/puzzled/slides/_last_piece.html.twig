@@ -5,7 +5,7 @@
    fits exactly. A waiting slide. #}
 {%- set picture = recap.biggest ?? (recap.covers|first ?: null) -%}
 {%- set picture = picture is not null and picture.image is not null ? picture : (recap.covers|filter(c => c.image is not null)|first ?: null) -%}
-{%- set image = picture is not null ? picture.image|thumbnail('puzzle_medium') : null -%}
+{%- set image = picture is not null ? picture.image|thumbnail('puzzle_large') : null -%}
 {%- set hole = puzzled_cell(2, 1, 4, 3, 23) -%}
 {%- set personality = recap.personality.value -%}
 {%- set emblem = puzzled_emblem(personality) -%}

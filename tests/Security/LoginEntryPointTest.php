@@ -95,6 +95,12 @@ final class LoginEntryPointTest extends WebTestCase
 
         self::assertResponseRedirects('/native/de/anmeldung-erforderlich?return=/de/profil-bearbeiten');
         self::assertSame([], $browser->getResponse()->headers->getCookies());
+
+        $browser->request('GET', '/oauth2/authorize?client_id=abc&scope=profile%3Aread', server: ['HTTP_USER_AGENT' => $userAgent]);
+        $location = (string) $browser->getResponse()->headers->get('Location');
+        self::assertStringStartsWith('/native/en/sign-in-required?return=/oauth2/authorize', $location);
+        self::assertStringContainsString('client_id', $location);
+        self::assertStringContainsString('scope', $location);
     }
 
     #[DataProvider('appUserAgents')]

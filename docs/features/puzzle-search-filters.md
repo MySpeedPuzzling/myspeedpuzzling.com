@@ -98,10 +98,11 @@ Guarded by `PuzzleListCardTest` (the line, no badges, codes only on a match) and
   The count changes when the new one is there.
 - TomSelect's clear button draws its × as a centred SVG (the "⨯" glyph sat off-centre, depending on the font) -
   `_tom-select.scss`, every TomSelect with the clear button.
-- The sheet's close button is a 48 px target, its cross 28 px from the screen's edge.
+- The sheet's close button is a 48 px target, its cross 36 px from the screen's edge (was ~26 px, hard to hit).
 - Android app: the sheet's foot ignores `env(safe-area-inset-bottom)` (`.puzzle-filters-sheet-android`). The shell's tab
-  bar sits under the WebView, so the system navigation bar never covers the page, yet newer Android WebViews report its
-  height (3-button navigation: 48 px) - the buttons floated over an empty strip and the list above them was cut.
+  bar sits under the WebView, so the system navigation bar never covers the page; the tester's screenshots show the
+  buttons over a ~48 px empty strip (3-button navigation) and the list above them cut. Inferred: newer Android WebViews
+  report the navigation bar as the bottom safe area (the emulator's WebView 133 reports 0, so not reproduced).
   Other bottom bars of the site use the same inset; the shell-side fix (not passing the bottom inset to the WebView)
   is in docs/TODO.md.
 

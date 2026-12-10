@@ -458,6 +458,9 @@ final class NativeEndpointsTest extends WebTestCase
         $browser->request('GET', '/native/en/sign-in-required?return=/en/edit-profile');
         self::assertResponseRedirects('/en/edit-profile');
 
+        $browser->request('GET', '/native/en/sign-in-required?return=' . rawurlencode('/en/edit-profile?tab=privacy'));
+        self::assertResponseRedirects('/en/edit-profile?tab=privacy');
+
         foreach (['', '//evil.example', 'https://evil.example/x'] as $return) {
             $browser->request('GET', '/native/en/sign-in-required?return=' . rawurlencode($return));
             self::assertResponseRedirects($router->generate('native_tab', ['tab' => 'home']));

@@ -209,13 +209,13 @@
         font-weight: $font-weight-medium;
     }
 
-    // A 48 px target around the 1 rem cross, its centre 28 px from the screen's edge (tester report 2026-12-09: the
-    // small close button sat too close to the edge to hit)
+    // A 48 px target around the 1 rem cross, its centre 36 px from the screen's edge (Material's 48 dp icon button
+    // 12 dp in; tester report 2026-12-09: the small close button sat so close to the edge it was hard to hit)
     .puzzle-filters-sheet-title-row .btn-close {
         box-sizing: border-box;
         width: 3rem;
         height: 3rem;
-        margin: -.375rem -.75rem -.375rem 0;
+        margin: -.375rem -.25rem -.375rem 0;
         padding: 0;
         background-size: 1rem;
     }
@@ -249,9 +249,10 @@
         }
     }
 
-    // Android app: the shell's tab bar is under the page, so the system's navigation bar never is - yet newer WebViews
-    // report its height as the bottom safe area, and the foot stood ~48 px above the tab bar over an empty strip while
-    // the list above it was cut (tester report 2026-12-09, 3-button navigation)
+    // Android app: the shell's tab bar is under the page, so the system's navigation bar never is. The tester's
+    // screenshots (2026-12-09, 3-button navigation) show the foot ~48 px above the tab bar over an empty strip and the
+    // list above it cut: newer WebViews report the navigation bar as the bottom safe area (inferred - the emulator's
+    // WebView 133 reports 0)
     &.puzzle-filters-sheet-android .puzzle-filters-sheet-foot {
         padding-bottom: .75rem;
     }

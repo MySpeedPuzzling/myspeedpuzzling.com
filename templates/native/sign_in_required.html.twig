@@ -12,6 +12,8 @@
 {% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
 
 {% block title %}{{ 'native_app.gate.continue.title'|trans }}{% endblock %}
+{#- The top bar's title: "Sign in" - the heading's sentence is too long for a small phone's bar in de/es/fr (NativeTitlesTest) -#}
+{% block native_title %}{{ 'native_app.welcome.sign_in'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}

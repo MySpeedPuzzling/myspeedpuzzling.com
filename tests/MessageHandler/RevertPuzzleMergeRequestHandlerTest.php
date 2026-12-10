@@ -148,6 +148,47 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
         self::assertSame(['names'], $decision->details['keptOnSurvivor'] ?? null);
     }
 
+    /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Puzzle merges and reverts"): the merge moves every entry
+     * of the merged puzzle onto the survivor and lists its questions and tips in the audit; the revert moves them back,
+     * with every answer - also one written on the survivor after the merge - and leaves newer questions on the survivor
+     */
+    public function testMergeAndRevertMovePuzzleQuestionsTipsAndAnswers(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $insert = static fn (string $kind, string $puzzle, null|string $question = null): string => (string) $connection->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), :kind, :puzzle, :p, :q, 'en', 'Text', " . TestClock::SQL_NOW . ') RETURNING id::text',
+            ['kind' => $kind, 'puzzle' => $puzzle, 'p' => PlayerFixture::PLAYER_REGULAR, 'q' => $question],
+        );
+        $question = $insert('question', PuzzleFixture::PUZZLE_500_05);
+        $tip = $insert('tip', PuzzleFixture::PUZZLE_500_05);
+        $earlyAnswer = $insert('answer', PuzzleFixture::PUZZLE_500_05, $question);
+
+        $mergeRequestId = $this->merge('Merged Name');
+        $puzzleOf = static fn (string $id): string => (string) $connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $id]);
+
+        foreach ([$question, $tip, $earlyAnswer] as $id) {
+            self::assertSame(PuzzleFixture::PUZZLE_500_04, $puzzleOf($id), 'moved onto the survivor, never cascaded away');
+        }
+
+        $lateAnswer = $insert('answer', PuzzleFixture::PUZZLE_500_04, $question);
+        $lateQuestion = $insert('question', PuzzleFixture::PUZZLE_500_04);
+        $this->entityManager->clear();
+
+        $this->messageBus->dispatch(new RevertPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            adminId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+        ));
+        $this->entityManager->clear();
+
+        foreach ([$question, $tip, $earlyAnswer, $lateAnswer] as $id) {
+            self::assertSame(PuzzleFixture::PUZZLE_500_05, $puzzleOf($id), 'back with the restored puzzle - an answer always with its question');
+        }
+
+        self::assertSame(PuzzleFixture::PUZZLE_500_04, $puzzleOf($lateQuestion), 'a question asked on the survivor after the merge stays');
+    }
+
     public function testRevertingTwiceIsRefused(): void
     {
         $mergeRequestId = $this->merge('Merged Name');

@@ -620,6 +620,56 @@ final class BlocklistCanaryTest extends WebTestCase
      * A page about one player's results (docs/features/puzzle-result-detail.md) does not mask a blocked player -
      * for the blocker it does not exist.
      */
+    /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Blocks (both ways)"): the blocked player's tip and question
+     * are nowhere for the blocker (puzzle page, Q&A page), a bystander sees them; a question is never routed across a
+     * block either way.
+     */
+    public function testABlockedPlayersTipsAndQuestionsAreNowhereForTheBlockerAndNeverRoutedAcrossTheBlock(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $puzzle = PuzzleFixture::PUZZLE_1000_02;
+            $origin = ['HTTP_ORIGIN' => 'http://localhost'];
+            $connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+            );
+
+            // The blocker solved the puzzle too (their TIME_18 moved onto it): routing must still never cross the block
+            $connection->executeStatement('UPDATE puzzle_solving_time SET puzzle_id = :puzzle WHERE id = :time', ['puzzle' => $puzzle, 'time' => PuzzleSolvingTimeFixture::TIME_18]);
+
+            // The blocked player solved PUZZLE_1000_02: a tip and a question
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('POST', '/en/puzzle/' . $puzzle . '/tip', ['_token' => 'csrf-token', 'text' => 'Tip of the blocked player', 'language' => 'en'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $browser->request('POST', '/en/puzzle/' . $puzzle . '/questions/ask', ['_token' => 'csrf-token', 'text' => 'Question of the blocked player', 'language' => 'en'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', '/en/puzzle/' . $puzzle);
+            self::assertStringContainsString('Tip of the blocked player', (string) $browser->getResponse()->getContent(), 'A bystander does not see the tip - it is no canary.');
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            foreach (['/en/puzzle/' . $puzzle, '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=tips', '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=questions'] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful();
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertStringNotContainsString('Tip of the blocked player', $content, $url);
+                self::assertStringNotContainsString('Question of the blocked player', $content, $url);
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $content, $url);
+            }
+
+            $asked = $connection->fetchFirstColumn('SELECT player_id::text FROM puzzle_question_ask');
+            self::assertNotContains(self::BLOCKER, $asked);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
     public function testResultDetailOfABlockedPlayerDoesNotExistForTheBlocker(): void
     {
         $browser = self::createClient();

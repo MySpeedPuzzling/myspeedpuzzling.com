@@ -273,6 +273,52 @@ final class PuzzleQaTest extends WebTestCase
         self::assertResponseRedirects('/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
     }
 
+    public function testTheRoutedSolverGetsTheCardOnHomeUntilAnswered(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Card question?', 'language' => 'en']);
+        $question = (string) $this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'");
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('#feed-question-' . $question);
+        self::assertCount(1, $card, 'the routed solver sees the question on Home');
+        self::assertStringContainsString('Card question?', $card->text());
+        self::assertSame('feed-question-' . $question, $card->attr('id'), 'the card id is the question\'s, never a player id');
+
+        // The answer's stream turns the card into its done state in place
+        $this->browser->request('POST', '/en/puzzle-qa/' . $question . '/answer', ['_token' => 'csrf-token', 'text' => 'Here is how.'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('target="feed-question-' . $question . '"', (string) $this->browser->getResponse()->getContent());
+
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $question), 'answered - the card is gone at the next load');
+
+        $this->browser->request('GET', '/en/hub/feed/question/state?ids=' . $question);
+        self::assertSame(['open' => []], json_decode((string) $this->browser->getResponse()->getContent(), true));
+    }
+
+    public function testNotNowHidesTheCardAndStopAskingSwitchesBeingAskedOff(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Not now question?', 'language' => 'en']);
+        $question = (string) $this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'");
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->post('/en/hub/feed/question/dismiss', ['card' => 'feed-question-' . $question, 'question' => $question]);
+        self::assertNotNull($this->db()->fetchOne('SELECT dismissed_at FROM puzzle_question_ask WHERE question_id = :q AND player_id = :p', ['q' => $question, 'p' => PlayerFixture::PLAYER_WITH_STRIPE]));
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $question));
+
+        $this->post('/en/hub/feed/question/stop', ['card' => 'feed-question-' . $question]);
+        self::assertSame('{"questions": false}', $this->db()->fetchOne('SELECT kinds::text FROM feed_settings WHERE player_id = :p', ['p' => PlayerFixture::PLAYER_WITH_STRIPE]));
+
+        // Customize feed's Reset never turns being asked back on (D-reset)
+        $this->post('/en/hub/feed/settings/reset', []);
+        self::assertSame('{"questions": false}', $this->db()->fetchOne('SELECT kinds::text FROM feed_settings WHERE player_id = :p', ['p' => PlayerFixture::PLAYER_WITH_STRIPE]));
+    }
+
     /**
      * @param array<string, string> $fields
      */

@@ -253,6 +253,11 @@ $qa-avatar: 28px;
     color: $primary;
 }
 
+// Inside an icon item (question rows) it keeps a little distance from the words before it
+.qa-item-meta .qa-lang {
+    margin-left: .25rem;
+}
+
 .qa-lang {
     color: $gray-700;
     font-size: .75rem;

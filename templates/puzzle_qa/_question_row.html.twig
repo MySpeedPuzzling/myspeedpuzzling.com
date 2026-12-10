@@ -1,6 +1,7 @@
 {#- A question in the section and the list (docs/features/home-feed/phase-5-puzzle-qa.md "The section"): the asker +
     muted "asks" (the name line keeps the full width), the question clamped to 3 lines, then the time, its answer count
-    and "Has a helpful answer" as icon items - the question page's order. The
+    and "Has a helpful answer" as icon items - the question page's order; the language code rides in the last item, so it
+    never wraps onto a line of its own. The
     whole row opens the question (puzzle-qa-link: the site modal on a wide screen, a page elsewhere). The asker's own
     unanswered question carries its routing state line - never a number, never who. -#}
 <li class="qa-item qa-question-row" id="qa-entry-{{ entry.id }}">
@@ -10,11 +11,10 @@
     <p class="qa-text qa-clamp"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content }}</p>
     <p class="qa-items">
         <time class="qa-time" datetime="{{ entry.createdAt|date('c') }}" data-relative-time>{{ entry.createdAt|ago }}</time>
-        <span class="qa-item-meta"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ entry.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': entry.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
+        <span class="qa-item-meta"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ entry.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': entry.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span>{% if not entry.helpedAsker %}{{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}{% endif %}</span>
         {%- if entry.helpedAsker -%}
-            <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.has_helpful_answer'|trans }}</span></span>
+            <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.has_helpful_answer'|trans }}</span>{{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}</span>
         {%- endif -%}
-        {{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}
     </p>
     {%- set state = entry.routingState() -%}
     {% if state is not null %}

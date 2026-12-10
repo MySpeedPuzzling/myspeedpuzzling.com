@@ -16503,6 +16503,13 @@ event_wizard:
             solo: "Plätze pro Tisch - Einzel"
             duo: "Plätze pro Tisch - Paare"
             team: "Plätze pro Tisch - Teams"
+        online_timing: "Online-Zeitmessung"
+        online_timing_help: "Alle nehmen von zu Hause mit ihrem Handy teil: eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst die Zeit."
+        online_join_help: "Ein Link zum Teilen – die Leute melden sich selbst für eine Runde an und bekommen sofort ihren persönlichen Link."
+        online_results: "Mit der einfachen Zeitmessung werden die Ergebnisse automatisch erfasst; mit Kamera bestätigen Sie sie in der Prüfung."
+        online_timing_refused: "Die Online-Zeitmessung konnte nicht eingeschaltet werden – eine Runde hat sich inzwischen geändert (ihre Uhr ist gestartet, oder in ihr wählt man jetzt Puzzles aus). Nichts wurde gespeichert. Versuchen Sie es erneut, oder schalten Sie sie auf der Seite „Online-Zeitmessung“ der Runde ein."
+        online_timing_added: "{1}Online-Zeitmessung in 1 Runde|[0,Inf[Online-Zeitmessung in %count% Runden"
+        online_join_on: "Anmeldelink an"
     structure:
         title: "Wie wird gespielt?"
         how_played: "Qualifizieren sich die Teilnehmer für spätere Runden?"
@@ -16674,6 +16681,9 @@ event_wizard:
         stopwatch_test: "Testlauf: Stoppuhr ohne angehaktes „Puzzles enthüllen“ starten"
         participant_links: "Helfen Sie den Leuten, ihre Profile zu verknüpfen"
         participant_links_note: "{1}1 Person auf Ihrer Liste hat noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge.|[0,Inf[%count% Personen auf Ihrer Liste haben noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge."
+        join_link: "Anmeldelink – teilen Sie ihn"
+        online_test_run: "Machen Sie einen Probelauf"
+        online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie die Runde „in 10 s“, tippen Sie auf „Fertig“ – setzen Sie dann die Stoppuhr zurück und entfernen Sie Ihren Testeintrag in der Teilnehmertabelle."
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt Sie zum nächsten Schritt."
         link:

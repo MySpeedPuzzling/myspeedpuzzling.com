@@ -16929,7 +16929,7 @@ event_wizard:
         participant_links_note: "{1}1 person on your list has no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions.|[0,Inf[%count% people on your list have no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions."
         join_link: "Join link - share it"
         online_test_run: "Do a test run"
-        online_test_run_note: "Open your own join link on a phone, start the round \"in 10 s\", tap Finished, then Reset."
+        online_test_run_note: "Join through your own link on a phone, start the round \"in 10 s\", tap Finished - then Reset the stopwatch and remove your test entry in the participants sheet."
         continue: "Continue setting up"
         continue_text: "This draft is not finished yet - the wizard takes you to the next step."
         link:

@@ -16499,6 +16499,13 @@ event_wizard:
             solo: "Places par table - Solo"
             duo: "Places par table - Duos"
             team: "Places par table - Équipes"
+        online_timing: "Chronométrage en ligne"
+        online_timing_help: "Chacun participe depuis chez soi sur son téléphone : une horloge pour tous, et un appui sur « Terminé » enregistre le temps."
+        online_join_help: "Un seul lien à partager – chacun s'inscrit lui-même à une manche et reçoit aussitôt son lien personnel."
+        online_results: "Avec le chronomètre simple, les résultats sont enregistrés automatiquement ; avec la caméra, vous les confirmez lors de la vérification."
+        online_timing_refused: "Le chronométrage en ligne n'a pas pu être activé – une manche a changé entre-temps (son horloge a démarré, ou on y choisit désormais ses puzzles). Rien n'a été enregistré. Réessayez, ou activez-le sur la page « Chronométrage en ligne » de la manche."
+        online_timing_added: "{1}Chronométrage en ligne sur 1 manche|[0,Inf[Chronométrage en ligne sur %count% manches"
+        online_join_on: "lien d'inscription activé"
     structure:
         title: "Comment se déroule-t-elle ?"
         how_played: "Les concurrents se qualifient-ils pour des manches suivantes ?"
@@ -16670,6 +16677,9 @@ event_wizard:
         stopwatch_test: "Essai : démarrez le chronomètre sans cocher « Révéler les puzzles »"
         participant_links: "Aidez les gens à relier leur profil"
         participant_links_note: "{1}1 personne de votre liste n'a pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions.|[0,Inf[%count% personnes de votre liste n'ont pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions."
+        join_link: "Lien d'inscription – partagez-le"
+        online_test_run: "Faites un essai"
+        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s », appuyez sur « Terminé » – puis réinitialisez le chronomètre et retirez votre inscription de test dans la feuille des participants."
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:

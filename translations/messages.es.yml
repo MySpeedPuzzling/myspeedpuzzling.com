@@ -16506,6 +16506,13 @@ event_wizard:
             solo: "Puestos por mesa - Individual"
             duo: "Puestos por mesa - Parejas"
             team: "Puestos por mesa - Equipos"
+        online_timing: "Cronometraje en línea"
+        online_timing_help: "Todos compiten desde casa con su móvil: un reloj para todos, y un toque en «Terminado» registra el tiempo."
+        online_join_help: "Un enlace para compartir: la gente se inscribe sola en una ronda y recibe al instante su enlace personal."
+        online_results: "Con el cronómetro sencillo, los resultados se registran automáticamente; con la cámara, los confirmas tú en la revisión."
+        online_timing_refused: "No se ha podido activar el cronometraje en línea: una ronda ha cambiado mientras tanto (su reloj ha arrancado o ahora en ella se eligen puzzles). No se ha guardado nada. Inténtalo de nuevo o actívalo en la página «Cronometraje en línea» de la ronda."
+        online_timing_added: "{1}Cronometraje en línea en 1 ronda|[0,Inf[Cronometraje en línea en %count% rondas"
+        online_join_on: "enlace de inscripción activado"
     structure:
         title: "¿Cómo se juega?"
         how_played: "¿Los participantes se clasifican para rondas posteriores?"
@@ -16677,6 +16684,9 @@ event_wizard:
         stopwatch_test: "Prueba: inicia el cronómetro sin marcar «Revelar los puzzles»"
         participant_links: "Ayuda a la gente a vincular sus perfiles"
         participant_links_note: "{1}1 persona de tu lista aún no tiene un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias.|[0,Inf[%count% personas de tu lista aún no tienen un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias."
+        join_link: "Enlace de inscripción: compártelo"
+        online_test_run: "Haz una prueba"
+        online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia la ronda «en 10 s» y toca «Terminado»; después reinicia el cronómetro y quita tu inscripción de prueba en la hoja de participantes."
         continue: "Seguir configurando"
         continue_text: "Este borrador aún no está terminado: el asistente te lleva al siguiente paso."
         link:

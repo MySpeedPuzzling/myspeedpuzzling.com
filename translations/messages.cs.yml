@@ -16501,6 +16501,13 @@ event_wizard:
             solo: "Míst u stolu - Sólo"
             duo: "Míst u stolu - Dvojice"
             team: "Míst u stolu - Týmy"
+        online_timing: "Online časomíra"
+        online_timing_help: "Všichni soutěží z domova na svém telefonu: jedny hodiny pro všechny a čas zaznamená klepnutí na Hotovo."
+        online_join_help: "Jeden odkaz ke sdílení – lidé se sami přihlásí do kola a hned dostanou svůj osobní odkaz."
+        online_results: "S jednoduchou časomírou se výsledky zaznamenávají automaticky; s kamerou je potvrzujete při kontrole."
+        online_timing_refused: "Online časomíru se nepodařilo zapnout – kolo se mezitím změnilo (spustily se jeho hodiny, nebo se z něj stalo kolo s výběrem puzzlí). Nic se neuložilo. Zkuste to znovu, nebo ji zapněte na stránce Online časomíra u kola."
+        online_timing_added: "{1}Online časomíra: 1 kolo|[2,4]Online časomíra: %count% kola|[0,Inf[Online časomíra: %count% kol"
+        online_join_on: "odkaz pro přihlášení zapnutý"
     structure:
         title: "Jak se hraje?"
         how_played: "Postupují soutěžící do dalších kol?"
@@ -16672,6 +16679,9 @@ event_wizard:
         stopwatch_test: "Zkušební běh: spusťte stopky bez zaškrtnutého „Odhalit“"
         participant_links: "Pomozte lidem propojit jejich profily"
         participant_links_note: "{1}1 osoba na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[2,4]%count% osoby na vašem seznamu ještě nemají propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[0,Inf[%count% osob na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy."
+        join_link: "Odkaz pro přihlášení – sdílejte ho"
+        online_test_run: "Udělejte zkušební běh"
+        online_test_run_note: "Přihlaste se na telefonu přes vlastní odkaz, spusťte kolo „za 10 s“ a klepněte na Hotovo – pak resetujte stopky a svou zkušební přihlášku odeberte v tabulce účastníků."
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce vás vezme na další krok."
         link:

@@ -157,6 +157,6 @@ final class AskPuzzleQuestionController extends AbstractController
             $this->messageBus->dispatch($wave, [new TransportNamesStamp(['async'])]);
         }
 
-        return $this->responder->changed($request, $puzzle->puzzleId, null, 'puzzle_qa.toast.asked');
+        return $this->responder->changed($request, $puzzle->puzzleId, null, 'puzzle_qa.toast.asked', fromForm: true);
     }
 }

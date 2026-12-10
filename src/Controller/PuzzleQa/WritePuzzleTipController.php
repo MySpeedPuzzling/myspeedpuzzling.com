@@ -134,6 +134,6 @@ final class WritePuzzleTipController extends AbstractController
             throw $failed;
         }
 
-        return $this->responder->changed($request, $puzzle->puzzleId, null, $existing !== null ? 'puzzle_qa.toast.tip_changed' : 'puzzle_qa.toast.tip_added');
+        return $this->responder->changed($request, $puzzle->puzzleId, null, $existing !== null ? 'puzzle_qa.toast.tip_changed' : 'puzzle_qa.toast.tip_added', fromForm: true);
     }
 }

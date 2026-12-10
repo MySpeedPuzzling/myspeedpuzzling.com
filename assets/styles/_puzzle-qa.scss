@@ -101,7 +101,8 @@ $qa-avatar: 28px;
 }
 
 .qa-card {
-    margin: 0 calc(var(--bs-gutter-x, 1.5rem) * -.5);
+    // Edge to edge on a phone: the feed's -1rem (the page's side gutter)
+    margin: 0 -1rem;
     padding: .75rem 1rem;
     background: $white;
     border-top: 8px solid $gray-200;

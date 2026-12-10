@@ -132,6 +132,6 @@ final class EditPuzzleQaEntryController extends AbstractController
             PuzzleQaKind::Tip => null,
         };
 
-        return $this->responder->changed($request, $puzzleId, $questionId, 'puzzle_qa.toast.saved');
+        return $this->responder->changed($request, $puzzleId, $questionId, 'puzzle_qa.toast.saved', fromForm: true);
     }
 }

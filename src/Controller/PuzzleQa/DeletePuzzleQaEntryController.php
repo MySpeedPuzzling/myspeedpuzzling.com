@@ -61,8 +61,9 @@ final class DeletePuzzleQaEntryController extends AbstractController
             $this->messageBus->dispatch(new DeletePuzzleQaEntry($entry->id->toString(), $viewer->playerId));
         }
 
-        // Deleting the question from its own page: back to the puzzle, never a page of a deleted question
-        if ($entry->kind === PuzzleQaKind::Question && PuzzleQaResponder::wantsStream($request) === false) {
+        // A deleted question: back to the puzzle's section from wherever it was deleted (its own page, the modal, the
+        // section) - Turbo follows the 303, never a page of a deleted question
+        if ($entry->kind === PuzzleQaKind::Question) {
             return PuzzleQaResponder::private(new RedirectResponse($this->generateUrl('puzzle_detail', ['puzzleId' => $puzzleId]) . '#puzzle-qa', Response::HTTP_SEE_OTHER));
         }
 

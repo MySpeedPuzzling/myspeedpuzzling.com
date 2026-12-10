@@ -205,4 +205,52 @@ final class ModerationDashboardControllerTest extends WebTestCase
             ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'report' => '%' . $reportId . '%'],
         ));
     }
+
+    /**
+     * A reported question, answer or tip (docs/features/home-feed/phase-5-puzzle-qa.md): the report keeps the text, the
+     * dashboard offers "Remove entry" carrying the report; Remove soft-deletes it and logs it on the author's history
+     */
+    public function testAReportedPuzzleQaEntryIsListedAndRemovedFromTheDashboard(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $browser = self::createClient();
+        $database = $browser->getContainer()->get(Connection::class);
+
+        $entryId = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at) VALUES (:id, 'tip', '018d0003-0000-0000-0000-000000000007', :player, 'en', 'A rude tip about the puzzle', " . TestClock::SQL_NOW . ')',
+            ['id' => $entryId, 'player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ReportContent(
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            subjectType: ReportedContentType::PuzzleQaEntry,
+            subjectId: $entryId,
+            reason: ContentReportReason::Harassment,
+            details: 'Not nice',
+        ));
+        $reportId = $database->fetchOne(
+            "SELECT id::text FROM content_report WHERE subject_type = 'puzzle_qa_entry' AND subject_id = :id",
+            ['id' => $entryId],
+        );
+        self::assertIsString($reportId);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/admin/moderation');
+        $this->assertResponseIsSuccessful();
+
+        $card = $crawler->filter('[data-testid="content-report-' . $reportId . '"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('A rude tip about the puzzle', $card->text());
+
+        $button = $card->filter('[data-testid="remove-puzzle-qa-entry"]');
+        self::assertCount(1, $button);
+        $browser->submit($button->form());
+        $this->assertResponseRedirects();
+
+        self::assertSame('moderator', $database->fetchOne('SELECT deleted_by FROM puzzle_qa_entry WHERE id = :id', ['id' => $entryId]));
+        self::assertSame(1, $database->fetchOne(
+            "SELECT COUNT(*) FROM moderation_action WHERE target_player_id = :player AND action_type = 'puzzle_qa_entry_removed' AND reason LIKE :report",
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'report' => '%' . $reportId . '%'],
+        ));
+    }
 }

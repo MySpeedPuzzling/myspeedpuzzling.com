@@ -321,6 +321,74 @@ final class PuzzleQaTest extends WebTestCase
         self::assertSame('{"questions": false}', $this->db()->fetchOne('SELECT kinds::text FROM feed_settings WHERE player_id = :p', ['p' => PlayerFixture::PLAYER_WITH_STRIPE]));
     }
 
+    public function testTheAppsNativeModalFormAnswersARefreshAndTheSiteModalAStream(): void
+    {
+        $ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu]';
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        // Turbo sends the stream Accept on every form POST - in the apps' native modal too: the page has no targets
+        $this->browser->request('POST', '/en/puzzle/' . self::PUZZLE . '/tip', ['_token' => 'csrf-token', 'text' => 'From the app', 'language' => 'en', 'native_modal' => '1'], server: [
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            'HTTP_USER_AGENT' => $ios,
+        ]);
+        self::assertResponseRedirects('/refresh_historical_location', 303);
+
+        // The site modal: a stream that refreshes the section and closes the modal
+        $this->browser->request('POST', '/en/puzzle/' . self::PUZZLE . '/tip', ['_token' => 'csrf-token', 'text' => 'From the web', 'language' => 'en'], server: [
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+        ]);
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('target="puzzle-qa"', $content);
+        self::assertStringContainsString('target="modal-frame"', $content);
+        self::assertStringContainsString('From the web', $content);
+    }
+
+    public function testReportAndBlockWorkByEntryButNeverOnOnesOwn(): void
+    {
+        $tip = $this->seed('tip', PlayerFixture::PLAYER_WITH_STRIPE, 'A tip to report.');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        $this->browser->request('GET', '/en/report/puzzle_qa_entry/' . $tip);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Report this question, answer or tip', (string) $this->browser->getResponse()->getContent());
+
+        // "Block this puzzler" from the entry's ⋯ (a session CSRF token, read from the page)
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        $csrf = (string) $crawler->filter('form[action="/en/block/puzzle_qa_entry/' . $tip . '"] input[name="_token"]')->attr('value');
+        $this->browser->request('POST', '/en/block/puzzle_qa_entry/' . $tip, ['_token' => $csrf, 'return' => '/en/puzzle/' . self::PUZZLE]);
+        self::assertResponseRedirects('/en/puzzle/' . self::PUZZLE, 303);
+        self::assertSame(1, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM user_block WHERE blocker_id = :a AND blocked_id = :b', ['a' => PlayerFixture::PLAYER_ADMIN, 'b' => PlayerFixture::PLAYER_WITH_STRIPE])));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->request('GET', '/en/report/puzzle_qa_entry/' . $tip);
+        self::assertResponseStatusCodeSame(404, 'never on one\'s own');
+    }
+
+    public function testABlockAfterRoutingTakesTheCardAndTheBellRowAway(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Blocked later?', 'language' => 'en']);
+        $question = self::asText($this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('#feed-question-' . $question), 'no card before the block - no canary');
+
+        $this->db()->executeStatement("INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')", [
+            'blocker' => PlayerFixture::PLAYER_WITH_STRIPE,
+            'blocked' => PlayerFixture::PLAYER_ADMIN,
+        ]);
+
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $question));
+        $this->browser->request('GET', '/en/notifications');
+        self::assertStringNotContainsString('data-notification-kind="puzzle-qa"', (string) $this->browser->getResponse()->getContent());
+    }
+
     /**
      * @param array<string, string> $fields
      */

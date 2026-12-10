@@ -38,10 +38,14 @@ readonly final class PuzzleQaResponder
 
     /**
      * @param array{done_question?: string, done_name?: null|string} $card the feed card a posted answer changes in place
+     * @param bool $fromForm the ask / tip / edit form: a page of its own (the apps' native modal, a page without JS) has
+     *                       none of the targets - only the site modal answers with the stream
      */
-    public function changed(Request $request, string $puzzleId, null|string $questionId, null|string $toast, array $card = []): Response
+    public function changed(Request $request, string $puzzleId, null|string $questionId, null|string $toast, array $card = [], bool $fromForm = false): Response
     {
-        if (self::wantsStream($request)) {
+        $inModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
+
+        if (self::wantsStream($request) && ($fromForm === false || $inModal)) {
             $viewer = $this->retrieveLoggedUserProfile->getProfile();
             $viewerId = $viewer?->playerId;
 
@@ -50,7 +54,7 @@ readonly final class PuzzleQaResponder
                 'section' => $this->getPuzzleQa->sectionOf($puzzleId, $viewerId, PuzzleQaLanguage::ofLocale($request->getLocale())),
                 'solved' => $viewerId !== null && $this->context->hasSolved($viewerId, $puzzleId),
                 'question_page' => $questionId !== null && $viewerId !== null ? $this->getPuzzleQa->question($questionId, $viewerId) : null,
-                'close_modal' => $request->headers->get('Turbo-Frame') === 'modal-frame',
+                'close_modal' => $inModal,
                 'toast' => $toast,
                 'card' => $card,
             ]));

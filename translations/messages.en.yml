@@ -17792,6 +17792,9 @@ native_app:
         scan:
             title: "Scan your puzzle boxes"
             text: "Sign in to scan the barcode on a puzzle box and keep track of your puzzles."
+        continue:
+            title: "Sign in to continue"
+            text: "This part of MySpeedPuzzling needs an account. Sign in, or create one for free."
     menu:
         language: "Language"
         # Menu sheet rows in sentence case (the web keeps its own labels)

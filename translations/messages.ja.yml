@@ -17502,6 +17502,9 @@ native_app:
         scan:
             title: "パズルの箱をスキャンしよう"
             text: "サインインすると、パズルの箱のバーコードをスキャンして、自分のパズルを管理できます。"
+        continue:
+            title: "サインインして続ける"
+            text: "この機能を使うにはアカウントが必要です。サインインするか、無料でアカウントを作成してください。"
     menu:
         language: "言語"
         # Menu sheet rows in sentence case (the web keeps its own labels)

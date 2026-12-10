@@ -17541,6 +17541,9 @@ native_app:
         scan:
             title: "Escanea tus cajas de puzzles"
             text: "Inicia sesión para escanear el código de barras de una caja de puzzle y llevar el control de tus puzzles."
+        continue:
+            title: "Inicia sesión para continuar"
+            text: "Esta parte de MySpeedPuzzling necesita una cuenta. Inicia sesión o crea una gratis."
     menu:
         language: "Idioma"
         # Menu sheet rows in sentence case (the web keeps its own labels)

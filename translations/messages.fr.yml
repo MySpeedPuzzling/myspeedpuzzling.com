@@ -17534,6 +17534,9 @@ native_app:
         scan:
             title: "Scannez vos boîtes de puzzle"
             text: "Connectez-vous pour scanner le code-barres d'une boîte de puzzle et garder une trace de vos puzzles."
+        continue:
+            title: "Connectez-vous pour continuer"
+            text: "Cette partie de MySpeedPuzzling nécessite un compte. Connectez-vous ou créez-en un gratuitement."
     menu:
         language: "Langue"
         # Menu sheet rows in sentence case (the web keeps its own labels)

@@ -276,6 +276,15 @@ Changes against this summary:
 
 Each rule gets the new surface added to its canary test, as with every new page.
 
+## Tester fixes (2026-12-10, Android report of 2026-12-09)
+
+- **Chips (Android)**: the check icon is rendered in every chip and shown only on `.is-selected` - it was printed only
+  in the chip the server had selected, so after a tap the tick stayed on the old chip and the new one had no tick
+  (its words sat off-centre against the others).
+- **Scrolling over photos**: the photo strip and the chip row contain overscroll on the x axis only
+  (`overscroll-behavior-x: contain`). With `overscroll-behavior: contain` on both axes current Chrome (158; the
+  emulator's WebView 133 did not) stops a vertical swipe that starts on a photo from scrolling the page.
+
 ## Related
 
 - `docs/features/players-page/README.md` - the Players page this project turns into Community (data model:

@@ -29,7 +29,10 @@
                data-chip="{{ item.chip }}"
                data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
                data-turbo="false">
-                {% if vertical %}<i class="bi {{ item.icon }}" aria-hidden="true"></i>{% elseif selected and is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif %}
+                {#- Android's M3 filter chip: a check on the selected one - in every chip, shown by `.is-selected` alone, so it moves
+                    with the selection when the controller switches chips in place (it stayed on the first one, and the chip
+                    tapped next made room for a check it never got - tester report 2026-12-09) -#}
+                {% if vertical %}<i class="bi {{ item.icon }}" aria-hidden="true"></i>{% elseif is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif %}
                 <span>{{ ('home_feed.chips.' ~ item.chip)|trans }}</span>
             </a>
         {% endfor %}

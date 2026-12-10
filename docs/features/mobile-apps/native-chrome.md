@@ -2200,6 +2200,25 @@ pushed / the Custom Tab; links to `/logout` and `/en/claim/…` (path configurat
 a long press on a tab → its tooltip. Not checked: haptics (no simulator has them), Android 12 and older (the toast),
 iPad (portrait phone app).
 
+## Sign in to continue (tester report 2026-12-09)
+
+A guest in the Android app tapped the scanner, Add event, Edit on "Puzzles needing improvement" or Compare and got an
+empty sheet with only a close button. Each is an ordinary link to a page that needs an account; `LoginEntryPoint`
+answered with a redirect to `/login`, a modal route of the path configuration, and Hotwire Android opened the page
+reached by that redirect as an empty modal. A direct tap on "Sign in" always worked.
+
+- `LoginEntryPoint` sends a **page visit from an app** (GET, not XHR, no `Turbo-Frame`, not a Live Component request)
+  to `native_sign_in_required` (`/native/{locale}/sign-in-required?return=…`, the request's locale when it is one of
+  the six, else `en`) instead of `/login`. Frames, Live Components and the web keep `/login?return=…`.
+- The page (`NativeSignInRequiredController`, `native/sign_in_required.html.twig`) looks like the tabs' guest gate:
+  one line on why, Sign in (the sign-in sheet), Create an account, both with `return=/native/after-sign-in`; it carries
+  `native-auth-gate`. After the sign-in the sheet closes, the page reloads, and a signed-in player is redirected once to
+  `?return=` (validated by `ReturnUrl`) or the Home tab. Private, `no-store`, `noindex`, never kept as a snapshot
+  (`NativeSnapshotPolicy::NEVER_KEPT_ROUTES`). iOS gets the same page (it showed the sheet, but one page for both apps
+  is simpler than a redirect only one shell handles).
+- Tests: `LoginEntryPointTest` (both apps, frames and Live Components), `NativeEndpointsTest`
+  (`testTheSignInToContinuePage*`).
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

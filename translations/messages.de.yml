@@ -17538,6 +17538,9 @@ native_app:
         scan:
             title: "Scanne deine Puzzleschachteln"
             text: "Melde dich an, um den Barcode auf einer Puzzleschachtel zu scannen und den Überblick über deine Puzzles zu behalten."
+        continue:
+            title: "Melde dich an, um fortzufahren"
+            text: "Für diesen Teil von MySpeedPuzzling brauchst du ein Konto. Melde dich an oder erstelle kostenlos eins."
     menu:
         language: "Sprache"
         # Menu sheet rows in sentence case (the web keeps its own labels)

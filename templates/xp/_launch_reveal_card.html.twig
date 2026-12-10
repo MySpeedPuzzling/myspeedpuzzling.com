@@ -63,7 +63,8 @@
 
             <p class="xpl-facts">
                 {% if badge.tier is null %}
-                    <span class="medal-chip medal-chip-tier">{{ 'badges.medal.no_longer_earnable'|trans }}</span>
+                    {# Santa Claus can be earned, how stays a secret; Early Adopter no longer #}
+                    <span class="medal-chip medal-chip-tier">{{ (badge.type.value == 'santa_claus' ? 'badges.medal.secret' : 'badges.medal.no_longer_earnable')|trans }}</span>
                 {% endif %}
                 {% if badge.holders > 0 %}
                     {% set band = badge.rarityBand %}

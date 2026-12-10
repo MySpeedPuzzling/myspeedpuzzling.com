@@ -74,6 +74,23 @@ final class LastPieceRevealPagesTest extends WebTestCase
         self::assertStringContainsString('Gold', $result->text());
     }
 
+    public function testAnUnrevealedSantaClausWaitsOnTheRevealPageLikeAnyAchievement(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM badge WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_ADMIN]);
+        $santaId = $this->earn('santa_claus', null, revealed: false);
+
+        $crawler = $browser->request('GET', '/en/my/achievement-reveals');
+
+        self::assertResponseIsSuccessful();
+        $stage = $crawler->filter('button.lpr-stage[data-last-piece-reveal-target="stage"]');
+        self::assertCount(1, $stage);
+        self::assertSame('single', $stage->attr('data-last-piece-reveal-look-param'));
+        self::assertSame('/en/badges/' . $santaId . '/reveal', $stage->attr('data-last-piece-reveal-url-param'));
+        self::assertStringContainsString('/santa_claus-single.webp?v=', (string) $stage->attr('data-last-piece-reveal-image-param'));
+    }
+
     public function testAMemberMeetsEveryAchievementOnItsOwnCardInCrescendoOrder(): void
     {
         $browser = self::createClient();

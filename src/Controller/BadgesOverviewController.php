@@ -19,7 +19,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The achievements reference (Jan 2026-10-11): the same page for everybody - every achievement with all its tiers,
- * what each takes and how many puzzlers hold it, Early Adopter with how many hold it. Nothing personal on it: a
+ * what each takes and how many puzzlers hold it, the single-tier ones (Santa Claus with a hint only, Early Adopter) with how
+ * many hold them. Nothing personal on it: a
  * member's own achievements (the shelf, progress, next steps) live on their player page, which a member reaches
  * from the one line on top. This page is what only it does: the reference a guest, a free player or a search engine
  * can read, and the way into the holders lists.
@@ -71,7 +72,7 @@ final class BadgesOverviewController extends AbstractController
 
         $isMember = $profile !== null && $profile->activeMembership;
 
-        // The member's line on top: how many they hold (Early Adopter counts for its holders) - one read of their rows;
+        // The member's line on top: how many they hold (a single-tier one counts for its holders) - one read of their rows;
         // none for a member who hides their achievements
         $own = null;
 
@@ -79,11 +80,9 @@ final class BadgesOverviewController extends AbstractController
             $badges = $this->getBadges->allEarnedTiers($profile->playerId);
             $types = [];
             $tiers = 0;
-            $hasSupporter = false;
 
             foreach ($badges as $badge) {
-                if ($badge->type === BadgeType::Supporter) {
-                    $hasSupporter = true;
+                if ($badge->type->isTiered() === false) {
                     continue;
                 }
 
@@ -91,10 +90,11 @@ final class BadgesOverviewController extends AbstractController
                 $tiers++;
             }
 
+            $singles = count(BadgeType::heldSingleTier($badges));
             $tieredTypes = count(array_filter(BadgeType::cases(), static fn (BadgeType $type): bool => $type->isTiered()));
             $own = [
-                'earned' => count($types) + ($hasSupporter ? 1 : 0),
-                'total' => $tieredTypes + ($hasSupporter ? 1 : 0),
+                'earned' => count($types) + $singles,
+                'total' => $tieredTypes + $singles,
                 'tiers' => $tiers,
                 'tiers_total' => $tieredTypes * 5,
                 'points' => $profile->achievementPoints,

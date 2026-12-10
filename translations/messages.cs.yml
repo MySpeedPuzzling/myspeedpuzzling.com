@@ -2034,6 +2034,7 @@ badges:
         showing_player: "Stupně, které má %name%"
         held_at_launch: "Už při spuštění"
         no_longer_earnable: "Už ho nelze získat"
+        secret: "Tajný"
         serial_of: "Č. %serial% z %total%"
         share: "Má ho 1 puzzler (%percent%)|Mají ho %count% puzzleři (%percent%)|Má ho %count% puzzlerů (%percent%)"
         share_below: "Má ho 1 puzzler (< %percent%)|Mají ho %count% puzzleři (< %percent%)|Má ho %count% puzzlerů (< %percent%)"
@@ -2072,6 +2073,7 @@ badges:
         earned: "Získáno"
         next_tier: "Další: %tier%"
         single_tier_note: "Už ho nelze získat – zůstává jako poděkování těm, kdo ho mají."
+        secret_note: "Tajný úspěch – jak se získává, zůstává Santovým tajemstvím."
         you_hold: "Máš stupeň %tier%."
     tier:
         bronze: "Bronz"
@@ -2081,6 +2083,7 @@ badges:
         diamond: "Diamant"
     badge:
         supporter: "Průkopník"
+        santa_claus: "Santa Claus"
         puzzles_solved: "Puzzle průzkumník"
         pieces_solved: "Požírač dílků"
         speed_500_pieces: "Démon rychlosti (500 dílků)"
@@ -2104,6 +2107,7 @@ badges:
         online_competitor: "Online závodník"
     description:
         supporter: "Pro puzzlery, kteří MySpeedPuzzling věřili od začátku a pomohli mu růst."
+        santa_claus: "Někdo byl letos moc hodný puzzler. Santa se postaral, aby to poznal."
         puzzles_solved: "Skládej různá puzzle a šplhej po tomto žebříčku."
         pieces_solved: "Čím víc dílků, tím líp — počítá se každý dílek, který kdy zapadl na své místo."
         speed_500_pieces: "Tvůj stupeň určuje tvoje nejrychlejší sólo složení puzzle s 500 dílky."

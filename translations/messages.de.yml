@@ -1990,6 +1990,7 @@ badges:
         showing_player: "Stufen von %name%"
         held_at_launch: "Schon zum Start"
         no_longer_earnable: "Nicht mehr zu verdienen"
+        secret: "Geheim"
         serial_of: "Nr. %serial% von %total%"
         share: "Erreicht von 1 Puzzler (%percent%)|Erreicht von %count% Puzzlern (%percent%)"
         share_below: "Erreicht von 1 Puzzler (< %percent%)|Erreicht von %count% Puzzlern (< %percent%)"
@@ -2028,6 +2029,7 @@ badges:
         earned: "Erhalten"
         next_tier: "Als Nächstes: %tier%"
         single_tier_note: "Er kann nicht mehr erreicht werden – ein Dankeschön, das seinen Inhabern bleibt."
+        secret_note: "Ein geheimer Erfolg – wie man ihn bekommt, bleibt das Geheimnis des Weihnachtsmanns."
         you_hold: "Du hast %tier%."
     tier:
         bronze: "Bronze"
@@ -2037,6 +2039,7 @@ badges:
         diamond: "Diamant"
     badge:
         supporter: "Pionier"
+        santa_claus: "Weihnachtsmann"
         puzzles_solved: "Puzzle-Entdecker"
         pieces_solved: "Teilefresser"
         speed_500_pieces: "Tempoteufel (500 Teile)"
@@ -2060,6 +2063,7 @@ badges:
         online_competitor: "Online-Wettkämpfer"
     description:
         supporter: "Verliehen an die Puzzler, die früh an MySpeedPuzzling geglaubt und beim Wachsen geholfen haben."
+        santa_claus: "Jemand war dieses Jahr ein sehr braver Puzzler. Der Weihnachtsmann hat dafür gesorgt, dass er es erfährt."
         puzzles_solved: "Löse verschiedene Puzzles, um diese Leiter zu erklimmen."
         pieces_solved: "Je mehr Teile, desto besser — jedes Teil, das du je gelegt hast, zählt."
         speed_500_pieces: "Dein schnellstes 500-Teile-Solo-Ergebnis bestimmt deine Stufe."

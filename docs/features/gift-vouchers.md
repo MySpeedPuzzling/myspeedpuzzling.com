@@ -110,6 +110,12 @@ held until the commit). The webhook's `invoice.payment_succeeded` of the gift's 
 nothing there (`StripeWebhookGiftVoucherTest`), so no share twice. A full refund deletes the payout while pending; a
 payout already paid stays and the refund logs a warning.
 
+## Santa Claus achievement
+
+A gift voucher bought in December earns its buyer the secret single-tier achievement Santa Claus, once for ever
+(`docs/features/badges.md` "Santa Claus"; `AwardSantaClausWhenGiftVouchersPurchased` on `GiftVouchersPurchased`).
+Nothing on the gift pages mentions it - the catalogue only hints.
+
 ## Refunds and disputes
 
 - Refund in the Stripe Dashboard → `charge.refunded` → `RevokeGiftVouchersOfPayment(paymentIntent, wholePayment =

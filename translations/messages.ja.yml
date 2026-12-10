@@ -2262,6 +2262,7 @@ badges:
         showing_player: "%name%のティアを表示中"
         held_at_launch: "リリース時から保持"
         no_longer_earnable: "現在は獲得できません"
+        secret: "シークレット"
         serial_of: "%total%人中%serial%番目"
         share: "%count%人のパズラーが獲得（%percent%）"
         share_below: "%count%人のパズラーが獲得（%percent%未満）"
@@ -2300,6 +2301,7 @@ badges:
         earned: "獲得済み"
         next_tier: "次: %tier%"
         single_tier_note: "現在は獲得できません。持っている方への感謝のしるしです。"
+        secret_note: "秘密の実績です。獲得方法はサンタだけの秘密です。"
         you_hold: "あなたは%tier%を保持しています。"
     tier:
         bronze: "ブロンズ"
@@ -2309,6 +2311,7 @@ badges:
         diamond: "ダイヤモンド"
     badge:
         supporter: "アーリーアダプター"
+        santa_claus: "サンタクロース"
         puzzles_solved: "パズルエクスプローラー"
         pieces_solved: "ピースクランチャー"
         speed_500_pieces: "スピードデーモン（500ピース）"
@@ -2332,6 +2335,7 @@ badges:
         online_competitor: "オンラインコンペティター"
     description:
         supporter: "早くからMySpeedPuzzlingを信じ、成長を支えてくれたパズラーに贈られます。"
+        santa_claus: "今年とてもいい子だったパズラーがいました。サンタがそれをちゃんと伝えてくれました。"
         puzzles_solved: "いろいろなパズルを完成させて、このラダーを登りましょう。"
         pieces_solved: "ピースは多いほど良し — これまでにはめたすべてのピースがカウントされます。"
         speed_500_pieces: "500ピースのソロ最速タイムでティアが決まります。"

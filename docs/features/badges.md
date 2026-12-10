@@ -11,8 +11,8 @@ Invariants:
 - Silent: nobody is told about a removed tier - no e-mail, no notice, no digest line. The removed row takes its reveal
   state along; earned again later it is a new, unrevealed tier (the recap / reveal pages / digest treat it as new), and
   its Achievement Points count once - `player.achievement_points` is re-anchored to the tiers held on every evaluation.
-- Never removed: an achievement no condition decides (Early Adopter, `supporter`, granted by an admin), or a type the
-  code does not know (yet).
+- Never removed: an achievement no condition decides (Early Adopter, `supporter`, granted by an admin; Santa Claus,
+  `santa_claus`, awarded by a gift voucher purchase), or a type the code does not know (yet).
 - The showcase, catalogue, holders lists, rarity and the digest read the rows held now, so a removed tier is gone from
   all of them at once (rarity on its 15-minute cache). The digest's "earned this period" lists only rows held when it
   is built (and never ones earned before the launch switch).
@@ -22,7 +22,8 @@ Invariants:
 
 ## Achievements and their tiers
 
-21 tiered achievements (Bronze → Diamond) + the single-tier Early Adopter (`supporter`, admin-granted, no automation).
+21 tiered achievements (Bronze → Diamond) + two single-tier ones: Early Adopter (`supporter`, admin-granted, no
+automation) and Santa Claus (`santa_claus`, a secret - section "Santa Claus" below).
 The thresholds live in `src/BadgeConditions/*` (one class per type); the texts in `badges.requirement.<type>_<tier>`
 (6 locales). Achievement Points per tier: 5 / 10 / 25 / 50 / 100.
 
@@ -157,6 +158,27 @@ The earlier calibration (2026-07-12, production figures of that time) is kept in
 Tiers follow the current records (`BadgeEvaluator` removes what no longer qualifies), so a change of thresholds needs
 no migration: the next evaluation of each player (the daily `recalculate-badges` run, or any result they log) brings
 their tiers and Achievement Points to the new ladder. Nothing is told to anyone when a tier goes.
+
+## Santa Claus (single-tier, secret - Jan 2026-12-10)
+
+- **Earned by** buying a gift voucher (`docs/features/gift-vouchers.md`) in **December** - any day of it, in the buyer's
+  time zone (else their country's main zone, else UTC): `Value\SantaClausAchievement`. The buyer only, never whoever
+  redeems the voucher. **Once for ever** (single tier, one row per player - another December adds nothing); a refunded
+  purchase earns nothing, one refunded later keeps it.
+- **Secret:** public in the catalogue like every achievement, but its texts only hint ("Someone was a very good puzzler
+  this year. Santa made sure they knew it.", "A secret one - how it is earned stays Santa's secret."; the sheet's chip
+  says "Secret" instead of Early Adopter's "can no longer be earned"). Never write the rule into a text a player sees.
+- **Awarded by** `AwardSantaClausWhenGiftVouchersPurchased` (async, on `GiftVouchersPurchased`) → `AwardSantaClaus`
+  (`AwardSantaClausHandler`, under `PlayerProgressionLock`): a `badge` row dated at the payment, unrevealed - it reaches
+  the buyer like any new achievement (reveal invite on the Hub and in the digest; no e-mail, no extra line on the
+  thank-you page). The handler then queues `RecalculateBadgesForPlayer`, which re-anchors the Achievement Points
+  (`BadgeTier::SINGLE_TIER_POINTS`) and never removes it (no condition decides it).
+- **Counting:** like Early Adopter a bonus - it counts in its holders' earned count and total only
+  (`BadgeType::singleTier()` / `heldSingleTier()`; shelf, showcase, catalogue line, filter counts), so nobody is "one
+  short" in the months it can not be earned.
+- **Before it existed:** `bin/console myspeedpuzzling:award-santa-claus` (one-off after the deploy, safe to re-run) runs
+  every gift voucher purchase of a buyer with an account through the same rule.
+- Art: Santa's hat on the sky ribbon seal, the hat in coral (`tools/badge-art`, icon `santa-hat`).
 
 ## Visibility rules
 

@@ -93,7 +93,10 @@ final class PlayerAchievementsController extends AbstractController
         }
 
         $lists = null;
-        $hasSupporter = false;
+        /** @var list<BadgeType> $singleBadges */
+        $singleBadges = [];
+        /** @var list<string> $unrevealedSingles */
+        $unrevealedSingles = [];
 
         if ($player->activeMembership) {
             // One read of the player's badge rows feeds both the catalogue groups and the single-tier ones
@@ -111,12 +114,21 @@ final class PlayerAchievementsController extends AbstractController
                 hideProgressOf: $isOwn === false && $player->streakOptedOut ? [BadgeType::Streak] : [],
             );
 
-            // Early Adopter has a single tier granted by hand - not a catalogue row, shelved with the earned ones
-            $hasSupporter = array_filter($badges, static fn ($badge): bool => $badge->type === BadgeType::Supporter) !== [];
+            // The single-tier ones (Early Adopter, Santa Claus) are no catalogue rows - the held ones are shelved with
+            // the earned ones
+            $singleBadges = BadgeType::heldSingleTier($badges);
+
+            // The owner's unrevealed one is the "?" cell leading to the reveal page, like an unrevealed tier - never
+            // the finished badge before its reveal (everyone else always sees the finished badge)
+            foreach ($badges as $badge) {
+                if ($isOwn && $badge->type->isTiered() === false && $badge->isRevealed() === false) {
+                    $unrevealedSingles[] = $badge->type->value;
+                }
+            }
         }
 
         // The owner picks the order (All · Earned · Next up · Rarest first); a visitor gets one list, rarest first -
-        // what the player holds, the rarest leading, Early Adopter before everything (Jan 2026-10-11)
+        // what the player holds, the rarest leading, the single-tier ones before everything (Jan 2026-10-11)
         if ($isOwn) {
             $filters = BadgesOverviewController::MEMBER_FILTERS;
             $filter = AchievementCatalogueFilter::tryFrom($request->query->getString('show'));
@@ -137,15 +149,16 @@ final class PlayerAchievementsController extends AbstractController
             'lists' => $lists,
             'rows' => $lists?->rows($filter) ?? [],
             'filter_counts' => [
-                AchievementCatalogueFilter::All->value => ($lists?->count(AchievementCatalogueFilter::All) ?? 0) + ($hasSupporter ? 1 : 0),
-                AchievementCatalogueFilter::Earned->value => ($lists?->count(AchievementCatalogueFilter::Earned) ?? 0) + ($hasSupporter ? 1 : 0),
+                AchievementCatalogueFilter::All->value => ($lists?->count(AchievementCatalogueFilter::All) ?? 0) + count($singleBadges),
+                AchievementCatalogueFilter::Earned->value => ($lists?->count(AchievementCatalogueFilter::Earned) ?? 0) + count($singleBadges),
                 AchievementCatalogueFilter::NextUp->value => $lists?->count(AchievementCatalogueFilter::NextUp) ?? 0,
                 AchievementCatalogueFilter::Rarest->value => $lists?->count(AchievementCatalogueFilter::Rarest) ?? 0,
             ],
-            // The single-tier Early Adopter sits with the earned ones (All, Earned) - it has no progress nor rarity
-            'has_supporter' => $hasSupporter,
-            'supporter_first' => $filter === AchievementCatalogueFilter::Rarest,
-            'show_supporter' => $hasSupporter && in_array($filter, [AchievementCatalogueFilter::All, AchievementCatalogueFilter::Earned, AchievementCatalogueFilter::Rarest], true),
+            // The held single-tier ones sit with the earned ones (All, Earned) - they have no progress nor rarity
+            'single_badges' => $singleBadges,
+            'singles_first' => $filter === AchievementCatalogueFilter::Rarest,
+            'unrevealed_singles' => $unrevealedSingles,
+            'shown_singles' => in_array($filter, [AchievementCatalogueFilter::All, AchievementCatalogueFilter::Earned, AchievementCatalogueFilter::Rarest], true) ? $singleBadges : [],
         ]);
     }
 }

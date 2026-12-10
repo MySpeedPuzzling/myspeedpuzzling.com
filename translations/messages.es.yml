@@ -2409,7 +2409,7 @@ badges:
     "no_thanks": "¡No, gracias!"
     "text": "Esta es una de las funciones para miembros. La membresía también te da:"
   "have_voucher_code": "¿Tienes un código de cupón?"
-  "redeem_voucher": "Canjear cupón"
+  "redeem_voucher": "Introducir un código de cupón"
   "discount_ready": "¡Descuento del %discount% % listo!"
   "discount_ready_info": "Tu descuento se aplicará automáticamente al pagar."
   "discount_applied": "%discount% % de descuento en cada pago"

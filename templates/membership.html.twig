@@ -57,11 +57,6 @@
                     <div class="card-body">
                         {{ include('membership/_store_notices.html.twig', {notices: store_notices|default([]), app_store: null}) }}
 
-                        {# Members with medallions they have not revealed yet - lifetime, free trial and paid alike #}
-                        {% if is_active %}
-                            <twig:XpRevealInvite playerId="{{ player_id }}" />
-                        {% endif %}
-
                         {% if membership and membership.hasLifetimeGrant %}
                             {{ m.status('ok', 'bi bi-check-lg', 'membership.lifetime_membership_active'|trans) }}
 
@@ -152,11 +147,7 @@
                                 <p class="text-muted small text-center mt-2 mb-0">{{ 'membership.billing_portal_info'|trans }}</p>
                             {% endif %}
 
-                            {% if not membership.hasLifetimeGrant and not store_billed %}
-                                <p class="text-center small mt-3 mb-0">
-                                    <a href="{{ path('claim_voucher') }}" class="text-decoration-none"><i class="ci-gift me-1"></i> {{ 'membership.redeem_voucher'|trans }}</a>
-                                </p>
-                            {% endif %}
+                            {% set show_redeem_link = not membership.hasLifetimeGrant and not store_billed %}
                         {% else %}
                             {% if membership and membership.isEndedFreeTrialOnly(now) %}
                                 {{ m.status('wait', 'ci-time', 'free_trial.status.ended'|trans) }}
@@ -174,10 +165,17 @@
                             {{ include('membership/_subscription_plans.html.twig') }}
                         {% endif %}
 
-                        {# All year, for everyone - members buy gifts too (docs/features/gift-vouchers.md) #}
-                        {% if is_web() %}
-                            <p class="text-center small mt-3 mb-0 membership-gift-link">
-                                <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher"><i class="ci-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_button'|trans }}</a>
+                        {# One row of small links under the card: enter a voucher code (members whose months it can add to) and,
+                           all year on the web, buy a gift voucher - members buy gifts too (docs/features/gift-vouchers.md).
+                           A ticket for the code, the gift box only for the gift, so the two never look alike. #}
+                        {% if show_redeem_link|default(false) or is_web() %}
+                            <p class="membership-card-links small mt-3 mb-0">
+                                {% if show_redeem_link|default(false) %}
+                                    <a href="{{ path('claim_voucher') }}" class="text-decoration-none" data-testid="membership-redeem-voucher"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>{{ 'membership.redeem_voucher'|trans }}</a>
+                                {% endif %}
+                                {% if is_web() %}
+                                    <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher"><i class="ci-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_button'|trans }}</a>
+                                {% endif %}
                             </p>
                         {% endif %}
                     </div>
@@ -327,7 +325,7 @@
                     <summary>{{ 'membership.faq.voucher.question'|trans }}</summary>
                     <div class="membership-faq-answer">
                         <p>{{ 'membership.faq.voucher.answer'|trans }}</p>
-                        <p><a href="{{ path('claim_voucher') }}"><i class="ci-gift me-1"></i> {{ 'membership.redeem_voucher'|trans }}</a></p>
+                        <p><a href="{{ path('claim_voucher') }}"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>{{ 'membership.redeem_voucher'|trans }}</a></p>
                     </div>
                 </details>
                 {% if is_web() %}

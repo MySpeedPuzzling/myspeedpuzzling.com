@@ -713,7 +713,7 @@
     "no_thanks": "結構です！"
     "text": "これはメンバー向けの機能のひとつです。メンバーシップでは、ほかにも次のことができます："
   "have_voucher_code": "バウチャーコードをお持ちですか？"
-  "redeem_voucher": "バウチャーを利用する"
+  "redeem_voucher": "バウチャーコードを入力"
   "discount_ready": "%discount%%割引の準備ができました！"
   "discount_ready_info": "割引はお支払い時に自動的に適用されます。"
   "discount_applied": "毎回のお支払いが%discount%%割引"

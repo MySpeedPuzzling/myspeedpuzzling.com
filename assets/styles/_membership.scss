@@ -666,3 +666,13 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
 @media (prefers-reduced-motion: reduce) {
   .membership-group > summary::after { transition: none; }
 }
+
+// Small links under the offer card (templates/membership.html.twig): enter a voucher code + buy a gift voucher in one
+// centred row, wrapping onto two lines only when the card is too narrow.
+.membership-card-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .25rem 1.5rem;
+    text-align: center;
+}

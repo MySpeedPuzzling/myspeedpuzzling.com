@@ -164,13 +164,15 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $puzzleId = '018d0003-0000-0000-0000-000000000007';
             $connection->executeStatement('UPDATE player SET name = :name WHERE id IN (:regular, :stripe)', ['name' => self::PAYLOAD, 'regular' => PlayerFixture::PLAYER_REGULAR, 'stripe' => PlayerFixture::PLAYER_WITH_STRIPE]);
             $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+            // The ask and tip forms answer with a stream from the site modal only
+            $modal = [...$stream, 'HTTP_TURBO_FRAME' => 'modal-frame'];
 
             // A question by PLAYER_REGULAR (routed to PLAYER_WITH_STRIPE, who solved the puzzle) and a tip
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-            $browser->request('POST', '/en/puzzle/' . $puzzleId . '/questions/ask', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $stream);
+            $browser->request('POST', '/en/puzzle/' . $puzzleId . '/questions/ask', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $modal);
             self::assertResponseIsSuccessful();
             $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the ask stream answer');
-            $browser->request('POST', '/en/puzzle/' . $puzzleId . '/tip', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $stream);
+            $browser->request('POST', '/en/puzzle/' . $puzzleId . '/tip', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $modal);
             self::assertResponseIsSuccessful();
 
             $questionId = self::asText($connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));

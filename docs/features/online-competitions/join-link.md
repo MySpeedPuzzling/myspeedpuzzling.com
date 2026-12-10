@@ -410,3 +410,42 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   (`testTheJoinLinksPickListAndTeamRequestsKeepTheBlocklist`: the pick list either way, the bell row and the answer page
   after a block), `PrivateProfileCanaryTest` (`testATeamRequestOfAPrivatePlayerCarriesNoIdNorPicture`). The bundled
   path configurations of both shells are regenerated (`BundledPathConfigurationTest`).
+
+## As built: Stream W (wizard Extras row + Get ready rows)
+
+- **Extras row "Online timing"** (`templates/event_wizard/extras.html.twig`, `data-event-wizard-extra="online_timing"`):
+  offered by `EventWizardExtrasState::onlineTimingOffered()` = an online event (`EventIsOnline`) with a round that can
+  use it (`OnlineTimingAvailability`: not a pick round) and **no** round using it yet. Not a toolkit row (D1: managing
+  online timing is `COMPETITION_EDIT`), so it sits above the toolkit heading. An event in person reads nothing more
+  (the online rounds are queried only for an online event). Off by default; switched on: "How people take part" =
+  `onlineCameraMode` (Simple timer default, Camera on the puzzle with a Beta badge and its one line - the Online timing
+  page's `online_rounds.settings.camera_mode.*` words), one line on results (automatic with the simple timer, the review
+  with the camera - no control, the Online timing page has it), "Anyone with the link can join" (`onlineJoin`, ticked).
+  Already on → a line "Online timing on N rounds · <mode> · join link on" + "Manage" (`online_round_settings` of the
+  first online round by start, `_online_timing_line.html.twig`, shared with Review) - never turned off from here.
+- **Writes** inside `SaveEventWizardExtras` (step 5, before the displays so a later refusal rolls it back too):
+  `$enableOnlineRounds` = `EnableOnlineRound` per offered round (D3/D4 defaults: `none` + `automatic`), with
+  `$onlineCameraMode = required` the handler dispatches `UpdateOnlineRoundSettings` per round (`required` + `review`,
+  every other setting as the new `OnlineRound` has it), then `$enableOnlineJoin` (`EnableOnlineJoin` opens every round
+  whose clock allows - no `ChangeOnlineRoundJoining` needed). Locks: `EnableOnlineRound` takes the composite's own key
+  (the participants lock), the other two take none - `moreLockKeys()` unchanged. A refusal (`OnlineTimingNotAvailable`,
+  `OnlineCameraModeLocked`, `OnlineRoundNotFound`, `CompetitionRoundNotFound`) = `EventWizardExtraRefused('onlineTiming')`
+  → 422 with `event_wizard.extras.online_timing_refused` on the row, nothing written.
+- **Review:** `data-event-wizard-review-extra="online_timing"` with the same line.
+- **Get ready** (edit page): `JoinLinkItem` (order 45, `join_link`): the join link is on (a token exists only for an
+  online event, an edition by its series - so `is_online` is not asked) and a round uses online timing
+  → "Join link - share it", the link (`GetReadyRow::$copyRoute` → `url()` in `_get_ready.html.twig`, Copy + Share on
+  phones through `online-join-copy`), note "N joined" (`online_rounds.join_link.joined`), to do until somebody joined
+  (`done` once one did), "Manage" → the Join link card. `OnlineTestRunTip` (order 82, `online_test_run`): same
+  condition, until the first online round's planned start → "Do a test run" + note (open your own join link on a
+  phone, start "in 10 s", tap Finished, Reset), linking that round's stopwatch page (it has "Start in 10 s" and Reset).
+  Facts stay **2 statements**: the event statement gained `online_join_token` + `online_joiners` (`CountOnlineJoiners`'
+  rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
+- **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
+  `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
+  `event_wizard.get_ready.join_link`, `.online_test_run`, `.online_test_run_note`.
+- **Tests:** `EventWizardOnlineTimingTest` (in person no row; off by default writes nothing; one round simple timer +
+  join link + Review + "Manage" line; several rounds with the camera and no link, a pick round skipped; several rounds
+  simple timer all offered; a refusal writes nothing - camera on a round whose clock runs; checklist rows, copy link,
+  joined count, 2 statements; no link = no rows), `OnlineGetReadyItemsTest`. Existing wizard tests unchanged; click
+  counts unchanged (the row is off by default).

@@ -16749,6 +16749,13 @@ event_wizard:
             solo: "Places per table - Solo"
             duo: "Places per table - Pairs"
             team: "Places per table - Teams"
+        online_timing: "Online timing"
+        online_timing_help: "Everybody competes from home on their phone: one clock for all, and a Finished tap records the time."
+        online_join_help: "One link to share - people join a round by themselves and get their personal link at once."
+        online_results: "Results are recorded automatically with the simple timer; with the camera, you confirm them in the review."
+        online_timing_refused: "Online timing could not be turned on - a round changed meanwhile (its clock started, or it became a pick round). Nothing was saved. Try again, or turn it on on the round's Online timing page."
+        online_timing_added: "{1}Online timing on 1 round|[0,Inf[Online timing on %count% rounds"
+        online_join_on: "join link on"
     structure:
         title: "How is it played?"
         how_played: "Do competitors qualify for later rounds?"
@@ -16920,6 +16927,9 @@ event_wizard:
         stopwatch_test: "Test run: start the stopwatch without \"Reveal the puzzles\" ticked"
         participant_links: "Help people link their profiles"
         participant_links_note: "{1}1 person on your list has no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions.|[0,Inf[%count% people on your list have no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions."
+        join_link: "Join link - share it"
+        online_test_run: "Do a test run"
+        online_test_run_note: "Open your own join link on a phone, start the round \"in 10 s\", tap Finished, then Reset."
         continue: "Continue setting up"
         continue_text: "This draft is not finished yet - the wizard takes you to the next step."
         link:

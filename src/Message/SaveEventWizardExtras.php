@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 
 /**
  * The event creation wizard's "Extras" (W-creation-wizard-research.md §3.8) in one transaction - all or nothing: a row
@@ -16,12 +17,17 @@ use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
  * 2. $links - EditCompetition with the registration/results links elsewhere, every other field as it is;
  * 3. $removeReferees / $addReferees - the judges (AddCompetitionReferee answers its outcome, returned by the handler);
  * 4. $competitorPages - ChangeCompetitorPageSettings (QR tags, competitor pages, time proposals);
- * 5. $displays - AddCompetitionDisplay per row (`timerScreen`, `overlay`), refused over the event's limit;
- * 6. $standings - CreateCompetitionStanding per category ("overall standings");
- * 7. $tableLabels - SetRoundTableLabels per category ("Name the tables like your hall plan", spws-wizard.md package D).
+ * 5. $enableOnlineRounds - "Online timing" (docs/features/online-competitions/join-link.md §3.6): EnableOnlineRound per
+ *    round that can use it (the simple timer, recorded automatically - D3, D4), then with $onlineCameraMode `required`
+ *    UpdateOnlineRoundSettings per round (the camera, confirmed in the review - the round's other settings as they
+ *    are), then $enableOnlineJoin ("Anyone with the link can join" - EnableOnlineJoin opens the rounds itself);
+ * 6. $displays - AddCompetitionDisplay per row (`timerScreen`, `overlay`), refused over the event's limit;
+ * 7. $standings - CreateCompetitionStanding per category ("overall standings");
+ * 8. $tableLabels - SetRoundTableLabels per category ("Name the tables like your hall plan", spws-wizard.md package D).
  *
  * Holds the event's participants lock and every other key its nested messages take (the referees', the displays' -
- * SerializedByLocks), until the commit.
+ * SerializedByLocks), until the commit. EnableOnlineRound takes the event's participants lock (the composite's own key);
+ * the settings and the join link take none.
  */
 readonly final class SaveEventWizardExtras implements SerializedByLocks
 {
@@ -31,6 +37,7 @@ readonly final class SaveEventWizardExtras implements SerializedByLocks
      * @param array<string, AddCompetitionDisplay> $displays the Extras row (form field) => its display
      * @param list<CreateCompetitionStanding> $standings
      * @param list<SetRoundTableLabels> $tableLabels
+     * @param list<EnableOnlineRound> $enableOnlineRounds
      */
     public function __construct(
         public string $competitionId,
@@ -42,9 +49,17 @@ readonly final class SaveEventWizardExtras implements SerializedByLocks
         public array $displays = [],
         public array $standings = [],
         public array $tableLabels = [],
+        public array $enableOnlineRounds = [],
+        // null = the default of a newly enabled round (the simple timer); `required` = the camera, confirmed in the review
+        public null|OnlineCameraMode $onlineCameraMode = null,
+        public null|EnableOnlineJoin $enableOnlineJoin = null,
     ) {
         $competitionId = strtolower($competitionId);
-        $nested = [$registration, $links, ...$removeReferees, ...$addReferees, $competitorPages, ...array_values($displays), ...$standings, ...$tableLabels];
+        $nested = [$registration, $links, ...$removeReferees, ...$addReferees, $competitorPages, ...array_values($displays), ...$standings, ...$tableLabels, ...$enableOnlineRounds, $enableOnlineJoin];
+
+        if ($enableOnlineRounds === [] && ($onlineCameraMode !== null || $enableOnlineJoin !== null)) {
+            throw new \InvalidArgumentException('The camera mode and the join link come with the rounds turned on.');
+        }
 
         foreach ($nested as $message) {
             if ($message !== null && strtolower($message->competitionId) !== $competitionId) {
@@ -62,7 +77,8 @@ readonly final class SaveEventWizardExtras implements SerializedByLocks
             && $this->competitorPages === null
             && $this->displays === []
             && $this->standings === []
-            && $this->tableLabels === [];
+            && $this->tableLabels === []
+            && $this->enableOnlineRounds === [];
     }
 
     public function lockKey(): string

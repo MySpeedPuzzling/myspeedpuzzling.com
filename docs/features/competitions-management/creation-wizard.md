@@ -147,6 +147,10 @@ names the row), the event re-read from the database (`EntityManager::refresh`: t
 request's memory otherwise). The composite holds the event's participants lock and the referees' and displays' keys its
 nested messages take (`SerializedByLocks` - `LockUntilCommittedMiddleware` takes every key, sorted, until the commit).
 No Extras for a series - every feature belongs to a date.
+An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)
+or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `EnableOnlineRound` per round, the camera's
+settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
+Stream W").
 
 **Review**: every value incl. the inferred ones, the approval note (`OrganizationApprovalPolicy`), Publish
 (`PublishCompetition`) → the edit page with "Published - here's what's left", or Keep as draft.
@@ -269,7 +273,8 @@ there are none, else the review). Words never shown on these pages: edition, leg
 `EventGetReadyChecklist` + one `GetReadyItem` class per row (`src/Services/EventWizard/GetReady/`), facts from
 `GetEventGetReadyFacts` (exactly 2 statements, pinned). Rows only when meaningful: event details, rounds and puzzles,
 judges (tip until added), registration (x of y taken), table numbers (entries + tables), name tags (QR), timer screen /
-OBS overlay / stopwatch test run tips. Collapse remembered per event in localStorage; hidden once the event is over.
+OBS overlay / stopwatch test run tips, and for an online event with its join link on "Join link - share it" (link + Copy,
+N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse remembered per event in localStorage; hidden once the event is over.
 
 ## Duplicate with a new date + moving rounds (W4, for every event)
 - `duplicate_competition` GET = the form (new date required, name prefilled - an edition's trailing number +1, date

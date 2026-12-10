@@ -27,6 +27,8 @@ readonly final class GetReadyRoundFacts
         // Its entries: solo participants going, or teams of a pairs/teams round - like GetRoundResultsOverview
         public int $entriesTotal,
         public int $entriesWithTableNumber,
+        // The round uses online timing (an online_round row)
+        public bool $usesOnlineTiming = false,
     ) {
     }
 }

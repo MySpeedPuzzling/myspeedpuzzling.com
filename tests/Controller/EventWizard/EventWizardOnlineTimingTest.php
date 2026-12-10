@@ -1,0 +1,374 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\EventWizard;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+
+/**
+ * Stream W of the join link (docs/features/online-competitions/join-link.md §3.6, D2-D4): the Extras step's "Online
+ * timing" row of an online event with rounds (one round and several rounds), Review's line, and the "Get ready" rows
+ * "Join link - share it" and "Do a test run" - within the checklist's two statements.
+ */
+final class EventWizardOnlineTimingTest extends WebTestCase
+{
+    use QueryCountAssertions;
+
+    private const string ORGANISER = PlayerFixture::PLAYER_REGULAR;
+    private const string FORM = 'event_wizard_extras_form';
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+    }
+
+    public function testAnEventInPersonHasNoOnlineTimingRow(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: false);
+
+        $this->browser->request('GET', $this->url($competitionId));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-event-wizard-extra="online_timing"]');
+        self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineTiming]"]');
+    }
+
+    public function testOffByDefaultAndContinuingWithItOffWritesNothing(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+
+        $crawler = $this->browser->request('GET', $this->url($competitionId));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-event-wizard-extra="online_timing"]');
+        self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
+        // Switched on, the simple timer and the join link are what it starts with (D3)
+        self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineCameraMode]"][value="none"]')->attr('checked'));
+        self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineJoin]"]')->attr('checked'));
+        self::assertSelectorTextContains('[data-event-wizard-online-mode="required"]', 'Beta');
+        self::assertSelectorTextContains('[data-event-wizard-online-results]', 'recorded automatically');
+        // Not a toolkit row
+        self::assertCount(0, $crawler->filter('[data-event-wizard-toolkit-rows] ~ [data-event-wizard-extra="online_timing"]'));
+
+        $this->submit($competitionId, []);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
+        self::assertSame([], $this->onlineRounds($competitionId));
+        self::assertNull($this->joinToken($competitionId));
+    }
+
+    public function testOneRoundSimpleTimerWithTheJoinLink(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $round = $this->onlyRound($competitionId);
+
+        $this->submit($competitionId, ['onlineTiming' => true]);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
+
+        self::assertSame([$round => ['camera_mode' => 'none', 'confirmation' => 'automatic', 'join_open' => true]], $this->onlineRounds($competitionId));
+        self::assertNotNull($this->joinToken($competitionId));
+
+        // Review lists it; coming back it is a line with "Manage" - never switched off from here
+        $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        self::assertSelectorTextContains('[data-event-wizard-review-extra="online_timing"]', 'Online timing on 1 round · Simple timer · join link on');
+        self::assertSelectorNotExists('[data-event-wizard-review-extra="none"]');
+
+        $crawler = $this->browser->request('GET', $this->url($competitionId));
+        self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineTiming]"]');
+        self::assertSelectorExists('[data-event-wizard-extra="online_timing"][data-event-wizard-set-up]');
+        self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-event-wizard-extra="online_timing"] a')->attr('href'));
+
+        // Continuing again changes nothing
+        $token = $this->joinToken($competitionId);
+        $this->submit($competitionId, []);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
+        self::assertSame($token, $this->joinToken($competitionId));
+    }
+
+    public function testSeveralRoundsWithTheCameraAndNoJoinLink(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $solo = $this->onlyRound($competitionId);
+        $team = $this->copyRound($solo, 'team', 'Teams', '+1 hour');
+        // A pick-K-of-N round cannot use online timing (OnlineTimingAvailability) - left as it is
+        $pick = $this->copyRound($solo, 'solo', 'Pick round', '+2 hours', pick: true);
+
+        $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'required', 'onlineJoin' => false]);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
+
+        self::assertSame([
+            $solo => ['camera_mode' => 'required', 'confirmation' => 'review', 'join_open' => false],
+            $team => ['camera_mode' => 'required', 'confirmation' => 'review', 'join_open' => false],
+        ], $this->onlineRounds($competitionId));
+        self::assertArrayNotHasKey($pick, $this->onlineRounds($competitionId));
+        self::assertNull($this->joinToken($competitionId));
+
+        $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        self::assertSelectorTextContains('[data-event-wizard-review-extra="online_timing"]', 'Online timing on 2 rounds · Camera on the puzzle');
+        self::assertSelectorTextNotContains('[data-event-wizard-review-extra="online_timing"]', 'join link');
+    }
+
+    public function testSeveralRoundsSimpleTimerOffersEveryRoundOnTheJoinLink(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $solo = $this->onlyRound($competitionId);
+        $pairs = $this->copyRound($solo, 'duo', 'Pairs', '+1 hour');
+
+        $this->submit($competitionId, ['onlineTiming' => true]);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
+
+        self::assertSame([
+            $solo => ['camera_mode' => 'none', 'confirmation' => 'automatic', 'join_open' => true],
+            $pairs => ['camera_mode' => 'none', 'confirmation' => 'automatic', 'join_open' => true],
+        ], $this->onlineRounds($competitionId));
+        self::assertNotNull($this->joinToken($competitionId));
+    }
+
+    /**
+     * A row refused while writing (the camera of a round whose clock already left `waiting` - OnlineCameraModeLocked)
+     * writes nothing at all: no online round, no join link, not the registration typed with it - 422 on that row
+     */
+    public function testARefusalWritesNothing(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $round = $this->onlyRound($competitionId);
+        $this->database()->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :id",
+            ['at' => TestClock::now()->modify('-1 minute')->format('Y-m-d H:i:s'), 'id' => $round],
+        );
+
+        $this->submit($competitionId, [
+            'registration' => true,
+            'capacity' => '30',
+            'onlineTiming' => true,
+            'onlineCameraMode' => 'required',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-event-wizard-extra="online_timing"]', 'Online timing could not be turned on');
+        self::assertSame([], $this->onlineRounds($competitionId));
+        self::assertNull($this->joinToken($competitionId));
+        self::assertFalse($this->database()->fetchOne('SELECT registration_managed FROM competition WHERE id = :id', ['id' => $competitionId]));
+        // Opened again: the event as it is - the row still offered (nothing in memory from the rolled back rows), off
+        $crawler = $this->browser->request('GET', $this->url($competitionId));
+        self::assertNull($crawler->filter('input[name="' . self::FORM . '[registration]"]')->attr('checked'));
+        self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
+    }
+
+    public function testTheChecklistHasTheJoinLinkAndTheTestRunWithinTwoStatements(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $round = $this->onlyRound($competitionId);
+        $this->submit($competitionId, ['onlineTiming' => true]);
+        self::assertResponseRedirects();
+        $token = $this->joinToken($competitionId);
+        self::assertNotNull($token);
+
+        $crawler = $this->editPage($competitionId);
+        $rows = self::rows($crawler);
+        self::assertSame('todo', $rows['join_link'] ?? null);
+        self::assertSame('tip', $rows['online_test_run'] ?? null);
+        self::assertSelectorTextContains('[data-get-ready-row="join_link"]', 'Join link - share it');
+        self::assertSelectorTextContains('[data-get-ready-row="join_link"]', 'Nobody has joined through the link yet.');
+        self::assertStringEndsWith('/join/' . $token, $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy-url]')->text());
+        self::assertStringEndsWith('/join/' . $token, (string) $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy]')->attr('data-online-join-copy-url-value'));
+        self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-get-ready-row="join_link"] a')->attr('href'));
+        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Open your own join link on a phone');
+        self::assertStringContainsString('/en/manage-round-stopwatch/' . $round, (string) $crawler->filter('[data-get-ready-row="online_test_run"] a')->attr('href'));
+
+        // Somebody joined: done, counted - and a participant who is not a joiner is not counted
+        foreach (['join_link', 'imported'] as $source) {
+            $this->database()->executeStatement(
+                "INSERT INTO competition_participant (id, name, country, competition_id, source) VALUES (:id, 'Ada', 'cz', :competition, :source)",
+                ['id' => Uuid::uuid7()->toString(), 'competition' => $competitionId, 'source' => $source],
+            );
+        }
+
+        $crawler = $this->editPage($competitionId);
+        self::assertSame('done', self::rows($crawler)['join_link'] ?? null);
+        self::assertSelectorTextContains('[data-get-ready-row="join_link"]', '1 person joined through the link.');
+
+        // Still the checklist's two statements
+        $this->startCountingQueries($this->browser);
+        $this->browser->request('GET', '/en/edit-event/' . $competitionId);
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, array_filter(
+            $this->executedSql($this->browser),
+            static fn (string $sql): bool => str_contains($sql, 'AS overlays_count') || str_contains($sql, 'AS with_table_number'),
+        ));
+    }
+
+    public function testNoJoinLinkNoRows(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $this->submit($competitionId, ['onlineTiming' => true, 'onlineJoin' => false]);
+        self::assertResponseRedirects();
+
+        $rows = self::rows($this->editPage($competitionId));
+        self::assertArrayNotHasKey('join_link', $rows);
+        self::assertArrayNotHasKey('online_test_run', $rows);
+    }
+
+    /**
+     * Basics of a new one-round event - its id
+     */
+    private function startDraft(bool $online): string
+    {
+        $before = $this->competitionIds();
+        $crawler = $this->browser->request('GET', '/en/new-event/basics');
+        self::assertResponseIsSuccessful();
+
+        $this->browser->submit($crawler->filter('form[name="event_wizard_basics_form"]')->form(), [
+            'event_wizard_basics_form[name]' => 'Online Cup',
+            'event_wizard_basics_form[isOnline]' => '0',
+            'event_wizard_basics_form[location]' => 'Library, Brno',
+            'event_wizard_basics_form[dateFrom]' => '15.06.2027',
+            'event_wizard_basics_form[startTime]' => '10:00',
+        ]);
+
+        $created = array_values(array_diff($this->competitionIds(), $before));
+        self::assertCount(1, $created);
+
+        if ($online) {
+            // Online like Basics' "Online" (EditCompetition clears the location)
+            $this->database()->executeStatement('UPDATE competition SET is_online = true, location = NULL WHERE id = :id', ['id' => $created[0]]);
+        }
+
+        return $created[0];
+    }
+
+    /**
+     * Submits the step from the page as it is, changed by $values (bool = tick/untick a switch)
+     *
+     * @param array<string, string|bool> $values
+     */
+    private function submit(string $competitionId, array $values): Crawler
+    {
+        $crawler = $this->browser->request('GET', $this->url($competitionId));
+        self::assertResponseIsSuccessful();
+        $form = $crawler->filter('form[name="' . self::FORM . '"]')->form();
+
+        foreach ($values as $field => $value) {
+            $name = self::FORM . '[' . $field . ']';
+
+            if (is_bool($value)) {
+                $input = $form[$name];
+                self::assertInstanceOf(ChoiceFormField::class, $input);
+                $value ? $input->tick() : $input->untick();
+            } else {
+                $form[$name] = $value;
+            }
+        }
+
+        return $this->browser->submit($form);
+    }
+
+    private function editPage(string $competitionId): Crawler
+    {
+        $crawler = $this->browser->request('GET', '/en/edit-event/' . $competitionId);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-get-ready]');
+
+        return $crawler;
+    }
+
+    /**
+     * @return array<string, string> row key => done | todo | tip
+     */
+    private static function rows(Crawler $crawler): array
+    {
+        $rows = [];
+
+        foreach ($crawler->filter('[data-get-ready-row]') as $row) {
+            self::assertInstanceOf(\DOMElement::class, $row);
+            $rows[$row->getAttribute('data-get-ready-row')] = $row->getAttribute('data-get-ready-state');
+        }
+
+        return $rows;
+    }
+
+    private function url(string $competitionId): string
+    {
+        return '/en/new-event/' . $competitionId . '/extras';
+    }
+
+    private function onlyRound(string $competitionId): string
+    {
+        $roundId = $this->database()->fetchOne('SELECT id FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]);
+        self::assertIsString($roundId);
+
+        return $roundId;
+    }
+
+    /**
+     * Another round of the draft like $roundId - its id
+     */
+    private function copyRound(string $roundId, string $category, string $name, string $later, bool $pick = false): string
+    {
+        $copyId = Uuid::uuid7()->toString();
+        $this->database()->executeStatement(
+            "INSERT INTO competition_round SELECT (jsonb_populate_record(NULL::competition_round, to_jsonb(cr) || jsonb_build_object('id', CAST(:copy AS UUID), 'category', CAST(:category AS TEXT), 'name', CAST(:name AS TEXT), 'slug', CAST(:copy AS TEXT), 'starts_at', cr.starts_at + CAST(:later AS INTERVAL), 'puzzle_format', CAST(:format AS TEXT), 'puzzles_to_solve', CASE WHEN :format = 'pick' THEN 1 END, 'team_size', CASE WHEN :category = 'team' THEN 4 END))).* FROM competition_round cr WHERE cr.id = :id",
+            ['copy' => $copyId, 'category' => $category, 'name' => $name, 'later' => ltrim($later, '+'), 'format' => $pick ? 'pick' : 'total', 'id' => $roundId],
+        );
+
+        return $copyId;
+    }
+
+    /**
+     * @return array<string, array{camera_mode: string, confirmation: string, join_open: bool}> round id => its online timing
+     */
+    private function onlineRounds(string $competitionId): array
+    {
+        $rounds = [];
+
+        foreach (
+            $this->database()->fetchAllAssociative(
+                'SELECT o.round_id, o.camera_mode, o.confirmation, o.join_open FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id ORDER BY cr.starts_at',
+                ['id' => $competitionId],
+            ) as $row
+        ) {
+            /** @var array{round_id: string, camera_mode: string, confirmation: string, join_open: bool} $row */
+            $rounds[$row['round_id']] = ['camera_mode' => $row['camera_mode'], 'confirmation' => $row['confirmation'], 'join_open' => $row['join_open']];
+        }
+
+        return $rounds;
+    }
+
+    private function joinToken(string $competitionId): null|string
+    {
+        $token = $this->database()->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $competitionId]);
+
+        return is_string($token) ? $token : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function competitionIds(): array
+    {
+        return array_map(static fn (mixed $id): string => is_scalar($id) ? (string) $id : '', $this->database()->fetchFirstColumn('SELECT id FROM competition'));
+    }
+
+    private function database(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
+    }
+}

@@ -39,6 +39,19 @@
                     {%- endif -%}
                     <div class="flex-grow-1 min-w-0">
                         <div class="{{ row.done is same as(true) ? 'text-body-secondary' : '' }}">{{ row.labelKey|trans(row.labelParameters) }}</div>
+                        {% if row.copyRoute is not null %}
+                            {#- A link to hand out (the join link): the address, Copy, and Share on phones - online-join-copy -#}
+                            {%- set copy_url = url(row.copyRoute, row.copyRouteParameters) -%}
+                            <div class="d-flex flex-wrap align-items-center gap-2 my-1" data-get-ready-copy data-controller="online-join-copy" data-online-join-copy-url-value="{{ copy_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                                <code class="small text-break user-select-all" data-get-ready-copy-url>{{ copy_url }}</code>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0" data-action="online-join-copy#copy" data-online-join-copy-target="label">
+                                    <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 d-md-none" data-action="online-join-copy#share">
+                                    <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
+                                </button>
+                            </div>
+                        {% endif %}
                         {% if row.noteKey is not null %}
                             <div class="small text-muted">{{ row.noteKey|trans(row.noteParameters) }}</div>
                         {% endif %}

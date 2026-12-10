@@ -17,6 +17,10 @@ enum FeedCardKind: string
     case Wishlist = 'wishlist';
     case Events = 'events';
     case BeatYourTime = 'beat_your_time';
+    // "Questions for you": puzzle questions routed to the player (docs/features/home-feed/phase-5-puzzle-qa.md) - the
+    // card AND being asked at all (routing, the bell row, the push), the same setting as Edit profile's "Ask me about
+    // puzzles I solved". Listed only while puzzle Q&A is visible; Reset never turns it back on (FeedSettings::reset())
+    case Questions = 'questions';
 
     public function enabledByDefault(bool $rankingOptedOut): bool
     {

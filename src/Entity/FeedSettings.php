@@ -82,6 +82,10 @@ class FeedSettings
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(options: ['default' => true])]
         public bool $notifyCommentReplies = true,
+        // "Answers to my questions" (docs/features/home-feed/phase-5-puzzle-qa.md): the bell row and push of answers
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(options: ['default' => true])]
+        public bool $notifyQuestionAnswers = true,
     ) {
     }
 
@@ -144,7 +148,11 @@ class FeedSettings
     public function reset(DateTimeImmutable $now): void
     {
         $this->finishesFrom = FeedFinishesFrom::Everyone;
-        $this->kinds = [];
+        // Being asked about puzzles is a notification switch too (Edit profile shows it, "Stop asking me?" sets it): a
+        // reset never turns bell rows and pushes back on (docs/features/home-feed/phase-5-puzzle-qa.md D-reset)
+        $this->kinds = array_key_exists(FeedCardKind::Questions->value, $this->kinds)
+            ? [FeedCardKind::Questions->value => $this->kinds[FeedCardKind::Questions->value]]
+            : [];
         $this->pieceBuckets = null;
         $this->changed($now);
     }
@@ -193,6 +201,12 @@ class FeedSettings
     public function changeNotifyCommentReplies(bool $on, DateTimeImmutable $now): void
     {
         $this->notifyCommentReplies = $on;
+        $this->updatedAt = $now;
+    }
+
+    public function changeNotifyQuestionAnswers(bool $on, DateTimeImmutable $now): void
+    {
+        $this->notifyQuestionAnswers = $on;
         $this->updatedAt = $now;
     }
 

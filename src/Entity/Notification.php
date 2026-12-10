@@ -129,6 +129,12 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|Competition $targetCompetition = null,
+        // PuzzleQuestionAsked / PuzzleQuestionAnswered: the question; PuzzleAnswerHelpful: the answer
+        // (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications") - no actor, the text is built when it is read
+        #[ManyToOne]
+        #[JoinColumn(onDelete: 'CASCADE')]
+        #[Immutable]
+        public null|PuzzleQaEntry $targetPuzzleQaEntry = null,
     ) {
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
         $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));

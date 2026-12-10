@@ -190,6 +190,27 @@ readonly final class NotificationRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * The one notification of a type about one question or answer for one player (docs/features/home-feed/
+     * phase-5-puzzle-qa.md "Notifications": one row per question / answer, reopened or never written twice)
+     */
+    public function findForPuzzleQaEntry(string $playerId, NotificationType $type, string $entryId): null|Notification
+    {
+        /** @var null|Notification */
+        return $this->entityManager->createQueryBuilder()
+            ->select('n')
+            ->from(Notification::class, 'n')
+            ->where('n.player = :player')
+            ->andWhere('n.type = :type')
+            ->andWhere('n.targetPuzzleQaEntry = :entry')
+            ->setParameter('player', $playerId)
+            ->setParameter('type', $type)
+            ->setParameter('entry', $entryId)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function hasUnreadTeamRenamedNotification(Player $player, PuzzlingTeam $team, Player $renamedBy): bool
     {
         $count = $this->entityManager->createQueryBuilder()

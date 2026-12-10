@@ -106,4 +106,20 @@ readonly final class CountryLanguage
 
         return self::LANGUAGES[strtolower(trim($countryCode))] ?? null;
     }
+
+    /**
+     * The same map as an SQL expression over a `player.country` column - NULL for a country without one language (the
+     * routing of puzzle questions prefers solvers who read the question's language, docs/features/home-feed/
+     * phase-5-puzzle-qa.md D-language)
+     */
+    public static function sqlOf(string $countryColumn): string
+    {
+        $cases = '';
+
+        foreach (self::LANGUAGES as $country => $language) {
+            $cases .= " WHEN '{$country}' THEN '{$language}'";
+        }
+
+        return "(CASE LOWER(BTRIM({$countryColumn})){$cases} END)";
+    }
 }

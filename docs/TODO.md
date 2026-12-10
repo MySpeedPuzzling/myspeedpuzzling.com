@@ -11,7 +11,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Jan buys one voucher on production (2026-12-10, works; refund in the Dashboard still untried)
 - [x] Admin: `/admin/vouchers` filters All / Bought / Issued, a bought row shows price per voucher, buyer, date, refund; revoked ones sit under "Expired / revoked" (2026-12-10)
 - [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
-- [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
+- [ ] Give the announcement modal a go: `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production (Jan decides), then drop the switch (gift-vouchers.md "Announcement modal")
+- [ ] Maybe: a gift announcement for Mother's/Father's day (a new `AnnouncementModal` case - each case is once per player ever)
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in

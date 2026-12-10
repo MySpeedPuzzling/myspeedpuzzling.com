@@ -4,16 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
-use DateTimeImmutable;
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Voucher;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
 use SpeedPuzzling\Web\Message\RecordGiftVoucherPurchase;
 use SpeedPuzzling\Web\Repository\VoucherPurchaseRepository;
-use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Query\IsHintDismissed;
 use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherLinks;
-use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherPromo;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -25,7 +20,6 @@ use Symfony\Component\BrowserKit\Cookie;
 use Stripe\Service\PriceService;
 use Stripe\StripeClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -198,124 +192,15 @@ final class GiftVoucherPagesTest extends WebTestCase
         self::assertCount(1, $cleared, 'The referral cookie is used up');
     }
 
-    public function testOutOfSeasonOnlyTheSmallButtonShows(): void
+    public function testTheMembershipPageHasNoGiftBannerOnlyTheSmallLink(): void
     {
         $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        // The test clock stands in October
+        // Gift vouchers are announced by a one-time modal now (GiftVoucherAnnouncementTest), never by a banner
         $browser->request('GET', '/en/membership');
-        $this->assertSelectorNotExists('[data-testid="gift-voucher-strip"]');
+        $this->assertSelectorNotExists('.gift-strip, .gift-promo');
         $this->assertSelectorExists('[data-testid="membership-buy-gift-voucher"]');
-    }
-
-    public function testTheStripShowsInTheChristmasSeasonUntilDismissed(): void
-    {
-        $browser = self::createClient();
-        // One kernel for every request: a reboot would drop the season clock set below
-        $browser->disableReboot();
-        $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorExists('[data-testid="gift-voucher-strip"]');
-
-        $browser->request('POST', '/en/dismiss-hint', ['type' => 'gift_voucher_strip']);
-        $this->assertResponseStatusCodeSame(204);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorNotExists('[data-testid="gift-voucher-strip"]');
-        $this->assertSelectorExists('[data-testid="membership-buy-gift-voucher"]');
-    }
-
-    public function testAdminsSeeTheLavaCardFirstOnAllThreePlacesEveryoneElseTheStrip(): void
-    {
-        $browser = self::createClient();
-        // One kernel for every request: a reboot would drop the season clock set below
-        $browser->disableReboot();
-        $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorExists('[data-testid="gift-promo-membership"] a[href="/en/gift-membership?from=membership"]');
-        $this->assertSelectorNotExists('[data-testid="gift-voucher-strip"]');
-
-        $browser->request('GET', '/en/hub');
-        $this->assertSelectorExists('[data-testid="gift-promo-home"]');
-        $this->assertSelectorNotExists('[data-testid="puzzled-entry-hub"]');
-
-        $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
-        $this->assertSelectorExists('[data-testid="gift-promo-profile"]');
-
-        $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        $this->assertSelectorNotExists('[data-testid="gift-promo-profile"]');
-
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorNotExists('[data-testid="gift-promo-membership"]');
-        $this->assertSelectorExists('[data-testid="gift-voucher-strip"] a[href="/en/gift-membership?from=membership"]');
-        $browser->request('GET', '/en/hub');
-        $this->assertSelectorNotExists('[data-testid="gift-promo-home"]');
-    }
-
-    public function testOneCrossHidesTheLavaCardEverywhereAndBringsNoStripBack(): void
-    {
-        $browser = self::createClient();
-        // One kernel for every request: a reboot would drop the season clock set below
-        $browser->disableReboot();
-        $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-
-        $browser->request('POST', '/en/dismiss-hint', ['type' => 'gift_voucher_promo']);
-        $this->assertResponseStatusCodeSame(204);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorNotExists('[data-testid="gift-promo-membership"]');
-        $this->assertSelectorNotExists('[data-testid="gift-voucher-strip"]');
-        $browser->request('GET', '/en/hub');
-        $this->assertSelectorNotExists('[data-testid="gift-promo-home"]');
-        $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
-        $this->assertSelectorNotExists('[data-testid="gift-promo-profile"]');
-    }
-
-    public function testAfterChristmasEveOnlyTheMembershipPageKeepsTheLavaCard(): void
-    {
-        $browser = self::createClient();
-        // One kernel for every request: a reboot would drop the season clock set below
-        $browser->disableReboot();
-        $this->setClock(new DateTimeImmutable('2026-12-27 12:00:00'));
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorExists('[data-testid="gift-promo-membership"]');
-        $browser->request('GET', '/en/hub');
-        $this->assertSelectorNotExists('[data-testid="gift-promo-home"]');
-    }
-
-    public function testTheSwitchReleasesTheLavaCardToEveryoneOrNobody(): void
-    {
-        self::bootKernel();
-        $container = self::getContainer();
-        $regular = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_REGULAR);
-        $admin = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_ADMIN);
-        $promo = fn (string $mode): GiftVoucherPromo => new GiftVoucherPromo(
-            $container->get(IsHintDismissed::class),
-            new MockClock(new DateTimeImmutable('2026-12-15 12:00:00')),
-            $mode,
-        );
-
-        self::assertFalse($promo('admins')->isShownTo($regular, GiftVoucherPromo::HOME));
-        self::assertTrue($promo('admins')->isShownTo($admin, GiftVoucherPromo::HOME));
-        self::assertTrue($promo('everyone')->isShownTo($regular, GiftVoucherPromo::HOME));
-        self::assertTrue($promo('everyone')->isReleasedTo($regular));
-        self::assertFalse($promo('off')->isShownTo($admin, GiftVoucherPromo::MEMBERSHIP));
-        self::assertFalse($promo('off')->isReleasedTo($admin));
-        self::assertFalse($promo('everyone')->isShownTo(null, GiftVoucherPromo::HOME));
-    }
-
-    private function setClock(DateTimeImmutable $now): void
-    {
-        self::getContainer()->set(ClockInterface::class, new MockClock($now));
     }
 
     /**

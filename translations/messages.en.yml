@@ -19918,7 +19918,7 @@ gift_voucher:
         title: "The perfect gift for a puzzler doesn't exist…"
         line: "Oh wait, here it is: MySpeedPuzzling membership."
         button: "Gift a voucher"
-        hide: "Hide the gift tip"
+        later: "Maybe later"
     meta:
         title: "Give MySpeedPuzzling membership as a gift"
         description: "A gift voucher for 3, 6, 9 or 12 months of MySpeedPuzzling membership - delivered instantly, printable in 4 colours, valid for 3 years."
@@ -19952,10 +19952,6 @@ gift_voucher:
         redeemed: "Redeemed on %date%"
         expired: "Expired"
         revoked: "Cancelled (refunded)"
-    strip:
-        title: "Looking for the perfect gift for a puzzler?"
-        text: "Give them MySpeedPuzzling membership."
-        hide: "Hide"
     purchased:
         title: "Gift vouchers you bought"
         note: "We only show when a voucher was redeemed - never who redeemed it."

@@ -55,7 +55,7 @@ final class GiftVoucherOfferTest extends TestCase
     #[DataProvider('seasonDays')]
     public function testSeason(string $day, bool $on): void
     {
-        self::assertSame($on, GiftVoucherSeason::isOn(new DateTimeImmutable($day)));
+        self::assertSame($on, GiftVoucherSeason::isBeforeChristmas(new DateTimeImmutable($day)));
     }
 
     /**
@@ -66,8 +66,8 @@ final class GiftVoucherOfferTest extends TestCase
         yield ['2026-11-14', false];
         yield ['2026-11-15', true];
         yield ['2026-12-24', true];
-        yield ['2027-01-06', true];
-        yield ['2027-01-07', false];
+        yield ['2026-12-25', false];
+        yield ['2027-01-06', false];
         yield ['2027-06-01', false];
     }
 }

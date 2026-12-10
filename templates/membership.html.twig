@@ -29,14 +29,6 @@
     {% set store_living = membership and membership.hasLivingStoreSubscription %}
 
     <div class="membership-page pb-5">
-        {# Christmas season only, dismissable for good (docs/features/gift-vouchers.md): the lava-lamp promo card for
-           whom GIFT_PROMO lets in, the plain strip for everybody else until then #}
-        {% if is_web() and gift_promo_shown('membership') %}
-            {{ include('gift_voucher/_promo_card.html.twig', {placement: 'membership', class: 'mb-4'}) }}
-        {% elseif is_web() and gift_strip|default(false) %}
-            {{ include('gift_voucher/_strip.html.twig') }}
-        {% endif %}
-
         {# ============ Hero: pitch | the next step ============ #}
         <section class="row gy-4 gx-lg-5 align-items-start membership-hero">
             <div class="col-lg-6">

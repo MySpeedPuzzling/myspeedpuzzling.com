@@ -19658,7 +19658,7 @@ gift_voucher:
         title: "Le cadeau parfait pour un puzzleur n'existe pas…"
         line: "Ah si, le voici : l'adhésion MySpeedPuzzling."
         button: "Offrir un bon"
-        hide: "Masquer l'idée cadeau"
+        later: "Peut-être plus tard"
     meta:
         title: "Offrez l'adhésion MySpeedPuzzling"
         description: "Un bon cadeau de 3, 6, 9 ou 12 mois d'adhésion MySpeedPuzzling : livré instantanément, imprimable en 4 couleurs, valable 3 ans."
@@ -19692,10 +19692,6 @@ gift_voucher:
         redeemed: "Utilisé le %date%"
         expired: "Expiré"
         revoked: "Annulé (remboursé)"
-    strip:
-        title: "Vous cherchez le cadeau idéal pour un puzzleur ?"
-        text: "Offrez-lui l'adhésion MySpeedPuzzling."
-        hide: "Masquer"
     purchased:
         title: "Les bons cadeaux que vous avez achetés"
         note: "Nous indiquons seulement quand un bon a été utilisé, jamais par qui."

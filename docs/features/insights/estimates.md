@@ -1,6 +1,6 @@
 # Personal time estimates - option C (Phase 6c)
 
-Built by stream **6c** behind `INSIGHTS_PUBLIC` (admins always). Decisions: [`README.md`](./README.md) §3 "Estimates",
+Built by stream **6c** behind `INSIGHTS_PUBLIC` (admins only until the launch, 2026-12-10 - the flag is retired). Decisions: [`README.md`](./README.md) §3 "Estimates",
 "Picture-only estimates", "Predicted difficulty", "Prediction windows", "Display rollout". Plan:
 [`implementation-plan.md`](./implementation-plan.md) §6.2. Design of record: [`prototype.html`](./prototype.html), Plan
 tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gates.md`](./image-estimate-gates.md).
@@ -15,7 +15,7 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 | Marketplace card | The same line under the puzzle's link; an estimated tier on the picture's corner (dashed ring + "?") |
 | The sheet | A tap on a line opens `#estimate-sheet` (one per page, `base.html.twig`): the time, the 50 % likely window, the 80 % range, what it rests on, how sure, the tier. A bottom sheet on phones |
 
-Free players (flag on): the puzzle page shows the lock "≈ ? for you" (opens `#membersExclusiveModal`); every other
+Free players: the puzzle page shows the lock "≈ ? for you" (opens `#membersExclusiveModal`); every other
 surface stays as it is today (its own lock where it has one: the list's locked difficulty icon, the Picker's locked
 prediction row). Members who switched time predictions off: a note with the settings link on the puzzle page, nothing
 on lists. Guests: nothing.
@@ -24,9 +24,8 @@ on lists. Guests: nothing.
 
 The one call of every surface (`src/Services/Insights/ResolvePersonalEstimates.php`):
 
-1. `InsightsFeature::isVisibleTo()` false (flag off and not an admin) or a guest → **null**: the templates render
-   exactly what they did before (whitespace-identical - every new part sits behind `{% if estimates … %}` on a line that
-   already ended in a tag), and **nothing is queried**;
+1. a guest → **null**: the templates render the page without estimates (every part sits behind
+   `{% if estimates … %}`), and **nothing is queried**;
 2. no active membership (a free trial counts as one) → `PersonalEstimates::locked()`, nothing queried;
 3. `time_predictions_opted_out` → `optedOut()`, nothing queried;
 4. else `GetPersonalEstimates::forPuzzles()` - **one statement for the whole list** - plus the gate record once per
@@ -36,8 +35,7 @@ The viewer decides, never whoever the list belongs to: the times are always the 
 
 ## Which number - the one rule (`GetPersonalEstimates`)
 
-A puzzle shows **the same time on every surface**: the card, the lines, the sheet, the Insights panel and the Picker /
-collections prediction rows (while the flag hides the estimates), the recap's live prediction. Pinned by
+A puzzle shows **the same time on every surface**: the card, the lines, the sheet, the Picker card, the recap's live prediction. Pinned by
 `GetPersonalEstimatesTest::testEveryPuzzleShowsTheTimeEveryOtherSurfaceShows` (every fixture player × puzzle equals
 `GetPlayerPrediction::forPuzzle()`) and on the production copy (1,822 player × puzzle pairs equal to
 `GetPlayerPredictions`, 0 different).
@@ -144,10 +142,9 @@ before. The rendering of the picks is 6b's.
   for a whole list, the picture estimate only where the gate passes (and the gate asked with the size group × kind),
   the picture never replacing a prediction from solves, secret puzzles never, the community time for a player without
   a pace, the collection rank.
-- `tests/Controller/PersonalEstimatesDisplayTest.php` - flag off: no markup and **no estimate statement** on the puzzle
-  page, the lists, the Picker and the marketplace for a non-admin member, no lock for a free player; admins always;
-  flag on: the card (same window wording, the Insights panel without its own prediction), the estimated chip (dashed,
-  "?", "(estimated)"), the free player's lock, opted out, one line per row for exactly one statement more, the sheet
+- `tests/Controller/PersonalEstimatesDisplayTest.php` - a guest: no markup and **no estimate statement** on the puzzle
+  page; the card (same window wording, the Insights panel without its own prediction), the estimated chip (dashed,
+  "?", "(estimated)"), the free player's lock, opted out, one line per row for exactly one estimate statement per page, the sheet
   once per page, the Picker card, gate pass vs fail on a k = 0 puzzle (gate record read once), a secret puzzle on a
   list.
 - `tests/Value/EstimateTimeTest.php` - rounding, never outside the shown window (a sweep).
@@ -160,10 +157,11 @@ on the production copy with synthetic picture estimates; they are not in the rep
 
 ## At the launch (plan §8)
 
-- Remove the flag: the "while hidden" branches go with it - the Insights panel's own prediction block
-  (`_difficulty_section.html.twig`), the Picker card's old prediction row and its `GetPlayerPredictions` call, the
-  collections "+ predictions" pill (or keep the pill for the "my times" display mode only), the `GetPlayerPrediction`
-  call of `PuzzleDetailController`.
+- **Done (#728, 2026-12-10):** the flag is removed and the "while hidden" branches with it - the Insights panel's own
+  prediction block (`_difficulty_section.html.twig`), the Picker card's old prediction row and its
+  `GetPlayerPredictions` call, the `GetPlayerPrediction` call of `PuzzleDetailController`. The collections
+  "+ predictions" display mode stays (a stored setting); its pill is never drawn now - the estimate line stands in
+  (Jan decides whether the mode goes, `docs/TODO.md`).
 - The `MODEL_VERSION` bump that lets the image prior into the statistical predictor closes every gate until the new
   evaluation (`image-estimate-gates.md`); `first_solves` estimates then rest on the blend automatically.
 - The Picker's time-budget / gap filters still use the statistical centre in SQL (k ≥ 1): a picture-only estimate shows

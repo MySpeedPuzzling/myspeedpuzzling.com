@@ -3,9 +3,8 @@
 Status: **built 2026-10-19 (stream 5d), gate v2 2026-10-27, gate v3 2026-12-09 (while v7 is shown), nothing shown.** The gate decides where Phase 6c may show a
 picture-based estimate (`implementation-plan.md` §5.4, §6.2). Jan's decision (README §3, "Picture-only estimates"):
 members get them, clearly marked as estimated, **switched on once the out-of-sample gates pass on the backfill**, and
-picture-only estimates show only where the gate passes, even after `INSIGHTS_PUBLIC` is gone. Until the launch only
-admins see Insights (`INSIGHTS_PUBLIC` off), so the gate decides nothing a player or guest sees today - it decides the
-launch.
+picture-only estimates show only where the gate passes, also after the launch (2026-12-10, `INSIGHTS_PUBLIC` retired):
+every member with estimates now sees what the gate opens.
 
 Where the numbers come from: the image pipeline's `difficulty_prior` derive pushes one estimate per puzzle
 (`puzzle_difficulty_estimate`, `image-pipeline.md` §7); the app predicts every first try three ways side by side -

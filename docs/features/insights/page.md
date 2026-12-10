@@ -6,7 +6,7 @@ marketplace: [`estimates.md`](./estimates.md). Decisions:
 [`README.md`](./README.md). Plan: [`implementation-plan.md`](./implementation-plan.md) §7. Visual design of record:
 [`prototype.html`](./prototype.html). Numbers: [`computation.md`](./computation.md).
 
-## Routes and flag
+## Routes and who
 
 | What | Where |
 |---|---|
@@ -14,13 +14,13 @@ marketplace: [`estimates.md`](./estimates.md). Decisions:
 | Live component | `Insights` (`src/Component/Insights.php`, `templates/components/Insights.html.twig`, partials in `templates/insights/`) |
 | Profile tab | `PlayerHeaderTab::Insights` after Statistics, owner-only (`isOwnerOnly()`), its link has no player (`routeParameters()`) |
 | Menu row | user menu, after Statistics (`data-testid="menu-insights"`) |
-| "See why" | the added-time recap (`recap-see-why`) and the result detail (`result-see-why`), own solo results only (`insights_see_why_url()`): to `#insights-expected` for members and `#insights-median` for free players once the player has `InsightsReport::MIN_RESULTS` results that count (`GetInsightsResultCount`, one short statement, only while Insights is visible), to the page itself (its empty state) before that |
-| Flag | `INSIGHTS_PUBLIC` (default `0`) → `InsightsFeature::isVisibleTo(?PlayerProfile)` = flag **or** `ADMIN_ACCESS`; Twig `insights_visible()`. While it is off, a non-admin gets a 404, no tab, no menu row, no "See why", and the Live endpoint renders nothing. See `docs/features/feature_flags.md` |
+| "See why" | the added-time recap (`recap-see-why`) and the result detail (`result-see-why`), own solo results only (`insights_see_why_url()`): to `#insights-expected` for members and `#insights-median` for free players once the player has `InsightsReport::MIN_RESULTS` results that count (`GetInsightsResultCount`, one short statement), to the page itself (its empty state) before that |
+| Who | every signed-in player (launched 2026-12-10, `INSIGHTS_PUBLIC` retired - `docs/features/feature_flags.md`); a guest is sent to sign in and the Live endpoint renders nothing for one |
 
 ## How a render works
 
 1. `Insights::load()`: the signed-in profile (the time zone and `time_predictions_opted_out` are only on the viewer's own
-   row), then `InsightsFeature`.
+   row); nothing for a guest.
 2. The props are normalised through `InsightsCriteria::fromUserInput(props, isMember, hasTimezone)`. A free player's
    members-only values are dropped, and "Some filters of this link are for members" says so - read from this
    request's criteria, never from the cached report (two links that strip to the same filters share one report). The normalised values
@@ -113,7 +113,7 @@ same.
 ## Tests
 
 - `tests/Controller/InsightsControllerTest.php`:
-  - the flag: off = 404, no tab, no menu row; admins always;
+  - every signed-in player has the tab (own profile only) and the menu row;
   - owner-only and guests;
   - every section for a free and a member player, in all 6 languages;
   - the free page has locks and no members-only markup;
@@ -124,8 +124,7 @@ same.
 - `tests/Component/InsightsComponentTest.php`:
   - a free player's filters are stripped;
   - the `when` select;
-  - the drill-down;
-  - nothing renders while the flag is off.
+  - the drill-down.
 - `tests/Controller/InsightsPageQueryBudgetTest.php`: the statement budget.
 - `tests/Services/Insights/PredictionAccuracyBuilderTest.php`: the 80 % hit rate (only predictions with a stored 80 %
   range, judged against the shown range, from 10 on).
@@ -197,9 +196,9 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
 - **Shelf picks show stream 6c's estimate line** (`insights/estimate/_line.html.twig`: ≈ time, certainty bar, tier chip,
   a tap opens the shared `#estimate-sheet`) - the same numbers as the puzzle page and the lists (ShelfPicks reads
   `GetPersonalEstimates` since 6c). The controller resolves them for the picks with `ResolvePersonalEstimates`
-  (members only, null while InsightsFeature hides Insights); the line is a button, so the row's picture and name are
+  (members only, null for a guest); the line is a button, so the row's picture and name are
   the links.
-- `InsightsFrameRequest::context()` applies the page's rules: signed in, `InsightsFeature` (404 while hidden), the
+- `InsightsFrameRequest::context()` applies the page's rules: signed in (404 otherwise), the
   signed-in player's own id only (the URL carries no player), membership with trials counted
   (`PlayerProfile::$activeMembership`), `time_predictions_opted_out`, the time zone for the criteria, and the page's
   filters from the URL - only the part's keys, a free player's members-only values dropped (`InsightsCriteria`).
@@ -242,7 +241,7 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 
 **Tests:**
 - `tests/Controller/InsightsFramesControllerTest.php` (the fixture players join the insights ladder):
-  - flag off = 404 for every frame; guests to sign-in; a frame opened on its own redirects to its section;
+  - guests to sign-in; a frame opened on its own redirects to its section;
   - the page's frame ids and srcs are the ones that answer;
   - every frame for a member and a free player; the free HTML carries locks with counts and no members-only markup;
   - predictions switched off; opted out of rankings; only the viewer's own data;

@@ -20,7 +20,7 @@ Jan's, made during the planning session of 2026-10-18 - do not re-ask them.
    - Artwork crop, colours, traits, OCR, embeddings, segmentation, structured description; results go through the internal API.
    - It powers **the killer feature**: a personal time estimate for puzzles nobody has solved yet.
    - It also powers image traits in the skill map, look-alikes for duplicate checks, and later public surfaces.
-4. **Display behind one feature flag** (`INSIGHTS_PUBLIC`, admins always see it), removed once the estimate gates pass
+4. **Display behind one feature flag** (`INSIGHTS_PUBLIC`, admins always see it - removed 2026-12-10, PR #728), removed once the estimate gates pass
    and the image analysis apart from `describe` is complete (Jan 2026-10-23: launch before `describe`, which fills
    its tags in the ~6 days after).
 

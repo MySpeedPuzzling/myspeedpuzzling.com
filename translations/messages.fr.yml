@@ -2474,7 +2474,7 @@ competition_referees:
     "no_thanks": "Non, merci !"
     "text": "C'est l'une des fonctionnalités réservées aux membres. L'adhésion vous offre aussi :"
   "have_voucher_code": "Vous avez un code promo ?"
-  "redeem_voucher": "Utiliser un bon"
+  "redeem_voucher": "Saisir un code de bon"
   "discount_ready": "Réduction de %discount% % prête !"
   "discount_ready_info": "Votre réduction sera appliquée automatiquement lors du paiement."
   "discount_applied": "%discount% % de réduction sur chaque paiement"

@@ -2953,7 +2953,7 @@ membership:
       keep_yearly: "Keep the yearly plan"
       keep_monthly: "Keep the monthly plan"
     have_voucher_code: "Have a voucher code?"
-    redeem_voucher: "Redeem a voucher"
+    redeem_voucher: "Enter a voucher code"
     discount_ready: "%discount%% discount ready!"
     discount_ready_info: "Your discount will be applied automatically at checkout."
     discount_applied: "%discount%% discount on every payment"

@@ -2399,7 +2399,7 @@ badges:
     "no_thanks": "Nein, danke!"
     "text": "Das ist eine der Funktionen für Mitglieder. Eine Mitgliedschaft bringt dir außerdem:"
   "have_voucher_code": "Haben Sie einen Gutscheincode?"
-  "redeem_voucher": "Gutschein einlösen"
+  "redeem_voucher": "Gutscheincode eingeben"
   "discount_ready": "%discount% % Rabatt bereit!"
   "discount_ready_info": "Ihr Rabatt wird beim Bezahlen automatisch angewendet."
   "discount_applied": "%discount% % Rabatt auf jede Zahlung"

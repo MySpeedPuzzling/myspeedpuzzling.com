@@ -2482,7 +2482,7 @@ recap_progress:
     "no_thanks": "Ne, děkuji!"
     "text": "Tohle je jedna z funkcí pro členy. Členství ti dá také:"
   "have_voucher_code": "Máte slevový kód?"
-  "redeem_voucher": "Uplatnit voucher"
+  "redeem_voucher": "Zadat kód voucheru"
   "discount_ready": "Sleva %discount% % je připravena!"
   "discount_ready_info": "Sleva se automaticky uplatní při platbě."
   "discount_applied": "Sleva %discount% % na každou platbu"

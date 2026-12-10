@@ -103,9 +103,9 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $competitionId = $this->startDraft(online: true);
         $solo = $this->onlyRound($competitionId);
-        $team = $this->copyRound($solo, 'team', 'Teams', '+1 hour');
+        $team = $this->copyRound($solo, 'team', 'Teams', 1);
         // A pick-K-of-N round cannot use online timing (OnlineTimingAvailability) - left as it is
-        $pick = $this->copyRound($solo, 'solo', 'Pick round', '+2 hours', pick: true);
+        $pick = $this->copyRound($solo, 'solo', 'Pick round', 2, pick: true);
 
         $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'required', 'onlineJoin' => false]);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
@@ -127,7 +127,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $competitionId = $this->startDraft(online: true);
         $solo = $this->onlyRound($competitionId);
-        $pairs = $this->copyRound($solo, 'duo', 'Pairs', '+1 hour');
+        $pairs = $this->copyRound($solo, 'duo', 'Pairs', 1);
 
         $this->submit($competitionId, ['onlineTiming' => true]);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/review', 303);
@@ -321,12 +321,12 @@ final class EventWizardOnlineTimingTest extends WebTestCase
     /**
      * Another round of the draft like $roundId - its id
      */
-    private function copyRound(string $roundId, string $category, string $name, string $later, bool $pick = false): string
+    private function copyRound(string $roundId, string $category, string $name, int $hoursAfter, bool $pick = false): string
     {
         $copyId = Uuid::uuid7()->toString();
         $this->database()->executeStatement(
             "INSERT INTO competition_round SELECT (jsonb_populate_record(NULL::competition_round, to_jsonb(cr) || jsonb_build_object('id', CAST(:copy AS UUID), 'category', CAST(:category AS TEXT), 'name', CAST(:name AS TEXT), 'slug', CAST(:copy AS TEXT), 'starts_at', cr.starts_at + CAST(:later AS INTERVAL), 'puzzle_format', CAST(:format AS TEXT), 'puzzles_to_solve', CASE WHEN :format = 'pick' THEN 1 END, 'team_size', CASE WHEN :category = 'team' THEN 4 END))).* FROM competition_round cr WHERE cr.id = :id",
-            ['copy' => $copyId, 'category' => $category, 'name' => $name, 'later' => ltrim($later, '+'), 'format' => $pick ? 'pick' : 'total', 'id' => $roundId],
+            ['copy' => $copyId, 'category' => $category, 'name' => $name, 'later' => $hoursAfter . ' hours', 'format' => $pick ? 'pick' : 'total', 'id' => $roundId],
         );
 
         return $copyId;

@@ -147,9 +147,8 @@ $gift-coral-ink: #d63c42;
 }
 
 // ---------- the announcement modal (templates/modals/announcements/_gift_voucher.html.twig) ----------
-// The Puzzled card's lava lamp (_puzzled-entry.scss) in the brand's warm colours as the modal's top: coral (the
-// primary), raspberry and a touch of gold drifting on deep raspberry. The blobs stay soft enough that white text keeps
-// 4.5:1 wherever they pass; reduced motion = the same picture, still. Only transforms animate.
+// A clean Christmas scene in the brand's coral: slowly falling snow and a few fir trees on a snowy line that runs into
+// the white body (Jan + Simona 2026-12-10). Reduced motion = the same flakes, still, where the formula put them.
 .gift-announcement {
   overflow: hidden;
   border: 0;
@@ -158,30 +157,40 @@ $gift-coral-ink: #d63c42;
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    padding: 2rem 1.5rem 1.75rem;
-    background: #3d1124;
+    padding: 2rem 1.5rem 4rem;
+    background: linear-gradient(160deg, #fe7b7c, #f0585b);
     color: $white;
     text-align: center;
   }
 
-  &__lava {
+  &__snow {
     position: absolute;
     inset: 0;
     z-index: -1;
+    pointer-events: none;
 
-    span {
+    i {
       position: absolute;
-      width: 75%;
-      height: 150%;
+      left: var(--x);
+      top: var(--y);
+      width: var(--s);
+      height: var(--s);
       border-radius: 50%;
-      will-change: transform;
-      animation: gift-announcement-lava 19s ease-in-out infinite alternate;
+      background: $white;
+      opacity: var(--o);
+      animation: gift-announcement-snow var(--d) linear infinite;
+      animation-delay: calc(var(--w) * -1);
     }
+  }
 
-    span:nth-child(1) { left: -25%; top: -45%; background: radial-gradient(closest-side, rgba(254, 105, 106, .72), rgba(254, 105, 106, 0)); }
-    span:nth-child(2) { left: 20%; top: -10%; background: radial-gradient(closest-side, rgba(196, 40, 92, .85), rgba(196, 40, 92, 0)); animation-duration: 24s; animation-delay: -7s; }
-    span:nth-child(3) { right: -28%; top: -50%; background: radial-gradient(closest-side, rgba(254, 105, 106, .62), rgba(254, 105, 106, 0)); animation-duration: 28s; animation-delay: -13s; }
-    span:nth-child(4) { left: 45%; top: 30%; width: 45%; height: 90%; background: radial-gradient(closest-side, rgba(255, 176, 92, .42), rgba(255, 176, 92, 0)); animation-duration: 33s; animation-delay: -4s; }
+  &__trees {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    z-index: -1;
+    display: block;
+    width: 100%;
+    height: 3.6rem;
   }
 
   &__icon {
@@ -192,8 +201,9 @@ $gift-coral-ink: #d63c42;
     height: 3.75rem;
     margin-bottom: 1rem;
     border-radius: 50%;
-    background: rgba($white, .16);
-    box-shadow: inset 0 0 0 1px rgba($white, .28), 0 .5rem 1.25rem -.5rem rgba(0, 0, 0, .35);
+    background: $white;
+    color: #f0585b;
+    box-shadow: 0 .5rem 1.125rem -.5rem rgba(0, 0, 0, .35);
     font-size: 1.75rem;
   }
 
@@ -206,7 +216,7 @@ $gift-coral-ink: #d63c42;
   }
 
   &__line {
-    color: rgba($white, .92);
+    color: $white;
     font-size: 1.0625rem;
   }
 
@@ -223,21 +233,21 @@ $gift-coral-ink: #d63c42;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: rgba($white, .85);
+    color: rgba($white, .9);
     font-size: .9rem;
 
-    &:hover, &:focus-visible { color: $white; background: rgba($white, .12); }
+    &:hover, &:focus-visible { color: $white; background: rgba($white, .15); }
     &:focus-visible { outline: 2px solid $white; outline-offset: -4px; }
   }
 }
 
-@keyframes gift-announcement-lava {
-  0% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(20%, 9%) scale(1.1); }
-  66% { transform: translate(-15%, 13%) scale(.93); }
-  100% { transform: translate(14%, -7%) scale(1.05); }
+// Top to bottom with a little sway; the negative delays spread the flakes over the whole height from the first frame
+@keyframes gift-announcement-snow {
+  0% { top: -6%; transform: translateX(0); }
+  50% { transform: translateX(10px); }
+  100% { top: 104%; transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gift-announcement__lava span { animation: none; }
+  .gift-announcement__snow i { animation: none; }
 }

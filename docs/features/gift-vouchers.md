@@ -75,10 +75,11 @@ gift page, the small "Buy a gift voucher" link in the membership page's offer ca
   (`gift_voucher`), `GiftVoucherAnnouncementRule`, `templates/modals/announcements/_gift_voucher.html.twig`, styles
   `.gift-announcement` in `_gift-voucher.scss`. Once per player ever, web only, never in the middle of something, at
   least 14 days after another announcement modal.
-- **Look:** the top of the modal is the lava lamp - the Puzzled card's moving blobs in the brand's warm colours (coral
-  `$primary`, raspberry, a touch of gold on deep raspberry) - with a glass gift icon, the title and the line in white, ×
-  top right. Below on white: three points (right away by e-mail, 4 colours, valid 3 years), "Gift a voucher" →
-  `gift_membership`, "Maybe later".
+- **Look:** the top of the modal is a clean Christmas scene in the brand's coral (Jan + Simona 2026-12-10, after the
+  lava lamp was too busy): slowly falling snow (still with reduced motion), a few green fir trees on a snowy line that
+  runs into the white body, a white circle with the coral gift icon, the title and the line in white, × top right.
+  Below on white: three points (right away by e-mail, 4 colours, valid 3 years), "Gift a voucher" → `gift_membership`,
+  "Maybe later".
 - **Who:** every signed-in player the switch lets in - members too (they buy gifts as well) - and only before Christmas,
   15 Nov - 24 Dec (`GiftVoucherSeason::isBeforeChristmas()`): whoever has not seen it by then keeps it for next year.
   Ahead of the free trial offer, behind the XP launch reveal and Puzzled 2026.

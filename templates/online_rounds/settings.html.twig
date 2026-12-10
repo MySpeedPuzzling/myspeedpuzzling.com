@@ -206,6 +206,10 @@
             {% endif %}
         {% endif %}
 
+        {% if join_link is not null %}
+            {{ include('online_rounds/_join_link_card.html.twig', {return_url: page_url}) }}
+        {% endif %}
+
         {% if availability.isAvailable %}
             <section class="card shadow-sm mb-4" data-online-participants aria-labelledby="online-participants-title">
                 <div class="card-body">

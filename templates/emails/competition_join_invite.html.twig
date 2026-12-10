@@ -1,0 +1,26 @@
+{% extends 'emails/_card_layout.html.twig' %}
+{% trans_default_domain 'emails' %}
+{# "{sender} added you to their team" (SendCompetitionJoinInviteEmailHandler, docs/features/online-competitions/
+   join-link.md D5): a signed-in joiner picked the receiver as a co-puzzler - the receiver accepts or declines on
+   MySpeedPuzzling, nothing is linked before. Never anybody's e-mail address. Names auto-escaped. #}
+{% set preheader = 'competition_join_invite.preheader'|trans %}
+
+{% block cards %}
+    {{ card_open }}
+        <h1 style="-webkit-hyphens: none; hyphens: none; font-size: 24px; line-height: 1.25; font-weight: bold; color: #373f50; margin: 0 0 12px 0; Margin: 0 0 12px 0;">{{ 'competition_join_invite.title'|trans({'%sender%': senderName}) }}</h1>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 12px 0; Margin: 0 0 12px 0; line-height: 1.5;">{{ 'competition_join_invite.greeting'|trans({'%name%': receiverName}) }}</p>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0; Margin: 0; line-height: 1.5;">{{ 'competition_join_invite.intro'|trans({'%sender%': senderName, '%event%': eventName, '%round%': roundName}) }}</p>
+        {% if teamName is not null %}
+            <p style="-webkit-hyphens: none; hyphens: none; font-size: 15px; line-height: 1.4; color: #6b7488; margin: 8px 0 0 0; Margin: 8px 0 0 0;">{{ teamName }}</p>
+        {% endif %}
+    {{ card_close }}
+
+    {{ card_open }}
+        <center style="min-width: 0;">
+            <button href="{{ answerUrl }}">{{ 'competition_join_invite.button'|trans }}</button>
+        </center>
+        <p style="-webkit-hyphens: none; hyphens: none; font-size: 14px; line-height: 1.5; color: #6b7488; margin: 14px 0 0 0; Margin: 14px 0 0 0;">{{ 'competition_join_invite.why'|trans }}</p>
+    {{ card_close }}
+{% endblock %}
+
+{% block footer_note %}{{ 'competition_join_invite.opt_out'|trans({'%settingsUrl%': settingsUrl|e('html_attr'), '%unsubscribeUrl%': unsubscribeUrl|e('html_attr')})|raw }}{% endblock %}

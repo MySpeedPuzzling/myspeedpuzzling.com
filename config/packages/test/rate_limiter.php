@@ -15,6 +15,18 @@ return App::config([
             'online_watch' => 'in-memory',
         ],
         'rate_limiter' => [
+            // Per IP and per event, outliving the test like login_ip: the join link's limits are tested with their own
+            // factory (OnlineJoinControllerTest)
+            'online_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_join_event' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'login_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

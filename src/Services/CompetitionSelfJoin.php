@@ -39,9 +39,11 @@ readonly final class CompetitionSelfJoin
 
     /**
      * Revives the player's soft-deleted self-joined row or creates one - "not on the list": whatever organiser's row the
-     * player was connected to is not them and is let go of.
+     * player was connected to is not them and is let go of. A new row's link records how it was made: "I'm going"
+     * (`self_join`, every caller from before the join link) or the event's join link (`join_link`, JoinOnlineRound) - a
+     * revived row is a rejoin either way.
      */
-    public function takeOwnRow(Competition $competition, Player $player): CompetitionParticipant
+    public function takeOwnRow(Competition $competition, Player $player, ParticipantLinkMethod $via = ParticipantLinkMethod::SelfJoin): CompetitionParticipant
     {
         $competitionId = $competition->id->toString();
 
@@ -71,7 +73,7 @@ readonly final class CompetitionSelfJoin
         );
 
         $this->participantRepository->save($participant);
-        $this->participantLinks->link($participant, $player, ParticipantLinkMethod::SelfJoin, $player, $this->clock->now());
+        $this->participantLinks->link($participant, $player, $via, $player, $this->clock->now());
 
         return $participant;
     }

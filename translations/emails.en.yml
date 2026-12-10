@@ -690,3 +690,23 @@ gift_vouchers_purchased:
         <p>The voucher can be redeemed until <b>%validUntil%</b>.</p>
     buyer_note: "For the buyer: your vouchers and whether they have been redeemed are always on <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">your membership page</a>."
     thanks: "Thank you for supporting MySpeedPuzzling - and for sharing the joy of puzzling!"
+
+online_join_link:
+    subject: "Your link to %event%"
+    preheader: "Your personal link to the online competition - keep this e-mail."
+    title: "You're in: %event%"
+    greeting: "Hi %name%,"
+    intro: "You joined %round%, which starts %time%. Open your personal link on the device you'll puzzle with."
+    button: "Open my competition page"
+    keep_private: "This link is yours alone - anyone who has it can compete as you, so please don't share it."
+    why: "You get this e-mail because you gave this address when joining %event%."
+
+competition_join_invite:
+    subject: "%sender% picked you for %event%"
+    preheader: "Accept or decline on MySpeedPuzzling - nothing is linked before you answer."
+    title: "%sender% picked you as a co-puzzler"
+    greeting: "Hi %name%,"
+    intro: "%sender% joined %round% of %event% and picked you as their partner."
+    button: "Accept or decline"
+    why: "Accept and the place is linked to your profile, so your result will be yours. Nothing happens until you answer."
+    opt_out: 'You get this e-mail because you have e-mail notifications on. <a href="%settingsUrl%">E-mail settings</a> · <a href="%unsubscribeUrl%">Stop these e-mails</a>'

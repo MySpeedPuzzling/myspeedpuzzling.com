@@ -1014,3 +1014,18 @@ $online-on-air: #d6293e;
         transition: none;
     }
 }
+
+// ---------------------------------------------------------------- Stream C: the join link card (join-link.md §3.4)
+
+.online-join-link-card {
+    .online-join-link-url {
+        font-family: $font-family-monospace;
+        font-size: $font-size-sm;
+    }
+
+    .online-join-link-qr svg {
+        display: block;
+        width: 8rem;
+        height: 8rem;
+    }
+}

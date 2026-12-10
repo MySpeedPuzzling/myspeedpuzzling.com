@@ -176,6 +176,8 @@ final readonly class NativePathConfiguration
         'data_import_new',
         'feedback',
         'report_content',
+        // The online event's join link form (docs/features/online-competitions/join-link.md §3.4)
+        'online_join_page',
         'request_api_access',
         'claim_voucher',
         // Library, lists and the marketplace

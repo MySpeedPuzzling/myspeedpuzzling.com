@@ -9935,6 +9935,7 @@ participants_sheet_people:
     source_self_joined: "Joined by themselves"
     source_imported: "Imported"
     source_manual: "Added by an organiser"
+    source_join_link: "Joined via link"
     status_reserved: "Reserved"
     status_paid: "Paid"
     status_waitlisted: "Waitlist"
@@ -11194,6 +11195,30 @@ compete:
 
 # Online competitions: the organiser's pages (docs/features/online-competitions/)
 online_rounds:
+    join_link:
+        title: "Join link"
+        intro: "One link for the whole event: whoever has it joins an open round by themselves - their name, their partners, and they get their personal link at once. Share it in your group, newsletter or stream."
+        switch: "Anyone with the link can join"
+        enable: "Turn on"
+        disable: "Turn off"
+        disable_confirm: "Turn the join link off? The link stops working at once - turning it on again makes a new link."
+        off_note: "Turning it off stops the link at once; turning it on again makes a new link."
+        share: "Share"
+        joined: "{0}Nobody has joined through the link yet.|{1}1 person joined through the link.|]1,Inf[%count% people joined through the link."
+        round_open: "Offer %round% on the join link"
+        closes: "Joining closes"
+        closes_at_start: "When the round starts"
+        closes_round_end: "When the round ends (late joiners welcome)"
+        save_round: "Save"
+        regenerate: "New link"
+        regenerate_confirm: "Make a new join link? The old one stops working at once - everyone who already joined keeps their personal link."
+        flash:
+            enable: "The join link is on."
+            disable: "The join link is off."
+            regenerate: "A new join link is ready. The old one no longer works."
+            round: "Saved."
+            expired: "The page was open too long - please try again."
+            unavailable: "The join link is not available for this event."
     settings:
         title: "Online timing"
         unavailable:
@@ -17351,6 +17376,8 @@ participant_linking:
         import: "import"
         online_link: "personal link"
         approved: "approved"
+        join_link: "join link"
+        join_invite: "accepted a team request"
     flash:
         requested: "Sent - the organiser will confirm it."
         dispute_sent: "This name is linked to another profile. We asked the organiser to check it."
@@ -19933,3 +19960,110 @@ comments_opt_out:
 reactions_opt_out:
     label: "Hide applause"
     help: "You won't see applause and won't get notified about it. Nothing is deleted."
+online_join:
+    title: "Join %event%"
+    eyebrow: "Online competition"
+    copy: "Copy"
+    copied: "Copied"
+    round:
+        choose: "Choose a round"
+        solo: "Solo"
+        duo: "Pairs"
+        team: "Teams"
+        team_of: "[0,Inf[Teams of %count%"
+    known:
+        line: "This browser joined as %name%."
+        not_you: "Not you?"
+    form:
+        you_label: "Joining as"
+        you: "You (%name%)"
+        name: "Your name"
+        partners_pair: "Your partner"
+        partners_team: "Your teammates"
+        partner_label: "Partner %number%"
+        partner_placeholder: "Name"
+        partner_optional: "Name (optional)"
+        pick_label: "Or pick a puzzler you know"
+        pick_placeholder: "Pick from people you puzzled with"
+        pick_why: "A picked puzzler gets a request - their name is linked only once they accept."
+        add_teammate: "Add teammate"
+        team_name_pair: "Pair name"
+        team_name_team: "Team name"
+        optional: "(optional)"
+        country: "Country"
+        country_none: "Choose your country"
+        email: "E-mail"
+        email_why: "Only to send you your personal link - so you never lose it."
+        submit: "Join"
+        what_next: "You get your personal link to the competition right away."
+    error:
+        expired: "The page was open too long - please try again."
+        check_failed: "We could not check that you're not a robot. Please try again."
+        check_unavailable: "The check is not available right now. Please try again in a minute."
+        check_not_loaded: "The check did not load. Please reload the page."
+        too_many: "Too many tries - please wait a few minutes."
+    refusal:
+        name_missing: "Please type your name."
+        name_too_long: "This name is too long."
+        too_few_members: "Please add your partners."
+        too_many_members: "There are too many people for this round."
+        picked_twice: "The same puzzler is picked twice."
+        pick_not_offered: "This puzzler can't be picked."
+        team_name_too_long: "This name is too long."
+        email_invalid: "This e-mail address doesn't look right."
+    state:
+        link_off:
+            title: "This link doesn't work"
+            line: "The join link was turned off or replaced. Ask the organiser for the current one."
+        not_online:
+            title: "This link doesn't work"
+            line: "The join link was turned off or replaced. Ask the organiser for the current one."
+        round_not_open:
+            title: "Nothing to join right now"
+            line: "No round is open on this link at the moment. Check back later or ask the organiser."
+        joining_closed:
+            title: "Joining has closed"
+            line: "The round has started, so joining is closed. Ask the organiser if you think you should be in."
+        registration_closed:
+            title: "Registration is closed"
+            line: "The event is full or registration has ended. Ask the organiser."
+        already_joined:
+            title: "You're in every open round"
+            line: "You have already joined every round open on this link. Your personal link is in your e-mail or saved in this browser."
+    joined:
+        title: "You're in!"
+        waitlisted_title: "You're on the waitlist"
+        waitlisted_line: "The event is full right now. The organiser will let you know when a spot opens - your personal link comes then."
+        link_intro: "This is your personal link to the competition. Open it on the device you'll puzzle with."
+        open: "Open my competition page"
+        qr_hint: "Scan it with the phone you'll use."
+        saved: "Saved in this browser - come back to this page any time."
+        mailed: "We sent it to your e-mail too."
+        partners: "Your team"
+        claim_share: "Send their link"
+        claim_share_title: "Your place at %event%"
+        claim_why: "Your partners link their own profile with their link - their results become theirs. Nobody has to."
+        request_sent: "Request sent to %name%"
+        linked: "Linked"
+        another: "Join another round"
+    invite:
+        line_pair: "%name% picked you as their partner."
+        line_team: "%name% picked you for their team."
+        why: "Accept and the place is linked to your profile - your result will be yours. Decline and your name simply stays as it is."
+        accept: "Accept"
+        decline: "Decline"
+        open:
+            title: "Puzzle together?"
+        accepted:
+            title: "You're in!"
+            line: "The place is linked to your profile."
+        declined:
+            title: "Declined"
+            line: "Nothing was linked to your profile."
+        not_available:
+            title: "This request isn't available"
+            line: "It may have been answered already or is no longer open."
+    notification:
+        invited: "%name% picked you for %event%."
+        invited_push: "%name% picked you for %event% - accept or decline."
+        answer: "Answer"

@@ -478,6 +478,16 @@ class Competition implements EntityWithEvents
         $this->onlineJoinTokenCreatedAt = $at;
     }
 
+    /**
+     * No join link (DisableOnlineJoin): the shared link stops working at once - switched on again, the event gets a new
+     * one (there is no "off but kept" state, join-link.md §2)
+     */
+    public function removeOnlineJoinToken(): void
+    {
+        $this->onlineJoinToken = null;
+        $this->onlineJoinTokenCreatedAt = null;
+    }
+
     public function changeParticipantNames(null|ParticipantNamesShown $shown, ParticipantNameOrder $order): void
     {
         $this->participantNames = $shown;

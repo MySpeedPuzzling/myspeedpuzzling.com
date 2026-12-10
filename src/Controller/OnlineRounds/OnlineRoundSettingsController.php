@@ -17,11 +17,16 @@ use SpeedPuzzling\Web\FormType\OnlineRoundSettingsFormType;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\SetOnlineRoundReferenceImage;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
+use SpeedPuzzling\Web\Query\CountOnlineJoiners;
 use SpeedPuzzling\Web\Query\GetOnlineRoundSetup;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\NameTagQrCode;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
@@ -85,6 +90,8 @@ final class OnlineRoundSettingsController extends AbstractController
         private readonly OnlineCvSettings $onlineCvSettings,
         private readonly OnlineReferenceImages $referenceImages,
         private readonly OnlineEntryMediaRepository $onlineEntryMediaRepository,
+        private readonly CountOnlineJoiners $countOnlineJoiners,
+        private readonly NameTagQrCode $qrCode,
     ) {
     }
 
@@ -249,6 +256,7 @@ final class OnlineRoundSettingsController extends AbstractController
             'reference_preview_url' => $referencePreviewUrl,
             'finish_photos' => $finishPhotos,
             'back' => $back,
+            'join_link' => $onlineRound !== null ? $this->joinLinkCard($competition, $onlineRound) : null,
         ]);
 
         // A POST that changed nothing (an expired page, a refusal, a form for a round without online timing) - 422 like
@@ -282,5 +290,26 @@ final class OnlineRoundSettingsController extends AbstractController
         $submitted = $request->request->all($formName)['cameraMode'] ?? null;
 
         return is_string($submitted) ? OnlineCameraMode::tryFrom($submitted) : null;
+    }
+
+    /**
+     * The "Join link" card (docs/features/online-competitions/join-link.md §3.4): the event's link (null = off), its QR,
+     * how many joined through it, and this round's offering
+     *
+     * @return array{url: null|string, qr: null|string, joined: int, round_open: bool, round_closes: string}
+     */
+    private function joinLinkCard(Competition $competition, OnlineRound $onlineRound): array
+    {
+        $url = $competition->onlineJoinToken !== null
+            ? $this->generateUrl('online_join_link', ['token' => $competition->onlineJoinToken], UrlGeneratorInterface::ABSOLUTE_URL)
+            : null;
+
+        return [
+            'url' => $url,
+            'qr' => $url !== null ? $this->qrCode->svg($url) : null,
+            'joined' => $url !== null ? $this->countOnlineJoiners->of($competition->id->toString()) : 0,
+            'round_open' => $onlineRound->joinOpen,
+            'round_closes' => $onlineRound->joinCloses->value,
+        ];
     }
 }

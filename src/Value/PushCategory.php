@@ -103,6 +103,7 @@ enum PushCategory: string
             NotificationType::ParticipantLinkApproved,
             NotificationType::ParticipantLinkDeclined,
             NotificationType::ParticipantListedYou,
+            NotificationType::CompetitionJoinInvited,
             // In-app only - PushComposer composes no push for it (docs/features/galleries.md §4.8)
             NotificationType::EventCommunityPhotosAdded => self::Events,
 

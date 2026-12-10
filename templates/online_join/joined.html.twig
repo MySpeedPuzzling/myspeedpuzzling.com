@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "You're in" (OnlineJoinController, docs/features/online-competitions/join-link.md §3.4 "After joining") - only for the
+    participant themselves. Variables: competition, joined (OnlineJoinedState), rounds_to_join (list<OnlineRound> still
+    open to them), page_url, signed_in, just_joined. Names are the organiser's and the joiner's own text - auto-escaped.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_join.joined.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    {% set round = joined.round %}
+    {#- The start in the round's zone, and the visitor's own time beside it when it differs (event_local_time_controller.js) -#}
+    <div class="online-join" data-online-joined data-controller="event-local-time" data-event-local-time-messages-value="{{ {
+        yours: 'event_detail.time.yours'|trans,
+        yours_next_day: 'event_detail.time.yours_next_day'|trans,
+        yours_previous_day: 'event_detail.time.yours_previous_day'|trans,
+    }|json_encode }}">
+        <section class="online-join-card online-join-done" aria-labelledby="online-joined-title">
+            <span class="online-join-check" aria-hidden="true"><i class="bi {{ joined.waitlisted ? 'bi-hourglass-split' : 'bi-check-lg' }}"></i></span>
+            <h1 class="h3" id="online-joined-title">{{ (joined.waitlisted ? 'online_join.joined.waitlisted_title' : 'online_join.joined.title')|trans }}</h1>
+            <p class="mb-1">{{ competition.name }} · {{ round.name }}</p>
+            <p class="small text-muted" data-joined-start>
+                <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
+                <span class="ev-time"><time datetime="{{ round.startsAt|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}" data-event-time data-event-zone="{{ round.displayTimezone }}">{{ zoned_datetime(round.startsAt, round.displayTimezone, round.timezoneAssumed) }}</time>
+                <span class="d-block" data-local-time hidden></span></span>
+            </p>
+
+            {% if joined.waitlisted %}
+                <p>{{ 'online_join.joined.waitlisted_line'|trans }}</p>
+            {% elseif joined.competeUrl is not null %}
+                <p class="mb-3">{{ 'online_join.joined.link_intro'|trans }}</p>
+                <a href="{{ joined.competeUrl }}" class="btn btn-primary online-join-submit" data-turbo="false" data-joined-open>
+                    <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_join.joined.open'|trans }}
+                </a>
+                <div class="online-join-qr" aria-hidden="true">{{ joined.qrSvg|raw }}</div>
+                <p class="small text-muted mb-2">{{ 'online_join.joined.qr_hint'|trans }}</p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap" data-controller="online-join-copy" data-online-join-copy-url-value="{{ joined.competeUrl }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="online-join-copy#copy" data-online-join-copy-target="label">
+                        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+                    </button>
+                </div>
+                <ul class="list-unstyled small text-muted mt-3 mb-0">
+                    {% if not signed_in %}
+                        <li data-joined-saved><i class="bi bi-bookmark-check me-1" aria-hidden="true"></i>{{ 'online_join.joined.saved'|trans }}</li>
+                    {% endif %}
+                    {% if just_joined and joined.emailGiven %}
+                        <li data-joined-mailed><i class="bi bi-envelope-check me-1" aria-hidden="true"></i>{{ 'online_join.joined.mailed'|trans }}</li>
+                    {% endif %}
+                </ul>
+            {% endif %}
+        </section>
+
+        {% if joined.partners is not empty %}
+            <section class="online-join-card" aria-labelledby="online-joined-partners" data-joined-partners>
+                <h2 class="h6" id="online-joined-partners">{{ joined.teamName ?? 'online_join.joined.partners'|trans }}</h2>
+                <ul class="online-join-links">
+                    {% for partner in joined.partners %}
+                        <li data-joined-partner="{{ partner.kind }}">
+                            <span class="online-join-link-name">{{ partner.name }}</span>
+                            {% if partner.kind == 'claim' %}
+                                <span class="d-flex gap-1" data-controller="online-join-copy" data-online-join-copy-url-value="{{ partner.claimUrl }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}" data-online-join-copy-title-value="{{ 'online_join.joined.claim_share_title'|trans({'%event%': competition.name}) }}">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="online-join-copy#share" data-online-join-copy-target="label">
+                                        <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'online_join.joined.claim_share'|trans }}
+                                    </button>
+                                </span>
+                            {% elseif partner.kind == 'request' %}
+                                <span class="small text-muted"><i class="bi bi-send me-1" aria-hidden="true"></i>{{ 'online_join.joined.request_sent'|trans({'%name%': partner.name}) }}</span>
+                            {% else %}
+                                <span class="small text-success"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'online_join.joined.linked'|trans }}</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="online-join-why mb-0">{{ 'online_join.joined.claim_why'|trans }}</p>
+            </section>
+        {% endif %}
+
+        {% if rounds_to_join is not empty %}
+            <a href="{{ page_url }}?round={{ rounds_to_join[0].round.id }}" class="btn btn-outline-primary w-100" data-joined-another>
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'online_join.joined.another'|trans }}
+            </a>
+        {% endif %}
+    </div>
+{% endblock %}

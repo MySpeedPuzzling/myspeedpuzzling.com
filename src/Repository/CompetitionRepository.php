@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\Organization;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
+use SpeedPuzzling\Web\Value\OnlineToken;
 
 readonly final class CompetitionRepository
 {
@@ -31,6 +32,19 @@ readonly final class CompetitionRepository
         $competition = $this->entityManager->find(Competition::class, $competitionId);
 
         return $competition ?? throw new CompetitionNotFound();
+    }
+
+    /**
+     * The event behind a join link (docs/features/online-competitions/join-link.md §3.4) - a draft too: the token is the
+     * right, like a personal link. Null for an unknown, switched-off or replaced link.
+     */
+    public function findByOnlineJoinToken(string $token): null|Competition
+    {
+        if (OnlineToken::looksValid($token) === false) {
+            return null;
+        }
+
+        return $this->entityManager->getRepository(Competition::class)->findOneBy(['onlineJoinToken' => $token]);
     }
 
     public function save(Competition $competition): void

@@ -56,6 +56,8 @@ use SpeedPuzzling\Web\Message\StartImportFromGoogleSheet;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Message\WarmAnalyticsStudioPredictions;
 use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
+use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 
 return App::config([
     'framework' => [
@@ -146,6 +148,9 @@ return App::config([
                 SendPartnerTeamedUpEmail::class => 'async',
                 // One claim invitation e-mail per person, queued by SendParticipantClaimInvitations (participant-linking.md §5.5)
                 SendParticipantClaimInvitation::class => 'async',
+                // The join link's e-mails, after the commit (docs/features/online-competitions/join-link.md D5, D7)
+                SendOnlineJoinLinkEmail::class => 'async',
+                SendCompetitionJoinInviteEmail::class => 'async',
                 RecalculateDerivedMetricsForPuzzle::class => 'async',
                 // Listmonk API calls must not block or fail the user-facing request
                 PushNewsletterSubscriberToListmonk::class => 'async',

@@ -44,6 +44,8 @@ Encore
     .addStyleEntry('compete', './assets/styles/compete.scss')
     .addStyleEntry('online_rounds', './assets/styles/online_rounds.scss')
     .addStyleEntry('online_watch', './assets/styles/online_watch.scss')
+    // The join link's page and the co-puzzler invite page (docs/features/online-competitions/join-link.md §3.4)
+    .addStyleEntry('online_join', './assets/styles/online_join.scss')
 
     // enables the Symfony UX Stimulus bridge (used in assets/bootstrap.js)
     .enableStimulusBridge('./assets/controllers.json')

@@ -2288,17 +2288,20 @@ SELECT * FROM (
     -- participant list" (target = the participant). Nobody but the reader is named - the participant's name is the
     -- organiser's record of the event, a decline names no who - so nothing of it can be hidden or masked.
     -- participant_link_not_me: "Not me" is offered while the organiser's link of the reader stands (§6.6)
+    -- CompetitionJoinInvited (docs/features/online-competitions/join-link.md D5, target = the member row the reader was
+    -- picked for): the player shown is who picked - named even when private (picking was their consent, like the partner
+    -- finder's request), never by their picture; hidden by notHidden() when the reader blocks them
     SELECT
         notification.id AS notification_id,
         notification.notified_at,
         notification.read_at,
         notification.type AS notification_type,
-        NULL::uuid AS target_player_id,
-        NULL::varchar AS target_player_name,
-        NULL::varchar AS target_player_code,
-        NULL::varchar AS target_player_country,
+        actor.id AS target_player_id,
+        actor.name AS target_player_name,
+        actor.code AS target_player_code,
+        actor.country AS target_player_country,
         NULL::varchar AS target_player_avatar,
-        NULL::boolean AS target_player_is_private,
+        CASE WHEN actor.id IS NULL THEN NULL ELSE {$actorIsPrivate} END AS target_player_is_private,
         NULL::uuid AS puzzle_id,
         NULL::varchar AS puzzle_name,
         NULL::varchar AS manufacturer_name,
@@ -2424,6 +2427,7 @@ SELECT * FROM (
     INNER JOIN competition_participant ON competition_participant.id = COALESCE(participant_link_request.participant_id, notification.target_competition_participant_id)
     INNER JOIN competition ON competition.id = competition_participant.competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
+    LEFT JOIN player actor ON actor.id = notification.actor_player_id AND notification.type = 'CompetitionJoinInvited'
     WHERE notification.target_participant_link_request_id IS NOT NULL
         OR notification.target_competition_participant_id IS NOT NULL
 
@@ -2722,6 +2726,7 @@ SQL;
     AND (notification.target_puzzling_team_id IS NULL OR (TRUE{$partnerRequestNotHidden}))
     AND (notification.target_guest_link_request_id IS NULL OR (TRUE{$partnerRequestNotHidden}))
     AND (notification.target_data_import_batch_id IS NULL OR (TRUE{$partnerRequestNotHidden}))
+    AND (notification.type <> 'CompetitionJoinInvited' OR (TRUE{$partnerRequestNotHidden}))
 SQL;
     }
 }

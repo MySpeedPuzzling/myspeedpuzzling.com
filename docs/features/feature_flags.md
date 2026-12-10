@@ -39,6 +39,19 @@ Recent activity page stays (D15). `HomeFeedFeature`, the `homeFeed` parameter an
 personal actions - `HomeFeedGateTest`). `HOME_FEED_GUEST_CACHE` stays. A box `.env` that still sets the flag is
 harmless - nothing reads it.
 
+## Retired: `ONLINE_ROUNDS_FOR_ORGANISERS` (removed 2026-12-09)
+
+Removed 2026-12-09, Jan (docs/features/online-competitions/join-link.md D1: "no feature flag, everyone from day 1"):
+online timing of competition rounds (personal links, the participant page, the control room, the review, the studio)
+is for every organiser of an online event. `OnlineRoundsFeature`, the `onlineRoundsForOrganisers` parameter and binding
+are gone; `ONLINE_ROUNDS_MANAGE` (`OnlineRoundsVoter`) stays as the attribute name the online pages ask and grants
+exactly `COMPETITION_EDIT` on the competition. The scheduled start of the round stopwatch ("Start in 10 s", "Start at a
+set time", "Cancel the start") is for every organiser too: `can_schedule` and `AbstractRoundStopwatchController::act()`'s
+`requiredAttribute` are gone (the `scheduling_unavailable` texts are no longer produced). `OnlineRoundTools` now costs a
+signed-in viewer one statement per online event (before: none while the flag was off). Tests:
+`OnlineRoundsVoterTest`, `ScheduledStartAccessTest` (was `ScheduledStartFeatureFlagTest`). A box `.env` that still sets
+the flag is harmless - nothing reads it.
+
 ## Retired: `INSIGHTS_PUBLIC` (removed 2026-12-10)
 
 Removed 2026-12-10, Jan: Insights launched for everybody (`docs/features/insights/implementation-plan.md` §8 step 4,
@@ -53,19 +66,6 @@ queried). The "while hidden" branches went with it: the puzzle page Insights pan
 Not gated by the flag and unchanged: `ImageEstimateGate` (picture-only estimates only where it passed) and
 `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (still `true` - flipped once `describe` is complete). A box `.env` that
 still sets the flag is harmless - nothing reads it.
-
-## Retired: `ONLINE_ROUNDS_FOR_ORGANISERS` (removed 2026-12-09)
-
-Removed 2026-12-09, Jan (docs/features/online-competitions/join-link.md D1: "no feature flag, everyone from day 1"):
-online timing of competition rounds (personal links, the participant page, the control room, the review, the studio)
-is for every organiser of an online event. `OnlineRoundsFeature`, the `onlineRoundsForOrganisers` parameter and binding
-are gone; `ONLINE_ROUNDS_MANAGE` (`OnlineRoundsVoter`) stays as the attribute name the online pages ask and grants
-exactly `COMPETITION_EDIT` on the competition. The scheduled start of the round stopwatch ("Start in 10 s", "Start at a
-set time", "Cancel the start") is for every organiser too: `can_schedule` and `AbstractRoundStopwatchController::act()`'s
-`requiredAttribute` are gone (the `scheduling_unavailable` texts are no longer produced). `OnlineRoundTools` now costs a
-signed-in viewer one statement per online event (before: none while the flag was off). Tests:
-`OnlineRoundsVoterTest`, `ScheduledStartAccessTest` (was `ScheduledStartFeatureFlagTest`). A box `.env` that still sets
-the flag is harmless - nothing reads it.
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
@@ -280,10 +280,12 @@ the flag is harmless - nothing reads it.
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
   the time verification) reads the statistical side row of a v7-labelled time, so it is v3's exactly either way
 - **Gated files:**
-  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (the puzzle page, API v1 `me/predicted-time`; the recap's
+  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
+    Insights estimate since the launch, 2026-12-10; the recap's
     fallback while a time is pending reads `PredictionReconstructor` + `ReconstructionScopeProvider` since 2026-12-09); `model: ShownPredictionModel::V3` for the time verification's form check
-  - `src/Query/GetPlayerPredictions.php` — collections, the Picker's cards, API v1 puzzles, Insights readers;
-    `candidatePaces()` for the Picker's SQL
+  - `src/Query/GetPlayerPredictions.php` — collections (`ResolveCollectionDisplay`), API v1 puzzles, Insights
+    readers, the Picker's filters (`forAllSolvedPuzzles()`, `candidatePaces()` for its SQL - its cards show the
+    Insights estimate since the launch, 2026-12-10)
   - `src/Query/GetPuzzlePickerSuggestions.php` — the pre-LIMIT centre: `CandidateCentreSql` instead of
     `StatisticalInputsSql::centreSql()`
   - `src/Query/GetPersonalEstimates.php` — the Insights personal estimates

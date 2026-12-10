@@ -16,12 +16,32 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * The Insights live component: the URL state normalized and reflected (members-only values of a free player dropped),
- * the period select and the skill-map drill-down with its own hydrate (members only).
+ * the period select, the skill-map drill-down with its own hydrate (members only), and nothing at all for a guest -
+ * its /_components endpoint included.
  */
 final class InsightsComponentTest extends WebTestCase
 {
     use ClonesSolvingTimes;
     use InteractsWithLiveComponents;
+
+    /**
+     * The Live endpoint answers like the page: nothing at all for somebody not signed in - the page itself sends a guest
+     * to sign in, its /_components endpoint must not render a report either
+     */
+    public function testNothingRendersForAGuest(): void
+    {
+        $client = self::createClient();
+
+        $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
+        $component->setRouteLocale('en');
+        $crawler = $component->render()->crawler();
+
+        self::assertCount(0, $crawler->filter('.ins-sec'));
+        self::assertCount(0, $crawler->filter('[data-testid="insights-filters"]'));
+
+        $component->call('toggleDrill', ['segment' => 'difficulty:3']);
+        self::assertCount(0, $component->render()->crawler()->filter('[data-testid="insights-drill"]'));
+    }
 
     public function testAFreePlayerKeepsOnlyTheFreeFilters(): void
     {

@@ -274,10 +274,11 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertCount(4, $crawler->filter('.puzzle-picker-card'));
         self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'), 'Difficulty tier on the two scored puzzles');
         self::assertStringContainsString('Average', $crawler->filter('.puzzle-picker-difficulty')->first()->text());
-        // Every card carries the personal estimate line (docs/features/insights/estimates.md) or says there is none
-        $cards = $crawler->filter('.puzzle-picker-card');
-        self::assertGreaterThanOrEqual(2, $cards->filter('.puzzle-picker-estimate [data-testid="estimate-line"]')->count(), 'An estimate on the scored puzzles');
-        self::assertCount($cards->filter('.puzzle-picker-estimate')->count() + $cards->filter('.puzzle-picker-prediction-unavailable')->count(), $cards);
+        // The personal estimate line (docs/features/insights/estimates.md) on the three puzzles with a prediction, "no
+        // prediction" on the fourth
+        self::assertCount(3, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate [data-testid="estimate-line"]'), 'An estimate on the three puzzles with a prediction');
+        self::assertCount(1, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-unavailable'));
+        self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best'), 'Both predicted puzzles she solved compare with her best');
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-locked'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-opted-out'));
 
@@ -326,8 +327,8 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertGreaterThan(0, $cardCount);
         self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'));
         self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate'));
-        // Faster than predicted = the estimate is slower than my best (said only beyond the shown time's rounding step)
-        self::assertCount(0, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best:contains("could beat your record")'));
+        // Faster than predicted by 2+ min = the estimate is slower than my best
+        self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best:contains("slower than your best")'), 'Faster than predicted = the estimate is slower than my best');
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="gap"][value="faster"][checked]'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="order"][value="gap_faster"][checked]'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="difficulty[]"][value="3"][checked]'));

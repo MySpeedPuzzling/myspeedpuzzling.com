@@ -19473,7 +19473,6 @@ gift_voucher:
         title: "MySpeedPuzzlingメンバーシップをギフトに"
         description: "MySpeedPuzzlingメンバーシップ3・6・9・12か月分のギフト券。すぐに届き、4色から選んで印刷でき、3年間有効です。"
     hero:
-        eyebrow: "ギフト券"
         title: "パズル好きへの最高のプレゼント"
         lead: "MySpeedPuzzlingのメンバーシップを贈りましょう。すべての統計、分析、ツールで、ひとつひとつのパズルがもっと楽しくなります。"
     points:

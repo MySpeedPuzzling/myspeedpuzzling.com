@@ -19509,7 +19509,6 @@ gift_voucher:
         title: "MySpeedPuzzling-Mitgliedschaft verschenken"
         description: "Ein Geschenkgutschein für 3, 6, 9 oder 12 Monate MySpeedPuzzling-Mitgliedschaft - sofort da, in 4 Farben druckbar, 3 Jahre gültig."
     hero:
-        eyebrow: "Geschenkgutschein"
         title: "Das perfekte Geschenk für Puzzler"
         lead: "Verschenken Sie Monate MySpeedPuzzling-Mitgliedschaft - alle Statistiken, Einblicke und Werkzeuge, die jedes Puzzle zählen lassen."
     points:

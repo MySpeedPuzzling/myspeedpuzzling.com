@@ -19765,7 +19765,6 @@ gift_voucher:
         title: "Give MySpeedPuzzling membership as a gift"
         description: "A gift voucher for 3, 6, 9 or 12 months of MySpeedPuzzling membership - delivered instantly, printable in 4 colours, valid for 3 years."
     hero:
-        eyebrow: "Gift voucher"
         title: "The perfect gift for a puzzler"
         lead: "Give months of MySpeedPuzzling membership - all the statistics, insights and tools that make every puzzle count."
     points:

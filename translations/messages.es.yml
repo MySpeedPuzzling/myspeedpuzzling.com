@@ -19512,7 +19512,6 @@ gift_voucher:
         title: "Regala la membresía de MySpeedPuzzling"
         description: "Un cupón regalo de 3, 6, 9 o 12 meses de membresía de MySpeedPuzzling: al instante, imprimible en 4 colores y válido durante 3 años."
     hero:
-        eyebrow: "Cupón regalo"
         title: "El regalo perfecto para un puzzlero"
         lead: "Regala meses de membresía de MySpeedPuzzling: todas las estadísticas, análisis y herramientas que hacen que cada puzzle cuente."
     points:

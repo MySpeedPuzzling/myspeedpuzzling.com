@@ -19505,7 +19505,6 @@ gift_voucher:
         title: "Offrez l'adhésion MySpeedPuzzling"
         description: "Un bon cadeau de 3, 6, 9 ou 12 mois d'adhésion MySpeedPuzzling : livré instantanément, imprimable en 4 couleurs, valable 3 ans."
     hero:
-        eyebrow: "Bon cadeau"
         title: "Le cadeau idéal pour un puzzleur"
         lead: "Offrez des mois d'adhésion MySpeedPuzzling : toutes les statistiques, analyses et outils qui donnent du sens à chaque puzzle."
     points:

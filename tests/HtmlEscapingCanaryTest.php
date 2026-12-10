@@ -389,8 +389,6 @@ final class HtmlEscapingCanaryTest extends WebTestCase
      */
     public function testInsightsPairsFrameTakeaway(): void
     {
-        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
-
         try {
             $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: the takeaway names pairs only for members
             $url = '/en/insights/pairs-and-teams?period=all';

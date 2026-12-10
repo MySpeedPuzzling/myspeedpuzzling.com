@@ -178,7 +178,7 @@ Not possible this way: saying "it really was the 1st" (the date is unchanged, so
 - The recap prediction card's "last time" fact (`added_time_recap/_prediction_facts.html.twig`, `GetPredictionBasis::lastSolveDate()`):
   names the month (`LLL y`) - right for a day or a month; a result known only to its year gets no date.
 - `event_result_claim/*` / `GetEventResultClaims`: an organizer's imported event result is dated by the event's day.
-- `insights/*` templates (`solvedAt|format_date`): the Insights page is not public (`INSIGHTS_PUBLIC`); its counting is
+- `insights/*` templates (`solvedAt|format_date`): the Insights page (public since 2026-12-10); its counting is
   done (above), its dates are not routed yet.
 - API v0 (`GetPlayerResultsController`): deprecated, unchanged.
 - The puzzle library export's `my_first_solved_at` / `my_last_solved_at`: minimum / maximum of the stored dates.

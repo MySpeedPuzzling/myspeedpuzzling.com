@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\Insights\InsightsCache;
 use SpeedPuzzling\Web\Services\Insights\InsightsChartsFactory;
 use SpeedPuzzling\Web\Services\Insights\InsightsCriteria;
-use SpeedPuzzling\Web\Services\Insights\InsightsFeature;
 use SpeedPuzzling\Web\Services\Insights\InsightsPageLoader;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
@@ -150,7 +149,6 @@ final class Insights
 
     public function __construct(
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        private readonly InsightsFeature $insightsFeature,
         private readonly InsightsPageLoader $insightsPageLoader,
         private readonly InsightsCache $insightsCache,
         private readonly GetInsightsPuzzles $getInsightsPuzzles,
@@ -461,8 +459,8 @@ final class Insights
 
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
-        // The Live endpoint answers like the page: nothing for anybody InsightsFeature does not show it to
-        if ($profile === null || $this->insightsFeature->isVisibleTo($profile) === false) {
+        // The Live endpoint answers like the page: nothing for anybody not signed in
+        if ($profile === null) {
             return;
         }
 

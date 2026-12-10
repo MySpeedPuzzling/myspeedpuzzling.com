@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
-use SpeedPuzzling\Web\Query\GetPlayerPredictions;
 use SpeedPuzzling\Web\Query\GetPuzzlePickerSuggestions;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzlePickerSuggestion;
@@ -32,7 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Insights layer: members get difficulty tiers and specific collections;
  * members who have not opted out of time predictions additionally get the
- * prediction row on the card and the gap / order / personal-budget filters.
+ * personal estimate on the card and the gap / order / personal-budget filters.
  * Non-eligible input is stripped by the criteria, so the gating lives in one place.
  */
 final class PuzzlePickerController extends AbstractController
@@ -43,7 +42,6 @@ final class PuzzlePickerController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzlePickerSuggestions $getPuzzlePickerSuggestions,
-        readonly private GetPlayerPredictions $getPlayerPredictions,
         readonly private GetManufacturers $getManufacturers,
         readonly private GetPlayerCollectionsWithCounts $getPlayerCollectionsWithCounts,
         readonly private TranslatorInterface $translator,
@@ -96,20 +94,11 @@ final class PuzzlePickerController extends AbstractController
             PuzzlePickerCriteria::PICK_SIZE,
         );
 
-        // The card shows the full prediction (value, range, personalised or
-        // statistical) for the picked puzzles only - the exact same numbers the
-        // puzzle detail page shows, from the same calculator
-        $predictions = [];
+        // The card carries the personal estimate of the picked puzzles only (docs/features/insights/estimates.md) -
+        // the same numbers the puzzle detail page shows, in one statement, plus picture-only estimates where their
+        // gate passed
         $pickedIds = $pick !== null ? array_map(static fn (PuzzlePickerSuggestion $suggestion): string => $suggestion->puzzleId, $pick->suggestions) : [];
-        // While Insights are shown to the viewer, the card carries the personal estimate (docs/features/insights/
-        // estimates.md) - the same numbers in one statement, plus picture-only estimates where their gate passed
         $estimates = $pickedIds !== [] ? $this->resolvePersonalEstimates->forViewer($profile, $pickedIds) : null;
-
-        if ($estimates !== null) {
-            $predictions = $estimates->predictions();
-        } elseif ($pickedIds !== [] && $profile !== null && $predictionsAllowed) {
-            $predictions = $this->getPlayerPredictions->forPuzzles($profile->playerId, $pickedIds);
-        }
 
         $collections = $profile !== null && $insightsAllowed ? $this->collectionsOf($profile) : [];
         $collectionNames = [];
@@ -126,7 +115,6 @@ final class PuzzlePickerController extends AbstractController
             'play_draw' => $profile !== null && $intro === false,
             'draw_duration_ms' => self::DRAW_DURATION_MS,
             'pick' => $pick,
-            'predictions' => $predictions,
             'estimates' => $estimates,
             'brand_names' => array_map(static fn (array $brand): string => $brand['name'], $brands = $this->getManufacturers->namesAndLogosByIds($criteria->brandIds)),
             'brand_logos' => array_filter(array_map(static fn (array $brand): null|string => $brand['logo'], $brands)),

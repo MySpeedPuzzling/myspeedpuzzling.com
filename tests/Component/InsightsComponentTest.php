@@ -9,7 +9,6 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Component\Insights;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,36 +16,36 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
  * The Insights live component: the URL state normalized and reflected (members-only values of a free player dropped),
- * the period select, the skill-map drill-down with its own hydrate (members only), and nothing at all while
- * InsightsFeature hides the page - its /_components endpoint included.
+ * the period select, the skill-map drill-down with its own hydrate (members only), and nothing at all for a guest -
+ * its /_components endpoint included.
  */
 final class InsightsComponentTest extends WebTestCase
 {
     use ClonesSolvingTimes;
     use InteractsWithLiveComponents;
-    use OverridesFeatureFlagEnv;
 
-    protected function tearDown(): void
+    /**
+     * The Live endpoint answers like the page: nothing at all for somebody not signed in - the page itself sends a guest
+     * to sign in, its /_components endpoint must not render a report either
+     */
+    public function testNothingRendersForAGuest(): void
     {
-        $this->restoreFeatureFlagEnv();
+        $client = self::createClient();
 
-        parent::tearDown();
-    }
-
-    public function testNothingRendersWhileTheFlagHidesIt(): void
-    {
-        $client = $this->client(flag: false, player: PlayerFixture::PLAYER_REGULAR);
-
-        $component = $this->createLiveComponent('Insights', [], $client);
+        $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
         $component->setRouteLocale('en');
+        $crawler = $component->render()->crawler();
 
-        self::assertCount(0, $component->render()->crawler()->filter('.ins-sec'));
-        self::assertCount(0, $component->render()->crawler()->filter('[data-testid="insights-filters"]'));
+        self::assertCount(0, $crawler->filter('.ins-sec'));
+        self::assertCount(0, $crawler->filter('[data-testid="insights-filters"]'));
+
+        $component->call('toggleDrill', ['segment' => 'difficulty:3']);
+        self::assertCount(0, $component->render()->crawler()->filter('[data-testid="insights-drill"]'));
     }
 
     public function testAFreePlayerKeepsOnlyTheFreeFilters(): void
     {
-        $client = $this->client(flag: true, player: PlayerFixture::PLAYER_REGULAR);
+        $client = $this->client(player: PlayerFixture::PLAYER_REGULAR);
         $this->growResults($client, PlayerFixture::PLAYER_REGULAR, 20);
 
         $component = $this->createLiveComponent('Insights', [
@@ -77,7 +76,7 @@ final class InsightsComponentTest extends WebTestCase
 
     public function testAMemberPicksAPastYearAndDrillsIntoARow(): void
     {
-        $client = $this->client(flag: true, player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
         $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 40);
 
         $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
@@ -120,7 +119,7 @@ final class InsightsComponentTest extends WebTestCase
      */
     public function testAPastYearWithoutResultsKeepsItsOption(): void
     {
-        $client = $this->client(flag: true, player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
         $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 12);
 
         $component = $this->createLiveComponent('Insights', ['period' => 'past_year', 'year' => '2001'], $client);
@@ -138,9 +137,8 @@ final class InsightsComponentTest extends WebTestCase
         self::assertSame('past_year', $insights->period);
     }
 
-    private function client(bool $flag, string $player): KernelBrowser
+    private function client(string $player): KernelBrowser
     {
-        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', $flag);
         $client = self::createClient();
         TestingLogin::asPlayer($client, $player);
 

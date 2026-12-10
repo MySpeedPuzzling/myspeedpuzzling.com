@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\ImageEstimates\GateV2Numbers;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -24,75 +23,36 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Personal time estimates on the pages (option C, docs/features/insights/estimates.md): behind INSIGHTS_PUBLIC (admins
- * always). While the flag is off a non-admin sees exactly today's pages - no estimate markup, no sheet, not one statement
- * more; with it on members get the puzzle page card and one line per list row (one statement per page), free players
- * the lock on the puzzle page and today's rows elsewhere, and the sheet sits on the page once.
+ * Personal time estimates on the pages (option C, docs/features/insights/estimates.md): a guest gets no estimate markup
+ * and not one statement more; members get the puzzle page card and one line per list row (one statement per page),
+ * free players the lock on the puzzle page and today's rows elsewhere, and the sheet sits on the page once.
  */
 final class PersonalEstimatesDisplayTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
-    private const string FLAG = 'INSIGHTS_PUBLIC';
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string FREE = PlayerFixture::PLAYER_REGULAR;
 
     /** What only the estimates read */
     private const array ESTIMATE_SQL = ['listed AS (', 'image_estimate_evaluation', 'collection_item own'];
 
-    protected function tearDown(): void
+    public function testAGuestSeesNoEstimateAndNoStatementMore(): void
     {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
-    public function testWhileTheFlagIsOffAMemberSeesTodaysPagesAndNoStatementMore(): void
-    {
-        $browser = $this->browser(flag: false, player: self::MEMBER);
-
-        foreach ($this->pages() as $name => $url) {
-            $this->startCountingQueries($browser);
-            $page = $browser->request('GET', $url);
-            self::assertResponseIsSuccessful($name);
-
-            self::assertCount(0, $page->filter('[data-testid="estimate-card"], [data-testid="estimate-line"], [data-testid="estimate-sheet"], [data-testid="estimate-chip"]'), "{$name}: nothing new");
-            self::assertCount(0, $page->filter('.diff-corner--estimated'), "{$name}: no estimated corner");
-            $this->assertNoEstimateStatement($browser, $name);
-        }
-
-        // The puzzle page keeps its own prediction in the Insights panel
-        $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
-        self::assertGreaterThan(0, $page->filter('#puzzleInsights .prediction-window')->count());
-    }
-
-    public function testWhileTheFlagIsOffAFreePlayerSeesNoLock(): void
-    {
-        $browser = $this->browser(flag: false, player: self::FREE);
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
         $this->startCountingQueries($browser);
 
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $page->filter('[data-testid="estimate-card"]'));
-        $this->assertNoEstimateStatement($browser, 'puzzle page');
-    }
-
-    public function testAnAdminAlwaysSeesTheEstimates(): void
-    {
-        $browser = $this->browser(flag: false, player: PlayerFixture::PLAYER_ADMIN);
-
-        $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
-
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $page->filter('[data-testid="estimate-card"]'));
-        self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), 'the sheet, once per page');
+        self::assertCount(0, $page->filter('[data-testid="estimate-card"], [data-testid="estimate-card-locked"], [data-testid="estimate-sheet"], [data-testid="estimate-chip"]'));
+        $this->assertNoEstimateStatement($browser, 'puzzle page of a guest');
     }
 
     public function testAMemberGetsTheCardWithTheSameTimeTheInsightsPanelShowedBefore(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
 
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
@@ -103,15 +63,16 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('≈', $card->text());
         self::assertStringContainsString('half of solves land inside', $card->text());
         self::assertStringContainsString('8 in 10 solves', $card->text());
-        // The panel leaves its own prediction out - one time per puzzle on the page
+        // The panel has no prediction of its own - one time per puzzle on the page
         self::assertCount(0, $page->filter('#puzzleInsights .prediction-window'));
+        self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), 'the sheet, once per page');
         self::assertCount(0, $page->filter('[data-testid="estimate-card-locked"]'));
     }
 
     public function testAnEstimatedTierIsDashedWithAQuestionMarkAndSaysEstimated(): void
     {
         // PUZZLE_500_05: 2 difficulty indices - not rated yet, estimated from its first solves
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
 
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_05);
 
@@ -131,7 +92,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
 
     public function testAFreePlayerGetsTheLockOnThePuzzlePageAndTodaysRowsElsewhere(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
 
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
         self::assertResponseIsSuccessful();
@@ -151,7 +112,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
     public function testAMemberWhoSwitchedPredictionsOffGetsNoTimes(): void
     {
         $this->connection()->executeStatement('UPDATE player SET time_predictions_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
 
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
@@ -162,36 +123,26 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
 
     public function testListsShowOneLinePerRowForOneStatementMore(): void
     {
-        $counts = [];
+        $browser = $this->browser(player: self::MEMBER);
 
-        foreach ([false, true] as $flag) {
-            $browser = $this->browser(flag: $flag, player: self::MEMBER);
+        foreach (['system collection', 'wishlist', 'unsolved', 'marketplace'] as $name) {
+            // Once unprofiled: a session's first request does one-off work
+            $browser->request('GET', $this->pages()[$name]);
+            $this->startCountingQueries($browser);
+            $page = $browser->request('GET', $this->pages()[$name]);
+            self::assertResponseIsSuccessful();
 
-            foreach (['system collection', 'wishlist', 'unsolved', 'marketplace'] as $name) {
-                // Once unprofiled: a session's first request does one-off work
-                $browser->request('GET', $this->pages()[$name]);
-                $this->startCountingQueries($browser);
-                $page = $browser->request('GET', $this->pages()[$name]);
-                self::assertResponseIsSuccessful();
-                $counts[$name][$flag ? 'on' : 'off'] = $this->queryCount($browser);
-
-                if ($flag) {
-                    $lines = $page->filter('[data-testid="estimate-line"]');
-                    self::assertGreaterThan(0, $lines->count(), "{$name}: estimate lines");
-                    $this->assertLinesAreWellFormed($lines, $name);
-                    self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), "{$name}: one sheet");
-                }
-            }
-        }
-
-        foreach ($counts as $name => $count) {
-            self::assertSame($count['off'] + 1, $count['on'], "{$name}: one statement for the whole list");
+            $lines = $page->filter('[data-testid="estimate-line"]');
+            self::assertGreaterThan(0, $lines->count(), "{$name}: estimate lines");
+            $this->assertLinesAreWellFormed($lines, $name);
+            self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), "{$name}: one sheet");
+            self::assertSame(1, self::statementsWith($this->executedSql($browser), 'listed AS ('), "{$name}: one statement for the whole list");
         }
     }
 
     public function testAPuzzleNobodyHasSolvedShowsThePictureEstimateOnlyWhereItsGatePassed(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->storePictureEstimate($browser, PuzzleFixture::PUZZLE_500_04, 0.3, 'box_front');
         $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_04;
 
@@ -222,7 +173,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
     {
         // The record measured generation A ("… 0.9.0"); the puzzle's estimate is generation B ("… 1.0.0") - a derive
         // model change nobody has evaluated yet: closed, whatever A's numbers say
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->storePictureEstimate($browser, PuzzleFixture::PUZZLE_500_04, 0.3, 'box_front');
         $this->storeGateRecord($browser, passing: true, generation: 'ridge-siglip2-dinov2 0.9.0');
 
@@ -234,7 +185,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
 
     public function testASecretPuzzleOnAListHasNoEstimate(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $url = $this->pages()['system collection'];
 
         $page = $browser->request('GET', $url);
@@ -251,14 +202,13 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
     }
 
     /**
-     * The statements the estimates cost with the flag on (estimates.md "Cost"): the puzzle page = 1 estimate statement
-     * in place of GetPlayerPrediction's + the collection rank when the puzzle is in a collection (+ the gate record only
-     * for a k = 0 picture candidate - none here); the Picker = 1 in place of GetPlayerPredictions' for the cards; a custom
-     * collection = exactly one more than with the flag off.
+     * The statements the estimates cost (estimates.md "Cost"): the puzzle page = 1 estimate statement (no
+     * GetPlayerPrediction of its own any more) + the collection rank when the puzzle is in a collection (+ the gate record
+     * only for a k = 0 picture candidate - none here); the Picker = 1 for the cards (no GetPlayerPredictions); a custom
+     * collection = 1.
      */
-    public function testTheStatementBudgetsWithTheFlagOn(): void
+    public function testTheStatementBudgets(): void
     {
-        $counts = [];
         $sql = [];
         $urls = [
             'puzzle page' => '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02,
@@ -266,17 +216,14 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
             'custom collection' => '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL,
         ];
 
-        foreach ([false, true] as $flag) {
-            $browser = $this->browser(flag: $flag, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
 
-            foreach ($urls as $name => $url) {
-                $browser->request('GET', $url);
-                $this->startCountingQueries($browser);
-                $browser->request('GET', $url);
-                self::assertResponseIsSuccessful($name);
-                $counts[$name][$flag ? 'on' : 'off'] = $this->queryCount($browser);
-                $sql[$name][$flag ? 'on' : 'off'] = $this->executedSql($browser);
-            }
+        foreach ($urls as $name => $url) {
+            $browser->request('GET', $url);
+            $this->startCountingQueries($browser);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($name);
+            $sql[$name] = $this->executedSql($browser);
         }
 
         $count = self::statementsWith(...);
@@ -287,29 +234,24 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $inCollection = $connection->fetchOne('SELECT EXISTS (SELECT 1 FROM collection_item WHERE player_id = :player AND puzzle_id = :puzzle)', ['player' => self::MEMBER, 'puzzle' => PuzzleFixture::PUZZLE_500_02]) === true ? 1 : 0;
 
         // Puzzle page
-        $on = $sql['puzzle page']['on'];
+        $on = $sql['puzzle page'];
         self::assertSame(1, $count($on, 'listed AS ('), 'one estimate statement');
         self::assertSame($inCollection, $count($on, 'collection_item own'), 'the collection rank only for a puzzle in a collection');
         self::assertSame(0, $count($on, 'image_estimate_evaluation'), 'no gate record without a k = 0 picture candidate');
-        self::assertSame(0, $predictionStatements($on), 'no GetPlayerPrediction statement while the card shows');
-        $off = $predictionStatements($sql['puzzle page']['off']);
-        self::assertGreaterThanOrEqual(2, $off);
-        self::assertSame($counts['puzzle page']['off'] - $off + 1 + $inCollection, $counts['puzzle page']['on'], sprintf('puzzle page: off %d (%d prediction statements), on %d, in collection %d', $counts['puzzle page']['off'], $off, $counts['puzzle page']['on'], $inCollection));
+        self::assertSame(0, $predictionStatements($on), 'no GetPlayerPrediction statement');
 
         // Picker
-        $on = $sql['picker']['on'];
+        $on = $sql['picker'];
         self::assertSame(1, $count($on, 'listed AS ('));
         self::assertSame(0, $predictionStatements($on), 'no GetPlayerPredictions statement for the cards');
-        $off = $predictionStatements($sql['picker']['off']);
-        self::assertSame($counts['picker']['off'] - $off + 1, $counts['picker']['on'], sprintf("picker: off %d (%d prediction statements), on %d\n%s\n---\n%s", $counts['picker']['off'], $off, $counts['picker']['on'], implode("\n", array_map(static fn (string $q): string => substr($q, 0, 90), $sql['picker']['off'])), implode("\n", array_map(static fn (string $q): string => substr($q, 0, 90), $on))));
 
         // Custom collection
-        self::assertSame($counts['custom collection']['off'] + 1, $counts['custom collection']['on']);
+        self::assertSame(1, $count($sql['custom collection'], 'listed AS ('));
     }
 
     public function testTheEstimateLineStandsInForThePredictionPillWithoutLoadingThePredictionsTwice(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         /** @var Connection $connection */
         $connection = $browser->getContainer()->get(Connection::class);
         $connection->executeStatement("UPDATE player SET collection_display_mode = 'times_predictions' WHERE id = :id", ['id' => self::MEMBER]);
@@ -331,7 +273,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
 
     public function testThePickerCardCarriesTheLine(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
 
         $page = $browser->request('GET', '/en/what-to-solve-next?seed=6c6c6c6c&pieces=500');
 
@@ -444,14 +386,13 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
     {
         foreach ($this->executedSql($browser) as $sql) {
             foreach (self::ESTIMATE_SQL as $marker) {
-                self::assertStringNotContainsString($marker, $sql, "{$name}: no estimate statement while hidden");
+                self::assertStringNotContainsString($marker, $sql, "{$name}: no estimate statement");
             }
         }
     }
 
-    private function browser(bool $flag, string $player): KernelBrowser
+    private function browser(string $player): KernelBrowser
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, $flag);
         self::ensureKernelShutdown();
         $browser = self::createClient();
         $browser->getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();

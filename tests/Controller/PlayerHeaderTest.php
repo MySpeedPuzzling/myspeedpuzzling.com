@@ -95,7 +95,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[href*="/en/add-player-to-favorites/"]'));
         self::assertCount(0, $crawler->filter('[data-bs-target="#blockPlayerModal"]'));
 
-        self::assertSame(['Profile', 'Statistics', 'Calendar', 'Achievements', 'Library', 'Favorites'], $this->tabLabels($crawler));
+        self::assertSame(['Profile', 'Statistics', 'Insights', 'Calendar', 'Achievements', 'Library', 'Favorites'], $this->tabLabels($crawler));
 
         $menu = $crawler->filter('.player-head .dropdown-menu');
         self::assertCount(1, $menu->filter('a[href="/en/export-puzzler-data/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));

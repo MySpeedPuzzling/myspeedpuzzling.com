@@ -9,7 +9,6 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\InsightsLadderSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -17,8 +16,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The lazy frames of the Insights page (docs/features/insights/page.md "Lazy frames"): behind INSIGHTS_PUBLIC like the
- * page, always the viewer's own data, every frame for a free and a member player - a free player's HTML carries one
+ * The lazy frames of the Insights page (docs/features/insights/page.md "Lazy frames"): like the page,
+ * always the viewer's own data, every frame for a free and a member player - a free player's HTML carries one
  * lock per section with counts, never members-only values - time predictions switched off, rankings opted out, and
  * the canaries (secret puzzles, suspicious results, a hidden teammate). The fixture players join the insights ladder
  * (InsightsLadderSeeding) so the MSP rating, the radar, a pair and the pace history all have something to show.
@@ -26,10 +25,8 @@ use Symfony\Component\DomCrawler\Crawler;
 final class InsightsFramesControllerTest extends WebTestCase
 {
     use InsightsLadderSeeding;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
-    private const string FLAG = 'INSIGHTS_PUBLIC';
     private const string FREE = PlayerFixture::PLAYER_REGULAR;
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
 
@@ -50,26 +47,8 @@ final class InsightsFramesControllerTest extends WebTestCase
      */
     private const int SHELF_FRAME_BUDGET = 7;
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
-    public function testWhileTheFlagIsOffEveryFrameIsNotFound(): void
-    {
-        $browser = $this->browser(flag: false, player: self::MEMBER);
-
-        foreach ([...array_keys(self::FRAMES), '/en/insights/top-findings'] as $url) {
-            $this->frame($browser, $url);
-            self::assertResponseStatusCodeSame(404, $url);
-        }
-    }
-
     public function testAGuestIsSentToSignIn(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
 
         foreach (array_keys(self::FRAMES) as $url) {
@@ -81,7 +60,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testAFrameOpenedOnItsOwnGoesToItsSection(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
 
         $browser->request('GET', '/en/insights/pairs-and-teams?pieces=500&brands[]=x');
         self::assertResponseRedirects('/en/insights?pieces=500#insights-pairs');
@@ -92,7 +71,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testTheFramesThePageAsksForAreTheOnesThatAnswer(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
 
         $page = $browser->request('GET', '/en/insights?pieces=500');
@@ -132,7 +111,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testAMemberGetsEveryFrame(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
 
         $frames = $this->everyFrame($browser);
@@ -179,7 +158,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testAFreePlayerGetsOneLockPerSectionWithCounts(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
         $this->joinLadder($browser, self::FREE);
 
         $frames = $this->everyFrame($browser);
@@ -230,7 +209,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testPredictionsSwitchedOffMeanNoExpectedTimes(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
         $this->connection($browser)->executeStatement('UPDATE player SET time_predictions_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
 
@@ -263,7 +242,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testOptedOutOfRankingsMeansARatingWithoutALadderPlace(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
         $this->connection($browser)->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
 
@@ -278,7 +257,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testSecretPuzzlesSuspiciousResultsAndHiddenTeammatesStayOut(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER, beforeRecalculating: function (Connection $connection): void {
             // A shelf puzzle and an old solved puzzle turn secret
             $connection->executeStatement(
@@ -310,7 +289,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testOnlyTheViewersOwnData(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
 
         // Another player signed in gets their own (empty) pairs - nothing of the member's
@@ -326,7 +305,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testAPendingPuzzleCountsTowardsTwentySolvers(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER, beforeRecalculating: function (Connection $connection): void {
             // A puzzle the member solved with 14 other public first tries: 15 of the 20 solvers the rating needs
             $connection->executeStatement("INSERT INTO puzzle (id, pieces_count, name, approved, is_available) VALUES (:id, 500, 'Insights Puzzle 57', true, true)", ['id' => self::ladderPuzzle(57)]);
@@ -347,7 +326,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testRatingOverTimeShowsNoPlaceAndNothingForAPrivateProfile(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
         $connection = $this->connection($browser);
 
@@ -380,7 +359,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testATeamNameIsEscapedOnce(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER, beforeRecalculating: function (Connection $connection): void {
             $connection->executeStatement("UPDATE puzzling_team SET name = 'Jan''s & Eva' WHERE name = :name", ['name' => self::PAIR_NAME]);
         });
@@ -397,7 +376,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testEveryFrameShowsAnErrorInsteadOfFailingSilently(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
 
         $page = $browser->request('GET', '/en/insights');
@@ -424,7 +403,7 @@ final class InsightsFramesControllerTest extends WebTestCase
 
     public function testTheShelfFrameRequestStaysWithinItsBudget(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
 
         // The first request of a session does one-off work (sign-in bookkeeping) - not the frame's
@@ -466,11 +445,8 @@ final class InsightsFramesControllerTest extends WebTestCase
         return $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => $frameId]);
     }
 
-    private function browser(bool $flag, string $player): KernelBrowser
+    private function browser(string $player): KernelBrowser
     {
-        // Before the kernel boots - the flag is a container parameter
-        $this->overrideFeatureFlagEnv(self::FLAG, $flag);
-
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $player);
 

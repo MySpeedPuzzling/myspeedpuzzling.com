@@ -507,10 +507,12 @@ Goal: every number the page shows, computed and tested, within the performance b
      picture traits only as a preview group, never as a strength, a weak spot or a finding. The skill map reads only
      certain traits (`GetInsightsSoloResults` leaves out `puzzle_tag.uncertain`, 2026-12-09).
 3. Jan looks at the admin-visible page and says yes.
-4. Remove the flag:
-   - delete `InsightsFeature`'s flag check (keep it as the members / free decision point if useful) and the `.env` entry;
-   - update `feature_flags.md` (move to "Retired") and add the feature's entry to `.claude/rules/features/insights.md`;
-   - ask Jan whether an announcement modal is wanted (`docs/features/announcement-modals.md`).
+4. Remove the flag - **done in #728 (2026-12-10, Jan's go)**:
+   - `InsightsFeature`, `insights_visible()`, the parameter, binding and `.env` entry are gone (every surface asks only
+     "signed in"; free vs members unchanged), with them the "while hidden" estimate branches (`estimates.md`);
+   - `feature_flags.md` "Retired: `INSIGHTS_PUBLIC`", the feature's entry in `.claude/rules/features/insights.md`;
+   - `IMAGE_TRAITS_ARE_PREVIEW` stays `true` until `describe` is complete (step 2's condition, 88.7 % that day);
+   - open: ask Jan whether an announcement modal is wanted (`docs/features/announcement-modals.md`).
 5. Daily mode continues on the Macs (launchd), plus the nightly derive and `/image-crop-review`.
 
 ---

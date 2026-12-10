@@ -9,7 +9,7 @@
 becomes members-only, gains a members-only part, or stops being members-only, update that list in the same change:
 
 1. Add / change / remove the line in the right group (`understand`, `compete`, `organise`, `yours`), with its link
-   (`url`) and, if it is behind a flag, `visible:` (e.g. `insights_visible()`, `xp_system_visible()`).
+   (`url`) and, if it is behind a flag, `visible:` (e.g. `xp_system_visible()`).
 2. Texts under `membership.benefits.items.<key>.title` / `.text` (+ `.short` when it is a `shortcut` tile) in **all 6
    locales**.
 3. Something that stays free for everyone and is worth saying belongs in "Free for everyone, always"

@@ -52,6 +52,21 @@ signed-in viewer one statement per online event (before: none while the flag was
 `OnlineRoundsVoterTest`, `ScheduledStartAccessTest` (was `ScheduledStartFeatureFlagTest`). A box `.env` that still sets
 the flag is harmless - nothing reads it.
 
+## Retired: `INSIGHTS_PUBLIC` (removed 2026-12-10)
+
+Removed 2026-12-10, Jan: Insights launched for everybody (`docs/features/insights/implementation-plan.md` §8 step 4,
+PR #728). The page, its lazy frames and Live component, the own profile's tab, the menu row, the "See why" links, the
+estimate sheet and the personal time estimates reach every signed-in player; free vs members is unchanged (locks with
+counts, the free 3 / 6 month window, estimates locked for free players, `InsightsCriteria` strips members-only values).
+`InsightsFeature`, the Twig function `insights_visible()`, the `insightsPublic` parameter and binding and the `.env`
+entry are gone - every surface asks only "signed in" (guests: the page redirects to sign-in, no estimates, nothing
+queried). The "while hidden" branches went with it: the puzzle page Insights panel's own prediction and
+`PuzzleDetailController`'s `GetPlayerPrediction` call, the Picker card's old prediction row and its
+`GetPlayerPredictions` call, `PersonalEstimates::predictions()`. The membership benefits list Insights for everybody.
+Not gated by the flag and unchanged: `ImageEstimateGate` (picture-only estimates only where it passed) and
+`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (still `true` - flipped once `describe` is complete). A box `.env` that
+still sets the flag is harmless - nothing reads it.
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -265,13 +280,15 @@ the flag is harmless - nothing reads it.
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
   the time verification) reads the statistical side row of a v7-labelled time, so it is v3's exactly either way
 - **Gated files:**
-  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (the puzzle page, API v1 `me/predicted-time`; the recap's
+  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
+    Insights estimate since the launch, 2026-12-10; the recap's
     fallback while a time is pending reads `PredictionReconstructor` + `ReconstructionScopeProvider` since 2026-12-09); `model: ShownPredictionModel::V3` for the time verification's form check
-  - `src/Query/GetPlayerPredictions.php` — collections, the Picker's cards, API v1 puzzles, Insights readers;
-    `candidatePaces()` for the Picker's SQL
+  - `src/Query/GetPlayerPredictions.php` — collections (`ResolveCollectionDisplay`), API v1 puzzles, Insights
+    readers, the Picker's filters (`forAllSolvedPuzzles()`, `candidatePaces()` for its SQL - its cards show the
+    Insights estimate since the launch, 2026-12-10)
   - `src/Query/GetPuzzlePickerSuggestions.php` — the pre-LIMIT centre: `CandidateCentreSql` instead of
     `StatisticalInputsSql::centreSql()`
-  - `src/Query/GetPersonalEstimates.php` — the Insights personal estimates (still behind `INSIGHTS_PUBLIC`)
+  - `src/Query/GetPersonalEstimates.php` — the Insights personal estimates
   - `src/Services/PuzzleIntelligence/SolvingTimePredictor.php` — the live shown prediction of an added time (and its
     candidate row, whatever `PREDICTION_CANDIDATE_ROWS` says)
   - `src/MessageHandler/BackfillSolvingTimePredictionsHandler.php`, `src/ConsoleCommands/BackfillSolvingTimePredictionsConsoleCommand.php`
@@ -481,56 +498,6 @@ the flag is harmless - nothing reads it.
 - **Switch on:** Jan, at the launch, together with `PUZZLED_2026` (with the flag off it would reach admins only)
 - **Remove when:** the switch goes when the recap window ends (off again on 1 Jan or when the flag goes); the enum case
   and template stay, like every announcement modal's
-
-## Insights (`INSIGHTS_PUBLIC`)
-
-- **Feature:** the player's own Insights page and everything new it brings (`docs/features/insights/README.md`,
-  page: `docs/features/insights/page.md`): the page, the profile tab, the menu row, the "See why" links, the personal
-  time estimates (`docs/features/insights/estimates.md`, stream 6c); later (stream 6b) the lazy sections
-- **Flag:** env var `INSIGHTS_PUBLIC` → parameter `insightsPublic` (`config/services.php`, bound as `$insightsPublic`)
-  → `InsightsFeature::isVisibleTo(?PlayerProfile)` = flag **or** `ADMIN_ACCESS`, the single decision point (nobody signed
-  in never). Twig function `insights_visible()` (`InsightsTwigExtension`) for the links. Not a Twig global
-- **Default:** `0` (`.env`). Admins always see it
-- **Gated files:**
-  - `src/Services/Insights/InsightsFeature.php` — `isVisibleTo()`
-  - `src/Controller/InsightsController.php` — 404 while hidden
-  - `src/Component/Insights.php` — the Live component renders nothing while hidden (its `/_components` endpoint too)
-  - `src/Component/PlayerHeader.php` — `PlayerHeaderTab::Insights`, own profile only
-  - `templates/_account_menu_items.html.twig` — the user menu row (`insights_visible()`)
-  - `src/Services/Insights/InsightsFrameRequest.php` — the lazy frames' shared guard: 404 while hidden (signed-in
-    player's own data only), used by every `src/Controller/Insights/*FrameController.php` - `InsightsImprovementFrameController`,
-    `InsightsPairsFrameController`, `InsightsRatingFrameController`, `InsightsResolveFrameController`,
-    `InsightsShelfFrameController`, `InsightsTopFrameController`
-  - `templates/membership/_benefits.html.twig` — the Insights line and tile of the membership benefits (`visible: insights_visible()`); drop the `visible:` when the flag goes
-  - `templates/added_time_recap.html.twig`, `templates/puzzle_result/_body.html.twig` — the "See why" links (own results only)
-  - Personal time estimates (stream 6c, `docs/features/insights/estimates.md`) - all through
-    `src/Services/Insights/ResolvePersonalEstimates.php` (`forViewer()` = null while hidden: nothing queried, the
-    templates render what they did before):
-    - `src/Controller/PuzzleDetailController.php` — the estimate card; the Insights panel's own prediction (and its
-      `GetPlayerPrediction` call) only while hidden
-    - `src/Controller/SystemCollectionDetailController.php`, `src/Controller/CollectionDetailController.php`,
-      `src/Controller/Wishlist/WishListDetailController.php`, `src/Controller/UnsolvedPuzzlesDetailController.php` — the
-      `estimates` of the list rows
-    - `src/Controller/PuzzlePickerController.php` — the card's estimate in place of its prediction row
-    - `src/Component/MarketplaceListing.php` — `getEstimates()` for the cards (line + estimated corner)
-    - `templates/base.html.twig` — the estimate sheet (`insights/estimate/_sheet.html.twig`, members only)
-    - `templates/puzzle_detail.html.twig`, `templates/puzzle/_difficulty_section.html.twig`,
-      `templates/_puzzle_library_item.html.twig`, `templates/puzzle_picker/_card.html.twig`,
-      `templates/marketplace/_listing_card.html.twig`, `templates/_difficulty_corner.html.twig` — render the new parts
-      only when `estimates` is set (whitespace-identical output otherwise)
-    - **Not gated by the flag, on purpose:** `ImageEstimateGate` - picture-only estimates show only where it passed,
-      also after the flag is gone; `ShelfPicks` (the Insights page's own part) asks it too. Which rules it applies
-      follows `PREDICTION_SHOWN_MODEL` (gate v2 rules while v3 is shown, gate v3 = ranking + the candidate's own
-      picture-only numbers while v7 is shown - `docs/features/insights/image-estimate-gates.md` "Gate v3")
-- **Tests:** `OverridesFeatureFlagEnv` (`overrideFeatureFlagEnv('INSIGHTS_PUBLIC', …)` before the kernel boots) -
-  `tests/Controller/InsightsControllerTest.php`, `tests/Controller/PersonalEstimatesDisplayTest.php` (flag off: no
-  markup and no statement on every estimate surface)
-- **Remove when:** the launch (`docs/features/insights/implementation-plan.md` §8): every analyzer but `describe` is
-  complete (Jan 2026-10-23: `describe` runs last, after the launch), the estimate gates pass and Jan says yes. Then delete the flag check in `InsightsFeature` (keep the class as the place that
-  says who gets the page if useful), the `.env` entry and the binding; move this section to "Retired". With it go the
-  "while hidden" branches of the estimate surfaces: the Insights panel's own prediction block
-  (`_difficulty_section.html.twig`), the Picker card's old prediction row, the collections "+ predictions" pill and
-  the `GetPlayerPrediction` / `GetPlayerPredictions` calls they need (`estimates.md` "At the launch")
 
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 

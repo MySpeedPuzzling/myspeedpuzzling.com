@@ -2225,10 +2225,17 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
 - [ ] Personal estimates: no line on the solved, sell/swap and lend/borrow lists (not in the plan's list) - decide
 - [ ] Personal estimates: a list row whose puzzle has a tier but no time (no pace at that size) shows no line and so no
       estimated tier
-- [ ] Personal estimates at the launch (§8): remove the "while hidden" branches (Insights panel prediction block,
-      Picker card prediction row, collections "+ predictions" pill, the `GetPlayerPrediction(s)` calls they need -
-      `feature_flags.md`), and decide whether the Picker's budget / gap filters read picture estimates at k = 0
-      (measure the Picker then)
+- [x] Personal estimates at the launch (§8): the "while hidden" branches removed with `INSIGHTS_PUBLIC` (#728) -
+      the Insights panel's prediction block, the Picker card's prediction row and the `GetPlayerPrediction(s)` calls
+      they needed
+- [ ] Jan: the collections "+ predictions" display mode (`collection_display_mode = times_predictions`) - its pill is
+      never drawn since the launch (the estimate line stands in for it); keep the mode as "my times" + estimate lines,
+      or fold it into "my times" (a stored player setting - a migration of the value)
+- [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
+- [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
+      collage grid come from it; 88.7 % on 2026-12-10, 4,768 missing at ~2/h - the run looks stalled)
+- [ ] `_insights.scss` into its own Encore entry now that the page is public (see above)
+- [ ] Jan: an announcement modal for the Insights launch? (`docs/features/announcement-modals.md`, plan §8.4)
 
 ## Insights recalculation writes only what changed
 

@@ -558,7 +558,6 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
     #[DataProvider('apps')]
     public function testTheInsightsLocksOfferNothing(string $userAgent): void
     {
-        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR, registeredDaysAgo: 30);
         $this->growResults($browser, PlayerFixture::PLAYER_REGULAR, 40);
 

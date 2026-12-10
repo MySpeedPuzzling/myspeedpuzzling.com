@@ -12,7 +12,7 @@ enum PlayerHeaderTab: string
 {
     case Profile = 'profile';
     case Statistics = 'statistics';
-    /** The player's own Insights (docs/features/insights/page.md) - owner-only, and only while InsightsFeature shows it */
+    /** The player's own Insights (docs/features/insights/page.md) - owner-only */
     case Insights = 'insights';
     case Calendar = 'calendar';
     case Achievements = 'achievements';

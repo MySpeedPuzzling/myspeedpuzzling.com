@@ -261,9 +261,11 @@ final class PuzzleDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
 
         $this->assertResponseIsSuccessful();
-        $window = $crawler->filter('#puzzleInsights .prediction-window');
-        self::assertCount(1, $window);
-        self::assertMatchesRegularExpression('/^Likely .+ · half of solves land inside$/u', $window->text());
+        // On the personal estimate card (docs/features/insights/estimates.md) - the Insights panel has none of its own
+        self::assertCount(0, $crawler->filter('#puzzleInsights .prediction-window'));
+        $card = $crawler->filter('[data-testid="estimate-card"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('half of solves land inside', $card->text());
     }
 
     public function testActionMenuReturnButtonAndApprovalNoticeAreKeptOutOfSnippets(): void

@@ -526,8 +526,9 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::COLLECTION_PAGE);
         self::assertResponseIsSuccessful();
-        // The page's statements as before S1: the copies are a column of the row GetCollectionItems reads anyway
-        $this->assertQueryCountAtMost($browser, 10, 'The owner\'s collection page');
+        // The page's statements as before S1: the copies are a column of the row GetCollectionItems reads anyway;
+        // + 1 since the Insights launch (2026-12-10): the member's personal estimates, one statement for the whole list
+        $this->assertQueryCountAtMost($browser, 11, 'The owner\'s collection page');
 
         foreach ($this->executedSql($browser) as $sql) {
             self::assertStringNotContainsString('also_in', $sql);

@@ -19,8 +19,8 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Whether the picture-based estimates may be shown for a size group × image kind (Insights plan §5.4; Jan: "switched
- * on once the out-of-sample gates pass", picture-only estimates show only where the gate passes, even after the
- * INSIGHTS_PUBLIC flag is gone). Reads the stored gate record (ImageEstimateEvaluation, the latest run of
+ * on once the out-of-sample gates pass", picture-only estimates show only where the gate passes, also
+ * after the Insights launch). Reads the stored gate record (ImageEstimateEvaluation, the latest run of
  * `myspeedpuzzling:evaluate-image-estimates`) and applies the thresholds on read. **Fails closed**: no record, a record
  * of the first gate rules (gate v1), a record of another model version, no numbers for the group, an estimate
  * generation the record did not measure in the group = no.

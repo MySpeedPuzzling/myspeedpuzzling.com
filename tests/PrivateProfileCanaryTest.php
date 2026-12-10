@@ -232,8 +232,6 @@ final class PrivateProfileCanaryTest extends WebTestCase
      */
     public function testInsightsPairsFrameMasksAPrivatePartnerForAllButFriends(): void
     {
-        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
-
         try {
             $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: the frame names pairs only for members
             $browser = self::createClient();

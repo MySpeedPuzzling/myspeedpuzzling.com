@@ -156,16 +156,16 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
     public function testMergeAndRevertMovePuzzleQuestionsTipsAndAnswers(): void
     {
         $connection = $this->entityManager->getConnection();
-        $insert = static fn (string $kind, string $puzzle, null|string $question = null): string => (string) $connection->fetchOne(
+        $insert = static fn (string $kind, string $puzzle, null|string $question = null): string => self::asText($connection->fetchOne(
             "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), :kind, :puzzle, :p, :q, 'en', 'Text', " . TestClock::SQL_NOW . ') RETURNING id::text',
             ['kind' => $kind, 'puzzle' => $puzzle, 'p' => PlayerFixture::PLAYER_REGULAR, 'q' => $question],
-        );
+        ));
         $question = $insert('question', PuzzleFixture::PUZZLE_500_05);
         $tip = $insert('tip', PuzzleFixture::PUZZLE_500_05);
         $earlyAnswer = $insert('answer', PuzzleFixture::PUZZLE_500_05, $question);
 
         $mergeRequestId = $this->merge('Merged Name');
-        $puzzleOf = static fn (string $id): string => (string) $connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $id]);
+        $puzzleOf = static fn (string $id): string => self::asText($connection->fetchOne('SELECT puzzle_id::text FROM puzzle_qa_entry WHERE id = :id', ['id' => $id]));
 
         foreach ([$question, $tip, $earlyAnswer] as $id) {
             self::assertSame(PuzzleFixture::PUZZLE_500_04, $puzzleOf($id), 'moved onto the survivor, never cascaded away');
@@ -263,5 +263,12 @@ final class RevertPuzzleMergeRequestHandlerTest extends KernelTestCase
             static fn (object $row): string => $row->id->toString(),
             $this->entityManager->getRepository($class)->findBy(['puzzle' => $puzzle]),
         );
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

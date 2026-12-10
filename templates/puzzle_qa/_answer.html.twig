@@ -17,7 +17,8 @@
     <p class="qa-text"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content|nl2br }}</p>
     <div class="qa-foot">
         {{ include('puzzle_qa/_helpful.html.twig', {entry: entry, name: name, asker_view: asker.isOwn}) }}
-        {%- if entry.markedByAsker -%}
+        {#- The asker sees their own "This helped" on the toggle - the fact is for everybody else -#}
+        {%- if entry.markedByAsker and not asker.isOwn -%}
             <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ asker_name is not null ? 'puzzle_qa.helped'|trans({'%name%': asker_name}) : 'puzzle_qa.helped_masked'|trans }}</span></span>
         {%- endif -%}
     </div>

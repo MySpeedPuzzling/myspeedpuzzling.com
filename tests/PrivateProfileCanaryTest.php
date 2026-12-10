@@ -2563,7 +2563,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertResponseStatusCodeSame(303);
             $browser->request('POST', '/en/puzzle/' . $puzzle . '/questions/ask', ['_token' => 'csrf-token', 'text' => 'Her question', 'language' => 'en'], server: $origin);
             self::assertResponseStatusCodeSame(303);
-            $question = (string) self::getContainer()->get(Connection::class)->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question' AND player_id = :p", ['p' => self::OWNER]);
+            $question = self::asText(self::getContainer()->get(Connection::class)->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question' AND player_id = :p", ['p' => self::OWNER]));
             $mine = $this->get($browser, '/en/puzzle/' . $puzzle . '/questions/' . $question);
             self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $mine, 'The asker is told who was asked.');
 
@@ -2656,5 +2656,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
         } finally {
             $this->restoreFeatureFlagEnv();
         }
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

@@ -146,12 +146,12 @@ final class PuzzleQaRoutingTest extends KernelTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RoutePuzzleQuestion($question, 1));
 
         self::assertNotNull($this->db()->fetchOne('SELECT routed_at FROM puzzle_qa_entry WHERE id = :id', ['id' => $question]));
-        self::assertSame(3, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_question_ask WHERE question_id = :id', ['id' => $question]));
-        self::assertSame(3, (int) $this->db()->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'PuzzleQuestionAsked'"));
+        self::assertSame(3, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_question_ask WHERE question_id = :id', ['id' => $question])));
+        self::assertSame(3, self::asInt($this->db()->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'PuzzleQuestionAsked'")));
 
         // Wave 2 finds nobody new: never twice per question
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RoutePuzzleQuestion($question, 2));
-        self::assertSame(3, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_question_ask WHERE question_id = :id', ['id' => $question]));
+        self::assertSame(3, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_question_ask WHERE question_id = :id', ['id' => $question])));
     }
 
     public function testWaveTwoSkipsAnAnsweredQuestion(): void
@@ -164,7 +164,7 @@ final class PuzzleQaRoutingTest extends KernelTestCase
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RoutePuzzleQuestion($question, 2));
 
-        self::assertSame(0, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_question_ask WHERE question_id = :id', ['id' => $question]));
+        self::assertSame(0, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_question_ask WHERE question_id = :id', ['id' => $question])));
     }
 
     public function testARecordedAskRechecksTheCaps(): void
@@ -185,10 +185,10 @@ final class PuzzleQaRoutingTest extends KernelTestCase
 
     private function question(string $askerId, string $language = 'en', bool $routed = true, string $puzzle = self::PUZZLE): string
     {
-        return (string) $this->db()->fetchOne(
+        return self::asText($this->db()->fetchOne(
             "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at, routed_at) VALUES (gen_uuid_v7(), 'question', :puzzle, :p, :language, 'Hard?', " . TestClock::SQL_NOW . ', ' . ($routed ? TestClock::SQL_NOW : 'NULL') . ') RETURNING id::text',
             ['puzzle' => $puzzle, 'p' => $askerId, 'language' => $language],
-        );
+        ));
     }
 
     private function routing(): PuzzleQaRouting
@@ -199,5 +199,19 @@ final class PuzzleQaRoutingTest extends KernelTestCase
     private function db(): Connection
     {
         return self::getContainer()->get(Connection::class);
+    }
+
+    private static function asInt(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

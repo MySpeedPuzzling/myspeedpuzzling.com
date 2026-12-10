@@ -104,10 +104,10 @@ final class DeletePlayerHandlerTest extends KernelTestCase
     public function testErasesPuzzleQuestionsAnswersAndTips(): void
     {
         $connection = self::getContainer()->get(Connection::class);
-        $insert = static fn (string $kind, string $player, null|string $question = null): string => (string) $connection->fetchOne(
+        $insert = static fn (string $kind, string $player, null|string $question = null): string => self::asText($connection->fetchOne(
             "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), :kind, :puzzle, :p, :q, 'en', 'Text', " . TestClock::SQL_NOW . ') RETURNING id::text',
             ['kind' => $kind, 'puzzle' => PuzzleFixture::PUZZLE_1000_02, 'p' => $player, 'q' => $question],
-        );
+        ));
         $answered = $insert('question', PlayerFixture::PLAYER_REGULAR);
         $othersAnswer = $insert('answer', PlayerFixture::PLAYER_WITH_STRIPE, $answered);
         $lonely = $insert('question', PlayerFixture::PLAYER_REGULAR);
@@ -691,5 +691,12 @@ SQL,
         );
 
         return $id;
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

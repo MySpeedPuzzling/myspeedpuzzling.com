@@ -6,7 +6,8 @@
 // always has it).
 
 $qa-target: 44px;
-$qa-avatar: 32px;
+// The default avatar (_player_avatar.html.twig: 28 px) - the text, the facts and the footer start after it
+$qa-avatar: 28px;
 
 // The entry line (D-entry-line): the "N player photos" link as it is, then the Q&A items on the same wrapping line
 .qa-entry-line {
@@ -150,7 +151,13 @@ $qa-avatar: 32px;
 .qa-avatar {
     position: relative;
     z-index: 1;
-    flex-shrink: 0;
+    display: inline-flex;
+    flex: none;
+    width: $qa-avatar;
+
+    > .lb-avatar {
+        margin-right: 0;
+    }
 }
 
 .qa-name-line {
@@ -162,6 +169,7 @@ $qa-avatar: 32px;
     position: relative;
     z-index: 1;
     color: $gray-900;
+    font-size: .9375rem;
     font-weight: $font-weight-semibold;
     text-decoration: none;
 
@@ -185,7 +193,9 @@ $qa-avatar: 32px;
 }
 
 .qa-text {
-    margin: .375rem 0 0;
+    margin: .25rem 0 0;
+    font-size: .9375rem;
+    line-height: 1.45;
     padding-left: calc(#{$qa-avatar} + .5rem);
     color: $gray-900;
     overflow-wrap: anywhere;

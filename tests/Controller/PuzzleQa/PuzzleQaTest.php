@@ -50,11 +50,12 @@ final class PuzzleQaTest extends WebTestCase
 
         $question = $this->db()->fetchAssociative("SELECT id::text AS id, routed_at, language FROM puzzle_qa_entry WHERE kind = 'question' AND player_id = :p", ['p' => PlayerFixture::PLAYER_REGULAR]);
         self::assertIsArray($question);
+        $questionId = self::asText($question['id']);
         self::assertNotNull($question['routed_at'], 'wave 1 ran in the request');
         self::assertSame('en', $question['language']);
 
         // The solvers, never the asker - and never across a block (PLAYER_REGULAR blocks PLAYER_PRIVATE, fixtures)
-        $asked = $this->db()->fetchFirstColumn('SELECT player_id::text FROM puzzle_question_ask WHERE question_id = :q ORDER BY player_id', ['q' => $question['id']]);
+        $asked = $this->db()->fetchFirstColumn('SELECT player_id::text FROM puzzle_question_ask WHERE question_id = :q ORDER BY player_id', ['q' => $questionId]);
         self::assertSame([PlayerFixture::PLAYER_WITH_STRIPE], $asked);
         self::assertSame(1, $this->notifications('PuzzleQuestionAsked'));
 
@@ -70,25 +71,26 @@ final class PuzzleQaTest extends WebTestCase
 
         // A solver answers - the asker gets one row, reopened by the next answer
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $this->post('/en/puzzle-qa/' . $question['id'] . '/answer', ['text' => 'Yes - sort them by the knobs.']);
+        $this->post('/en/puzzle-qa/' . $questionId . '/answer', ['text' => 'Yes - sort them by the knobs.']);
         self::assertResponseStatusCodeSame(303);
         self::assertSame(1, $this->notifications('PuzzleQuestionAnswered'));
 
         $answer = $this->db()->fetchAssociative("SELECT id::text AS id, language, puzzle_id::text AS puzzle_id FROM puzzle_qa_entry WHERE kind = 'answer'");
         self::assertIsArray($answer);
+        $answerId = self::asText($answer['id']);
         self::assertSame('en', $answer['language'], 'an answer takes the question\'s language');
         self::assertSame(self::PUZZLE, $answer['puzzle_id']);
 
-        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $question['id']);
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $questionId);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.qa-question-body', 'Yes - sort them by the knobs.');
         self::assertSelectorTextContains('.qa-question-body', 'Solved it');
 
         // The asker cannot answer their own question; their question is frozen now
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
-        $this->post('/en/puzzle-qa/' . $question['id'] . '/answer', ['text' => 'Me too']);
+        $this->post('/en/puzzle-qa/' . $questionId . '/answer', ['text' => 'Me too']);
         self::assertResponseStatusCodeSame(404);
-        $this->post('/en/puzzle-qa/' . $question['id'] . '/edit', ['text' => 'Changed after an answer', 'language' => 'en']);
+        $this->post('/en/puzzle-qa/' . $questionId . '/edit', ['text' => 'Changed after an answer', 'language' => 'en']);
         self::assertResponseStatusCodeSame(422);
 
         // The bell names the answerer
@@ -97,9 +99,9 @@ final class PuzzleQaTest extends WebTestCase
         self::assertStringContainsString('answered your question about', (string) $this->browser->getResponse()->getContent());
 
         // The asker's "This helped" thanks the answer's author once, in-app only
-        $this->post('/en/puzzle-qa/' . $answer['id'] . '/helpful', ['on' => '1']);
+        $this->post('/en/puzzle-qa/' . $answerId . '/helpful', ['on' => '1']);
         self::assertSame(1, $this->notifications('PuzzleAnswerHelpful'));
-        self::assertSame(1, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful WHERE entry_id = :e', ['e' => $answer['id']]));
+        self::assertSame(1, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful WHERE entry_id = :e', ['e' => $answerId])));
 
         // ... and the asker may ask again
         $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Which corner first?', 'language' => 'en']);
@@ -115,13 +117,13 @@ final class PuzzleQaTest extends WebTestCase
         $this->post('/en/puzzle-qa/' . $tip . '/helpful', ['on' => '1']);
         $this->post('/en/puzzle-qa/' . $question . '/helpful', ['on' => '1']);
 
-        self::assertSame(0, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful'));
+        self::assertSame(0, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful')));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->post('/en/puzzle-qa/' . $tip . '/helpful', ['on' => '1']);
-        self::assertSame(1, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful'));
+        self::assertSame(1, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful')));
         $this->post('/en/puzzle-qa/' . $tip . '/helpful', ['on' => '0']);
-        self::assertSame(0, (int) $this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful'), 'a toggle');
+        self::assertSame(0, self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM puzzle_qa_helpful')), 'a toggle');
     }
 
     public function testATipNeedsASolveAndAPlayerHasOne(): void
@@ -152,7 +154,7 @@ final class PuzzleQaTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('at most 280 characters', (string) $this->browser->getResponse()->getContent());
-        self::assertSame(0, (int) $this->db()->fetchOne("SELECT COUNT(*) FROM puzzle_qa_entry WHERE kind = 'tip'"));
+        self::assertSame(0, self::asInt($this->db()->fetchOne("SELECT COUNT(*) FROM puzzle_qa_entry WHERE kind = 'tip'")));
     }
 
     public function testAGuestSeesTheCountsOnly(): void
@@ -254,7 +256,7 @@ final class PuzzleQaTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->post('/admin/puzzle-qa/' . $tip . '/remove', []);
         self::assertSame('moderator', $this->db()->fetchOne('SELECT deleted_by FROM puzzle_qa_entry WHERE id = :id', ['id' => $tip]));
-        self::assertSame(1, (int) $this->db()->fetchOne("SELECT COUNT(*) FROM moderation_action WHERE action_type = 'puzzle_qa_entry_removed'"));
+        self::assertSame(1, self::asInt($this->db()->fetchOne("SELECT COUNT(*) FROM moderation_action WHERE action_type = 'puzzle_qa_entry_removed'")));
 
         $own = $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'My own tip.');
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
@@ -277,7 +279,7 @@ final class PuzzleQaTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Card question?', 'language' => 'en']);
-        $question = (string) $this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'");
+        $question = self::asText($this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $this->browser->request('GET', '/en/hub');
@@ -303,7 +305,7 @@ final class PuzzleQaTest extends WebTestCase
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Not now question?', 'language' => 'en']);
-        $question = (string) $this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'");
+        $question = self::asText($this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->post('/en/hub/feed/question/dismiss', ['card' => 'feed-question-' . $question, 'question' => $question]);
@@ -329,21 +331,35 @@ final class PuzzleQaTest extends WebTestCase
 
     private function seed(string $kind, string $playerId, string $text): string
     {
-        $id = (string) $this->db()->fetchOne(
+        $id = self::asText($this->db()->fetchOne(
             "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at, routed_at) VALUES (gen_uuid_v7(), :kind, :puzzle, :player, 'en', :text, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ') RETURNING id::text',
             ['kind' => $kind, 'puzzle' => self::PUZZLE, 'player' => $playerId, 'text' => $text],
-        );
+        ));
 
         return $id;
     }
 
     private function notifications(string $type): int
     {
-        return (int) $this->db()->fetchOne('SELECT COUNT(*) FROM notification WHERE type = :type', ['type' => $type]);
+        return self::asInt($this->db()->fetchOne('SELECT COUNT(*) FROM notification WHERE type = :type', ['type' => $type]));
     }
 
     private function db(): Connection
     {
         return self::getContainer()->get(Connection::class);
+    }
+
+    private static function asInt(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

@@ -173,7 +173,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $browser->request('POST', '/en/puzzle/' . $puzzleId . '/tip', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $stream);
             self::assertResponseIsSuccessful();
 
-            $questionId = (string) $connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'");
+            $questionId = self::asText($connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
 
             // The puzzle page before its name carries the payload (the box picture's alt prints it, escaped)
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -687,5 +687,12 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringContainsString(self::ESCAPED, $html, "$surface does not print the typed text at all - it is no canary.");
         // A pattern, not the literal payload: the e-mails' CSS inliner re-serialises markup (`<img src="x" onerror="…">`)
         self::assertDoesNotMatchRegularExpression('~<img\b[^>]*\bonerror\b~i', $html, "$surface prints typed text as markup (stored XSS).");
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

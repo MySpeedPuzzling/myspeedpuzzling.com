@@ -19626,7 +19626,7 @@ gift_voucher:
         title: "パズラーへの完璧なプレゼントなんて存在しない…"
         line: "と思ったら、ありました：MySpeedPuzzlingのメンバーシップ。"
         button: "ギフト券を贈る"
-        hide: "ギフトのお知らせを非表示"
+        later: "あとで"
     meta:
         title: "MySpeedPuzzlingメンバーシップをギフトに"
         description: "MySpeedPuzzlingメンバーシップ3・6・9・12か月分のギフト券。すぐに届き、4色から選んで印刷でき、3年間有効です。"
@@ -19660,10 +19660,6 @@ gift_voucher:
         redeemed: "%date%に利用済み"
         expired: "期限切れ"
         revoked: "取り消し（返金済み）"
-    strip:
-        title: "パズル好きへのプレゼントをお探しですか？"
-        text: "MySpeedPuzzlingのメンバーシップを贈りましょう。"
-        hide: "非表示"
     purchased:
         title: "購入したギフト券"
         note: "表示するのは利用された日付のみで、誰が利用したかは表示しません。"

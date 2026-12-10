@@ -1,0 +1,42 @@
+{# Announcement modal "gift_voucher" (docs/features/announcement-modals.md, docs/features/gift-vouchers.md
+   "Announcement modal"): gift vouchers before Christmas, once per player ever, web only. Stays in the code for good -
+   GiftVoucherAnnouncementRule decides who gets it (switch GIFT_VOUCHER_ANNOUNCEMENT, off by default; until 24 December)
+   and ResolveAnnouncementModal that nobody gets it twice. The lava lamp of the retired promo card on top, in the brand's
+   warm colours (coral, raspberry, a touch of gold), so it never looks like the Puzzled one. #}
+{% set validity_years = constant('SpeedPuzzling\\Web\\Value\\GiftVoucherOffer::VALIDITY_MONTHS') // 12 %}
+<div
+    class="modal fade"
+    tabindex="-1"
+    role="dialog"
+    id="announcement-modal"
+    aria-labelledby="announcement-modal-title"
+    data-controller="autoshow-modal"
+    data-autoshow-modal-seen-url-value="{{ path('announcement_modal_seen') }}"
+    data-autoshow-modal-name-value="{{ announcement.value }}"
+>
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content gift-announcement">
+            <div class="gift-announcement__hero">
+                <span class="gift-announcement__lava" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <button type="button" class="gift-announcement__close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+
+                <span class="gift-announcement__icon" aria-hidden="true"><i class="ci-gift"></i></span>
+                <h5 class="modal-title gift-announcement__title" id="announcement-modal-title">{{ 'gift_voucher.promo.title'|trans }}</h5>
+                <p class="gift-announcement__line mb-0">{{ 'gift_voucher.promo.line'|trans }}</p>
+            </div>
+
+            <div class="modal-body px-4 pt-4 pb-4">
+                <ul class="gift-points list-unstyled mb-4">
+                    <li><i class="bi bi-envelope-check" aria-hidden="true"></i>{{ 'gift_voucher.points.instant'|trans }}</li>
+                    <li><i class="bi bi-palette" aria-hidden="true"></i>{{ 'gift_voucher.points.colours'|trans }}</li>
+                    <li><i class="bi bi-calendar-check" aria-hidden="true"></i>{{ 'gift_voucher.points.validity'|trans({'%years%': validity_years}) }}</li>
+                </ul>
+
+                <div class="d-flex flex-column align-items-center gap-2">
+                    <a href="{{ path('gift_membership') }}" class="btn btn-primary btn-shadow" data-testid="gift-announcement-buy"><i class="ci-gift me-2" aria-hidden="true"></i>{{ 'gift_voucher.promo.button'|trans }}</a>
+                    <button type="button" class="btn btn-link btn-sm text-muted" data-bs-dismiss="modal">{{ 'gift_voucher.promo.later'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

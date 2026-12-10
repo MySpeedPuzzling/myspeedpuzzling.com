@@ -213,17 +213,17 @@ return static function (ContainerConfigurator $configurator): void {
 
     // Puzzled 2026, the year-in-review story (docs/features/feature_flags.md "PUZZLED_2026"): ships dark - every other
     // player gets a 404 until Jan switches it on at the launch, admins always see it (PuzzledFeature). No .env line.
-    // The lava-lamp gift promo card (docs/features/feature_flags.md "GIFT_PROMO"): admins (default) | everyone | off.
-    // No .env line.
-    $parameters->set('env(GIFT_PROMO)', 'admins');
-    $parameters->set('giftVoucherPromo', '%env(GIFT_PROMO)%');
-
     $parameters->set('env(PUZZLED_2026)', '0');
     $parameters->set('puzzled2026', '%env(bool:PUZZLED_2026)%');
     // ...and its one-time announcement modal (web only, Puzzled2026AnnouncementRule): its own switch, off until Jan turns
     // it on at the launch - it opens only for whom PuzzledFeature lets in AND with this on. No .env line.
     $parameters->set('env(PUZZLED_2026_ANNOUNCEMENT)', '0');
     $parameters->set('puzzled2026Announcement', '%env(bool:PUZZLED_2026_ANNOUNCEMENT)%');
+
+    // The one-time gift voucher announcement modal (docs/features/feature_flags.md "GIFT_VOUCHER_ANNOUNCEMENT",
+    // GiftVoucherAnnouncementRule): off (default) | admins | everyone. No .env line.
+    $parameters->set('env(GIFT_VOUCHER_ANNOUNCEMENT)', 'off');
+    $parameters->set('giftVoucherAnnouncement', '%env(GIFT_VOUCHER_ANNOUNCEMENT)%');
 
     // Reactions on results, the story share card and their notifications (docs/features/feature_flags.md
     // "FEED_REACTIONS"): a switch of its own (Jan 2026-12-09) - ships dark, admins always
@@ -289,7 +289,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$displayImagePreset', '%displayImagePreset%')
         ->bind('$insightsPublic', '%insightsPublic%')
         ->bind('$puzzled2026', '%puzzled2026%')
-        ->bind('$giftPromoMode', '%giftVoucherPromo%')
+        ->bind('$giftVoucherAnnouncementMode', '%giftVoucherAnnouncement%')
         ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')

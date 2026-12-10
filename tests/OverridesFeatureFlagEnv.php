@@ -21,13 +21,21 @@ trait OverridesFeatureFlagEnv
 
     private function overrideFeatureFlagEnv(string $name, bool $enabled): void
     {
+        $this->overrideFeatureFlagEnvValue($name, $enabled ? '1' : '0');
+    }
+
+    /**
+     * For a switch with more than two values (e.g. GIFT_VOUCHER_ANNOUNCEMENT: off | admins | everyone)
+     */
+    private function overrideFeatureFlagEnvValue(string $name, string $value): void
+    {
         if (!array_key_exists($name, $this->originalFeatureFlagEnv)) {
             $original = $_ENV[$name] ?? false;
             $this->originalFeatureFlagEnv[$name] = is_string($original) ? $original : false;
         }
 
-        $_ENV[$name] = $enabled ? '1' : '0';
-        $_SERVER[$name] = $_ENV[$name];
+        $_ENV[$name] = $value;
+        $_SERVER[$name] = $value;
     }
 
     private function restoreFeatureFlagEnv(): void

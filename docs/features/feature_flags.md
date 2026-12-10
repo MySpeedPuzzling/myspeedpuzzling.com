@@ -393,19 +393,22 @@ the flag is harmless - nothing reads it.
 - **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
   branches go, and this section moves to "Retired"
 
-## Gift promo card (`GIFT_PROMO`)
+## Gift voucher announcement modal (`GIFT_VOUCHER_ANNOUNCEMENT`)
 
-- **Feature:** the lava-lamp gift voucher card on Home, the own profile and the membership page (docs/features/gift-vouchers.md
-  "Promo card"), web only, in the Christmas season
-- **Flag:** env var `GIFT_PROMO` → parameter `giftVoucherPromo` (`config/services.php`, default `admins` as an `env(...)`
-  parameter - **no `.env` line**), bound as `$giftPromoMode` → `GiftVoucherPromo` (`src/Services/GiftVoucher/`), the
-  single decision point; Twig `gift_promo_shown(placement)` (`GiftVoucherPromoTwigExtension`)
-- **Values:** `admins` (default) = admins only, the preview; `everyone` = every signed-in player; anything else (`off`) =
-  nobody, and the old membership strip shows again for everybody
-- **Release:** set `GIFT_PROMO=everyone` on production. Retire after the season (6 January): drop the switch, keep or delete the card
-- **Gated files:** `GiftVoucherPromo`, `GiftVoucherPromoTwigExtension`, `MembershipController` (`gift_strip` only while not
-  released), `templates/membership.html.twig`, `templates/home_feed/feed.html.twig`, `templates/player_profile.html.twig`
-- **Tests:** `GiftVoucherPagesTest` (admins first, one × for all three, after Christmas Eve, the switch values)
+- **Feature:** the one-time lava-lamp modal announcing gift vouchers before Christmas (docs/features/gift-vouchers.md
+  "Announcement modal"), an announcement modal (docs/features/announcement-modals.md) - so web only, once per player
+- **Flag:** env var `GIFT_VOUCHER_ANNOUNCEMENT` → parameter `giftVoucherAnnouncement` (`config/services.php`, default
+  `off` as an `env(...)` parameter - **no `.env` line**), bound as `$giftVoucherAnnouncementMode` →
+  `GiftVoucherAnnouncementRule` (`src/Services/AnnouncementModals/`), the single decision point
+- **Values:** `off` (default) = nobody; `admins` = admins only (a preview on production - it uses up the admin's one
+  impression); `everyone` = every signed-in player; anything else = nobody. Only 15 Nov - 24 Dec in any case.
+  While nobody is let in nothing is claimed
+- **Release:** set `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production. Then retire the switch: the rule keeps only the
+  season check
+- **Gated files:** `GiftVoucherAnnouncementRule` only
+- **Tests:** `GiftVoucherAnnouncementTest` (default off, admins, everyone, the season, never in the apps, once)
+- **Replaced:** `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the membership page, #730) - removed
+  2026-12-10 together with the card; an env var still set on a server does nothing
 
 ## Puzzled 2026 (`PUZZLED_2026`)
 

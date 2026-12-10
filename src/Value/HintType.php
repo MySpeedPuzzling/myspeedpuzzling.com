@@ -29,12 +29,10 @@ enum HintType: string
     // The Puzzled 2026 entry card on the Hub and the player's own profile (docs/features/puzzled-2026.md "Entry points")
     // - × hides it for good on both; the story stays in the account menu
     case Puzzled2026Entry = 'puzzled_2026_entry';
-    // "Looking for the perfect gift for a puzzler?" on the membership page in the Christmas season
-    // (docs/features/gift-vouchers.md) - × hides it for good, the small "Buy a gift voucher" button stays
+    // Retired 2026-12-10: the gift voucher strip on the membership page and the lava-lamp gift promo card (Home, own
+    // profile, membership page) gave way to a one-time announcement modal (AnnouncementModal::GiftVoucher). Nothing
+    // shows them any more; the cases stay because dismissed_hint rows of both exist and the column maps to this enum.
     case GiftVoucherStrip = 'gift_voucher_strip';
-
-    // The lava-lamp gift promo card on Home, the own profile and the membership page (docs/features/gift-vouchers.md
-    // "Promo card") - one × hides it on all three, for good
     case GiftVoucherPromo = 'gift_voucher_promo';
 
     // Not banners: "the player opened this from the Getting started guide", stored the same

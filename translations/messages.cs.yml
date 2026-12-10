@@ -19660,7 +19660,7 @@ gift_voucher:
         title: "Dokonalý dárek pro puzzlaře neexistuje…"
         line: "Moment, tady je: členství MySpeedPuzzling."
         button: "Darovat poukaz"
-        hide: "Skrýt tip na dárek"
+        later: "Možná později"
     meta:
         title: "Darujte členství MySpeedPuzzling"
         description: "Dárkový poukaz na 3, 6, 9 nebo 12 měsíců členství MySpeedPuzzling - ihned k dispozici, k vytištění ve 4 barvách, platný 3 roky."
@@ -19694,10 +19694,6 @@ gift_voucher:
         redeemed: "Uplatněn %date%"
         expired: "Platnost vypršela"
         revoked: "Zrušen (vráceny peníze)"
-    strip:
-        title: "Hledáte dokonalý dárek pro puzzlaře?"
-        text: "Darujte mu členství MySpeedPuzzling."
-        hide: "Skrýt"
     purchased:
         title: "Dárkové poukazy, které jste koupili"
         note: "Ukazujeme jen to, kdy byl poukaz uplatněn - nikdy kým."

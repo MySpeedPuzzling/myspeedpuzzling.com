@@ -2902,6 +2902,7 @@ claim_voucher:
         not_found: "This voucher code does not exist. Please check it and try again."
         already_used: "This voucher has already been used on another account."
         expired: "This voucher has expired."
+        revoked: "This voucher is no longer valid because its payment was refunded."
         usage_limit_reached: "This voucher has reached its usage limit."
         lifetime_member: "You already have a lifetime membership, so this voucher would not add anything. Pass it on to a fellow puzzler!"
     claimed:
@@ -19821,6 +19822,82 @@ recap_prediction:
         half_value: "1 in 2"
         half: "Solves land in the dark band"
         half_and_80: "Solves land in the dark band · the light band holds 8 in 10"
+gift_voucher:
+    meta:
+        title: "Give MySpeedPuzzling membership as a gift"
+        description: "A gift voucher for 3, 6, 9 or 12 months of MySpeedPuzzling membership - delivered instantly, printable in 4 colours, valid for 3 years."
+    hero:
+        eyebrow: "Gift voucher"
+        title: "The perfect gift for a puzzler"
+        lead: "Give months of MySpeedPuzzling membership - all the statistics, insights and tools that make every puzzle count."
+    points:
+        instant: "You get the vouchers right away, by e-mail and on your membership page."
+        colours: "Each voucher comes in 4 colours - print the one they will love, or send it as a picture."
+        validity: "Valid for %years% years - they redeem it whenever they like."
+        status: "You can see on your membership page when a voucher has been redeemed."
+    choose: "Choose the gift"
+    months: "%count% month|%count% months"
+    per_month: "%price% per month"
+    try_it: "A taste of membership"
+    quantity: "Vouchers"
+    quantity_hint: "One for each puzzler"
+    buy_button: "Buy a gift voucher"
+    sign_in_to_buy: "Sign in to buy a voucher"
+    sign_in_why: "Your vouchers will wait for you on your membership page."
+    payment_note: "One-time payment via Stripe, tax included. No subscription."
+    download: "Picture:"
+    buy_another: "Buy another gift voucher"
+    colour:
+        pink: "Pink"
+        purple: "Purple"
+        navy: "Navy"
+        teal: "Teal"
+    status:
+        available: "Not redeemed yet · valid until %date%"
+        redeemed: "Redeemed on %date%"
+        expired: "Expired"
+        revoked: "Cancelled (refunded)"
+    strip:
+        title: "Looking for the perfect gift for a puzzler?"
+        text: "Give them MySpeedPuzzling membership."
+        hide: "Hide"
+    purchased:
+        title: "Gift vouchers you bought"
+        note: "We only show when a voucher was redeemed - never who redeemed it."
+    purchased_page:
+        title: "Your gift vouchers are ready"
+        lead: "Thank you! Here is your voucher. We have also sent it to your e-mail.|Thank you! Here are your %count% vouchers. We have also sent them to your e-mail."
+        how_to_redeem: "The lucky puzzler scans the QR code on the voucher or enters the code at myspeedpuzzling.com under Membership → Redeem a voucher."
+        to_membership: "See your vouchers on the membership page"
+    processing:
+        title: "Thank you for your purchase!"
+        text: "Your payment is still being processed. We will e-mail you the vouchers as soon as it arrives - they will also appear on your membership page."
+    gone:
+        title: "This voucher is no longer available"
+        redeemed: "This voucher has already been redeemed. We hope they enjoy their membership!"
+        expired: "This voucher has expired."
+        revoked: "This voucher was cancelled because its payment was refunded."
+    flash:
+        try_again: "Something went wrong with your choice. Please pick the voucher again."
+    faq:
+        gift:
+            question: "Can I give membership as a gift?"
+            answer: "Yes! Buy a gift voucher for 3, 6, 9 or 12 months. You get it right away to print or send, and it stays valid for 3 years."
+        redeem:
+            question: "How does the recipient use the voucher?"
+            answer: "They scan the QR code on the voucher, or sign in at myspeedpuzzling.com and enter the code under Membership → Redeem a voucher. A free account is all they need."
+        member:
+            question: "What if they are already a member?"
+            answer: "No problem - the months are added after the membership they already have. A running subscription simply is not charged for those months."
+        validity:
+            question: "How long is the voucher valid?"
+            answer: "%years% years from the purchase. Once redeemed, the months start right away (or after their current membership)."
+        delivery:
+            question: "When do I get the voucher?"
+            answer: "Right after the payment, by e-mail and on your membership page, in 4 colours to choose from. Bank transfers such as SEPA can take a few days."
+        refund:
+            question: "Can I get a refund?"
+            answer: "A voucher that has not been redeemed yet can be refunded - just write to us. The voucher then stops working."
 result_comments:
     heading: "Comments"
     sign_in: "Sign in to read and write comments"

@@ -213,6 +213,10 @@ The webhooks that follow only move `ends_at`; `granted_until` keeps the membersh
 
 Generate with: `php bin/console myspeedpuzzling:vouchers:generate --type=lifetime --valid-until=2026-12-31 [--count=5] [--note="..."]` (no `--months`/`--percentage`, `--max-uses` must stay 1).
 
+### Gift vouchers (bought)
+
+Players buy FreeMonths vouchers as gifts with a one-time Checkout (`mode: payment`, lookup keys `gift_voucher_{3,6,9,12}m`) - see [gift-vouchers.md](gift-vouchers.md). The webhook also handles `checkout.session.completed` / `async_payment_succeeded` / `async_payment_failed` (gift sessions only, by `metadata.msp_purpose`) and `charge.refunded` (revokes the unused vouchers of a refunded gift payment). A redeemed bought voucher behaves exactly like the free months voucher above.
+
 ## Switching plans (monthly <-> yearly)
 
 Members on the **regular** monthly (`puzzlership_monthly`, $6/€6/150 Kč) or yearly (`puzzlership_yearly`) price can switch to the other one from the membership page. The early adopter prices (`puzzlership_*_promo`, another product) never can - Jan's call 2026-11-02: that price was offered without a yearly option.

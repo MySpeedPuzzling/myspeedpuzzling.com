@@ -85,10 +85,12 @@ readonly final class GenerateVoucherImage
 
         // Add value text below the code
         $valueText = $this->formatValue($voucher);
-        $image = $image->text($valueText, 1500, 1160, function (FontFactory $font): void {
+        // A bought gift says "of membership" - longer, so a smaller size keeps it inside the ticket
+        $valueSize = $voucher->isBoughtGift() ? 150 : 190;
+        $image = $image->text($valueText, 1500, 1160, function (FontFactory $font) use ($valueSize): void {
             $font->filename(self::FONT_LAZYDOG_PATH);
             $font->color('#444343');
-            $font->size(190);
+            $font->size($valueSize);
             $font->align('center', 'center');
         });
 
@@ -107,6 +109,11 @@ readonly final class GenerateVoucherImage
 
     private function formatValue(Voucher $voucher): string
     {
+        if ($voucher->isBoughtGift() && $voucher->monthsValue !== null) {
+            // Paid for, so not "free" (docs/features/gift-vouchers.md)
+            return sprintf('%d %s of membership', $voucher->monthsValue, $voucher->monthsValue === 1 ? 'month' : 'months');
+        }
+
         return match ($voucher->voucherType) {
             VoucherType::FreeMonths => sprintf(
                 '%d %s free',

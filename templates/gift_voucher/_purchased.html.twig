@@ -1,0 +1,19 @@
+{# "Gift vouchers you bought" on the membership page (web only - MembershipController renders native.html.twig in the apps) #}
+<section class="membership-section" id="gift-vouchers" data-testid="purchased-gift-vouchers">
+    <header class="membership-section-head">
+        <h2>{{ 'gift_voucher.purchased.title'|trans }}</h2>
+    </header>
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <ul class="list-unstyled gift-voucher-list mb-0">
+                {% for voucher in vouchers %}
+                    {{ include('gift_voucher/_voucher_row.html.twig', {voucher: voucher, now: now}) }}
+                {% endfor %}
+            </ul>
+            <p class="small text-muted mt-3 mb-0">{{ 'gift_voucher.purchased.note'|trans }}</p>
+            <p class="small mt-2 mb-0">
+                <a href="{{ path('gift_membership') }}"><i class="ci-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_another'|trans }}</a>
+            </p>
+        </div>
+    </div>
+</section>

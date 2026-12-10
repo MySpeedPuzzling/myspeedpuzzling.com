@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 
 /**
- * The online timing settings of a round, all at once (OnlineRound::changeSettings()).
+ * The online timing settings of a round, all at once (OnlineRound::changeSettings()). The camera mode and the
+ * confirmation (docs/features/online-competitions/join-link.md §3.1, §3.2) are optional - null keeps the round's.
  */
 readonly final class UpdateOnlineRoundSettings
 {
@@ -22,6 +25,8 @@ readonly final class UpdateOnlineRoundSettings
         public bool $recordingEnabled,
         public OnlineUnfinishedMeasure $unfinishedMeasure,
         public OnlineMissingPieceRule $missingPieceRule,
+        public null|OnlineCameraMode $cameraMode = null,
+        public null|OnlineConfirmation $confirmation = null,
     ) {
     }
 }

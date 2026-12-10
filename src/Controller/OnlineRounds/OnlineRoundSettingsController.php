@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineReferenceImageUnreadable;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use Symfony\Component\Form\FormError;
@@ -52,7 +54,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * without Mercure at their next heartbeat). Finish detection is fixed from the round's start until a Reset
  * (OnlineRound::detectionModeLockedAt()): the field is disabled with the reason then, and a page opened before the
  * start that still sends another mode is refused (OnlineDetectionModeLocked, the form says so) - never dropped
- * silently while the other settings save.
+ * silently while the other settings save. The camera mode (join-link.md §3.1: the simple timer or the camera on the
+ * puzzle - beta) follows the same lock (OnlineCameraModeLocked); the simple timer hides the camera's settings (detection,
+ * live video) - the entity forces them off. Whether taps are recorded automatically (§3.2) is never locked.
  *
  * While the completeness check is on (ONLINE_CV_URL, docs/features/online-competitions/README.md §5.8) the page also
  * holds the round's reference image: its own upload form (SetOnlineRoundReferenceImage - a damaged picture is said,
@@ -161,6 +165,7 @@ final class OnlineRoundSettingsController extends AbstractController
             if ($form->isSubmitted() && $form->isValid()) {
                 $data = $form->getData();
                 assert($data->detectionMode !== null && $data->unfinishedMeasure !== null && $data->missingPieceRule !== null);
+                assert($data->cameraMode !== null && $data->confirmation !== null);
 
                 try {
                     $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
@@ -173,6 +178,9 @@ final class OnlineRoundSettingsController extends AbstractController
                         recordingEnabled: $onlineRound->recordingEnabled,
                         unfinishedMeasure: $data->unfinishedMeasure,
                         missingPieceRule: $data->missingPieceRule,
+                        // Locked like the detection: what the page sent goes on, so another mode is refused - never dropped
+                        cameraMode: $detectionLocked ? $this->submittedCameraMode($request, $form->getName()) ?? $data->cameraMode : $data->cameraMode,
+                        confirmation: $data->confirmation,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -184,6 +192,8 @@ final class OnlineRoundSettingsController extends AbstractController
                 } catch (OnlineDetectionModeLocked) {
                     // Nothing saved - the form says why (422: an invalid form)
                     $form->get('detectionMode')->addError(new FormError($this->translator->trans(OnlineDetectionModeLocked::TRANSLATION_KEY)));
+                } catch (OnlineCameraModeLocked) {
+                    $form->get('cameraMode')->addError(new FormError($this->translator->trans(OnlineCameraModeLocked::TRANSLATION_KEY)));
                 }
             }
         }
@@ -262,5 +272,15 @@ final class OnlineRoundSettingsController extends AbstractController
         $submitted = $request->request->all($formName)['detectionMode'] ?? null;
 
         return is_string($submitted) ? OnlineDetectionMode::tryFrom($submitted) : null;
+    }
+
+    /**
+     * The camera mode a page sent while the field is locked - as submittedDetectionMode()
+     */
+    private function submittedCameraMode(Request $request, string $formName): null|OnlineCameraMode
+    {
+        $submitted = $request->request->all($formName)['cameraMode'] ?? null;
+
+        return is_string($submitted) ? OnlineCameraMode::tryFrom($submitted) : null;
     }
 }

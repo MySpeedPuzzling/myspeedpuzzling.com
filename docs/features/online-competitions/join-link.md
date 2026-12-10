@@ -149,3 +149,66 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   `PrivateProfileCanaryTest` where players are listed.
 - Full-page POSTs redirect or answer 422; the join form is a full page (not the modal frame).
 - Existing tests are never edited to make a change pass; F's characterisation tests stay unchanged to the end.
+
+## As built: Stream A (simple timer + automatic confirmation, solo)
+
+**Settings.** `OnlineRound::changeSettings()` takes `cameraMode` and `confirmation` as optional arguments (null = keep;
+callers from before the join link pass neither). `camera_mode = none` forces detection `off` and video, see each other,
+studio and recording off. `cameraModeLockedAt()` uses the detection lock's rule (from the clock leaving `waiting` until
+a Reset) → `OnlineCameraModeLocked` (409, info). The confirmation is never locked. `EnableOnlineRound` creates new
+rounds as `none` + `automatic` (D3). The same fields go through `UpdateOnlineRoundSettings`, the settings form, the
+internal API `PUT …/online-timing` (`cameraMode`, `confirmation`) and `AdminOnlineTiming`.
+
+The settings page shows two option cards, "Simple timer" and "Camera on the puzzle" with a Beta tag
+(`online_round_settings_controller.js`). Choosing a card shows or hides the camera-only settings and suggests the
+matching confirmation: `none` → automatic, `required` → review. Switching to automatic on a running round plans the
+safety net (below).
+
+**Phones.** `OnlineParticipantSettings` gained `camera` + `autoConfirm`. They are written into the state and the hash
+only when the round is not `required` + review, so every older round keeps its JSON and its `settingsHash` (the pinned
+tests and the characterisation tests stay as they were). The page treats a missing key as `required` / false
+(`compete_flow.js` `cameraModeOf()` / `autoConfirmOf()`).
+
+**Participant page (`none`).**
+- `cameraIsWanted()`, periodic photos, stills, finish evidence, the camera banner and the status are all off, so there
+  is no grabber, detector or video.
+- `readiness(…, 'none')` = the synced clock alone.
+- The welcome page shows a 3-step intro card with "Continue" instead of the photo consent. It is stored under
+  `msp-compete-intro:`, never as consent, and no `consent.given` is recorded.
+- The checklist drops the camera, upload and empty-mat rows and the set-up tips.
+- The root carries `data-camera-mode`; `compete.scss` switches `[data-camera-only]` / `[data-timer-only]` by it, so
+  `_texts.html.twig` is unchanged.
+- With `autoConfirm`, once the undo window has passed, the finished screen says "Your time is recorded" and the after
+  screen says "Your result is recorded…" (`finishCaption()`). The camera page is unchanged.
+
+**Automatic confirmation.**
+- `RecordOnlineEntryEventsHandler` queues `AutoConfirmOnlineFinish` (async, `DelayStamp` 12 s, after the commit) for a
+  newly stored `finish.button` / `timeup.pieces`, at most once per round per batch.
+- Its handler and the round-end `AutoConfirmOnlineRound` run under `CompetitionParticipantsLock` and call
+  `OnlineAutoConfirmation::confirmSettled()`. Every check is made again there:
+  - the round is still automatic;
+  - the entry has no official result (an organiser's result always wins) and is not confirmed (idempotent);
+  - the review's suggestion is a `button` tap whose 10 s undo window has passed (an undone tap is not a suggestion), or
+    the time-up pieces.
+- A detected raise of hands is never confirmed automatically.
+- The write goes through the shared `OnlineResultConfirmation`, the reviewer's own path:
+  - `entryRef(CompetitionParticipantRound)` is the one place that picks the entry ref (Stream B switches it for teams);
+  - `decide(round, onlineEntry, momentMs, source, pieces, now)` does the checks;
+  - `record(…, reviewer: null|Player)` → `RecordRoundResultsHandler`, then `OnlineEntry::confirm()` or
+    `confirmAutomatically()`, which sets `auto_confirmed_at`. A reviewer's later decision clears it.
+- The official result is credited to `online_round.enabled_by`, else the event's creator.
+- Open pages are told after the commit: the handlers return the changed entry refs and the worker subscriber `OnlineAutoConfirmationsLiveUpdates` (on `WorkerMessageHandledEvent`) publishes them - no handler signals (`CompetitionDisplayLiveUpdatesTest`).
+- The review shows "Recorded automatically" (`confirmed.automatic` in the JSON).
+
+**Safety net.** `OnlineRoundEndSafetyNet::plan()` queues one delayed `AutoConfirmOnlineRound` for the end of the
+round's clock + 12 s. It is called by the Start, Schedule and Stop stopwatch handlers and when a round is switched to
+automatic. There is no cron: the end is known the moment the clock is set, and a stale or early run only confirms what
+is settled.
+
+**Known edges.**
+- An undo that arrives more than about 12 s late (from an offline outbox) after an automatic confirmation is not
+  reverted. The organiser corrects it in the review.
+- Pairs and teams are not covered (Stream B).
+
+**Tests.** `AutoConfirmOnlineFinishHandlerTest`, `OnlineTimingModeTest`, `OnlineTimingModeControllerTest`; harness
+scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/online-compete-harness.mjs`.

@@ -493,6 +493,52 @@ html:has(.compete) body {
     list-style: disc;
 }
 
+// The simple timer (join-link.md §3.1): the root's data-camera-mode decides which parts are there - the camera's
+// (consent, the phone's way, camera / photo / empty-mat rows, set-up tips) or the timer's (its short intro, its texts).
+// A camera-mode page shows exactly what it showed before.
+.compete[data-camera-mode='none'] [data-camera-only],
+.compete:not([data-camera-mode='none']) [data-timer-only] {
+    display: none !important;
+}
+
+// The simple timer's welcome: three short steps, each with its icon - a white card with the soft card shadow
+.compete-intro-card {
+    border-color: var(--compete-border);
+    border-radius: 1rem;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 6px 16px rgba(17, 24, 39, 0.06);
+}
+
+.compete-intro-steps {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.25rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .bi {
+        flex: 0 0 2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: var(--compete-info-bg);
+        color: var(--compete-info);
+        font-size: 1rem;
+    }
+
+    span {
+        padding-top: 0.25rem;
+    }
+}
+
 // On a computer only: the phone is the camera - its way there
 .compete-desktop {
     display: none;

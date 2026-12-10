@@ -4,29 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
-use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
-use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
-use SpeedPuzzling\Web\Message\RecordRoundResults;
-use SpeedPuzzling\Web\Query\GetOnlineEntryRecordedMoments;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\ConfirmedOnlineResult;
-use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
-use SpeedPuzzling\Web\Value\OnlineDetectionMode;
-use SpeedPuzzling\Web\Value\OnlineReviewStatus;
-use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundEntryResult;
-use SpeedPuzzling\Web\Value\RoundResultChange;
-use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
-use SpeedPuzzling\Web\Value\RoundResultField;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -54,6 +41,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * 3. Only then the online entry takes the decision (OnlineEntry::confirm()): the moment, its source, the reviewer, the
  *    time. Confirming the very same decision again (an unchanged result, the same moment and source) writes nothing.
  *
+ * The checks and the writes are OnlineResultConfirmation's - shared with the automatic confirmation (join-link.md §3.2).
+ *
  * The controller tells the other open pages after the dispatch returned (OfficialResultsLiveUpdates::entriesChanged()).
  */
 #[AsMessageHandler]
@@ -64,8 +53,7 @@ readonly final class ConfirmOnlineResultHandler
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
         private PlayerRepository $playerRepository,
-        private GetOnlineEntryRecordedMoments $getOnlineEntryRecordedMoments,
-        private RecordRoundResultsHandler $recordRoundResultsHandler,
+        private OnlineResultConfirmation $onlineResultConfirmation,
         private ClockInterface $clock,
     ) {
     }
@@ -90,112 +78,17 @@ readonly final class ConfirmOnlineResultHandler
         $reviewer = $this->playerRepository->get($message->actingPlayerId);
         $now = $this->clock->now();
 
-        [$result, $momentMs, $source] = $this->decision($message, $round, $onlineEntry, $now, $onlineRound->detectionMode);
+        $decision = $this->onlineResultConfirmation->decide($onlineRound, $onlineEntry, $message->momentMs, $message->source, $message->pieces, $now);
 
-        $recorded = ($this->recordRoundResultsHandler)(new RecordRoundResults(
-            competitionId: $message->competitionId,
-            roundId: $round->id->toString(),
-            actingPlayerId: $reviewer->id->toString(),
-            changes: [
-                RoundResultChange::forEntry(
-                    clientChangeId: Uuid::uuid7()->toString(),
-                    entry: $entry->entryRef(),
-                    field: RoundResultField::Result,
-                    // What the reviewer saw - never the value read here, which would make a result entered meanwhile
-                    // look like the one they decided on
-                    from: $message->seenResult,
-                    to: $result,
-                ),
-            ],
-            // The review writes results only
-            resultsOnly: true,
-        ));
-
-        $outcome = $recorded->outcomes[0] ?? throw new \LogicException('The official results write path answers every change.');
-
-        if ($outcome->status === RoundResultChangeStatus::Conflict) {
-            throw OnlineResultRefused::conflict(
-                $outcome->reason ?? 'changed_meanwhile',
-                $outcome->current instanceof RoundEntryResult ? $outcome->current : $entry->officialResult(),
-            );
-        }
-
-        if ($outcome->status === RoundResultChangeStatus::Rejected) {
-            throw OnlineResultRefused::rejectedByOfficialResults($outcome->reason ?? 'invalid_change');
-        }
-
-        $sameDecision = $outcome->status === RoundResultChangeStatus::Unchanged
-            && $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed
-            && $onlineEntry->confirmedMomentMs === $momentMs
-            && $onlineEntry->confirmedSource === $source;
-
-        if ($sameDecision === false) {
-            $onlineEntry->confirm($momentMs, $source, $reviewer, $now);
-        }
-
-        return new ConfirmedOnlineResult(
-            status: $outcome->status,
-            entryRef: $entry->entryRef()->toString(),
-            result: $result,
-            momentMs: $momentMs,
-            source: $source,
-            changedEntryRefs: $recorded->changedEntryRefs,
-            reviewRecorded: $sameDecision === false,
+        return $this->onlineResultConfirmation->record(
+            onlineRound: $onlineRound,
+            entry: $entry,
+            onlineEntry: $onlineEntry,
+            decision: $decision,
+            seenResult: $message->seenResult,
+            actor: $reviewer,
+            reviewer: $reviewer,
+            now: $now,
         );
-    }
-
-    /**
-     * What the confirmation asks for - checked before anything is written
-     *
-     * @return array{RoundEntryResult, null|int, OnlineConfirmedSource} the official result, the moment, its source
-     * @throws OnlineResultRefused
-     */
-    private function decision(ConfirmOnlineResult $message, CompetitionRound $round, OnlineEntry $onlineEntry, DateTimeImmutable $now, OnlineDetectionMode $detection): array
-    {
-        $momentMs = $message->momentMs;
-
-        // `shadow`: the detection is never shown - the review offers no detected moment, and none is taken
-        if ($message->source === OnlineConfirmedSource::Detection && $detection === OnlineDetectionMode::Shadow) {
-            throw OnlineResultRefused::because(OnlineResultRefused::DETECTION_NOT_SHOWN);
-        }
-
-        // Exactly one of them: a finish moment, or the pieces placed of an unfinished puzzle
-        if (($momentMs === null) === ($message->pieces === null)) {
-            throw OnlineResultRefused::because(OnlineResultRefused::INVALID_CONFIRMATION);
-        }
-
-        // A count is the reviewer's own - no device moment behind it
-        if ($momentMs === null && $message->source !== OnlineConfirmedSource::Reviewer) {
-            throw OnlineResultRefused::because(OnlineResultRefused::INVALID_CONFIRMATION);
-        }
-
-        $clock = RoundClock::fromRound($round, $now);
-        $startedAtMs = $clock->startedAtMs;
-
-        // Nobody finished or ran out of time in a round that has not started
-        if ($startedAtMs === null || $clock->status === RoundClock::WAITING || $clock->status === RoundClock::SCHEDULED) {
-            throw OnlineResultRefused::because(OnlineResultRefused::ROUND_NOT_STARTED);
-        }
-
-        if ($momentMs === null) {
-            assert($message->pieces !== null);
-
-            return [RoundEntryResult::unfinished($message->pieces), null, OnlineConfirmedSource::Reviewer];
-        }
-
-        if ($momentMs < $startedAtMs) {
-            throw OnlineResultRefused::because(OnlineResultRefused::MOMENT_BEFORE_START);
-        }
-
-        // A finish after the end does not count (README §5.10) - the end is the stop or the time limit, whichever came first
-        if ($clock->endsAtMs !== null && $momentMs > $clock->endsAtMs) {
-            throw OnlineResultRefused::because(OnlineResultRefused::MOMENT_AFTER_END);
-        }
-
-        if ($this->getOnlineEntryRecordedMoments->isRecorded($onlineEntry->id->toString(), $message->source, $momentMs) === false) {
-            throw OnlineResultRefused::because(OnlineResultRefused::MOMENT_NOT_RECORDED);
-        }
-
-        return [RoundEntryResult::finished(intdiv($momentMs - $startedAtMs, 1000)), $momentMs, $message->source];
     }
 }

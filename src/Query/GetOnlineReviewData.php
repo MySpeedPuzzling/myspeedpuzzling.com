@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     confirmed_moment_ms: null|int,
  *     confirmed_source: null|string,
  *     reviewed_at_ms: null|int,
+ *     auto_confirmed_at_ms: null|int,
  *     flags: list<string>,
  * }
  * @phpstan-type OnlineReviewEventRow array{
@@ -99,6 +100,7 @@ SELECT
     oe.confirmed_moment_ms,
     oe.confirmed_source,
     (EXTRACT(EPOCH FROM oe.reviewed_at) * 1000)::bigint AS reviewed_at_ms,
+    (EXTRACT(EPOCH FROM oe.auto_confirmed_at) * 1000)::bigint AS auto_confirmed_at_ms,
     oe.flags
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
@@ -128,6 +130,7 @@ SQL,
             'confirmed_moment_ms' => self::integer($row['confirmed_moment_ms']),
             'confirmed_source' => self::string($row['confirmed_source']),
             'reviewed_at_ms' => self::integer($row['reviewed_at_ms']),
+            'auto_confirmed_at_ms' => self::integer($row['auto_confirmed_at_ms']),
             'flags' => GetOnlineLiveParticipants::flags($row['flags']),
         ], $rows);
     }

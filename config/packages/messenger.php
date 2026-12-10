@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
+use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
+use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\NotifyFasterThanYou;
@@ -177,6 +179,11 @@ return App::config([
                 // not routed: handled at once); a busy worker is asked again by a delayed message of the handler's own
                 // (Phase 3)
                 CheckOnlineFinishPhoto::class => 'async',
+                // The automatic confirmation of an online round's taps (docs/features/online-competitions/join-link.md §3.2):
+                // delayed past the tap's undo window (DelayStamp - the Doctrine transport keeps it in `available_at`), and
+                // the round-end safety net delayed to the round's end; each handled under the participants lock
+                AutoConfirmOnlineFinish::class => 'async',
+                AutoConfirmOnlineRound::class => 'async',
                 // One Stripe call after a failed payment (docs/features/stripe.md "Cards") - never in the Stripe webhook's
                 // request; a Stripe error is tried again by the transport
                 EnableSavingPaymentMethodOnSubscription::class => 'async',

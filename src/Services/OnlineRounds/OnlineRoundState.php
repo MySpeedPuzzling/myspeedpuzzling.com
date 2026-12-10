@@ -46,7 +46,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *     stoppedAtMs: null|int,
  *     endsAtMs: null|int,
  *     stateHash: string,
- *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string},
+ *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool},
  *     settingsHash: string,
  * }
  * @phpstan-type OnlineStateEntry array{

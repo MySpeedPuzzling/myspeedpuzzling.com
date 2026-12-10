@@ -230,6 +230,8 @@ readonly final class OnlineReview
             readyAtMs: $entry->readyAtMs,
             candidates: 0,
             detectionErrorMs: null,
+            check: $entry->check,
+            autoConfirmedAtMs: $entry->autoConfirmedAtMs,
         );
     }
 
@@ -352,6 +354,7 @@ readonly final class OnlineReview
             readyAtMs: $row['ready_at_ms'],
             candidates: count($assessment->candidates),
             detectionErrorMs: $assessment->detectionErrorMs,
+            autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
         ), $assessment];
     }
 

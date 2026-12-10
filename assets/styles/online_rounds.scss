@@ -21,6 +21,82 @@
     margin-bottom: 1.5rem !important;
 }
 
+// How people take part (join-link.md §3.1): two option cards, side by side from a tablet on, stacked on a phone - the
+// whole card is the tap target, the chosen one carries the primary border. White cards get the soft card shadow.
+.online-mode-options {
+    display: grid;
+    gap: 0.75rem;
+
+    @media (min-width: 576px) {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.online-mode-option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--#{$prefix}border-color, #dee2e6);
+    border-radius: 0.75rem;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 4px 12px rgba(17, 24, 39, 0.05);
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:has(.online-mode-input:checked) {
+        border-color: $primary;
+        box-shadow: 0 0 0 1px $primary, 0 4px 12px rgba(17, 24, 39, 0.08);
+    }
+
+    &:has(.online-mode-input:disabled) {
+        cursor: default;
+        opacity: 0.75;
+    }
+
+    &:has(.online-mode-input:focus-visible) {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+.online-mode-input {
+    flex: 0 0 auto;
+    margin-top: 0.25rem;
+    accent-color: $primary;
+}
+
+.online-mode-option-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.online-mode-option-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 600;
+}
+
+.online-mode-option-line {
+    font-size: 0.875rem;
+    color: $text-muted;
+}
+
+// "Beta" - small and quiet, next to the camera mode's name
+.online-beta {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: shade-color($warning, 60%);
+    background-color: tint-color($warning, 70%);
+}
+
 // The completeness check's reference image: the whole motif at a glance, never taller than a screen's third
 .online-reference-preview img {
     max-height: 20rem;

@@ -6,7 +6,11 @@
 import assert from 'node:assert/strict';
 import {
     answerReach,
+    autoConfirmOf,
     buildEvent,
+    CAMERA_NONE,
+    CAMERA_REQUIRED,
+    cameraModeOf,
     cameraWanted,
     CHECK_CODES,
     checklistRows,
@@ -18,9 +22,11 @@ import {
     DEVICE_KEY,
     emptyProgress,
     fill,
+    finishCaption,
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
+    loadIntroSeen,
     loadProgress,
     markAlive,
     memoryStorage,
@@ -37,6 +43,7 @@ import {
     reloadReported,
     runKeyOf,
     saveConsent,
+    saveIntroSeen,
     saveProgress,
     SCREENS,
     screenFor,
@@ -1042,6 +1049,61 @@ const scenarios = {
         assert.deepEqual(await without.connect({ csrfToken: 'x' }), { kind: 'offline' });
     },
 };
+
+// The simple timer and automatic confirmation (docs/features/online-competitions/join-link.md §3.1, §3.2)
+Object.assign(scenarios, {
+    async 'the simple timer: the camera mode comes from the state, a round without the key is a camera round'() {
+        assert.equal(cameraModeOf(state()), CAMERA_REQUIRED, 'no camera key = camera round, as before');
+        assert.equal(cameraModeOf(state({ round: { settings: { camera: 'required' } } })), CAMERA_REQUIRED);
+        assert.equal(cameraModeOf(state({ round: { settings: { camera: 'none' } } })), CAMERA_NONE);
+        assert.equal(cameraModeOf(state({ round: { settings: { camera: 'something new' } } })), CAMERA_REQUIRED);
+        assert.equal(cameraModeOf(null), CAMERA_REQUIRED);
+    },
+
+    async 'the simple timer: ready needs the synced clock only, the camera round still needs both'() {
+        const noCamera = { status: 'idle' };
+
+        assert.deepEqual(readiness(noCamera, { synced: true }, CAMERA_NONE), { cameraOk: false, clockOk: true, canBeReady: true });
+        assert.deepEqual(readiness(noCamera, { synced: false }, CAMERA_NONE), { cameraOk: false, clockOk: false, canBeReady: false });
+        assert.deepEqual(readiness(null, null, CAMERA_NONE).canBeReady, false);
+        // The camera round, explicitly and by default - unchanged
+        assert.equal(readiness(noCamera, { synced: true }, CAMERA_REQUIRED).canBeReady, false);
+        assert.equal(readiness(noCamera, { synced: true }).canBeReady, false);
+        assert.equal(readiness({ status: 'live' }, { synced: true }, CAMERA_REQUIRED).canBeReady, true);
+    },
+
+    async 'the simple timer: its welcome intro is remembered apart from the photo consent'() {
+        const storage = memoryStorage();
+
+        assert.equal(loadIntroSeen(storage, PARTICIPANT), false);
+        saveIntroSeen(storage, PARTICIPANT, START);
+        assert.equal(loadIntroSeen(storage, PARTICIPANT), true);
+        assert.equal(loadConsent(storage, PARTICIPANT), false, 'reading the intro is no photo consent');
+        assert.equal(loadIntroSeen(storage, 'another participant'), false);
+
+        saveConsent(storage, 'consenting', START);
+        assert.equal(loadIntroSeen(storage, 'consenting'), false, 'the photo consent does not skip the intro');
+    },
+
+    async 'the simple timer: the same screens as the camera round - welcome until the intro, then the checklist'() {
+        const timer = state({ round: { settings: { camera: 'none', autoConfirm: true } } });
+
+        assert.equal(screenAt(timer, START - 3_600_000, { consent: false, ready: false }), 'welcome');
+        assert.equal(screenAt(timer, START - 3_600_000, { consent: true, ready: false }), 'checklist');
+    },
+
+    async 'automatic confirmation: the finished screen says recorded once the undo window passed'() {
+        assert.equal(autoConfirmOf(state()), false, 'no key = the organiser reviews, as before');
+        assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: true } } })), true);
+        assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: 'yes' } } })), false);
+
+        assert.equal(finishCaption(false, 5_000), 'verifying');
+        assert.equal(finishCaption(false, 0), 'verifying');
+        assert.equal(finishCaption(true, UNDO_WINDOW_MS), 'undo');
+        assert.equal(finishCaption(true, 1), 'undo');
+        assert.equal(finishCaption(true, 0), 'recorded');
+    },
+});
 
 const results = {};
 

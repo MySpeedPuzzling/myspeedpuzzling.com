@@ -23,6 +23,9 @@
     csrfToken: connect.status != 'anonymous' ? csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Compete\\CompetePageController::CONNECT_CSRF_TOKEN_ID')) : null,
 }) %}
 {% set minutes_limit = round is not null ? round.minutesLimit : null %}
+{# The simple timer or the camera on the puzzle (join-link.md §3.1) - the script keeps it current (compete_flow.js
+   cameraModeOf()); compete.scss shows [data-camera-only] / [data-timer-only] by it #}
+{% set camera_mode = state.round.settings.camera ?? 'required' %}
 
 {% block title %}{{ participant.name }} - {{ competition.name }}{% endblock %}
 {% block meta_description %}{{ 'compete.page.meta_description'|trans }}{% endblock %}
@@ -45,6 +48,7 @@
          data-ptr-ignore
          data-screen="{{ initial_screen }}"
          data-camera="idle"
+         data-camera-mode="{{ camera_mode }}"
          data-connection="online"
          data-compete-participant-id-value="{{ participant.id }}"
          data-compete-urls-value="{{ urls|json_encode|e('html_attr') }}"

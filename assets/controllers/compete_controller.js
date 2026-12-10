@@ -23,7 +23,10 @@ import { FrameGrabber } from '../online/frame_grabber.js';
 import { createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
+    autoConfirmOf,
     buildEvent,
+    CAMERA_NONE,
+    cameraModeOf,
     cameraWanted,
     checklistRows,
     CONNECTION_FAILURES_SHOWN,
@@ -33,9 +36,11 @@ import {
     currentFinish,
     deviceIdFrom,
     fill,
+    finishCaption,
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
+    loadIntroSeen,
     loadProgress,
     markAlive,
     memoryStorage,
@@ -51,6 +56,7 @@ import {
     reloadReported,
     runKeyOf,
     saveConsent,
+    saveIntroSeen,
     saveProgress,
     screenFor,
     shortClock,
@@ -192,6 +198,8 @@ export default class extends Controller {
         // The run = the start of the round clock: the Finished taps and the pieces are kept per run (compete_flow.js)
         this.runKey = runKeyOf(this.state);
         this.consent = loadConsent(this.storage, this.participantId);
+        // The simple timer's welcome was read (join-link.md §3.1) - its own mark, never the photo consent
+        this.introSeen = loadIntroSeen(this.storage, this.participantId);
         this.progress = loadProgress(this.storage, this.participantId, this.roundId, this.runKey);
         // Loaded again on a device that was ready: `page.reloaded` once the clock says the round ran then (noteReload())
         // - how long the page before it was gone is read before this one marks itself alive
@@ -359,6 +367,21 @@ export default class extends Controller {
         this.render();
     }
 
+    /**
+     * The simple timer's "Continue" (join-link.md §3.1): no photos, so nothing to agree to and nothing recorded - the
+     * welcome only said what happens
+     */
+    continueIntro(event) {
+        event?.preventDefault();
+        this.introSeen = true;
+
+        if (!this.preview) {
+            saveIntroSeen(this.storage, this.participantId, Date.now());
+        }
+
+        this.render();
+    }
+
     ready() {
         // The tap unlocks the beeps, the host's voice and the wake lock (browsers grant them only from a tap)
         this.touched = true;
@@ -366,7 +389,7 @@ export default class extends Controller {
         this.voiceUnlock();
         this.wakeLock.request();
 
-        if (!readiness(this.camera, this.clock.quality()).canBeReady || this.detectionBlocksReady()) {
+        if (!readiness(this.camera, this.clock.quality(), this.cameraMode()).canBeReady || this.detectionBlocksReady()) {
             return;
         }
 
@@ -1082,9 +1105,10 @@ export default class extends Controller {
     /**
      * Events and photos are recorded only for a participant who agreed, is entered in the round and is not an
      * organiser's preview (`explicitRound`: for a round given by the item itself, e.g. a photo of an earlier round).
+     * With the simple timer (join-link.md §3.1) there are no photos to agree to - its read intro opens the way.
      */
     mayRecord(explicitRound = false) {
-        if (this.preview || this.linkDead || !this.consent) {
+        if (this.preview || this.linkDead || !this.welcomeDone()) {
             return false;
         }
 
@@ -1165,7 +1189,7 @@ export default class extends Controller {
     }
 
     ensureConsentRecorded() {
-        if (this.consent && !this.progress.consentSent && this.mayRecord()) {
+        if (this.consent && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
             this.record('consent.given', {});
             this.progress.consentSent = true;
             this.saveProgress();
@@ -1239,7 +1263,7 @@ export default class extends Controller {
     }
 
     async takeStill(kind, { eventId = null } = {}) {
-        if (!this.mayRecord() || !this.grabber.hasFrames()) {
+        if (!this.withCamera() || !this.mayRecord() || !this.grabber.hasFrames()) {
             return;
         }
 
@@ -1271,7 +1295,7 @@ export default class extends Controller {
      * A Finished tap's evidence: a full-resolution photo at once, and the frames from 5 s before to 5 s after the tap.
      */
     captureFinishEvidence(eventId, momentMs) {
-        if (!this.mayRecord()) {
+        if (!this.withCamera() || !this.mayRecord()) {
             return;
         }
 
@@ -1308,6 +1332,25 @@ export default class extends Controller {
 
     saveProgress() {
         saveProgress(this.storage, this.participantId, this.roundId, this.progress, this.runKey);
+    }
+
+    /**
+     * The round's camera mode (join-link.md §3.1, compete_flow.js cameraModeOf()) - `none`: the simple timer, no camera
+     * anywhere on the page (no checklist row, no preview, no photos, no bursts, no detector, no video)
+     */
+    cameraMode() {
+        return cameraModeOf(this.state);
+    }
+
+    withCamera() {
+        return this.cameraMode() !== CAMERA_NONE;
+    }
+
+    /**
+     * The welcome is done: the photo consent with the camera, the intro's "Continue" with the simple timer
+     */
+    welcomeDone() {
+        return this.withCamera() ? this.consent : this.introSeen;
     }
 
     measure() {
@@ -1562,7 +1605,7 @@ export default class extends Controller {
             const screen = screenFor({
                 state: this.state,
                 view,
-                consent: this.consent,
+                consent: this.welcomeDone(),
                 progress: this.progress,
                 takenOver: this.takenOver,
                 linkDead: this.linkDead,
@@ -1576,6 +1619,8 @@ export default class extends Controller {
             }
 
             this.screen = screen;
+            // The page's camera parts or the simple timer's (compete.scss hides by it)
+            this.setData('cameraMode', this.cameraMode());
             // Live video's place in the hall - before the screen, which turns the camera on or off by it
             this.planVideo(screen, view, serverNow);
             this.planDetection(screen, view, serverNow);
@@ -1619,6 +1664,10 @@ export default class extends Controller {
      * the studio, the after screen while the hall still gets it (compete_video.js videoHoldsCamera()).
      */
     cameraIsWanted() {
+        if (!this.withCamera()) {
+            return false;
+        }
+
         return cameraWanted(this.screen, this.practice !== null) || this.videoHolds === true;
     }
 
@@ -1699,6 +1748,7 @@ export default class extends Controller {
 
         if (
             this.practice === null
+            && this.withCamera()
             && !this.periodicBusy
             && ['waiting', 'countdown', 'running', 'finished'].includes(screen)
             && this.camera.status === 'live'
@@ -1816,6 +1866,16 @@ export default class extends Controller {
         this.setShown('undo', screen === 'finished' && undoLeft > 0);
         this.setShown('keepPuzzling', screen === 'finished' && undoLeft <= 0 && view.screen === 'running');
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
+
+        // Automatic confirmation (join-link.md §3.2): "Your time is recorded" once the undo window passed, never
+        // "being verified"
+        const autoConfirm = autoConfirmOf(this.state);
+        const caption = finishCaption(autoConfirm, undoLeft);
+        this.setShown('finishVerifying', caption === 'verifying');
+        this.setShown('finishTitleTap', caption !== 'recorded');
+        this.setShown('finishTitleRecorded', caption === 'recorded');
+        this.setShown('afterVerifying', !autoConfirm);
+        this.setShown('afterRecorded', autoConfirm);
     }
 
     paintBanners(screen, view) {
@@ -1825,7 +1885,7 @@ export default class extends Controller {
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
-        this.setShown('cameraAlert', competing && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
         this.setShown('liveBanner', screen === 'checklist' && view.screen === 'running');
         this.setShown('countdownBanner', screen === 'checklist' && view.screen === 'countdown');
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive);
@@ -1889,7 +1949,8 @@ export default class extends Controller {
         // "Offline" only when the network is down - a server error or a refusal says the connection has a problem
         const connection = connectionStatus({ online: navigator.onLine !== false, noAnswers: this.noAnswers, failedAnswers: this.failedAnswers });
 
-        this.setField('statusCamera', this.camera.status === 'live' ? this.t('status_camera_ok') : this.t('status_camera_off'));
+        // The simple timer has no camera to report
+        this.setField('statusCamera', !this.withCamera() ? '' : (this.camera.status === 'live' ? this.t('status_camera_ok') : this.t('status_camera_off')));
         this.setField('statusConnection', this.t(`status_${connection}`));
         this.setField('statusPending', pending > 0 ? this.tc('status_pending', pending) : '');
         this.setData('camera', this.camera.status);
@@ -1939,7 +2000,7 @@ export default class extends Controller {
             }
         }
 
-        const canBeReady = readiness(this.camera, quality).canBeReady && !this.detectionBlocksReady();
+        const canBeReady = readiness(this.camera, quality, this.cameraMode()).canBeReady && !this.detectionBlocksReady();
 
         if (this.readyButtonTarget.disabled === canBeReady) {
             this.readyButtonTarget.disabled = !canBeReady;

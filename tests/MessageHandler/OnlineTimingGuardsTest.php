@@ -28,8 +28,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Online timing works only for a solo round of an online event (OnlineTimingAvailability, docs/features/online-
- * competitions/) - and stays that way: the changes that would leave it on a round that cannot use it are refused
+ * Online timing works only for a round of an online event (OnlineTimingAvailability, docs/features/online-
+ * competitions/), and a round using it keeps its category - and stays that way: the changes that would leave it on a round that cannot use it are refused
  * (OnlineTimingInUse) rather than turning it off underneath participants who hold their links. "Online" is one rule,
  * EventIsOnline: a one-time event by its own flag, an edition by its series'.
  */

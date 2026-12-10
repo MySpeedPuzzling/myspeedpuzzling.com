@@ -110,6 +110,23 @@ class OnlineEntry
         $this->reviewStatus = OnlineReviewStatus::Confirmed;
         $this->reviewedBy = $reviewer;
         $this->reviewedAt = $reviewedAt;
+        // A person decided - no longer recorded automatically
+        $this->autoConfirmedAt = null;
+    }
+
+    /**
+     * The automatic confirmation of a round whose taps are recorded by themselves (join-link.md D4, §3.2): the same
+     * decision without a reviewer - the review shows it as "recorded automatically" until a person confirms another one
+     * (confirm()).
+     */
+    public function confirmAutomatically(null|int $momentMs, OnlineConfirmedSource $source, DateTimeImmutable $confirmedAt): void
+    {
+        $this->confirmedMomentMs = $momentMs;
+        $this->confirmedSource = $source;
+        $this->reviewStatus = OnlineReviewStatus::Confirmed;
+        $this->reviewedBy = null;
+        $this->reviewedAt = $confirmedAt;
+        $this->autoConfirmedAt = $confirmedAt;
     }
 
     /**
@@ -127,6 +144,7 @@ class OnlineEntry
         $this->reviewStatus = OnlineReviewStatus::Pending;
         $this->reviewedBy = null;
         $this->reviewedAt = null;
+        $this->autoConfirmedAt = null;
     }
 
     public function addFlag(string $flag): void

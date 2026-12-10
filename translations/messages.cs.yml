@@ -3204,6 +3204,16 @@ recap_progress:
         <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
         <li>Obrázek výsledku do příběhu vzniká, až když ho chcete sdílet, jen pro vaše vlastní veřejné výsledky a sdílet ho můžete jen vy. Na našich serverech ho uchováváme nejvýše 48 hodin.</li>
     </ul>
+    <h3 class="h5">Komentáře k výsledkům</h3>
+    <ul>
+        <li>Když okomentujete výsledek nebo odpovíte na komentář, uložíme váš komentář: jeho text, výsledek, váš účet, kdy jste ho napsali a kdy jste ho naposledy upravili.</li>
+        <li>Komentáře k výsledku si mohou přečíst přihlášení hráči, kteří výsledek vidí; lidé bez účtu vidí jen jejich počet. Vaše jméno se u komentáře zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se zobrazí jako „Utajený Puzzler“ – a vaše komentáře se nikdy nezobrazí hráči, který vás zablokoval.</li>
+        <li>Komentář můžete do 15 minut od napsání upravit a kdykoli ho smazat. Majitel výsledku může smazat jakýkoli komentář u svého výsledku a administrátoři MySpeedPuzzling mohou odstranit komentáře, které porušují pravidla. Přihlášení hráči, kteří komentář vidí, ho mohou nahlásit.</li>
+        <li>Smazaný komentář ostatní hned přestanou vidět. Jeho text si ponecháme 30 dní, jen abychom mohli řešit nahlášení zneužití, a pak ho vymažeme (náš oprávněný zájem na bezpečné komunitě, čl. 6 odst. 1 písm. f) GDPR).</li>
+        <li>Majitel výsledku se dozví o nových komentářích a autor komentáře spolu s těmi, kdo na něj už odpověděli, o nových odpovědích – v upozorněních a, pokud používají push notifikace, i v telefonu. Upozornění může ukázat začátek komentáře a vaše jméno – jméno jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět. Obojí lze vypnout v nastavení.</li>
+        <li>V nastavení můžete komentáře skrýt: pak žádné komentáře nikde neuvidíte a nebudete o nich dostávat upozornění. Ostatní mohou vaše výsledky komentovat dál; když komentáře zase zapnete, uvidíte opět vše. Potlesk má vlastní přepínač, který funguje stejně. Ani jeden z přepínačů nic nemaže.</li>
+        <li>Vaše komentáře jsou součástí stažení vašich dat. Se smazáním vašeho účtu nebo výsledku se hned smažou.</li>
+    </ul>
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
         <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
@@ -3220,7 +3230,7 @@ recap_progress:
     <p>Když se stanete členem přes doporučovací odkaz nebo kód některého hráče, získává tento hráč podíl z vašich plateb za členství a na jeho profilu jste uvedeni mezi jeho podporovateli – s vaším jménem, pokud nemáte soukromý profil.</p>
     <p>Právním základem pro údaje v tomto bodě je plnění smlouvy – poskytování funkcí, které používáte, včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR); u kontroly výsledků, souhrnů nahraných fotek, otevření konverzace administrátorem, bezpečnostních kopií smazaných výsledků, kopií e-mailů, jmen dalších lidí a uvedení doporučených členů mezi podporovateli náš oprávněný zájem na férových výsledcích, bezpečné komunitě a funkční, bezpečné službě (čl. 6 odst. 1 písm. f) GDPR). Proti tomu můžete vznést námitku (bod 17).</p>
     <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Poslední aktualizace: 9. prosince 2026</small></em></p>
+    <p><em><small>Poslední aktualizace: 10. prosince 2026</small></em></p>
 
 "support":
   "meta":
@@ -9382,6 +9392,7 @@ participants_sheet_people:
     source_self_joined: "Vlastní přihláška"
     source_imported: "Import"
     source_manual: "Přidal organizátor"
+    source_join_link: "Přihlášen(a) přes odkaz"
     status_reserved: "Rezervováno"
     status_paid: "Zaplaceno"
     status_waitlisted: "Čekací listina"
@@ -10678,6 +10689,11 @@ compete:
         meta_description: "Osobní stránka účastníka online kola na MySpeedPuzzling."
         no_script: "Tato stránka potřebuje JavaScript. Zapněte ho v prohlížeči, nebo otevřete odkaz v jiném prohlížeči."
         you_are: "Jste %name%"
+        team_label: "Tým"
+        your_team: "Váš tým: %name%"
+        team_one_phone: "Váš tým soutěží na jednom telefonu. Svůj odkaz může otevřít kdokoli z vás - čas měří telefon, který bude připravený jako poslední."
+        team_one_phone_only_link: "Váš tým soutěží na jednom telefonu a tohle je jediný odkaz vašeho týmu. Otevřete ho na telefonu, se kterým budete skládat."
+        consent_team: "Telefon máte za celý tým: svým souhlasem souhlasíte za všechny u vašeho stolu - nejdřív jim to řekněte."
         not_you: "Nejste to vy?"
         not_you_text: "Tento osobní odkaz patří: %name%. Pokud jste někdo jiný, požádejte organizátora o vlastní odkaz - každý účastník má svůj."
         time_limit: "{1}Časový limit: 1 minuta|[2,4]Časový limit: %count% minuty|[0,Inf[Časový limit: %count% minut"
@@ -10695,6 +10711,10 @@ compete:
         consent_minors: "Je vám méně než 18 let? Než se zúčastníte, zeptejte se rodiče nebo zákonného zástupce."
         consent_agree: "Rozumím"
         continue: "Pokračovat"
+        timer_title: "Jak to funguje"
+        timer_clock: "Čas se všem spouští ve stejnou chvíli - tato stránka odpočítává start a ukazuje váš čas."
+        timer_finish: "Jakmile máte puzzle složené, klepněte na Hotovo. Klepli jste omylem? Do 10 sekund to můžete vrátit zpět."
+        timer_keep_open: "Mějte tuto stránku až do konce otevřenou a na očích - obrazovka zůstane zapnutá sama."
         in_app_title: "Otevřete tuto stránku v prohlížeči telefonu"
         in_app_text: "Prohlížeč v aplikaci %app% možná této stránce nedovolí použít kameru nebo nechat obrazovku během kola zapnutou."
         in_app_ios: "Klepněte na ⋯ (nebo na ikonu kompasu) a zvolte otevření stránky v prohlížeči - nebo zkopírujte odkaz a vložte ho do Safari."
@@ -10727,6 +10747,7 @@ compete:
     checklist:
         title: "Připravte se"
         intro: "Postavte telefon do stojanu a namiřte ho na místo, kde skládáte. Všechny řádky by měly zezelenat."
+        timer_intro: "Mějte telefon vedle puzzle, abyste dosáhli na tlačítko Hotovo. Všechny řádky by měly zezelenat."
         row_camera: "Kamera"
         row_clock: "Hodiny"
         row_wake: "Obrazovka zůstává zapnutá"
@@ -10735,12 +10756,14 @@ compete:
         row_empty_mat: "Fotka prázdné podložky"
         row_charger: "Nabíječka"
         charger_text: "Připojte nabíječku - kamera běží po celé kolo."
+        timer_charger_text: "Pokud máte slabou baterii, připojte nabíječku - obrazovka zůstane zapnutá po celé kolo."
         camera_switch: "Přepnout kameru"
         camera_try_again: "Zkusit znovu"
         empty_mat_button: "Vyfotit"
         empty_mat_hint: "Než puzzle rozbalíte, namiřte kameru na prázdnou podložku."
         ready: "Jsem připraven(a)"
         ready_hint: "Kamera musí být zapnutá a hodiny synchronizované."
+        timer_ready_hint: "Hodiny musí být synchronizované."
         setup_title: "Jak se připravit"
         setup_stand: "Telefon na stojanu, na šířku, alespoň 30 cm nad stolem a 1–1,2 m od něj."
         setup_view: "Celé místo na skládání, všechny dílky a vaše ruce po celou dobu v záběru - i zvednuté ruce."
@@ -10795,11 +10818,21 @@ compete:
         wake_tap: "Klepněte sem jednou - uslyšíte start a obrazovka zůstane zapnutá"
         wake_tap_running: "Klepněte sem jednou - uslyšíte konec času a obrazovka zůstane zapnutá"
         keep_open: "Mějte tuto stránku až do konce otevřenou a na očích."
+    puzzle:
+        secret: "Tajné puzzle"
+        reveal_go: "Odhalí se při startu"
+        reveal_at: "Odhalí se v %time%"
+        reveal_later: "Odhalí ho organizátor"
+        picture_go: "Obrázek se odhalí při startu"
+        picture_at: "Obrázek se odhalí v %time%"
+        picture_later: "Obrázek odhalí organizátor"
+        pieces: "%count% dílků"
     finish:
         button: "Hotovo"
         button_hint: "Klepněte ve chvíli, kdy je puzzle složené."
         recorded: "Dokončení zaznamenáno"
         verifying: "Váš čas se ověřuje."
+        time_recorded: "Váš čas je zaznamenaný"
         undo: "Klepnuto omylem (%seconds%)"
         keep_puzzling: "Není složené? Skládejte dál"
         keep_puzzling_hint: "Až bude složené, klepněte znovu na Hotovo - počítá se první dokončení, kdy je puzzle celé."
@@ -10816,6 +10849,7 @@ compete:
         invalid_too_many: "Puzzle má %total% dílků."
         after_title: "Děkujeme!"
         after_text: "Výsledky budou zveřejněny, jakmile je organizátoři ověří."
+        after_text_recorded: "Váš výsledek je zaznamenaný. Pokud se něco pokazilo, organizátoři ho ještě mohou opravit."
         your_time: "Váš zaznamenaný čas"
         reported_left: "Zbývající dílky: %count%"
         reported_placed: "Položené dílky: %count%"
@@ -10908,23 +10942,60 @@ compete:
         turned_on: "Organizátor zapnul rozpoznávání dokončení - pro jeho použití stránku znovu načtěte."
         turned_on_reload: "Znovu načíst"
 online_rounds:
+    join_link:
+        title: "Odkaz pro přihlášení"
+        intro: "Jeden odkaz pro celou akci: kdo ho má, přihlásí se sám do otevřeného kola - své jméno, své parťáky - a hned dostane svůj osobní odkaz. Sdílejte ho ve své skupině, newsletteru nebo streamu."
+        switch: "Přihlásit se může kdokoli s odkazem"
+        enable: "Zapnout"
+        disable: "Vypnout"
+        disable_confirm: "Vypnout odkaz pro přihlášení? Odkaz okamžitě přestane fungovat - opětovné zapnutí vytvoří nový odkaz."
+        off_note: "Vypnutím odkaz okamžitě přestane fungovat; opětovné zapnutí vytvoří nový odkaz."
+        share: "Sdílet"
+        joined: "{0}Přes odkaz se zatím nikdo nepřihlásil.|{1}Přes odkaz se přihlásil 1 člověk.|[2,4]Přes odkaz se přihlásili %count% lidé.|[5,Inf[Přes odkaz se přihlásilo %count% lidí."
+        round_open: "Nabídnout kolo %round% přes odkaz pro přihlášení"
+        closes: "Přihlašování končí"
+        closes_at_start: "Se startem kola"
+        closes_round_end: "S koncem kola (pozdní příchozí vítáni)"
+        save_round: "Uložit"
+        regenerate: "Nový odkaz"
+        regenerate_confirm: "Vytvořit nový odkaz pro přihlášení? Starý okamžitě přestane fungovat - všichni, kdo už jsou přihlášeni, si ponechají svůj osobní odkaz."
+        flash:
+            enable: "Odkaz pro přihlášení je zapnutý."
+            disable: "Odkaz pro přihlášení je vypnutý."
+            regenerate: "Nový odkaz pro přihlášení je připravený. Starý už nefunguje."
+            round: "Uloženo."
+            expired: "Stránka byla otevřená příliš dlouho - zkuste to prosím znovu."
+            unavailable: "Odkaz pro přihlášení není pro tuto akci dostupný."
     settings:
         title: "Online časomíra"
         unavailable:
             in_person_event: "Online časomíra je pro online události - tato událost probíhá prezenčně."
-            not_solo: "Online časomíra zatím funguje jen pro sólová kola. Dvojice a týmy přijdou později."
             pick_format: "Online časomíra funguje pro kola s jedním výsledkem za kolo. V tomto kole si každý soutěžící vybírá některá z puzzlí - nejdřív to změňte v nastavení kola."
             edit_event: "Upravit událost"
         off:
             title: "Toto kolo zatím online časomíru nepoužívá"
-            intro: "S online časomírou soutěží všichni z domova přes osobní odkaz. Jejich telefon odpočítává start podle stopek kola, měří čas, pořizuje fotky jako důkaz a zaznamená okamžik, kdy klepnou na Hotovo."
+            intro: "S online časomírou soutěží všichni z domova na svém telefonu: stopky kola spustí jeden čas pro všechny a klepnutí na Hotovo zaznamená jejich čas. Vyberete jednoduchou časomíru, nebo kameru nad puzzle."
             enable: "Zapnout online časomíru"
-            links_note: "Každý účastník události dostane osobní odkaz. Rozdáte je na stránce Osobní odkazy."
+            links_note: "Každý účastník události dostane osobní odkaz - rozdáte je na stránce Osobní odkazy, nebo se lidé přihlásí sami přes odkaz pro přihlášení k události."
         on:
             badge: "Zapnuto"
             title: "Toto kolo používá online časomíru"
             since: "Zapnuto %date%."
             since_by: "Zapnuto %date% (%name%)."
+        camera_mode:
+            label: "Jak účastníci soutěží"
+            "none": "Jednoduchá časomíra"
+            none_line: "Jedny hodiny pro všechny, tlačítko Hotovo na každém telefonu. Bez kamery, nic se nenastavuje."
+            required: "Kamera nad puzzle"
+            required_line: "Každý telefon natáčí puzzle jako důkaz - je potřeba stojan na telefon a dobré světlo."
+            beta: "Beta"
+            locked: "Od startu kola až do resetu stopek je zamčené - telefony ho už používají."
+            locked_refused: "Kolo už začalo (nebo má nastavený start), takže způsob účasti už nejde změnit. Pro změnu resetujte stopky kola - nic se neuložilo."
+        confirmation:
+            label: "Výsledky"
+            help: "Kterýkoli výsledek můžete kdykoli opravit při kontrole."
+            automatic: "Zaznamenávají se automaticky - klepnutí na Hotovo se stane výsledkem, jakmile uplyne 10 sekund na jeho vrácení"
+            review: "Potvrzujete je vy při kontrole"
         detection:
             label: "Dokončení"
             how: "Rozpoznávání: účastníci zvednou obě ruce, když mají puzzle složené - jejich telefon zaznamená okamžik s fotkou a sekundami kolem něj; vy ho potvrdíte při kontrole. Tlačítko Hotovo funguje vždy také. Kolo s rozpoznáváním při přípravě požádá každý telefon o krátký test."
@@ -10935,7 +11006,8 @@ online_rounds:
             locked_refused: "Kolo už začalo (nebo má nastavený start), takže rozpoznávání dokončení už nejde změnit. Pro změnu resetujte stopky kola - nic se neuložilo."
         unfinished:
             label: "Když vyprší čas"
-            help: "Co nahlásí účastníci, kteří nedokončili, spolu s fotkou svého puzzle."
+            help: "Co nahlásí na telefonu účastníci, kteří nedokončili."
+            camera_photo: "S kamerou k tomu přijde i fotka jejich puzzle."
             left: "Zbývající dílky"
             placed: "Položené dílky"
         missing_pieces:
@@ -10999,7 +11071,6 @@ online_rounds:
             "on": "Zapnuto"
             "off": "Vypnuto"
             in_person_event: "Prezenčně"
-            not_solo: "Jen sólová kola"
             pick_format: "Jen jeden výsledek za kolo"
             set_up: "Nastavit"
             settings: "Nastavení"
@@ -11034,6 +11105,7 @@ online_rounds:
         csv:
             name: "Jméno"
             link: "Osobní odkaz"
+            team: "Tým"
         qr_sheet:
             title: "Osobní odkazy - QR kódy"
             back: "Zpět na osobní odkazy"
@@ -11170,6 +11242,7 @@ online_rounds:
         status:
             needs_look: "Ke kontrole"
             confirmed: "Potvrzeno"
+            automatic: "Zaznamenáno automaticky"
             unfinished: "Nedokončeno"
             no_finish: "Bez dokončení"
         list:
@@ -16424,6 +16497,13 @@ event_wizard:
             solo: "Míst u stolu - Sólo"
             duo: "Míst u stolu - Dvojice"
             team: "Míst u stolu - Týmy"
+        online_timing: "Online časomíra"
+        online_timing_help: "Všichni soutěží z domova na svém telefonu: jedny hodiny pro všechny a čas zaznamená klepnutí na Hotovo."
+        online_join_help: "Jeden odkaz ke sdílení – lidé se sami přihlásí do kola a hned dostanou svůj osobní odkaz."
+        online_results: "S jednoduchou časomírou se výsledky zaznamenávají automaticky; s kamerou je potvrzujete při kontrole."
+        online_timing_refused: "Online časomíru se nepodařilo zapnout – kolo se mezitím změnilo (spustily se jeho hodiny, nebo se z něj stalo kolo s výběrem puzzlí). Nic se neuložilo. Zkuste to znovu, nebo ji zapněte na stránce Online časomíra u kola."
+        online_timing_added: "{1}Online časomíra: 1 kolo|[2,4]Online časomíra: %count% kola|[0,Inf[Online časomíra: %count% kol"
+        online_join_on: "odkaz pro přihlášení zapnutý"
     structure:
         title: "Jak se hraje?"
         how_played: "Postupují soutěžící do dalších kol?"
@@ -16595,6 +16675,9 @@ event_wizard:
         stopwatch_test: "Zkušební běh: spusťte stopky bez zaškrtnutého „Odhalit“"
         participant_links: "Pomozte lidem propojit jejich profily"
         participant_links_note: "{1}1 osoba na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[2,4]%count% osoby na vašem seznamu ještě nemají propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[0,Inf[%count% osob na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy."
+        join_link: "Odkaz pro přihlášení – sdílejte ho"
+        online_test_run: "Udělejte zkušební běh"
+        online_test_run_note: "Přihlaste se na telefonu přes vlastní odkaz, spusťte kolo „za 10 s“ a klepněte na Hotovo – pak resetujte stopky a svou zkušební přihlášku odeberte v tabulce účastníků."
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce vás vezme na další krok."
         link:
@@ -17044,6 +17127,8 @@ participant_linking:
         import: "import"
         online_link: "osobní odkaz"
         approved: "schváleno"
+        join_link: "odkaz pro přihlášení"
+        join_invite: "přijal(a) žádost do týmu"
     flash:
         requested: "Odesláno – organizátor to potvrdí."
         dispute_sent: "Toto jméno je propojené s jiným profilem. Požádali jsme organizátora, aby to zkontroloval."
@@ -17520,6 +17605,9 @@ native_app:
         scan:
             title: "Skenuj krabice puzzle"
             text: "Přihlas se, naskenuj čárový kód na krabici puzzle a měj přehled o svých puzzle."
+        continue:
+            title: "Pokračuj přihlášením"
+            text: "Tahle část MySpeedPuzzling potřebuje účet. Přihlas se, nebo si ho zdarma vytvoř."
     menu:
         language: "Jazyk"
         # Menu sheet rows in sentence case (the web keeps its own labels)
@@ -19569,7 +19657,6 @@ gift_voucher:
         title: "Darujte členství MySpeedPuzzling"
         description: "Dárkový poukaz na 3, 6, 9 nebo 12 měsíců členství MySpeedPuzzling - ihned k dispozici, k vytištění ve 4 barvách, platný 3 roky."
     hero:
-        eyebrow: "Dárkový poukaz"
         title: "Dokonalý dárek pro puzzlaře"
         lead: "Darujte měsíce členství MySpeedPuzzling - všechny statistiky, přehledy a nástroje, díky kterým má každé puzzle smysl."
     points:
@@ -19660,7 +19747,6 @@ result_comments:
   edited: "upraveno"
   deleted_line: "Komentář byl smazán"
   hidden_line: "Skrytý komentář"
-  turned_off: "Komentáře jsou vypnuté"
   private_note: "Ostatní uvidí tvůj komentář jako od Utajeného Puzzlera, pokud nesmí vidět tvůj profil."
   actions: "Akce komentáře"
   muted: "Teď nemůžeš komentovat."
@@ -19686,7 +19772,118 @@ result_comments:
     more: "Zobrazit další"
 comments_opt_out:
   label: "Skrýt komentáře"
-  help: "Komentáře pro tebe zmizí a nikdo nebude moct komentovat tvoje výsledky. Nic se nemaže."
+  help: "Komentáře neuvidíš a nebudou ti o nich chodit upozornění. Nic se nemaže."
 reactions_opt_out:
   label: "Skrýt potlesk"
-  help: "Potlesk pro tebe zmizí a nikdo nebude moct tleskat tvým výsledkům. Nic se nemaže."
+  help: "Potlesk neuvidíš a nebudou ti o něm chodit upozornění. Nic se nemaže."
+online_join:
+    title: "Přihlásit se: %event%"
+    eyebrow: "Online soutěž"
+    copy: "Zkopírovat"
+    copied: "Zkopírováno"
+    round:
+        choose: "Vyberte kolo"
+        solo: "Sólo"
+        duo: "Dvojice"
+        team: "Týmy"
+        team_of: "[0,Inf[Týmy po %count%"
+    known:
+        line: "Z tohoto prohlížeče jste přihlášeni jako %name%."
+        not_you: "Nejste to vy?"
+    form:
+        you_label: "Přihlašujete se jako"
+        you: "Vy (%name%)"
+        name: "Vaše jméno"
+        partners_pair: "Váš parťák"
+        partners_team: "Vaši spoluhráči"
+        partner_label: "Parťák %number%"
+        partner_placeholder: "Jméno"
+        partner_optional: "Jméno (nepovinné)"
+        pick_label: "Nebo vyberte puzzlera, kterého znáte"
+        pick_placeholder: "Vyberte z lidí, se kterými jste skládali"
+        pick_why: "Vybraný puzzler dostane žádost - jeho jméno se propojí, až když ji přijme."
+        add_teammate: "Přidat spoluhráče"
+        team_name_pair: "Název dvojice"
+        team_name_team: "Název týmu"
+        optional: "(nepovinné)"
+        country: "Země"
+        country_none: "Vyberte svou zemi"
+        email: "E-mail"
+        email_why: "Jen abychom vám poslali váš osobní odkaz - ať o něj nikdy nepřijdete."
+        submit: "Přihlásit se"
+        what_next: "Osobní odkaz do soutěže dostanete hned."
+    error:
+        expired: "Stránka byla otevřená příliš dlouho - zkuste to prosím znovu."
+        check_failed: "Nepodařilo se ověřit, že nejste robot. Zkuste to prosím znovu."
+        check_unavailable: "Ověření teď není dostupné. Zkuste to prosím za minutu."
+        check_not_loaded: "Ověření se nenačetlo. Načtěte prosím stránku znovu."
+        too_many: "Příliš mnoho pokusů - počkejte prosím několik minut."
+    refusal:
+        name_missing: "Napište prosím své jméno."
+        name_too_long: "Toto jméno je příliš dlouhé."
+        too_few_members: "Přidejte prosím své parťáky."
+        too_many_members: "Na toto kolo je to příliš mnoho lidí."
+        picked_twice: "Stejný puzzler je vybraný dvakrát."
+        pick_not_offered: "Tohoto puzzlera nelze vybrat."
+        pick_already_in: "Tento puzzler už v tomto kole je."
+        team_name_too_long: "Tento název je příliš dlouhý."
+        email_invalid: "Tato e-mailová adresa nevypadá správně."
+    state:
+        link_off:
+            title: "Tento odkaz nefunguje"
+            line: "Odkaz pro přihlášení byl vypnut nebo nahrazen. Požádejte organizátora o aktuální."
+        not_online:
+            title: "Tento odkaz nefunguje"
+            line: "Odkaz pro přihlášení byl vypnut nebo nahrazen. Požádejte organizátora o aktuální."
+        round_not_open:
+            title: "Teď se není kam přihlásit"
+            line: "Přes tento odkaz teď není otevřené žádné kolo. Zkuste to později nebo se zeptejte organizátora."
+        joining_closed:
+            title: "Přihlašování skončilo"
+            line: "Kolo už začalo, takže přihlašování je uzavřené. Pokud si myslíte, že byste v něm měli být, zeptejte se organizátora."
+        registration_closed:
+            title: "Registrace je uzavřená"
+            line: "Akce je plná nebo registrace skončila. Zeptejte se organizátora."
+        already_joined:
+            title: "Jste přihlášeni do všech otevřených kol"
+            line: "Do všech kol otevřených přes tento odkaz už jste přihlášeni. Svůj osobní odkaz máte v e-mailu nebo uložený v tomto prohlížeči."
+    joined:
+        title: "Jste přihlášeni!"
+        waitlisted_title: "Jste na čekací listině"
+        waitlisted_line: "Akce je teď plná. Až se uvolní místo, organizátor vám dá vědět - osobní odkaz dostanete potom."
+        link_intro: "Toto je váš osobní odkaz do soutěže. Otevřete ho na zařízení, na kterém budete skládat."
+        open: "Otevřít moji soutěžní stránku"
+        qr_hint: "Naskenujte ho telefonem, který budete používat."
+        saved: "Uloženo v tomto prohlížeči - na tuto stránku se můžete kdykoli vrátit."
+        mailed: "Poslali jsme vám ho i e-mailem."
+        partners: "Váš tým"
+        claim_share: "Poslat jejich odkaz"
+        claim_share_title: "Vaše místo na %event%"
+        claim_why: "Vaši parťáci si přes svůj odkaz propojí vlastní profil - jejich výsledky pak budou jejich. Nikdo nemusí."
+        request_sent: "Žádost odeslána: %name%"
+        linked: "Propojeno"
+        another: "Přihlásit se do dalšího kola"
+    invite:
+        line_pair: "%name% si vás vybral(a) jako parťáka."
+        line_team: "%name% si vás vybral(a) do svého týmu."
+        why: "Když přijmete, místo se propojí s vaším profilem - výsledek bude váš. Když odmítnete, vaše jméno prostě zůstane, jak je."
+        accept: "Přijmout"
+        decline: "Odmítnout"
+        open:
+            title: "Budete skládat spolu?"
+        accepted:
+            title: "Jste přihlášeni!"
+            line: "Místo je propojené s vaším profilem."
+        declined:
+            title: "Odmítnuto"
+            line: "S vaším profilem se nic nepropojilo."
+        not_available:
+            title: "Tato žádost není dostupná"
+            line: "Možná už byla zodpovězena, nebo už není otevřená."
+        already_in:
+            title: "V tomto kole už jste"
+            line: "Vaše místo zůstává, jak je, proto tuto žádost nelze přijmout."
+    notification:
+        invited: "%name% si vás vybral(a) na %event%."
+        invited_push: "%name% si vás vybral(a) na %event% - přijměte, nebo odmítněte."
+        answer: "Odpovědět"

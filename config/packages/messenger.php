@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
+use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
+use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\NotifyFasterThanYou;
@@ -54,6 +56,8 @@ use SpeedPuzzling\Web\Message\StartImportFromGoogleSheet;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Message\WarmAnalyticsStudioPredictions;
 use Symfony\Component\Mailer\Messenger\SendEmailMessage;
+use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
+use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 
 return App::config([
     'framework' => [
@@ -144,6 +148,9 @@ return App::config([
                 SendPartnerTeamedUpEmail::class => 'async',
                 // One claim invitation e-mail per person, queued by SendParticipantClaimInvitations (participant-linking.md §5.5)
                 SendParticipantClaimInvitation::class => 'async',
+                // The join link's e-mails, after the commit (docs/features/online-competitions/join-link.md D5, D7)
+                SendOnlineJoinLinkEmail::class => 'async',
+                SendCompetitionJoinInviteEmail::class => 'async',
                 RecalculateDerivedMetricsForPuzzle::class => 'async',
                 // Listmonk API calls must not block or fail the user-facing request
                 PushNewsletterSubscriberToListmonk::class => 'async',
@@ -177,6 +184,11 @@ return App::config([
                 // not routed: handled at once); a busy worker is asked again by a delayed message of the handler's own
                 // (Phase 3)
                 CheckOnlineFinishPhoto::class => 'async',
+                // The automatic confirmation of an online round's taps (docs/features/online-competitions/join-link.md §3.2):
+                // delayed past the tap's undo window (DelayStamp - the Doctrine transport keeps it in `available_at`), and
+                // the round-end safety net delayed to the round's end; each handled under the participants lock
+                AutoConfirmOnlineFinish::class => 'async',
+                AutoConfirmOnlineRound::class => 'async',
                 // One Stripe call after a failed payment (docs/features/stripe.md "Cards") - never in the Stripe webhook's
                 // request; a Stripe error is tried again by the transport
                 EnableSavingPaymentMethodOnSubscription::class => 'async',

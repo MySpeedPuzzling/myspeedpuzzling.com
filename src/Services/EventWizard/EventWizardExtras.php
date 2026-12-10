@@ -10,9 +10,11 @@ use SpeedPuzzling\Web\Query\GetCompetitionReferees;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetCompetitionStandings;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\CompetitionDisplayOverview;
 use SpeedPuzzling\Web\Results\EventWizardExtrasState;
 use SpeedPuzzling\Web\Value\DisplayKind;
+use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
@@ -28,6 +30,7 @@ readonly final class EventWizardExtras
         private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         private GetCompetitionDisplays $getCompetitionDisplays,
         private GetCompetitionStandings $getCompetitionStandings,
+        private OnlineRoundRepository $onlineRoundRepository,
     ) {
     }
 
@@ -59,9 +62,27 @@ readonly final class EventWizardExtras
             }
         }
 
+        // Online timing (join-link.md §3.6): only an online event is asked - an event in person reads nothing more
+        $isOnline = EventIsOnline::of($competition);
+        $onlineTimingRoundIds = [];
+        $onlineRounds = [];
+
+        if ($isOnline) {
+            foreach ($rounds as $round) {
+                if (OnlineTimingAvailability::of(true, $round->category, $round->puzzleFormat)->isAvailable()) {
+                    $onlineTimingRoundIds[] = $round->id;
+                }
+            }
+
+            $onlineRounds = $this->onlineRoundRepository->ofCompetition($competitionId);
+        }
+
+        // By start - the round "Manage" opens
+        $firstOnlineRound = $onlineRounds[0] ?? null;
+
         return new EventWizardExtrasState(
             competitionId: $competition->id->toString(),
-            isOnline: EventIsOnline::of($competition),
+            isOnline: $isOnline,
             registrationManaged: $competition->registrationManaged,
             capacity: $competition->capacity,
             registrationOpensAt: $competition->registrationOpensAt,
@@ -80,6 +101,11 @@ readonly final class EventWizardExtras
             toolkit: $toolkit,
             tableRoundIds: $tableRoundIds,
             namedTableRounds: array_values($namedTableRounds),
+            onlineTimingRoundIds: $onlineTimingRoundIds,
+            onlineRoundsCount: count($onlineRounds),
+            firstOnlineRoundId: $firstOnlineRound?->round->id->toString(),
+            onlineCameraMode: $firstOnlineRound?->cameraMode,
+            onlineJoinLinkOn: $competition->onlineJoinToken !== null,
         );
     }
 }

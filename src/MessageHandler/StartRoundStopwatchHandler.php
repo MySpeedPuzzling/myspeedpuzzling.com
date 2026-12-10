@@ -9,6 +9,8 @@ use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +33,8 @@ readonly final class StartRoundStopwatchHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
         private RoundStopwatchReveal $roundStopwatchReveal,
+        // Always wired by the container; null only where a test builds the handler by hand for its clock alone
+        private null|OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet = null,
     ) {
     }
 
@@ -44,10 +48,12 @@ readonly final class StartRoundStopwatchHandler
         // After the lock - a wait for it never leaves the action at a moment already past
         $now = $this->clock->now();
         $round = $this->competitionRoundRepository->get($message->roundId);
-        $onlineTiming = $this->onlineRoundRepository->ofRound($round->id->toString()) !== null;
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+        $onlineTiming = $onlineRound !== null;
 
         if ($withReveal === false) {
             $round->startStopwatch($now, onlineTiming: $onlineTiming);
+            $this->planAutoConfirmation($onlineRound, $now);
 
             return;
         }
@@ -72,5 +78,16 @@ readonly final class StartRoundStopwatchHandler
         }
 
         $this->roundStopwatchReveal->resync($changed);
+        $this->planAutoConfirmation($onlineRound, $now);
+    }
+
+    /**
+     * Automatic confirmation: the round's end at its time limit (join-link.md §3.2)
+     */
+    private function planAutoConfirmation(null|OnlineRound $onlineRound, \DateTimeImmutable $now): void
+    {
+        if ($onlineRound !== null) {
+            $this->onlineRoundEndSafetyNet?->plan($onlineRound, $now);
+        }
     }
 }

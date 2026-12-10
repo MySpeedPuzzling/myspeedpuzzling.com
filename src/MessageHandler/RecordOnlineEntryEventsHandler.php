@@ -11,9 +11,11 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
+use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Query\GetLatestOnlineEntryEventMoment;
@@ -24,12 +26,14 @@ use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineEventInput;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
@@ -47,7 +51,10 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   `timeup.pieces` → the reported pieces and measure (the round's when none is named) - the latest report of the
  *   round's current run wins (a run is one start of the round clock: a report from before its start belongs to a run
  *   that was reset, and is stored without changing the entry);
- *   `media.uploaded` → the media's upload moment and manifest, then VerifyOnlineMedia after the commit.
+ *   `media.uploaded` → the media's upload moment and manifest, then VerifyOnlineMedia after the commit;
+ *   `finish.button` / `timeup.pieces` in a round that confirms automatically (join-link.md §3.2) → AutoConfirmOnlineFinish
+ *   after the commit, delayed past the tap's undo window (OnlineAutoConfirmTiming::DELAY_MS) - once per entry and batch;
+ *   its handler decides everything again under the participants lock.
  *
  * Two requests storing the same new event at the same time: the later commit fails on the primary key, the controller
  * answers a retryable error, and the phone is acknowledged when it sends again. Nothing of the participants lock: the
@@ -110,6 +117,10 @@ readonly final class RecordOnlineEntryEventsHandler
         /** @var array<string, int> $eventCounts online entry id => its events, stored before and now */
         $eventCounts = [];
         $activeDeviceChanged = false;
+        /** @var array<string, null|OnlineRound> $onlineRounds round id => its online timing (automatic confirmation) */
+        $onlineRounds = [];
+        /** @var array<string, true> $autoConfirmQueued round id => an AutoConfirmOnlineFinish is queued by this batch */
+        $autoConfirmQueued = [];
 
         foreach ($new as $input) {
             $onlineEntry = $entries[$input->roundId] ??= $this->onlineEntryOf($participant, $input->roundId);
@@ -132,7 +143,7 @@ readonly final class RecordOnlineEntryEventsHandler
             $media = null;
 
             if ($input->type === OnlineEventType::MediaUploaded) {
-                $media = $this->participantsMedia($participant, $input->mediaId());
+                $media = $this->participantsMedia($participant, $onlineEntry, $input->mediaId());
 
                 if ($media === null) {
                     $refused[] = ['id' => $input->id, 'reason' => OnlineEventInput::INVALID_FIELDS];
@@ -171,6 +182,29 @@ readonly final class RecordOnlineEntryEventsHandler
                 }
             }
 
+            if (
+                ($input->type === OnlineEventType::FinishButton || $input->type === OnlineEventType::TimeUpPieces)
+                && !isset($autoConfirmQueued[$input->roundId])
+            ) {
+                $onlineRound = array_key_exists($input->roundId, $onlineRounds)
+                    ? $onlineRounds[$input->roundId]
+                    : $onlineRounds[$input->roundId] = $this->onlineRoundRepository->ofRound($onlineEntry->entry->round->id->toString());
+
+                if ($onlineRound?->confirmsAutomatically() === true) {
+                    $autoConfirmQueued[$input->roundId] = true;
+                    $this->messageBus->dispatch(
+                        new AutoConfirmOnlineFinish(
+                            competitionId: $participant->competition->id->toString(),
+                            roundId: $onlineRound->round->id->toString(),
+                            // The entry's holder - in a pair/team round its captain, whichever member's phone tapped:
+                            // the team's one entry, one confirmation (join-link.md §3.3)
+                            participantId: $onlineEntry->entry->participant->id->toString(),
+                        ),
+                        [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
+                    );
+                }
+            }
+
             if ($media !== null) {
                 $media->markUploaded($input->clientMs, $input->manifest());
                 // After the commit: the HEAD must find the row as stored
@@ -199,7 +233,11 @@ readonly final class RecordOnlineEntryEventsHandler
         }
     }
 
-    private function participantsMedia(CompetitionParticipant $participant, null|string $mediaId): null|OnlineEntryMedia
+    /**
+     * The participant's own media - or, in a pair/team round, the team's online entry's, whichever member's phone made
+     * them (join-link.md §3.3)
+     */
+    private function participantsMedia(CompetitionParticipant $participant, OnlineEntry $onlineEntry, null|string $mediaId): null|OnlineEntryMedia
     {
         if ($mediaId === null) {
             return null;
@@ -211,7 +249,7 @@ readonly final class RecordOnlineEntryEventsHandler
             return null;
         }
 
-        return $media->onlineEntry->entry->participant->id->equals($participant->id) ? $media : null;
+        return $media->onlineEntry->entry->participant->id->equals($participant->id) || $media->onlineEntry->id->equals($onlineEntry->id) ? $media : null;
     }
 
     /**

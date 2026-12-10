@@ -1,0 +1,166 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The join page's form (OnlineJoinController, docs/features/online-competitions/join-link.md §3.4): one phone-first
+    screen. Variables: competition, rounds (list<OnlineRound> open to this visitor), chosen (OnlineRound), partner_slots
+    (OnlineJoinPartnerSlots), profile (null = guest), viewer_name, known (a guest's participant from this browser's
+    cookie, null), joined_rounds (round ids the visitor is entered in), co_puzzlers (player id => label, signed in only),
+    countries, values (submitted / prefilled), errors (field => translation key), turnstile_site_key (guests only),
+    page_url, csrf_token_id. The event's and the round's names are the organiser's text - auto-escaped; no puzzle
+    information is shown before GO.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_join.title'|trans({'%event%': competition.name}) }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    {% set round = chosen.round %}
+    {% set category = round.category.value %}
+    <div class="online-join" data-online-join>
+        <header class="online-join-head">
+            <p class="online-join-eyebrow">{{ 'online_join.eyebrow'|trans }}</p>
+            <h1>{{ competition.name }}</h1>
+        </header>
+
+        {% if known is not null %}
+            <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2" role="note" data-known-participant>
+                <span>{{ 'online_join.known.line'|trans({'%name%': known.name}) }}</span>
+                <form method="post" action="{{ page_url }}" data-turbo="false">
+                    <input type="hidden" name="action" value="forget">
+                    <button type="submit" class="btn btn-link btn-sm p-0">{{ 'online_join.known.not_you'|trans }}</button>
+                </form>
+            </div>
+        {% endif %}
+
+        {% if rounds|length > 1 %}
+            <nav class="online-join-rounds" aria-label="{{ 'online_join.round.choose'|trans }}" data-online-join-rounds>
+                {% for option in rounds %}
+                    {% set option_category = option.round.category.value %}
+                    <a href="{{ page_url }}?round={{ option.round.id }}" data-turbo-action="replace"{% if option.round.id.toString == round.id.toString %} aria-current="true"{% endif %}>
+                        {{ option.round.name }}
+                        <small>{{ option_category == 'team' and option.round.teamSize is not null ? 'online_join.round.team_of'|trans({'%count%': option.round.teamSize}) : ('online_join.round.' ~ option_category)|trans }}</small>
+                    </a>
+                {% endfor %}
+            </nav>
+        {% endif %}
+
+        <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate
+              data-controller="online-join{% if turnstile_site_key %} turnstile{% endif %}"
+              data-online-join-added-value="{{ partner_slots.shown }}"
+              {% if turnstile_site_key %}
+              data-turnstile-site-key-value="{{ turnstile_site_key }}"
+              data-turnstile-action-value="online_join"
+              data-turnstile-language-value="{{ app.request.locale }}"
+              {% endif %}
+              data-online-join-form>
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            <input type="hidden" name="action" value="join">
+            <input type="hidden" name="round" value="{{ round.id }}">
+
+            <h2 class="h5 mb-1">{{ round.name }}</h2>
+            <p class="online-join-round-line">
+                {# The kind of round - left out when it only repeats the round's name (a round the wizard named "Pairs") #}
+                {% set round_kind = category == 'team' and round.teamSize is not null ? 'online_join.round.team_of'|trans({'%count%': round.teamSize}) : ('online_join.round.' ~ category)|trans %}
+                {% if round_kind|lower != round.name|trim|lower %}<span>{{ round_kind }}</span>{% endif %}
+                <span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ zoned_datetime(round.startsAt, round.displayTimezone, round.timezoneAssumed) }}</span>
+                {% if round.minutesLimit is not null %}
+                    <span><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>
+                {% endif %}
+            </p>
+
+            {% if errors.form is defined %}
+                <div class="alert alert-danger" role="alert" data-join-error="form">{{ errors.form|trans }}</div>
+            {% endif %}
+
+            {# Who joins #}
+            <div class="mb-3">
+                {% if profile is not null %}
+                    <span class="form-label d-block">{{ 'online_join.form.you_label'|trans }}</span>
+                    <span class="online-join-you" data-join-you>
+                        <span class="online-join-you-badge" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                        {{ 'online_join.form.you'|trans({'%name%': viewer_name}) }}
+                    </span>
+                {% else %}
+                    <label class="form-label" for="online-join-name">{{ 'online_join.form.name'|trans }}</label>
+                    <input type="text" class="form-control{% if errors.name is defined %} is-invalid{% endif %}" id="online-join-name" name="name" value="{{ values.name ?? '' }}" maxlength="255" autocomplete="name" required{% if errors.name is defined %} aria-describedby="online-join-name-error"{% endif %}>
+                    {% if errors.name is defined %}<div class="invalid-feedback" id="online-join-name-error">{{ errors.name|trans }}</div>{% endif %}
+                {% endif %}
+            </div>
+
+            {# Partners of a pair/team: typed names, or a pick from the signed-in joiner's co-puzzlers (a request, D5) #}
+            {% if partner_slots.count > 0 %}
+                <fieldset class="mb-3" data-join-partners>
+                    <legend class="form-label fs-base">{{ ('online_join.form.partners_' ~ (category == 'duo' ? 'pair' : 'team'))|trans }}</legend>
+                    {% if errors.members is defined %}
+                        <div class="alert alert-danger py-2" role="alert" data-join-error="members">{{ errors.members|trans }}</div>
+                    {% endif %}
+                    {% for index in 0..(partner_slots.count - 1) %}
+                        {% set member = values.members[index] ?? {name: '', pick: ''} %}
+                        {% set error_key = 'member_' ~ index %}
+                        <div class="online-join-partner" data-online-join-target="partner"{% if index >= partner_slots.shown and member.name == '' and member.pick == '' %} hidden{% endif %}>
+                            <label class="visually-hidden" for="online-join-member-{{ index }}">{{ 'online_join.form.partner_label'|trans({'%number%': index + 1}) }}</label>
+                            <input type="text" class="form-control{% if errors[error_key] is defined %} is-invalid{% endif %}" id="online-join-member-{{ index }}" name="members[{{ index }}][name]" value="{{ member.name }}" maxlength="255"
+                                   placeholder="{{ index < partner_slots.required ? 'online_join.form.partner_placeholder'|trans : 'online_join.form.partner_optional'|trans }}"
+                                   data-online-join-target="partnerName" autocomplete="off">
+                            {% if co_puzzlers is not empty %}
+                                <select class="form-select form-select-sm" name="members[{{ index }}][pick]" aria-label="{{ 'online_join.form.pick_label'|trans }}" data-online-join-target="pick" data-action="online-join#picked">
+                                    <option value="">{{ 'online_join.form.pick_placeholder'|trans }}</option>
+                                    {% for player_id, label in co_puzzlers %}
+                                        <option value="{{ player_id }}"{% if member.pick == player_id %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% endif %}
+                            {% if errors[error_key] is defined %}<div class="invalid-feedback d-block">{{ errors[error_key]|trans }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    {% if partner_slots.canAddMore %}
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="online-join#addTeammate" data-online-join-target="add" hidden>
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'online_join.form.add_teammate'|trans }}
+                        </button>
+                    {% endif %}
+                    {% if co_puzzlers is not empty %}
+                        <p class="online-join-why">{{ 'online_join.form.pick_why'|trans }}</p>
+                    {% endif %}
+                </fieldset>
+
+                <div class="mb-3">
+                    <label class="form-label" for="online-join-team-name">{{ ('online_join.form.team_name_' ~ (category == 'duo' ? 'pair' : 'team'))|trans }} <span class="text-muted fw-normal">{{ 'online_join.form.optional'|trans }}</span></label>
+                    <input type="text" class="form-control{% if errors.team_name is defined %} is-invalid{% endif %}" id="online-join-team-name" name="team_name" value="{{ values.team_name ?? '' }}" maxlength="255">
+                    {% if errors.team_name is defined %}<div class="invalid-feedback">{{ errors.team_name|trans }}</div>{% endif %}
+                </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label" for="online-join-country">{{ 'online_join.form.country'|trans }}</label>
+                <select class="form-select" id="online-join-country" name="country" autocomplete="country">
+                    <option value="">{{ 'online_join.form.country_none'|trans }}</option>
+                    {% for code, label in countries %}
+                        <option value="{{ code }}"{% if values.country == code %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="online-join-email">{{ 'online_join.form.email'|trans }} <span class="text-muted fw-normal">{{ 'online_join.form.optional'|trans }}</span></label>
+                <input type="email" class="form-control{% if errors.email is defined %} is-invalid{% endif %}" id="online-join-email" name="email" value="{{ values.email ?? '' }}" maxlength="254" autocomplete="email" inputmode="email">
+                {% if errors.email is defined %}<div class="invalid-feedback">{{ errors.email|trans }}</div>{% endif %}
+                <p class="online-join-why">{{ 'online_join.form.email_why'|trans }}</p>
+            </div>
+
+            {% if turnstile_site_key %}
+                <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
+                <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_join.error.check_not_loaded'|trans }}</p>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary online-join-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %} data-join-submit>
+                {{ 'online_join.form.submit'|trans }}
+            </button>
+            <p class="online-join-why text-center mt-2 mb-0">{{ 'online_join.form.what_next'|trans }}</p>
+        </form>
+    </div>
+{% endblock %}

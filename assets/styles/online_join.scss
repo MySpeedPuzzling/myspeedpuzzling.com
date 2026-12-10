@@ -1,0 +1,196 @@
+// The join page of an online competition (docs/features/online-competitions/join-link.md §3.4) and the co-puzzler
+// invite page: one phone-first column, compact. Its own Encore style entry 'online_join', linked only on those pages
+// through the base layout's page_stylesheets block - never app.scss.
+//
+// The theme's Sass variables only (they print no CSS): custom properties are `--cz-*`, never `--bs-*`.
+@import 'user-variables';
+@import 'variables';
+@import 'bootstrap/scss/variables';
+
+.online-join {
+    max-width: 34rem;
+    margin: 0 auto;
+    padding-bottom: 2rem;
+}
+
+.online-join-head {
+    text-align: center;
+    margin: 0.5rem 0 1.25rem;
+
+    .online-join-eyebrow {
+        font-size: $font-size-sm;
+        color: $text-muted;
+        margin-bottom: 0.25rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+        margin-bottom: 0.25rem;
+    }
+}
+
+// White on white always carries the soft card shadow
+.online-join-card {
+    background: $white;
+    border: 1px solid var(--#{$prefix}border-color);
+    border-radius: 1rem;
+    box-shadow: $box-shadow-sm;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+
+    @media (min-width: 576px) {
+        padding: 1.5rem;
+    }
+}
+
+// The round chooser: a segmented control of links (the form is always the chosen round's)
+.online-join-rounds {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    margin-bottom: 1rem;
+    background: var(--#{$prefix}gray-100);
+    border-radius: 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    a {
+        flex: 1 0 auto;
+        min-height: 44px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.5rem;
+        color: $body-color;
+        text-decoration: none;
+        font-weight: $font-weight-medium;
+        line-height: 1.2;
+        white-space: nowrap;
+
+        small {
+            font-weight: $font-weight-normal;
+            color: $text-muted;
+        }
+
+        &[aria-current='true'] {
+            background: $white;
+            box-shadow: $box-shadow-sm;
+            color: $primary;
+        }
+    }
+}
+
+.online-join-round-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    font-size: $font-size-sm;
+    color: $text-muted;
+    margin-bottom: 1rem;
+}
+
+// "You" - the signed-in joiner instead of a name field
+.online-join-you {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.875rem 0.375rem 0.375rem;
+    border-radius: 2rem;
+    background: var(--#{$prefix}gray-100);
+    font-weight: $font-weight-medium;
+
+    .online-join-you-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        background: $primary;
+        color: $white;
+        font-size: $font-size-sm;
+    }
+}
+
+.online-join-partner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-bottom: 0.75rem;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.online-join-why {
+    font-size: $font-size-sm;
+    color: $text-muted;
+    margin-top: 0.25rem;
+}
+
+.online-join-submit {
+    width: 100%;
+    min-height: 48px;
+    font-weight: $font-weight-semibold;
+}
+
+// "You're in"
+.online-join-done {
+    text-align: center;
+
+    .online-join-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 3.25rem;
+        height: 3.25rem;
+        border-radius: 50%;
+        background: tint-color($success, 85%);
+        color: $success;
+        font-size: 1.75rem;
+        margin-bottom: 0.5rem;
+    }
+}
+
+.online-join-qr svg {
+    display: block;
+    width: 10rem;
+    height: 10rem;
+    margin: 0.75rem auto;
+}
+
+.online-join-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.625rem 0;
+        border-top: 1px solid var(--#{$prefix}border-color);
+
+        &:first-child {
+            border-top: 0;
+        }
+    }
+
+    .online-join-link-name {
+        font-weight: $font-weight-medium;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+// The visitor's own time on its own line under the event's - only once the controller fills and shows it
+// (a display utility on the element would beat its `hidden`, HiddenAttributeDisplayUtilityTest)
+.online-joined-yours:not([hidden]) {
+    display: block;
+}

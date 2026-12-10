@@ -1,0 +1,9 @@
+{#
+    "Online timing" once a round uses it (docs/features/online-competitions/join-link.md §3.6) - the Extras step's line
+    and Review's: how people take part, and the join link when it is on.
+
+    Required: extras - EventWizardExtrasState
+#}
+{{- 'event_wizard.extras.online_timing_added'|trans({'%count%': extras.onlineRoundsCount}) -}}
+{%- if extras.onlineCameraMode is not null %} · {{ ('online_rounds.settings.camera_mode.' ~ extras.onlineCameraMode.value)|trans }}{% endif -%}
+{%- if extras.onlineJoinLinkOn %} · {{ 'event_wizard.extras.online_join_on'|trans }}{% endif -%}

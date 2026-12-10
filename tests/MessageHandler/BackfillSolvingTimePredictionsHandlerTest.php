@@ -172,11 +172,12 @@ final class BackfillSolvingTimePredictionsHandlerTest extends KernelTestCase
     }
 
     /**
-     * --recompute-reconstructed replaces every reconstruction from before the current fit with one of it - shown (of
-     * any model version) and side by side - never a live one, and a second run (or the rest of a stopped one) finds
-     * only what is still older than the fit.
+     * --recompute-reconstructed replaces the current model's side-by-side reconstructions from before the current fit
+     * with ones of it - never a live row, and **never a shown prediction** (frozen once written, of whatever model
+     * version - Jan 2026-12-09, prediction-history.md "A shown prediction is frozen"); a second run (or the rest of a
+     * stopped one) finds only what is still older than the fit.
      */
-    public function testRecomputingReplacesEveryReconstructionButNeverALiveOne(): void
+    public function testRecomputingReplacesSideBySideReconstructionsButNeverAShownPrediction(): void
     {
         $this->backfill(PlayerFixture::PLAYER_REGULAR);
         // The fit before everything the backfill just wrote, the tampered reconstructions before the fit
@@ -207,16 +208,16 @@ final class BackfillSolvingTimePredictionsHandlerTest extends KernelTestCase
         self::assertSame(0, $this->backfill(PlayerFixture::PLAYER_REGULAR), 'Without the option a reconstruction stays');
 
         $envelope = $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, recomputeReconstructed: true));
-        self::assertSame(2, $envelope->last(HandledStamp::class)?->getResult(), 'TIME_07 and TIME_08 - the rest is newer than the fit');
+        self::assertSame(1, $envelope->last(HandledStamp::class)?->getResult(), 'TIME_07\'s side row - the rest is newer than the fit, shown predictions are frozen');
 
         /** @var array<string, array{predicted_seconds: int, prediction_model_version: int, prediction_source: string}> $shown */
         $shown = $this->database->fetchAllAssociativeIndexed(
             'SELECT id, predicted_seconds, prediction_model_version, prediction_source FROM puzzle_solving_time WHERE id IN (:a, :b, :c)',
             ['a' => PuzzleSolvingTimeFixture::TIME_08, 'b' => PuzzleSolvingTimeFixture::TIME_01, 'c' => PuzzleSolvingTimeFixture::TIME_07],
         );
-        self::assertNotSame(1234, $shown[PuzzleSolvingTimeFixture::TIME_08]['predicted_seconds']);
-        self::assertSame(TimePredictionCalculator::MODEL_VERSION, $shown[PuzzleSolvingTimeFixture::TIME_08]['prediction_model_version']);
-        self::assertNotSame(777, $shown[PuzzleSolvingTimeFixture::TIME_07]['predicted_seconds'], 'A reconstruction of the current version too');
+        self::assertSame(1234, $shown[PuzzleSolvingTimeFixture::TIME_08]['predicted_seconds'], 'A reconstruction of an older model stays');
+        self::assertSame(2, $shown[PuzzleSolvingTimeFixture::TIME_08]['prediction_model_version']);
+        self::assertSame(777, $shown[PuzzleSolvingTimeFixture::TIME_07]['predicted_seconds'], 'A reconstruction from before the fit stays');
         self::assertSame(4321, $shown[PuzzleSolvingTimeFixture::TIME_01]['predicted_seconds']);
         self::assertSame('live', $shown[PuzzleSolvingTimeFixture::TIME_01]['prediction_source']);
 
@@ -236,32 +237,90 @@ final class BackfillSolvingTimePredictionsHandlerTest extends KernelTestCase
     }
 
     /**
-     * An edit names its time: whatever a reconstruction that was already running wrote for the time's
-     * old data is replaced.
+     * A time named by an edit (the edit forgot its prediction) that is still pending gets predicted.
      */
-    public function testReevaluatesTheTimesAnEditNamed(): void
+    public function testAPendingNamedTimeGetsPredicted(): void
     {
-        /** @var EntityManagerInterface $entityManager */
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $time = $entityManager->find(PuzzleSolvingTime::class, PuzzleSolvingTimeFixture::TIME_08);
-        self::assertNotNull($time);
-        $time->recordPrediction(
-            SolvingTimePrediction::predicted(new TimePredictionResult(1234, 1100, 1400, 1.0), TimePredictionSource::Reconstructed),
-            new DateTimeImmutable('2026-09-01 10:00:00'),
-        );
-        $entityManager->flush();
-        $entityManager->clear();
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET predictable = NULL, prediction_computed_at = NULL WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_08]);
+
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_08], invalidatedAt: new DateTimeImmutable('2026-10-14 11:00:00')));
+
+        $row = $this->shownRow(PuzzleSolvingTimeFixture::TIME_08);
+        self::assertNotNull($row['predicted_seconds']);
+        self::assertSame(3, $row['predicted_attempt_number']);
+    }
+
+    /**
+     * Predicted after the edit (the daily cron, another edit's message, a retry) - a value the player may have seen
+     * already: frozen, the named message leaves it.
+     */
+    public function testANamedTimePredictedAfterTheEditKeepsItsPrediction(): void
+    {
+        $this->storePrediction(PuzzleSolvingTimeFixture::TIME_08, 1234, new DateTimeImmutable('2026-10-14 11:30:00'));
+
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_08], invalidatedAt: new DateTimeImmutable('2026-10-14 11:00:00')));
+
+        $row = $this->shownRow(PuzzleSolvingTimeFixture::TIME_08);
+        self::assertSame(1234, $row['predicted_seconds']);
+        self::assertSame('2026-10-14 11:30:00', $row['prediction_computed_at']);
+    }
+
+    /**
+     * The race the name is for: a reconstruction that read the data before the edit (its computed_at = its start) and
+     * wrote after the edit forgot the prediction - replaced by one of the edited data. Also within the same second.
+     */
+    public function testANamedTimePredictedBeforeTheEditIsReplaced(): void
+    {
+        foreach (['2026-10-14 10:00:00', '2026-10-14 11:00:00'] as $computedAt) {
+            $this->storePrediction(PuzzleSolvingTimeFixture::TIME_08, 1234, new DateTimeImmutable($computedAt));
+
+            $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_08], invalidatedAt: new DateTimeImmutable('2026-10-14 11:00:00.400')));
+
+            $row = $this->shownRow(PuzzleSolvingTimeFixture::TIME_08);
+            self::assertNotSame(1234, $row['predicted_seconds'], $computedAt);
+            self::assertSame(3, $row['predicted_attempt_number']);
+            self::assertNotSame($computedAt, $row['prediction_computed_at']);
+        }
+    }
+
+    /**
+     * A message queued before the moment was carried (no invalidatedAt) predicts only a pending named time.
+     */
+    public function testANamedTimeWithoutTheEditsMomentKeepsAStoredPrediction(): void
+    {
+        $this->storePrediction(PuzzleSolvingTimeFixture::TIME_08, 1234, new DateTimeImmutable('2026-09-01 10:00:00'));
 
         $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_08]));
 
-        /** @var array{predicted_seconds: int, predicted_attempt_number: int, prediction_computed_at: string} $row */
+        self::assertSame(1234, $this->shownRow(PuzzleSolvingTimeFixture::TIME_08)['predicted_seconds']);
+    }
+
+    private function storePrediction(string $timeId, int $seconds, DateTimeImmutable $computedAt): void
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $time = $entityManager->find(PuzzleSolvingTime::class, $timeId);
+        self::assertNotNull($time);
+        $time->recordPrediction(
+            SolvingTimePrediction::predicted(new TimePredictionResult($seconds, $seconds - 100, $seconds + 100, 1.0), TimePredictionSource::Reconstructed),
+            $computedAt,
+        );
+        $entityManager->flush();
+        $entityManager->clear();
+    }
+
+    /**
+     * @return array{predicted_seconds: null|int, predicted_attempt_number: null|int, prediction_computed_at: null|string}
+     */
+    private function shownRow(string $timeId): array
+    {
+        /** @var array{predicted_seconds: null|int, predicted_attempt_number: null|int, prediction_computed_at: null|string} $row */
         $row = $this->database->fetchAssociative(
             'SELECT predicted_seconds, predicted_attempt_number, prediction_computed_at FROM puzzle_solving_time WHERE id = :id',
-            ['id' => PuzzleSolvingTimeFixture::TIME_08],
+            ['id' => $timeId],
         );
-        self::assertNotSame(1234, $row['predicted_seconds']);
-        self::assertSame(3, $row['predicted_attempt_number']);
-        self::assertNotSame('2026-09-01 10:00:00', $row['prediction_computed_at']);
+
+        return $row;
     }
 
     /**

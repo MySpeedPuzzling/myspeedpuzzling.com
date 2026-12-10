@@ -9,7 +9,9 @@
     fixed from the round's start until a Reset - its field disabled, the reason under it), completeness_check (the
     check is on and the round uses online timing - the reference image card), reference_form (null while not),
     reference_preview_url (a short presigned GET of the uploaded reference image, null: none), finish_photos (the
-    round's verified finish photos - "Check them again" from 1), back (the page's return / return_title)
+    round's verified finish photos - "Check them again" from 1), back (the page's return / return_title).
+    How people take part (join-link.md §3.1: the simple timer or the camera on the puzzle - beta) and whether taps are
+    recorded automatically (§3.2) lead the form; the camera's own settings show only with the camera.
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -97,18 +99,57 @@
                         </a>
                     </div>
 
-                    {{ form_start(form, {action: page_url}) }}
-                        <div class="online-rounds-settings">
-                            {{ form_row(form.detectionMode) }}
+                    {% set without_camera = online_round.cameraMode.value == 'none' %}
+                    {{ form_start(form, {action: page_url, attr: {'data-controller': 'online-round-settings'}}) }}
+                        {# How people take part (join-link.md §3.1): two option cards - the simple timer, or the camera
+                           on the puzzle (beta). Switching it suggests the matching confirmation (D4) and shows / hides
+                           the camera's own settings (online_round_settings_controller.js) #}
+                        <fieldset class="online-mode-choice mb-4" data-online-camera-mode>
+                            <legend class="h6 mb-2">{{ form.cameraMode.vars.label|trans }}</legend>
+                            <div class="online-mode-options">
+                                {% for choice in form.cameraMode %}
+                                    {% set mode = choice.vars.value %}
+                                    <label class="online-mode-option" for="{{ choice.vars.id }}" data-online-camera-option="{{ mode }}">
+                                        <input type="radio" class="online-mode-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ mode }}"{% if choice.vars.checked %} checked{% endif %}{% if choice.vars.disabled %} disabled{% endif %} data-action="online-round-settings#cameraModeChanged" data-online-round-settings-target="cameraMode">
+                                        <span class="online-mode-option-body">
+                                            <span class="online-mode-option-title">
+                                                <i class="bi {{ mode == 'none' ? 'bi-stopwatch' : 'bi-camera-video' }}" aria-hidden="true"></i>
+                                                {{ ('online_rounds.settings.camera_mode.' ~ mode)|trans }}
+                                                {% if mode == 'required' %}<span class="badge online-beta">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif %}
+                                            </span>
+                                            <span class="online-mode-option-line">{{ ('online_rounds.settings.camera_mode.' ~ mode ~ '_line')|trans }}</span>
+                                        </span>
+                                    </label>
+                                    {% do choice.setRendered %}
+                                {% endfor %}
+                            </div>
+                            {{ form_errors(form.cameraMode) }}
                             {% if detection_locked %}
-                                <p class="small text-body-secondary" data-detection-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.detection.locked'|trans }}</p>
+                                <p class="small text-body-secondary mt-2 mb-0" data-camera-mode-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.camera_mode.locked'|trans }}</p>
                             {% endif %}
+                        </fieldset>
+                        {% do form.cameraMode.setRendered %}
+                        <div class="online-rounds-settings">
+                            <div data-online-confirmation data-online-round-settings-target="confirmation">
+                                {{ form_row(form.confirmation) }}
+                            </div>
+                            {# The camera's own settings - hidden for the simple timer, which has none (the entity forces
+                               them off) #}
+                            <div data-camera-only data-online-round-settings-target="cameraOnly"{% if without_camera %} hidden{% endif %}>
+                                {{ form_row(form.detectionMode) }}
+                                {% if detection_locked %}
+                                    <p class="small text-body-secondary" data-detection-locked><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.detection.locked'|trans }}</p>
+                                {% endif %}
+                            </div>
                             {{ form_row(form.unfinishedMeasure) }}
+                            {# The photo comes only with the camera - the simple timer's phone asks for the number alone #}
+                            <p class="small text-body-secondary" data-camera-only data-online-round-settings-target="cameraOnly"{% if without_camera %} hidden{% endif %}><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.unfinished.camera_photo'|trans }}</p>
                             {{ form_row(form.missingPieceRule) }}
                         </div>
-                        {# Live video (contract phase-1b.md §2): only while a media server is configured #}
+                        {# Live video (contract phase-1b.md §2): only while a media server is configured - and only with
+                           the camera #}
                         {% if form.videoEnabled is defined %}
-                            <fieldset class="mb-4" data-online-video-settings>
+                            <fieldset class="mb-4" data-online-video-settings data-camera-only data-online-round-settings-target="cameraOnly"{% if without_camera %} hidden{% endif %}>
                                 <legend class="h6 mb-2">{{ 'online_rounds.settings.video.title'|trans }}</legend>
                                 {{ form_row(form.videoEnabled) }}
                                 {{ form_row(form.participantsSeeEachOther) }}
@@ -165,6 +206,10 @@
                     </div>
                 </section>
             {% endif %}
+        {% endif %}
+
+        {% if join_link is not null %}
+            {{ include('online_rounds/_join_link_card.html.twig', {return_url: page_url}) }}
         {% endif %}
 
         {% if availability.isAvailable %}

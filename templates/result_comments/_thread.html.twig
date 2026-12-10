@@ -7,7 +7,7 @@
       - time_id (string)
       - summary (CommentSummary)
       - thread (null|CommentThread): null for a guest - the count and the sign-in line only, never a text or an author
-      - can_write (bool): signed in, the result takes new comments (commentable, no owner opted out)
+      - can_write (bool): signed in, the result takes new comments (commentable)
       - is_owner (bool): the viewer owns the result - Delete on every comment
       - focus (null|string): 'comments' or a comment id - scrolled into view once rendered (a 💬 tap, a notification)
       - error / text / parent_id: a refused POST's message and the kept text
@@ -57,9 +57,6 @@
                 {% endfor %}
             {% endif %}
             {{ include('result_comments/_composer.html.twig', {time_id: tid, error: error, text: text|default(''), parent_id: parent_name is not null ? parent_id : null, parent_name: parent_name}) }}
-        {% elseif not summary.accepts %}
-            {# An owner hid comments (D-turned-off): what was written stays, nothing new - nothing at all would look like a bug #}
-            <p class="rc-muted rc-closed mb-0">{{ 'result_comments.turned_off'|trans }}</p>
         {% endif %}
     {% endif %}
 </section>

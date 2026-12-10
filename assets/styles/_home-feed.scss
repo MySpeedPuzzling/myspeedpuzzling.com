@@ -302,7 +302,9 @@ $hf-chips-fade: 28px;
 
 // Sideways only (Jan's iPhone: the pills could be dragged up, down and diagonally): the row's box holds the chips' 44/48
 // px hit areas and focus rings (7-8 px above and below a 32-34 px chip), so nothing overflows it vertically, and the Y
-// axis is closed anyway; a swipe that ends at either edge never moves the page
+// axis is closed anyway; a sideways swipe that ends at either edge never moves the page. Contained on X only: Chrome
+// (Android) keeps an up/down swipe that starts on a scroller contained on both axes inside it, so the page never
+// scrolled from there (tester report 2026-12-09, the photos below)
 .hf-chips-scroll {
     display: flex;
     flex: 1 1 auto;
@@ -310,7 +312,7 @@ $hf-chips-fade: 28px;
     min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
-    overscroll-behavior: contain;
+    overscroll-behavior-x: contain;
     touch-action: pan-x pan-y;
     scrollbar-width: none;
     padding: 8px 2px;
@@ -377,6 +379,11 @@ $hf-chips-fade: 28px;
     &.is-selected {
         padding-left: .5rem;
         border-color: $primary;
+    }
+
+    // Every chip carries the check; only the selected one shows it (home_feed_controller.js moves `is-selected`)
+    &:not(.is-selected) .hf-chip-check {
+        display: none;
     }
 }
 
@@ -941,8 +948,10 @@ $hf-chips-fade: 28px;
     padding: 0 .75rem;
     overflow-x: auto;
     overflow-y: hidden;
-    // A swipe at the strip's end stays in the strip - never pans the page
-    overscroll-behavior: contain;
+    // A sideways swipe at the strip's end stays in the strip - never pans the page. X only: contained on both axes,
+    // Chrome (Android) kept an up/down swipe that started on a photo inside the strip, and the page did not scroll
+    // (tester report 2026-12-09)
+    overscroll-behavior-x: contain;
     touch-action: pan-x pan-y;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;

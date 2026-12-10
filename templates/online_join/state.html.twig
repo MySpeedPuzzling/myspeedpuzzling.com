@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The join page when nobody can join (OnlineJoinController): state = an OnlineJoinRefusal value (link_off,
+    round_not_open, joining_closed, registration_closed, already_joined, not_online), competition (null for a dead
+    link - nothing of the event is shown), known (the visitor's participant, when this browser knows them). Friendly,
+    one card, no event details for a dead link.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ ('online_join.state.' ~ state ~ '.title')|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-online-join-state="{{ state }}">
+        {% if competition is not null %}
+            <header class="online-join-head">
+                <p class="online-join-eyebrow">{{ 'online_join.eyebrow'|trans }}</p>
+                <p class="h4 mb-0">{{ competition.name }}</p>
+            </header>
+        {% endif %}
+        <section class="online-join-card text-center">
+            <span class="online-join-check text-muted" aria-hidden="true"><i class="bi bi-door-closed fs-1"></i></span>
+            <h1 class="h4">{{ ('online_join.state.' ~ state ~ '.title')|trans }}</h1>
+            <p class="mb-0">{{ ('online_join.state.' ~ state ~ '.line')|trans }}</p>
+        </section>
+    </div>
+{% endblock %}

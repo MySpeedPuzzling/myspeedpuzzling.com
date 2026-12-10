@@ -5,13 +5,11 @@
     (#toast-container) for errors only.
 #}
 {% set tid = result.timeId|lower %}
-{#- An owner hid applause (D-optout-reach): a player who took theirs back gets the count only - no new tap -#}
-{% set mode = counts is not null and not counts.ownersAccept and not counts.applauded ? 'own' : 'react' %}
 {% if counts is not null %}
     {% for inline in [false, true] %}
         <turbo-stream action="replace" method="morph" targets=".rx-{{ tid }}.{{ inline ? 'rx-inline' : 'rx-sheet' }}">
             <template>
-                {{ include('result_social/_reactions.html.twig', {time_id: tid, counts: counts, mode: mode, inline: inline, label: label|default(null)}) }}
+                {{ include('result_social/_reactions.html.twig', {time_id: tid, counts: counts, mode: 'react', inline: inline, label: label|default(null)}) }}
             </template>
         </turbo-stream>
     {% endfor %}

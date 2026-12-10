@@ -48,6 +48,16 @@ readonly class AffiliatePayoutRepository
         return (int) $count > 0;
     }
 
+    public function findByStripeInvoiceId(string $stripeInvoiceId): null|AffiliatePayout
+    {
+        return $this->entityManager->getRepository(AffiliatePayout::class)->findOneBy(['stripeInvoiceId' => $stripeInvoiceId]);
+    }
+
+    public function delete(AffiliatePayout $payout): void
+    {
+        $this->entityManager->remove($payout);
+    }
+
     public function save(AffiliatePayout $payout): void
     {
         $this->entityManager->persist($payout);

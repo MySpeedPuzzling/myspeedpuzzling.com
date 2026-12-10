@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidPuzzleImageAnalysis;
 use SpeedPuzzling\Web\Exceptions\InternalApiParticipantsNotAdded;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionDivisions;
 use SpeedPuzzling\Web\Exceptions\DivisionsInUse;
+use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotUsed;
@@ -138,6 +139,7 @@ return App::config([
             // (docs/features/internal-api.md, Online timing; the web pages catch these themselves)
             OnlineTimingNotAvailable::class => ['log_level' => 'info'],
             OnlineDetectionModeLocked::class => ['log_level' => 'info'],
+            OnlineCameraModeLocked::class => ['log_level' => 'info'],
             OnlineVideoNotConfigured::class => ['log_level' => 'info'],
             OnlineTimingNotUsed::class => ['log_level' => 'info'],
             InternalApiParticipantsNotAdded::class => ['log_level' => 'info'],

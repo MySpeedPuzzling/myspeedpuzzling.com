@@ -14,6 +14,7 @@ readonly final class GetReadyRow
      * @param array<string, int|string> $labelParameters
      * @param array<string, string> $routeParameters
      * @param array<string, int|string> $noteParameters
+     * @param array<string, string> $copyRouteParameters
      */
     public function __construct(
         public string $key,
@@ -25,6 +26,9 @@ readonly final class GetReadyRow
         public null|string $linkKey = null,
         public null|string $noteKey = null,
         public array $noteParameters = [],
+        // A link to copy or share, shown under the label (the join link) - an absolute URL of this route
+        public null|string $copyRoute = null,
+        public array $copyRouteParameters = [],
     ) {
     }
 

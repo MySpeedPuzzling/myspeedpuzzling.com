@@ -229,11 +229,14 @@
     transition: opacity 0.25s;
     cursor: pointer;
     border-radius: 5px;
-    background: #f0f0f0 !important;
-    font-size: 20px;
+    // The cross is drawn, not typed: TomSelect's "⨯" glyph sat off-centre in its box, how far depending on the font that
+    // drew it (tester report 2026-12-09, Android) - the text is hidden and the icon centred
+    background: #f0f0f0 url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23373f50' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/%3e%3c/svg%3e") center / 10px no-repeat !important;
+    font-size: 0;
+    color: transparent;
     width: 22px;
     height: 22px;
-    line-height: 17px;
+    line-height: 0;
     text-align: center;
 }
 .plugin-clear_button.form-select .clear-button, .plugin-clear_button.single .clear-button {

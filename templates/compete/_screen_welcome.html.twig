@@ -1,5 +1,7 @@
 {# The welcome screen (README §5.5): who, what, the photos' information (README §8 - legitimate interest since December
-   2026; confirming it is still the gate, recorded as `consent.given`) - and the ways out of a wrong browser or device #}
+   2026; confirming it is still the gate, recorded as `consent.given`) - and the ways out of a wrong browser or device.
+   The simple timer (join-link.md §3.1) shows a short intro instead of the photos' information and the phone's way
+   (data-timer-only / data-camera-only, switched by the root's data-camera-mode) #}
 <section class="compete-screen compete-screen--welcome" data-compete-screen="welcome" aria-labelledby="compete-welcome-title"{% if initial_screen != 'welcome' %} hidden{% endif %}>
     <h1 class="compete-title" id="compete-welcome-title">{{ competition.name }}</h1>
 
@@ -11,6 +13,22 @@
 
     <div class="compete-you">
         <p class="mb-1">{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}</p>
+        {% if state.team is not null %}
+            {# A pair/team (join-link.md §3.3): one entry, one phone at a time - any member's personal link opens it #}
+            <div class="compete-team">
+                <p class="compete-team-name"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ 'compete.page.your_team'|trans({'%name%': state.team.name}) }}</p>
+                {% if state.team.members|length > 0 %}
+                    <ul class="compete-team-members" aria-label="{{ 'compete.page.team_label'|trans }}">
+                        {% for member in state.team.members %}
+                            <li>{{ member.name }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {# Only the captain of a team that joined through the join link holds a personal link (its partners got a
+                   claim link) - "any of you can open your own link" is said only where every member has one #}
+                <p class="compete-team-hint">{{ (state.team.everyoneHasLink ? 'compete.page.team_one_phone' : 'compete.page.team_one_phone_only_link')|trans }}</p>
+            </div>
+        {% endif %}
         <details class="compete-not-you">
             <summary>{{ 'compete.page.not_you'|trans }}</summary>
             <p class="mb-0">{{ 'compete.page.not_you_text'|trans({'%name%': participant.name}) }}</p>
@@ -20,8 +38,22 @@
     {{ include('compete/_connect.html.twig') }}
     {{ include('compete/_in_app_notice.html.twig') }}
 
+    {# The simple timer (join-link.md §3.1, camera mode `none` - compete.scss shows it by the root's data-camera-mode):
+       what happens, keep the page open - no photos, so nothing to agree to; "Continue" records nothing #}
+    <div class="compete-intro-card card" data-timer-only>
+        <div class="card-body">
+            <h2 class="h5">{{ 'compete.page.timer_title'|trans }}</h2>
+            <ul class="compete-intro-steps">
+                <li><i class="bi bi-stopwatch" aria-hidden="true"></i><span>{{ 'compete.page.timer_clock'|trans }}</span></li>
+                <li><i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>{{ 'compete.page.timer_finish'|trans }}</span></li>
+                <li><i class="bi bi-phone" aria-hidden="true"></i><span>{{ 'compete.page.timer_keep_open'|trans }}</span></li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-lg w-100" data-action="compete#continueIntro">{{ 'compete.page.continue'|trans }}</button>
+        </div>
+    </div>
+
     {# On a computer (a fine pointer that can hover): the phone is the camera - its way there #}
-    <div class="compete-desktop card">
+    <div class="compete-desktop card" data-camera-only>
         <div class="card-body d-flex flex-wrap align-items-center gap-3">
             <div class="compete-qr" aria-hidden="true">{{ qr_svg|raw }}</div>
             <div class="compete-desktop-text">
@@ -31,7 +63,7 @@
         </div>
     </div>
 
-    <form class="compete-consent card" data-turbo="false" data-action="submit->compete#giveConsent" novalidate>
+    <form class="compete-consent card" data-camera-only data-turbo="false" data-action="submit->compete#giveConsent" novalidate>
         <div class="card-body">
             <h2 class="h5">{{ 'compete.page.consent_title'|trans }}</h2>
             <p>{{ 'compete.page.consent_intro'|trans }}</p>
@@ -40,6 +72,10 @@
                 <li>{{ 'compete.page.consent_finish'|trans }}</li>
             </ul>
             <p>{{ 'compete.page.consent_who'|trans }}</p>
+            {% if state.team is not null %}
+                {# D8: the person holding the phone agrees for everyone at the table #}
+                <p class="fw-medium">{{ 'compete.page.consent_team'|trans }}</p>
+            {% endif %}
             <p>{{ 'compete.page.consent_video'|trans }}</p>
             <p>{{ 'compete.page.consent_how_long'|trans }}</p>
             {# The right to object + the privacy policy's online competitions section (LEGAL_TEXTS_V2 section 22, its id) #}

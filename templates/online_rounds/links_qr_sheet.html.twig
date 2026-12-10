@@ -27,6 +27,7 @@
         .card-event { font-size: 8pt; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .card-name { margin-top: 2mm; font-size: 17pt; font-weight: bold; line-height: 1.12; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
         .card-name.long { font-size: 13pt; }
+        .card-team { margin-top: 1mm; font-size: 10pt; color: #555; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .card-scan { margin-top: 2mm; font-size: 9pt; color: #444; }
         .card-link { margin-top: auto; font-family: "Courier New", Courier, monospace; font-size: 7.5pt; color: #222; overflow-wrap: anywhere; }
         .card-qr { flex: 0 0 34mm; align-self: center; }
@@ -65,6 +66,7 @@
                         <div class="card-text">
                             <div class="card-event">{{ competition.name }}</div>
                             <div class="card-name{{ card.row.name|length > 24 ? ' long' }}">{{ card.row.name }}</div>
+                            {% if card.row.teams is not empty %}<div class="card-team">{{ card.row.teams|join(' · ') }}</div>{% endif %}
                             <div class="card-scan">{{ 'online_rounds.links.qr_sheet.scan'|trans }}</div>
                             <div class="card-link" data-online-qr-link>{{ card.short_url }}</div>
                         </div>

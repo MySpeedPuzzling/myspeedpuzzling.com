@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Logging;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\Logging\OnlineTokenRedactor;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -44,6 +45,12 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the claim page JSON-escaped' => ['{"url":"https:\/\/x\/de\/claim\/' . self::TOKEN . '"}', '{"url":"https:\/\/x\/de\/claim\/[redacted]"}'];
         yield 'a router message of the claim page' => ['No route found for "POST http://localhost/claim/' . self::TOKEN . '"', 'No route found for "POST http://localhost/claim/[redacted]"'];
         yield 'another claim path' => ['/en/claim-oauth2-credentials/' . self::TOKEN, '/en/claim-oauth2-credentials/' . self::TOKEN];
+        // The event's join link (join-link.md §3.4): locale-free, translated and Czech
+        yield 'the join link' => ['https://myspeedpuzzling.com/join/' . self::TOKEN, 'https://myspeedpuzzling.com/join/[redacted]'];
+        yield 'the join page' => ['/en/join/' . self::TOKEN . '?joined=x', '/en/join/[redacted]?joined=x'];
+        yield 'the Czech join page' => ['/pripojit/' . self::TOKEN, '/pripojit/[redacted]'];
+        yield 'the join page URL-encoded' => ['/login?return=%2Fde%2Fjoin%2F' . self::TOKEN, '/login?return=%2Fde%2Fjoin%2F[redacted]'];
+        yield 'another join path' => ['/en/join-us/' . self::TOKEN, '/en/join-us/' . self::TOKEN];
     }
 
     #[DataProvider('texts')]
@@ -83,6 +90,22 @@ final class OnlineTokenRedactorTest extends TestCase
         $requestStack->push($request);
 
         self::assertSame('WHERE cp.claim_token = [redacted]', (new OnlineTokenRedactor($requestStack))->redact('WHERE cp.claim_token = ' . self::TOKEN));
+    }
+
+    /**
+     * On the join page both its token and the personal link its cookie holds are redacted wherever they stand
+     */
+    public function testTheJoinPagesTokenAndItsCookiesLinkAreRedactedAnywhere(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/join/' . self::TOKEN, 'POST', cookies: [OnlineJoinCookie::NAME => 'AnonymousTestCupToken2']);
+        $request->attributes->set('_route', 'online_join_page');
+        $request->attributes->set('token', self::TOKEN);
+        $requestStack->push($request);
+        $redactor = new OnlineTokenRedactor($requestStack);
+
+        self::assertSame('WHERE online_join_token = [redacted]', $redactor->redact('WHERE online_join_token = ' . self::TOKEN));
+        self::assertSame('WHERE online_token = [redacted]', $redactor->redact('WHERE online_token = AnonymousTestCupToken2'));
     }
 
     public function testTokensFoundInPathsAreKnownEverywhere(): void

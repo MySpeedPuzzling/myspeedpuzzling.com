@@ -261,12 +261,12 @@ the flag is harmless - nothing reads it.
 - **Rollback:** set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
-  (`prediction_model_version = 7`) - live ones are history; `backfill-solving-time-predictions --recompute-reconstructed`
-  turns the reconstructed ones back into v3's. What reads stored predictions as a model input (the repeats' residuals,
+  (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
+  prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
   the time verification) reads the statistical side row of a v7-labelled time, so it is v3's exactly either way
 - **Gated files:**
-  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (the puzzle page, API v1 `me/predicted-time`, the recap's
-    fallback while a time is pending); `model: ShownPredictionModel::V3` for the time verification's form check
+  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (the puzzle page, API v1 `me/predicted-time`; the recap's
+    fallback while a time is pending reads `PredictionReconstructor` + `ReconstructionScopeProvider` since 2026-12-09); `model: ShownPredictionModel::V3` for the time verification's form check
   - `src/Query/GetPlayerPredictions.php` — collections, the Picker's cards, API v1 puzzles, Insights readers;
     `candidatePaces()` for the Picker's SQL
   - `src/Query/GetPuzzlePickerSuggestions.php` — the pre-LIMIT centre: `CandidateCentreSql` instead of
@@ -275,7 +275,8 @@ the flag is harmless - nothing reads it.
   - `src/Services/PuzzleIntelligence/SolvingTimePredictor.php` — the live shown prediction of an added time (and its
     candidate row, whatever `PREDICTION_CANDIDATE_ROWS` says)
   - `src/MessageHandler/BackfillSolvingTimePredictionsHandler.php`, `src/ConsoleCommands/BackfillSolvingTimePredictionsConsoleCommand.php`
-    — the reconstructed shown prediction and what `--recompute-reconstructed` replaces
+    — the shown prediction of a pending / re-evaluated time (through `ReconstructionScopeProvider`, also used by the
+    back-dated add in `SolvingTimePredictor` and the recap's fallback in `GetSolvingTimePrediction`)
   - `src/Query/GetPredictionCalibration.php` — the calibration report reads the shown model's live rows
 - **Not gated (on purpose):** the time verification (`GetSuspiciousTimeCandidates`, `SingleTimeSuspicionCheck`) - it keeps
   the statistical model's expectations; the fits, the batch and the side-by-side rows (both models always)
@@ -335,8 +336,9 @@ the flag is harmless - nothing reads it.
 - **Flag:** env var `FEED_COMMENTS` → parameter `feedComments` (`config/services.php`, default `0` as an `env(...)`
   parameter - **no `.env` line**), bound as `$feedComments` → `CommentsFeature` (`src/Services/ResultSocial/`):
   `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a receiver without a
-  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`,
-  `sqlOwnersAccept()`); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
+  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`) -
+  it hides comments from that player and stops their notifications, never closes their results to others (Jan
+  2026-12-10); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
   switch and "Your comments")
 - **Independent of `FEED_REACTIONS`:** either can be on alone. The applause opt-out ("Hide applause",
   `ReactionsVisibility`) ships with `FEED_REACTIONS`, not with this flag
@@ -344,8 +346,8 @@ the flag is harmless - nothing reads it.
   reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
   category keeps its stored value when the page is saved
 - **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
-- **Switch on (Jan):** after trying it as admin on production (web, iOS, Android), after the privacy policy lines are
-  approved and live, and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
+- **Switch on (Jan):** on the sandbox since 2026-12-10; on production after trying it as admin there (web, iOS,
+  Android) - the privacy policy lines are live since 2026-12-10 - and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
   (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
 - **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
   and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay

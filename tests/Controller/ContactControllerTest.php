@@ -333,12 +333,12 @@ final class ContactControllerTest extends WebTestCase
      */
     public static function galleryAndEventPhotoLines(): iterable
     {
-        yield 'en' => ['en', ['<strong>Event photos:</strong>', '<strong>Galleries</strong>', '“Share my photos”', '“Shared with you”', 'our network provider (Cloudflare)', 'including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR)', 'or photos from an event)', 'The photos you uploaded to events\' Community tabs are deleted with your account.', 'Last updated: 9 December 2026', 'or “A puzzler” to people who may not see a private profile'], ['remove a photo when a person in it asks you to.', 'until you stop sharing or reset it.'], 'the Official photos you published for an event\'s organisers belong to the event'];
-        yield 'cs' => ['cs', ['<strong>Fotky z akce:</strong>', '<strong>Galerie</strong>', '„Sdílet moje fotky“', '„Sdíleno s tebou“', 'náš poskytovatel sítě (Cloudflare)', 'včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR)', 'nebo fotky z akce)', 'Poslední aktualizace: 9. prosince 2026', 'nebo „Puzzler“ pro ty, kdo nesmí vidět soukromý profil'], ['fotku odstraňte, když vás o to požádá někdo, kdo je na ní.', 'dokud sdílení nezastavíte nebo odkaz neobnovíte.'], 'oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci'];
-        yield 'de' => ['de', ['<strong>Fotos der Veranstaltung:</strong>', '<strong>Galerien</strong>', '„Meine Fotos teilen“', '„Mit dir geteilt“', 'unser Netzwerkanbieter (Cloudflare)', 'einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO)', 'oder Fotos von einer Veranstaltung)', 'Zuletzt aktualisiert: 9. Dezember 2026', 'oder „Ein Puzzler“ für alle, die ein privates Profil nicht sehen dürfen'], ['entfernen Sie ein Foto, wenn eine Person darauf Sie darum bittet.', 'bis Sie das Teilen beenden oder den Link erneuern.'], 'die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung'];
-        yield 'es' => ['es', ['<strong>Fotos del evento:</strong>', '<strong>galerías</strong>', '«Compartir mis fotos»', '«Compartido contigo»', 'nuestro proveedor de red (Cloudflare)', 'incluidas las galerías, los enlaces de fotos y la subida de fotos a eventos (art. 6.1.b del RGPD)', 'o fotos de un evento)', 'Última actualización: 9 de diciembre de 2026', 'o «Un puzzler» a quienes no pueden ver un perfil privado'], ['elimina una foto cuando te lo pida una persona que aparece en ella.', 'hasta que dejes de compartir o renueves el enlace.'], 'las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento'];
-        yield 'fr' => ['fr', ['<strong>Photos de l\'événement :</strong>', '<strong>galeries</strong>', '« Partager mes photos »', '« Partagé avec vous »', 'notre fournisseur réseau (Cloudflare)', 'y compris les galeries, les liens de photos et l\'envoi de photos aux événements (article 6, paragraphe 1, point b) du RGPD)', 'ou des photos d\'un événement)', 'Dernière mise à jour : 9 décembre 2026', 'ou « Un puzzleur » pour ceux qui n\'ont pas le droit de voir un profil privé'], ['retirez une photo lorsqu\'une personne qui y figure vous le demande.', 'jusqu\'à ce que vous arrêtiez le partage ou renouveliez le lien.'], 'les photos officielles que vous avez publiées pour les organisateurs d\'un événement appartiennent à l\'événement'];
-        yield 'ja' => ['ja', ['<strong>イベントの写真:</strong>', '<strong>ギャラリー</strong>', '「写真を共有」', '「あなたと共有」', 'ネットワークプロバイダー（Cloudflare）', '機能（ギャラリー、写真のリンク、イベントへの写真のアップロードを含む）の提供です（GDPR第6条1項(b)）', '（完成したパズルの写真やイベントの写真など）', '最終更新: 2026年12月9日', '非公開プロフィールを見ることができない人には「パズラー」と表示されます'], ['写真に写っている人から求められた場合は、その写真を削除してください。', '共有を停止するかリンクを再発行するまで'], 'イベントの主催者に代わって公開した公式写真は、イベントに属するため'];
+        yield 'en' => ['en', ['<strong>Event photos:</strong>', '<strong>Galleries</strong>', '“Share my photos”', '“Shared with you”', 'our network provider (Cloudflare)', 'including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR)', 'or photos from an event)', 'The photos you uploaded to events\' Community tabs are deleted with your account.', 'Last updated: 10 December 2026', 'or “A puzzler” to people who may not see a private profile'], ['remove a photo when a person in it asks you to.', 'until you stop sharing or reset it.'], 'the Official photos you published for an event\'s organisers belong to the event'];
+        yield 'cs' => ['cs', ['<strong>Fotky z akce:</strong>', '<strong>Galerie</strong>', '„Sdílet moje fotky“', '„Sdíleno s tebou“', 'náš poskytovatel sítě (Cloudflare)', 'včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR)', 'nebo fotky z akce)', 'Poslední aktualizace: 10. prosince 2026', 'nebo „Puzzler“ pro ty, kdo nesmí vidět soukromý profil'], ['fotku odstraňte, když vás o to požádá někdo, kdo je na ní.', 'dokud sdílení nezastavíte nebo odkaz neobnovíte.'], 'oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci'];
+        yield 'de' => ['de', ['<strong>Fotos der Veranstaltung:</strong>', '<strong>Galerien</strong>', '„Meine Fotos teilen“', '„Mit dir geteilt“', 'unser Netzwerkanbieter (Cloudflare)', 'einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO)', 'oder Fotos von einer Veranstaltung)', 'Zuletzt aktualisiert: 10. Dezember 2026', 'oder „Ein Puzzler“ für alle, die ein privates Profil nicht sehen dürfen'], ['entfernen Sie ein Foto, wenn eine Person darauf Sie darum bittet.', 'bis Sie das Teilen beenden oder den Link erneuern.'], 'die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung'];
+        yield 'es' => ['es', ['<strong>Fotos del evento:</strong>', '<strong>galerías</strong>', '«Compartir mis fotos»', '«Compartido contigo»', 'nuestro proveedor de red (Cloudflare)', 'incluidas las galerías, los enlaces de fotos y la subida de fotos a eventos (art. 6.1.b del RGPD)', 'o fotos de un evento)', 'Última actualización: 10 de diciembre de 2026', 'o «Un puzzler» a quienes no pueden ver un perfil privado'], ['elimina una foto cuando te lo pida una persona que aparece en ella.', 'hasta que dejes de compartir o renueves el enlace.'], 'las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento'];
+        yield 'fr' => ['fr', ['<strong>Photos de l\'événement :</strong>', '<strong>galeries</strong>', '« Partager mes photos »', '« Partagé avec vous »', 'notre fournisseur réseau (Cloudflare)', 'y compris les galeries, les liens de photos et l\'envoi de photos aux événements (article 6, paragraphe 1, point b) du RGPD)', 'ou des photos d\'un événement)', 'Dernière mise à jour : 10 décembre 2026', 'ou « Un puzzleur » pour ceux qui n\'ont pas le droit de voir un profil privé'], ['retirez une photo lorsqu\'une personne qui y figure vous le demande.', 'jusqu\'à ce que vous arrêtiez le partage ou renouveliez le lien.'], 'les photos officielles que vous avez publiées pour les organisateurs d\'un événement appartiennent à l\'événement'];
+        yield 'ja' => ['ja', ['<strong>イベントの写真:</strong>', '<strong>ギャラリー</strong>', '「写真を共有」', '「あなたと共有」', 'ネットワークプロバイダー（Cloudflare）', '機能（ギャラリー、写真のリンク、イベントへの写真のアップロードを含む）の提供です（GDPR第6条1項(b)）', '（完成したパズルの写真やイベントの写真など）', '最終更新: 2026年12月10日', '非公開プロフィールを見ることができない人には「パズラー」と表示されます'], ['写真に写っている人から求められた場合は、その写真を削除してください。', '共有を停止するかリンクを再発行するまで'], 'イベントの主催者に代わって公開した公式写真は、イベントに属するため'];
     }
 
     /**
@@ -409,6 +409,45 @@ final class ContactControllerTest extends WebTestCase
 
         foreach ($absent as $line) {
             self::assertStringNotContainsString($line, $html, "{$locale}: the privacy policy mentions \"Want it\"");
+        }
+    }
+
+    /**
+     * Jan 2026-12-10: the comments lines (docs/features/home-feed/phase-4-comments.md "Privacy policy lines") are in the
+     * privacy policy in force, in every locale - and the opt-out promises only what it does: hidden for you, no
+     * notifications, others can still comment (never "nobody can comment on your results")
+     *
+     * @return iterable<string, array{string, list<string>, list<string>}>
+     */
+    public static function commentLines(): iterable
+    {
+        yield 'en' => ['en', ['<h3 class="h5">Comments on results</h3>', 'its text, the result, your account, when you wrote it and when you last edited it', 'otherwise it shows as “Hidden Puzzler”', 'your comments are never shown to a player who has blocked you', 'edit a comment for 15 minutes', 'The result\'s owner can delete any comment on their result', 'can report it', 'We keep its text for 30 days', 'Others can still comment on your results', 'They are deleted at once with your account or with the result.', 'Last updated: 10 December 2026'], ['nobody can comment', 'Comments are turned off']];
+        yield 'cs' => ['cs', ['<h3 class="h5">Komentáře k výsledkům</h3>', 'jeho text, výsledek, váš účet, kdy jste ho napsali a kdy jste ho naposledy upravili', 'jinak se zobrazí jako „Utajený Puzzler“', 'vaše komentáře se nikdy nezobrazí hráči, který vás zablokoval', 'do 15 minut od napsání upravit', 'Majitel výsledku může smazat jakýkoli komentář u svého výsledku', 'ho mohou nahlásit', 'Jeho text si ponecháme 30 dní', 'Ostatní mohou vaše výsledky komentovat dál', 'Se smazáním vašeho účtu nebo výsledku se hned smažou.', 'Poslední aktualizace: 10. prosince 2026'], ['nikdo nebude moct komentovat']];
+        yield 'de' => ['de', ['<h3 class="h5">Kommentare zu Ergebnissen</h3>', 'seinen Text, das Ergebnis, Ihr Konto, wann Sie ihn geschrieben und wann Sie ihn zuletzt bearbeitet haben', 'sonst erscheint er als „Versteckter Puzzler“', 'Ihre Kommentare werden nie einem Spieler gezeigt, der Sie blockiert hat', '15 Minuten lang nach dem Schreiben bearbeiten', 'kann jeden Kommentar zu seinem Ergebnis löschen', 'können ihn melden', 'Seinen Text bewahren wir 30 Tage auf', 'Andere können Ihre Ergebnisse weiterhin kommentieren', 'Sie werden mit Ihrem Konto oder mit dem Ergebnis sofort gelöscht.', 'Zuletzt aktualisiert: 10. Dezember 2026'], ['niemand kann Ihre Ergebnisse kommentieren']];
+        yield 'es' => ['es', ['<h3 class="h5">Comentarios en los resultados</h3>', 'su texto, el resultado, tu cuenta, cuándo lo escribiste y cuándo lo editaste por última vez', 'aparece como «Puzzlero Oculto»', 'tus comentarios nunca se muestran a un jugador que te haya bloqueado', 'editar un comentario durante 15 minutos', 'puede eliminar cualquier comentario en su resultado', 'pueden reportarlo', 'Guardamos su texto 30 días', 'Los demás pueden seguir comentando tus resultados', 'Se eliminan al momento con tu cuenta o con el resultado.', 'Última actualización: 10 de diciembre de 2026'], ['nadie podrá comentar']];
+        yield 'fr' => ['fr', ['<h3 class="h5">Commentaires sur les résultats</h3>', 'son texte, le résultat, votre compte, le moment où vous l\'avez écrit et celui de sa dernière modification', 'sinon il apparaît comme « Puzzleur masqué »', 'vos commentaires ne sont jamais montrés à un joueur qui vous a bloqué', 'modifier un commentaire pendant 15 minutes', 'peut supprimer n\'importe quel commentaire sur son résultat', 'peuvent le signaler', 'Nous gardons son texte 30 jours', 'Les autres peuvent toujours commenter vos résultats', 'Ils sont supprimés immédiatement avec votre compte ou avec le résultat.', 'Dernière mise à jour : 10 décembre 2026'], ['personne ne peut commenter']];
+        yield 'ja' => ['ja', ['<h3 class="h5">記録へのコメント</h3>', '本文、記録、あなたのアカウント、書いた日時、最後に編集した日時', 'それ以外は「秘密のパズラー」と表示されます', 'あなたのコメントは、あなたをブロックしたプレイヤーには表示されません', 'コメントは書いてから15分間編集でき', '記録の持ち主は自分の記録へのどのコメントも削除でき', 'そのコメントを報告できます', '30日間保管し', '他の人は引き続きあなたの記録にコメントできます', 'アカウントまたは記録の削除とともにすぐに削除されます', '最終更新: 2026年12月10日'], ['誰もあなたの結果にコメントできなく']];
+    }
+
+    /**
+     * @param list<string> $lines
+     * @param list<string> $absent
+     */
+    #[DataProvider('commentLines')]
+    public function testThePrivacyPolicyInForceCarriesTheCommentLines(string $locale, array $lines, array $absent): void
+    {
+        self::legalDraftsOn();
+        $browser = self::createClient();
+        $browser->request('GET', $browser->getContainer()->get('router')->generate('privacy_policy', ['_locale' => $locale]));
+        $this->assertResponseIsSuccessful();
+        $html = html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+
+        foreach ($lines as $line) {
+            self::assertStringContainsString($line, $html, "{$locale}: privacy policy");
+        }
+
+        foreach ($absent as $line) {
+            self::assertStringNotContainsString($line, $html, "{$locale}: the privacy policy promises the opt-out closes one's results");
         }
     }
 }

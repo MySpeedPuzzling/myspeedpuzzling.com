@@ -11,7 +11,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan buys one voucher on production (then refund it in the Dashboard to see the revoke)
 - [ ] Admin: a "Bought" filter + the purchase amount on `/admin/vouchers` (bought vouchers carry the note "Gift purchase …" meanwhile)
 - [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
-- [ ] Jan: confirm that gift purchases pay no referral share (built that way)
 - [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
@@ -62,9 +61,13 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
 
-- [ ] Jan: the questions in PR #716 (D-optout-reach, Hidden Puzzler masking, D-private-results - the allow list may comment on a
-  private player's result, the brief said nobody may -, moderators, retention, privacy lines)
-- [ ] Privacy policy lines for comments (D-legal, drafted in the phase doc, 6 locales) - live before `FEED_COMMENTS=1`
+- [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
+  notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
+  and admin-only removal kept as built (moderators deferred)
+- [ ] Jan: the remaining questions of PR #716 (D-private-results - the allow list may comment on a private player's
+  result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
+- [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
+  "Comments on results" (phase doc "Follow-ups after the merge")
 - [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
   Jan's phones) - not run in the build
@@ -80,7 +83,7 @@ that would otherwise be forgotten. Newest section on top.
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison, the moderation dashboard with a reported comment,
   `EditFeaturesOptionsHandlerTest` null = keep for the opt-outs, the `push_comments_*` limiters and the comment rate
   limits at their limit
-- [ ] Switch on (Jan): `FEED_COMMENTS=1` on the sandbox first, production after the iOS 1.0 review
+- [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
@@ -475,6 +478,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Android shell: stop passing the system navigation bar's bottom inset to the WebView (the tab bar sits under it,
+      so `env(safe-area-inset-bottom)` should be 0). Newer WebViews report it (3-button navigation: 48 px) and every
+      bottom bar of the site floats over an empty strip; the Puzzles filter sheet has a server-side override
+      (`docs/features/puzzle-search-filters.md` "Tester fixes"), the others wait for a shell build. Allison's report
+      2026-12-09 (MSP).
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
       today's community view. Needs a per-player endpoint (signed-in, so not the shared 10-minute snapshot of
@@ -951,9 +959,10 @@ Candidates for work of their own - none is part of the import. What each is and 
 
 ## Shown prediction model switch v3 → v7 (`docs/features/puzzle-intelligence/README.md` "The shown model switch", 2026-10-31)
 
-- [ ] Flip `PREDICTION_SHOWN_MODEL=v7` on lily.srv, then `backfill-solving-time-predictions --recompute-reconstructed`
-  (prediction-history.md "Production run for the shown v7"); watch the calibration report (it reads candidate:7 from
-  then on) and the next days' live slice
+- [x] Flip `PREDICTION_SHOWN_MODEL=v7` on lily.srv, then `backfill-solving-time-predictions --recompute-reconstructed`
+  (prediction-history.md "Production run for the shown v7") - done ~2026-10-31 (every service of lily.srv's compose.yaml
+  says `v7`, checked 2026-12-09). Since 2026-12-09 the recompute no longer touches shown predictions (frozen,
+  prediction-history.md "A shown prediction is frozen")
 - [ ] After the rollback window (proposed: 30 days without a flip back) remove the switch and the v3 shown path:
   `ShownPredictionModel` (keep `statisticalVersionSql()` / `RepeatResiduals::storedPersonalSql()` while v7-labelled
   shown rows exist - the time verification and the repeats' residuals read the statistical side row through them),
@@ -1155,6 +1164,12 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
       (`submit_prevention_controller.js` takes the same `upload-url` values; FormPhotoStash already restores tokens).
 - [ ] Nothing typed survives closing the tab or the phone killing the browser while the camera is open - a draft of the
       add form in sessionStorage (like multiscan's tray) would cover it; the photos are already server-side by token.
+
+## Online competitions - join link and simple timer (`docs/features/online-competitions/join-link.md`)
+
+- [ ] Real-phone pass in the iOS and Android apps (join page, You're in, compete page with the simple timer, Finished
+      and undo) - walked in a desktop Chrome with phone emulation on dev 2026-12-10 only.
+- [ ] The `scheduling_unavailable` texts (see the round clock section) - drop them with the next texts pass.
 
 ## Online competitions (`docs/features/online-competitions/`, round clock - stream D)
 

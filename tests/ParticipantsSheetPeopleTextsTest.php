@@ -31,7 +31,7 @@ final class ParticipantsSheetPeopleTextsTest extends KernelTestCase
         'col_' => ['onlineLink', 'externalId', 'source', 'joined', 'registration', 'registered', 'paid', 'checkedIn', 'note', 'email', 'invited'],
         'invite_skip_' => ['not_on_list', 'linked', 'no_email', 'said_no', 'invited_recently'],
         'invite_skipped_' => ['not_on_list', 'linked', 'no_email', 'said_no', 'invited_recently'],
-        'source_' => ['self_joined', 'imported', 'manual'],
+        'source_' => ['self_joined', 'imported', 'manual', 'join_link'],
         'status_' => ['reserved', 'paid', 'waitlisted'],
         'reg_' => ['markPaid', 'unmarkPaid', 'promote', 'promoteAndMarkPaid', 'checkIn', 'undoCheckIn', 'markPaid_help', 'unmarkPaid_help', 'promote_help', 'promoteAndMarkPaid_help', 'checkIn_help', 'undoCheckIn_help'],
         'reg_done_' => ['markPaid', 'unmarkPaid', 'promote', 'promoteAndMarkPaid', 'checkIn', 'undoCheckIn'],

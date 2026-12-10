@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Results\ResultSocial\Reactor;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactorsPage;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
@@ -50,12 +49,10 @@ readonly final class GetResultReactions
 
         $viewer = $viewerId !== null && Uuid::isValid($viewerId) ? strtolower($viewerId) : null;
         $secret = PuzzleSecrecy::sqlSecret('p');
-        $ownersAccept = ReactionsVisibility::sqlOwnersAccept('pst');
 
         $sql = <<<SQL
 SELECT
     pst.id AS time_id,
-    {$ownersAccept} AS owners_accept,
     (SELECT COUNT(*) FROM result_reaction r WHERE r.solving_time_id = pst.id AND r.kind = 'applause') AS applause,
     (CAST(:viewerId AS UUID) IS NOT NULL AND EXISTS (
         SELECT 1 FROM result_reaction r WHERE r.solving_time_id = pst.id AND r.kind = 'applause' AND r.player_id = CAST(:viewerId AS UUID)
@@ -67,7 +64,7 @@ FROM puzzle_solving_time pst
 WHERE pst.id IN (:ids)
 SQL;
 
-        /** @var list<array{time_id: string, owners_accept: bool, applause: int, applauded: bool, secret: bool, image_held: bool}> $rows */
+        /** @var list<array{time_id: string, applause: int, applauded: bool, secret: bool, image_held: bool}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
             'viewerId' => $viewer,
@@ -85,7 +82,6 @@ SQL;
                 applauded: $row['applauded'],
                 secret: $row['secret'],
                 imageHeld: $row['image_held'],
-                ownersAccept: $row['owners_accept'],
             );
         }
 

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -31,6 +32,7 @@ readonly final class ScheduleRoundStartHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
         private RoundStopwatchReveal $roundStopwatchReveal,
+        private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
     ) {
     }
 
@@ -50,11 +52,18 @@ readonly final class ScheduleRoundStartHandler
             $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash);
         }
 
+        $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
         $round->scheduleStopwatchStart(
             $message->startsAt,
             $now,
-            onlineTiming: $this->onlineRoundRepository->ofRound($round->id->toString()) !== null,
+            onlineTiming: $onlineRound !== null,
         );
+
+        // Automatic confirmation: the round's end at its time limit (join-link.md §3.2)
+        if ($onlineRound !== null) {
+            $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
+        }
 
         if ($withReveal === false) {
             return;

@@ -54,6 +54,7 @@ readonly final class NotifyWhenGiftVouchersPurchased
         foreach ($this->voucherPurchaseRepository->vouchersOf($purchase) as $voucher) {
             $vouchers[] = [
                 'code' => $voucher->code,
+                'redeemUrl' => $this->giftVoucherLinks->claimUrl($locale, $voucher->code),
                 'images' => $this->giftVoucherLinks->imageUrls($voucher->id->toString()),
             ];
         }

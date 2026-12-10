@@ -7,8 +7,10 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
+use SpeedPuzzling\Web\Results\OnlineRoundPuzzleNow;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -16,6 +18,7 @@ use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * The state a participant's page lives on (`GET /api/compete/{token}/state`, docs/features/online-competitions/
@@ -30,23 +33,39 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   another one sends the phone to fetch the state again, like another `stateHash`.
  * - `piecesTotal` is the piece count of the round's one puzzle - null with several puzzles, or while it is kept secret
  *   entirely until the round starts.
+ * - `puzzle` (join-link.md §3.5, the puzzle at GO) is the round's one puzzle `{name, brand, pieces, imageUrl}` only once
+ *   RoundPuzzlesVisibleNow shows it to the public (OnlineRoundPuzzle) - null with several puzzles and while its name is
+ *   kept secret; `imageUrl` (the images proxy) only once its picture is out. `puzzleReveal` says that a reveal still
+ *   keeps something of it back - `held` `name` (hidden entirely) or `image` (picture only), `atMs` the next moment
+ *   something comes out (null: not known - a manual reveal, a stopwatch reveal before its start), `atGo` whether it
+ *   comes out at the round's start (a stopwatch reveal) - nothing of the puzzle itself; null when nothing is held back.
+ *   While something is held back `stateHash` is not the round clock's own (OnlineRoundPuzzleNow::stateHash()), so it
+ *   changes at the reveal and the phones fetch their state; the heartbeat answers the same hash (OnlineAccessLight).
  * - `entry` is null when the participant is not entered in the round; before their phone's first contact it holds the
  *   defaults. `taps` counts the Finished taps that were not undone, `candidates` the finish candidates - both of the
  *   round's current run only (a run is one start of the round clock: events from `startedAtMs` on; before the first
  *   start or after a Reset there is none). The reported pieces and the review are the current run's too (a Reset clears
  *   them - OnlineEntry::startFreshRun()).
+ * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
+ *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
+ *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
+ *   code or profile (a teammate private or blocked elsewhere stays so here). `everyoneHasLink`: every going member holds
+ *   a personal link (false for a team that joined through the join link - only its captain has one). `entry` is then the
+ *   team's one online entry, whichever member's link this is.
  *
  * @phpstan-type OnlineStateRound array{
  *     id: string,
  *     name: string,
  *     minutesLimit: int,
  *     piecesTotal: null|int,
+ *     puzzle: null|array{name: string, brand: null|string, pieces: int, imageUrl: null|string},
+ *     puzzleReveal: null|array{held: string, atMs: null|int, atGo: bool},
  *     status: RoundClock::WAITING|RoundClock::SCHEDULED|RoundClock::RUNNING|RoundClock::ENDED,
  *     startedAtMs: null|int,
  *     stoppedAtMs: null|int,
  *     endsAtMs: null|int,
  *     stateHash: string,
- *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string},
+ *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool},
  *     settingsHash: string,
  * }
  * @phpstan-type OnlineStateEntry array{
@@ -63,6 +82,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *     competition: array{id: string, name: string},
  *     round: null|OnlineStateRound,
  *     entry: null|OnlineStateEntry,
+ *     team: null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool},
  *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
  * }
  */
@@ -72,7 +92,9 @@ readonly final class OnlineRoundState
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private OfficialResultsSubscription $officialResultsSubscription,
+        private GetOnlineTeamMembers $getOnlineTeamMembers,
         private ClockInterface $clock,
+        private OnlineRoundPuzzle $onlineRoundPuzzle,
     ) {
     }
 
@@ -106,6 +128,7 @@ readonly final class OnlineRoundState
             ],
             'round' => $round,
             'entry' => $entry,
+            'team' => $this->team($context),
             'mercure' => $mercure,
         ];
     }
@@ -124,17 +147,21 @@ readonly final class OnlineRoundState
         }
 
         $settings = OnlineParticipantSettings::of($onlineRound);
+        $asOf = new DateTimeImmutable('@' . intdiv($context->asOfMs, 1000));
+        $puzzle = $this->onlineRoundPuzzle->forRound($round->id->toString(), $asOf);
 
         return [
             'id' => $round->id->toString(),
             'name' => $round->name,
             'minutesLimit' => $clock->minutesLimit,
-            'piecesTotal' => self::piecesTotal($round, new DateTimeImmutable('@' . intdiv($context->asOfMs, 1000))),
+            'piecesTotal' => self::piecesTotal($round, $asOf),
+            'puzzle' => $puzzle->puzzle,
+            'puzzleReveal' => self::puzzleReveal($round, $puzzle, $clock),
             'status' => $clock->status,
             'startedAtMs' => $clock->startedAtMs,
             'stoppedAtMs' => $clock->stoppedAtMs,
             'endsAtMs' => $clock->endsAtMs,
-            'stateHash' => $clock->stateHash(),
+            'stateHash' => $puzzle->stateHash($clock->stateHash()),
             'settings' => $settings->toArray(),
             'settingsHash' => $settings->hash(),
         ];
@@ -162,6 +189,55 @@ readonly final class OnlineRoundState
             'taps' => max(0, $taps),
             'reportedPieces' => $onlineEntry?->reportedPieces,
             'review' => ($onlineEntry->reviewStatus ?? OnlineReviewStatus::Pending)->value,
+        ];
+    }
+
+    /**
+     * @return null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool}
+     */
+    private function team(OnlineAccessContext $context): null|array
+    {
+        $team = $context->team;
+
+        if ($team === null || $context->entry === null) {
+            return null;
+        }
+
+        $members = $this->getOnlineTeamMembers->members($team->id->toString());
+        $names = array_column($members, 'name');
+
+        return [
+            'id' => $team->id->toString(),
+            'name' => $team->name ?? implode(', ', $names),
+            'members' => array_map(static fn (string $name): array => ['name' => $name], $names),
+            // Every member holds a personal link (the organiser's team) - a join-link team's partners hold a claim link only
+            'everyoneHasLink' => $members !== [] && array_filter($members, static fn (array $member): bool => $member['hasLink'] === false) === [],
+        ];
+    }
+
+    /**
+     * @return null|array{held: string, atMs: null|int, atGo: bool}
+     */
+    private static function puzzleReveal(CompetitionRound $round, OnlineRoundPuzzleNow $puzzle, RoundClock $clock): null|array
+    {
+        if ($puzzle->heldBack === null) {
+            return null;
+        }
+
+        // The round's one row (OnlineRoundPuzzle saw exactly one): how the organiser reveals it - no secret in that
+        $roundPuzzle = $round->roundPuzzles->first();
+        $atStopwatchStart = $roundPuzzle !== false
+            && $roundPuzzle->hideUntilRoundStarts
+            && $roundPuzzle->revealMode === RoundPuzzleReveal::Stopwatch;
+
+        $atMs = $puzzle->revealsAtMs;
+
+        return [
+            'held' => $puzzle->heldBack,
+            'atMs' => $atMs,
+            // At the start: a moment that is the start, or a stopwatch reveal before any start - a start without "Reveal the
+            // puzzles" reveals nothing, so a stopwatch reveal without a moment once started waits for the organiser
+            'atGo' => $atMs !== null ? $atMs === $clock->startedAtMs : $atStopwatchStart && $clock->startedAtMs === null,
         ];
     }
 

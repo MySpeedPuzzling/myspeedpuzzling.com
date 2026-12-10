@@ -19,6 +19,25 @@ return App::config([
             'online_watch' => '%env(REDIS_CACHE_DSN)%',
         ],
         'rate_limiter' => [
+            // The join link of an online competition (docs/features/online-competitions/join-link.md §3.4): an
+            // unauthenticated form that creates participant rows and mails an address the guest types. Per IP: a
+            // household or a club behind one NAT joining several rounds; per event: hundreds of joins in the minutes
+            // before a start must pass, a flood must not; per address: the personal link mailed a few times at most.
+            'online_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            'online_join_event' => [
+                'policy' => 'sliding_window',
+                'limit' => 1000,
+                'interval' => '10 minutes',
+            ],
+            'online_join_email' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '1 hour',
+            ],
             // Brute force on a single account (keyed email + client IP)
             'login_email_ip' => [
                 'policy' => 'sliding_window',

@@ -3121,6 +3121,16 @@ badges:
         <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
         <li>Das Story-Bild eines Ergebnisses entsteht erst, wenn Sie es teilen möchten, nur für Ihre eigenen öffentlichen Ergebnisse, und nur Sie können es teilen. Wir bewahren das Bild höchstens 48 Stunden auf unseren Servern auf.</li>
     </ul>
+    <h3 class="h5">Kommentare zu Ergebnissen</h3>
+    <ul>
+        <li>Wenn Sie ein Ergebnis kommentieren oder auf einen Kommentar antworten, speichern wir Ihren Kommentar: seinen Text, das Ergebnis, Ihr Konto, wann Sie ihn geschrieben und wann Sie ihn zuletzt bearbeitet haben.</li>
+        <li>Angemeldete Spieler, die ein Ergebnis sehen können, können seine Kommentare lesen; Personen ohne Konto sehen nur, wie viele es sind. Ihr Name erscheint bei Ihrem Kommentar nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst erscheint er als „Versteckter Puzzler“ –, und Ihre Kommentare werden nie einem Spieler gezeigt, der Sie blockiert hat.</li>
+        <li>Sie können einen Kommentar 15 Minuten lang nach dem Schreiben bearbeiten und jederzeit löschen. Der Besitzer des Ergebnisses kann jeden Kommentar zu seinem Ergebnis löschen, und die Administratoren von MySpeedPuzzling können Kommentare entfernen, die gegen die Regeln verstoßen. Angemeldete Spieler, die einen Kommentar sehen können, können ihn melden.</li>
+        <li>Einen gelöschten Kommentar sehen andere sofort nicht mehr. Seinen Text bewahren wir 30 Tage auf, nur um Meldungen über Missbrauch bearbeiten zu können, und löschen ihn dann (unser berechtigtes Interesse an einer sicheren Community, Art. 6 Abs. 1 lit. f DSGVO).</li>
+        <li>Der Besitzer des Ergebnisses erfährt von neuen Kommentaren, und der Verfasser eines Kommentars sowie alle, die schon darauf geantwortet haben, erfahren von neuen Antworten – in ihren Benachrichtigungen und, wenn sie Push-Benachrichtigungen nutzen, auf ihrem Telefon. Eine Benachrichtigung kann den Anfang des Kommentars und Ihren Namen zeigen – Ihren Namen nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen. Beides lässt sich in den Einstellungen abschalten.</li>
+        <li>In den Einstellungen können Sie Kommentare ausblenden: Dann sehen Sie nirgends Kommentare und bekommen keine Benachrichtigungen dazu. Andere können Ihre Ergebnisse weiterhin kommentieren; wenn Sie Kommentare wieder einschalten, sehen Sie wieder alles. Für Applaus gibt es einen eigenen Schalter, der genauso funktioniert. Keiner der beiden Schalter löscht etwas.</li>
+        <li>Ihre Kommentare sind Teil Ihres Datendownloads. Sie werden mit Ihrem Konto oder mit dem Ergebnis sofort gelöscht.</li>
+    </ul>
     <h3 class="h5">Prüfung von Ergebnissen und Ranglisten</h3>
     <ul>
         <li>Eine automatische Prüfung vergleicht jede Zeit mit den anderen Zeiten desselben Spielers und mit der Schwierigkeit des Puzzles. Wirkt eine Zeit falsch, prüfen sie die Moderatoren von MySpeedPuzzling – erfahrene Spieler, die wir ernannt haben –, auch bei einem privaten Profil. Entscheiden sie, dass die Zeit eine Überprüfung braucht, wird sie in Ranglisten und Statistiken nicht gezählt. Die Entscheidung trifft immer ein Mensch.</li>
@@ -3137,7 +3147,7 @@ badges:
     <p>Wenn Sie über den Empfehlungslink oder -code eines Spielers Mitglied werden, erhält dieser Spieler einen Anteil an Ihren Mitgliedszahlungen, und Sie werden auf seinem Profil unter seinen Unterstützern aufgeführt – mit Ihrem Namen, sofern Ihr Profil nicht privat ist.</p>
     <p>Rechtsgrundlage für die Daten in diesem Abschnitt ist die Erfüllung eines Vertrags – die Bereitstellung der Funktionen, die Sie nutzen, einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO); für die Prüfung von Ergebnissen, die Zusammenfassungen hochgeladener Fotos, das Öffnen einer Unterhaltung durch Administratoren, die Sicherheitskopien gelöschter Ergebnisse, die Kopien von E-Mails, die Namen anderer Personen und die Nennung geworbener Mitglieder als Unterstützer unser berechtigtes Interesse an fairen Ergebnissen, einer sicheren Community und einem funktionierenden, sicheren Dienst (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem widersprechen (Abschnitt 17).</p>
     <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Zuletzt aktualisiert: 9. Dezember 2026</small></em></p>
+    <p><em><small>Zuletzt aktualisiert: 10. Dezember 2026</small></em></p>
 
 "support":
   "meta":
@@ -9292,6 +9302,7 @@ participants_sheet_people:
   source_self_joined: "Selbst angemeldet"
   source_imported: "Importiert"
   source_manual: "Von einem Veranstalter hinzugefügt"
+  source_join_link: "Über den Link angemeldet"
   status_reserved: "Reserviert"
   status_paid: "Bezahlt"
   status_waitlisted: "Warteliste"
@@ -10680,6 +10691,11 @@ compete:
         meta_description: "Die persönliche Seite eines Teilnehmers einer Online-Runde auf MySpeedPuzzling."
         no_script: "Diese Seite benötigt JavaScript. Schalten Sie es in Ihrem Browser ein oder öffnen Sie den Link in einem anderen Browser."
         you_are: "Sie sind %name%"
+        team_label: "Team"
+        your_team: "Ihr Team: %name%"
+        team_one_phone: "Ihr Team tritt mit einem Handy an. Jeder von Ihnen kann seinen eigenen Link öffnen – die Zeit misst das Handy, das als letztes bereit ist."
+        team_one_phone_only_link: "Ihr Team tritt mit einem Handy an, und dies ist der einzige Link Ihres Teams. Öffnen Sie ihn auf dem Handy, mit dem Sie puzzeln."
+        consent_team: "Sie halten das Handy für Ihr Team: Mit Ihrer Zustimmung stimmen Sie für alle an Ihrem Tisch zu – sagen Sie es ihnen vorher."
         not_you: "Nicht Sie?"
         not_you_text: "Dies ist der persönliche Link von %name%. Wenn Sie jemand anderes sind, bitten Sie den Veranstalter um Ihren eigenen Link – jeder Teilnehmer hat einen."
         time_limit: "{1}Zeitlimit: 1 Minute|[0,Inf[Zeitlimit: %count% Minuten"
@@ -10697,6 +10713,10 @@ compete:
         consent_minors: "Unter 18? Fragen Sie vor der Teilnahme einen Elternteil oder Erziehungsberechtigten."
         consent_agree: "Ich habe das verstanden"
         continue: "Weiter"
+        timer_title: "So funktioniert es"
+        timer_clock: "Die Uhr startet für alle im selben Moment – diese Seite zählt herunter und zeigt Ihre Zeit."
+        timer_finish: "Tippen Sie auf „Fertig“, sobald Ihr Puzzle vollständig ist. Versehentlich getippt? Innerhalb von 10 Sekunden können Sie es zurücknehmen."
+        timer_keep_open: "Lassen Sie diese Seite bis zum Ende geöffnet und im Vordergrund – der Bildschirm bleibt von selbst an."
         in_app_title: "Öffnen Sie diese Seite im Browser Ihres Handys"
         in_app_text: "Der Browser in %app% erlaubt dieser Seite womöglich nicht, Ihre Kamera zu nutzen oder den Bildschirm während der Runde eingeschaltet zu lassen."
         in_app_ios: "Tippen Sie auf ⋯ (oder auf das Kompass-Symbol) und öffnen Sie die Seite in Ihrem Browser – oder kopieren Sie den Link und fügen Sie ihn in Safari ein."
@@ -10729,6 +10749,7 @@ compete:
     checklist:
         title: "Vorbereitung"
         intro: "Stellen Sie Ihr Handy in eine Halterung und richten Sie es auf Ihre Puzzlefläche. Jede Zeile sollte grün werden."
+        timer_intro: "Legen Sie Ihr Handy neben Ihr Puzzle, sodass Sie den „Fertig“-Button erreichen. Jede Zeile sollte grün werden."
         row_camera: "Kamera"
         row_clock: "Uhr"
         row_wake: "Bildschirm bleibt an"
@@ -10737,12 +10758,14 @@ compete:
         row_empty_mat: "Foto der leeren Unterlage"
         row_charger: "Ladegerät"
         charger_text: "Schließen Sie das Ladegerät an – die Kamera läuft die ganze Runde lang."
+        timer_charger_text: "Schließen Sie das Ladegerät an, wenn der Akku schwach ist – der Bildschirm bleibt die ganze Runde lang an."
         camera_switch: "Kamera wechseln"
         camera_try_again: "Erneut versuchen"
         empty_mat_button: "Foto aufnehmen"
         empty_mat_hint: "Bevor Sie das Puzzle auspacken: Richten Sie die Kamera auf Ihre leere Unterlage."
         ready: "Ich bin bereit"
         ready_hint: "Die Kamera muss an und die Uhr synchronisiert sein."
+        timer_ready_hint: "Die Uhr muss synchronisiert sein."
         setup_title: "So richten Sie alles ein"
         setup_stand: "Handy in einer Halterung, im Querformat, mindestens 30 cm über dem Tisch und 1–1,2 m entfernt."
         setup_view: "Die ganze Puzzlefläche, alle Teile und Ihre Hände immer im Bild – auch erhobene Hände."
@@ -10797,11 +10820,21 @@ compete:
         wake_tap: "Tippen Sie einmal hier – damit Sie den Start hören und der Bildschirm an bleibt"
         wake_tap_running: "Tippen Sie einmal hier – damit Sie hören, wenn die Zeit abgelaufen ist, und der Bildschirm an bleibt"
         keep_open: "Lassen Sie diese Seite bis zum Ende geöffnet und im Vordergrund."
+    puzzle:
+        secret: "Geheimes Puzzle"
+        reveal_go: "Wird beim Start enthüllt"
+        reveal_at: "Wird um %time% enthüllt"
+        reveal_later: "Wird vom Veranstalter enthüllt"
+        picture_go: "Motiv wird beim Start enthüllt"
+        picture_at: "Motiv wird um %time% enthüllt"
+        picture_later: "Motiv wird vom Veranstalter enthüllt"
+        pieces: "%count% Teile"
     finish:
         button: "Fertig"
         button_hint: "Tippen Sie, sobald Ihr Puzzle vollständig ist."
         recorded: "Zielzeit erfasst"
         verifying: "Ihre Zeit wird geprüft."
+        time_recorded: "Ihre Zeit ist erfasst"
         undo: "Versehentlich getippt (%seconds%)"
         keep_puzzling: "Nicht vollständig? Weiterpuzzeln"
         keep_puzzling_hint: "Tippen Sie erneut auf „Fertig“, wenn es so weit ist – es zählt die erste Zielzeit mit vollständigem Puzzle."
@@ -10818,6 +10851,7 @@ compete:
         invalid_too_many: "Das Puzzle hat %total% Teile."
         after_title: "Vielen Dank!"
         after_text: "Die Ergebnisse werden veröffentlicht, sobald die Veranstalter sie geprüft haben."
+        after_text_recorded: "Ihr Ergebnis ist erfasst. Die Veranstalter können es noch korrigieren, falls etwas schiefgegangen ist."
         your_time: "Ihre erfasste Zeit"
         reported_left: "Übrige Teile: %count%"
         reported_placed: "Gelegte Teile: %count%"
@@ -10910,23 +10944,60 @@ compete:
         turned_on: "Der Veranstalter hat die Zielerkennung eingeschaltet – laden Sie die Seite neu, um sie zu nutzen."
         turned_on_reload: "Neu laden"
 online_rounds:
+    join_link:
+        title: "Anmeldelink"
+        intro: "Ein Link für die ganze Veranstaltung: Wer ihn hat, meldet sich selbst für eine offene Runde an – mit Namen und Partnern – und bekommt sofort den persönlichen Link. Teilen Sie ihn in Ihrer Gruppe, Ihrem Newsletter oder Stream."
+        switch: "Jeder mit dem Link kann teilnehmen"
+        enable: "Einschalten"
+        disable: "Ausschalten"
+        disable_confirm: "Anmeldelink ausschalten? Der Link funktioniert sofort nicht mehr – beim erneuten Einschalten entsteht ein neuer Link."
+        off_note: "Beim Ausschalten funktioniert der Link sofort nicht mehr; beim erneuten Einschalten entsteht ein neuer Link."
+        share: "Teilen"
+        joined: "{0}Über den Link hat sich noch niemand angemeldet.|{1}1 Person hat sich über den Link angemeldet.|]1,Inf[%count% Personen haben sich über den Link angemeldet."
+        round_open: "%round% über den Anmeldelink anbieten"
+        closes: "Anmeldeschluss"
+        closes_at_start: "Mit dem Start der Runde"
+        closes_round_end: "Mit dem Ende der Runde (Nachzügler willkommen)"
+        save_round: "Speichern"
+        regenerate: "Neuer Link"
+        regenerate_confirm: "Einen neuen Anmeldelink erstellen? Der alte funktioniert sofort nicht mehr – alle, die bereits angemeldet sind, behalten ihren persönlichen Link."
+        flash:
+            enable: "Der Anmeldelink ist eingeschaltet."
+            disable: "Der Anmeldelink ist ausgeschaltet."
+            regenerate: "Ein neuer Anmeldelink ist bereit. Der alte funktioniert nicht mehr."
+            round: "Gespeichert."
+            expired: "Die Seite war zu lange geöffnet – bitte versuchen Sie es erneut."
+            unavailable: "Der Anmeldelink ist für diese Veranstaltung nicht verfügbar."
     settings:
         title: "Online-Zeitmessung"
         unavailable:
             in_person_event: "Die Online-Zeitmessung ist für Online-Veranstaltungen gedacht – diese Veranstaltung findet vor Ort statt."
-            not_solo: "Die Online-Zeitmessung funktioniert vorerst nur für Solo-Runden. Paare und Teams folgen später."
             pick_format: "Online-Zeitmessung funktioniert für Runden mit einem Ergebnis für die Runde. In dieser Runde wählt jeder Teilnehmer einige ihrer Puzzles – ändern Sie das zuerst in den Einstellungen der Runde."
             edit_event: "Veranstaltung bearbeiten"
         off:
             title: "Diese Runde nutzt noch keine Online-Zeitmessung"
-            intro: "Mit der Online-Zeitmessung nehmen alle über einen persönlichen Link von zu Hause aus teil. Das Handy jedes Teilnehmers zählt mit der Stoppuhr der Runde bis zum Start herunter, misst die Zeit, macht Fotos als Nachweis und erfasst den Moment des Tipps auf „Fertig“."
+            intro: "Mit der Online-Zeitmessung nehmen alle von zu Hause auf ihrem eigenen Handy teil: Die Stoppuhr der Runde startet eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst ihre Zeit. Sie wählen eine einfache Zeitmessung oder eine Kamera auf dem Puzzle."
             enable: "Online-Zeitmessung einschalten"
-            links_note: "Alle, die bei der Veranstaltung dabei sind, bekommen einen persönlichen Link. Sie verteilen die Links auf der Seite „Persönliche Links“."
+            links_note: "Alle, die bei der Veranstaltung dabei sind, bekommen einen persönlichen Link – verteilen Sie die Links auf der Seite „Persönliche Links“ oder lassen Sie die Leute sich selbst über den Anmeldelink der Veranstaltung anmelden."
         on:
             badge: "An"
             title: "Diese Runde nutzt die Online-Zeitmessung"
             since: "Eingeschaltet am %date%."
             since_by: "Eingeschaltet am %date% von %name%."
+        camera_mode:
+            label: "So nehmen die Teilnehmer teil"
+            "none": "Einfache Zeitmessung"
+            none_line: "Eine Uhr für alle, ein „Fertig“-Button auf jedem Handy. Keine Kamera, nichts einzurichten."
+            required: "Kamera auf dem Puzzle"
+            required_line: "Jedes Handy filmt das Puzzle als Nachweis – dafür braucht es eine Handyhalterung und gutes Licht."
+            beta: "Beta"
+            locked: "Ab dem Start der Runde bis zum Zurücksetzen gesperrt – die Handys verwenden es bereits."
+            locked_refused: "Die Runde hat begonnen (oder ihr Start ist festgelegt), daher kann die Art der Teilnahme nicht mehr geändert werden. Setzen Sie die Stoppuhr der Runde zurück, um sie zu ändern – nichts wurde gespeichert."
+        confirmation:
+            label: "Ergebnisse"
+            help: "Sie können jedes Ergebnis jederzeit in der Prüfung korrigieren."
+            automatic: "Automatisch erfasst – ein Tipp auf „Fertig“ wird zum Ergebnis, sobald die 10 Sekunden zum Zurücknehmen vorbei sind"
+            review: "Von Ihnen in der Prüfung bestätigt"
         detection:
             label: "Zielzeit"
             how: "Erkennung: Die Teilnehmer heben beide Hände, wenn ihr Puzzle vollständig ist – ihr Handy erfasst den Moment mit einem Foto und den Sekunden rund um ihn; Sie bestätigen ihn in der Prüfung. Auch der „Fertig“-Button funktioniert immer. In einer Runde mit Erkennung macht jedes Handy während der Vorbereitung einen kurzen Test."
@@ -10937,7 +11008,8 @@ online_rounds:
             locked_refused: "Die Runde hat begonnen (oder ihr Start ist festgelegt), daher kann die Zielerkennung nicht mehr geändert werden. Setzen Sie die Stoppuhr der Runde zurück, um sie zu ändern – nichts wurde gespeichert."
         unfinished:
             label: "Bei Zeitablauf"
-            help: "Was Teilnehmer, die nicht fertig geworden sind, melden – zusammen mit einem Foto ihres Puzzles."
+            help: "Was Teilnehmer, die nicht fertig geworden sind, auf ihrem Handy melden."
+            camera_photo: "Mit Kamera kommt ein Foto ihres Puzzles dazu."
             left: "Übrige Teile"
             placed: "Gelegte Teile"
         missing_pieces:
@@ -11001,7 +11073,6 @@ online_rounds:
             "on": "An"
             "off": "Aus"
             in_person_event: "Vor Ort"
-            not_solo: "Nur Solo-Runden"
             pick_format: "Nur ein Ergebnis pro Runde"
             set_up: "Einrichten"
             settings: "Einstellungen"
@@ -11036,6 +11107,7 @@ online_rounds:
         csv:
             name: "Name"
             link: "Persönlicher Link"
+            team: "Team"
         qr_sheet:
             title: "Persönliche Links – QR-Codes"
             back: "Zurück zu den persönlichen Links"
@@ -11172,6 +11244,7 @@ online_rounds:
         status:
             needs_look: "Zu prüfen"
             confirmed: "Bestätigt"
+            automatic: "Automatisch erfasst"
             unfinished: "Nicht fertig"
             no_finish: "Keine Zielzeit"
         list:
@@ -16426,6 +16499,13 @@ event_wizard:
             solo: "Plätze pro Tisch - Einzel"
             duo: "Plätze pro Tisch - Paare"
             team: "Plätze pro Tisch - Teams"
+        online_timing: "Online-Zeitmessung"
+        online_timing_help: "Alle nehmen von zu Hause mit ihrem Handy teil: eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst die Zeit."
+        online_join_help: "Ein Link zum Teilen – die Leute melden sich selbst für eine Runde an und bekommen sofort ihren persönlichen Link."
+        online_results: "Mit der einfachen Zeitmessung werden die Ergebnisse automatisch erfasst; mit Kamera bestätigen Sie sie in der Prüfung."
+        online_timing_refused: "Die Online-Zeitmessung konnte nicht eingeschaltet werden – eine Runde hat sich inzwischen geändert (ihre Uhr ist gestartet, oder in ihr wählt man jetzt Puzzles aus). Nichts wurde gespeichert. Versuchen Sie es erneut, oder schalten Sie sie auf der Seite „Online-Zeitmessung“ der Runde ein."
+        online_timing_added: "{1}Online-Zeitmessung in 1 Runde|[0,Inf[Online-Zeitmessung in %count% Runden"
+        online_join_on: "Anmeldelink an"
     structure:
         title: "Wie wird gespielt?"
         how_played: "Qualifizieren sich die Teilnehmer für spätere Runden?"
@@ -16597,6 +16677,9 @@ event_wizard:
         stopwatch_test: "Testlauf: Stoppuhr ohne angehaktes „Puzzles enthüllen“ starten"
         participant_links: "Helfen Sie den Leuten, ihre Profile zu verknüpfen"
         participant_links_note: "{1}1 Person auf Ihrer Liste hat noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge.|[0,Inf[%count% Personen auf Ihrer Liste haben noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge."
+        join_link: "Anmeldelink – teilen Sie ihn"
+        online_test_run: "Machen Sie einen Probelauf"
+        online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie die Runde „in 10 s“, tippen Sie auf „Fertig“ – setzen Sie dann die Stoppuhr zurück und entfernen Sie Ihren Testeintrag in der Teilnehmertabelle."
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt Sie zum nächsten Schritt."
         link:
@@ -17046,6 +17129,8 @@ participant_linking:
         import: "Import"
         online_link: "persönlicher Link"
         approved: "bestätigt"
+        join_link: "Anmeldelink"
+        join_invite: "Team-Anfrage angenommen"
     flash:
         requested: "Gesendet – der Veranstalter bestätigt es."
         dispute_sent: "Dieser Name ist mit einem anderen Profil verknüpft. Wir haben den Veranstalter gebeten, das zu prüfen."
@@ -17522,6 +17607,9 @@ native_app:
         scan:
             title: "Scanne deine Puzzleschachteln"
             text: "Melde dich an, um den Barcode auf einer Puzzleschachtel zu scannen und den Überblick über deine Puzzles zu behalten."
+        continue:
+            title: "Melde dich an, um fortzufahren"
+            text: "Für diesen Teil von MySpeedPuzzling brauchst du ein Konto. Melde dich an oder erstelle kostenlos eins."
     menu:
         language: "Sprache"
         # Menu sheet rows in sentence case (the web keeps its own labels)
@@ -19571,7 +19659,6 @@ gift_voucher:
         title: "MySpeedPuzzling-Mitgliedschaft verschenken"
         description: "Ein Geschenkgutschein für 3, 6, 9 oder 12 Monate MySpeedPuzzling-Mitgliedschaft - sofort da, in 4 Farben druckbar, 3 Jahre gültig."
     hero:
-        eyebrow: "Geschenkgutschein"
         title: "Das perfekte Geschenk für Puzzler"
         lead: "Verschenken Sie Monate MySpeedPuzzling-Mitgliedschaft - alle Statistiken, Einblicke und Werkzeuge, die jedes Puzzle zählen lassen."
     points:
@@ -19662,7 +19749,6 @@ result_comments:
   edited: "bearbeitet"
   deleted_line: "Kommentar gelöscht"
   hidden_line: "Verborgener Kommentar"
-  turned_off: "Kommentare sind ausgeschaltet"
   private_note: "Andere sehen deinen Kommentar als von einem Versteckten Puzzler, außer sie dürfen dein Profil sehen."
   actions: "Aktionen zum Kommentar"
   muted: "Du kannst gerade nicht kommentieren."
@@ -19688,7 +19774,118 @@ result_comments:
     more: "Mehr anzeigen"
 comments_opt_out:
   label: "Kommentare ausblenden"
-  help: "Kommentare verschwinden für dich, und niemand kann deine Ergebnisse kommentieren. Nichts wird gelöscht."
+  help: "Du siehst keine Kommentare und bekommst keine Benachrichtigungen dazu. Nichts wird gelöscht."
 reactions_opt_out:
   label: "Applaus ausblenden"
-  help: "Applaus verschwindet für dich, und niemand kann deinen Ergebnissen applaudieren. Nichts wird gelöscht."
+  help: "Du siehst keinen Applaus und bekommst keine Benachrichtigungen dazu. Nichts wird gelöscht."
+online_join:
+    title: "Teilnehmen: %event%"
+    eyebrow: "Online-Wettbewerb"
+    copy: "Kopieren"
+    copied: "Kopiert"
+    round:
+        choose: "Runde wählen"
+        solo: "Solo"
+        duo: "Paare"
+        team: "Teams"
+        team_of: "[0,Inf[Teams zu %count%"
+    known:
+        line: "Dieser Browser ist als %name% angemeldet."
+        not_you: "Nicht Sie?"
+    form:
+        you_label: "Sie nehmen teil als"
+        you: "Sie (%name%)"
+        name: "Ihr Name"
+        partners_pair: "Ihr Partner"
+        partners_team: "Ihre Teammitglieder"
+        partner_label: "Partner %number%"
+        partner_placeholder: "Name"
+        partner_optional: "Name (optional)"
+        pick_label: "Oder wählen Sie einen Puzzler, den Sie kennen"
+        pick_placeholder: "Aus Leuten wählen, mit denen Sie gepuzzelt haben"
+        pick_why: "Ein ausgewählter Puzzler bekommt eine Anfrage – sein Name wird erst verknüpft, wenn er annimmt."
+        add_teammate: "Teammitglied hinzufügen"
+        team_name_pair: "Name des Paares"
+        team_name_team: "Teamname"
+        optional: "(optional)"
+        country: "Land"
+        country_none: "Wählen Sie Ihr Land"
+        email: "E-Mail"
+        email_why: "Nur um Ihnen Ihren persönlichen Link zu schicken – damit er nie verloren geht."
+        submit: "Teilnehmen"
+        what_next: "Ihren persönlichen Link zum Wettbewerb bekommen Sie sofort."
+    error:
+        expired: "Die Seite war zu lange geöffnet – bitte versuchen Sie es erneut."
+        check_failed: "Wir konnten nicht prüfen, dass Sie kein Roboter sind. Bitte versuchen Sie es erneut."
+        check_unavailable: "Die Prüfung ist gerade nicht verfügbar. Bitte versuchen Sie es in einer Minute erneut."
+        check_not_loaded: "Die Prüfung wurde nicht geladen. Bitte laden Sie die Seite neu."
+        too_many: "Zu viele Versuche – bitte warten Sie ein paar Minuten."
+    refusal:
+        name_missing: "Bitte geben Sie Ihren Namen ein."
+        name_too_long: "Dieser Name ist zu lang."
+        too_few_members: "Bitte fügen Sie Ihre Partner hinzu."
+        too_many_members: "Das sind zu viele Personen für diese Runde."
+        picked_twice: "Derselbe Puzzler ist zweimal ausgewählt."
+        pick_not_offered: "Dieser Puzzler kann nicht ausgewählt werden."
+        pick_already_in: "Dieser Puzzler ist bereits in dieser Runde."
+        team_name_too_long: "Dieser Name ist zu lang."
+        email_invalid: "Diese E-Mail-Adresse sieht nicht richtig aus."
+    state:
+        link_off:
+            title: "Dieser Link funktioniert nicht"
+            line: "Der Anmeldelink wurde ausgeschaltet oder ersetzt. Bitten Sie den Veranstalter um den aktuellen."
+        not_online:
+            title: "Dieser Link funktioniert nicht"
+            line: "Der Anmeldelink wurde ausgeschaltet oder ersetzt. Bitten Sie den Veranstalter um den aktuellen."
+        round_not_open:
+            title: "Gerade gibt es nichts zum Teilnehmen"
+            line: "Über diesen Link ist gerade keine Runde offen. Schauen Sie später wieder vorbei oder fragen Sie den Veranstalter."
+        joining_closed:
+            title: "Die Anmeldung ist geschlossen"
+            line: "Die Runde hat begonnen, daher ist die Anmeldung geschlossen. Wenn Sie meinen, dass Sie dabei sein sollten, fragen Sie den Veranstalter."
+        registration_closed:
+            title: "Die Registrierung ist geschlossen"
+            line: "Die Veranstaltung ist voll oder die Registrierung ist beendet. Fragen Sie den Veranstalter."
+        already_joined:
+            title: "Sie sind in jeder offenen Runde dabei"
+            line: "Sie sind bereits in jeder Runde angemeldet, die über diesen Link offen ist. Ihr persönlicher Link ist in Ihrer E-Mail oder in diesem Browser gespeichert."
+    joined:
+        title: "Sie sind dabei!"
+        waitlisted_title: "Sie stehen auf der Warteliste"
+        waitlisted_line: "Die Veranstaltung ist gerade voll. Der Veranstalter meldet sich, sobald ein Platz frei wird – dann bekommen Sie Ihren persönlichen Link."
+        link_intro: "Das ist Ihr persönlicher Link zum Wettbewerb. Öffnen Sie ihn auf dem Gerät, mit dem Sie puzzeln."
+        open: "Meine Wettbewerbsseite öffnen"
+        qr_hint: "Scannen Sie ihn mit dem Handy, das Sie verwenden."
+        saved: "In diesem Browser gespeichert – Sie können jederzeit auf diese Seite zurückkehren."
+        mailed: "Wir haben ihn Ihnen auch per E-Mail geschickt."
+        partners: "Ihr Team"
+        claim_share: "Ihren Link senden"
+        claim_share_title: "Ihr Platz bei %event%"
+        claim_why: "Ihre Partner verknüpfen über ihren Link ihr eigenes Profil – dann gehören ihre Ergebnisse ihnen. Niemand muss."
+        request_sent: "Anfrage an %name% gesendet"
+        linked: "Verknüpft"
+        another: "An einer weiteren Runde teilnehmen"
+    invite:
+        line_pair: "%name% hat Sie als Partner ausgewählt."
+        line_team: "%name% hat Sie für das eigene Team ausgewählt."
+        why: "Wenn Sie annehmen, wird der Platz mit Ihrem Profil verknüpft – das Ergebnis gehört Ihnen. Wenn Sie ablehnen, bleibt Ihr Name einfach, wie er ist."
+        accept: "Annehmen"
+        decline: "Ablehnen"
+        open:
+            title: "Gemeinsam puzzeln?"
+        accepted:
+            title: "Sie sind dabei!"
+            line: "Der Platz ist mit Ihrem Profil verknüpft."
+        declined:
+            title: "Abgelehnt"
+            line: "Mit Ihrem Profil wurde nichts verknüpft."
+        not_available:
+            title: "Diese Anfrage ist nicht verfügbar"
+            line: "Vielleicht wurde sie schon beantwortet oder ist nicht mehr offen."
+        already_in:
+            title: "Sie sind bereits in dieser Runde"
+            line: "Ihr Platz bleibt, wie er ist, daher kann diese Anfrage nicht angenommen werden."
+    notification:
+        invited: "%name% hat Sie für %event% ausgewählt."
+        invited_push: "%name% hat Sie für %event% ausgewählt – annehmen oder ablehnen."
+        answer: "Antworten"

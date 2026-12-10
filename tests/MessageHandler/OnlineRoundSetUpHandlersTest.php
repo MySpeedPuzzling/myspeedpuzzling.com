@@ -110,14 +110,10 @@ final class OnlineRoundSetUpHandlersTest extends KernelTestCase
 
     public function testEnablingRefusesARoundThatCannotUseOnlineTiming(): void
     {
+        // A pair round can use it since join-link.md §3.3 (stream B) - the team competes on one online entry
         $this->addRound(self::PAIRS_ROUND, 'Pairs Round', 'duo');
-
-        try {
-            $this->enable(self::PAIRS_ROUND);
-            self::fail('A pair round has no online timing in the prototype');
-        } catch (OnlineTimingNotAvailable $refused) {
-            self::assertSame(OnlineTimingAvailability::NotSolo, $refused->availability);
-        }
+        $this->enable(self::PAIRS_ROUND);
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM online_round WHERE round_id = :pairs', ['pairs' => self::PAIRS_ROUND]));
 
         try {
             $this->enable(OfficialResultsFixture::ROUND_GROUP_A, OfficialResultsFixture::COMPETITION_RESULTS_CUP);
@@ -127,8 +123,8 @@ final class OnlineRoundSetUpHandlersTest extends KernelTestCase
         }
 
         self::assertSame(0, $this->database->fetchOne(
-            'SELECT COUNT(*) FROM online_round WHERE round_id IN (:pairs, :groupA)',
-            ['pairs' => self::PAIRS_ROUND, 'groupA' => OfficialResultsFixture::ROUND_GROUP_A],
+            'SELECT COUNT(*) FROM online_round WHERE round_id = :groupA',
+            ['groupA' => OfficialResultsFixture::ROUND_GROUP_A],
         ));
         self::assertSame(0, $this->database->fetchOne(
             'SELECT COUNT(*) FROM competition_participant WHERE competition_id = :competition AND online_token IS NOT NULL',

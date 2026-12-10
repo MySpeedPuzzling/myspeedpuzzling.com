@@ -521,7 +521,7 @@ export class PersonEditor {
         if (person.source === 'self_joined') {
             lines.push(escapeHtml(person.connectedAt ? this.say('editor_joined_on', { date: formatDate(person.connectedAt, this.context.locale, true) }) : this.t('people_badge_joined')));
         } else {
-            lines.push(escapeHtml(this.say(person.source === 'imported' ? 'source_imported' : 'source_manual')));
+            lines.push(escapeHtml(this.say(person.source === 'imported' || person.source === 'join_link' ? `source_${person.source}` : 'source_manual')));
         }
 
         if (person.registration?.status === 'waitlisted') {

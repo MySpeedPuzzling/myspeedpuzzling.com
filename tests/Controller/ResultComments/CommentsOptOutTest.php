@@ -20,9 +20,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Hide comments" (docs/features/home-feed/phase-4-comments.md "The opt-out rules"), per path: the player sees no
- * comments UI anywhere and is told nothing; their own results take no new comments (a pair with one opted-out member
- * too); what others wrote before stays visible to others, read-only; switching back restores everything and brings the
- * old rows back read.
+ * comments UI anywhere and is told nothing. It never closes their results (Jan 2026-12-10, D-optout-reach): others
+ * comment there as on any result, also on a pair with one opted-out member, whose other members are told as usual;
+ * switching back shows everything, also what was written meanwhile, and brings the old rows back read.
  */
 final class CommentsOptOutTest extends WebTestCase
 {
@@ -71,33 +71,53 @@ final class CommentsOptOutTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[name$="[commentsOptedOut]"]'));
     }
 
-    public function testAnOptedOutOwnersResultTakesNothingNewButKeepsWhatWasSaid(): void
+    public function testAnOptedOutOwnersResultStillTakesCommentsFromOthers(): void
     {
         $this->seedComment(self::TIME, PlayerFixture::PLAYER_ADMIN, 'Said before the switch');
         $this->optOut(self::OWNER);
 
+        // Others write and read as on any result: the composer, Reply, no "turned off" line
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $this->post(self::TIME, 'Something new');
-        self::assertResponseStatusCodeSame(404, 'the same answer as an unknown result');
-        self::assertSame(1, $this->comments(self::TIME));
-        self::assertSame(0, $this->notifications(self::OWNER));
-
-        // A third viewer still reads what was there - read-only, with the quiet line
         $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
-        self::assertStringContainsString('Said before the switch', (string) $this->browser->getResponse()->getContent());
-        self::assertCount(0, $crawler->filter('#rc-composer-' . self::TIME));
-        self::assertCount(0, $crawler->filter('.rc-reply'));
-        self::assertCount(1, $crawler->filter('.rc-closed'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#rc-composer-' . self::TIME));
+        self::assertGreaterThan(0, $crawler->filter('.rc-reply')->count());
+
+        $this->post(self::TIME, 'Written while the owner hides comments');
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $this->comments(self::TIME));
+        self::assertStringContainsString('Written while the owner hides comments', (string) $this->browser->getResponse()->getContent());
+
+        // The owner sees none of it and is told nothing
+        self::assertSame(0, $this->notifications(self::OWNER), 'no bell row, so no push either');
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#comments-' . self::TIME));
+        $html = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Said before the switch', $html);
+        self::assertStringNotContainsString('Written while the owner hides comments', $html);
+
+        // Switched back on: everything shows, also what was written meanwhile
+        $this->switchBackOn(self::OWNER);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertCount(1, $crawler->filter('#comments-' . self::TIME));
+        $html = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('Said before the switch', $html);
+        self::assertStringContainsString('Written while the owner hides comments', $html);
     }
 
-    public function testAPairWithOneOptedOutMemberTakesNoNewComments(): void
+    public function testAPairWithOneOptedOutMemberTakesCommentsAndTellsTheOtherMember(): void
     {
         // TIME_12: a pair of PLAYER_REGULAR and PLAYER_PRIVATE
         $this->optOut(PlayerFixture::PLAYER_PRIVATE);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
         $this->post(PuzzleSolvingTimeFixture::TIME_12, 'Nice pair');
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->comments(PuzzleSolvingTimeFixture::TIME_12));
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_REGULAR), 'the member who did not opt out is told');
+        self::assertSame(0, $this->notifications(PlayerFixture::PLAYER_PRIVATE), 'the opted-out member is not');
     }
 
     public function testRowsDisappearWhileOptedOutAndComeBackReadAfterwards(): void
@@ -111,13 +131,7 @@ final class CommentsOptOutTest extends WebTestCase
         $this->optOut(self::OWNER);
         self::assertSame($badgeBefore - 1, $this->badge(self::OWNER), 'left out of the badge at once');
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditFeaturesOptions(
-            playerId: self::OWNER,
-            streakOptedOut: false,
-            rankingOptedOut: false,
-            timePredictionsOptedOut: false,
-            commentsOptedOut: false,
-        ));
+        $this->switchBackOn(self::OWNER);
 
         self::assertSame($badgeBefore - 1, $this->badge(self::OWNER), 'back read, no old blip');
         self::assertNotFalse(self::getContainer()->get(Connection::class)->fetchOne(
@@ -218,6 +232,17 @@ final class CommentsOptOutTest extends WebTestCase
 
         /** @var array<string, mixed> $saved */
         return $saved;
+    }
+
+    private function switchBackOn(string $playerId): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditFeaturesOptions(
+            playerId: $playerId,
+            streakOptedOut: false,
+            rankingOptedOut: false,
+            timePredictionsOptedOut: false,
+            commentsOptedOut: false,
+        ));
     }
 
     private function optOut(string $playerId): void

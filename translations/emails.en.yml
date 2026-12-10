@@ -674,8 +674,12 @@ gift_vouchers_purchased:
     preheader: "Thank you! Your gift voucher is ready to print or send.|Thank you! Your gift vouchers are ready to print or send."
     title: "Your gift voucher is ready!|Your gift vouchers are ready!"
     intro: "Thank you for giving MySpeedPuzzling membership! Here is your voucher for %monthsText% of membership.|Thank you for giving MySpeedPuzzling membership! Here are your %count% vouchers, each for %monthsText% of membership."
-    colours: "Every voucher comes in 4 colours - open the one you like, then print it or send it as a picture."
-    voucher: "Gift voucher · %monthsText% of membership"
+    forward: "You can forward this e-mail to the lucky puzzler just as it is, or print the voucher in the colour you like.|You can forward this e-mail to the lucky puzzlers just as it is, or print each voucher in the colour you like."
+    voucher: "MySpeedPuzzling gift voucher"
+    voucher_value: "%monthsText% of membership"
+    code: "Voucher code"
+    redeem: "Redeem the voucher"
+    pictures: "Printable voucher - pick a colour:"
     colour:
         pink: "Pink"
         purple: "Purple"
@@ -684,6 +688,25 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>The recipient scans the QR code on the voucher, or signs in at <a href="%claimUrl%">myspeedpuzzling.com</a> and enters the code. If they are already a member, the months are added after their current membership.</p>
         <p>The voucher can be redeemed until <b>%validUntil%</b>.</p>
-    status: "On your membership page you can see your vouchers at any time and whether they have been redeemed."
-    button: "My gift vouchers"
+    buyer_note: "For the buyer: your vouchers and whether they have been redeemed are always on <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">your membership page</a>."
     thanks: "Thank you for supporting MySpeedPuzzling - and for sharing the joy of puzzling!"
+
+online_join_link:
+    subject: "Your link to %event%"
+    preheader: "Your personal link to the online competition - keep this e-mail."
+    title: "You're in: %event%"
+    greeting: "Hi %name%,"
+    intro: "You joined %round%, which starts %time%. Open your personal link on the device you'll puzzle with."
+    button: "Open my competition page"
+    keep_private: "This link is yours alone - anyone who has it can compete as you, so please don't share it."
+    why: "You get this e-mail because you gave this address when joining %event%."
+
+competition_join_invite:
+    subject: "%sender% picked you for %event%"
+    preheader: "Accept or decline on MySpeedPuzzling - nothing is linked before you answer."
+    title: "%sender% picked you as a co-puzzler"
+    greeting: "Hi %name%,"
+    intro: "%sender% joined %round% of %event% and picked you as their partner."
+    button: "Accept or decline"
+    why: "Accept and the place is linked to your profile, so your result will be yours. Nothing happens until you answer."
+    opt_out: 'You get this e-mail because you have e-mail notifications on. <a href="%settingsUrl%">E-mail settings</a> · <a href="%unsubscribeUrl%">Stop these e-mails</a>'

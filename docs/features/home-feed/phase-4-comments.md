@@ -4,7 +4,7 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "I'm leaving Instagram for this" + "Likes and comments, as a later phase"). Worktree
 `.claude/worktrees/home-feed-p4`, branch `home-feed-p4-comments`, test databases `sp_hf4_test*`, preview on port 18100.
 
-Status: **built 2026-12-09 (draft PR #716, dark behind `FEED_COMMENTS`) - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions).** Written
+Status: **built 2026-12-09, merged as #716 (`fc1b618e1`), dark behind `FEED_COMMENTS` - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions). Jan 2026-12-10: the opt-outs only hide and silence for the player, never close their results; the privacy policy lines are live - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).** Written
 from Jan's decisions (README, phase 3 Decisions, memory `project_home_feed_and_community`, his message of 2026-12-09:
 "start building next phase (comments) … allow opt-out for both comments and the thumbs up/likes (different option) in
 the user profile settings - would completely hide for the user including the notifications") and the code on `main` at
@@ -31,10 +31,10 @@ player a way to keep both out of their MySpeedPuzzling.
    sub-thread ("Anna replied to your comment on Petr's finish of …"). Each has its own off switch; one push category.
 4. **Per-player opt-out, two separate switches** (Jan, explicit): **"Hide comments"** and **"Hide applause"** in Edit
    profile → Features options. Off means the feature does not exist **for that player**: no UI to see or add it
-   anywhere, no bell row, no push, the settings that belong to it hidden. Their own results **take no new** comments /
-   applause from others; what others already gave **stays visible to others** (read-only, with a quiet "Comments are
-   turned off" line) - [D-optout-reach](#decisions), **for Jan**: the wider "hide it from everybody" is one predicate
-   away. Nothing is deleted; switching back restores everything.
+   anywhere, no bell row, no push, the settings that belong to it hidden. **Jan 2026-12-10: that is all it does** -
+   others comment and applaud on the player's results as on any result; the player just never sees it or hears of it
+   ([D-optout-reach](#decisions); the first build also closed the player's results to new ones - removed). Nothing is
+   deleted; switching back shows everything.
    The applause switch applies to phase 3's reactions as they are (the ♡ "Want it" reaction is being removed in the
    reactions redesign - nothing here builds on it).
 5. **Its own flag, `FEED_COMMENTS`** (default `0`, admins always, `1` = everybody), the `FEED_REACTIONS` shape.
@@ -42,13 +42,13 @@ player a way to keep both out of their MySpeedPuzzling.
 Done when:
 - A comment can be written, read, replied to, edited, deleted, reported and removed on iOS, Android, phone web and
   desktop web; the feed card shows the entry point; both notification kinds arrive as bell rows and pushes.
-- Both opt-outs hide every surface of their feature for the player, stop every notification of it, and close their own
-  results to new ones - pinned by tests per path (hidden UI, no notification, POST refused on an opted-out owner's
-  result, what was given before still shown to others).
+- Both opt-outs hide every surface of their feature for the player and stop every notification of it, and leave their
+  results open to others (Jan 2026-12-10) - pinned by tests per path (hidden UI, no notification, an opted-out owner's
+  result still takes comments and applause from others, a pair's other member still told, switching back shows all).
 - With `FEED_COMMENTS` off for a viewer, every page is statement for statement what it is today; with both opt-outs off
   (the default), every page is statement for statement what it is with this phase's flag alone.
 - Every new read keeps the read-side rules and is in its canary test; the statement budgets are pinned; all six locales
-  have every new key; the privacy policy lines are drafted in six locales (not added - Jan approves legal separately).
+  have every new key; the privacy policy lines are in the policy in force in six locales (added 2026-12-10).
 
 **Out of scope:** puzzle Q&A (phase 5), community posts, the reactions icon and placement redesign (in progress
 separately - the reactions row is reused as it is, the comment entry sits next to it in its own partial), mentions,
@@ -59,10 +59,9 @@ comments, comments in API v1, comments on anything but a result.
 
 - **The opt-out is new and wider than the proposal's "allow comments" setting.** The proposal and the README planned a
   per-player "allow comments" on one's own results. Jan asked (2026-12-09) for two switches that hide the feature
-  completely *for the player*, notifications included. The plan keeps both halves at their narrow reading: the player
-  sees nothing, and their results take nothing new; what others already wrote stays for others
-  ([D-optout-reach](#decisions), for Jan). `docs/features/opt-out.md` ("No effect on queries or other players' data")
-  gets a section saying these two switches do affect others: they close the player's results to new ones.
+  completely *for the player*, notifications included. **Jan 2026-12-10: only for the player** - they see nothing and
+  are told nothing; others still comment and applaud on their results ([D-optout-reach](#decisions)). So, like every
+  other opt-out in `docs/features/opt-out.md`, these two have no effect on other players.
 - **Private players' results take comments from the people who may see them** - the proposal's "private profiles only
   for their allowed people", not the computed brief's "not commentable by others" ([D-private-results](#decisions)).
 - **The moderators' queue is deferred.** The proposal and the README promise "reporting + the moderators' queue (the
@@ -96,8 +95,10 @@ on top of the flags, one service per feature (the brief's "e.g. `ReactionsVisibi
 | `CommentsFeature` (new, the `ReactionsFeature` shape) | `isVisible()`, `isOnFor(bool $isAdmin)`, `isOn()` | the flag `FEED_COMMENTS`: the session (flag on, guests included, or `ADMIN_ACCESS`), a player without a session, SQL |
 | `CommentsVisibility` (new) | `forViewer(): bool` | the flag visible **and** the signed-in viewer not opted out (`PlayerProfile::$commentsOptedOut`, already loaded - no statement); a guest = the flag |
 | | `forReceiver(Player $receiver): bool` | `isOnFor($receiver->isAdmin)` **and** not `$receiver->commentsOptedOut` (writers, push worker) |
-| | `sqlOwnersAccept(string $pstAlias): string` | SQL: no registered owner of the result (tracker or `team.puzzlers[].player_id`) has `comments_opted_out` - used inside the statements that already read the result |
-| `ReactionsVisibility` (new) | `forViewer()`, `forReceiver()`, `sqlOwnersAccept()` | the same over `ReactionsFeature` and `reactions_opted_out` |
+| `ReactionsVisibility` (new) | `forViewer()`, `forReceiver()` | the same over `ReactionsFeature` and `reactions_opted_out` |
+
+(The first build had a third method, `sqlOwnersAccept()`, closing an opted-out owner's results to new ones - removed with
+Jan's decision of 2026-12-10, D-optout-reach.)
 
 Twig: `comments_shown()` and `reactions_shown()` (= `forViewer()`); `reactions_visible()` keeps meaning "the flag"
 (Share, og, faster). `ResultSocialTwigExtension` / a new `ResultCommentsTwigExtension` register them.
@@ -106,13 +107,13 @@ Twig: `comments_shown()` and `reactions_shown()` (= `forViewer()`); `reactions_v
 
 | Call site | Today | After this phase |
 |---|---|---|
-| Feed finish card: the reactions row (`home_feed/cards/finish.html.twig`) | `rx is not null` (flag) | `reactions_shown()`; when `rx.ownersAccept` is false (an owner opted out) the count shows as text without the toggle (the guest look), never a new tap |
+| Feed finish card: the reactions row (`home_feed/cards/finish.html.twig`) | `rx is not null` (flag) | `reactions_shown()` (an owner's opt-out changes nothing for others - Jan 2026-12-10) |
 | Feed finish card ⋯ → Share to story (`share_time_id`) | needs `rx` (for `secret`, `imageHeld`) | **unchanged, flag only**: `result_reaction_feed_counts()` keeps running while the *flag* is visible, so `rx` exists for Share even when the viewer opted out; only the row's rendering changes |
-| Result detail: reactions row per attempt (`puzzle_result/_body.html.twig`) | `rx is not null` | `reactions_shown()`; toggle only while `rx.ownersAccept` |
+| Result detail: reactions row per attempt (`puzzle_result/_body.html.twig`) | `rx is not null` | `reactions_shown()` |
 | Result detail: Share button (same block) | inside `rx is not null` | moved out of the row's `if`, still flag only |
 | Result detail og tags (`detail.html.twig`) | `reactions_visible()` | unchanged |
 | Recap "Share to story" (`added_time_recap.html.twig`) | `reactions_visible()` | unchanged |
-| `result_social_react` POST | flag | + reactor not opted out + `ReactableResult::$reactionsAccepted` (owners) - else the same 404 as "not reactable" |
+| `result_social_react` POST | flag | + reactor not opted out - else the same 404 as "not reactable" (the owners' opt-outs: no effect, Jan 2026-12-10) |
 | `result_social_reactions` (who applauded) | flag | + viewer not opted out (else 404); an owner's opt-out does not hide it from others |
 | `result_social_counts` | flag | + viewer not opted out (else `{}`) |
 | `ReactionNotifications::reacted()` (writer) | `isOnFor(receiver)` + `notify_reactions` | `ReactionsVisibility::forReceiver()` + `notify_reactions` |
@@ -126,40 +127,33 @@ Twig: `comments_shown()` and `reactions_shown()` (= `forViewer()`); `reactions_v
 | Data download `reactions` section | always | always (own data) |
 | Features options "Hide applause" switch (new) | - | shown while `reactions_visible()` (the flag), **also when opted out** - it is where one turns it back on |
 
-The comments side has the same shape from the start (every surface asks `CommentsVisibility`, every owner check is
-`ReactableResult::$commentsAccepted`), so it needs no table of its own beyond [Per surface](#per-surface).
+The comments side has the same shape from the start (every surface asks `CommentsVisibility`), so it needs no table of its own beyond [Per surface](#per-surface).
 
 ### The opt-out rules (both switches; [D-optout-reach](#decisions), D-pairs, D-own-earlier)
 
 - **The player's own view:** no row, no 💬, no thread, no composer, no "who applauded", no counts endpoint answers,
   nothing in the bell (existing rows of the type disappear from list and badge at once - read-time rule), no push,
   the notify switches and push category of that feature hidden (stored values kept).
-- **The player's own results** (they are a registered owner - tracker or pair/team member): **no new** applause /
-  comments - the POSTs refused with the not-found answer, the toggle and the composer not offered. What others gave
-  before **stays visible to others, read-only**: the applause count as text, the thread with a quiet muted line
-  "Comments are turned off" where the composer would be (the Instagram pattern - nothing at all would look like a
-  bug). Replies to existing comments are refused too. No notifications (none can arise). The opted-out owner cannot
-  delete what stays while opted out: they switch comments on, delete, switch off (stated in the help text).
-  **For Jan:** the wider reading - existing ones hidden from everybody while an owner is opted out - is the same
-  `sqlOwnersAccept()` predicate added to thread rule 1 and to the reactions row; one line each, pinned by a test that
-  flips.
-- **A pair/team where any registered owner opted out:** no new ones on that result for anybody (D-pairs) - the post is
-  theirs too, and they would be told nothing of what is said on it. The help text says so ("…also on results you share
-  with others").
+- **The player's own results** (they are a registered owner - tracker or pair/team member): **open to others as any
+  result** (Jan 2026-12-10, D-optout-reach: "if they opt out it just means they will not see it and not get
+  notifications, does not mean others can not comment and applaud on their results"). Others see the composer, the
+  toggle and every comment; the opted-out owner sees none of it and gets no bell row and no push for it
+  (`forReceiver()` in the writers). To delete a comment on their result, the owner switches comments back on.
+- **A pair/team where one registered member opted out:** the same - open to everybody; the members who did not opt out
+  are told as usual, the opted-out one is not (D-pairs, Jan 2026-12-10).
 - **What the player said before, on other people's results** (comments, applause): **stays** - it is part of other
   people's conversations; counts include it as before. The player does not see it in threads while opted out; they can
   still delete their comments from **My data → Your comments** (below), which works whatever the switch says
   (D-own-earlier). Their own comments are in the data download either way.
 - **Reversible:** both are booleans on `player`; nothing is pruned or rewritten when they change. **Switching back on**
-  marks the player's unread rows of that type read (one bulk `UPDATE` in the repository, commented as the genuine bulk
+  shows everything, also what others wrote or gave meanwhile, and marks the player's unread rows of that type read (one bulk `UPDATE` in the repository, commented as the genuine bulk
   exception), so weeks-old rows do not light up the badge (D-switch-on-read; pinned in the opt-out tests).
 - **Independent:** each switch touches only its feature. The applause switch never touches "Someone was faster than
   you" or the story Share (D-faster).
 - **Where the switch lives:** Edit profile → **Features options** (the `karma_opted_out` / `achievements_opted_out`
-  precedent - `docs/features/opt-out.md`), labels **"Hide applause"** / **"Hide comments"** with a help line ("You won't
-  see applause anywhere or be told about it, and nobody can applaud your results - also results you share with others.
-  What was given before stays. Nothing is deleted - switch it back any time. Notifications about applause are under
-  Messaging & notifications."; the comments one alike, naming comments and replies). "Hide applause" shows while
+  precedent - `docs/features/opt-out.md`), labels **"Hide applause"** / **"Hide comments"** with a help line - since
+  2026-12-10 exactly what it does: "You won't see comments and won't get notified about them. Nothing is deleted." (the
+  applause one alike), no claim that others can't comment. "Hide applause" shows while
   `reactions_visible()`, "Hide comments" while `CommentsFeature::isVisible()`: each ships with its own flag, so the
   applause opt-out reaches the sandbox (where `FEED_REACTIONS` is on) without comments.
 
@@ -252,8 +246,8 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
   a third party seeing it learns nothing about who blocks whom.
 - **Composer** at the end of the thread (signed in, comments shown, the result takes new comments for this viewer):
   in place on every platform, below. A muted player (`Player::isMessagingMuted()`) gets "You can't comment right
-  now." instead (they have been told about the mute). An owner opted out → "Comments are turned off" (muted, no
-  composer). A guest gets "Sign in to read and write comments" (link, `rel="nofollow"`, return = the page). A private
+  now." instead (they have been told about the mute). (An owner's opt-out changes nothing here - the first build's
+  "Comments are turned off" line was removed 2026-12-10.) A guest gets "Sign in to read and write comments" (link, `rel="nofollow"`, return = the page). A private
   viewer (by own setting) sees one muted line above the field: "Others see your comment as from a Hidden Puzzler,
   unless they may see your profile." (D-private-commenters).
 
@@ -393,17 +387,15 @@ All of:
   D-private-results - a pair/team visible while any member is, decided by the **members**, never by who logged it;
   never a relay leg);
 - the result is **commentable**: reactable (not needing verification, finished, tracker present, puzzle not secret -
-  unfinished results stay out in v1, D-unfinished) **and no registered owner opted out of comments**
-  (`CommentsVisibility::sqlOwnersAccept()`);
+  unfinished results stay out in v1, D-unfinished) - an owner's opt-out does not close it (Jan 2026-12-10);
 - for a reply: the parent is a live top-level comment of the same result that the viewer can see;
 - within the rate limits.
 
 Owners comment on their own result too (answering is the point of a thread) - no "not an owner" rule, unlike reactions.
 Otherwise the POST answers the 404 an unknown result gets (`ResultNotCommentable`).
 
-`GetReactableResult` is **extended, not copied** (one gate, no drift): `ReactableResult` gains `commentable`,
-`commentsAccepted` and `reactionsAccepted` (the owners' opt-outs, read in the same statement through the tracker join it
-already has and one `EXISTS` over the members' JSON it already expands). Its comparison test against
+`GetReactableResult` is **extended, not copied** (one gate, no drift): `ReactableResult` gains `commentable` and
+`closedForVerification` (the first build also read the owners' opt-outs here - removed 2026-12-10). Its comparison test against
 `GetPuzzleResultDetail::byTimeId()` covers the new fields.
 
 ### What a viewer sees of a thread (one predicate, used by the thread, the counts and the bell)
@@ -413,8 +405,7 @@ A comment `c` on result `r` is shown to viewer `v` when:
    people who may see the result) and `r` is displayable (finished, tracker present, not secret, not a relay leg, not
    needing verification), **or `v` is an owner or an admin and the only reason it is closed is that the time needs
    verification** (an owner keeps reading and deleting then - nobody else sees it). An owner's opt-out does **not**
-   hide the thread (it only stops new comments - D-optout-reach); the wider reading would add
-   `CommentsVisibility::sqlOwnersAccept()` here;
+   hide the thread from others (D-optout-reach);
 2. `c` is not deleted (a deleted one with visible replies shows as the "Comment deleted" line only);
 3. `c`'s author is not hidden for `v` (`HiddenPlayers::sqlExclude('c.player_id')`, the viewer's own blocks);
 4. **no registered owner of `r` blocks `c`'s author** (`NOT EXISTS user_block WHERE blocker_id IN owners AND blocked_id =
@@ -499,7 +490,7 @@ statement per page ([Statement budget](#statement-budget)).
   Why (D-retention): post abuse, let the push reach the lock screen, delete - without retention nothing would be left
   for the victim's report (a report of the **player** from their profile ⋯ shows the admin that player's comments of
   the last 30 days, deleted ones marked) or for an admin. This is a privacy-policy line ([Privacy
-  draft](#privacy-policy-lines-d-legal---drafted-not-added-jan-approves), for Jan).
+  draft](#privacy-policy-lines-d-legal---drafted-live-since-2026-12-10), for Jan).
 - **Account deletion:** the player's comments go with the account at once, retention or not (`player_id` FK
   `ON DELETE CASCADE`); replies to them lose their parent (`parent_id` FK `ON DELETE SET NULL`) and show as top-level
   comments - accepted (there is no feed preview line in v1, so an orphan never stands alone on a card). Content reports
@@ -801,9 +792,10 @@ The entry to add (the `FEED_REACTIONS` shape):
   `shownFor(reactionsShown, commentsShown)` replacing `isReactionsCategory()`), `PushNotificationSettingsController`,
   `PushComposer` (two types), `PushOnNotificationCreated` (named commenter, limiters), `NotificationType` (+2).
 - `GetNotifications` (two arms + the shared fragment), `PlayerNotification`, `templates/notifications/_rows.html.twig`.
-- `GetReactableResult` / `ReactableResult` (commentable, owners' opt-outs) and its comparison test.
-- `GetResultReactions::countsFor()` + `ReactionCounts` (`ownersAccept`: no registered owner opted out of applause -
-  read in the same statement over the tracker and the members' JSON), `GetResultReactions::applauders()` callers.
+- `GetReactableResult` / `ReactableResult` (commentable; the owners' opt-outs too until 2026-12-10) and its comparison
+  test.
+- `GetResultReactions::countsFor()` + `ReactionCounts` (`ownersAccept` until 2026-12-10, removed with D-optout-reach),
+  `GetResultReactions::applauders()` callers.
 - `ReactionNotifications` (`ReactionsVisibility::forReceiver()`), `ReactToResultController`, `ResultReactionsController`,
   `ResultReactionCountsController` (opt-outs), `ResultSocialTwigExtension` (counts still run on the flag for Share).
 - `templates/home_feed/cards/finish.html.twig` (reactions row on `reactions_shown()`, toggle only while owners accept;
@@ -856,7 +848,7 @@ New key families (en written first, then cs, de, es, fr, ja in the same commit; 
 Words: neutral ("comment", "reply"), never race-first; "your finish of %puzzle%" as in phase 3 (relax solves have no
 time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 0/1/2/5/21 in every locale (a test).
 
-### Privacy policy lines (D-legal - drafted, NOT added; Jan approves)
+### Privacy policy lines (D-legal - drafted; live since 2026-12-10)
 
 - **en** (for `privacy_policy.content_v2`, section 23 next to "Applause and sharing your results"): Comments. When you
   comment on a result, we store your comment with that result, your account and the time, and the time of any edit.
@@ -873,6 +865,7 @@ time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 
   none, get no notifications about them, and nobody can comment on or applaud your results - also results you share
   with others; what others gave before stays visible to them; nothing is deleted.
 - cs, de, es, fr, ja: drafted in the build, in the PR body, for Jan's approval (the phase 3 precedent).
+- **Superseded 2026-12-10:** the live text differs - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).
 
 ## Tests to add
 
@@ -893,9 +886,8 @@ time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 
   receiver; the reply link is `?comment=<id>`.
 - **Opt-out per path** (`CommentsOptOutTest`, `ReactionsOptOutTest`): hidden UI on the feed card, the result detail,
   the counts endpoint, the who list, the settings page and the push page (each asserts the markup is absent);
-  no notification written and existing rows hidden; POST refused on an opted-out owner's result (react, comment,
-  reply); **what others gave before stays visible to a third viewer, read-only** ("Comments are turned off", the count
-  as text without the toggle) - and the flip test for the wider reading (D-optout-reach) is one data-provider row;
+  no notification written and existing rows hidden; **since 2026-12-10: an opted-out owner's result still takes
+  comments and applause from others, the owner sees none and gets no row, a pair's other member is told**;
   the story Share and "faster" untouched by the applause switch; switching back restores counts, rows and threads and
   leaves the old rows of that type read (D-switch-on-read); "Your comments" still reachable while opted out.
 - `GetResultCommentsTest`: the predicate rules 1-4 on every viewer kind (guest, owner, stranger, blocker, blocked author,
@@ -1004,8 +996,8 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-guests (Q4) | Guests | 💬 count only + "Sign in to read and write comments" (`rel=nofollow`); no text or names | Phase 3's D-q11 reasoning; nothing for crawlers to index |
 | D-moderators (Q5) | Who removes besides owners | **Admins only in v1**; listed under "What changes against the master plan" as a deferral of the proposal's moderators' queue. **For Jan** (it departs from his approved proposal) | Community moderators are catalogue moderators; comment removal changes their role, guide and pledge - a decision for later with the report numbers |
 | D-feed-entry (Q6 + reviewers) | Feed entry: count only or count + newest comment? 💬 on cards with none? | **💬 + count only, and only once a comment exists**; the footer in all four reactions / comments combinations specified; no preview line in v1 - deferred to the reactions redesign with renders of both orders for Jan | Jan's density rule (2026-12-09, explicit and later than the 12-08 proposal: "compact - users loved it because they immediately saw what is fresh") and "keep the feed part minimal"; removes the stale-preview, card-growth, name-overflow and two-free-texts problems; no icon on almost every card |
-| D-pairs (Q7) | A pair/team where one registered member opted out | No **new** comments / applause on that result for anybody; what was given stays visible | The post is theirs too and they would hear nothing of it; the help text names shared results |
-| D-optout-reach (Q8, Q19 + reviewer) | Does an opt-out hide existing applause/comments on the player's results from everybody? | **No - narrow reading:** hidden for the player, no new ones on their results, what others gave stays visible to others read-only with "Comments are turned off". The wider rule is one predicate (`sqlOwnersAccept()` in thread rule 1 and the reactions row), pinned by a flip test. **For Jan**, asked at the top of the PR | Jan's words are "completely hide for the user including the notifications"; hiding other people's applause and comments from everybody goes beyond them, and opt-out.md promises no effect on others. Ships first with the applause half (sandbox + admins), so the narrow, reversible reading goes out first |
+| D-pairs (Q7) | A pair/team where one registered member opted out | ~~No **new** comments / applause on that result for anybody~~ - **Jan 2026-12-10: open to everybody**; the opted-out member sees nothing and is not told, the other members are told as usual | Jan: the opt-out means the player does not see it and is not notified, never that others cannot comment or applaud |
+| D-optout-reach (Q8, Q19 + reviewer) | What does an opt-out do to the player's own results? | **Jan 2026-12-10: nothing.** "It stays, if they opt out it just means they will not see it and not get notifications, does not mean others can not comment and applaud on their results." Hidden for the player everywhere, no bell row, no push; others comment and applaud as on any result. (Built first as "no new ones on their results, what was given stays read-only with 'Comments are turned off'" - removed with `sqlOwnersAccept()`, `OwnersOptOut` and the `*Accepted` fields.) | Jan's answer to the PR question; it also keeps opt-out.md's promise that an opt-out has no effect on other players |
 | D-own-earlier (Q9 + review "authors cannot reach their words") | An opted-out player's earlier comments elsewhere; authors who cannot see a thread | Stay visible to others; **My data → "Your comments"** lists the player's own comments with Delete, whatever the opt-out or visibility says | Part of other people's conversations; a small own-data page means every author can always delete their words (opted out, owner private, a block) |
 | D-limits (Q10 + nit) | Limits | 1,000 characters, 15-minute edit window, 10 per 10 min, 100 a day, 20 per result a day - **owners 60 on their own result** | Room for a real sentence; the owner thanking each commenter must not hit 429 |
 | D-replies (Q11 + nit) | Reply notifications | Parent's author + earlier repliers of that sub-thread, own switch "Replies to my comments" (default on), one push category; owners excluded only when they actually receive the `ResultComments` row | Simple and quiet; the nit's case (owner with comments off, replies on) gets their reply |
@@ -1027,7 +1019,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-menu (review) | ⋯ per surface | Desktop dropdown (Popper `fixed`); phones and apps a web action sheet owned by the thread, closed first by Android Back | `link-menu` is the long-press bridge, not an action menu; a dropdown inside `overflow: auto` clips |
 | D-thread-place (review) | Where the thread sits on the detail | After the attempt list, headed with the attempt's date | Several attempts stay together; the thread is one block |
 | D-deeplink (review) | Reply notifications' target | `?comment=<id>`: renders the window that contains it, scrolls before show, tints 1.5 s (none under reduced motion) | The reply may be behind "Show more replies" or "earlier comments" |
-| D-turned-off (reviewer) | What visitors see when the owner opted out | A quiet "Comments are turned off" line on the result detail; nothing on cards | Nothing at all would look like a bug |
+| D-turned-off (reviewer) | What visitors see when the owner opted out | ~~A quiet "Comments are turned off" line~~ - **removed 2026-12-10**: the thread is open as on any result (D-optout-reach) | Nothing is turned off any more |
 | D-switch-on-read (nit) | Rows reappearing unread after switching back on | Switching on marks that type's unread rows read (one commented bulk update) | No weeks-old badge blip |
 | D-toast (nit) | "Comment posted" toast | No visible toast; a hidden `role="status"`; visible toasts only for errors | The comment appearing is the feedback (Instagram, Threads) |
 | D-a11y (nits) | Contrast, targets, indent, 320 px strings | Muted text `$gray-700`, colour on icons only; hit areas by padding / negative margins; reply indent ~36 px; short Post verbs per locale; every new string measured at 320 px in 6 locales | Jan's colour rule and compactness; WCAG 4.5:1 |
@@ -1133,9 +1125,37 @@ comments and the viewer's applause opted out ≤ 9, the result detail modal gues
 thread), the comment POST ≤ 24 incl. transaction control, counts ≤ 4, the thread page ≤ 7. With `FEED_COMMENTS` off
 every existing budget test passes unchanged. Production `EXPLAIN`s (step 0) are not done - `docs/TODO.md`.
 
-### Privacy policy lines (drafted, NOT added - Jan approves)
+## Follow-ups after the merge (2026-12-10)
 
-- **en** - see [Privacy policy lines](#privacy-policy-lines-d-legal---drafted-not-added-jan-approves) above.
+Jan's decisions of 2026-12-10, straight to `main`:
+
+1. **The opt-outs only hide and silence, for the player** ([D-optout-reach](#decisions), D-pairs, D-turned-off). Jan:
+   "it stays, if they opt out it just means they will not see it and not get notifications, does not mean others can
+   not comment and applaud on their results". Removed: `OwnersOptOut` and both `sqlOwnersAccept()`,
+   `ReactableResult::$commentsAccepted / $reactionsAccepted` (and `canBeReactedToBy()`'s `$on` exception),
+   `ReactionCounts::$ownersAccept`, `CommentSummary::$accepts` with their SQL columns, the 'own' mode for others on an
+   opted-out owner's result, the "Comments are turned off" line (`result_comments.turned_off`, `.rc-closed`) in six
+   locales. An opted-out owner's result - also a pair/team with one opted-out member - takes comments and applause as
+   any result; `forReceiver()` in the writers keeps the opted-out player out of every bell row and push (pinned in
+   `CommentsOptOutTest` / `ReactionsOptOutTest`: others write and applaud, the owner sees nothing and gets no row,
+   switching back shows everything, the pair's other member is told and the opted-out one is not). The help texts
+   (`comments_opt_out.help`, `reactions_opt_out.help`, six locales) now say "You won't see comments and won't get
+   notified about them. Nothing is deleted." (applause alike). Kept as built: private commenters masked as "Hidden
+   Puzzler"; comment removal by admins only (D-moderators).
+2. **The privacy policy lines are live** (D-legal) in `privacy_policy.content_v2`, six locales, a section "Comments on
+   results" after "Applause and sharing your results" (last updated 10 December 2026, pinned by
+   `ContactControllerTest::commentLines()`): what a comment stores; signed-in players who can see the result read it,
+   guests see the count; private commenters as "Hidden Puzzler"; never shown to a player who has blocked the author;
+   edit 15 minutes; delete by the author, the result's owner or an admin; reporting; the 30-day text retention after a
+   delete (legitimate interest); the notifications and their switches; the opt-out (hidden for you, no notifications,
+   others can still comment - applause has its own switch); data download, deletion with the account or the result.
+   The drafts below are superseded: they promised that "nobody can comment on or applaud your results" and used the
+   informal address, the policy uses the formal one (cs, de, fr). `FEED_COMMENTS` stays `0` on production; Jan turned
+   it on in the sandbox.
+
+### Privacy policy lines (drafted 2026-12-09 - superseded by the live text, see Follow-ups)
+
+- **en** - see [Privacy policy lines](#privacy-policy-lines-d-legal---drafted-live-since-2026-12-10) above.
 - **cs** - Komentáře. Když okomentuješ výsledek, uložíme tvůj komentář k tomuto výsledku spolu s tvým účtem a časem,
   případně i čas úpravy. Komentáře k výsledku si může přečíst každý přihlášený, kdo daný výsledek vidí; tvé jméno se u
   komentáře zobrazí, jen pokud máš veřejný profil nebo jsi jim dovolil(a) tě vidět - jinak se zobrazí jako „Utajený

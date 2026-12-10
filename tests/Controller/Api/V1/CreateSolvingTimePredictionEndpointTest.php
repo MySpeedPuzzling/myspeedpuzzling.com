@@ -84,6 +84,14 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
      */
     private const int LIVE_PREDICTION_RECORDING = 2 + 5;
 
+    /**
+     * SolvingTimePredictor in the add handler for a back-dated time (prediction-history.md "Back-dated adds"): a
+     * savepoint pair + the fits (ReconstructionScopeProvider) + PredictionReconstructor::reconstructUnsaved() for one
+     * repeat (the player's solves, the pace-history readiness, the fit's parameters) - measured 2026-12-09 at 2 + 4 with an
+     * unfitted model; + 1 for a cold global ratio snapshot of the solve's month (a cache pool, 7 days)
+     */
+    private const int BACK_DATED_RECONSTRUCTION = 2 + 4 + 1;
+
     /** GetSolvingTimePrediction::byTimeId - the response reads what the handler stored */
     private const int STORED_PREDICTION_QUERIES = 1;
 
@@ -213,6 +221,40 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertIsInt($prediction['range80_high_seconds']);
         $this->assertLessThanOrEqual($prediction['range_low_seconds'], $prediction['range80_low_seconds']);
         $this->assertGreaterThanOrEqual($prediction['range_high_seconds'], $prediction['range80_high_seconds']);
+    }
+
+    /**
+     * A back-dated time (solved three days ago, after the member's solve of six days ago) gets its reconstruction in the
+     * same request - the response reads the stored prediction, never one computed on read, and nothing is left for the
+     * background.
+     */
+    public function testBackDatedTimeGetsItsReconstructionStoredInTheSameRequest(): void
+    {
+        $browser = self::createClient();
+        $this->authenticatePat($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->startCountingQueries($browser);
+        $this->post($browser, ['puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'time' => '25:10', 'finished_at' => TestClock::now()->modify('-3 days')->format('Y-m-d')]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertQueryCountAtMost(
+            $browser,
+            self::WRITE_PATH_MEMBER_SOLO_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH + self::BACK_DATED_RECONSTRUCTION + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
+            'Member back-dated solo create with its reconstructed prediction (PAT)',
+        );
+        $response = $this->decode($browser);
+
+        $prediction = $this->prediction($browser);
+        $this->assertNotNull($prediction);
+        $this->assertTrue($prediction['is_personalized']);
+        $this->assertSame(2, $prediction['predicted_attempt_number']);
+        $this->assertSame(2100, $prediction['last_time_seconds']);
+
+        /** @var false|array{prediction_source: null|string, predicted_seconds: null|int} $stored */
+        $stored = $this->connection($browser)->fetchAssociative('SELECT prediction_source, predicted_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $response['time_id']]);
+        $this->assertNotFalse($stored);
+        $this->assertSame('reconstructed', $stored['prediction_source']);
+        $this->assertSame($stored['predicted_seconds'], $prediction['predicted_seconds']);
     }
 
     /**
@@ -479,6 +521,17 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         $this->assertNotFalse($seconds);
 
         return (int) $seconds;
+    }
+
+    private function connection(KernelBrowser $browser): Connection
+    {
+        /** @var ContainerInterface $container */
+        $container = $browser->getContainer();
+
+        /** @var Connection $database */
+        $database = $container->get(Connection::class);
+
+        return $database;
     }
 
     private function entityManager(KernelBrowser $browser): EntityManagerInterface

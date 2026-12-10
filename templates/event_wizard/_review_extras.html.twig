@@ -22,6 +22,9 @@
             {% if extras.referees is not empty %}
                 <li data-event-wizard-review-extra="judges"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.review.extras_judges'|trans({'%count%': extras.referees|length}) }}</li>
             {% endif %}
+            {% if extras.onlineTimingShown %}
+                <li data-event-wizard-review-extra="online_timing"><i class="ci-check text-success me-1"></i>{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}</li>
+            {% endif %}
             {% if extras.toolkit %}
                 {% if settings.qrTagMode is not null %}
                     <li data-event-wizard-review-extra="qr_tags"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.qr_tags'|trans }} · {{ ('competitor_page.settings.qr_mode.' ~ settings.qrTagMode.value)|trans }}</li>
@@ -45,7 +48,7 @@
                     <li data-event-wizard-review-extra="standings"><i class="ci-check text-success me-1"></i>{{ 'event_wizard.extras.standings_set_up'|trans }}</li>
                 {% endif %}
             {% endif %}
-            {% if not extras.registrationManaged and extras.registrationLink is null and extras.resultsLink is null and extras.referees is empty and (not extras.toolkit or (settings.qrTagMode is null and not settings.competitorPages and extras.screensCount == 0 and extras.overlaysCount == 0 and extras.standingsCount == 0 and not extras.tableNamesShown)) %}
+            {% if not extras.registrationManaged and extras.registrationLink is null and extras.resultsLink is null and extras.referees is empty and not extras.onlineTimingShown and (not extras.toolkit or (settings.qrTagMode is null and not settings.competitorPages and extras.screensCount == 0 and extras.overlaysCount == 0 and extras.standingsCount == 0 and not extras.tableNamesShown)) %}
                 <li class="text-muted" data-event-wizard-review-extra="none">{{ 'event_wizard.review.extras_none'|trans }}</li>
             {% endif %}
         </ul>

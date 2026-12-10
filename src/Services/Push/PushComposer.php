@@ -222,6 +222,10 @@ final readonly class PushComposer
                     ? $this->path('participants_sheet', ['competitionId' => $n->participantLinkCompetitionId, 'tab' => 'people', 'filter' => 'asks'])
                     : $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
             ],
+            NotificationType::CompetitionJoinInvited => [
+                $this->trans('online_join.notification.invited_push', ['%name%' => $actor, '%event%' => $n->participantLinkCompetitionName ?? '']),
+                $n->participantLinkParticipantId !== null ? $this->path('competition_join_invite', ['participantId' => $n->participantLinkParticipantId]) : $notifications,
+            ],
             NotificationType::ResultReactions => [
                 $this->reactionsText($n),
                 $n->resultTimeId !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,

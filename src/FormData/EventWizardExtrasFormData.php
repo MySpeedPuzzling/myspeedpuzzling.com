@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Results\EventWizardExtrasState;
 use SpeedPuzzling\Web\Value\DisplayPreset;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -51,6 +52,15 @@ final class EventWizardExtrasFormData
 
     /** @var list<string> */
     public array $judgePlayers = [];
+
+    // Online timing (docs/features/online-competitions/join-link.md §3.6) - an online event with rounds, offered while no
+    // round uses it: EnableOnlineRound per round, the camera when chosen, EnableOnlineJoin. The simple timer by default
+    // (D3), the join link on once timing is on
+    public bool $onlineTiming = false;
+
+    public OnlineCameraMode $onlineCameraMode = OnlineCameraMode::None;
+
+    public bool $onlineJoin = true;
 
     // Competition toolkit rows (COMPETITION_TOOLKIT_MANAGE) - ChangeCompetitorPageSettings
     public bool $qrTags = false;

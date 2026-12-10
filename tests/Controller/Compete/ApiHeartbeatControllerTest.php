@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
@@ -173,7 +174,7 @@ final class ApiHeartbeatControllerTest extends WebTestCase
 
         $scheduled = self::json($this->browser)['stateHash'];
         self::assertNotSame($waiting, $scheduled);
-        self::assertSame(RoundClock::fromRound($round, TestClock::now())->stateHash(), $scheduled);
+        self::assertSame($this->participantHash($round), $scheduled);
     }
 
     /**
@@ -216,8 +217,9 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         $this->startCountingQueries($this->browser);
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), self::beat(OnlineRoundsFixture::DEVICE_CONNECTED));
         self::assertResponseIsSuccessful();
-        // The link, the competition's online rounds (the round's clock comes with them), the entry, the online entry
-        self::assertCount(4, $this->executedSql($this->browser), 'A heartbeat of a link not cached yet');
+        // The link, the competition's online rounds (the round's clock comes with them), the entry, the online entry - and
+        // the round's puzzle as the public sees it, for the state hash (the puzzle at GO, join-link.md §3.5)
+        self::assertCount(5, $this->executedSql($this->browser), 'A heartbeat of a link not cached yet');
 
         $this->startCountingQueries($this->browser);
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), self::beat(OnlineRoundsFixture::DEVICE_CONNECTED));
@@ -332,6 +334,19 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         $round = $this->browser->getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertNotNull($round);
 
-        return RoundClock::fromRound($round, TestClock::now())->stateHash();
+        return $this->participantHash($round);
+    }
+
+    /**
+     * The clock's hash with the round's shown puzzle folded in (the puzzle at GO, join-link.md §3.5 - the fixture round
+     * shows its one puzzle)
+     */
+    private function participantHash(CompetitionRound $round): string
+    {
+        $now = TestClock::now();
+
+        return $this->browser->getContainer()->get(OnlineRoundPuzzle::class)
+            ->forRound($round->id->toString(), $now)
+            ->stateHash(RoundClock::fromRound($round, $now)->stateHash());
     }
 }

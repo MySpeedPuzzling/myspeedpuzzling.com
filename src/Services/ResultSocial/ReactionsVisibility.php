@@ -10,8 +10,8 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 /**
  * Applause on results (phase 3 reactions) for one player: the flag (ReactionsFeature) AND the player's own opt-out ("Hide applause",
  * `player.reactions_opted_out`) - docs/features/home-feed/phase-4-comments.md "The decision points". Opted out, the feature does
- * not exist for the player: no UI anywhere, no bell row, no push; and their own results take no new applause from
- * others (sqlOwnersAccept()). What others gave before stays visible to others (D-optout-reach, narrow reading).
+ * not exist for the player: no UI anywhere, no bell row, no push. It does not close their own results: others still
+ * give applause there as on any result (Jan 2026-12-10, D-optout-reach) - the player just never sees it or hears of it.
  * The viewer's flag rides on PlayerProfile (no statement). Holds no state (worker mode safe).
  */
 readonly final class ReactionsVisibility
@@ -40,14 +40,5 @@ readonly final class ReactionsVisibility
     public function forReceiver(Player $player): bool
     {
         return $this->feature->isOnFor($player->isAdmin) && $player->reactionsOptedOut === false;
-    }
-
-    /**
-     * SQL: no registered owner of the result (the tracker or a pair/team member) opted out - "the result takes new
-     * applause". Used inside the statements that already read the result (`$pstAlias` = its puzzle_solving_time alias).
-     */
-    public static function sqlOwnersAccept(string $pstAlias): string
-    {
-        return OwnersOptOut::sqlNoOwnerOptedOut($pstAlias, 'reactions_opted_out');
     }
 }

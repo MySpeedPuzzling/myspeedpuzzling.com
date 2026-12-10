@@ -109,6 +109,10 @@
                                                 <span class="shadow-custom fi fi-{{ row.country }} me-1" aria-hidden="true"></span>
                                             {% endif %}
                                             <span data-online-link-name>{{ row.name }}</span>
+                                            {% for team in row.teams %}
+                                                {# Pairs/teams (join-link.md §3.3): every member has a link, the team they share #}
+                                                <span class="d-block small text-muted" data-online-link-team><i class="bi bi-people-fill me-1" aria-hidden="true"></i><span class="visually-hidden">{{ 'compete.page.team_label'|trans }}: </span>{{ team }}</span>
+                                            {% endfor %}
                                         </th>
                                         <td class="small" data-online-link-profile>
                                             {% if row.player is null %}

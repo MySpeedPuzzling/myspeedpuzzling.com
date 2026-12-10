@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Message\FitCandidatePredictionModel;
 use SpeedPuzzling\Web\Query\GetCandidatePrediction;
@@ -28,10 +29,13 @@ use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\CandidatePictureProjections;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RepeatResiduals;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -44,19 +48,22 @@ use SpeedPuzzling\Web\Value\PictureFactors;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
+use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\SolveConditions;
 use SpeedPuzzling\Web\Value\TasteModel;
 use SpeedPuzzling\Web\Value\TasteState;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * The shown model switch at v7 (PREDICTION_SHOWN_MODEL, docs/features/puzzle-intelligence/README.md "The shown model
  * switch"): every surface shows the candidate model's numbers - exactly the ones its side-by-side rows hold - the time
- * verification keeps the statistical model's, and a switch back recomputes the reconstructed shown predictions.
+ * verification keeps the statistical model's, and a stored shown prediction stays what it is through any switch.
  *
  * On a fitted model and candidate (FitsThePredictionModel + the candidate's own fit), every fitted part of the candidate
  * given a value that moves the numbers: centre offsets, a taste model with a stored state and slope sums, picture
@@ -67,6 +74,9 @@ final class ShownModelV7Test extends KernelTestCase
     use FitsThePredictionModel;
 
     private const string FLAG = 'PREDICTION_SHOWN_MODEL';
+
+    /** Measured 2026-12-10 - see testTheBackDatedReconstructionOfAFirstTryCostsAFewStatements() */
+    private const int BACK_DATED_FIRST_TRY_STATEMENTS = 14;
 
     /** Pictures with an estimate: puzzle => [log difficulty, artwork kind] */
     private const array ESTIMATES = [
@@ -377,30 +387,204 @@ final class ShownModelV7Test extends KernelTestCase
     }
 
     /**
-     * The backfill writes the candidate's reconstruction as the shown prediction, and --recompute-reconstructed replaces a
-     * reconstructed one of the other model - in both directions: switched back to v3, the statistical model's again.
+     * The backfill writes the candidate's reconstruction as the shown prediction of a pending time - and once written it
+     * stays: neither a switch of the shown model nor --recompute-reconstructed replaces it (Jan 2026-12-09: "exactly the
+     * same no matter who is looking at it and when", prediction-history.md "A shown prediction is frozen"). The side rows
+     * of both models are still there for the evaluations.
      */
-    public function testTheBackfillAndTheRecomputeFollowTheSwitch(): void
+    public function testAReconstructedShownPredictionSurvivesASwitchAndTheRecompute(): void
     {
         $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_1000_01, 4100, new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-20 days'));
         $this->backfill(recompute: false);
         $candidate = $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::MODEL_VERSION);
         self::assertNotFalse($candidate);
-        self::assertSame([ShownPredictionModel::CANDIDATE_VERSION, 'reconstructed', $candidate['predicted_seconds']], $this->shownColumns($timeId));
+        $shown = [ShownPredictionModel::CANDIDATE_VERSION, 'reconstructed', $candidate['predicted_seconds']];
+        self::assertSame($shown, $this->shownColumns($timeId));
 
-        // Back to v3: the recompute makes the statistical model's again (and nothing else would)
         $this->boot('v3');
         $this->backfill(recompute: false);
-        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, $this->shownColumns($timeId)[0], 'Only a recompute replaces a reconstruction');
         $this->backfill(recompute: true);
-        $statistical = $this->sideRow($timeId, 'statistical', TimePredictionCalculator::MODEL_VERSION);
-        self::assertNotFalse($statistical);
-        self::assertSame([TimePredictionCalculator::MODEL_VERSION, 'reconstructed', $statistical['predicted_seconds']], $this->shownColumns($timeId));
+        self::assertSame($shown, $this->shownColumns($timeId), 'A switch back to v3 rewrites nothing');
+        self::assertNotFalse($this->sideRow($timeId, 'statistical', TimePredictionCalculator::MODEL_VERSION));
 
-        // And at v7 again
         $this->boot('v7');
         $this->backfill(recompute: true);
-        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, $this->shownColumns($timeId)[0]);
+        self::assertSame($shown, $this->shownColumns($timeId));
+    }
+
+    /**
+     * A back-dated add is reconstructed in its own request - at v7 with the candidate, whose first try reads the solve's
+     * conditions (unboxed, at an event) from the unsaved entity: the stored prediction equals the reconstruction of the
+     * committed time, which reads them from the database.
+     */
+    public function testABackDatedUnboxedFirstTryAtAnEventStoresTheReconstructionOfTheSavedTime(): void
+    {
+        // Conditions that move the candidate's first try: an unboxed offset and window scales for both
+        /** @var string $stored */
+        $stored = $this->db()->fetchOne('SELECT parameters FROM prediction_model_fit WHERE model_version = :version', ['version' => CandidatePredictionCalculator::MODEL_VERSION]);
+        $fitted = CandidateModelParameters::fromArray((array) json_decode($stored, true));
+        $this->db()->executeStatement('UPDATE prediction_model_fit SET parameters = CAST(:parameters AS jsonb) WHERE model_version = :version', [
+            'parameters' => json_encode($fitted->with(
+                contextScales: ['competition' => 1.21, 'unboxed' => 1.37],
+                unboxedOffset: 0.083,
+                features: ['competition' => true, 'unboxed' => true] + $fitted->features,
+            )->toArray(), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
+            'version' => CandidatePredictionCalculator::MODEL_VERSION,
+        ]);
+
+        $timeId = Uuid::uuid7();
+        $this->bus()->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_500_05,
+            competitionId: CompetitionFixture::COMPETITION_WJPC_2024,
+            time: '00:41:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days')->setTime(0, 0),
+            firstAttempt: false,
+            unboxed: true,
+        ));
+
+        $columns = $this->shownColumns($timeId->toString());
+        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, $columns[0]);
+        self::assertSame('reconstructed', $columns[1]);
+        $candidate = $this->sideRow($timeId->toString(), 'candidate', CandidatePredictionCalculator::MODEL_VERSION);
+        self::assertNotFalse($candidate);
+        self::assertSame('reconstructed', $candidate['source']);
+        self::assertSame($columns[2], $candidate['predicted_seconds']);
+
+        /** @var PredictionReconstructor $reconstructor */
+        $reconstructor = self::getContainer()->get(PredictionReconstructor::class);
+        $saved = $reconstructor->reconstructSideBySide(PlayerFixture::PLAYER_REGULAR, [$timeId->toString()])[$timeId->toString()] ?? null;
+        self::assertNotNull($saved?->candidate?->result, 'The candidate predicts the first try');
+        self::assertSame($saved->candidate->result->predictedSeconds, $columns[2]);
+
+        // The candidate's first try read the conditions: an edit that changes one of them makes it again
+        $this->bus()->dispatch(new EditPuzzleSolvingTime(
+            currentUserId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleSolvingTimeId: $timeId->toString(),
+            competitionId: CompetitionFixture::COMPETITION_WJPC_2024,
+            time: '00:41:00',
+            comment: null,
+            groupPlayers: [],
+            finishedAt: new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days')->setTime(0, 0),
+            finishedPuzzlesPhoto: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        self::assertSame([null, null, null], $this->shownColumns($timeId->toString()), 'Boxed now - made again in the background');
+    }
+
+    /**
+     * The reconstructor swallows a failure of the candidate's pass (its rows are left for the backfill) - a failed
+     * statement still aborts the savepoint, so the commit inside SolvingTimePredictor's try fails, the savepoint is rolled
+     * back and the time is saved pending, queued for the background: never lost, never half-predicted.
+     */
+    public function testAFailingCandidatePassInABackDatedAddNeverLosesTheTime(): void
+    {
+        $timeId = Uuid::uuid7();
+        // Only the candidate's pass reads the taste states
+        $this->db()->executeStatement('ALTER TABLE candidate_player_taste RENAME TO candidate_player_taste_gone');
+
+        try {
+            $this->bus()->dispatch(new AddPuzzleSolvingTime(
+                timeId: $timeId,
+                userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+                puzzleId: PuzzleFixture::PUZZLE_500_05,
+                competitionId: null,
+                time: '00:41:00',
+                comment: null,
+                finishedPuzzlesPhoto: null,
+                groupPlayers: [],
+                finishedAt: new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days')->setTime(0, 0),
+                firstAttempt: false,
+                unboxed: false,
+            ));
+        } finally {
+            $this->db()->executeStatement('ALTER TABLE candidate_player_taste_gone RENAME TO candidate_player_taste');
+        }
+
+        self::assertSame(2460, $this->db()->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId->toString()]));
+        self::assertSame([null, null, null], $this->shownColumns($timeId->toString()));
+        $asyncTransport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $asyncTransport);
+        $queued = array_filter($asyncTransport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BackfillSolvingTimePredictions);
+        self::assertCount(1, $queued);
+    }
+
+    /**
+     * The shown candidate's pass gives nothing while the candidate is fitted - what a failure the reconstructor swallows
+     * leaves (here: its stored parameters unreadable, so the pass stops without a database error and the savepoint is
+     * released fine). The statistical prediction is never frozen in its place: the back-dated add is saved pending and
+     * queued, the backfill leaves it pending (the next one comes back), the recap computes nothing to show.
+     */
+    public function testAShownCandidateThatGivesNothingLeavesTheTimePending(): void
+    {
+        $timeId = Uuid::uuid7();
+        $this->db()->executeStatement("UPDATE prediction_model_fit SET parameters = to_jsonb('unreadable'::text) WHERE model_version = :version", ['version' => ShownPredictionModel::CANDIDATE_VERSION]);
+
+        $this->bus()->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_500_05,
+            competitionId: null,
+            time: '00:41:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days')->setTime(0, 0),
+            firstAttempt: false,
+            unboxed: false,
+        ));
+
+        self::assertSame(2460, $this->db()->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId->toString()]));
+        self::assertSame([null, null, null], $this->shownColumns($timeId->toString()));
+        $asyncTransport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $asyncTransport);
+        self::assertCount(1, array_filter($asyncTransport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BackfillSolvingTimePredictions));
+
+        $this->bus()->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame([null, null, null], $this->shownColumns($timeId->toString()), 'The backfill does not freeze the statistical one either');
+
+        /** @var GetSolvingTimePrediction $recap */
+        $recap = self::getContainer()->get(GetSolvingTimePrediction::class);
+        self::assertNull($recap->resultForTime($timeId->toString()));
+    }
+
+    /**
+     * What the in-request reconstruction of a back-dated first try costs at v7 on a fitted model and candidate (the scope's
+     * two fit reads + PredictionReconstructor::reconstructUnsaved() - the add adds a savepoint pair and the one multi-row
+     * INSERT of its side rows): pinned so it cannot grow unnoticed (prediction-history.md "Back-dated adds").
+     */
+    public function testTheBackDatedReconstructionOfAFirstTryCostsAFewStatements(): void
+    {
+        $container = self::getContainer();
+        /** @var ReconstructionScopeProvider $scopeProvider */
+        $scopeProvider = $container->get(ReconstructionScopeProvider::class);
+        /** @var PredictionReconstructor $reconstructor */
+        $reconstructor = $container->get(PredictionReconstructor::class);
+        $solvedAt = new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days')->setTime(0, 0);
+        // Warm the month's global ratio snapshot (a cache pool, 7 days) - a cold month costs one statement more
+        $reconstructor->reconstructSideBySide(PlayerFixture::PLAYER_REGULAR, []);
+
+        /** @var DebugDataHolder $holder */
+        $holder = $container->get('doctrine.debug_data_holder');
+        $holder->reset();
+
+        $scope = $scopeProvider->current();
+        $sideBySide = $reconstructor->reconstructUnsaved(
+            PlayerFixture::PLAYER_REGULAR,
+            new PredictionInputSolve(Uuid::uuid7()->toString(), PuzzleFixture::PUZZLE_500_05, 500, 2460, false, false, (float) $solvedAt->getTimestamp(), (float) TestClock::timestamp()),
+            new SolveConditions(unboxed: true, competition: true),
+            withCandidate: $scope->withCandidate(),
+        );
+
+        self::assertNotNull($sideBySide?->candidate?->result);
+        /** @var list<array{sql: string}> $executed */
+        $executed = $holder->getData()['default'] ?? [];
+        self::assertLessThanOrEqual(self::BACK_DATED_FIRST_TRY_STATEMENTS, count($executed));
     }
 
     /**

@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A co-puzzler pick on the join link (CompetitionJoinInviteController, join-link.md D5). state = open | accepted |
+    declined | not_available; for the first three: invite (CompetitionJoinInvite), inviter_name, page_url, csrf_token_id,
+    compete_url. Names are the organiser's and players' text - auto-escaped.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ ('online_join.invite.' ~ state ~ '.title')|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-join-invite="{{ state }}">
+        <section class="online-join-card text-center">
+            {% if state == 'not_available' or state == 'already_in' %}
+                <h1 class="h4">{{ ('online_join.invite.' ~ state ~ '.title')|trans }}</h1>
+                <p class="mb-0">{{ ('online_join.invite.' ~ state ~ '.line')|trans }}</p>
+            {% else %}
+                {% set entry = invite.participantRound %}
+                <p class="online-join-eyebrow small text-muted mb-1">{{ entry.round.competition.name }} · {{ entry.round.name }}</p>
+                <h1 class="h4">{{ ('online_join.invite.' ~ state ~ '.title')|trans }}</h1>
+                <p>{{ (entry.round.category.value == 'duo' ? 'online_join.invite.line_pair' : 'online_join.invite.line_team')|trans({'%name%': inviter_name}) }}</p>
+                {% if entry.team is not null and entry.team.name is not null %}
+                    <p class="small text-muted">{{ entry.team.name }}</p>
+                {% endif %}
+                <p class="small text-muted">{{ zoned_datetime(entry.round.startsAt, entry.round.displayTimezone, entry.round.timezoneAssumed) }}</p>
+
+                {% if state == 'open' %}
+                    <p class="online-join-why">{{ 'online_join.invite.why'|trans }}</p>
+                    <form method="post" action="{{ page_url }}" class="d-grid gap-2 mt-3" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <button type="submit" name="answer" value="accept" class="btn btn-primary online-join-submit" data-invite-accept>{{ 'online_join.invite.accept'|trans }}</button>
+                        <button type="submit" name="answer" value="decline" class="btn btn-outline-secondary" data-invite-decline>{{ 'online_join.invite.decline'|trans }}</button>
+                    </form>
+                {% elseif state == 'accepted' %}
+                    <p class="mb-0">{{ 'online_join.invite.accepted.line'|trans }}</p>
+                    {% if compete_url %}
+                        <a href="{{ compete_url }}" class="btn btn-primary mt-3" data-turbo="false">{{ 'online_join.joined.open'|trans }}</a>
+                    {% endif %}
+                {% else %}
+                    <p class="mb-0">{{ 'online_join.invite.declined.line'|trans }}</p>
+                {% endif %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

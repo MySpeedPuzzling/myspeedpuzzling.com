@@ -80,6 +80,8 @@ readonly final class AdminCompetitionRound
      *     online_participants_see_each_other?: null|bool,
      *     online_studio_enabled?: null|bool,
      *     online_recording_enabled?: null|bool,
+     *     online_camera_mode?: null|string,
+     *     online_confirmation?: null|string,
      *     ...
      * } $row
      * @param list<AdminRoundPuzzle> $puzzles

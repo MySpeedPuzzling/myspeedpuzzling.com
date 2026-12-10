@@ -55,6 +55,33 @@ readonly final class CompetitionJoinInviteRepository
         return $invites;
     }
 
+    /**
+     * The newest invite of this player for a member row (the invite page's lookup: its URL names the member's
+     * participant, the signed-in player is the other half - nobody else's invite is ever found)
+     */
+    public function findForPlayer(string $memberParticipantId, string $playerId): null|CompetitionJoinInvite
+    {
+        if (!Uuid::isValid($memberParticipantId) || !Uuid::isValid($playerId)) {
+            return null;
+        }
+
+        /** @var null|CompetitionJoinInvite $invite */
+        $invite = $this->entityManager->createQueryBuilder()
+            ->select('invite')
+            ->from(CompetitionJoinInvite::class, 'invite')
+            ->innerJoin('invite.participantRound', 'entry')
+            ->where('entry.participant = :participantId')
+            ->andWhere('invite.invitedPlayer = :playerId')
+            ->setParameter('participantId', strtolower($memberParticipantId))
+            ->setParameter('playerId', strtolower($playerId))
+            ->orderBy('invite.createdAt', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $invite;
+    }
+
     public function save(CompetitionJoinInvite $invite): void
     {
         $this->entityManager->persist($invite);

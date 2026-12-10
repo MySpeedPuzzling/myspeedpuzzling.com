@@ -17,7 +17,6 @@ use SpeedPuzzling\Web\Results\ResultSocial\MyResultComment;
 use SpeedPuzzling\Web\Results\ResultSocial\ResultCommentView;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
@@ -207,8 +206,8 @@ SQL;
     }
 
     /**
-     * The count of what the viewer is shown per result (rules 1-4), and whether the result takes new comments - one
-     * grouped statement per page of finish cards or per result detail; ids that do not exist are left out.
+     * The count of what the viewer is shown per result (rules 1-4) - one grouped statement per page of finish cards or
+     * per result detail; ids that do not exist are left out.
      *
      * @param list<string> $timeIds
      * @return array<string, CommentSummary> keyed by the time id (lower case)
@@ -225,7 +224,6 @@ SQL;
         $viewerSql = 'CAST(:viewer AS UUID)';
         $shown = ResultCommentRules::sqlShown('c', 'pst', $viewerSql, $this->hiddenPlayers->sqlExclude('c.player_id'));
         $isOwner = ResultCommentRules::sqlIsOwner('pst', $viewerSql);
-        $accepts = CommentsVisibility::sqlOwnersAccept('pst');
         $secret = PuzzleSecrecy::sqlSecret('p');
         $notRelay = IsRelayResult::notRelay('pst');
         $admin = $viewerIsAdmin ? 'TRUE' : 'FALSE';
@@ -234,7 +232,6 @@ SQL;
 SELECT
     summary.time_id,
     summary.thread_shown,
-    summary.accepts,
     CASE WHEN summary.thread_shown THEN (
         SELECT COUNT(c.id)
         FROM result_comment c
@@ -247,15 +244,14 @@ FROM (
         pst.id AS time_id,
         -- Rule 1: displayable, or closed only because the time needs verification and the viewer is an owner / admin
         (pst.player_id IS NOT NULL AND pst.pieces_placed IS NULL AND {$notRelay} AND NOT {$secret}
-            AND (pst.suspicious = false OR {$admin} OR {$isOwner})) AS thread_shown,
-        {$accepts} AS accepts
+            AND (pst.suspicious = false OR {$admin} OR {$isOwner})) AS thread_shown
     FROM puzzle_solving_time pst
         INNER JOIN puzzle p ON p.id = pst.puzzle_id
     WHERE pst.id IN (:ids)
 ) summary
 SQL;
 
-        /** @var list<array{time_id: string, thread_shown: bool, accepts: bool, shown_count: int}> $rows */
+        /** @var list<array{time_id: string, thread_shown: bool, shown_count: int}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
             'viewer' => self::uuidOrNull($viewerId),
@@ -271,7 +267,6 @@ SQL;
                 timeId: $row['time_id'],
                 count: (int) $row['shown_count'],
                 threadShown: $row['thread_shown'],
-                accepts: $row['accepts'],
             );
         }
 

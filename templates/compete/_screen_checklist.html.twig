@@ -1,14 +1,16 @@
 {#
     The set-up checklist (README §5.5): every row green / amber / red, set by the page (compete_flow.js checklistRows()).
     "I'm ready" needs the camera and the synced clock; its tap also unlocks the beeps and keeps the screen on.
+    The simple timer (join-link.md §3.1): no camera, photo or empty-mat row and no set-up tips - the clock, the screen
+    lock, the connection and the charger (data-camera-only / data-timer-only, by the root's data-camera-mode).
 #}
 {% set check_rows = [
-    {name: 'camera', label: 'compete.checklist.row_camera', icon: 'bi-camera-video'},
+    {name: 'camera', label: 'compete.checklist.row_camera', icon: 'bi-camera-video', camera_only: true},
     {name: 'clock', label: 'compete.checklist.row_clock', icon: 'bi-clock'},
     {name: 'wake', label: 'compete.checklist.row_wake', icon: 'bi-brightness-high'},
     {name: 'connection', label: 'compete.checklist.row_connection', icon: 'bi-wifi'},
-    {name: 'uploads', label: 'compete.checklist.row_uploads', icon: 'bi-cloud-arrow-up'},
-    {name: 'emptyMat', label: 'compete.checklist.row_empty_mat', icon: 'bi-image'},
+    {name: 'uploads', label: 'compete.checklist.row_uploads', icon: 'bi-cloud-arrow-up', camera_only: true},
+    {name: 'emptyMat', label: 'compete.checklist.row_empty_mat', icon: 'bi-image', camera_only: true},
 ] %}
 
 <section class="compete-screen compete-screen--checklist" data-compete-screen="checklist" aria-labelledby="compete-checklist-title" hidden>
@@ -23,11 +25,12 @@
     {{ include('compete/_video_second_offer.html.twig') }}
     {%~ endif %}
 
-    <p class="compete-intro">{{ 'compete.checklist.intro'|trans }}</p>
+    <p class="compete-intro" data-camera-only>{{ 'compete.checklist.intro'|trans }}</p>
+    <p class="compete-intro" data-timer-only>{{ 'compete.checklist.timer_intro'|trans }}</p>
 
     <ul class="compete-checks">
         {% for row in check_rows %}
-            <li class="compete-check" data-compete-check="{{ row.name }}" data-level="warn">
+            <li class="compete-check" data-compete-check="{{ row.name }}" data-level="warn"{% if row.camera_only ?? false %} data-camera-only{% endif %}>
                 <i class="bi {{ row.icon }} compete-check-icon" aria-hidden="true"></i>
                 <div class="compete-check-body">
                     <span class="compete-check-label">{{ row.label|trans }}</span>
@@ -53,12 +56,13 @@
             <i class="bi bi-plug compete-check-icon" aria-hidden="true"></i>
             <div class="compete-check-body">
                 <span class="compete-check-label">{{ 'compete.checklist.row_charger'|trans }}</span>
-                <span class="compete-check-detail">{{ 'compete.checklist.charger_text'|trans }}</span>
+                <span class="compete-check-detail" data-camera-only>{{ 'compete.checklist.charger_text'|trans }}</span>
+                <span class="compete-check-detail" data-timer-only>{{ 'compete.checklist.timer_charger_text'|trans }}</span>
             </div>
         </li>
     </ul>
 
-    <details class="compete-setup">
+    <details class="compete-setup" data-camera-only>
         <summary>{{ 'compete.checklist.setup_title'|trans }}</summary>
         <ul class="mb-0">
             <li>{{ 'compete.checklist.setup_stand'|trans }}</li>
@@ -71,7 +75,7 @@
     <button type="button" class="btn btn-success btn-lg compete-ready" data-compete-target="readyButton" data-action="compete#ready" disabled>
         <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'compete.checklist.ready'|trans }}
     </button>
-    <p class="compete-ready-hint small text-muted" data-compete-show="readyHint">{{ 'compete.checklist.ready_hint'|trans }}</p>
+    <p class="compete-ready-hint small text-muted" data-compete-show="readyHint"><span data-camera-only>{{ 'compete.checklist.ready_hint'|trans }}</span><span data-timer-only>{{ 'compete.checklist.timer_ready_hint'|trans }}</span></p>
 
     {{ include('compete/_practice_button.html.twig') }}
 </section>

@@ -43,6 +43,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalcu
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -309,9 +310,8 @@ final class CandidatePredictionsSideBySideTest extends KernelTestCase
             $container->get(PredictionReconstructor::class),
             $container->get(SolvingTimePredictionRecordRepository::class),
             $container->get(ClockInterface::class),
-            $this->provider(),
+            new ReconstructionScopeProvider($this->provider(), candidateRows: false),
             $container->get(GetTimesAwaitingImagePredictions::class),
-            candidateRows: false,
         );
 
         // Like the bus: in a transaction (the handler locks the player's times)

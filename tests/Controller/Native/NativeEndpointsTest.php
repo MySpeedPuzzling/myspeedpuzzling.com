@@ -421,6 +421,53 @@ final class NativeEndpointsTest extends WebTestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function nativeLocales(): iterable
+    {
+        foreach (NativeTabController::LOCALES as $locale) {
+            yield $locale => [$locale];
+        }
+    }
+
+    #[DataProvider('nativeLocales')]
+    public function testTheSignInToContinuePageOfAGuest(string $locale): void
+    {
+        $browser = self::createClient();
+        $url = $browser->getContainer()->get(RouterInterface::class)->generate('native_sign_in_required', ['_locale' => $locale, 'return' => '/en/edit-profile']);
+        self::assertStringStartsWith('/native/', $url);
+
+        $crawler = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+
+        self::assertResponseIsSuccessful();
+        $response = $browser->getResponse();
+        self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
+        self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        self::assertCount(1, $crawler->filter('[data-testid="native-sign-in-required"][data-controller="native-auth-gate"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-sign-in"][href="/login?return=/native/after-sign-in"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="native-gate-register"][href="/register?return=/native/after-sign-in"]'));
+        self::assertStringNotContainsString('native_app.', (string) $response->getContent(), 'every text translated');
+    }
+
+    public function testTheSignInToContinuePageSendsASignedInPlayerOn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $router = $browser->getContainer()->get(RouterInterface::class);
+
+        $browser->request('GET', '/native/en/sign-in-required?return=/en/edit-profile');
+        self::assertResponseRedirects('/en/edit-profile');
+
+        $browser->request('GET', '/native/en/sign-in-required?return=' . rawurlencode('/en/edit-profile?tab=privacy'));
+        self::assertResponseRedirects('/en/edit-profile?tab=privacy');
+
+        foreach (['', '//evil.example', 'https://evil.example/x'] as $return) {
+            $browser->request('GET', '/native/en/sign-in-required?return=' . rawurlencode($return));
+            self::assertResponseRedirects($router->generate('native_tab', ['tab' => 'home']));
+        }
+    }
+
+    /**
      * Opened from the You page, saving the profile pushed the profile over the form (Back showed the stale form): in
      * the apps the forms replace themselves by their result. The web keeps its markup.
      */

@@ -75,6 +75,44 @@
             </div>
         </div>
 
+        {#- Online timing (docs/features/online-competitions/join-link.md §3.6) - an online event with rounds, every organiser -#}
+        {% if form.onlineTiming is defined %}
+            <div class="card shadow-sm mb-3" data-event-wizard-extra="online_timing">
+                <div class="card-body">
+                    <div class="form-switch">{{ form_row(form.onlineTiming, {row_attr: {class: 'mb-0'}}) }}</div>
+                    <div class="mt-3" data-organizer-form-target="part" data-show-field="onlineTiming" data-show-values="1">
+                        {# A fieldset, not the form label: one of the two is always chosen, so no "required" mark #}
+                        <fieldset>
+                        <legend class="form-label fs-base fw-semibold">{{ 'online_rounds.settings.camera_mode.label'|trans }}</legend>
+                        {% for child in form.onlineCameraMode %}
+                            <div class="form-check mb-1" data-event-wizard-online-mode="{{ child.vars.value }}">
+                                {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
+                                <label class="form-check-label d-inline-flex align-items-center gap-2" for="{{ child.vars.id }}">
+                                    {{- child.vars.label|trans -}}
+                                    {%- if child.vars.value == 'required' %}<span class="badge rounded-pill text-bg-warning fw-semibold">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif -%}
+                                </label>
+                                {% do child.setRendered %}
+                                <div class="form-text mt-0">{{ ('online_rounds.settings.camera_mode.' ~ child.vars.value ~ '_line')|trans }}</div>
+                            </div>
+                        {% endfor %}
+                        </fieldset>
+                        {% do form.onlineCameraMode.setRendered %}
+                        {{ form_errors(form.onlineCameraMode) }}
+                        <p class="form-text mb-3" data-event-wizard-online-results><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'event_wizard.extras.online_results'|trans }}</p>
+                        <div class="form-switch">{{ form_row(form.onlineJoin, {row_attr: {class: 'mb-0'}}) }}</div>
+                    </div>
+                </div>
+            </div>
+        {% elseif extras.onlineTimingShown %}
+            <div class="card shadow-sm mb-3" data-event-wizard-extra="online_timing" data-event-wizard-set-up>
+                <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                    <i class="ci-check-circle text-success"></i>
+                    <span class="me-auto">{{ include('event_wizard/_online_timing_line.html.twig', {extras: extras}, with_context = false) }}</span>
+                    <a class="small" href="{{ path('online_round_settings', {roundId: extras.firstOnlineRoundId}) }}">{{ 'event_wizard.get_ready.link.manage'|trans }}</a>
+                </div>
+            </div>
+        {% endif %}
+
         {% if extras.toolkit %}
             <h2 class="h6 text-muted text-uppercase small mt-4 mb-2" data-event-wizard-toolkit-rows>{{ 'event_wizard.extras.toolkit_heading'|trans }}</h2>
 

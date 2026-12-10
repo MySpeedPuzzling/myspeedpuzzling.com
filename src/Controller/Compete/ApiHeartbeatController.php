@@ -79,7 +79,7 @@ final class ApiHeartbeatController extends AbstractController
         if ($access->roundId !== null && $access->entryId !== null) {
             try {
                 $holdsEntry = $access->activeDeviceId === null || $access->activeDeviceId === $heartbeat->deviceId;
-                $this->onlinePresence->beat($access->roundId, $access->participantId, $heartbeat->telemetry, $this->api->nowMs(), $holdsEntry);
+                $this->onlinePresence->beat($access->roundId, $access->presenceKey(), $heartbeat->telemetry, $this->api->nowMs(), $holdsEntry);
             } catch (\Throwable $e) {
                 $this->logger->warning('Recording an online heartbeat failed', [
                     'round_id' => $access->roundId,

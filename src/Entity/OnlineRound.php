@@ -152,8 +152,17 @@ class OnlineRound
      */
     public function changeTimingMode(OnlineCameraMode $cameraMode, OnlineConfirmation $confirmation): void
     {
-        $this->cameraMode = $cameraMode;
-        $this->confirmation = $confirmation;
+        $this->changeSettings(
+            detectionMode: $this->detectionMode,
+            videoEnabled: $this->videoEnabled,
+            participantsSeeEachOther: $this->participantsSeeEachOther,
+            studioEnabled: $this->studioEnabled,
+            recordingEnabled: $this->recordingEnabled,
+            unfinishedMeasure: $this->unfinishedMeasure,
+            missingPieceRule: $this->missingPieceRule,
+            cameraMode: $cameraMode,
+            confirmation: $confirmation,
+        );
     }
 
     /**
@@ -166,7 +175,21 @@ class OnlineRound
     }
 
     /**
-     * Every setting at once - call it with named arguments (UpdateOnlineRoundSettings)
+     * The camera mode is fixed by the same rule as finish detection (join-link.md §3.1): from the round's start until a
+     * Reset the phones decided whether they film - only a round waiting for its start may switch it.
+     */
+    public function cameraModeLockedAt(DateTimeImmutable $now): bool
+    {
+        return $this->detectionModeLockedAt($now);
+    }
+
+    /**
+     * Every setting at once - call it with named arguments (UpdateOnlineRoundSettings). The camera mode and the
+     * confirmation are optional (null = kept as they are - the callers from before the join link pass neither).
+     *
+     * The simple timer (camera mode `none`, join-link.md §3.1) has no camera: finish detection is forced `off`, live
+     * video, participants seeing each other, the studio and the recording are forced off - whatever was asked. The one
+     * place of that rule: the settings form hides those fields, the internal API and the wizard go through here.
      */
     public function changeSettings(
         OnlineDetectionMode $detectionMode,
@@ -176,13 +199,29 @@ class OnlineRound
         bool $recordingEnabled,
         OnlineUnfinishedMeasure $unfinishedMeasure,
         OnlineMissingPieceRule $missingPieceRule,
+        null|OnlineCameraMode $cameraMode = null,
+        null|OnlineConfirmation $confirmation = null,
     ): void {
-        $this->detectionMode = $detectionMode;
-        $this->videoEnabled = $videoEnabled;
-        $this->participantsSeeEachOther = $participantsSeeEachOther;
-        $this->studioEnabled = $studioEnabled;
-        $this->recordingEnabled = $recordingEnabled;
+        $this->cameraMode = $cameraMode ?? $this->cameraMode;
+        $this->confirmation = $confirmation ?? $this->confirmation;
+        $withCamera = $this->cameraMode === OnlineCameraMode::Required;
+
+        $this->detectionMode = $withCamera ? $detectionMode : OnlineDetectionMode::Off;
+        $this->videoEnabled = $withCamera && $videoEnabled;
+        $this->participantsSeeEachOther = $withCamera && $participantsSeeEachOther;
+        $this->studioEnabled = $withCamera && $studioEnabled;
+        $this->recordingEnabled = $withCamera && $recordingEnabled;
         $this->unfinishedMeasure = $unfinishedMeasure;
         $this->missingPieceRule = $missingPieceRule;
+    }
+
+    public function usesCamera(): bool
+    {
+        return $this->cameraMode === OnlineCameraMode::Required;
+    }
+
+    public function confirmsAutomatically(): bool
+    {
+        return $this->confirmation === OnlineConfirmation::Automatic;
     }
 }

@@ -511,6 +511,15 @@ readonly final class PlayerNotification
     }
 
     /**
+     * A co-puzzler pick on an online event's join link (docs/features/online-competitions/join-link.md D5): the event and
+     * the member row ride on the participant link fields, who picked on the target player fields
+     */
+    public function isCompetitionJoinInviteNotification(): bool
+    {
+        return $this->participantLinkParticipantId !== null && $this->notificationType === NotificationType::CompetitionJoinInvited;
+    }
+
+    /**
      * "New community photos at {event}" (docs/features/galleries.md §4.8): the event's id, name and address ride on the
      * participant link fields - no uploader is named
      */

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CompetitorPageSettings;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -19,6 +20,8 @@ readonly final class EventWizardExtrasState
      * @param array<string, list<string>> $tableRoundIds category value => its rounds using table numbers, in schedule
      *     order (Solo, Pairs, Teams) - what "Name the tables" writes (spws-wizard.md package D)
      * @param list<CompetitionRoundForManagement> $namedTableRounds the first round per category whose tables have names
+     * @param list<string> $onlineTimingRoundIds the rounds that can use online timing (OnlineTimingAvailability: an online
+     *     event, not a pick round), in schedule order - what "Online timing" turns on (join-link.md §3.6)
      */
     public function __construct(
         public string $competitionId,
@@ -43,7 +46,30 @@ readonly final class EventWizardExtrasState
         public bool $toolkit,
         public array $tableRoundIds = [],
         public array $namedTableRounds = [],
+        public array $onlineTimingRoundIds = [],
+        // The event's rounds using online timing (online_round) - once there is one, the Online timing page manages it
+        public int $onlineRoundsCount = 0,
+        public null|string $firstOnlineRoundId = null,
+        public null|OnlineCameraMode $onlineCameraMode = null,
+        public bool $onlineJoinLinkOn = false,
     ) {
+    }
+
+    /**
+     * "Online timing" (join-link.md §3.6, D2) - an online event with a round that can use it and none using it yet.
+     * Not a toolkit row: managing online timing is COMPETITION_EDIT (D1).
+     */
+    public function onlineTimingOffered(): bool
+    {
+        return $this->isOnline && $this->onlineTimingRoundIds !== [] && $this->onlineRoundsCount === 0;
+    }
+
+    /**
+     * Already on: a line with "Manage" (never turned off from here)
+     */
+    public function onlineTimingShown(): bool
+    {
+        return $this->isOnline && $this->onlineRoundsCount > 0 && $this->firstOnlineRoundId !== null;
     }
 
     /**

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
@@ -14,10 +16,17 @@ use Symfony\Component\Validator\Constraints as Assert;
  * The settings of a round's online timing the organiser chooses on its "Online timing" page (online_round_settings,
  * docs/features/online-competitions/). Live video and participants seeing each other are in the form only while a
  * media server is configured (LiveKitSettings, contract phase-1b.md §2) - without one they keep their values. The studio
- * and recording are not in the form and keep theirs.
+ * and recording are not in the form and keep theirs. How people take part (the camera on the puzzle or the simple timer)
+ * and whether taps are recorded automatically: docs/features/online-competitions/join-link.md §3.1, §3.2.
  */
 final class OnlineRoundSettingsFormData
 {
+    #[Assert\NotNull]
+    public null|OnlineCameraMode $cameraMode = null;
+
+    #[Assert\NotNull]
+    public null|OnlineConfirmation $confirmation = null;
+
     #[Assert\NotNull]
     public null|OnlineDetectionMode $detectionMode = null;
 
@@ -34,6 +43,8 @@ final class OnlineRoundSettingsFormData
     public static function fromOnlineRound(OnlineRound $onlineRound): self
     {
         $data = new self();
+        $data->cameraMode = $onlineRound->cameraMode;
+        $data->confirmation = $onlineRound->confirmation;
         $data->detectionMode = $onlineRound->detectionMode;
         $data->unfinishedMeasure = $onlineRound->unfinishedMeasure;
         $data->missingPieceRule = $onlineRound->missingPieceRule;

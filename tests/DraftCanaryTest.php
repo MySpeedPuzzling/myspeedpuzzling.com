@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotEligibleForMarketplace;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -35,6 +37,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -50,6 +53,10 @@ use Symfony\Component\HttpFoundation\Response;
  * Documented exemption: competition displays (`/display/{token}/state|design`, toolkit D-displays-overlays.md §2) work
  * for a draft by their token on purpose - a rehearsal before publishing, the token is the organiser's capability - and
  * are no listing: nothing links to them (CompetitionDisplayStateControllerTest::testADraftEventsDisplayWorksByItsToken).
+ * The same for an online event's join link (`/join/{token}`, docs/features/online-competitions/join-link.md §3.4): the
+ * wizard creates events as drafts and the organiser shares the link before publishing - the token is the right, a
+ * wrong or switched-off one names nothing, and joining puts the draft on no surface
+ * (testAnOnlineDraftsJoinLinkWorksOnlyByItsToken).
  */
 final class DraftCanaryTest extends WebTestCase
 {
@@ -589,6 +596,30 @@ final class DraftCanaryTest extends WebTestCase
             'SELECT COUNT(*) FROM puzzle_solving_time WHERE competition_id = :id',
             ['id' => OrganizationFixture::COMPETITION_DRAFT_NIGHT],
         ));
+    }
+
+    public function testAnOnlineDraftsJoinLinkWorksOnlyByItsToken(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on']);
+        $connection = self::getContainer()->get(Connection::class);
+        $competitionId = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        self::assertTrue((bool) $connection->fetchOne('SELECT is_draft FROM competition WHERE id = :id', ['id' => $competitionId]));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineJoin($competitionId));
+        $token = $connection->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertIsString($token);
+        $name = $connection->fetchOne('SELECT name FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertIsString($name);
+
+        $browser->request('GET', '/en/join/' . $token);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($name, (string) $browser->getResponse()->getContent());
+
+        $browser->request('GET', '/en/join/' . substr($token, 0, -1) . 'x');
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+
+        $browser->request('GET', '/en/events');
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
     }
 
     /**

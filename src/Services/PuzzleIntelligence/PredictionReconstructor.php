@@ -125,12 +125,45 @@ final class PredictionReconstructor implements ResetInterface
      */
     public function reconstructSideBySide(string $playerId, array $timeIds, bool $withCandidate = true): array
     {
+        return $this->reconstructFrom($playerId, $this->fetchPlayerSolves($playerId), $timeIds, $withCandidate);
+    }
+
+    /**
+     * The reconstruction of a time that is not in the database yet - a back-dated add, right before its handler persists
+     * it (SolvingTimePredictor::predictAddedTime()). The player's stored solves with this one put in its place in the
+     * insights order, exactly as fetchPlayerSolves() would read them once it is saved, and the conditions of the solve
+     * from the entity (conditionsOf() reads them by id) - so the result equals reconstructSideBySide() of the same time
+     * after the commit (pinned by SolvingTimePredictionRecordingTest).
+     *
+     * @param bool $withCandidate also the candidate model's (v4) prediction
+     */
+    public function reconstructUnsaved(string $playerId, PredictionInputSolve $solve, SolveConditions $conditions, bool $withCandidate = true): null|PredictionsSideBySide
+    {
+        $playerSolves = array_values(array_filter(
+            $this->fetchPlayerSolves($playerId),
+            static fn (PredictionInputSolve $stored): bool => $stored->id !== $solve->id,
+        ));
+        $playerSolves[] = $solve;
+
+        // ORDER BY COALESCE(finished_at, tracked_at), tracked_at, id - a uuid sorts like its lower-case text
+        usort($playerSolves, static fn (PredictionInputSolve $a, PredictionInputSolve $b): int => [$a->solved, $a->tracked, $a->id] <=> [$b->solved, $b->tracked, $b->id]);
+
+        return $this->reconstructFrom($playerId, $playerSolves, [$solve->id], $withCandidate, [$solve->id => $conditions])[$solve->id] ?? null;
+    }
+
+    /**
+     * @param list<PredictionInputSolve> $playerSolves the player's solo solves with seconds, in the insights order
+     * @param list<string> $timeIds
+     * @param array<string, SolveConditions> $knownConditions the conditions of targets not in the database
+     * @return array<string, PredictionsSideBySide>
+     */
+    private function reconstructFrom(string $playerId, array $playerSolves, array $timeIds, bool $withCandidate, array $knownConditions = []): array
+    {
         $targetIds = array_flip($timeIds);
 
         /** @var array<string, list<PredictionInputSolve>> $qualifyingByPuzzle chronological */
         $qualifyingByPuzzle = [];
         $targets = [];
-        $playerSolves = $this->fetchPlayerSolves($playerId);
 
         foreach ($playerSolves as $solve) {
             if ($solve->qualifying) {
@@ -217,7 +250,7 @@ final class PredictionReconstructor implements ResetInterface
         // The candidate model (v4, never shown) after every shown prediction is made, with statements of its own - a
         // failure there costs only the candidate's rows of this run, never the shown ones
         try {
-            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals);
+            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions);
         } catch (Throwable $e) {
             $this->logger->warning('Could not reconstruct the candidate predictions of a player - left for the next backfill', [
                 'playerId' => $playerId,
@@ -244,6 +277,7 @@ final class PredictionReconstructor implements ResetInterface
      * @param array<int, array<string, list<PredictionInputSolve>>> $firstAttemptCandidates the player's, pieces count => puzzle => candidates
      * @param array<string, list<PredictionInputSolve>> $qualifyingByPuzzle
      * @param array<string, list<float>> $repeatResiduals
+     * @param array<string, SolveConditions> $knownConditions the conditions of targets not in the database
      * @return array<string, PredictionsSideBySide>
      */
     private function withCandidatePredictions(
@@ -258,6 +292,7 @@ final class PredictionReconstructor implements ResetInterface
         PaceTimeline $solverPaces,
         array $qualifyingByPuzzle,
         array $repeatResiduals,
+        array $knownConditions = [],
     ): array {
         $candidate = $this->parametersProvider->candidate();
 
@@ -267,7 +302,11 @@ final class PredictionReconstructor implements ResetInterface
 
         $firstTryTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => isset($inputsOfTargets[$target->id])));
         $brandPriors = $this->candidateBrandPriors(array_values(array_unique(array_map(static fn (PredictionInputSolve $target): string => $target->puzzleId, $firstTryTargets))));
-        $conditions = $this->conditionsOf(array_map(static fn (PredictionInputSolve $target): string => $target->id, $firstTryTargets));
+        $storedFirstTryIds = array_values(array_filter(
+            array_map(static fn (PredictionInputSolve $target): string => $target->id, $firstTryTargets),
+            static fn (string $timeId): bool => isset($knownConditions[$timeId]) === false,
+        ));
+        $conditions = $knownConditions + ($storedFirstTryIds !== [] ? $this->conditionsOf($storedFirstTryIds) : []);
         $flags = $candidate->features()->flagMask() !== 0
             ? $this->attemptFlags(array_values(array_unique(array_map(static fn (PredictionInputSolve $target): string => $target->puzzleId, $firstTryTargets))))
             : [];

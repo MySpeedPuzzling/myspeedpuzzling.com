@@ -7,6 +7,13 @@ namespace SpeedPuzzling\Web\Tests;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Message\JoinOnlineRound;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
+use Symfony\Component\Messenger\MessageBusInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -189,6 +196,73 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertNotSame('', $onScreen->answers, 'The blocker\'s board must add rows too.');
         self::assertStringNotContainsString(self::BLOCKED, $onScreen->answers, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $onScreen->answers, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * The join link (docs/features/online-competitions/join-link.md D5): the pick list of co-puzzlers on the join page
+     * never offers a player blocked either way, and a team request sent before the block is neither a bell row nor an
+     * open invite page for the blocker afterwards
+     */
+    public function testTheJoinLinksPickListAndTeamRequestsKeepTheBlocklist(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on']);
+        $database = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $competitionId = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $pairsRound = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category)
+             VALUES (:id, :competition, 'Pairs round', 60, " . TestClock::SQL_NOW . " + INTERVAL '30 days', 'pairs-round', 'duo')",
+            ['id' => $pairsRound, 'competition' => $competitionId],
+        );
+        $bus->dispatch(new EnableOnlineRound($competitionId, $pairsRound, PlayerFixture::PLAYER_ADMIN));
+        // The two puzzled together, so each is the other's co-puzzler
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ", 'Old pair')", ['id' => $teamId, 'key' => sha1($teamId)]);
+        foreach ([self::BLOCKER, self::BLOCKED] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+                ['position' => ParameterType::INTEGER],
+            );
+        }
+        $bus->dispatch(new EnableOnlineJoin($competitionId));
+        $token = $database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertIsString($token);
+        $page = '/en/join/' . $token . '?round=' . $pairsRound;
+
+        // Before the block: each is offered to the other, and the blocked player's request reaches the blocker
+        foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('select[name="members[0][pick]"] option[value="' . $other . '"]'), 'No pick offered - no canary.');
+        }
+        $bus->dispatch(new JoinOnlineRound($competitionId, $pairsRound, $token, self::BLOCKED, null, null, [new OnlineJoinMember(self::BLOCKER_NAME, self::BLOCKER)], null, null, null));
+        $memberId = $database->fetchOne(
+            'SELECT entry.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round entry ON entry.id = invite.participant_round_id WHERE invite.invited_player_id = :player',
+            ['player' => self::BLOCKER],
+        );
+        self::assertIsString($memberId);
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(1, $crawler->filter('[data-testid="join-invite-notification"]'), 'No request in the bell - no canary.');
+        $browser->request('GET', '/en/team-invite/' . $memberId);
+        self::assertResponseIsSuccessful();
+
+        $this->block();
+
+        foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $crawler = $browser->request('GET', $page);
+            self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The join page offers a player blocked either way.');
+        }
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertCount(0, $crawler->filter('[data-testid="join-invite-notification"]'), 'The bell shows a blocked player\'s team request.');
+        $browser->request('GET', '/en/team-invite/' . $memberId);
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
     }
 
     private function block(): void

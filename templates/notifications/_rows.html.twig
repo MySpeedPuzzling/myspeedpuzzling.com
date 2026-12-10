@@ -379,6 +379,26 @@
                     {{- (listing_type == 'ListingRequested' ? 'listing_request.notification.answer' : 'listing_request.notification.open')|trans -}}
                 </a>
             </td>
+        {% elseif notification.isCompetitionJoinInviteNotification %}
+            {# A co-puzzler pick on an online event's join link (docs/features/online-competitions/join-link.md D5): who
+               picked the reader (named even when private, never by picture), the event; leads to the answer page #}
+            <td class="text-center" style="width: 60px;">
+                <i class="bi bi-people text-primary fs-3" aria-hidden="true"></i>
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-testid="join-invite-notification">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {{ 'online_join.notification.invited'|trans({
+                    '%name%': '<b>' ~ (notification.targetPlayerName ?? '')|e ~ '</b>',
+                    '%event%': '<b>' ~ notification.participantLinkCompetitionName|e ~ '</b>',
+                })|raw }}
+            </td>
+
+            <td class="" style="width: 80px;">
+                <a href="{{ path('competition_join_invite', {participantId: notification.participantLinkParticipantId}) }}" class="btn btn-sm btn-primary text-nowrap" data-testid="join-invite-notification-answer">
+                    {{ 'online_join.notification.answer'|trans }}
+                </a>
+            </td>
         {% elseif notification.isParticipantLinkNotification %}
             {# Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's
                "people are waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me"

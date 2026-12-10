@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * detection error of a confirmed finish (confirmed − the candidate it was detected by, OnlineReviewAssessment) - and
  * (Phase 3) the completeness check of the photo the review opens on (the suggested candidate's or tap's photo -
  * OnlineReview): `false` while the check is off (no `check` key at all - the JSON as before), null when there is no
- * such photo.
+ * such photo. A confirmation made by itself (join-link.md §3.2) carries `confirmed.automatic: true` - only then.
  */
 readonly final class OnlineReviewEntry implements \JsonSerializable
 {
@@ -42,6 +42,8 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         public int $candidates = 0,
         public null|int $detectionErrorMs = null,
         public null|false|OnlineFinishPhotoCheck $check = false,
+        // When the confirmation was made by itself (join-link.md §3.2) - null: by a person, or not confirmed
+        public null|int $autoConfirmedAtMs = null,
     ) {
     }
 
@@ -69,6 +71,7 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
             candidates: $this->candidates,
             detectionErrorMs: $this->detectionErrorMs,
             check: $check,
+            autoConfirmedAtMs: $this->autoConfirmedAtMs,
         );
     }
 
@@ -92,6 +95,8 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
                 'reviewedAtMs' => $this->reviewedAtMs,
                 'adjustmentMs' => $this->adjustmentMs,
                 'detectionErrorMs' => $this->detectionErrorMs,
+                // Recorded automatically (join-link.md §3.2) - the key only then, the row as before otherwise
+                ...($this->autoConfirmedAtMs === null ? [] : ['automatic' => true]),
             ],
             'flags' => $this->flags,
             'taps' => $this->taps,

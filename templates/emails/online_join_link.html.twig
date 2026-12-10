@@ -1,0 +1,23 @@
+{% extends 'emails/_card_layout.html.twig' %}
+{% trans_default_domain 'emails' %}
+{# "Your link to {round}" (SendOnlineJoinLinkEmailHandler, docs/features/online-competitions/join-link.md D7): the joiner
+   gave their address on the join page - the personal link, so a lost browser never loses the place. Names are the
+   organiser's and the joiner's text - auto-escaped. Nothing of the puzzle. #}
+{% set preheader = 'online_join_link.preheader'|trans %}
+
+{% block cards %}
+    {{ card_open }}
+        <h1 style="-webkit-hyphens: none; hyphens: none; font-size: 24px; line-height: 1.25; font-weight: bold; color: #373f50; margin: 0 0 12px 0; Margin: 0 0 12px 0;">{{ 'online_join_link.title'|trans({'%event%': eventName}) }}</h1>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0 0 12px 0; Margin: 0 0 12px 0; line-height: 1.5;">{{ 'online_join_link.greeting'|trans({'%name%': participantName}) }}</p>
+        <p style="-webkit-hyphens: none; hyphens: none; margin: 0; Margin: 0; line-height: 1.5;">{{ 'online_join_link.intro'|trans({'%round%': roundName, '%time%': zoned_datetime(roundStartsAt, roundTimezone)}) }}</p>
+    {{ card_close }}
+
+    {{ card_open }}
+        <center style="min-width: 0;">
+            <button href="{{ competeUrl }}">{{ 'online_join_link.button'|trans }}</button>
+        </center>
+        <p style="-webkit-hyphens: none; hyphens: none; font-size: 14px; line-height: 1.5; color: #6b7488; margin: 14px 0 0 0; Margin: 14px 0 0 0;">{{ 'online_join_link.keep_private'|trans }}</p>
+    {{ card_close }}
+{% endblock %}
+
+{% block footer_note %}{{ 'online_join_link.why'|trans({'%event%': eventName}) }}{% endblock %}

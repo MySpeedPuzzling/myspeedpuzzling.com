@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\SolvingTimePredictor;
 use SpeedPuzzling\Web\Services\SolvingTimeEventDerivation;
 
 /**
@@ -22,13 +23,15 @@ use SpeedPuzzling\Web\Services\SolvingTimeEventDerivation;
  * - anything else (somebody else's draft or pending event) or a rejected one: refused.
  *
  * linkNow() sets the link through the edit's own entity path (PuzzleSolvingTime::linkToEvent() = what modify() does to
- * the link) and derives the series pick's edition and the round like the edit (SolvingTimeEventDerivation).
+ * the link) and derives the series pick's edition and the round like the edit (SolvingTimeEventDerivation); a time newly
+ * at an event gets its prediction made again (PuzzleSolvingTime::linkToEvent() forgets it).
  */
 readonly final class EventLinkRule
 {
     public function __construct(
         private GetCompetitionPermissions $getCompetitionPermissions,
         private SolvingTimeEventDerivation $solvingTimeEventDerivation,
+        private SolvingTimePredictor $solvingTimePredictor,
     ) {
     }
 
@@ -77,5 +80,8 @@ readonly final class EventLinkRule
     {
         $solvingTime->linkToEvent($competition, $series);
         $this->solvingTimeEventDerivation->derive($solvingTime);
+        // A time that was not at an event before: its stored prediction is forgotten (the shown model reads the
+        // condition) and made again in the background, like after an edit
+        $this->solvingTimePredictor->reconstructIfPending($solvingTime);
     }
 }

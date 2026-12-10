@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\OnlineRoundSettingsFormData;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
@@ -19,7 +21,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * participants report when time is up, the missing-piece rule - every choice a radio list, the organiser reads all of
  * them before choosing - and, with `video_available` (a media server is configured, LiveKitSettings), the live video
  * switches: the puzzle cameras live, and participants seeing each other. With `detection_locked` (the round has a start -
- * OnlineRound::detectionModeLockedAt()) the finish detection is shown disabled: it keeps its value until a Reset.
+ * OnlineRound::detectionModeLockedAt()) the finish detection is shown disabled: it keeps its value until a Reset - and
+ * so is the camera mode (join-link.md §3.1, `cameraMode`: the simple timer or the camera on the puzzle - the template
+ * draws its two choices as option cards). `confirmation` (§3.2): the organiser's review or automatic.
  *
  * @extends AbstractType<OnlineRoundSettingsFormData>
  */
@@ -30,6 +34,25 @@ final class OnlineRoundSettingsFormType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $builder->add('cameraMode', EnumType::class, [
+            'class' => OnlineCameraMode::class,
+            // The simple timer first - the default (join-link.md D3)
+            'choices' => [OnlineCameraMode::None, OnlineCameraMode::Required],
+            'expanded' => true,
+            'label' => 'online_rounds.settings.camera_mode.label',
+            'choice_label' => static fn (OnlineCameraMode $mode): string => 'online_rounds.settings.camera_mode.' . $mode->value,
+            'disabled' => $options['detection_locked'] === true,
+        ]);
+
+        $builder->add('confirmation', EnumType::class, [
+            'class' => OnlineConfirmation::class,
+            'choices' => [OnlineConfirmation::Automatic, OnlineConfirmation::Review],
+            'expanded' => true,
+            'label' => 'online_rounds.settings.confirmation.label',
+            'help' => 'online_rounds.settings.confirmation.help',
+            'choice_label' => static fn (OnlineConfirmation $confirmation): string => 'online_rounds.settings.confirmation.' . $confirmation->value,
+        ]);
+
         $builder->add('detectionMode', EnumType::class, [
             'class' => OnlineDetectionMode::class,
             'expanded' => true,

@@ -20,9 +20,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * "Hide applause" (docs/features/home-feed/phase-4-comments.md "The opt-out rules"), per path: no reactions row, who
- * list or counts for the player, no bell row; their own results take no new applause; what others gave before stays
- * visible to others as text without the toggle; the story Share and "faster" are untouched; switching back restores
- * everything and brings the old rows back read.
+ * list or counts for the player, no bell row. It never closes their results (Jan 2026-12-10, D-optout-reach): others
+ * applaud there as on any result, also on a pair with one opted-out member, whose other members are told as usual; the
+ * story Share and "faster" are untouched; switching back shows everything and brings the old rows back read.
  */
 final class ReactionsOptOutTest extends WebTestCase
 {
@@ -78,44 +78,48 @@ final class ReactionsOptOutTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[name$="[reactionsOptedOut]"]'));
     }
 
-    public function testAnOptedOutOwnersResultTakesNoNewApplauseButShowsWhatWasGiven(): void
+    public function testAnOptedOutOwnersResultStillTakesApplauseFromOthers(): void
     {
         $this->seedApplause(self::TIME, PlayerFixture::PLAYER_ADMIN);
         $this->optOut(self::OWNER);
+
+        // Others see the toggle and applaud as on any result
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertCount(1, $crawler->filter('.rx-' . self::TIME . '.rx-inline button.rx-clap'));
 
         $this->react(self::TIME);
-        self::assertResponseStatusCodeSame(404, 'the same answer as a result that takes no reactions');
-        self::assertSame(1, $this->applause(self::TIME));
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $this->applause(self::TIME));
+        self::assertStringContainsString('rx-clap', (string) $this->browser->getResponse()->getContent(), 'the toggle stays in the answer');
 
+        // The owner sees none of it and is told nothing
+        self::assertSame(0, $this->bellRows(self::OWNER), 'no bell row, so no push either');
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('.rx-' . self::TIME));
+
+        // Switched back on: the count shows again, with the applause given meanwhile
+        $this->switchBackOn(self::OWNER);
         $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
         $row = $crawler->filter('.rx-' . self::TIME . '.rx-inline');
-        self::assertCount(1, $row, 'what was given stays visible to others');
-        self::assertCount(0, $row->filter('button.rx-clap'), 'as text, never a new tap');
-        self::assertSame(0, $this->bellRows(self::OWNER));
+        self::assertCount(1, $row);
+        self::assertStringContainsString('2', $row->text(''));
     }
 
-    /**
-     * The owner's opt-out stops NEW applause only (D-optout-reach): a player who applauded before keeps the toggle and
-     * takes theirs back; after that, no new one
-     */
-    public function testAnEarlierApplauderTakesTheirsBackAfterTheOwnerHidApplause(): void
+    public function testAPairWithOneOptedOutMemberTakesApplauseAndTellsTheOtherMember(): void
     {
-        $this->seedApplause(self::TIME, PlayerFixture::PLAYER_WITH_STRIPE);
-        $this->optOut(self::OWNER);
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        // TIME_12: a pair of PLAYER_REGULAR and PLAYER_PRIVATE
+        self::getContainer()->get('limiter.reaction_notify_per_reactor')->create(strtolower(PlayerFixture::PLAYER_ADMIN) . '|' . PuzzleSolvingTimeFixture::TIME_12)->reset();
+        $this->optOut(PlayerFixture::PLAYER_PRIVATE);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
-        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
-        self::assertCount(1, $crawler->filter('.rx-' . self::TIME . '.rx-inline button.rx-clap'), 'the toggle to take it back');
-
-        $this->browser->request('POST', '/en/result/' . self::TIME . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '0'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        $this->react(PuzzleSolvingTimeFixture::TIME_12);
         self::assertResponseIsSuccessful();
-        self::assertSame(0, $this->applause(self::TIME));
-        self::assertStringNotContainsString('rx-clap', (string) $this->browser->getResponse()->getContent(), 'no toggle for a new one in the answer');
-
-        $this->react(self::TIME);
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame(0, $this->applause(self::TIME));
+        self::assertSame(1, $this->applause(PuzzleSolvingTimeFixture::TIME_12));
+        self::assertSame(1, $this->bellRows(PlayerFixture::PLAYER_REGULAR), 'the member who did not opt out is told');
+        self::assertSame(0, $this->bellRows(PlayerFixture::PLAYER_PRIVATE), 'the opted-out member is not');
     }
 
     public function testRowsDisappearWhileOptedOutAndComeBackRead(): void
@@ -129,27 +133,9 @@ final class ReactionsOptOutTest extends WebTestCase
         $this->optOut(self::OWNER);
         self::assertSame($badge - 1, $this->badge(self::OWNER));
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditFeaturesOptions(
-            playerId: self::OWNER,
-            streakOptedOut: false,
-            rankingOptedOut: false,
-            timePredictionsOptedOut: false,
-            reactionsOptedOut: false,
-        ));
+        $this->switchBackOn(self::OWNER);
 
         self::assertSame($badge - 1, $this->badge(self::OWNER), 'the old row is back read');
-    }
-
-    public function testAnOptedOutReceiverIsNotTold(): void
-    {
-        $this->optOut(self::OWNER);
-        // The owner's opt-out closes the result, so the receiver check is exercised on a pair: TIME_12 = REGULAR + PRIVATE
-        $this->optOut(PlayerFixture::PLAYER_PRIVATE);
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
-
-        $this->react(PuzzleSolvingTimeFixture::TIME_12);
-        self::assertResponseStatusCodeSame(404, 'one opted-out member closes the pair\'s result (D-pairs)');
-        self::assertSame(0, $this->bellRows(PlayerFixture::PLAYER_REGULAR));
     }
 
     public function testTheFeedPostHasNoApplauseWhileOptedOutButKeepsItsFooter(): void
@@ -221,6 +207,17 @@ final class ReactionsOptOutTest extends WebTestCase
 
         /** @var array<string, mixed> $saved */
         return $saved;
+    }
+
+    private function switchBackOn(string $playerId): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditFeaturesOptions(
+            playerId: $playerId,
+            streakOptedOut: false,
+            rankingOptedOut: false,
+            timePredictionsOptedOut: false,
+            reactionsOptedOut: false,
+        ));
     }
 
     private function optOut(string $playerId): void

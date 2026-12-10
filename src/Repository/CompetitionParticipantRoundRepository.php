@@ -39,6 +39,33 @@ readonly final class CompetitionParticipantRoundRepository
         return $this->entityManager->getRepository(CompetitionParticipantRound::class)->findBy(['team' => $team]);
     }
 
+    /**
+     * The participant's entries, by the rounds' start (the join page's "You're in", docs/features/online-competitions/
+     * join-link.md §3.4)
+     *
+     * @return list<CompetitionParticipantRound>
+     */
+    public function ofParticipant(string $participantId): array
+    {
+        if (!Uuid::isValid($participantId)) {
+            return [];
+        }
+
+        /** @var list<CompetitionParticipantRound> $entries */
+        $entries = $this->entityManager->createQueryBuilder()
+            ->select('entry', 'round')
+            ->from(CompetitionParticipantRound::class, 'entry')
+            ->innerJoin('entry.round', 'round')
+            ->where('entry.participant = :participantId')
+            ->setParameter('participantId', $participantId)
+            ->orderBy('round.startsAt', 'ASC')
+            ->addOrderBy('round.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $entries;
+    }
+
     public function find(string $id): null|CompetitionParticipantRound
     {
         if (!Uuid::isValid($id)) {

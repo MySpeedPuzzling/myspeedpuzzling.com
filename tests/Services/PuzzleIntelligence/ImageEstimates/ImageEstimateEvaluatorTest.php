@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\ImageEstimates;
 
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates\ImageEstimateEvaluator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates\ImageEstimateGate;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\Evaluation\RecordPath;
 use SpeedPuzzling\Web\Value\CandidatePictureEvaluationRow;
@@ -241,13 +242,53 @@ final class ImageEstimateEvaluatorTest extends TestCase
         self::assertFalse(RecordPath::at($otherGeneration['groups'][1], 'candidate', 'calibration', 'previouslyOpen'));
     }
 
-    private function candidateRow(ImageKind $kind, int $predicted, null|int $reference, float $solvedAt, bool $live = false, string $estimateModel = 'ridge-siglip2-dinov2 1.0.0'): CandidatePictureEvaluationRow
+    /**
+     * Gate v3 judges the candidate's honesty out of period: windows that hold on the solves before the record's split
+     * moment (in-sample - what the fit saw) and miss after it keep the group closed, also with a passing ranking and
+     * passing skill.
+     */
+    public function testACandidateHonestOnlyInSampleStaysClosed(): void
+    {
+        // Calibrated: 5 in 10 inside ±150 (the 50 % window), 8 in 10 inside ±300 (the 80 % one)
+        $calibrated = fn (float $from): array => array_map(
+            fn (int $i): CandidatePictureEvaluationRow => $this->candidateRow(ImageKind::Flat, predicted: 1000, reference: 1200, solvedAt: $from + $i / 100, actual: 1000 + [0, 50, -100, 140, -60, 200, -250, 280, 400, -500][$i % 10]),
+            range(0, 1999),
+        );
+        // Every solve far outside both windows
+        $missing = array_map(
+            fn (int $i): CandidatePictureEvaluationRow => $this->candidateRow(ImageKind::Flat, predicted: 1000, reference: 1200, solvedAt: 101.0 + $i / 100, actual: 1700 + $i % 7),
+            range(0, 1999),
+        );
+        $rows = [$this->row('a', k: 0, actual: 1000, image: 1000, imageLog: 0.0, computedAt: 1.0, blend: 1000, statistical: 1200, measuredIndices: 1, measuredScore: null, solvedAt: 50.0)];
+
+        // The control: calibrated on both sides of the split - honest
+        $control = ImageEstimateEvaluator::evaluate($rows, splitAt: 100.0, candidateRows: [...$calibrated(1.0), ...$calibrated(101.0)]);
+        /** @var array<string, mixed> $controlCandidate */
+        $controlCandidate = RecordPath::array($control['groups'][0], 'candidate');
+        self::assertSame([], ImageEstimateGate::honestyFailures($controlCandidate), 'No canary: the calibrated pattern itself passes');
+
+        // Calibrated before the split, missing after it
+        $result = ImageEstimateEvaluator::evaluate($rows, splitAt: 100.0, candidateRows: [...$calibrated(1.0), ...$missing]);
+        /** @var array<string, mixed> $candidate */
+        $candidate = RecordPath::array($result['groups'][0], 'candidate');
+
+        self::assertSame(2000, RecordPath::at($candidate, 'calibration', 'fitRows'));
+        self::assertSame(2000, RecordPath::at($candidate, 'calibration', 'testRows'));
+        self::assertLessThan(0.1, RecordPath::at($candidate, 'calibration', 'hit80'), 'Judged on the solves after the split');
+
+        $failures = ImageEstimateGate::shownCandidateFailures(GateV2Numbers::passing('pieces_500', 'flat', 'ridge-siglip2-dinov2 1.0.0'), $candidate);
+        self::assertNotSame([], $failures);
+        self::assertSame([], array_filter($failures, static fn (string $failure): bool => !str_starts_with($failure, 'candidate: ')), 'The ranking passes');
+        self::assertNotSame([], ImageEstimateGate::honestyFailures($candidate), 'Closed by its honesty');
+    }
+
+    private function candidateRow(ImageKind $kind, int $predicted, null|int $reference, float $solvedAt, bool $live = false, string $estimateModel = 'ridge-siglip2-dinov2 1.0.0', int $actual = 1000): CandidatePictureEvaluationRow
     {
         return new CandidatePictureEvaluationRow(
             sizeGroup: PiecesGroup::FiveHundred,
             imageKind: $kind,
             estimateModel: $estimateModel,
-            actualSeconds: 1000,
+            actualSeconds: $actual,
             candidate: new StoredPredictionWindows($predicted, $predicted - 300, $predicted - 150, $predicted + 150, $predicted + 300),
             reference: $reference !== null ? new StoredPredictionWindows($reference, $reference - 300, $reference - 150, $reference + 150, $reference + 300) : null,
             solvedAt: $solvedAt,

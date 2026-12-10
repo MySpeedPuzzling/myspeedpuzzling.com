@@ -23,9 +23,10 @@ use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 
 /**
- * The candidate model's (v5, never shown) prediction of a solve being added now - asked by SolvingTimePredictor only
- * after the shown predictions are made, in a savepoint of its own: one statement, never part of a shown reader's (the
- * shown path's statements are exactly what they are without the candidate). Null when the candidate was never fitted.
+ * The candidate model's (CandidatePredictionCalculator::MODEL_VERSION, v7 - the shown model while PREDICTION_SHOWN_MODEL
+ * = v7, side by side otherwise) prediction of a solve being added now - asked by SolvingTimePredictor in a savepoint of
+ * its own: one statement, never part of the statistical model's readers (their statements are exactly what they are
+ * without the candidate). Null when the candidate was never fitted.
  *
  * A first try: the statistical inputs once more with the candidate's columns (StatisticalInputsSql::CANDIDATE_COLUMNS),
  * the size curve's (candidatePaceColumns() - by the player's own index), the taste factor's (CANDIDATE_TASTE_COLUMNS: the

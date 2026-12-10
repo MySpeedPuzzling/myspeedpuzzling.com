@@ -68,7 +68,11 @@ final class XpSurfacesTest extends WebTestCase
         self::assertResponseRedirects('/en/membership');
     }
 
-    public function testMembershipPageInvitesAMemberToTheirUnrevealedAchievements(): void
+    /**
+     * Jan 2026-12-10: the reveal invite does not belong to the membership card (it stays on Home and the free trial's
+     * welcome page)
+     */
+    public function testMembershipPageDoesNotInviteToUnrevealedAchievements(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -80,7 +84,7 @@ final class XpSurfacesTest extends WebTestCase
         $browser->request('GET', '/en/membership');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#xp-reveal-invite a[href="/en/my/achievement-reveals"]');
+        self::assertSelectorNotExists('#xp-reveal-invite');
     }
 
     public function testAfterTheLaunchEveryoneSeesTheRingAndTheLevel(): void

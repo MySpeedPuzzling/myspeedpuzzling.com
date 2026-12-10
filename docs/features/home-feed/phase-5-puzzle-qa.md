@@ -4,11 +4,12 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "Ask the people who actually solved it" and the content type "Puzzle questions and tips"). Worktree
 `.claude/worktrees/home-feed-p5`, branch `home-feed-p5-puzzle-qa`, test databases `sp_hf5_test*`, preview on port 18101.
 
-Status: **plan, 2026-12-10** - not reviewed, not decided. Written from Jan's decisions (README, phase 2-4 Decisions,
-memory `project_home_feed_and_community`, his visual rules in `feedback_white_cards_need_shadow`, the photo decision of
-2026-12-07 in `project_result_photos_public`) and the code on `main` at `dae5a19ef`. Every choice Jan has not made is
-built on a recommended, reversible default and listed under [Open questions](#open-questions) - the phase 4 "For Jan"
-shape. Phase 4 (comments, #716) is the building kit: where this plan says "as comments", it means the code and the rule
+Status: **plan, decided 2026-12-10** - business, design and platform reviews folded in; every open question answered
+in [Decisions](#decisions) (the planner's Q1-Q15 keep their numbers, the reviewers' questions are named). Written from
+Jan's decisions (README, phase 2-4 Decisions, memory `project_home_feed_and_community`, his visual rules in
+`feedback_white_cards_need_shadow`, the photo decision of 2026-12-07 in `project_result_photos_public`) and the code on
+`main` at `dae5a19ef`. Where Jan must still say yes (legal, privacy), the build uses the safest reversible default and
+the decision is marked **For Jan** - the phase 4 shape. Phase 4 (comments, #716) is the building kit: where this plan says "as comments", it means the code and the rule
 of `phase-4-comments.md` as built and as changed by Jan on 2026-12-10.
 
 ## Goal
@@ -18,7 +19,8 @@ Vinyl. Can you help Kate?*). Nobody else can offer that." And: "the answers and 
 FAQ ('start with the windows', 'the sky pieces are ribbon-cut'). These are contributions to a puzzle, not statuses, and
 they help the next player's time."
 
-1. **Questions.** A signed-in player asks a question on a puzzle page (plain text, at most 500 characters). It is
+1. **Questions.** A signed-in player asks a question on a puzzle page (plain text, at most 500 characters, the language
+   it is written in picked in the form - preselected from the page). It is
    **routed** to a few players who solved that puzzle - chosen by a fixed, capped rule (below), never more than two asks
    per player per week. Each of them gets a bell row, a push ("You solved Hello Vinyl. Can you help Kate?") and a card
    in their Home feed. Answers stay with the question on the puzzle page. The asker is told about every answer and can
@@ -27,7 +29,7 @@ they help the next player's time."
    hard part) and can change it any time. Tips are shown on the puzzle page, most helpful first.
 3. **The puzzle page's community section** ("Tips and questions"): the best tips, the latest questions with their answer
    counts, the way to ask - compact, Jan's visual rules, planned for iOS, Android and the web. Photos keep Jan's
-   2026-12-07 form: the quiet "N player photos" link, no strip ([D-photos](#decisions-recommended)).
+   2026-12-07 form: the quiet "N player photos" link, no strip ([D-photos](#decisions)).
 4. **Feed.** A question routed to you is a card in your Home feed (one partial, the beat card's shape: personal, read
    live on the first page, at its moment, capped). Answers and tips make no feed rows of their own.
 5. **"Helpful"** - one mark per player on an answer or a tip, shown as a count; the asker's mark on an answer reads
@@ -38,22 +40,27 @@ Done when:
 - A question can be asked, routed, answered, marked helpful, edited, deleted, reported and removed, and a tip written,
   changed, deleted, reported and removed, on iOS, Android, phone web and desktop web; the routed player gets the bell
   row, the push and the feed card; the asker gets the answer row and push.
-- With `FEED_QA` off for a viewer, every page is statement for statement what it is today (the pinned budgets of
-  `PuzzleDetailQueryBudgetTest` 13 / 21 / 25, `HomeFeedActionsTest`, the notification tests).
+- With `FEED_QA` off for a viewer, every **read page** (puzzle page, Home, the bell and the notifications page) is
+  statement for statement what it is today (the pinned budgets of `PuzzleDetailQueryBudgetTest` 13 / 21 / 25,
+  `HomeFeedActionsTest`, the notification tests). Write paths gain statements whatever the flag says, because data must
+  stay consistent: the merge and revert handlers, account deletion, the prune command and `ReportContent` (each pinned in
+  its own test). The sitemap is not touched in v1.
 - Every new read keeps the read-side rules and is in its canary tests; the routing caps are pinned by tests; all six
   locales have every new key; the privacy policy lines are drafted in six locales (not added - Jan approves legal).
 
 **Out of scope:** community posts, challenges, the menu; any change to reactions or comments beyond reusing their
-building blocks; photos in questions (open question Q13); machine translation; mentions, links turned into anchors;
-Q&A in API v1; e-mails about Q&A; karma or XP for answers (open question Q14); community moderators removing Q&A
-(open question Q9).
+building blocks; photos in questions (D-question-photos); machine translation; mentions, links turned into anchors;
+Q&A in API v1; e-mails about Q&A; karma or XP for answers (D-recognition); community moderators removing Q&A (D-moderators); the
+anonymous guest FAQ ([Later, with Jan's yes](#later-with-jans-yes)).
 
 ## What changes against the master plan, the proposal and earlier phases
 
 - **The "community section" shows no photos of its own.** The master plan says "every photo, the questions and
-  answers, the tips"; Jan decided on 2026-12-07 (after the proposal) that the puzzle page carries only a quiet
-  "N player photos" link ("never put a gallery back onto the puzzle page without asking"). The link stays exactly where
-  it is; a strip inside the section is open question Q2.
+  answers, the tips", and the proposal (2026-12-08) "find every photo of one puzzle (every finish photo lands on the
+  puzzle's page)". Jan's explicit rule of 2026-12-07 is that the puzzle page carries only a quiet "N player photos" link
+  that opens the grid of every photo ("never put a gallery back onto the puzzle page without asking"). The link already
+  keeps the proposal's promise (every photo is one tap from the puzzle page), so it stays exactly as it is and becomes
+  one item of the page's merged entry line ([D-photos](#decisions)); no strip.
 - **The proposal's mock card** (big card, "You solved this · Answer Kate" button, "3 answers from solvers" row, " · "
   lines) loses to Jan's density rules of 2026-12-09: a compact row, no per-card button (the whole card opens the
   question, actions in ⋯), icon items instead of " · ".
@@ -65,9 +72,9 @@ Q&A in API v1; e-mails about Q&A; karma or XP for answers (open question Q14); c
 - **The shadow rule changes its owner.** In phase 4 a comment is shadowed when any *owner of the result* blocks its
   author. A question has an asker instead of owners: an answer is shadowed when the *asker* blocks its author; a tip
   has no owner, so only the viewer's own blocks apply ([Blocks](#blocks-both-ways)).
-- **Guests may read the FAQ** (recommended, open question Q1) - unlike comments, which guests see as a count only. The
-  puzzle page is the site's main landing page and a shared, edge-cached page; what guests get is anonymous and the
-  same for every guest.
+- **Guests see counts only in v1**, as for comments ([D-guests](#decisions), **For Jan**): indexed text cannot be
+  called back, and it would need a privacy-policy line about search engines. The anonymous guest FAQ is designed and
+  parked in [Later, with Jan's yes](#later-with-jans-yes).
 
 ## The decision points (flag, switches)
 
@@ -81,7 +88,7 @@ Twig: `puzzle_qa_visible()` (= `isVisible()`). **While the flag is dark only adm
 in the candidate statement): an admin's question on production reaches only admins who solved the puzzle - enough for
 Jan's walk, invisible to everybody else.
 
-**No full "hide Q&A" opt-out in v1** ([D-optout](#decisions-recommended), open question Q6). Q&A lives on puzzle pages
+**No full "hide Q&A" opt-out in v1** ([D-optout](#decisions)). Q&A lives on puzzle pages
 as catalogue content, not on the player's own results; what a player may not want is *being asked*. So there are two
 switches, both under Jan's 2026-12-10 rule (a switch hides and silences for that player, it never closes anything to
 others):
@@ -92,7 +99,12 @@ others):
 | **"Answers to my questions"** - Messaging & notifications | `feed_settings.notify_question_answers` (default true) | no "answered" bell row and no push; the answers are still on the page |
 
 "Hide comments" (phase 4) does **not** touch Q&A, and the new switches do not touch comments: different features, a
-player may want puzzle help without talk on their results. The push page gets a `questions` category (default on),
+player may want puzzle help without talk on their results.
+
+**Customize feed's Reset never turns being asked back on** ([D-reset](#decisions)): `FeedSettings::reset()` clears
+`kinds` today, which would silently switch `questions` on again after the player switched it off in Edit profile or with
+"Stop asking me?". `reset()` keeps the kinds that also drive notifications - `questions` and the pre-existing
+`beat_your_time` (the same consent bug, one line) - and resets only the content kinds. Pinned by `FeedSettingsTest`. The push page gets a `questions` category (default on),
 listed while `puzzle_qa_visible()`.
 
 ## Routing: who is asked
@@ -103,48 +115,66 @@ class (`PuzzleQaRouting`), pinned by tests; step 0 measures the production numbe
 ### Who can be asked (all of)
 
 1. A **registered player who solved the puzzle**: the tracker or a registered pair/team member of a result of this
-   puzzle that counts as a solve (`CountsAsSolve::condition()` - not an unfinished result; relax solves count, relay
-   legs do not) and **does not need verification** (`suspicious = false` - a time under review is not a proven solve,
-   and the review is not the asker's business). Claimed members of imported event results count (they solved it).
+   puzzle that counts as a solve - `CountsAsSolve::condition()` (not an unfinished result; relax solves count) **and**
+   `IsRelayResult`'s negation as a separate condition (relay legs are not a solve; `CountsAsSolve` checks
+   `pieces_placed IS NULL` only) - and **does not need verification** (`suspicious = false` - a time under review is not
+   a proven solve, and the review is not the asker's business). Claimed members of imported event results count (they
+   solved it). The statement is classified in `SolvingTimeReadersAreClassifiedTest` and `IsRelayResultCoverageTest`.
 2. Not the asker.
 3. The flag on for them (`isOnFor($isAdmin)`), the feed kind `questions` not switched off.
 4. **No block either way** with the asker (`user_block` both directions - the async-safe check), and the asker not in
    their feed mutes (`feed_settings.hidden_player_ids` - "Hide this player's posts" means it).
-5. **Active**: they logged a result in the last **60 days** (a recent `tracked_at` - the one activity signal every
-   player has; step 0 checks how many solvers that leaves per puzzle).
+5. **Active**: they took part in a result of any puzzle tracked in the last **60 days** - as the tracker **or** as a
+   registered pair/team member (the GIN `custom_pst_team_puzzlers_gin`, so a relax or pair puzzler whose partner always
+   logs counts) - from a **newsworthy source only**: a bulk "Mark as solved" backlog, a spreadsheet import and an event
+   import (`created_via` Bulk / SpreadsheetImport / EventImport - the feed's `PuzzleSolved::$newsworthy = false`
+   sources) do not make anyone active. Step 0 checks how many solvers that leaves per puzzle.
 6. **Caps** (from `puzzle_question_ask`, the routing log): at most **2 asks in any 7 days** and **1 in any 24 hours**;
    never twice for one question; never twice for the same puzzle within **30 days**.
-7. **Fatigue**: a player whose **last 3 asks** went unanswered by them **and** whose bell rows for them were never read
-   is skipped for 30 days (no write on GET: the bell's own `read_at` is the "seen" signal).
+7. **Fatigue**: a player whose **last 3 asks in a row** went unanswered by them is skipped for 30 days after the third
+   ([D-fatigue](#decisions)). No "read" condition: opening the bell dropdown marks every row read, so `read_at` says
+   nothing about the question. No write on GET.
 
-Private players can be asked: they solved it, and nothing about them reaches the asker - the asker is told a number
-("Sent to 5 puzzlers who solved it"), never who. A private player's answer shows masked like any of their writing.
+Private players can be asked: they solved it, and nothing about them reaches the asker - the asker is told **neither who
+nor how many** ("Sent to puzzlers who solved it", [D-sent-line](#decisions)): a number next to a public leaderboard
+could show that a private player solved the puzzle (2 public solvers on the board, "Sent to 3"). A private player's
+answer shows masked like any of their writing.
 
 ### Who first (one ordered statement, `LIMIT 5`)
 
-1. **Same language** as the question (`puzzle_qa_entry.language` = `player.locale`; a player without a locale counts
-   by `CountryLanguage` of their country) - an answer the asker can read ([D-language](#decisions-recommended)).
+1. **Same language** as the question: `puzzle_qa_entry.language` equals the player's `locale` **or** the language of
+   their country (`CountryLanguage`) - a Polish question reaches Polish solvers who use the English UI; an answer the
+   asker can read ([D-language](#decisions)).
 2. **People the asker follows** - a friend is likelier to answer and the asker likelier to trust them.
-3. **Solved this puzzle most recently** (by the newest qualifying result's day) - fresher memory of the hard part.
+3. **Solved this puzzle most recently**: the newest qualifying result's `finished_at` (null sorts last - a bulk
+   backlog or an import without a finish day never ranks as a fresh solve) - fresher memory of the hard part.
 4. **Has answered before** (a live answer by them in the last 180 days) - people who help, help.
 5. `random()` - spreads the load across equals instead of always picking the same top solvers.
 
 ### Waves
 
-- **Wave 1** at ask time: up to **5**. `AskPuzzleQuestion` commits the question, then dispatches `RoutePuzzleQuestion`
-  (routed `async`) - the asker's POST never waits for routing.
+- **Wave 1** at ask time, **synchronously in its own transaction right after the question commits**
+  ([D-wave1](#decisions), the review's blocker): up to **5**. `AskPuzzleQuestionHandler` dispatches
+  `RoutePuzzleQuestion(wave: 1)` with a `DispatchAfterCurrentBusStamp`; the message is **not routed**, so it is handled at
+  once after the ask's transaction committed, in a transaction of its own (CLAUDE.md "not routed = handled at once"; the
+  `CheckOnlineRoundFinishPhotosHandler` dispatch precedent). A routing failure never loses the question: the controller
+  catches it, logs a warning (`'exception' => $e`) and re-dispatches the same message to `async`
+  (`TransportNamesStamp(['async'])`). The handler stamps `puzzle_qa_entry.routed_at` when the wave ran (also with 0
+  receivers). The page rendered after the POST therefore always knows the truth: `routed_at` null = "Finding puzzlers
+  who solved it…" (only after a failure, until the async retry ran), asks > 0 = "Sent to puzzlers who solved it",
+  `routed_at` set and no asks = the nobody line. Pushes stay async (`PushOnNotificationCreated`).
 - **Wave 2** after **24 hours**, only when the question still has **no answer** shown to the asker: up to **5 more**.
-  At most **10** per question, ever. **How it waits**: a `DelayStamp` of 24 h on `RoutePuzzleQuestion` (the "faster than
-  you" precedent is 60 minutes). The `async` transport is Doctrine (`MESSENGER_TRANSPORT_DSN=doctrine://default` in
+  At most **10** per question, ever. **How it waits**: a `DelayStamp` of 24 h on `RoutePuzzleQuestion` sent to `async`
+  with a `TransportNamesStamp` (the "faster than you" precedent is 60 minutes). The `async` transport is Doctrine (`MESSENGER_TRANSPORT_DSN=doctrine://default` in
   `.env`): a delayed message is a `messenger_messages` row with `available_at`, so it survives deploys and worker
   restarts - **the build verifies production's DSN** (lily.srv); if it is not Doctrine there, wave 2 becomes an hourly
   sweep command over questions 24-48 h old without an answer (one crontab line). Either way the handler re-checks
   everything when it runs (the question may be answered, deleted or merged by then).
 - **No wave** once the question is older than 30 days, deleted, or its puzzle became secret / unapproved / merged away
   (the handler re-checks; a merged-away question routes on the survivor).
-- **Nobody eligible** (niche puzzles - step 0 counts them): the question still stands on the page for every visitor,
-  the asker is told so in one line ("Nobody who solved it can be asked right now - your question stays on the puzzle
-  page for everyone who visits"), and wave 2 is not scheduled.
+- **Nobody eligible** (niche puzzles - step 0 counts them): the question still stands on the page for every signed-in
+  visitor, the asker is told so in one line on the question and in their section row ("Nobody who solved it can be
+  asked right now - your question stays on the puzzle page"), and wave 2 is not scheduled.
 - **Concurrency**: `RoutePuzzleQuestion` is `SerializedByLock` per *question* (`puzzle-qa:<questionId>` - one wave at a
   time) and inserts with `INSERT … ON CONFLICT DO NOTHING` on the PK (never twice per question). Two *different*
   questions routed at the same moment could both pick a player at the edge of a cap, so each insert re-reads that
@@ -153,9 +183,14 @@ Private players can be asked: they solved it, and nothing about them reaches the
 
 ### What the asker can and cannot do
 
-- **Limits**: 3 questions a day, 10 a week (`puzzle_question_per_player*` rate limiters); **one open question per puzzle
-  per asker** (a second one is refused with "You already asked about this puzzle - add to your question instead", the
-  first one linked) - open = asked within 30 days and not deleted.
+- **Limits**: 3 questions a day, 10 a week (`puzzle_question_per_player*` rate limiters); **one unanswered question per
+  puzzle per asker** ([D-open-question](#decisions)): a second one is refused with "Your question about this puzzle has
+  no answer yet - you can still change it" and the first one linked. A question **can be edited until its first
+  answer** shown to the asker (then it is frozen, so no answer is left under a changed question); once it has an answer
+  the asker may ask again ("stuck on the sky" a week after "is it hard?"). Receivers are still protected by "never twice
+  for the same puzzle within 30 days".
+- **No replies under answers in v1** ([D-follow-ups](#decisions)): the asker clarifies by editing until the first answer,
+  then by a new question or the chat; the asker cannot post an answer to their own question.
 - **Not**: choose who is asked, see who was asked, re-route, ask a specific player (the chat exists for that).
 
 ## Per surface
@@ -165,118 +200,170 @@ Words: **"Tips and questions"** (the section), "Ask a question", "Add your tip",
 
 ### The puzzle page (`templates/puzzle_detail.html.twig`, new partial `templates/puzzle_qa/_section.html.twig`)
 
-**Placement - one DOM block, placed per width** (open question Q3). The page today: `.puzzle-layout` is a grid from
-992 px (`340px | 1fr`): the aside (box, name, actions, difficulty) left, `PuzzleTimes` (the leaderboard, hundreds of rows
-behind "Show more") right; below 992 px one column: head, actions, difficulty, leaderboard. "The top of the page belongs
-to the puzzle and its leaderboard" (Jan 2026-09-30) and "the photo strip should not be the first thing users see" (Jan
-2026-12-07). So:
+**Placement - one DOM block, placed per width** ([D-placement](#decisions)). The page today: `.puzzle-layout` is a grid
+from 992 px (`340px | 1fr`): the aside (box, name, actions, difficulty) left, `PuzzleTimes` (the leaderboard, hundreds
+of rows behind "Show more") right; below 992 px one column: head, actions, difficulty, leaderboard. "The top of the page
+belongs to the puzzle and its leaderboard" (Jan 2026-09-30) and "the photo strip should not be the first thing users
+see" (Jan 2026-12-07). So:
 
 | Width / platform | Where | Why |
 |---|---|---|
-| **Desktop web ≥ 992 px** | the section is the third child of `.puzzle-layout`: grid column 1, row 2 - **under the aside, beside the leaderboard** (`PuzzleTimes` spans rows 1-2 of column 2) | the left column ends after difficulty and is empty for the length of the leaderboard; the section fills dead space without pushing the leaderboard down; 340 px fits compact rows |
-| **Phones and tablets < 992 px (web)** | the section **after the leaderboard**, and **one quiet entry line** in the info block, right after the "N player photos" link and in its style: `bi-chat-square-text` "3 questions" `bi-signpost` "5 tips" (icon items, no " · "; not `bi-lightbulb` - the page's
-"Help improve this puzzle" line already uses it), or "Ask the puzzlers who solved it" when there is nothing yet - a tap scrolls to `#puzzle-qa` | the photo decision's shape: a quiet link high up, the content below; the leaderboard keeps the top |
-| **iOS / Android app** | the same entry line; a tap **pushes** the Q&A page (`puzzle_qa_list`) instead of scrolling; the section after the leaderboard stays for people who scroll there | iOS HIG hierarchical navigation (drill down, swipe back) and Material 3 (a new screen, system Back) - a jump far down a long WebView page feels like a web page in a wrapper |
+| **Desktop web ≥ 992 px** | the section sits in the DOM **after `.puzzle-main`** (the leaderboard) and is placed by an explicit `grid-column: 1; grid-row: 2` - **under the aside, beside the leaderboard** (`.puzzle-main` gets `grid-column: 2; grid-row: 1 / span 2`). `.puzzle-layout` gets `grid-template-rows: auto 1fr` in `assets/styles/app.scss` (`@media (min-width: 992px)`), so the leaderboard's extra height goes into the flexible row 2 and no gap opens between the aside and the section. `.compact-bar` (the first, fixed child) is not counted - the section is placed by its own grid lines, never by "third child" | the left column ends after difficulty and is empty for the length of the leaderboard; the section fills dead space without pushing the leaderboard down; 340 px fits compact rows |
+| **Phones and tablets < 992 px (web)** | the section **after the leaderboard** (and, for guests, before "More … puzzles" and "About this puzzle") | the leaderboard keeps the top |
+| **iOS / Android app** | the same place; the entry line (below) **pushes** the Q&A page (`puzzle_qa_list`) instead of scrolling | iOS HIG hierarchical navigation (drill down, swipe back) and Material 3 (a new screen, system Back) - a jump far down a long WebView page feels like a web page in a wrapper |
 
-**The section** (header on the page, content in a white card with `$box-shadow-sm` from 460 px up, flat below - Jan's
-"section header outside, content inside", "a white card on white always has the shadow"):
+**The entry line - one line for photos and Q&A** ([D-entry-line](#decisions)). The existing "N player photos" link
+(phones: the line under name/brand; desktop: `rp-photos-link-aside` under the box) becomes **one wrapping line of icon
+items**, no " · ": `bi-camera` "12 photos", `bi-chat-square-text` "3 questions", `bi-signpost` "5 tips" (not
+`bi-lightbulb` - the page's "Help improve this puzzle" line uses it). Each item is `white-space: nowrap`, the line wraps
+between items, so the head grows by at most one line at 320 px in every locale. An item exists only when its count is
+> 0; with no Q&A yet the Q&A item is the short "Ask a question" (also nowrap). The photos item keeps its target (the
+grid); the Q&A items scroll to `#puzzle-qa` on the web (desktop too - the section starts below the fold at 1280×800)
+and push `puzzle_qa_list` in the apps. The line is also the **skip link** past the leaderboard for keyboard and
+screen-reader users at both widths (the section follows the leaderboard in the DOM, WCAG 2.4.1 / 1.3.2 - the visual
+order on desktop differs on purpose, the link bridges it). `#puzzle-qa` gets `scroll-margin-top: calc(var(--header-height)
++ <compact bar height> + .75rem)` (the `_achievements-shelf.scss` / `_duplicate-results.scss` precedent), tested at 320
+and 390 px.
+
+**The section** (header on the page, content in a white card with `$box-shadow-sm` from 460 px up, edge-to-edge white
+block on the 8 px grey band below - Jan's "section header outside, content inside", "a white card on white always has
+the shadow"):
 
 ```
-Tips and questions                                         (h2.puzzle-section-title)
+Tips and questions                                         (h2.puzzle-section-title, id="puzzle-qa")
 ┌────────────────────────────────────────────────────────┐
-│ ◯ Anna Nováková                           👍 12        │  a tip: avatar 32, name (wraps, never cut),
-│   Sort the sky by the knob shapes, the blues are       │  Helpful toggle + count right; text wraps in
-│   nearly identical.                                    │  full (no "Solved it": every tip is a solver's)
-│ ◯ Petr                                     👍 4         │
+│ ◯ Anna Nováková                                     ⋯  │  a tip: avatar 32, name its own element (wraps,
+│   Sort the sky by the knob shapes, the blues are       │  never cut), ⋯ in the name line; text in full
+│   nearly identical.                                    │
+│   [👍︎] 12                                    DE        │  footer: Helpful toggle + count; language code
+│ ◯ Petr                                              ⋯  │  only when not the page's language
 │   Do the record sleeves first - they are ribbon-cut.   │
+│   [👍︎] 4                                               │
 │ All 5 tips →                                           │  .hf-link-more
 │────────────────────────────────────────────────────────│
-│ ◯ Kate asks                                 2 h        │  a question: asker, time stamp (FeedTimeWords)
-│   Are the record sleeves all the same piece shape?     │  question text (clamped to 3 lines, the page
-│   💬 2 answers  ✓ Helped Kate                           │  opens it whole); icon items
-│ ◯ Hidden Puzzler asks                       Tue        │
+│ ◯ Kate  asks                                      2 h  │  name element + muted "asks"; FeedTimeWords stamp
+│   Are the record sleeves all the same piece shape?     │  clamped to 3 lines (the page opens it whole)
+│   💬 2 answers  ✓ Helped Kate                           │  icon items
+│ ◯ Hidden Puzzler  asks                            Tue  │
 │   Any tips for the bottom row?                         │
 │   💬 No answers yet                                     │
 │ All 3 questions →                                      │
 │────────────────────────────────────────────────────────│
-│ [ Ask a question ]   [ Add your tip ]                  │  btn-outline-primary btn-sm; "Add your tip"
-│ Goes to up to 5 puzzlers who solved it.                │  only for a viewer who solved it (statuses)
+│ [ Ask a question ] [ Add your tip ]                    │  btn-outline-primary, normal height on touch
+│ Goes to a few puzzlers who solved it.                  │  muted; no eligibility check, no number
 └────────────────────────────────────────────────────────┘
 ```
+(`[👍︎]` stands for the Helpful icon `bi-hand-thumbs-up` - never an emoji, see below.)
 
-- **What is listed**: up to **3 tips** (most helpful, then newest) and up to **3 questions** (the viewer's language
-  first, then the newest activity - asked or last answered), each with its counts; "All N tips" / "All N questions"
-  open `puzzle_qa_list` (anchor per list). A question row opens the question (`puzzle_qa_question`).
-- **Your own tip** shows first for you, with "Edit" in its ⋯; "Add your tip" becomes "Edit your tip".
-- **Empty**: one line, "No tips or questions yet." plus the buttons - never an empty card.
-- **Language**: an entry written in another language than the page's carries a small grey code ("DE") after its
-  meta - no translation in v1 ([D-language](#decisions-recommended)).
+- **What is listed**: up to **3 tips** (the viewer's language first, then most Helpful, then newest) and up to **3
+  questions** (the viewer's language first, then the newest activity - asked or last answered); **unanswered questions
+  older than 30 days are left out of the section** (the list page keeps them - no months-old "No answers yet" as the
+  most visible Q&A); each with its counts; "All N tips" / "All N questions" open `puzzle_qa_list?kind=tips|questions`. A
+  question row opens the question (`puzzle_qa_question`).
+- **Your own tip** shows first for you, with "Edit" in its ⋯; "Add your tip" becomes "Edit your tip". **Your own
+  unanswered question** shows first for you with its routing state line ("Sent to puzzlers who solved it" / the nobody
+  line / "Finding puzzlers who solved it…").
+- **Buttons**: `btn btn-outline-primary` at normal height on touch (44 pt / 48 dp - never `btn-sm` there; `btn-sm` only
+  from 992 px with a pointer), in a `flex-wrap` row with a gap; below 360 px both stack full width (German "Eine Frage
+  stellen" + "Tipp hinzufügen", French "Poser une question" + "Ajouter votre astuce" measured at 320 px). "Add your tip"
+  only for a viewer who solved it (`puzzle_statuses`, a hint - the handler decides).
+- **The routing line** is neutral and needs no per-viewer eligibility read ([D-routing-line](#decisions)): "Goes to a few
+  puzzlers who solved it." The real outcome is told to the asker after asking (the question's state line), never
+  promised before.
+- **Empty** (signed in): the heading, one line "No tips or questions yet." and the buttons - never an empty card.
+- **Language** ([D-language](#decisions)): **every** entry (question, answer, tip) stores its language; an entry in
+  another language than the page's carries a small code ("DE") in its footer, in an ink that passes AA as text
+  (`$gray-700`, result-badges.md: the theme greys fail as text), and its text element carries `lang="de"` (WCAG 3.1.2:
+  the right screen-reader voice and hyphenation of long German words at 320 px).
+- **The Helpful toggle** ([D-helpful](#decisions)) follows the phase 3 post footer: a footer row under the text,
+  `bi-hand-thumbs-up` grey outline → `bi-hand-thumbs-up-fill` primary when on (a Bootstrap icon in the site's style,
+  visibly different from the applause hands), the count 4 px after it only when > 0, a 44 px / 48 dp hit area from
+  padding, `aria-pressed`, an accessible name ("Mark Anna's tip helpful" / "Mark Petr's answer helpful"), the stream
+  morphs the toggle so focus stays (the `reactions_controller.js` precedent, POSTs chained per entry). ⋯ sits in the
+  name line as on comments and feed posts - never next to Helpful. Not shown on questions, nor on one's own entry (the
+  count is then plain text).
 - **Not shown on**: secret (`hide_until`) or competition-secret puzzles (the page 404s anyway), **unapproved puzzles**
-  (the section is absent - a puzzle still waiting may be merged, and its name is not settled), and nowhere while
-  `puzzle_qa_visible()` is false.
+  ([D-unapproved](#decisions)), and nowhere while `puzzle_qa_visible()` is false.
 
-**Guests** (recommended, open question Q1 - [D-guests](#decisions-recommended)): tips and **answered** questions only,
-with their answers on the question page, **anonymous** - no names, avatars, codes, times, ids or links ("A puzzler who
-solved it" / "A puzzler"), the Helpful count as text, no buttons but one "Sign in to ask the puzzlers who solved it"
-(`rel="nofollow"`). Identical for every guest, so the shared edge cache (`AnonymousCacheHeadersSubscriber`, 60 s) may
-keep it; a removed entry can live up to 60 s at the edge (stated in the privacy draft). Unanswered questions are not
-shown to guests (nothing for a crawler in "any tips?"). No `<img>` of other people on the guest page (the "own picture
-is the only preview candidate" test stays green - there are no avatars for guests at all).
+**Guests** ([D-guests](#decisions), **For Jan**): **no Q&A text, names or rows**. When the puzzle has tips or questions a
+guest sees the heading and one line "5 tips and 3 questions from puzzlers - sign in to read them" (`rel="nofollow"`
+sign-in link, ICU plurals); with nothing to show, **nothing at all** (no boilerplate on every puzzle page). The line is
+identical for every guest, so the shared edge cache (`AnonymousCacheHeadersSubscriber`, 60 s) may keep it; it carries no
+`<img>` (the "own picture is the only preview candidate" test stays green). The counts are what a guest would be shown:
+rules 1, 2 and 4 of the predicate, answered and unanswered alike. The anonymous FAQ for guests is parked under
+[Later, with Jan's yes](#later-with-jans-yes).
 
-**SEO** (only with guests reading): the text is real, unique content on the page that ranks; **no structured data in
-v1** - as far as known, Google shows FAQ rich results only for well-known government and health sites since August
-2023, and `QAPage` markup is meant for a page about one question (the question page is `noindex`); **verify the current
-guidance in the build** - the no-markup decision does not depend on it. Anything ever put into JSON-LD goes through
-`json_ld`. The sitemap's per-puzzle `lastmod` (`GetPuzzleIdsForSitemap`)
-takes the newest guest-visible Q&A entry into its `GREATEST(…)` - the guest page's main content changed; the
-`PAGE_LAST_REBUILT_AT` floor is **not** bumped (only some pages change). `X-Robots-Tag: noindex` on every `puzzle_qa_*`
-route; the puzzle page stays indexable.
+**SEO**: no Q&A text in the guest page in v1, so no structured data, **no sitemap change** (`GetPuzzleIdsForSitemap`
+already takes `MAX(tracked_at)`; admins' dark-launch entries must never move `lastmod`), `X-Robots-Tag: noindex` on
+every `puzzle_qa_*` route; the puzzle page stays indexable and unchanged for crawlers apart from the count line.
 
 **Class B refresh in the apps**: `puzzle_detail` is a `REFRESH_ROUTES` page (`NativeSnapshotPolicy`) - kept for Back,
 morphed in place. The section is plain server HTML (no lazy frame - a lazy frame is not reloaded by the refresh, the
-result-photos lesson) and holds **no composer** in the apps: asking and tipping happen on pushed pages, so no typed text
-lives in a kept page. On the web the composers open in the site modal (below), also outside the kept page.
+result-photos lesson) and holds **no composer**: asking and tipping happen in a native modal in the apps and in the site
+modal on the web, never in a kept page.
 
 ### The question (`puzzle_qa_question`, `templates/puzzle_qa/question.html.twig` + `_question_body.html.twig`)
 
-- **Web, phone and desktop**: opens in the site modal (`modal-frame`) from the section, the list page and the feed card
-  (the result detail's precedent); a full page when opened directly (bell, push, shared link, no JS). Phones get the
-  modal full height (the site's modal sheet), desktop a `modal-lg` dialog.
-- **Apps**: a **pushed page** (default context) - swipe back on iOS, system Back on Android. Not the site modal: the
-  answer composer then sits in an ordinary page, which avoids the unproven in-flow-composer-in-a-web-modal case (phase 4
-  D-prototype, never run - `docs/TODO.md`). Links carry the modal-frame target only when `is_web()`.
+- **Desktop web ≥ 992 px**: opens in the site modal (`modal-frame`, `modal-lg`) from the section, the list page and the
+  feed card (the result detail's precedent).
+- **Phone web < 992 px**: a **full page** ([D-phone-question](#decisions)) - a question, its answers and a composer are
+  a page, not a peek; this avoids the in-flow composer inside the full-height site modal on iOS Safari, the phase 4
+  D-prototype that never ran (`docs/TODO.md`). The links carry the modal-frame target only when `is_web()` and the
+  viewport is ≥ 992 px (`data-turbo-frame` set by a tiny media-query controller, the page works without it).
+- **Apps**: a **pushed page** (default context) - swipe back on iOS, system Back on Android; the answer composer sits in
+  an ordinary page (the phase 4 result-detail shape).
+- **Every direct visit** (bell, push, shared link, no JS) gets the full page.
+- **Title**: short `<title>`s, because the apps take the native bar title from it and the shell truncates long ones:
+  "Question", "Tips and questions", "Ask a question", "Your tip". The puzzle's name lives in the page's mini header,
+  where it wraps.
 - **Content**: a mini header of the puzzle (64 px picture, name, brand, pieces - never cut, wraps; links to the puzzle);
-  the asker (avatar, name or "Hidden Puzzler", time stamp), the question in full (`nl2br`), the language code when it
-  differs from the page; for the asker only "Sent to 5 puzzlers who solved it" (a count, never who - the
-  `puzzle_question_ask` rows); answers, ordered **the asker's Helpful marks first, then most Helpful, then oldest**:
-  author, "Solved it" fact when the author solved the puzzle (computed at read time, also for a masked author - it says
-  nothing about who), time stamp, "edited", text, the Helpful toggle + count, "Helped Kate" (the asker's mark, `bi-check2`
-  coral icon + grey text - result-badges.md facts); ⋯ per entry (Edit within 15 minutes and Delete for the author;
-  Report and "Block this puzzler" for others; Remove for admins).
-- **The answer composer** at the bottom for a signed-in viewer (anyone signed in may answer - [D-who-answers](#decisions-recommended)):
-  a textarea (auto-grow, counter near the limit, Ctrl/Cmd+Enter on desktop), "Answer" (`btn-primary btn-sm`), a muted
-  line for a private player ("Your answer shows as Hidden Puzzler to people who can't see your profile"). Posting
-  answers a Turbo Stream that re-renders the answers block and every count of the question on the page (the section
-  row under the modal too); without the stream header a 303 back to `#answers-<id>`; invalid → 422 re-render with the
-  message (CLAUDE.md Turbo rules; the form in the modal sets `action:`).
-- **The asker** sees "Helpful" on each answer as "This helped" (same toggle, same table - the label differs).
-- **Guests** (if Q1 = yes): the question and its answers, anonymous as on the section; otherwise the sign-in line.
+  the asker (avatar, the name as its own element + muted "asks", or "Hidden Puzzler"), time stamp, the question in full
+  (`nl2br`, `lang`), the language code when it differs from the page; for the asker only the routing state line
+  (above - never a number, never who); answers, ordered **the asker's "This helped" first, then answers by players who
+  solved the puzzle ("Solved it"), then the rest; within each by Helpful count, then oldest** ([D-who-answers](#decisions)):
+  author, "Solved it" fact (computed at read time, also for a masked author - it says nothing about who), time stamp,
+  "edited", text, the Helpful footer, "Helped Kate" (the asker's mark, `bi-check2` coral icon + grey text -
+  result-badges.md facts; masked asker: "Helped the asker"); ⋯ per entry (Edit for the author - a question until its
+  first answer, an answer within 15 minutes -, Delete for the author; Report and "Block this puzzler" for others; Remove
+  for admins).
+- **The asker's Helpful** shows a visible label: icon + "This helped" (the asker's mark is the one that lifts and thanks,
+  so it is worth the words); everybody else gets icon + count.
+- **The answer composer** at the bottom for a signed-in viewer (anyone signed in may answer, but not the asker on their
+  own question): a textarea (auto-grow, the character counter near the limit as `aria-live="polite"` announced once,
+  Ctrl/Cmd+Enter on desktop), "Answer" (`btn-primary`, normal height on touch), and **one muted line for every writer**
+  ([D-public-line](#decisions)): "Shown on the puzzle page to signed-in puzzlers." + for a private player "Your answer
+  shows as Hidden Puzzler to people who can't see your profile". Posting answers a Turbo Stream that re-renders the
+  answers block and every count of the question on the page (the section row under the modal too) and moves focus to
+  the new answer; without the stream header a 303 back to `#answers-<id>`; invalid → 422 re-render with the message
+  (CLAUDE.md Turbo rules; the form in the modal sets `action:`). Haptic in the apps: iOS `success` notification feedback
+  on a posted answer, `light` on Helpful (Android `light` for both) - through the `haptic` bridge, never on the web.
+- **Guests**: the 404 every `puzzle_qa_*` route gives a guest in v1 is replaced by the sign-in page redirect for
+  `puzzle_qa_question` (a shared link should lead somewhere): 302 to sign-in with `ReturnUrl`.
 
 ### Asking and tipping (`puzzle_qa_ask`, `puzzle_qa_tip`)
 
-- **Web**: "Ask a question" / "Add your tip" open a small form in the site modal (`modal-frame`, explicit `action:` on
-  `form_start` - CLAUDE.md gotcha 1): one textarea, the counter, the button, the muted routing line ("Goes to up to 5
-  puzzlers who solved it. Answers stay on this page for everyone."). Success with the `Turbo-Frame: modal-frame` header:
-  a stream that replaces the section and closes the modal (the question: the modal turns into the new question's
-  page instead, so the asker sees "Sent to 5 …"); without it, 303 to the puzzle page `#puzzle-qa`. Invalid: 422.
-- **Apps**: the same routes as **pushed pages** (a plain form page, `NO_PULL_TO_REFRESH_ROUTES`), success 303 to the
-  question (ask) or back to the puzzle (tip) as a replace visit (`FORM_RESULT_ROUTES` precedent - build checks which list
-  fits). Keyboard: the page is a normal document (no web modal), so the shells' own keyboard handling applies (Android
-  `KeyboardFocus`, iOS WKWebView scroll).
-- **Before asking**, the form shows the puzzle's up-to-3 questions in the asker's language as "Already asked" links -
-  the cheapest de-duplication.
+- **Form** (one per kind): the textarea first (autofocus), then the language select ("Written in: English ▾" - the six
+  UI languages + the asker's country language when it is another, preselected from the page locale; questions and
+  tips), the counter, the button, the muted lines (the routing line for a question; the public line for every writer;
+  the private line for a private player), and **after them** the "Already asked" links (up to 3 questions in the asker's
+  language - the cheapest de-duplication) - so the links never push the field under the keyboard. An unsent draft is
+  kept per puzzle and kind in `sessionStorage` (try/catch; restored when the form opens again, cleared on success).
+- **Web** (phone and desktop): the site modal (`modal-frame`, explicit `action:` on `form_start` - CLAUDE.md gotcha 1);
+  the field sits at the top, so the phone keyboard leaves it in view. Success with the `Turbo-Frame: modal-frame` header:
+  a stream that replaces the section (and the entry line) and closes the modal; for a question the section then shows
+  the asker's own question first with its state line. Without the header: 303 to the puzzle page `#puzzle-qa`. Invalid:
+  422.
+- **Apps: a native modal** ([D-app-forms](#decisions)) - a new `NativePathConfiguration::QA_FORM_ROUTES` list,
+  `context: modal`, pull-to-refresh off (the `FEED_SETTINGS_ROUTES` properties: on iOS a full-height sheet, on Android
+  the shells' modal). Creating an item is a modal task in both HIG and Material 3, and forms with the keyboard up in
+  this modal context are proven in the shipped shells (sign-in, sign-up, Customize feed) - no shell code, no app build.
+  The submit button sits right under the field, in view with the keyboard up at 390×844. Success: 303 to
+  `/refresh_historical_location` - the modal closes and the page below (puzzle page or Q&A page, both class B) refreshes
+  in place and shows the new tip / the asker's question with its state line; nothing is pushed twice (no puzzle →
+  puzzle stack). Not `FORM_RESULT_ROUTES` (that list belongs to the Add tab's flow). Swipe-down / Back closes the modal;
+  the `sessionStorage` draft stands in for a "discard changes?" prompt.
 - **Tip rule**: only a player who solved the puzzle (the routing's "solved" rule, checked in the handler - the button's
-  visibility comes from `puzzle_statuses`, already loaded, and is a hint only) ([D-tip-solved](#decisions-recommended)).
+  visibility comes from `puzzle_statuses`, already loaded, and is a hint only) ([D-tip-solved](#decisions)).
   One live tip per player per puzzle: the form edits it when it exists. **Checked when written, not re-checked when
   read**: a tip stays when its author's only solve is later deleted, edited to another puzzle or marked as needing
   verification (a tip is advice about the puzzle, not a ranking; re-checking would add a join per tip on every read).
@@ -285,34 +372,47 @@ lives in a kept page. On the web the composers open in the site modal (below), a
 
 ### The Q&A page (`puzzle_qa_list`, `templates/puzzle_qa/list.html.twig`)
 
-`/en/puzzle/{puzzleId}/tips-and-questions` (localized): every tip (most helpful first, 20 a page, "Show more" frame) and
-every question (the viewer's language first, then newest activity, 20 a page), two headed lists with anchors, the
-buttons on top. Web: an ordinary page with the puzzle's mini header and a back link; apps: pushed, in
-`NativeSnapshotPolicy::REFRESH_ROUTES` (counts move) with its description. `noindex, follow` (the puzzle page carries the
-best of it; a second indexable page with the same text would compete with it).
+`/en/puzzle/{puzzleId}/tips-and-questions?kind=tips|questions` (localized; no `kind` = tips when there are any, else
+questions): **one list at a time with a switch** ([D-list-switch](#decisions)) - every tip (the viewer's language first,
+then most Helpful, then newest) or every question (the viewer's language first, then newest activity), 20 a page with a
+"Show more" frame, the buttons on top. The switch is two server links per platform style: the site's `btn-check` +
+`btn-outline-secondary` toggle on the web, an iOS segmented-control look on iOS (HIG), Material 3 segmented buttons on
+Android - each pane its own URL with `data-turbo-action="replace"`, so Back, the class B refresh and deep links stay
+right and nothing jumps. Web: an ordinary page with the puzzle's mini header and a back link; apps: pushed, in
+`NativeSnapshotPolicy::REFRESH_ROUTES` (counts move) with its description. `noindex, follow`.
+
+### "Your questions and tips" (`puzzle_qa_mine`, `/en/my-questions` - the `/my-comments` precedent)
+
+A small own-data page ([D-mine](#decisions)), linked from Features options and from the "Ask me about puzzles I solved"
+help: the player's own questions (with their state line and answer counts), answers and tips, newest first, with Delete;
+and **"Asked to you"** - the questions routed to the player in the last 30 days (the same rows the feed card uses, past
+its 14 days), so a routed solver finds an older ask again. Two statements, 20 a page each. Private, `noindex`.
 
 ### The feed card (`templates/home_feed/cards/question.html.twig` - the one partial)
 
 A question routed to you, the beat card's shape (`GetBeatYourTime` → `HomeFeedReader::withBeatCards()`):
 
 ```
-[64 px puzzle]  ◯ Kate                                   2 h  ⋯
-                Asks about Hello Vinyl                              (the head line, .hf-beat-line style)
+[64 px puzzle]  ◯ Kate  asks about Hello Vinyl          2 h  ⋯
                 Are the record sleeves all the same piece shape?    (the question, clamped to 3 lines)
                 ✓ You: 41:12   💬 2 answers                         (icon items, tabular nums)
 ```
 
 - **What**: `GetQuestionsForYou::forViewer(viewerId, hiddenPlayerIds)` - the viewer's asks of the last **14 days** whose
-  question is still live and shown to the viewer, not answered by the viewer, not dismissed; at most **2** cards (asks
-  are capped at 2 a week anyway), newest first.
-- **Where**: the **first page of All** only, each at its ask moment (`asked_at`), one older than the page last - exactly
-  `withBeatCards()`. Not under the other chips (a question is neither a photo, a record, market nor an event). Not for
-  guests.
-- **Words**: the head names the asker (public to the viewer by `PrivateProfileAccess`, else "Hidden Puzzler" with the
-  neutral avatar, no id); "You: 41:12" = the viewer's best solo time on it (the feed's `extra.viewer_seconds` shape;
-  pair/team/relax solves: "You solved it"). The proposal's "You solved Hello Vinyl. Can you help Kate?" is the **bell
-  and push** text; on the card the puzzle picture and "You: 41:12" carry it in fewer words.
-- **Tap**: the whole card opens the question (web modal / apps push) - no button on the card (Jan's density rule).
+  question is still live and shown to the viewer, not answered by the viewer, not dismissed, and **still needs help**
+  ([D-card-retire](#decisions)): the asker has not marked an answer "This helped" and the question has fewer than **3**
+  answers shown to the viewer. At most **2** cards (asks are capped at 2 a week anyway), newest first.
+- **Where** ([D-card-chips](#decisions)): the first page of **All and Following** (the two people chips - Home opens on
+  the remembered chip, D6 reversed 2026-12-09), each at its ask moment (`asked_at`), one older than the page last -
+  exactly `withBeatCards()`. Not under the content chips (Photos, Records, Market, Events - a player who chose Market
+  wants listings). **The bell row and the push are the delivery**; the card is the second place. Not for guests.
+- **Words**: the head names the asker as its own element (public to the viewer by `PrivateProfileAccess`, else "Hidden
+  Puzzler" with the neutral avatar, no id) followed by muted "asks about" + the puzzle name; "You: 41:12" = the viewer's
+  best solo time on it (the feed's `extra.viewer_seconds` shape; pair/team/relax solves: "You solved it"). The
+  proposal's "You solved Hello Vinyl. Can you help Kate?" is the **bell and push** text.
+- **Tap**: the whole card opens the question (desktop web modal / phone web page / apps push) - no button on the card
+  (Jan's density rule). The `stretched-link` carries an `aria-label` naming the asker and the puzzle (the beat card
+  pattern).
 - **⋯**: "Open the puzzle", "Not now" (hides this card), then inline "Stop asking me?" → switches the kind `questions`
   off - the beat card's flow (`_beaten_ask.html.twig` / `_beaten_off.html.twig`, `ChangeFeedSetting` with
   `switchKind()`), the same routes and stream answers. **Where "Not now" is stored differs from the beat**: the beat keeps
@@ -321,35 +421,43 @@ A question routed to you, the beat card's shape (`GetBeatYourTime` → `HomeFeed
   `dismissed_at` (one store for everything about an ask; nothing to prune in `feed_settings`). Implemented as one more
   `ChangeFeedSetting` action (`dismiss_question`) so the feed's existing POST route, CSRF id and stream answer serve it -
   no `puzzle_qa_dismiss` route.
-- **Gone** once the viewer answered or dismissed it - **on every platform, never stale**:
-  - web: the answer is posted in the site modal over Home, so the POST's stream also removes `#feed-question-<id>`
-    from the document under the modal;
-  - apps: the answer is posted on a pushed page, and `#home-feed` is the held block of a class B route
-    (`data-live-ignore` - neither a stream on another page nor the morph touches it). So the card carries the phase 4
-    refresh pattern: a small controller on each question card asks `hub_feed_question_state?ids=` on `msp:shown-again`
-    / `msp:page-refreshed` (and a Turbo restoration visit, `pageshow` with `persisted`) and removes the cards that are
-    answered or dismissed - a removal, never an insertion, so nothing above the viewport grows (the
-    `result_comments_refresh_controller.js` precedent). One statement, ≤ 2 ids; a new guest-404 route in
+- **Answered or retired - changed in place, never removed while you look** ([D-card-in-place](#decisions)): removing a
+  card above the viewport would move everything the player is looking at (WebKit has no reliable `overflow-anchor`,
+  phase 4). So:
+  - web: the answer is posted in the modal / on the page over or after Home; the POST's stream **replaces**
+    `#feed-question-<id>` with its done state - one quiet line in the card's place, "You answered Kate ✓" (masked: "You
+    answered ✓"), at the card's height or less **only when the card is below the viewport** (a small controller checks
+    `getBoundingClientRect()` and, when the card is above, corrects `scrollTop` by the height difference). The card is
+    gone at the next full load.
+  - apps: `#home-feed` is the held block of a class B route (`data-live-ignore` - neither a stream on another page nor
+    the morph touches it). The card carries the phase 4 refresh pattern: a small controller asks
+    `hub_feed_question_state?ids=` on `msp:shown-again` / `msp:page-refreshed` (and a Turbo restoration visit,
+    `pageshow` with `persisted`) and swaps answered / retired cards to the same done state with the same scroll
+    correction (the `result_comments_refresh_controller.js` precedent). One statement, ≤ 2 ids; a new guest-404 route in
     `HomeFeedGateTest`.
+  - "Not now" is already in place (the beat flow replaces the card with the "Stop asking me?" line).
 - **Card id**: `feed-question-<ask row's question id>` - never a player id.
 - **Customize feed**: the kind "Questions for you" (`FeedCardKind::Questions`) - the same setting Edit profile shows
-  (one setting, two places; only kinds that exist are listed - it appears only while `puzzle_qa_visible()`).
-- Answers and tips make **no feed rows** in v1 ([D-feed](#decisions-recommended)): Jan's density rule ("compact - users
-  loved it because they immediately saw what is fresh"); the asker hears through the bell; a "tips from people you
-  follow" card is open question Q11.
+  (one setting, two places; only kinds that exist are listed - it appears only while `puzzle_qa_visible()`); Reset
+  keeps it ([D-reset](#decisions)).
+- Answers and tips make **no feed rows** in v1 ([D-feed](#decisions)): Jan's density rule ("compact - users loved it
+  because they immediately saw what is fresh"); the asker hears through the bell; a "tips from people you follow" card
+  is not in v1 (Q11).
 
 ### Per platform summary
 
 | | iOS app | Android app | Web phone (< 992 px) | Web desktop (≥ 992 px) |
 |---|---|---|---|---|
-| Section | after the leaderboard; entry line high up pushes the Q&A page | same | after the leaderboard; entry line scrolls to it | left column under the aside, beside the leaderboard |
-| Question | pushed page, swipe back (HIG hierarchical navigation) | pushed page, system Back (Material 3) | site modal, full height | site modal `modal-lg` |
-| Ask / tip form | pushed form page | pushed form page | site modal | site modal |
-| ⋯ menu | the comments' dropdown (Popper `fixed`) | same (Back closes the page - phase 4 deviation kept) | same | same |
+| Section | after the leaderboard; the entry line (photos + Q&A items) high up pushes the Q&A page | same | after the leaderboard; the entry line scrolls to it | left column under the aside (explicit grid lines, `auto 1fr` rows); the entry line in the aside scrolls to it |
+| Q&A page | pushed; segmented-control switch | pushed; M3 segmented buttons | page; `btn-check` toggle | page; `btn-check` toggle |
+| Question | pushed page, swipe back (HIG hierarchical navigation) | pushed page, system Back (Material 3) | full page | site modal `modal-lg` |
+| Ask / tip form | native modal (full-height sheet, swipe down closes) | native modal, Back closes | site modal | site modal |
+| ⋯ menu | the comments' dropdown (Popper `fixed`) | same; **system Back closes ⋯ first, then the Report modal, then the page** (`native_overlay_controller.js` already tracks `shown.bs.dropdown` - a walk requirement, the phase 4 deviation is not kept) | same | same |
 | Delete / Remove confirm | native alert with the red button (`ConfirmHints` `data-native-confirm-style`) - HIG destructive style | WebView confirm (Material dialog look) | browser confirm | browser confirm |
-| Haptic | `light` on Helpful and on a posted answer (`haptic` bridge) | same | - | - |
-| Push | category `questions`, `threadId` `qa-<questionId>` (lock screen groups one question) | channel `questions` (needs the batched app build - until then the default channel) | - | - |
-| Feed card | first page of All | same | same | same, centre column |
+| Haptic | `success` on a posted answer, `light` on Helpful (`haptic` bridge) | `light` on both | - | - |
+| Push | category `questions`, `threadId` `qa-<questionId>` (lock screen groups one question), opens in **Home** | channel `questions` (needs the batched app build - until then the default channel), opens in **Home** | - | - |
+| Feed card | first page of All and Following; done state in place | same | same | same, centre column |
+| Dark mode | none (the apps have none - native-chrome.md; no dark CSS is added) | same | - | - |
 
 ## Data (migrations by `doctrine:migrations:diff` against a scratch DB `sp_hf5_test_migdiff`; never run `migrate`)
 
@@ -365,8 +473,10 @@ retention, prune), the visibility predicate, the merge move, the export, the Hel
 | `puzzle_id` | uuid, FK `puzzle` **ON DELETE CASCADE** | answers carry it too (denormalised: the merge moves one column, the section reads one index). A merge moves the rows **before** it deletes the merged puzzle ([Puzzle merges](#puzzle-merges-and-reverts)) |
 | `question_id` | uuid null, FK `puzzle_qa_entry` **ON DELETE CASCADE** | answers only; a question row is deleted only by the prune, and only without live answers |
 | `player_id` | uuid null, FK `player` **ON DELETE SET NULL** | the author. Nullable because a deleted account's *question* stays as an empty tombstone while it has other people's answers ([Account deletion](#account-deletion)) |
-| `language` | varchar(2) null | questions: the asker's page locale at ask time (one of the six); null for answers and tips |
+| `language` | varchar(2) | **every kind** (ISO 639-1): questions and tips - picked in the form (preselected from the page locale); answers - the question's language (people answer in the language they were asked in). Ranks tips and questions by the viewer's language, shows the code and sets `lang` |
+| `routed_at` | timestamp null | questions only: when wave 1 ran (also with 0 receivers) - the state line's "Finding … / Sent … / Nobody …" ([D-wave1](#decisions)) |
 | `content` | text | normalised (`PuzzleQaText`: the comments' rules), ≤ 500 (question) / 1,000 (answer) / 280 (tip); `''` once erased |
+| `helpful_count` | - | **not stored** - counted from `puzzle_qa_helpful` in the reading statement |
 | `created_at`, `edited_at` null | timestamp | |
 | `deleted_at` null, `deleted_by` varchar(10) null (`author`, `moderator`, `account`) | | soft delete as comments |
 
@@ -397,7 +507,12 @@ the kind `questions` in the existing `kinds` jsonb (above) - the beat precedent,
 
 `target_puzzle_qa_entry_id` uuid null, FK `puzzle_qa_entry` **ON DELETE CASCADE** (a question for "asked" and
 "answered", an answer for "helpful"). No existing `target_*` column fits (there is no puzzle target, and a question is
-not a puzzle). Per `notifications.md`: the new branch reads `FROM page notification` like every branch (a new column has
+not a puzzle). **Index** (database.md "Foreign keys that are nearly always NULL"): the migration replaces Doctrine's full
+`IDX_…` with the partial `custom_notification_fk_target_puzzle_qa_entry_id ON notification (target_puzzle_qa_entry_id)
+WHERE target_puzzle_qa_entry_id IS NOT NULL`, mirrored in `tests/bootstrap.php` (precedents `Version20261118000200`,
+`Version20261208102106`). Without it every `puzzle_qa_entry` delete (prune, account deletion, cascade) would scan
+~4.55M notification rows; with Doctrine's full index the build would be a large write-blocking index on the busiest
+table. The partial index is empty when built (every row null), so it needs no `CONCURRENTLY`. Per `notifications.md`: the new branch reads `FROM page notification` like every branch (a new column has
 no statistics for weeks - #286 / #288; the page CTE keeps its plan independent of them). Blue-green: an old worker
 hydrating a new type's row would throw on the enum; the writers write only for receivers with the flag on (admins while
 dark) - the phase 3/4 reasoning, accepted.
@@ -405,9 +520,11 @@ dark) - the phase 3/4 reasoning, accepted.
 ### Deploy and migration risk
 
 Additive only: three new tables, one boolean column with a constant default on `feed_settings`, one nullable column on
-`notification` (metadata-only in PG 18; the FK's validation scans nothing on an all-null column - the migration adds it
-`NOT VALID` + `VALIDATE` if the diff does not, under `SET LOCAL lock_timeout = '5s'`, the `Version20261205083109`
-practice). No backfill. The migration runs before the new code serves (the usual order).
+`notification` (metadata-only in PG 18) with its partial index (above). The FK is added `NOT VALID` and then
+`VALIDATE`d in a separate statement, under `SET LOCAL lock_timeout = '5s'` (the `Version20261205083109` practice):
+`VALIDATE` **still scans** the 4.55M rows, but under `SHARE UPDATE EXCLUSIVE`, so writes to `notification` go on while it
+runs; it is never a plain `ADD CONSTRAINT` (that holds the write-blocking lock for the scan). No backfill. The migration
+runs before the new code serves (the usual order).
 
 ## Rules
 
@@ -416,11 +533,13 @@ practice). No backfill. The migration runs before the new code serves (the usual
 All of: signed in; `puzzle_qa_visible()`; not messaging-muted (403 "You can't write right now.", the comments'
 precedent); the puzzle approved, not `hide_until`, not competition-secret (`SecretPuzzleAccess`, `PuzzleSecrecy`);
 within the rate limits; and per kind:
-- **Question**: no open question of the asker on this puzzle.
-- **Answer**: the question live and shown to the writer (not a hidden asker - you cannot answer what you do not see).
+- **Question**: no unanswered question of the asker on this puzzle ([D-open-question](#decisions)).
+- **Answer**: the question live and shown to the writer (not a hidden asker - you cannot answer what you do not see),
+  and the writer is not the asker.
 - **Tip**: the writer solved the puzzle (the routing's rule 1, checked in the handler); one live tip (a second POST
   edits).
-- **Helpful**: signed in, not on own entry, not on a question; toggles.
+- **Helpful**: signed in, not on own entry, not on a question; toggles; rate limiter `puzzle_qa_helpful` (60 per
+  10 minutes per player - the asker's toggle writes a bell row, at most one per answer ever).
 
 Otherwise the 404 an unknown entry gets (`PuzzleQaNotWritable`, `WithHttpStatus`).
 
@@ -435,8 +554,7 @@ An entry `e` is shown to viewer `v` when:
 4. **answers only - the shadow rule**: the question's asker does not block `e`'s author, unless `v` is that author
    ([Blocks](#blocks-both-ways)).
 
-For **guests** (Q1): rules 1, 2 and 4 with no author exception, plus "answered questions only", and every author
-masked. **Counts are the count of what the viewer is shown** (rules 1-4) - a list shown in full must never count more
+For **guests**: only the counts, by rules 1, 2 and 4 with no author exception ([D-guests](#decisions)). **Counts are the count of what the viewer is shown** (rules 1-4) - a list shown in full must never count more
 than it shows (phase 4's reasoning); Helpful counts are aggregates.
 
 ### Blocks (both ways)
@@ -451,18 +569,21 @@ than it shows (phase 4's reasoning); Helpful counts are aggregates.
   puzzle stays for everybody else - a tip is about the puzzle, not about the blocker.
 - **Routing never crosses a block** in either direction (routing rule 4); "answered" / "helpful" rows never either
   (`GetUserBlocks::blockedEitherWay()` per receiver, async-safe).
-- **Known tell, accepted** (as comments): the shadowed author's own count includes their shadowed answer. **With guests
-  reading (Q1) the tell is stronger**: a shadowed author who signs out sees the whole guest list without their answer,
-  not just a count off by one. Accepted on the same ground as the blocklist doc's "signed out or on a second account"
-  limit (player-blocklist.md "What it cannot do") - and the blocked side has to suspect a block first; Q1 names it.
+- **Known tell, accepted** (as comments): the shadowed author's own count includes their shadowed answer, and signed
+  out the guest count line is one lower. Accepted on the same ground as the blocklist doc's "signed out or on a second
+  account" limit (player-blocklist.md "What it cannot do").
+- **Feed mutes** (`feed_settings.hidden_player_ids`, "Hide this player's posts") apply to routing and to the question
+  card only, not to puzzle pages ([D-mutes](#decisions)): a mute is a feed tool; Block is the tool that hides a person
+  everywhere.
 
 ### Private players
 
 - A private player may ask, answer and tip; to every viewer `PrivateProfileAccess` does not reveal them to, they show as
   **"Hidden Puzzler"** with the neutral avatar, no link, code or player id anywhere in the DOM, the JSON, the bell row
   or the push (memory `project_masked_rows_leak_ids`). Report and "Block this puzzler" work by **entry id**. The composer
-  tells a private player first (muted line). `private_profile_help` gains Q&A next to comments - **only if** the phase 4
-  wording change (left out in #716) lands; otherwise the line is one of the PR questions (Q7).
+  tells a private player first (muted line). `private_profile_help` gets a variant naming comments, questions, answers
+  and tips as shown under "Hidden Puzzler", rendered **only while `puzzle_qa_visible()`** (6 locales; the current text
+  stays for everybody else, so nothing ungated changes) ([D-private-help](#decisions)).
 - **Routed questions** name the asker in the bell row and the push only when they are public **by their own setting**
   (`PrivateProfileAccess::sqlPublicByOwnSetting` - the push worker reveals nobody, the "faster than you" precedent):
   "You solved Hello Vinyl. Can you help a puzzler?" otherwise. The feed card and the question page use the viewer's
@@ -479,10 +600,10 @@ markdown (spam with SEO value is the obvious abuse of an indexed FAQ - nothing t
 
 ### Edits, deletes, retention
 
-- **Questions and answers**: edit within **15 minutes** ("edited"), delete own any time. **Tips**: edit any time (living
-  advice - "edited" shown), delete own any time.
+- **Questions**: edit **until the first answer** shown to the asker ("edited"). **Answers**: edit within **15 minutes**.
+  **Tips**: edit any time (living advice - "edited" shown). Every kind: delete own any time.
 - **Nobody deletes other people's entries but admins** - the asker cannot delete answers to their question (an asker
-  removing a correct but unwelcome answer would damage the FAQ; Report covers abuse) ([D-delete](#decisions-recommended)).
+  removing a correct but unwelcome answer would damage the FAQ; Report covers abuse) ([D-delete](#decisions)).
 - **Soft delete**, text kept **30 days** for moderation only, then erased: the existing daily
   `myspeedpuzzling:prune-deleted-comments` grows a second statement for `puzzle_qa_entry` (no new crontab line), rows
   without live answers removed, questions with live answers kept as an empty tombstone.
@@ -525,7 +646,7 @@ the shared fragment (`socialRowsShown()`), list, badge and oldest-unread alike, 
 
 | Type | Receiver | Row | Text (en) | Push |
 |---|---|---|---|---|
-| `PuzzleQuestionAsked` | each routed player (`asked()` from the routing handler) | one per (receiver, question), never reopened | "You solved **Hello Vinyl**. Can you help **Kate**?" + the question's start muted on the next line; masked asker: "… Can you help a puzzler?" | category `questions` (default on), title = the puzzle's name, body = the bell text + the question's start; path = the question; tab `puzzles` |
+| `PuzzleQuestionAsked` | each routed player (`asked()` from the routing handler) | one per (receiver, question), never reopened | "You solved **Hello Vinyl**. Can you help **Kate**?" + the question's start muted on the next line; masked asker: "… Can you help a puzzler?". **Once the question no longer needs help** (the asker marked an answer, or 3 answers - [D-card-retire](#decisions)) the text built at read time becomes "**Kate**'s question about **Hello Vinyl** has answers" (no "Can you help") | category `questions` (default on), title = the puzzle's name, body = the bell text + the question's start; path = the question; tab `home` |
 | `PuzzleQuestionAnswered` | the asker, while `notify_question_answers` | one per question, reopened by every answer (`happenedAgain()`) | "**Petr** answered your question about **Hello Vinyl**" / "**Petr** and 2 others answered …" (ICU) / "2 puzzlers answered …" (nobody nameable) + the newest answer's start **with its own author** (one LATERAL - the phase 4 review fix: never a private player's words under a public name) | category `questions`; at most 1 per question per 10 min (`push_qa_per_question`), 20 a day (`push_qa_per_player`) |
 | `PuzzleAnswerHelpful` | the answer's author, when **the asker** marks it | one per answer, never reopened | "**Kate** found your answer about **Hello Vinyl** helpful" (masked: "The puzzler who asked …") | **none** - in-app only (a thank-you is no reason to buzz a phone) |
 
@@ -534,8 +655,9 @@ answers (no "someone also answered" noise). A shadowed answer notifies nobody (r
 with the flag off for them, blocked either way, or with the switch off.
 
 **Push category** `PushCategory::Questions` (`enabledByDefault` on - asks are capped at 2 a week; `shownFor` while
-`puzzle_qa_visible()`; `ofNotificationType` for the three types; tab `puzzles` - the tab rule: "about a puzzle →
-Puzzles"; open question Q8). Android needs a `questions` channel in `PushChannels.kt` - joins the batched app build;
+`puzzle_qa_visible()`; `ofNotificationType` for the three types; **tab `home`** - with `Reactions`, `Faster` and
+`Comments` in `PushCategory::tab()`: the bell and the question card live in Home, and a push opened in Puzzles would land
+on whatever deep stack that tab holds ([D-push-tab](#decisions))). Android needs a `questions` channel in `PushChannels.kt` - joins the batched app build;
 until then the default channel (the comments precedent). `PushOnNotificationCreated::namedPlayerIds()` gets the named
 asker / answerer so the existing block check drops the push across a block.
 
@@ -543,11 +665,11 @@ asker / answerer so the existing block check drops the push across a block.
 
 | Message | Handler | Notes |
 |---|---|---|
-| `AskPuzzleQuestion(entryId, playerId, puzzleId, text, language)` | `AskPuzzleQuestionHandler` | gate + open-question rule + rate limits; writes the row; dispatches `RoutePuzzleQuestion(entryId, wave: 1)` |
-| `RoutePuzzleQuestion(entryId, wave)` | `RoutePuzzleQuestionHandler` | async; `SerializedByLock` `puzzle-qa:<entryId>`; re-checks the question; `PuzzleQaRouting` picks ≤ 5; writes `puzzle_question_ask` rows (`ON CONFLICT DO NOTHING`) and the `PuzzleQuestionAsked` rows; wave 1 schedules wave 2 (`DelayStamp` 24 h) |
+| `AskPuzzleQuestion(entryId, playerId, puzzleId, text, language)` | `AskPuzzleQuestionHandler` | gate + unanswered-question rule + rate limits; writes the row; dispatches `RoutePuzzleQuestion(entryId, wave: 1)` with `DispatchAfterCurrentBusStamp` (not routed: handled at once after the ask commits, own transaction) |
+| `RoutePuzzleQuestion(entryId, wave)` | `RoutePuzzleQuestionHandler` | wave 1 sync (above; on failure the controller logs and re-dispatches to `async`), wave 2 async (`DelayStamp` 24 h + `TransportNamesStamp(['async'])`); `SerializedByLock` `puzzle-qa:<entryId>`; re-checks the question; `PuzzleQaRouting` picks ≤ 5; writes `puzzle_question_ask` rows (`ON CONFLICT DO NOTHING`), the `PuzzleQuestionAsked` rows and `routed_at`; wave 1 schedules wave 2 when anybody was asked |
 | `AnswerPuzzleQuestion(entryId, playerId, questionId, text)` | `AnswerPuzzleQuestionHandler` | `SerializedByLock` `puzzle-qa:<questionId>` (two answers at once see each other's bell row); `PuzzleQaNotifications::answered()` |
 | `WritePuzzleTip(entryId, playerId, puzzleId, text)` | `WritePuzzleTipHandler` | solved check; creates or edits the player's live tip |
-| `EditPuzzleQaEntry(entryId, playerId, text)` | `EditPuzzleQaEntryHandler` | author + window (questions, answers) |
+| `EditPuzzleQaEntry(entryId, playerId, text, ?language)` | `EditPuzzleQaEntryHandler` | author + window (a question until its first answer, an answer 15 min, a tip any time) |
 | `DeletePuzzleQaEntry(entryId, playerId)` | `DeletePuzzleQaEntryHandler` | author only; soft delete |
 | `MarkPuzzleQaHelpful(entryId, playerId, on)` | `MarkPuzzleQaHelpfulHandler` | toggle; the asker's mark on an answer → `markedHelpful()` |
 | `ChangeFeedSetting` (changed) | its handler | new action `dismiss_question` → `puzzle_question_ask.dismissed_at` of the viewer's ask; "Stop asking me?" = the existing `switchKind(Questions, false)` |
@@ -569,7 +691,10 @@ Queries (`src/Query`, each statement carries its read-side fragments):
 - `GetPuzzleQa::question(entryId, ?viewerId)` - the question, its answers, the viewer's marks, "Sent to N" for the asker.
 - `GetPuzzleQa::list(puzzleId, kind, ?viewerId, offset)` - the Q&A page.
 - `GetPuzzleQa::countsFor(list<questionId>, ?viewerId)` - the stream answers' counts.
-- `GetQuestionsForYou::forViewer(viewerId, hiddenPlayerIds)` - the feed card.
+- `GetQuestionsForYou::forViewer(viewerId, hiddenPlayerIds)` - the feed card; `::stateOf(viewerId, ids)` - the apps'
+  card refresh; `::recentFor(viewerId, offset)` - "Asked to you" on `puzzle_qa_mine`.
+- `GetPuzzleQa::mine(playerId, offset)` - the player's own entries on `puzzle_qa_mine`.
+- `GetPuzzleQa::guestCounts(puzzleId)` - the guest line's counts (or folded into `sectionOf` for a null viewer).
 - `PuzzleQaRouting::candidatesFor()` - one ordered statement (the rules above); `GetExportablePuzzleQa::ofPlayer()`.
 - `GetNotifications` - the new branch + the fragment arm; `PlayerNotification` gains the Q&A fields.
 
@@ -579,8 +704,10 @@ route, `PuzzleQaGateTest` reads them from the router; own stateless CSRF id `puz
 
 | Route | Method | Answer |
 |---|---|---|
-| `puzzle_qa_list` | GET `?kind=&offset=` | the Q&A page; "Show more" frames |
-| `puzzle_qa_question` | GET | the question (frame for the modal, full page otherwise) |
+| `puzzle_qa_list` | GET `?kind=tips\|questions&offset=` | the Q&A page (one list, switch); "Show more" frames |
+| `puzzle_qa_mine` | GET `/{_locale}/my-questions` | "Your questions and tips" + "Asked to you" (signed in) |
+| `hub_feed_question_state` | GET `?ids=` | the apps' card refresh (guest 404, `HomeFeedGateTest`) |
+| `puzzle_qa_question` | GET | the question (frame for the desktop modal, full page otherwise; a guest is sent to sign in) |
 | `puzzle_qa_ask` | GET form / POST | modal form or pushed page; stream / 303 / 422 |
 | `puzzle_qa_tip` | GET form / POST | the same for the player's tip |
 | `puzzle_qa_answer` | POST | stream (answers block + counts + the feed card removed) / 303 / 422 |
@@ -599,11 +726,12 @@ route, `PuzzleQaGateTest` reads them from the router; own stateless CSRF id `puz
 | Tracker-less results | a claimed member of an imported result is a solver; the tracker-less row itself names nobody | `TrackerlessTimeQueryCoverageTest` (the routing statement) |
 | Unfinished results | not a solve (`CountsAsSolve`) | `SolvingTimeReadersAreClassifiedTest` (the routing and solved statements classified) |
 | Secret / unapproved puzzles | no section, no route answers, no card, no bell row, no push, never named | gate tests + `PuzzleQaGateTest`; a canary case per surface with a `hide_until` puzzle |
-| Drafts / unapproved events | no Q&A surface prints an event or competition name | stated in the rule file |
+| Drafts / unapproved events | no Q&A statement reads `competition`, `competition_series` or `organization`; none prints an event name | `DraftVisibilityCoverageTest` scans every file that reads those tables, so a later join fails it until it embeds the rule or is listed with a reason; stated in the rule file |
 | Home's feed | the card carries the question id only, never a player id | `HomeFeedCanaryTest` (a private asker, a blocked asker) |
 | User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip on every surface, the bell rows, the push body, the report e-mail) |
 | Members-only | none - free for everybody (no `_benefits.html.twig` change) | - |
-| SEO / guest page | the guest variant is anonymous and the same for every guest; no avatars → the own picture stays the only preview candidate | `PuzzleDetailControllerTest` (guest markup has no player name / id / code; `testThePuzzlesOwnPictureIsTheOnlyPreviewCandidate` green) |
+| SEO / guest page | guests get one count line, the same for every guest; no Q&A text, no avatars → the own picture stays the only preview candidate | `PuzzleDetailControllerTest` (guest markup has no Q&A text, no player name / id / code; `testThePuzzlesOwnPictureIsTheOnlyPreviewCandidate` green) |
+| Routing state never reveals | the asker sees "Sent to puzzlers…", never a number or who | `PrivateProfileCanaryTest` (a private solver routed - the asker's pages carry no count, id or name) |
 
 ## Statement budget
 
@@ -611,14 +739,15 @@ Upper bounds; flag-off numbers are today's exactly.
 
 | Page | Today | `FEED_QA` on |
 |---|---|---|
-| Puzzle page, guest | 13 | **14** (+ `sectionOf`) |
+| Puzzle page, guest | 13 | **14** (+ the guest counts) |
 | Puzzle page, player | 21 | **22** (+ `sectionOf` with the viewer's marks; "solved it" rides on `puzzle_statuses`) |
 | Puzzle page, member | 25 | **26** |
 | `puzzle_qa_question` (modal frame) | - | ≤ 5 (account, profile, gate + question in one, the viewer's statuses for "Solved it" folded into the statement); full page + the layout's 2 badges ≤ 7 |
 | `puzzle_qa_list` | - | ≤ 7 |
-| Ask POST | - | ≤ 12 incl. transaction control (routing is async) |
+| Ask POST | - | ≤ 30 incl. transaction control: the ask (≤ 12) + wave 1 in its own transaction (≤ 5 + 2 per receiver, ≤ 5 receivers, + `routed_at`) |
 | Answer POST | - | ≤ 20 incl. transaction control (gate, insert, receivers + blocks + settings, the bell row, the stream's counts) |
-| `RoutePuzzleQuestion` (worker) | - | ≤ 5 + 2 per receiver |
+| `RoutePuzzleQuestion` wave 2 (worker) | - | ≤ 5 + 2 per receiver |
+| `puzzle_qa_mine` | - | ≤ 6 (account, profile, own entries, asked to you, the layout's 2 badges) |
 | Home, signed in, first page | `HomeFeedActionsTest` | + 1 (`GetQuestionsForYou`) while visible; guests + 0 |
 | `hub_feed_question_state` (apps' card refresh) | - | ≤ 3 |
 | Notifications page / badge | pinned | + 0 statements (a branch and an arm inside the existing statements) |
@@ -631,8 +760,8 @@ heaviest reader, the badge arm.
 ## Caching
 
 - Signed-in reads and every POST: live, `private, no-store`.
-- The guest puzzle page keeps the shared 60 s edge cache (anonymous, identical for every guest); no own cache layer in
-  v1 (one indexed statement - measure in step 0).
+- The guest puzzle page keeps the shared 60 s edge cache (the count line is identical for every guest); no own cache
+  layer in v1 (one indexed statement - measure in step 0).
 - `PuzzleQaFeature` and the routing hold no state (worker mode safe - no `ResetInterface`); `GetFeedSettings` is memoized
   per request already.
 
@@ -648,10 +777,11 @@ The entry to add (the `FEED_COMMENTS` shape):
 - **Independent** of `FEED_REACTIONS` and `FEED_COMMENTS`.
 - **Default:** off. Every `puzzle_qa_*` route 404s to everybody but admins; the puzzle page, the feed and the bell are
   statement for statement today's; **only admins are routed to** (so an admin's test question on production reaches
-  only admins who solved the puzzle).
-- **Switch on (Jan):** sandbox first; production after his walk as admin (web, iOS, Android), after the privacy lines
-  are approved and live, after the mobile-apps UGC [1.2] checklist names Q&A (report, block, admin remove), and **not
-  while an iOS App Review runs** (mobile-apps/README.md submission day). Kill switch `0`: the section, the card and the
+  only admins who solved the puzzle). The full routing loop is therefore walked **on the sandbox** with `FEED_QA=1`
+  ([D-walk](#decisions)).
+- **Switch on (Jan):** sandbox first (the routing walk below); production after his walk (web, iOS, Android), after
+  the privacy lines are approved and live, after the mobile-apps UGC [1.2] checklist names Q&A (report, block, admin
+  remove), and **not while an iOS App Review runs** (mobile-apps/README.md submission day). Kill switch `0`: the section, the card and the
   rows disappear at once (the fragment arm); routing stops (no receiver passes `isOnFor`); data stays.
 - **Remove when:** a few weeks after on for everybody.
 
@@ -659,19 +789,23 @@ The entry to add (the `FEED_COMMENTS` shape):
 
 New key families (en first, the other five in the same commit; the `missing-translations` skill checks):
 - `puzzle_qa.*`: "Tips and questions", "Ask a question", "Add your tip", "Edit your tip", "All %count% tips" /
-  "All %count% questions" (ICU), the entry line ("%count% questions", "%count% tips" (ICU), "Ask the puzzlers who solved
-  it"), "%name% asks", "Asks about %puzzle%", "No answers yet", "%count% answers" (ICU), "Answer", "Helpful",
-  "This helped", "Helped %name%" (masked: "Helped the asker"), "Solved it", "Question deleted", "Hidden question",
-  "No tips or questions yet.", the routing line ("Goes to up to %count% puzzlers who solved it. Answers stay on this
-  page for everyone."), "Sent to %count% puzzlers who solved it" (ICU), the nobody-eligible line, "Already asked", the
-  one-open-question refusal, the private composer line, edit / delete / remove / report labels and confirms, "edited",
-  validation (empty, too long with `%max%`), the 429 text, "You can't write right now.", "Only players who solved this
-  puzzle can leave a tip.", "Sign in to ask the puzzlers who solved it", the guest author words ("A puzzler who solved
-  it", "A puzzler"), the hidden status texts.
+  "All %count% questions" (ICU), the entry line items ("%count% photos" stays the existing key, "%count% questions",
+  "%count% tips" (ICU), "Ask a question"), the switch labels ("Tips", "Questions"), "asks" / "asks about" (muted words
+  after the name element - the name is never inside a translated sentence), "No answers yet", "%count% answers" (ICU),
+  "Answer", the Helpful accessible names ("Mark %name%'s tip helpful", "Mark %name%'s answer helpful"), "This helped",
+  "Helped %name%" (masked: "Helped the asker"), "You answered %name% ✓" (masked: "You answered ✓"), "Solved it",
+  "Question deleted", "Hidden question", "No tips or questions yet.", the routing line ("Goes to a few puzzlers who
+  solved it."), the state lines ("Finding puzzlers who solved it…", "Sent to puzzlers who solved it", the nobody line),
+  "Written in", the language names (ICU display names), "Already asked", the unanswered-question refusal, the public
+  composer line ("Shown on the puzzle page to signed-in puzzlers."), the private composer line, edit / delete / remove /
+  report labels and confirms, "edited", validation (empty, too long with `%max%`), the 429 text, "You can't write right
+  now.", "Only players who solved this puzzle can leave a tip.", the guest count line ("%tips% tips and %questions%
+  questions from puzzlers - sign in to read them", ICU), short page titles ("Question", "Your tip"), "Your questions and
+  tips", "Asked to you", the hidden status texts, the `private_profile_help` variant.
 - `home_feed.card.question*`, `home_feed.menu.question_not_now`, `home_feed.question_stop_asking*`,
   `home_feed.settings.kind.questions`.
-- `notifications.puzzle_question_asked.*`, `notifications.puzzle_question_answered.*` (named / named + others (ICU) /
-  nobody nameable), `notifications.puzzle_answer_helpful.*`.
+- `notifications.puzzle_question_asked.*` (open / has answers), `notifications.puzzle_question_answered.*` (named /
+  named + others (ICU) / nobody nameable), `notifications.puzzle_answer_helpful.*`.
 - `native_app.push.categories.questions.{label,help}`, `native_app.push.question_body*`.
 - `edit_profile.ask_me_questions` (the kind's second place; + help: "We send a question about a puzzle you solved to a few players who solved it
   - at most two a week."), `edit_profile.notify_question_answers` (+ help).
@@ -688,32 +822,36 @@ build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in ev
 **en** (for `privacy_policy.content_v2`, a section "Questions and tips about puzzles" after "Comments on results"):
 - When you ask a question about a puzzle, answer one or leave a tip, we store its text, the puzzle, your account, when you
   wrote it and when you last edited it. We also store which players a question was sent to and when.
-- A question is sent to a few players who solved the puzzle and are active, chosen automatically - at most two questions
-  a week reach the same player. The people it is sent to see your name only if your profile is public; otherwise "a
-  puzzler". You are never told who your question was sent to.
-- Questions, answers and tips are shown on the puzzle's page to everyone who can see the puzzle. [If guests read - Q1:]
-  People without an account and search engines see tips and answered questions without any name; they can appear in
-  search results. Signed-in players see your name only if your profile is public or you have allowed them to see it -
-  otherwise "Hidden Puzzler" - and never if they blocked you or you blocked them.
+- A question is sent to a few players who solved the puzzle and are active, chosen automatically (players who write in
+  the question's language first) - at most two questions a week reach the same player. The people it is sent to see
+  your name only if your profile is public; otherwise "a puzzler". You are never told who your question was sent to,
+  nor how many players.
+- Questions, answers and tips are shown on the puzzle's page to signed-in players. People without an account see only
+  how many there are. Signed-in players see your name only if your profile is public or you have allowed them to see
+  it - otherwise "Hidden Puzzler" - and never if they blocked you or you blocked them.
 - Anyone signed in can mark an answer or a tip as helpful; we store the mark and show only how many there are. The player
   who asked is told when you answer and, if they mark your answer, you are told.
-- You can edit a question or an answer for 15 minutes and a tip at any time, and delete any of them at any time.
-  MySpeedPuzzling's administrators can remove what breaks the rules; signed-in players can report it. Others stop
-  seeing a deleted entry at once [guest page: an internet cache can show it for up to a minute]; we keep its text for 30
-  days, only to deal with reports of abuse, then erase it (Art. 6(1)(f) GDPR).
+- You can edit a question until it gets its first answer, an answer for 15 minutes and a tip at any time, and delete
+  any of them at any time. MySpeedPuzzling's administrators can remove what breaks the rules; signed-in players can
+  report it. Others stop seeing a deleted entry at once; we keep its text for 30 days, only to deal with reports of
+  abuse, then erase it (Art. 6(1)(f) GDPR - the same wording as for comments; Jan approves both together).
 - In the settings you can stop questions being sent to you and switch off the notifications about answers.
-- Your questions, answers and tips are part of your data download. When you delete your account, your answers and tips
-  are deleted at once, and the text of your questions is erased (other players' answers to them stay, without your
-  question).
+- Your questions, answers and tips are listed on "Your questions and tips" and are part of your data download. When
+  you delete your account, your answers and tips are deleted at once, and the text of your questions is erased (other
+  players' answers to them stay, without your question).
 
 ## Tests to add
 
 - `PuzzleQaGateTest` (router-driven: every `puzzle_qa_*` route - flag off non-admin 404, admin 200, guest rules).
 - `PuzzleQaRoutingTest` (the heart): eligible = solved (tracker, pair member, claimed imported member) / not: unfinished,
-  relay leg, needs verification, the asker, flag off for them, switch off, blocked either way, muted in the feed,
-  inactive 60 days; caps: 2 per 7 days, 1 per 24 h, once per question, once per puzzle per 30 days, fatigue after 3
-  unread unanswered; order: language, followed, recent solve, answered before; wave 1 ≤ 5, wave 2 only without an
-  answer, total ≤ 10; nobody eligible → no wave 2; while dark only admins.
+  relay leg (`IsRelayResult`), needs verification, the asker, flag off for them, switch off, blocked either way, muted
+  in the feed, inactive 60 days; **active** counts a pair/team member whose partner logged, and **not** a bulk backlog,
+  spreadsheet import or event import; **recency** by `finished_at`, an import without a finish day last; caps: 2 per 7
+  days, 1 per 24 h, once per question, once per puzzle per 30 days, fatigue after 3 unanswered in a row; order: language
+  (locale or country language), followed, recent solve, answered before; wave 1 ≤ 5 **synchronous: the page after the
+  POST shows "Sent…" / the nobody line, a failure leaves the question and re-queues the wave**; wave 2 only without an
+  answer, total ≤ 10; nobody eligible → no wave 2; while dark only admins; two questions routed at once never push a
+  receiver past a cap.
 - `PuzzleQaTest` (handlers end to end): ask / one open question per puzzle / answer / tip only after solving / one tip
   (second POST edits) / edit windows / delete own / nobody deletes others' / admin remove / soft delete, prune after 30
   days (tombstone with live answers) / muted refused / rate limits / secret, hidden, unapproved puzzle refused / Helpful
@@ -730,8 +868,13 @@ build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in ev
   line.
 - Account deletion: `DeletePlayerHandlerTest` - answers and tips gone, a question with others' answers a tombstone, one
   without deleted.
-- Feed: `HomeFeedReaderTest` / `HomeFeedActionsTest` - the card on the first All page at its moment, ≤ 2, gone after
-  answering / "Not now", "Stop asking me?" turns the switch off, not under other chips, not for guests.
+- Feed: `HomeFeedReaderTest` / `HomeFeedActionsTest` - the card on the first page of All and Following at its moment,
+  ≤ 2, the done state after answering (in place), "Not now", "Stop asking me?" turns the switch off, retired once the
+  asker marked an answer or 3 answers exist, not under the content chips, not for guests. `FeedSettingsTest`: Reset
+  keeps `questions` and `beat_your_time`.
+- `PuzzleQaTest` also: a question editable until its first answer, a second question refused while the first has no
+  answer and allowed after; the asker cannot answer their own question; tip and question store the picked language,
+  an answer the question's.
 - Canaries: Blocklist, PrivateProfile, HomeFeed, HtmlEscaping, Trackerless, the coverage tests (above).
 - Budgets: `PuzzleQaQueryBudgetTest` + the Q&A-on cases of `PuzzleDetailQueryBudgetTest` (and flag off unchanged),
   `HomeFeedActionsTest`, the notifications budget.
@@ -740,16 +883,22 @@ build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in ev
 - `ReportContentControllerTest` / handler for `puzzle_qa_entry`; `ModerationDashboardControllerTest` renders it with
   Remove.
 - Export row test; `PuzzleQaPluralsTest` (ICU 0/1/2/5/21 × 6 locales); `NativeSnapshotPolicyTest` with the new routes
-  classified; `NativePathConfigurationTest` if the form routes join a list.
+  classified; `NativePathConfigurationTest` (`QA_FORM_ROUTES` modal, no pull-to-refresh); `PushCategoryTest` (`questions`
+  opens in `home`); the migration's partial index mirrored in `tests/bootstrap.php`.
 - The add-result form is untouched - its tests stay green unchanged.
 
 ## Build order (inside the phase)
 
-0. **Measure** (read-only, production - `reference_production_access`): solvers per puzzle (distribution; how many
-   puzzles have 0 / 1-4 / 5-9 / 10+ eligible solvers by the rules above, with 60 / 90 days of activity); the locale mix
-   of active solvers; how often the most prolific solvers would hit the 2-a-week cap; `EXPLAIN` of the candidate
-   statement on the most-solved puzzle. Record in "As built"; adjust the constants (wave size, activity window) only with
-   the numbers and say so in the PR.
+0. **Measure first - it gates the routing constants** ([D-step0](#decisions); read-only, production -
+   `reference_production_access`; before any routing code is written): how many puzzles have 0 / 1-4 / 5-9 / 10+
+   eligible solvers by the rules above, with 60 / 90 / 120 days of activity, **weighted by puzzle page views** (Tempo /
+   Loki, the last 30 days); the locale and country-language mix of active solvers; how often the most prolific solvers
+   would hit the 2-a-week cap; `EXPLAIN` of the candidate statement on the most-solved puzzle and of `sectionOf` on the
+   busiest puzzle. **Adjustment rule, decided now** (no second round with Jan): if fewer than half of the page views
+   land on puzzles with ≥ 5 eligible solvers at 60 days, the window becomes 120 days; if still fewer than half, wave 2
+   comes after 12 h instead of 24 h; if most page views have 0 eligible even at 120 days, the feature still ships (the
+   question stays as page content and the nobody line is honest), and the PR says so with the numbers. Wave sizes and
+   the 2-a-week cap do not change without Jan. Record the numbers in "As built" and the PR.
 1. Data: entities, columns, migration (diff against `sp_hf5_test_migdiff`, `lock_timeout`), value objects
    (`PuzzleQaKind`, `PuzzleQaText`, `PuzzleQaDeletedBy`).
 2. `PuzzleQaFeature`, the gate, the write path (ask, answer, tip, edit, delete, Helpful, admin remove), rate limits,
@@ -759,9 +908,12 @@ build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in ev
    the question page, the list page, the ask / tip forms (web modal, apps pushed). **Render at 320 / 390 px in all six
    locales and at 1280 px** (iframe wrapper, `sips -c H 390`; the iOS / Android user agents; long names and puzzle names
    wrap, nothing cut; 999 counts).
-5. **Device walk** on the iOS simulator and the Android emulator (or Jan's phones): the pushed ask form and question page
-   with the keyboard up, swipe back / system Back, the entry line push, the class B refresh of the puzzle page after
-   posting. Record the result in Risks; never claim it if not run.
+5. **Device walk** on the iOS simulator and the Android emulator (or Jan's phones): the native-modal ask and tip forms
+   with the keyboard up at 390×844 (field and button in view), swipe down / Back closing them with the draft restored on
+   reopening, success closing the modal and refreshing the page below; the pushed question page with the composer and
+   the keyboard; swipe back / system Back; **Android Back closes ⋯ first, then the Report modal, then the page**; the
+   entry line push; the list page's switch; the feed card's done state without a jump. Record the result in Risks;
+   never claim it if not run.
 6. The feed card + Customize kind; notifications + push + switches.
 7. Report / block / admin remove; export.
 8. Canaries, budgets, translations (6 locales), docs (`feature_flags.md`, `notifications.md`, `content-reports.md`,
@@ -775,94 +927,126 @@ build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in ev
 ## Rollout
 
 - Merge dark (`FEED_QA=0`): admins only - also the only people routed to.
-- Sandbox: `FEED_QA=1` in lily.srv for the sandbox only (the phase 3/4 path); Jan tries it there.
+- Sandbox: `FEED_QA=1` in lily.srv for the sandbox only (the phase 3/4 path). **The routing loop is walked there**
+  ([D-walk](#decisions)): on production while dark only admins are routed to and the asker never is, so a walk as one
+  admin shows no routed bell, push or card. The PR checklist: (1) as player A ask on a puzzle that sandbox players B and
+  C solved (fixture data, B with the app on a phone); (2) B gets the bell row, the push on the phone (opens in Home) and
+  the card on All and Following; (3) B answers from the card - the card turns into "You answered A ✓" in place; (4) A
+  gets the "answered" bell row and push; (5) A marks "This helped" - B gets the in-app row, B's card is retired, C's
+  bell text becomes "has answers"; (6) B leaves a tip, C marks it Helpful; (7) report, block (both ways), admin remove;
+  (8) "Stop asking me?" and Customize Reset (stays off).
 - Production: after Jan's walk as admin (web, iOS, Android), the privacy lines approved and live, the UGC checklist
   updated, and not during an iOS App Review.
 - **No app build needed**: every surface is web; the `questions` Android channel joins the batched app build (until then
   the default channel).
 - Watch after a week: questions a day, share answered within 24 h, asks per receiver (the cap's distribution), fatigue
-  skips, "Stop asking me" switch-offs, reports per entry, tips a day, the guest page's search impressions (if Q1).
+  skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened their answered question (the e-mail follow-up's signal), the share of questions
+  that hit the nobody line.
 
 ## Risks
 
 - **Unanswered questions** - niche puzzles have few active solvers; a question nobody answers is a worse experience than
-  no feature. Mitigation: the nobody-eligible line, wave 2, step 0's numbers; the section never advertises routing on a
-  puzzle with no eligible solver ("Ask a question" stays, the routing line changes).
+  no feature. Mitigation: the neutral routing line ("a few", no number, no promise), the honest state line after
+  asking (sent / nobody), wave 2, step 0's numbers and its pre-decided adjustment rule.
 - **Ask fatigue** - the feature's reputation rides on not being spammy: 2 a week, 1 a day, fatigue skip, one switch in
   two places, "Stop asking me?" on the card. Watch the switch-offs.
 - **Language** - six locales, 60 countries: a German question routed to Japanese solvers dies. Routing prefers the
   question's language; the page shows the language code. Machine translation is out of scope.
-- **Spam on an indexed page** (if guests read) - text with SEO value attracts spam. No links, rate limits, mute, report,
+- **Spam** - text on puzzle pages attracts spam, more so once guests read it (later). No links, rate limits, mute, report,
   admin remove, no structured data; the first week's report numbers decide whether an account-standing rule (e.g. one
-  logged result before writing) is needed (open question Q10).
+  logged result before writing) is needed (D-standing).
 - **Moderation load** - admins only in v1 (as comments); community moderators are catalogue people and Q&A is catalogue
-  content - a natural later step (open question Q9).
+  content - a natural later step (D-moderators).
 - **Merge correctness** - a new FK to `puzzle`; a merge that forgets it deletes Q&A by cascade.
   Mitigation: the coverage test, the audit inventory, the revert test.
-- **The composer in the apps** - avoided in the kept class B page and in the web modal (pushed pages); the device walk
-  (step 5) checks the pushed pages. The phase 4 modal composer gate stays open in `docs/TODO.md`.
+- **The composer in the apps** - avoided in the kept class B page; the ask and tip forms use the native modal context
+  that sign-in already proves with the keyboard; the answer composer sits in a pushed page; phone web opens the
+  question as a full page. The device walk (step 5) checks them; fallback for the forms = drop them from
+  `QA_FORM_ROUTES` (a pushed page, one line). The phase 4 modal composer gate stays open in `docs/TODO.md`.
+- **Web-only askers** - no e-mail in v1, so an asker without the app learns about answers from the bell badge on their
+  next visit and from "Your questions and tips". Watched: share of answered questions whose asker never opened them;
+  an opt-out "Your question got an answer" e-mail is the first follow-up if that share is high (`docs/TODO.md`).
 - **Density** - one more card kind in the feed and one more section on the puzzle page; both are capped and compact,
   and the puzzle page's top is unchanged (an entry line only).
 - **Blue-green** - the enum column and the new target column, as phases 3/4 (writers only for flag-on receivers).
 
-## Decisions (recommended)
+## Decisions
 
-Built on these unless Jan or the review says otherwise; the ones he must see are in [Open questions](#open-questions).
+Decided 2026-12-10 in the decide step (business, design and platform reviews folded in). **For Jan** = built on the
+safest reversible default and asked in the PR; everything else is decided. The planner's questions keep their numbers
+(Q1-Q15); the reviewers' extra questions are named where they merge.
 
-| Id | Question | Recommendation | Why |
+| Id | Question | Decision | Why |
 |---|---|---|---|
-| D-routing | How many, who first, throttle | 5 at once, 5 more after 24 h without an answer, ≤ 10; solved (no verification pending), active 60 days, not blocked / muted / switched off; language → followed → recent solve → answered before → random; ≤ 2 a week, ≤ 1 a day, once per puzzle per 30 days, fatigue after 3 unread unanswered | Enough people for an answer on a popular puzzle, never a broadcast; the caps protect prolific solvers |
-| D-helpful | Helpful / accepted answer | One "Helpful" mark per player on answers and tips (count only); the asker's mark = "Helped Kate", lifts the answer, notifies its author (in-app) | One mechanism ranks the FAQ and says thanks; no who list = nothing to mask |
-| D-guests | Guests | Read tips and answered questions, anonymous; no composer (Q1) | The FAQ's purpose and real content on the landing page; anonymity means nothing private or blocked can leak; identical for every guest = safe for the edge cache |
-| D-tip-solved | Tips need solving first? | Yes (checked in the handler) | A tip claims experience; it is also the spam bar |
-| D-who-answers | Who may answer | Anyone signed in; solvers marked "Solved it" | A brand expert who did the 1000-piece version helps too; the mark tells readers who has done this one |
-| D-optout | Own opt-out or follow Comments | Own: "Ask me about puzzles I solved" (the feed kind `questions`, also in Customize - the beat precedent) + "Answers to my questions"; no full "hide Q&A" in v1 (Q6); "Hide comments" does not touch Q&A | Q&A is puzzle content, not talk on one's results; what people may not want is being asked |
-| D-feed | Tips / answers as feed events | No - only the routed question card | Jan's density rule; the bell carries answers |
-| D-photos | Photos in the section | None - the existing "N player photos" link stays where it is (Q2) | Jan 2026-12-07: "never put a gallery back onto the puzzle page without asking" |
-| D-placement | Where on the puzzle page | Desktop: left column under the aside; phones: after the leaderboard + a quiet entry line high up; apps: the line pushes the Q&A page (Q3) | The top stays the puzzle and its leaderboard; the photo link's shape |
-| D-surfaces | Modal or page | Web: the site modal for the question and the forms; apps: pushed pages | Web keeps context; apps drill down natively and avoid typing in a web modal (unproven) or in a kept page |
-| D-language | Language | A question stores the asker's page locale; routing prefers it; the page shows other languages' code; no translation | Questions in a language the solver cannot read die |
-| D-shadow | Blocks | The asker's blocks shadow answers (author sees own); tips / questions only the viewer's blocks; routing never across a block | The blocked side must never be able to tell (phase 4 shape, new owner) |
-| D-delete | Who deletes | Authors their own; admins anything; the asker not others' answers | An FAQ must not lose a correct answer to its asker's mood; Report covers abuse |
-| D-limits | Limits | Question 500, answer 1,000, tip 280 characters; questions / answers edit 15 min, tips any time; 3 questions a day, 10 a week, one open per puzzle; answers 10 / 10 min, 100 a day; tips 10 a day | Short and scannable; tips are living advice |
-| D-unapproved | Unapproved puzzles | No Q&A | A waiting puzzle may be merged and is not settled |
+| D-guests (Q1) | May guests and search engines read tips and answered questions? | **Not in v1: guests get one count line + "sign in to read them" (`nofollow`), nothing when empty.** The anonymous guest FAQ is designed and parked under [Later, with Jan's yes](#later-with-jans-yes). **For Jan** | Indexed text cannot be called back, and it needs a privacy-policy line about search engines (legal). The count line is the comments' shape. It also removes the stronger block tell, the private writers' unconsented indexing, the guest avatar variant, the sitemap change and the boilerplate empty state |
+| D-photos (Q2) | Photos in the section | **None**: the existing "N player photos" link stays, now one item of the entry line; no strip | Jan's explicit 2026-12-07 rule ("never put a gallery back onto the puzzle page without asking"); the link already meets the proposal's "every photo of one puzzle" - every photo is one tap from the page |
+| D-placement (Q3 + reviewers) | Where on the page; above or after the leaderboard on phones | Phones and apps: **after the leaderboard** (guests: before "More … puzzles"); desktop: left column under the aside via explicit grid lines and `grid-template-rows: auto 1fr`; DOM after `.puzzle-main`, the entry line is the skip link at both widths | Jan: "the top belongs to the puzzle and its leaderboard"; the photo strip lesson; the explicit rows stop the gap; one DOM order with a skip link is the honest a11y fix (moving the DOM would only move the mismatch to phones) |
+| D-entry-line (reviewer) | Merge the entry line with the photos link; desktop too? | **Yes**: one wrapping line of nowrap icon items (camera / questions / tips), at most one extra line at 320 px; empty Q&A = "Ask a question"; desktop gets it in the aside; Q&A items scroll on the web, push the Q&A page in the apps | Keeps the head short in de/fr/es; desktop's section starts below the fold, so it needs the entry too |
+| D-step0 + D-routing (Q4 + review) | Routing numbers | 5 at ask time + 5 more after 24 h without an answer (≤ 10); ≤ 2 asks a week, ≤ 1 a day, once per puzzle per 30 days; active = took part (tracker or registered member) in a newsworthy result in 60 days; recency by `finished_at`; relays out by `IsRelayResult`. **Step 0 runs first and its pre-decided adjustment rule may lengthen the window to 120 days and bring wave 2 to 12 h**; wave sizes and the cap only change with Jan | Enough people on a popular puzzle, never a broadcast; the caps protect prolific solvers; the rule written in advance means the numbers decide, not a second round |
+| D-helpful (Q5 + reviewers) | Helpful marks | **One Helpful mark** per player on answers and tips (count only, no who list); the asker's mark shows a visible "This helped", lifts the answer, notifies its author in-app. Component: `bi-hand-thumbs-up` outline grey → fill primary in a footer row, count 4 px after, 44 pt / 48 dp hit area, `aria-pressed`, accessible name, morph keeps focus, limiter 60 / 10 min | One mechanism ranks the FAQ and says thanks; Jan's "icons seem OS native" rules out the emoji; a real icon distinct from applause; the asker's mark carries the meaning, so it gets words |
+| D-optout (Q6) | A full "Hide questions and tips" switch? | **No** in v1: "Ask me about puzzles I solved" (the feed kind `questions`, also in Customize) + "Answers to my questions"; "Hide comments" does not touch Q&A | Q&A is puzzle content, not talk on one's own results; what people may not want is being asked. Jan's 2026-12-10 rule kept: a switch hides and silences, it never closes anything |
+| D-reset (review) | Customize Reset re-subscribing | `FeedSettings::reset()` keeps `questions` and `beat_your_time` (same consent bug, one line), resets content kinds only; `FeedSettingsTest` | A reset must never switch bell rows and pushes back on |
+| D-private-help (Q7) | `private_profile_help` | A variant naming comments, questions, answers and tips as "Hidden Puzzler", rendered **only while `puzzle_qa_visible()`**, 6 locales | Tells private players the truth where Q&A exists; nothing ungated changes on the web |
+| D-push-tab (Q8 + reviewer) | Push and bell tab | **Home** (`PushCategory::tab()` with Reactions, Faster, Comments) | The bell and the question card live in Home; opening in Puzzles pushes onto whatever deep stack that tab holds; the tab rule is about where content lives, a notification is "now" |
+| D-moderators (Q9) | Who removes | **Admins only in v1** | Jan 2026-12-10 for comments: "comment removal by admins only"; community moderators can come later with the report numbers (their guide and pledge would change) |
+| D-standing (Q10) | One logged result before writing? | **No rule in v1**; decide with the first week's reports | Guests read no text, so there is no SEO prize for spam in v1; rate limits, no links, mute, report, remove cover it |
+| D-feed (Q11) | Tips / answers as feed rows; "tips from people you follow" | **No** in v1 - only the routed question card | Jan's density rule; the bell carries answers |
+| D-name (Q12) | Section name | **"Tips and questions"** | "Community" is a tab; the plain words say what is inside |
+| D-question-photos (Q13) | Photos in questions | **Not in v1**; `docs/TODO.md` with the numbers | Moderation of user pictures and privacy; the photo publicity rules took a whole phase |
+| D-recognition (Q14) | Helpful answers on profile / karma | **Not in v1** | Karma counts catalogue contributions only (karma.md); recognition invites gaming before we know the volume |
+| D-legal (Q15 + reviewer retention) | Privacy policy lines | Drafted (en above, five locales in the PR), **not added**; `FEED_QA` on for everybody only after they are live; Jan approves the 30-day retention wording **together with the comments' one** he has not seen yet. **For Jan** | Legal needs Jan's OK (phase 3/4 precedent) |
+| D-who-answers (reviewer) | Non-solvers answering; solvers first? | Anyone signed in may answer, except the asker on their own question; order: the asker's "This helped", then **answers by solvers ("Solved it")**, then the rest; each by Helpful, then oldest | Keeps the proposal's "ask the people who actually solved it" in the order and the mark, without turning away a brand expert |
+| D-tip-solved (reviewer listing) | Tips need a solve? | Yes, checked in the handler; checked when written | A tip claims experience; also the spam bar |
+| D-delete (reviewer listing) | Can the asker delete answers? | No: authors delete their own, admins anything | An FAQ must not lose a correct answer to its asker's mood; Report covers abuse |
+| D-unapproved (reviewer listing) | Q&A on puzzles waiting for approval | **No** | A waiting puzzle may be merged or renamed, and has few solvers to route to; it gets Q&A the moment it is approved |
+| D-open-question (review + reviewer listing) | One open question vs the edit window | **One unanswered question per puzzle per asker**; a question is **editable until its first answer**; after an answer the asker may ask again | Resolves the dead end (could neither add nor ask for 30 days); an answer never sits under a changed question; receivers stay protected by "once per puzzle per 30 days" |
+| D-follow-ups (reviewer) | Asker replies under an answer | **No in v1**; edit until the first answer, then a new question or the chat; `docs/TODO.md` | A reply level with its own notifications is a second comments system; watch how often askers ask again |
+| D-email (reviewer) | "Your question got an answer" e-mail | **No in v1** (e-mails out of scope); the bell badge + "Your questions and tips"; watched metric and first follow-up in `docs/TODO.md` | Keeps the phase small; the numbers show whether web-only askers miss answers |
+| D-sent-line (reviewer) | "Sent to N" can reveal a private solver | **No number**: "Sent to puzzlers who solved it" / nobody line / "Finding…" | A count next to the public leaderboard can expose a private player who solved it |
+| D-wave1 (review blocker) | The asker's first view before routing ran | **Wave 1 synchronous** via `DispatchAfterCurrentBusStamp`, not routed, own transaction after the ask commits; `routed_at` stamps it; on failure logged + re-queued async with the "Finding…" line; push and wave 2 stay async | The page after the POST always tells the truth; a routing failure never loses the question |
+| D-routing-line (two reviews) | The section's routing line | Neutral "Goes to a few puzzlers who solved it." - no eligibility read, no number; the outcome is told after asking | No unbudgeted per-viewer statement; "up to 5" was wrong with wave 2 anyway |
+| D-mine (reviewer) | A "Your questions and tips" page | **Yes**: `/my-questions` with own entries (Delete) + "Asked to you" (30 days) | The `/my-comments` precedent; every author can reach their words; a routed solver finds older asks after the 14-day card |
+| D-mutes (reviewer) | Feed mutes on puzzle pages | Routing and the question card only | A mute is a feed tool; Block hides a person everywhere |
+| D-app-forms (reviewers disagree) | Ask / tip forms in the apps: pushed page or native modal | **Native modal** (`QA_FORM_ROUTES`, `context: modal`, no pull-to-refresh; iOS full-height sheet), submit button under the field, success → `/refresh_historical_location`, `sessionStorage` draft; fallback = a pushed page by leaving the list | HIG and Material 3 treat creating an item as a modal task; the shipped shells already run keyboard forms in this context (sign-in, sign-up, Customize) - no shell code, no app build; the refresh shows the result in place, no puzzle → puzzle stack |
+| D-phone-question (reviewer) | Phone web question: modal or page | **Full page below 992 px**; `modal-lg` only on desktop | Avoids the unproven in-flow composer in the full-height modal on iOS Safari |
+| D-list-switch (review) | The Q&A page's two lists | **One list at a time** with a switch (`?kind=`), per platform look | No anchor jump past a long tips list; each pane is its own URL |
+| D-card-chips (review) | The card only on All | **All and Following** first pages; the bell + push are the delivery | Home opens on the remembered chip; content chips stay pure |
+| D-card-retire (review) | Asking after the asker is satisfied | The card is retired and the bell text changes to "has answers" once the asker marked an answer or there are 3 answers | Solvers' goodwill is the scarcest resource |
+| D-card-in-place (reviewers) | Answered card: vanish or done state | **Done state in place** ("You answered Kate ✓"), with a scroll correction when above the viewport; removed at the next full load | No jump (WebKit has no `overflow-anchor`), and a small sense of having helped |
+| D-public-line (review) | Telling writers their text is public | Every composer: "Shown on the puzzle page to signed-in puzzlers."; private writers also get the Hidden Puzzler line | Writers know who reads before posting; with guests in v1 reading no text, nobody is indexed |
+| D-language (two reviews) | Language model | `language` on every kind; picked in the ask and tip forms (six UI languages + the asker's country language), answers take the question's; routing matches locale or country language; tips and questions ranked by the viewer's language; code (AA ink) + `lang` on every kind | The page locale alone is a weak signal (Polish and Dutch players on the English UI); one consistent rule for all three kinds |
+| D-fatigue (review) | Fatigue signal | 3 unanswered asks in a row → skipped 30 days; no read condition | The bell dropdown marks everything read, so `read_at` never fires |
+| D-walk (review) | Walking the routing loop while dark | **On the sandbox** with `FEED_QA=1`, the 8-step checklist in the PR | While dark only admins are routed to and the asker never is |
+| D-sitemap (review) | Sitemap lastmod | **Unchanged in v1** | Guests read no text; `MAX(tracked_at)` already refreshes solved puzzles; dark-launch entries must not move it |
+| D-limits | Limits | Question 500, answer 1,000, tip 280 characters; question edit until its first answer, answer 15 min, tips any time; 3 questions a day, 10 a week, one unanswered per puzzle; answers 10 / 10 min, 100 a day; tips 10 a day; Helpful 60 / 10 min | Short and scannable; tips are living advice |
 | D-account | Account deletion | Answers and tips deleted; questions erased, kept as a tombstone while others' answers hang on them | Deletion must not destroy other people's answers |
-| D-push-tab | Push tab | `puzzles` (Q8) | The tab rule: about a puzzle → Puzzles |
-| D-moderators | Who removes | Admins only (Q9) | The phase 4 precedent |
-| D-legal | Privacy lines | Drafted in six locales, not added; `FEED_QA` on for everybody only after they are live | Legal needs Jan's OK |
+| D-shadow | Blocks | The asker's blocks shadow answers (author sees own); tips / questions only the viewer's blocks; routing never across a block | The blocked side must never be able to tell (phase 4 shape, new owner) |
 
-## Open questions
+### Smaller review points, folded in (where)
 
-For Jan (each has the recommended, reversible default above):
+- Relay legs: `IsRelayResult` named in routing rule 1 and its coverage tests.
+- Grid gap: `grid-template-rows: auto 1fr` + explicit `grid-row` / `grid-column`; rendered at 1280 px with a 2-result
+  and a 300-result leaderboard and with a member's Insights / Details open (build step 4).
+- Old unanswered questions (> 30 days) left out of the section.
+- Flag-off claim scoped to read pages; unconditional write-path statements listed under Goal.
+- Draft guard: `DraftVisibilityCoverageTest` catches a later join automatically.
+- Notification FK: partial `custom_notification_fk_target_puzzle_qa_entry_id`, `NOT VALID` + `VALIDATE` wording fixed.
+- Tap targets, `flex-wrap`, stacking below 360 px; `scroll-margin-top` on `#puzzle-qa`.
+- Android Back closes ⋯ first (`native_overlay_controller.js`); walk requirement.
+- Name as its own element + muted "asks"; short `<title>`s; `sessionStorage` drafts; counter `aria-live`; focus to the
+  new answer; the card's `stretched-link` `aria-label`; iOS `success` haptic for a posted answer, none on the web; no
+  dark-mode CSS.
+- Guest placement and guest avatar nits: no guest rows in v1; the count line sits where the section sits.
 
-1. **Guests (D-guests):** may people without an account (and search engines) read tips and answered questions,
-   without names? Recommended **yes** - the FAQ helps the next player and is real content on the puzzle page; the
-   alternative is counts + "Sign in" (as comments). It also decides the privacy line about search engines. Cost: a
-   player shadowed by a block can see, signed out, that their answer is missing for others (Blocks, "Known tell").
-2. **Photos (D-photos):** the master plan's "every photo" in the community section vs your 2026-12-07 "link only".
-   Recommended: **keep the link only**; a strip only with your explicit yes.
-3. **Placement (D-placement):** desktop in the left column under the box and difficulty, phones after the leaderboard
-   with a quiet entry line high up (in the apps the line opens the Q&A page). OK, or would you rather have the section
-   above the leaderboard on phones?
-4. **Routing numbers (D-routing):** 5 at once + 5 more after a day without an answer; at most 2 asks per player a week.
-   Step 0 measures first - OK as the starting point?
-5. **"Helpful" (D-helpful):** one mark (count only) for answers and tips, the asker's mark lifts an answer and thanks its
-   author. OK, or no marks at all in v1 (tips by date)?
-6. **Opt-out (D-optout):** a switch for being asked + one for answer notifications; no switch that hides Q&A from a
-   player entirely. Do you want a "Hide questions and tips" like "Hide comments"?
-7. **`private_profile_help`:** the help text promising where a private player's name still appears - phase 4 left its
-   change out; should it now name comments and Q&A as anonymous ("Hidden Puzzler")?
-8. **Push tab (D-push-tab):** a tap on an "asked" / "answered" push opens the question in the **Puzzles** tab (the tab
-   rule) or in **Home** (where the card and the bell live, like comments)?
-9. **Moderators:** admins only in v1 - or may community moderators remove Q&A (it is catalogue content, closer to their
-   role than comments)?
-10. **Account standing:** anyone signed in may ask and answer (rate limits, mute, report, remove); or require one logged
-    result before writing (stops drive-by spam on indexed pages)? Recommended: no rule in v1, decide with the first
-    week's reports.
-11. **Tips in the feed:** later, a "tips from people you follow" card in Following? Recommended: not in v1.
-12. **Name of the section:** "Tips and questions" - or "Community" (the master plan's word, but Community is a tab)?
-13. **Photos in questions:** "stuck on the bottom row" begs for a picture. Not in v1 (moderation of user pictures,
-    privacy) - later?
-14. **Recognition:** count helpful answers somewhere (profile, karma)? Recommended: not in v1 (karma is catalogue
-    contributions only, karma.md).
-15. **Privacy policy lines:** the six drafts (en above, five in the PR) - approve to add before the switch-on.
+## Later, with Jan's yes
+
+**The anonymous guest FAQ** (D-guests' alternative, designed, not built): guests read tips and **answered** questions
+with their answers, anonymous - no names, avatars, codes, times, ids or links ("A puzzler who solved it" / "A puzzler"),
+the Helpful count as text, no avatar column (rows aligned the same way as signed-in rows with the avatar space removed
+by one class), **private players' entries left out entirely** (they did not opt into searchable text), one
+`nofollow` sign-in line; identical for every guest (edge cache 60 s; the privacy line must then say a removed entry can
+live up to a minute in an internet cache); no structured data (verify Google's current FAQ / QAPage guidance then);
+the sitemap's `lastmod` takes `COALESCE(edited_at, created_at)` of guest-visible entries only while it is on for
+guests; the composer's public line becomes "Shown on the puzzle page to everyone, also without an account"; the privacy
+line about search engines is added. Cost: a shadowed author signed out sees the list without their answer. Switching it
+on is one constant in `PuzzleQaFeature` plus the privacy line.

@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
 use SpeedPuzzling\Web\Repository\VoucherPurchaseRepository;
+use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherReferralPayout;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -20,6 +21,7 @@ readonly final class RevokeGiftVouchersOfPaymentHandler
 {
     public function __construct(
         private VoucherPurchaseRepository $voucherPurchaseRepository,
+        private GiftVoucherReferralPayout $giftVoucherReferralPayout,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
@@ -61,7 +63,10 @@ readonly final class RevokeGiftVouchersOfPaymentHandler
             }
         }
 
+        $payoutTakenBack = $this->giftVoucherReferralPayout->takeBack($purchase);
+
         $context = [
+            'referral_payout' => $payoutTakenBack,
             'voucher_purchase_id' => $purchase->id->toString(),
             'payment_intent_id' => $message->paymentIntentId,
             'reason' => $message->reason,
@@ -69,8 +74,8 @@ readonly final class RevokeGiftVouchersOfPaymentHandler
             'redeemed_voucher_ids' => $alreadyRedeemed,
         ];
 
-        if ($alreadyRedeemed !== []) {
-            $this->logger->warning('Gift voucher payment returned, but some vouchers were already redeemed', $context);
+        if ($alreadyRedeemed !== [] || $payoutTakenBack === 'already_paid') {
+            $this->logger->warning('Gift voucher payment returned, but some vouchers were already redeemed or the referral share was already paid out', $context);
         } else {
             $this->logger->info('Gift vouchers revoked after the payment was returned', $context);
         }

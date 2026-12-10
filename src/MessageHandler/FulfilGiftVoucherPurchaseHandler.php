@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\RecordGiftVoucherPurchase;
 use SpeedPuzzling\Web\Value\GiftVoucherCurrency;
 use SpeedPuzzling\Web\Value\GiftVoucherOffer;
 use Stripe\Checkout\Session;
+use Stripe\Invoice;
 use Stripe\PaymentIntent;
 use Stripe\StripeClient;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -85,6 +86,8 @@ readonly final class FulfilGiftVoucherPurchaseHandler
         $playerId = $metadata['player_id'] ?? null;
         $locale = $metadata['locale'] ?? 'en';
 
+        $invoice = $session->invoice;
+
         $this->messageBus->dispatch(new RecordGiftVoucherPurchase(
             checkoutSessionId: $session->id,
             paymentIntentId: $paymentIntent instanceof PaymentIntent ? $paymentIntent->id : $paymentIntent,
@@ -95,6 +98,7 @@ readonly final class FulfilGiftVoucherPurchaseHandler
             currency: $currency,
             locale: is_string($locale) ? $locale : 'en',
             paidAt: $this->clock->now(),
+            invoiceId: $invoice instanceof Invoice ? $invoice->id : (is_string($invoice) ? $invoice : null),
         ));
 
         return true;

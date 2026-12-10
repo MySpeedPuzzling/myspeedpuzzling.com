@@ -15,10 +15,10 @@ use SpeedPuzzling\Web\Message\RecordGiftVoucherPurchase;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\VoucherPurchaseRepository;
 use SpeedPuzzling\Web\Repository\VoucherRepository;
+use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherReferralPayout;
 use SpeedPuzzling\Web\Services\VoucherCodeGenerator;
 use SpeedPuzzling\Web\Value\GiftVoucherOffer;
 use SpeedPuzzling\Web\Value\VoucherType;
-use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -36,8 +36,8 @@ readonly final class RecordGiftVoucherPurchaseHandler
         private VoucherRepository $voucherRepository,
         private PlayerRepository $playerRepository,
         private VoucherCodeGenerator $voucherCodeGenerator,
-        private LockFactory $lockFactory,
         private LoggerInterface $logger,
+        private GiftVoucherReferralPayout $giftVoucherReferralPayout,
     ) {
     }
 
@@ -46,27 +46,23 @@ readonly final class RecordGiftVoucherPurchaseHandler
      */
     public function __invoke(RecordGiftVoucherPurchase $message): void
     {
-        $lock = $this->lockFactory->createLock('gift-voucher-purchase-' . $message->checkoutSessionId);
-        $lock->acquire(blocking: true);
-
-        try {
-            if ($this->voucherPurchaseRepository->findByCheckoutSessionId($message->checkoutSessionId) !== null) {
-                return;
-            }
+        if ($this->voucherPurchaseRepository->findByCheckoutSessionId($message->checkoutSessionId) !== null) {
+            return;
+        }
 
             $player = null;
 
-            if ($message->playerId !== null) {
-                try {
-                    $player = $this->playerRepository->get($message->playerId);
-                } catch (PlayerNotFound) {
-                    // Deleted the account between paying and now - the vouchers still exist, Jan can send them
-                    $this->logger->warning('Gift vouchers paid by a player who no longer exists', [
-                        'checkout_session_id' => $message->checkoutSessionId,
-                        'player_id' => $message->playerId,
-                    ]);
-                }
+        if ($message->playerId !== null) {
+            try {
+                $player = $this->playerRepository->get($message->playerId);
+            } catch (PlayerNotFound) {
+                // Deleted the account between paying and now - the vouchers still exist, Jan can send them
+                $this->logger->warning('Gift vouchers paid by a player who no longer exists', [
+                    'checkout_session_id' => $message->checkoutSessionId,
+                    'player_id' => $message->playerId,
+                ]);
             }
+        }
 
             $purchase = new VoucherPurchase(
                 id: Uuid::uuid7(),
@@ -79,27 +75,29 @@ readonly final class RecordGiftVoucherPurchaseHandler
                 currency: $message->currency,
                 locale: $message->locale,
                 paidAt: $message->paidAt,
+                stripeInvoiceId: $message->invoiceId,
             );
             $this->voucherPurchaseRepository->save($purchase);
+            $this->giftVoucherReferralPayout->book($purchase);
 
             $validUntil = $message->paidAt->add(new DateInterval('P' . GiftVoucherOffer::VALIDITY_MONTHS . 'M'));
             $codes = [];
 
-            for ($i = 0; $i < $message->quantity; $i++) {
-                $code = $this->voucherCodeGenerator->generate(self::CODE_LENGTH, $codes);
-                $codes[] = $code;
+        for ($i = 0; $i < $message->quantity; $i++) {
+            $code = $this->voucherCodeGenerator->generate(self::CODE_LENGTH, $codes);
+            $codes[] = $code;
 
-                $this->voucherRepository->save(new Voucher(
-                    id: Uuid::uuid7(),
-                    code: $code,
-                    monthsValue: $message->months,
-                    validUntil: $validUntil,
-                    createdAt: $message->paidAt,
-                    internalNote: 'Gift purchase ' . $purchase->id->toString(),
-                    voucherType: VoucherType::FreeMonths,
-                    purchase: $purchase,
-                ));
-            }
+            $this->voucherRepository->save(new Voucher(
+                id: Uuid::uuid7(),
+                code: $code,
+                monthsValue: $message->months,
+                validUntil: $validUntil,
+                createdAt: $message->paidAt,
+                internalNote: 'Gift purchase ' . $purchase->id->toString(),
+                voucherType: VoucherType::FreeMonths,
+                purchase: $purchase,
+            ));
+        }
 
             $this->logger->info('Gift vouchers purchased', [
                 'voucher_purchase_id' => $purchase->id->toString(),
@@ -107,8 +105,5 @@ readonly final class RecordGiftVoucherPurchaseHandler
                 'months' => $message->months,
                 'quantity' => $message->quantity,
             ]);
-        } finally {
-            $lock->release();
-        }
     }
 }

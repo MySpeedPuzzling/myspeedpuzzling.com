@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\GiftVoucher;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\PayoutStatus;
+use SpeedPuzzling\Web\Tests\DataFixtures\AffiliateFixture;
+use SpeedPuzzling\Web\Repository\AffiliatePayoutRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Events\GiftVouchersPurchased;
 use SpeedPuzzling\Web\Exceptions\VoucherRevoked;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
@@ -202,6 +206,7 @@ final class GiftVoucherPurchaseTest extends KernelTestCase
             'currency' => 'czk',
             'amount_total' => 225000,
             'payment_intent' => self::PAYMENT_INTENT_ID,
+            'invoice' => 'in_test_gift_123',
         ]));
         $this->messageBus->dispatch(new FulfilGiftVoucherPurchase(self::SESSION_ID));
 
@@ -211,21 +216,69 @@ final class GiftVoucherPurchaseTest extends KernelTestCase
         self::assertSame('czk', $purchase->currency);
         self::assertSame('cs', $purchase->locale);
         self::assertSame(self::PAYMENT_INTENT_ID, $purchase->stripePaymentIntentId);
+        self::assertSame('in_test_gift_123', $purchase->stripeInvoiceId);
         self::assertCount(2, $this->voucherPurchaseRepository->vouchersOf($purchase));
     }
 
-    private function record(int $quantity, null|DateTimeImmutable $paidAt = null): void
+    public function testAReferredBuyerEarnsTheirAffiliateTheShareAndARefundTakesItBack(): void
+    {
+        // PLAYER_PRIVATE came through PLAYER_REGULAR's referral (AffiliateFixture)
+        $this->record(2, buyer: PlayerFixture::PLAYER_PRIVATE, invoiceId: 'in_test_gift_ref');
+
+        $payout = $this->affiliatePayouts()->findByStripeInvoiceId('in_test_gift_ref');
+        self::assertNotNull($payout);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $payout->affiliatePlayer->id->toString());
+        self::assertSame(AffiliateFixture::REFERRAL_ID, $payout->referral->id->toString());
+        self::assertSame(6000, $payout->paymentAmountCents);
+        self::assertSame(600, $payout->payoutAmountCents);
+        self::assertSame('EUR', $payout->currency);
+        self::assertSame(PayoutStatus::Pending, $payout->status);
+
+        $this->messageBus->dispatch(new RevokeGiftVouchersOfPayment(self::PAYMENT_INTENT_ID, wholePayment: true, reason: 'refund'));
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertNull($this->affiliatePayouts()->findByStripeInvoiceId('in_test_gift_ref'));
+    }
+
+    public function testABuyerWithoutAReferralEarnsNobodyAShare(): void
+    {
+        $this->record(1, invoiceId: 'in_test_gift_noref');
+
+        self::assertNull($this->affiliatePayouts()->findByStripeInvoiceId('in_test_gift_noref'));
+    }
+
+    public function testARefundAfterTheShareWasPaidOutLeavesItForAPerson(): void
+    {
+        $this->record(1, buyer: PlayerFixture::PLAYER_PRIVATE, invoiceId: 'in_test_gift_paid');
+        $payout = $this->affiliatePayouts()->findByStripeInvoiceId('in_test_gift_paid');
+        self::assertNotNull($payout);
+        $payout->markAsPaid(TestClock::now());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->messageBus->dispatch(new RevokeGiftVouchersOfPayment(self::PAYMENT_INTENT_ID, wholePayment: true, reason: 'refund'));
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertNotNull($this->affiliatePayouts()->findByStripeInvoiceId('in_test_gift_paid'));
+    }
+
+    private function affiliatePayouts(): AffiliatePayoutRepository
+    {
+        return self::getContainer()->get(AffiliatePayoutRepository::class);
+    }
+
+    private function record(int $quantity, null|DateTimeImmutable $paidAt = null, string $buyer = PlayerFixture::PLAYER_REGULAR, null|string $invoiceId = null): void
     {
         $this->messageBus->dispatch(new RecordGiftVoucherPurchase(
             checkoutSessionId: self::SESSION_ID,
             paymentIntentId: self::PAYMENT_INTENT_ID,
-            playerId: PlayerFixture::PLAYER_REGULAR,
+            playerId: $buyer,
             months: 6,
             quantity: $quantity,
             amountTotal: 3000 * $quantity,
             currency: 'eur',
             locale: 'en',
             paidAt: $paidAt ?? TestClock::now(),
+            invoiceId: $invoiceId,
         ));
     }
 

@@ -12,7 +12,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Admin: `/admin/vouchers` filters All / Bought / Issued, a bought row shows price per voucher, buyer, date, refund; revoked ones sit under "Expired / revoked" (2026-12-10)
 - [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
 - [x] Announcement modal released: `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production (Jan 2026-12-10, after the sandbox check with the Christmas header)
-- [ ] Drop the switch after the season (the rule keeps only the season check)
+- [x] Switch `GIFT_VOUCHER_ANNOUNCEMENT` removed (2026-12-10): the rule asks only the season
 - [ ] Maybe: a gift announcement for Mother's/Father's day (a new `AnnouncementModal` case - each case is once per player ever)
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)

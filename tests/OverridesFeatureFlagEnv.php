@@ -25,7 +25,7 @@ trait OverridesFeatureFlagEnv
     }
 
     /**
-     * For a switch with more than two values (e.g. GIFT_VOUCHER_ANNOUNCEMENT: off | admins | everyone)
+     * For a switch with more than two values (e.g. NATIVE_TOP_BAR_VARIANT)
      */
     private function overrideFeatureFlagEnvValue(string $name, string $value): void
     {

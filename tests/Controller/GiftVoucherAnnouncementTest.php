@@ -10,55 +10,39 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 
 /**
- * The one-time gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal"): switch
- * GIFT_VOUCHER_ANNOUNCEMENT (off by default | admins | everyone), only before Christmas, web only, once per player ever.
+ * The one-time gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal"): every signed-in
+ * player, only before Christmas, web only, once per player ever.
  */
 final class GiftVoucherAnnouncementTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string ORDINARY_PAGE = '/en/faq';
     private const string MODAL = '#announcement-modal[data-autoshow-modal-name-value="gift_voucher"]';
     private const string BEFORE_CHRISTMAS = '2026-12-15 12:00:00';
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-        parent::tearDown();
-    }
-
     /**
      * Members get it too - they buy gifts as well (and no free trial offer stands in the way).
      *
-     * @return iterable<string, array{string|null, string, string, string|null, bool}>
+     * @return iterable<string, array{string, string, string|null, bool}>
      */
     public static function cases(): iterable
     {
-        yield 'default (no env): nobody, not even an admin' => [null, PlayerFixture::PLAYER_ADMIN, self::BEFORE_CHRISTMAS, null, false];
-        yield 'off: nobody' => ['off', PlayerFixture::PLAYER_ADMIN, self::BEFORE_CHRISTMAS, null, false];
-        yield 'admins: an admin' => ['admins', PlayerFixture::PLAYER_ADMIN, self::BEFORE_CHRISTMAS, null, true];
-        yield 'admins: not a player' => ['admins', PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, null, false];
-        yield 'everyone: a member' => ['everyone', PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, null, true];
-        yield 'everyone: not after Christmas Eve' => ['everyone', PlayerFixture::PLAYER_WITH_STRIPE, '2026-12-27 12:00:00', null, false];
-        yield 'everyone: not before 15 November' => ['everyone', PlayerFixture::PLAYER_WITH_STRIPE, '2026-11-10 12:00:00', null, false];
-        yield 'everyone: never in the iOS app' => ['everyone', PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, NativeChromeTest::ios('button', 'auth-state', 'top-bar'), false];
-        yield 'everyone: never in the Android app' => ['everyone', PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, NativeChromeTest::android('button', 'auth-state', 'top-bar'), false];
+        yield 'a player who is not a member' => [PlayerFixture::PLAYER_REGULAR, self::BEFORE_CHRISTMAS, null, true];
+        yield 'a member' => [PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, null, true];
+        yield 'not after Christmas Eve' => [PlayerFixture::PLAYER_WITH_STRIPE, '2026-12-27 12:00:00', null, false];
+        yield 'not before 15 November' => [PlayerFixture::PLAYER_WITH_STRIPE, '2026-11-10 12:00:00', null, false];
+        yield 'never in the iOS app' => [PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, NativeChromeTest::ios('button', 'auth-state', 'top-bar'), false];
+        yield 'never in the Android app' => [PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, NativeChromeTest::android('button', 'auth-state', 'top-bar'), false];
     }
 
     #[DataProvider('cases')]
-    public function testTheModal(null|string $switch, string $player, string $now, null|string $userAgent, bool $expected): void
+    public function testTheModal(string $player, string $now, null|string $userAgent, bool $expected): void
     {
-        if ($switch !== null) {
-            $this->overrideFeatureFlagEnvValue('GIFT_VOUCHER_ANNOUNCEMENT', $switch);
-        }
-
         $browser = $this->signedIn($player, $now);
         $server = $userAgent !== null ? ['HTTP_USER_AGENT' => $userAgent] : [];
 
@@ -68,7 +52,7 @@ final class GiftVoucherAnnouncementTest extends WebTestCase
 
         if ($expected === false) {
             self::assertCount(0, $modal);
-            // Nobody let in = nothing used up: the modal waits for the day the switch lets them in
+            // Not shown = nothing used up: outside the season the modal waits for next year
             self::assertSame(0, $this->impressions($browser, $player));
 
             return;

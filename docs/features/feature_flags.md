@@ -52,6 +52,15 @@ signed-in viewer one statement per online event (before: none while the flag was
 `OnlineRoundsVoterTest`, `ScheduledStartAccessTest` (was `ScheduledStartFeatureFlagTest`). A box `.env` that still sets
 the flag is harmless - nothing reads it.
 
+## Retired: `GIFT_VOUCHER_ANNOUNCEMENT` (removed 2026-12-10)
+
+Removed 2026-12-10, Jan: the gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal")
+was released to everyone on production the same day, so the switch (`off` | `admins` | `everyone`) went:
+`GiftVoucherAnnouncementRule` now asks only the season (15 Nov - 24 Dec, `GiftVoucherSeason::isBeforeChristmas()`);
+the `giftVoucherAnnouncement` parameter and the `$giftVoucherAnnouncementMode` binding are gone. The env var left in
+lily's compose files does nothing. It replaced `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the
+membership page, #730), removed earlier that day together with the card.
+
 ## Retired: `INSIGHTS_PUBLIC` (removed 2026-12-10)
 
 Removed 2026-12-10, Jan: Insights launched for everybody (`docs/features/insights/implementation-plan.md` §8 step 4,
@@ -409,23 +418,6 @@ still sets the flag is harmless - nothing reads it.
   - all four pick their rows with `GetNotifications::socialRowsShown()` (`ResultSocialGateTest`); no data write needed
 - **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
   branches go, and this section moves to "Retired"
-
-## Gift voucher announcement modal (`GIFT_VOUCHER_ANNOUNCEMENT`)
-
-- **Feature:** the one-time lava-lamp modal announcing gift vouchers before Christmas (docs/features/gift-vouchers.md
-  "Announcement modal"), an announcement modal (docs/features/announcement-modals.md) - so web only, once per player
-- **Flag:** env var `GIFT_VOUCHER_ANNOUNCEMENT` → parameter `giftVoucherAnnouncement` (`config/services.php`, default
-  `off` as an `env(...)` parameter - **no `.env` line**), bound as `$giftVoucherAnnouncementMode` →
-  `GiftVoucherAnnouncementRule` (`src/Services/AnnouncementModals/`), the single decision point
-- **Values:** `off` (default) = nobody; `admins` = admins only (a preview on production - it uses up the admin's one
-  impression); `everyone` = every signed-in player; anything else = nobody. Only 15 Nov - 24 Dec in any case.
-  While nobody is let in nothing is claimed
-- **Release:** production `everyone` since 2026-12-10 (lily.srv `apps/myspeedpuzzling/compose.yaml`), the sandbox `admins`.
-  Retire the switch after the season: the rule keeps only the season check
-- **Gated files:** `GiftVoucherAnnouncementRule` only
-- **Tests:** `GiftVoucherAnnouncementTest` (default off, admins, everyone, the season, never in the apps, once)
-- **Replaced:** `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the membership page, #730) - removed
-  2026-12-10 together with the card; an env var still set on a server does nothing
 
 ## Puzzled 2026 (`PUZZLED_2026`)
 

@@ -212,6 +212,8 @@ final class GiftVoucherPagesTest extends WebTestCase
     public function testTheStripShowsInTheChristmasSeasonUntilDismissed(): void
     {
         $browser = self::createClient();
+        // One kernel for every request: a reboot would drop the season clock set below
+        $browser->disableReboot();
         $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
@@ -229,6 +231,8 @@ final class GiftVoucherPagesTest extends WebTestCase
     public function testAdminsSeeTheLavaCardFirstOnAllThreePlacesEveryoneElseTheStrip(): void
     {
         $browser = self::createClient();
+        // One kernel for every request: a reboot would drop the season clock set below
+        $browser->disableReboot();
         $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
@@ -257,6 +261,8 @@ final class GiftVoucherPagesTest extends WebTestCase
     public function testOneCrossHidesTheLavaCardEverywhereAndBringsNoStripBack(): void
     {
         $browser = self::createClient();
+        // One kernel for every request: a reboot would drop the season clock set below
+        $browser->disableReboot();
         $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
@@ -275,6 +281,8 @@ final class GiftVoucherPagesTest extends WebTestCase
     public function testAfterChristmasEveOnlyTheMembershipPageKeepsTheLavaCard(): void
     {
         $browser = self::createClient();
+        // One kernel for every request: a reboot would drop the season clock set below
+        $browser->disableReboot();
         $this->setClock(new DateTimeImmutable('2026-12-27 12:00:00'));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 

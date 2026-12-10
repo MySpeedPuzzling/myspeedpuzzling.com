@@ -14,7 +14,7 @@
     <div class="compete-you">
         <p class="mb-1">{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}</p>
         {% if state.team is not null %}
-            {# A pair/team (join-link.md §3.3): one entry, one phone at a time - any member's link opens it #}
+            {# A pair/team (join-link.md §3.3): one entry, one phone at a time - any member's personal link opens it #}
             <div class="compete-team">
                 <p class="compete-team-name"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ 'compete.page.your_team'|trans({'%name%': state.team.name}) }}</p>
                 {% if state.team.members|length > 0 %}
@@ -24,7 +24,9 @@
                         {% endfor %}
                     </ul>
                 {% endif %}
-                <p class="compete-team-hint">{{ 'compete.page.team_one_phone'|trans }}</p>
+                {# Only the captain of a team that joined through the join link holds a personal link (its partners got a
+                   claim link) - "any of you can open your own link" is said only where every member has one #}
+                <p class="compete-team-hint">{{ (state.team.everyoneHasLink ? 'compete.page.team_one_phone' : 'compete.page.team_one_phone_only_link')|trans }}</p>
             </div>
         {% endif %}
         <details class="compete-not-you">

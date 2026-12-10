@@ -59,6 +59,11 @@ final class OnlineTimingModeControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::url());
         self::assertSame('none', $crawler->filter('input[name="online_round_settings_form[cameraMode]"][checked]')->attr('value'));
         self::assertNotNull($crawler->filter('[data-camera-only]')->first()->attr('hidden'));
+        // "When time is up" names no photo for the simple timer - the camera's photo line is hidden
+        self::assertStringNotContainsString('photo', $crawler->filter('#online_round_settings_form_unfinishedMeasure_help')->text());
+        foreach ($crawler->filter('[data-camera-only]') as $element) {
+            self::assertTrue($element instanceof \DOMElement && $element->hasAttribute('hidden'));
+        }
     }
 
     public function testTheModeCannotChangeOnceTheStartIsSet(): void

@@ -10698,6 +10698,7 @@ compete:
         team_label: "Tým"
         your_team: "Váš tým: %name%"
         team_one_phone: "Váš tým soutěží na jednom telefonu. Svůj odkaz může otevřít kdokoli z vás - čas měří telefon, který bude připravený jako poslední."
+        team_one_phone_only_link: "Váš tým soutěží na jednom telefonu a tohle je jediný odkaz vašeho týmu. Otevřete ho na telefonu, se kterým budete skládat."
         consent_team: "Telefon máte za celý tým: svým souhlasem souhlasíte za všechny u vašeho stolu - nejdřív jim to řekněte."
         not_you: "Nejste to vy?"
         not_you_text: "Tento osobní odkaz patří: %name%. Pokud jste někdo jiný, požádejte organizátora o vlastní odkaz - každý účastník má svůj."
@@ -11011,7 +11012,8 @@ online_rounds:
             locked_refused: "Kolo už začalo (nebo má nastavený start), takže rozpoznávání dokončení už nejde změnit. Pro změnu resetujte stopky kola - nic se neuložilo."
         unfinished:
             label: "Když vyprší čas"
-            help: "Co nahlásí účastníci, kteří nedokončili (s kamerou spolu s fotkou svého puzzle)."
+            help: "Co nahlásí na telefonu účastníci, kteří nedokončili."
+            camera_photo: "S kamerou k tomu přijde i fotka jejich puzzle."
             left: "Zbývající dílky"
             placed: "Položené dílky"
         missing_pieces:

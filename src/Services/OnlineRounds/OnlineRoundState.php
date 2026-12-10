@@ -49,8 +49,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
  *   one. `name` is its display name (RoundResultEntry::displayName(): the team's name, else the members' names joined by
  *   ", "), `members` the going members in the organiser's order - the organiser's names only, never a linked player's id,
- *   code or profile (a teammate private or blocked elsewhere stays so here). `entry` is then the team's one online
- *   entry, whichever member's link this is.
+ *   code or profile (a teammate private or blocked elsewhere stays so here). `everyoneHasLink`: every going member holds
+ *   a personal link (false for a team that joined through the join link - only its captain has one). `entry` is then the
+ *   team's one online entry, whichever member's link this is.
  *
  * @phpstan-type OnlineStateRound array{
  *     id: string,
@@ -81,7 +82,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     competition: array{id: string, name: string},
  *     round: null|OnlineStateRound,
  *     entry: null|OnlineStateEntry,
- *     team: null|array{id: string, name: string, members: list<array{name: string}>},
+ *     team: null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool},
  *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
  * }
  */
@@ -192,7 +193,7 @@ readonly final class OnlineRoundState
     }
 
     /**
-     * @return null|array{id: string, name: string, members: list<array{name: string}>}
+     * @return null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool}
      */
     private function team(OnlineAccessContext $context): null|array
     {
@@ -202,12 +203,15 @@ readonly final class OnlineRoundState
             return null;
         }
 
-        $names = $this->getOnlineTeamMembers->memberNames($team->id->toString());
+        $members = $this->getOnlineTeamMembers->members($team->id->toString());
+        $names = array_column($members, 'name');
 
         return [
             'id' => $team->id->toString(),
             'name' => $team->name ?? implode(', ', $names),
             'members' => array_map(static fn (string $name): array => ['name' => $name], $names),
+            // Every member holds a personal link (the organiser's team) - a join-link team's partners hold a claim link only
+            'everyoneHasLink' => $members !== [] && array_filter($members, static fn (array $member): bool => $member['hasLink'] === false) === [],
         ];
     }
 

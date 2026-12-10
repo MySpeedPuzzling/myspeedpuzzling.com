@@ -315,6 +315,36 @@ final class ParticipantClaimTokensTest extends KernelTestCase
     }
 
     /**
+     * A "Switch" lets go of the player's own self-joined rows - a plain duplicate goes, but a row whose phone joined an
+     * online round (an online entry) is only unlinked: its clock, events and a time not yet confirmed stay for the review
+     */
+    public function testASwitchNeverRemovesARowThatCompetedOnline(): void
+    {
+        $event = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $this->database->executeStatement('UPDATE competition SET is_draft = false, approved_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $event]);
+        // PLAYER_REGULAR's own rows: one that competed online, one only entered (no phone contact)
+        $this->database->executeStatement(
+            "UPDATE competition_participant SET source = 'self_joined' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+        $this->database->executeStatement(
+            "UPDATE competition_participant SET source = 'self_joined', player_id = :player, connected_at = " . TestClock::SQL_NOW . ", connected_via = 'self_join' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $this->messageBus->dispatch(new GenerateParticipantClaimTokens($event, [OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]));
+        $token = $this->token(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN);
+        self::assertNotNull($token);
+
+        self::assertSame(ClaimLinkOutcome::Linked, $this->claim($token, PlayerFixture::PLAYER_REGULAR, switch: true, competitionId: $event));
+
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->linkedPlayer(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
+        self::assertNull($this->column(OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'deleted_at'));
+        self::assertNull($this->linkedPlayer(OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        self::assertNotFalse($this->database->fetchOne('SELECT 1 FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]));
+        self::assertNotNull($this->column(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'deleted_at'));
+    }
+
+    /**
      * @param null|list<string> $participantIds
      */
     private function generate(null|array $participantIds = null): int

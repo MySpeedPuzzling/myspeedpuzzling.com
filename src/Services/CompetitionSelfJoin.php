@@ -93,8 +93,11 @@ readonly final class CompetitionSelfJoin
     /**
      * A self-joined row is the player's own and goes away; an organizer's row stays on their list.
      *
-     * With $keepRowsInUse (accepting a team request, join-link.md "As built: Stream C") a row that is entered in a round
-     * or holds a personal link is only unlinked, never removed - its entries, its team and the link stay as they are.
+     * Never removed, only unlinked: a row holding official results, and a row whose phone has joined an online round (an
+     * online entry - its clock, events and any time not yet confirmed stay for the organiser's review). With
+     * $keepRowsInUse (accepting a team request, join-link.md "As built: Stream C") also a row that is entered in a round
+     * or holds a personal link - its entries, its team and the link stay as they are. Without it (the claim flows) such
+     * a row is the player's duplicate of the row they claim and still goes.
      */
     public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep, bool $keepRowsInUse = false): void
     {
@@ -107,8 +110,9 @@ readonly final class CompetitionSelfJoin
 
             $participant = $this->participantRepository->get($participantId);
 
-            // A row holding official results is the organiser's record - the player only lets go of it
-            $inUse = $keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId));
+            // A row holding official results or an online round's record is the organiser's - the player only lets go of it
+            $inUse = $this->hasOnlineEntry($participantId)
+                || ($keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId)));
 
             if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
                 $participant->softDelete($this->clock->now());
@@ -166,6 +170,14 @@ SQL;
             'competitionId' => $competitionId,
             'exceptId' => $exceptParticipantId,
         ]);
+    }
+
+    private function hasOnlineEntry(string $participantId): bool
+    {
+        return (bool) $this->database->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM online_entry oe INNER JOIN competition_participant_round entry ON entry.id = oe.entry_id WHERE entry.participant_id = :id)',
+            ['id' => $participantId],
+        );
     }
 
     private function isEntered(string $participantId): bool

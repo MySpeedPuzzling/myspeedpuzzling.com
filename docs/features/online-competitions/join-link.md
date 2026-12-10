@@ -449,3 +449,15 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   simple timer all offered; a refusal writes nothing - camera on a round whose clock runs; checklist rows, copy link,
   joined count, 2 statements; no link = no rows), `OnlineGetReadyItemsTest`. Existing wizard tests unchanged; click
   counts unchanged (the row is off by default).
+
+## As built: loose ends (2026-12-10, after the release)
+
+- **Claims never remove a row that competed online**: `CompetitionSelfJoin::releaseOtherParticipants()` only unlinks a
+  row with an `online_entry` (its phone joined a round) in every flow - the claim link (`ClaimParticipantByToken`),
+  the claim page (`ParticipantClaims`) and the team request. A plain duplicate self-joined row still goes on a claim
+  ("Switch"), as before; the team request keeps its wider rule (entries or a personal link).
+- **The compete page's team line** follows the links: the state's `team.everyoneHasLink` (every going member holds a
+  personal link, `GetOnlineTeamMembers::members()`) picks "Any of you can open your own link" (`team_one_phone`) or,
+  for a join-link team where only the captain has one, "this is your team's only link" (`team_one_phone_only_link`).
+- **"When time is up" on the Online timing page** names no photo for the simple timer: the help is neutral, the camera's
+  photo line (`unfinished.camera_photo`) is a camera-only row.

@@ -142,6 +142,8 @@
                                 {% endif %}
                             </div>
                             {{ form_row(form.unfinishedMeasure) }}
+                            {# The photo comes only with the camera - the simple timer's phone asks for the number alone #}
+                            <p class="small text-body-secondary" data-camera-only data-online-round-settings-target="cameraOnly"{% if without_camera %} hidden{% endif %}><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.unfinished.camera_photo'|trans }}</p>
                             {{ form_row(form.missingPieceRule) }}
                         </div>
                         {# Live video (contract phase-1b.md §2): only while a media server is configured - and only with

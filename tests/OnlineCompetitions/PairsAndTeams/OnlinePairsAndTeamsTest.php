@@ -72,7 +72,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
 
         // Before any contact: both pages show the pair, its display name the members' names, nothing recorded yet
         $state = $this->state($bob['token']);
-        self::assertSame(['id' => $pair['teamId'], 'name' => 'Alice Aster, Bob Birch', 'members' => [['name' => 'Alice Aster'], ['name' => 'Bob Birch']]], $state['team']);
+        self::assertSame(['id' => $pair['teamId'], 'name' => 'Alice Aster, Bob Birch', 'members' => [['name' => 'Alice Aster'], ['name' => 'Bob Birch']], 'everyoneHasLink' => true], $state['team']);
         self::assertIsArray($state['entry']);
         self::assertSame('pending', $state['entry']['review']);
 

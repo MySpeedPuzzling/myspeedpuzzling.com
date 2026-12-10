@@ -10695,6 +10695,7 @@ compete:
         team_label: "Équipe"
         your_team: "Votre équipe : %name%"
         team_one_phone: "Votre équipe concourt avec un seul téléphone. Chacun de vous peut ouvrir son propre lien – c'est le dernier téléphone prêt qui chronomètre."
+        team_one_phone_only_link: "Votre équipe concourt avec un seul téléphone, et ce lien est le seul de votre équipe. Ouvrez-le sur le téléphone avec lequel vous ferez le puzzle."
         consent_team: "Vous tenez le téléphone pour votre équipe : en acceptant, vous acceptez pour tous ceux de votre table – prévenez-les avant."
         not_you: "Ce n'est pas vous ?"
         not_you_text: "Ceci est le lien personnel de %name%. Si vous êtes quelqu'un d'autre, demandez votre propre lien à l'organisateur – chaque participant a le sien."
@@ -11008,7 +11009,8 @@ online_rounds:
             locked_refused: "La manche a commencé (ou son départ est fixé), la détection de l'arrivée ne peut donc plus changer. Réinitialisez le chronomètre de la manche pour la modifier – rien n'a été enregistré."
         unfinished:
             label: "Quand le temps est écoulé"
-            help: "Ce que déclarent les participants qui n'ont pas terminé (avec la caméra, accompagné d'une photo de leur puzzle)."
+            help: "Ce que déclarent sur leur téléphone les participants qui n'ont pas terminé."
+            camera_photo: "Avec la caméra, une photo de leur puzzle l'accompagne."
             left: "Pièces restantes"
             placed: "Pièces posées"
         missing_pieces:

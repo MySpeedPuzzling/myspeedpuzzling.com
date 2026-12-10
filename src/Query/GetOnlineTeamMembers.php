@@ -13,7 +13,7 @@ use Ramsey\Uuid\Uuid;
  * new captain) makes every member's cached heartbeat lookup stale (OnlineAccessLight::forget()). Empty for a solo entry,
  * a member in no team, or a round the participant is not in. One statement.
  *
- * Also the team's members' names for the participant's page (memberNames()).
+ * Also the team's members for the participant's page (members()): names, and whether each has a personal link.
  */
 readonly final class GetOnlineTeamMembers
 {
@@ -50,12 +50,14 @@ SQL,
     }
 
     /**
-     * The names of a pair's/team's members who are going, in the organiser's order (RoundResultEntry's: name, then id) -
-     * the organiser's names only, never a linked player's profile (the participant's page has no viewer to unmask for).
+     * The pair's/team's members who are going, in the organiser's order (RoundResultEntry's: name, then id) - the
+     * organiser's names only, never a linked player's profile (the participant's page has no viewer to unmask for) - and
+     * whether each holds a personal link (a team that joined through the join link: only its captain does, the partners
+     * have a claim link).
      *
-     * @return list<string>
+     * @return list<array{name: string, hasLink: bool}>
      */
-    public function memberNames(string $teamId): array
+    public function members(string $teamId): array
     {
         if (Uuid::isValid($teamId) === false) {
             return [];
@@ -63,10 +65,10 @@ SQL,
 
         $going = CompetitionParticipantGoing::sql('cp');
 
-        /** @var list<string> $names */
-        $names = $this->database->fetchFirstColumn(
+        /** @var list<array{name: string, has_link: bool}> $rows */
+        $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT cp.name
+SELECT cp.name, cp.online_token IS NOT NULL AS has_link
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
 WHERE cpr.team_id = :teamId
@@ -76,6 +78,9 @@ SQL,
             ['teamId' => strtolower($teamId)],
         );
 
-        return $names;
+        return array_map(
+            static fn (array $row): array => ['name' => $row['name'], 'hasLink' => (bool) $row['has_link']],
+            $rows,
+        );
     }
 }

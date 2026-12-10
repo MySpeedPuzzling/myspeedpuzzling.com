@@ -10700,6 +10700,7 @@ compete:
         team_label: "Team"
         your_team: "Ihr Team: %name%"
         team_one_phone: "Ihr Team tritt mit einem Handy an. Jeder von Ihnen kann seinen eigenen Link öffnen – die Zeit misst das Handy, das als letztes bereit ist."
+        team_one_phone_only_link: "Ihr Team tritt mit einem Handy an, und dies ist der einzige Link Ihres Teams. Öffnen Sie ihn auf dem Handy, mit dem Sie puzzeln."
         consent_team: "Sie halten das Handy für Ihr Team: Mit Ihrer Zustimmung stimmen Sie für alle an Ihrem Tisch zu – sagen Sie es ihnen vorher."
         not_you: "Nicht Sie?"
         not_you_text: "Dies ist der persönliche Link von %name%. Wenn Sie jemand anderes sind, bitten Sie den Veranstalter um Ihren eigenen Link – jeder Teilnehmer hat einen."
@@ -11013,7 +11014,8 @@ online_rounds:
             locked_refused: "Die Runde hat begonnen (oder ihr Start ist festgelegt), daher kann die Zielerkennung nicht mehr geändert werden. Setzen Sie die Stoppuhr der Runde zurück, um sie zu ändern – nichts wurde gespeichert."
         unfinished:
             label: "Bei Zeitablauf"
-            help: "Was Teilnehmer, die nicht fertig geworden sind, melden (mit Kamera zusammen mit einem Foto ihres Puzzles)."
+            help: "Was Teilnehmer, die nicht fertig geworden sind, auf ihrem Handy melden."
+            camera_photo: "Mit Kamera kommt ein Foto ihres Puzzles dazu."
             left: "Übrige Teile"
             placed: "Gelegte Teile"
         missing_pieces:

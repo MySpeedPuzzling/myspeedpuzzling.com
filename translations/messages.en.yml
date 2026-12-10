@@ -10946,6 +10946,7 @@ compete:
         team_label: "Team"
         your_team: "Your team: %name%"
         team_one_phone: "Your team competes on one phone. Any of you can open your own link - the phone that gets ready last runs the timing."
+        team_one_phone_only_link: "Your team competes on one phone, and this is your team's only link. Open it on the phone you will puzzle with."
         consent_team: "You hold the phone for your team: by agreeing, you agree for everyone at your table - tell them first."
         not_you: "Not you?"
         not_you_text: "This is the personal link of %name%. If you are someone else, ask the organiser for your own link - every participant has one."
@@ -11259,7 +11260,8 @@ online_rounds:
             locked_refused: "The round has started (or its start is set), so finish detection can't change any more. Reset the round's stopwatch to change it - nothing was saved."
         unfinished:
             label: "When time is up"
-            help: "What participants who did not finish report (with the camera, together with a photo of their puzzle)."
+            help: "What participants who did not finish report on their phone."
+            camera_photo: "With the camera, a photo of their puzzle comes with it."
             left: "Pieces left"
             placed: "Pieces placed"
         missing_pieces:

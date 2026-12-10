@@ -42,7 +42,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   confirms in `online_review` (`ConfirmOnlineResult`, a result entered meanwhile is a 409). Any result stays correctable.
 - **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
   `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only
-  when there is none or the old one recorded nothing. The phone holder consents for the table (D8). State JSON `team`.
+  when there is none or the old one recorded nothing. The phone holder consents for the table (D8). State JSON `team`
+  (`everyoneHasLink` false for a join-link team: its welcome text says this link is the team's only one).
 - **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
   `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
   `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a
@@ -51,7 +52,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (`SelfJoined` + `connected_via=join_link`); pairs/teams: the joiner is captain and the only one with a personal link,
   partners typed by name get a claim link, partners picked from co-puzzlers get a request (`competition_join_invite`,
   bell + push + e-mail; `AnswerCompetitionJoinInvite` refuses when the invitee is already in that round or on a team
-  there, and its release only unlinks a row holding entries or a link - never soft-deletes it). Optional e-mail (D7,
+  there, and its release only unlinks a row holding entries or a link - never soft-deletes it; every release, the claim
+  flows' too, only unlinks a row whose phone joined an online round, an `online_entry`). Optional e-mail (D7,
   organiser-private) mails the personal link. Joining closes at the start (`join_closes = at_start`, option `round_end`).
   Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
   ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /

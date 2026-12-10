@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\MessageHandler\SendCompetitionJoinInviteEmailHandler;
 use SpeedPuzzling\Web\MessageHandler\SendOnlineJoinLinkEmailHandler;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\CountOnlineJoiners;
+use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
@@ -169,6 +170,12 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         self::assertSame('join_link', $partner['source']);
         self::assertNotNull($partner['claim_token']);
         self::assertNull($partner['online_token']);
+
+        // The compete page says only the captain's link opens it (not "any of you can open your own link")
+        self::assertSame(
+            [['name' => 'Anna Guest', 'hasLink' => true], ['name' => 'Bob Partner', 'hasLink' => false]],
+            self::getContainer()->get(GetOnlineTeamMembers::class)->members($team['id']),
+        );
     }
 
     public function testAPairNeedsItsPartner(): void

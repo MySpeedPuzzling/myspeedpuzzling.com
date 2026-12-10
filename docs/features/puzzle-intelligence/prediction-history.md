@@ -1,6 +1,8 @@
 # Prediction history - storing the prediction on every solving time
 
 Status: **live 2026-09-30** - stored on add/edit, production backfilled (393,074 times), self-healing cron 4x a day. The UI comes later - see [`../../TODO.md`](../../TODO.md) §"Prediction history".
+**Since 2026-12-09 a stored shown prediction is frozen** - written once, never rewritten by a new fit, model or switch;
+back-dated adds store theirs in the same request (§"A shown prediction is frozen").
 
 ## Goal
 
@@ -44,8 +46,51 @@ Two sources, stored so the UI can say which one it is:
 | `live` | the time is added for today or yesterday | the insights tables as they are at that moment, before the new time reaches them; prior attempts limited by the rule above |
 | `reconstructed` | backfill, the self-healing cron, back-dated adds, edits that invalidated the prediction | today's model fed only with data that existed before the solve (details in §Backfill) |
 
-`live` is "what the site would have told you"; `reconstructed` is "what today's model would have told you with
-what it knew back then". Both are honest - they just must not be mixed silently.
+`live` is "what the site would have told you"; `reconstructed` is "what the model of the day it was stored would
+have told you with what it knew back then". Both are honest - they just must not be mixed silently. Either way the
+stored one is **final** (next section).
+
+## A shown prediction is frozen (Jan, 2026-12-09)
+
+> "The prediction should always be exactly the same no matter who is looking at it and when."
+
+Found on production (2026-12-09): a player added a back-dated time (solved 2025-02-13, added 2026-09-14); its shown
+prediction changed several times afterwards, because `--recompute-reconstructed` replaced every `reconstructed` shown
+prediction with each new model (455k rows, 10.8k of them times added since 2026-09-30 whose players had already seen
+theirs). Live ones were never rewritten (61.7k rows, 4 model versions). And until a back-dated add's async
+reconstruction ran, the recap showed a fallback computed on read, which could differ from what was stored seconds later.
+
+The rules since then:
+
+1. **The columns on `puzzle_solving_time` are written once.** The backfill writes them only for a pending time (NULL) or a
+   time an edit named (`reevaluateTimeIds`); nothing else - not a new fit, a new model version, a switch of
+   `PREDICTION_SHOWN_MODEL`, not `--recompute-reconstructed` - touches them. `prediction_model_version` says which model
+   made each one; accuracy statistics keep them apart by it. The existing 455k reconstructions stay as they were on
+   2026-12-09 (no data migration).
+2. **New models only add side-by-side rows** (`solving_time_prediction`). `--recompute-reconstructed` still replaces the
+   current models' *reconstructed side rows* from before their fit (statistical + image/blend, and the candidate's):
+   the readers that need one model throughout read side rows - the repeats' residuals and the time verification read the
+   statistical side row of a v7-labelled time (`RepeatResiduals::storedPersonalSql()`, `GetSuspiciousTimeCandidates`), the
+   evaluations read side rows by predictor and version (`evaluate-prediction-candidate`, `GetPredictionPairRows`), the
+   calibration report the shown model's **live** side rows (`GetPredictionCalibration`). None of them needed the shown
+   columns rewritten.
+3. **An edit that changes what the prediction depends on** forgets it (`forgetPrediction()`), and the backfill message
+   makes a new one: the puzzle (`moveToPuzzle()`), the solve's day, solo ↔ pair/team, a time appearing or going, the
+   owner - and since 2026-12-09 also **unboxed** and **at an event or not** (`isAtEvent()` = an event or a series pick;
+   which event does not matter) **when the stored prediction read them**: only the candidate model's (v7) first try
+   does (`SolveConditions`; `predictionReadSolveConditions()` = predictable, statistical method, version 7 - a repeat's
+   window, a v3 prediction and "not predictable" stay), in `modify()` and in `linkToEvent()` ("Link my results" queues
+   the reconstruction through `EventLinkRule::linkNow()`). `takeOverFrom()` (duplicates' "Keep this one" moving an event
+   link onto a copy without one) does not invalidate - open question on the PR. Editing only the
+   seconds (or comment, photo, first-try flag) keeps it: the prediction is "before the solve".
+4. **A back-dated add stores its prediction in the same request** (§Live recording, "Back-dated adds"), before
+   `persist()`. The recap's read-time fallback is left only for a genuinely pending row (that reconstruction failed and
+   the async message is queued) and computes it by the very path that will store it.
+5. **Accepted consequence**: a shown prediction made by the statistical model because the candidate's pass failed (or it
+   was not fitted yet) stays the statistical one (version 3); before 2026-12-09 the next recompute replaced it. The same
+   held for live ones before.
+6. **`TimePredictionCalculator::MODEL_VERSION` / `CandidatePredictionCalculator::MODEL_VERSION`**: a bump only changes
+   what *new* predictions (and side rows) are labelled and made with; it never rewrites a stored shown prediction.
 
 ## Data model
 
@@ -106,10 +151,12 @@ pending row" is one sequential scan per run.
   - `isPredictionPending()` - solo, with seconds, not evaluated.
 - Reading: `GetSolvingTimePrediction::byTimeId()` (null = not evaluated).
 - The entity invalidates by itself: `modify()` calls `forgetPrediction()` when the puzzling type, the solve date
-  (`finished_at`) or "has a time" (`seconds` null ↔ set) changed; `replaceTeam()` / `transferOwnership()` when the
-  puzzling type or the owner changed. Changing only the seconds, comment, photo, competition, first-attempt flag
-  keeps the prediction (that is the whole point - the outcome follows the new seconds).
-  `migrateToPuzzle()` (duplicate merge) keeps it: the survivor is the same puzzle.
+  (`finished_at`), "has a time" (`seconds` null ↔ set), unboxed or "at an event" (`isAtEvent()`) changed (the last two
+  since 2026-12-09, only for a stored candidate (v7) first try - the one prediction that reads them); `linkToEvent()`
+  when "at an event" changed (same condition); `moveToPuzzle()` always;
+  `replaceTeam()` / `transferOwnership()` when the puzzling type or the owner changed. Changing only the seconds,
+  comment, photo, which event, first-attempt flag keeps the prediction (that is the whole point - the outcome follows
+  the new seconds). `migrateToPuzzle()` (duplicate merge) keeps it: the survivor is the same puzzle.
 
 ## Live recording
 
@@ -117,7 +164,7 @@ pending row" is one sequential scan per run.
 right before `persist()`):
 
 1. not pending (group, no seconds) → nothing;
-2. solved before yesterday → nothing now, the player's reconstruction is queued (see below);
+2. solved before yesterday → reconstructed right here (since 2026-12-09, "Back-dated adds" below);
 3. otherwise `GetPlayerPrediction::forPuzzle($playerId, $puzzleId, excludeTimeId: $id, before: SolveMoment)` →
    `predicted` or, when it returns null, `notPredictable`, source `live`;
 4. the reads run in a **savepoint**: a failing statement would otherwise abort the handler's transaction. Any
@@ -150,17 +197,50 @@ Call sites:
 |---|---|
 | `AddPuzzleSolvingTimeHandler` | after `new PuzzleSolvingTime(...)`, before `persist()` - the new row is not flushed yet and the sync `PuzzleSolved` recalculation has not run, so the insights tables are still "before this solve" |
 | `EditPuzzleSolvingTimeHandler` | after `modify()`: queues the reconstruction if pending |
-| Recap page, API `CreateSolvingTimeProcessor` | `GetSolvingTimePrediction::resultForTime()`: the stored prediction; while pending (back-dated) computed now with `$before` - personal part exact, baseline/difficulty of today |
+| Recap page, API `CreateSolvingTimeProcessor` | `GetSolvingTimePrediction::resultForTime()`: the stored prediction; only while still pending (a failed in-request prediction, the async message queued) computed now by the backfill's own path - `PredictionReconstructor::reconstructSideBySide()` + `PredictionsSideBySide::shown()` of `ReconstructionScope` - so it equals what is stored a moment later |
 
 Cost per solo add: a savepoint pair + the 2-5 small indexed queries the recap used to run (the API query budget
 test counts them as `LIVE_PREDICTION_RECORDING`).
 
 **Back-dated adds are not predicted live.** 27 % of all times are entered more than a day after the solve
 (143,598 rows). For them today's tables would leak everything that happened after the solve date - including the
-player's own later solves in the baseline and the ratios. So: when the solve date is before the tracking day
-minus one, the handler records nothing and dispatches `BackfillSolvingTimePredictions($playerId)` **async** - the
-very same message the backfill uses - and the row gets a `reconstructed` prediction a few seconds later.
-`live` therefore always means "solved today or yesterday, predicted from the state the site had right then".
+player's own later solves in the baseline and the ratios. So when the solve date is before the tracking day minus one
+the time gets a `reconstructed` prediction. `live` therefore always means "solved today or yesterday, predicted from the
+state the site had right then".
+
+**Back-dated adds are reconstructed in the same request** (since 2026-12-09; until then the handler queued
+`BackfillSolvingTimePredictions` async and the recap showed a fallback computed on read, which could differ from what
+was stored seconds later). `SolvingTimePredictor::reconstructAddedTime()`, before `persist()`:
+
+- `PredictionReconstructor::reconstructUnsaved()` - the backfill's reconstruction for a time not in the database yet:
+  the player's stored solves with this one put in its place in the insights order (its moments as
+  `EXTRACT(EPOCH …)` reads the `timestamp(0)` columns: the wall time to the second, taken as UTC), and its conditions
+  (unboxed, at an event) from the entity instead of `conditionsOf()`. Only data before the solve is used - the new row
+  is not there anyway.
+- `ReconstructionScope` (`ReconstructionScopeProvider::current()`) - one answer for the backfill handler, this path and
+  the recap's fallback: the shown model (`ShownPredictionModel::effective()`), the statistical model's fit (side rows
+  only once fitted), the candidate's (predicted while fitted and its rows are on or it is shown).
+  `PredictionsSideBySide::shown()` picks the shown prediction (`forDisplay()`), `rowsOfNewTime()` the side rows the
+  backfill would write for a time without any (statistical, image/blend with an out-of-fold estimate, candidate) -
+  written after the flush by `LivePredictionRowsWriter` with source `reconstructed`.
+- In a **named savepoint** (`createSavepoint()` / `releaseSavepoint()`, not a nested `beginTransaction()`: DBAL's
+  `commit()` lowers the nesting level even when the release fails, and the `rollBack()` after it would hit the handler's
+  level) with the release inside the `try` - a failing statement, also one the reconstructor swallows for the
+  candidate's pass, makes the release fail, so a statistical prediction is never frozen where the candidate failed: any
+  `Throwable` → rollback to the savepoint, warning, row left NULL, the async message queued as before. A reconstruction that has nothing to work from yet (a first try before
+  the pace history is built) is queued too.
+- Pinned: the stored prediction equals `reconstructSideBySide()` of the committed time - repeat and first try
+  (`SolvingTimePredictionRecordingTest`), and at v7 an unboxed first try at an event, mutation-checked against default
+  conditions (`ShownModelV7Test`); a failing read keeps the time; the API answer is the stored one
+  (`CreateSolvingTimePredictionEndpointTest`).
+- Cost: 6 statements for a repeat on the API test (v3, model not fitted: a savepoint pair, the fit read, the player's
+  solves, the pace-history readiness, the fit's parameters); **14 statements** for the reconstruction of a first try at
+  v7 with the statistical model and the candidate fitted (`ShownModelV7Test::testTheBackDatedReconstructionOfAFirstTryCostsAFewStatements`,
+  the scope's two fit reads + `reconstructUnsaved()`: solvers' pace history, priors, the candidate pass), plus the
+  savepoint pair and the side rows' one INSERT; +1 for a month whose global-ratio snapshot is not cached (7-day pool -
+  on production ~0.6 s for that one statement, once per month a week). Wall time on production-size data is not
+  measured; the backfill measured ~4 ms per time on average. Imports and other bulk writers stay async (the daily
+  cron).
 
 ## How windows are shown
 
@@ -213,34 +293,34 @@ The stored (and the live) `range_low/high` is the window players see - since Ins
 - The command only lists players and dispatches; the logic is in the handler (tests test the handler).
 - `GetPlayersWithPendingPredictions` → the players with a solo time with seconds that is pending (`predictable IS NULL`)
   **or has no side-by-side row of the current model** (`solving_time_prediction`, model v3 on; only once the model is
-  fitted) - with `--recompute-reconstructed` also those with a reconstructed prediction, shown or side by side (the
-  handler loads with the same condition).
+  fitted) - with `--recompute-reconstructed` also those with a reconstructed side row from before the fit (the handler
+  loads with the same condition; never for the shown prediction since 2026-12-09).
 - For each player: `dispatch(new BackfillSolvingTimePredictions($playerId))`, then `$entityManager->clear()` -
   the identity map never grows past one player's times (worst case 2,346 entities in one flush) - and
   `gc_collect_cycles()` every 50 players; the progress bar prints memory.
 - Per-player `try/catch`, warning in the output, abort after 10 consecutive failures.
-- **Resumable and idempotent**: only NULL rows and missing side rows are written, `live` shown predictions never. Kill
+- **Resumable and idempotent**: only NULL rows and missing side rows are written; a stored shown prediction never. Kill
   it any time, run it again.
 - Run on the box detached (`nohup … exec -T web php bin/console …`). Allowed to run for hours.
 - Then keep it as a **daily cron** - it only has work when something is NULL: rows inserted by an old container
   during a blue-green deploy, a live prediction that failed, a `DeletePlayer` group change that turned a team time
   into a solo one. Cheap self-healing instead of edge-case code in every handler.
 
-`--recompute-reconstructed` (model v3 on): every reconstruction computed no later than the current fit
-(`prediction_model_fit.fitted_at`) is replaced by one of the current model and fit - a shown prediction reconstructed by
-any model version, and the current model's side-by-side row whose source is `reconstructed` - selected by the
-handler's query (no bulk `UPDATE … SET predictable = NULL`, so a run that stops halfway leaves nothing pending, and
-running it again continues with what is still older than the fit). `live` rows - shown or side by side - are never
-recomputed: they are history.
+`--recompute-reconstructed` (model v3 on): every side-by-side reconstruction of the current models computed no later
+than their fit (`prediction_model_fit.fitted_at`) is replaced by one of the current fit - selected by the handler's query,
+so a run that stops halfway continues with what is still older than the fit. **The shown prediction is never
+recomputed** (since 2026-12-09, §"A shown prediction is frozen"; until then the option replaced every reconstructed
+shown one too), and `live` side rows neither: they are history.
 
 **Before the model's first fit** (no `prediction_model_fit` row of the current version) the backfill writes no
 side-by-side rows at all, and `--recompute-reconstructed` does nothing (the command says so and succeeds): a side row
 of v3 computed from the defaults without priors would look fitted, and nothing would ever replace it. Pending times
-still get their shown prediction - the post-deploy `--recompute-reconstructed` run replaces those too.
+still get their shown prediction (and keep it - since 2026-12-09 the recompute no longer replaces it).
 
 ### Handler `BackfillSolvingTimePredictionsHandler`
 
-Runs sync from the command and async from the add/edit handlers (back-dated times).
+Runs sync from the command and async from the edit handlers, "Link my results" and a back-dated add whose in-request
+reconstruction failed.
 
 Loads the player's pending times as **objects** (`PuzzleSolvingTimeRepository::findWithPendingPredictionOfPlayer()`),
 computes, calls `recordPrediction(...)` with source `reconstructed`; the `doctrine_transaction` middleware flushes.
@@ -356,8 +436,8 @@ In this order - the backfill writes no side-by-side rows until the model is fitt
 2. Then once, detached, right after a slot of the 4×-daily backfill cron (both lock a player's times, so they may
    overlap, but the cron would then take part of the work):
    `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions --recompute-reconstructed > /tmp/backfill-v3.log 2>&1 &`
-   It writes the v3 side row of every solo time with seconds and replaces every shown prediction reconstructed before
-   the fit (v1/v2, and v3 ones written before it); live ones stay. Measured on a copy of the dev data (laptop, no
+   It writes the v3 side row of every solo time with seconds and (back then - until 2026-12-09) replaced every shown
+   prediction reconstructed before the fit (v1/v2, and v3 ones written before it); live ones stay. Measured on a copy of the dev data (laptop, no
    debug): 440,716 times of 7,212 players in 56 min (20 of them with a test run alongside), peak 392 MiB, 0 failures.
    Resumable: kill it and run it again - it continues with what is still older than the fit.
 3. The 4×-daily cron (`34 1,7,13,19 * * *`) keeps going as before; from then on it finds only new gaps (an old
@@ -630,14 +710,12 @@ Jan's decision: the shown prediction becomes the candidate v7's (README "Step 8"
   or unfitted candidate leaves the statistical model's prediction shown (version 3) - never a lost one. **Live
   predictions are never rewritten**: the ones stored while v7 was on keep its numbers after a flip back, and the v3 ones
   stored before stay v3's.
-- **Reconstructed** (`BackfillSolvingTimePredictionsHandler`): pending and edited times get the candidate's reconstruction
-  as their shown prediction (the statistical model's when the candidate's pass failed). `--recompute-reconstructed`
-  replaces every reconstructed shown prediction made by **another model than the shown one** (or before the shown model's
-  fit - the candidate's at v7), in both directions: after the flip to v7 it turns the ~450k reconstructed v3 predictions
-  into v7 ones, after a flip back into v3 ones (`GetPlayersWithPendingPredictions` / `findForPredictionOfPlayer()`
-  `recomputeShownBefore`, `shownModelVersion`). **Decision: run it once after the flip** (the orchestrator) - so a
-  player's history reads one model, like the reconstructed v3 predictions were made again with the v3 fit after its
-  launch; the reconstructions are in-sample either way (today's fit), the time split is the proof. Live ones stay.
+- **Reconstructed** (`BackfillSolvingTimePredictionsHandler`, and since 2026-12-09 back-dated adds in their request):
+  pending and edited times get the candidate's reconstruction as their shown prediction (the statistical model's when the
+  candidate's pass failed). Until 2026-12-09 `--recompute-reconstructed` also replaced every reconstructed shown
+  prediction made by another model than the shown one - it was run once after the flip (~2026-10-31, turning the ~450k
+  reconstructed v3 predictions into v7 ones). **Superseded** by §"A shown prediction is frozen": a switch of the shown
+  model now changes only what new predictions are made with; every stored one stays.
 - **What reads stored predictions as a model input never follows the switch**: the repeats' residuals (the windows'
   spread - `RepeatResiduals`, `RepeatHistory`, `PredictionReconstructor`) read a v7-labelled time's statistical side row
   (`RepeatResiduals::storedPersonalSql()`), and so does the time verification's scan (`GetSuspiciousTimeCandidates`).
@@ -658,8 +736,11 @@ Jan's decision: the shown prediction becomes the candidate v7's (README "Step 8"
    (~the length of the v3 fill, ~1 h; resumable). It also replaces side rows reconstructed before their fits, as always.
 4. Watch the daily calibration report (it reads the candidate's live rows now) and the gate's live slice.
 
-**Rollback:** `PREDICTION_SHOWN_MODEL=v3` and recreate the services - instant for everything read live; then (optional,
-for the history) the same `--recompute-reconstructed` run turns the reconstructed v7 predictions back into v3 ones.
+**Rollback:** `PREDICTION_SHOWN_MODEL=v3` and recreate the services - instant for everything read live; stored shown
+predictions keep the model that made them (since 2026-12-09 no run rewrites them).
+
+Production runs v7 since ~2026-10-31 (`PREDICTION_SHOWN_MODEL: "v7"` on every service of lily.srv's compose.yaml, checked
+2026-12-09); the one-off recompute of step 3 ran then.
 
 ## Pair and team predictions (2026-10-27)
 
@@ -728,7 +809,14 @@ statistical model looks biased slow on first attempts and its range too narrow -
   presence, owner) and what keeps it (seconds, comment, flags).
 - `tests/Query/GetPlayerPredictionTest` - `$before`: later solves ignored, same-day order by `tracked_at`.
 - `tests/MessageHandler/SolvingTimePredictionRecordingTest` - live personal = what the puzzle page showed before,
-  not predictable, group untouched, yesterday live, back-dated queued, failing read keeps the time, edits.
+  not predictable, group untouched, yesterday live, back-dated reconstructed in the request (= the committed time's
+  reconstruction, repeat + first try) and frozen through a later earlier solve + fit + recompute, failing reads keep the
+  time, edits (seconds keep it; day, puzzle queue a reconstruction; unboxed keeps a v3 prediction).
+- `tests/Services/PuzzleIntelligence/ShownModelV7Test` - a reconstructed shown prediction survives a switch and the
+  recompute; a back-dated unboxed first try at an event at v7 = the committed time's reconstruction, made again once
+  boxed; a failing candidate pass leaves a back-dated add pending and queued; the statement count of that reconstruction.
+- `tests/Entity/PuzzleSolvingTimePredictionTest` - unboxed / at an event forget only a candidate first try.
+- `tests/MessageHandler/LinkSolvingTimesToEventHandlerTest::testLinkingATimeToAnEventRemakesACandidateFirstTry`.
 - `tests/Services/PuzzleIntelligence/PredictionReconstructorTest` - the two "as of now == live" guards, no leak
   from later solves (personal, statistical, later `first_attempt` flag, a solver's first pace formed after the solve),
   same-day order, unboxed = predicted but no input, first solve of a piece count = not predictable.
@@ -757,13 +845,13 @@ statistical model looks biased slow on first attempts and its range too narrow -
 
 | Gap | Resolution |
 |---|---|
-| Back-dated adds (27 % of times) would be predicted from today's tables → future leaks in | not predicted live; async reconstruction via the backfill message (§Live recording) |
+| Back-dated adds (27 % of times) would be predicted from today's tables → future leaks in | not predicted live; reconstructed (async until 2026-12-09, in the add's request since - §Live recording) |
 | A later solve flagged `first_attempt` would become the "first attempt" of an earlier reconstruction | first-attempt choice limited to solves before the one predicted (§Backfill) |
 | The messenger worker resets services per message → the global-ratio memo would reload 150k rows per async message | monthly snapshots in a cache pool, 24 h TTL |
 | Tuning the model later mixes old and new predictions in accuracy statistics | `prediction_model_version` column |
 | An error while predicting could be mistaken for "not enough data" | errors leave NULL (retried), only missing data writes `false` |
 | Recap page + API POST keep showing their recomputed (leaky) prediction, which will differ from the stored one | switch both to the stored value as part of the first delivery - it is a correctness fix, not UI work (TODO) |
-| A time added or deleted *earlier* in the history does not update predictions stored for later solves | accepted: stored predictions are frozen history - `live` by definition, `reconstructed` by choice (`--recompute-reconstructed` exists for model changes) |
+| A time added or deleted *earlier* in the history does not update predictions stored for later solves | accepted: stored predictions are frozen history - `live` by definition, `reconstructed` by choice (since 2026-12-09 also through model changes: `--recompute-reconstructed` replaces side rows only) |
 | Puzzle piece count changed after the solve, duplicate merges | accepted: reconstruction uses today's piece count; merges keep predictions (same puzzle) |
 | Test DB cache holds the old schema | `rm tests/.database.cache` after the migration |
 

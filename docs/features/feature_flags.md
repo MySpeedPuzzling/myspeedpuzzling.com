@@ -248,12 +248,12 @@ harmless - nothing reads it.
 - **Rollback:** set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
-  (`prediction_model_version = 7`) - live ones are history; `backfill-solving-time-predictions --recompute-reconstructed`
-  turns the reconstructed ones back into v3's. What reads stored predictions as a model input (the repeats' residuals,
+  (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
+  prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
   the time verification) reads the statistical side row of a v7-labelled time, so it is v3's exactly either way
 - **Gated files:**
-  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (the puzzle page, API v1 `me/predicted-time`, the recap's
-    fallback while a time is pending); `model: ShownPredictionModel::V3` for the time verification's form check
+  - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (the puzzle page, API v1 `me/predicted-time`; the recap's
+    fallback while a time is pending reads `PredictionReconstructor` + `ReconstructionScopeProvider` since 2026-12-09); `model: ShownPredictionModel::V3` for the time verification's form check
   - `src/Query/GetPlayerPredictions.php` — collections, the Picker's cards, API v1 puzzles, Insights readers;
     `candidatePaces()` for the Picker's SQL
   - `src/Query/GetPuzzlePickerSuggestions.php` — the pre-LIMIT centre: `CandidateCentreSql` instead of
@@ -262,7 +262,8 @@ harmless - nothing reads it.
   - `src/Services/PuzzleIntelligence/SolvingTimePredictor.php` — the live shown prediction of an added time (and its
     candidate row, whatever `PREDICTION_CANDIDATE_ROWS` says)
   - `src/MessageHandler/BackfillSolvingTimePredictionsHandler.php`, `src/ConsoleCommands/BackfillSolvingTimePredictionsConsoleCommand.php`
-    — the reconstructed shown prediction and what `--recompute-reconstructed` replaces
+    — the shown prediction of a pending / re-evaluated time (through `ReconstructionScopeProvider`, also used by the
+    back-dated add in `SolvingTimePredictor` and the recap's fallback in `GetSolvingTimePrediction`)
   - `src/Query/GetPredictionCalibration.php` — the calibration report reads the shown model's live rows
 - **Not gated (on purpose):** the time verification (`GetSuspiciousTimeCandidates`, `SingleTimeSuspicionCheck`) - it keeps
   the statistical model's expectations; the fits, the batch and the side-by-side rows (both models always)

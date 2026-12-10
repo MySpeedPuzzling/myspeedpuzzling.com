@@ -45,6 +45,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->exclude([
             __DIR__ . '/../src/Services/PuzzleIntelligence/ChangedRowsSyncRun.php',
             __DIR__ . '/../src/Services/PuzzleIntelligence/RatingEntriesSync.php',
+            __DIR__ . '/../src/Services/PuzzleIntelligence/ReconstructionScope.php',
         ]);
 
     // Insights builders and their read models (public for testing; nothing outside the tests uses them before Phase 6)

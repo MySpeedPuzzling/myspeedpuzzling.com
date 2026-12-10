@@ -14,15 +14,13 @@ use SpeedPuzzling\Web\Query\GetTimesAwaitingImagePredictions;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\SolvingTimePredictionRecordRepository;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
-use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
 use SpeedPuzzling\Web\Value\PredictorKind;
-use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -33,20 +31,17 @@ readonly final class BackfillSolvingTimePredictionsHandler
         private PredictionReconstructor $predictionReconstructor,
         private SolvingTimePredictionRecordRepository $recordRepository,
         private ClockInterface $clock,
-        private PredictionModelParametersProvider $parametersProvider,
+        // PREDICTION_CANDIDATE_ROWS / PREDICTION_SHOWN_MODEL and the fits - shared with the back-dated add and the recap
+        private ReconstructionScopeProvider $scopeProvider,
         private GetTimesAwaitingImagePredictions $getTimesAwaitingImagePredictions,
-        // PREDICTION_CANDIDATE_ROWS: the candidate model's rows (v4, never shown) only while on, or asked for by the message
-        #[Autowire(param: 'predictionCandidateRows')]
-        private bool $candidateRows = false,
-        // PREDICTION_SHOWN_MODEL: v7 = the shown prediction is the candidate's (its rows are then always written)
-        #[Autowire(param: 'predictionShownModel')]
-        private string $shownModel = 'v3',
     ) {
     }
 
     /**
-     * The shown prediction (puzzle_solving_time) is written for pending and re-evaluated times - and, asked for, over
-     * every reconstructed one from before the current fit; never over a live one, that is history. The side-by-side
+     * The shown prediction (puzzle_solving_time) is written only for pending and re-evaluated times (an edit that changed
+     * what it depends on): once written it is never rewritten - not by a new fit, a new model or a switch of the shown
+     * model (Jan, 2026-12-09: "the prediction should always be exactly the same no matter who is looking at it and
+     * when"; prediction-history.md "A shown prediction is frozen"). The side-by-side
      * row of the current model is written wherever it is missing, and replaced when the time was re-evaluated (or,
      * asked for, when it is a reconstruction from before the current fit).
      *
@@ -63,24 +58,20 @@ readonly final class BackfillSolvingTimePredictionsHandler
      *
      * Before the model's first fit (prediction_model_fit) no side-by-side rows at all: they would hold the defaults'
      * predictions without priors under the current model version, as if fitted - the shown prediction of a pending
-     * time is still written (and replaced by the post-deploy `--recompute-reconstructed` run).
+     * time is still written (and kept).
      *
      * @return int how many times got something written (shown or side by side)
      */
     public function __invoke(BackfillSolvingTimePredictions $message): int
     {
-        $fittedAt = $this->parametersProvider->fittedAt();
-        $fitted = $fittedAt !== null;
-        $candidateShown = ShownPredictionModel::fromSetting($this->shownModel)->isCandidate();
+        $scope = $this->scopeProvider->current($message->candidateRows);
+        $fittedAt = $scope->fittedAt;
+        $fitted = $scope->isFitted();
         // The candidate model: its rows once it is fitted, with the statistical model's - always while it is the shown one
-        $candidateFittedAt = $fitted && ($this->candidateRows || $message->candidateRows || $candidateShown) ? $this->parametersProvider->candidateFittedAt() : null;
+        $candidateFittedAt = $scope->candidateFittedAt;
         $recomputeCandidateBefore = $message->recomputeReconstructed ? $candidateFittedAt : null;
-        // Only reconstructions from before the current fit: a run that stopped continues where it was
+        // Only side-by-side reconstructions from before the current fit: a run that stopped continues where it was
         $recomputeBefore = $message->recomputeReconstructed ? $fittedAt : null;
-        // The shown prediction: the candidate's while it is the shown model and fitted, else the statistical model's - a
-        // recompute replaces a reconstructed one from before that model's fit or made by the other model
-        $shown = ShownPredictionModel::effective($candidateShown && $candidateFittedAt !== null);
-        $recomputeShownBefore = $message->recomputeReconstructed ? ($shown->isCandidate() ? $candidateFittedAt : $fittedAt) : null;
         $imageTimeIds = $fitted ? $this->getTimesAwaitingImagePredictions->ofPlayer($message->playerId, $message->recomputeImage) : [];
 
         // Locked before anything is read, so the reconstruction sees every edit committed before it
@@ -92,8 +83,6 @@ readonly final class BackfillSolvingTimePredictionsHandler
             imageTimeIds: $imageTimeIds,
             withCandidateRows: $candidateFittedAt !== null,
             recomputeCandidateBefore: $recomputeCandidateBefore,
-            recomputeShownBefore: $recomputeShownBefore,
-            shownModelVersion: $shown->modelVersion(),
         );
 
         if ($times === []) {
@@ -125,16 +114,10 @@ readonly final class BackfillSolvingTimePredictionsHandler
             $prediction = $sideBySide->statistical;
             $reevaluated = isset($reevaluate[$timeId]) || $time->isPredictionPending();
             $written = false;
-            // The shown one: the candidate's while it is shown (the statistical model's when its pass failed - it says so
-            // by its version, and the next recompute replaces it)
-            $shownPrediction = $shown->isCandidate() && $sideBySide->candidate !== null ? $sideBySide->candidate : $prediction;
 
-            if (
-                $reevaluated
-                || self::isReconstructionBefore($time->predictionSource, $time->predictionComputedAt, $recomputeShownBefore)
-                || ($recomputeShownBefore !== null && $time->predictionSource === TimePredictionSource::Reconstructed && $time->predictionModelVersion !== $shown->modelVersion())
-            ) {
-                $time->recordPrediction($shownPrediction->forDisplay(), $now);
+            // The shown one, only where there is none (pending) or an edit invalidated it - never over a stored one
+            if ($reevaluated) {
+                $time->recordPrediction($sideBySide->shown($scope->shown), $now);
                 $written = true;
             }
 

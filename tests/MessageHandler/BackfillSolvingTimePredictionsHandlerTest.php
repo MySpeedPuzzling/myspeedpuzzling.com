@@ -172,11 +172,12 @@ final class BackfillSolvingTimePredictionsHandlerTest extends KernelTestCase
     }
 
     /**
-     * --recompute-reconstructed replaces every reconstruction from before the current fit with one of it - shown (of
-     * any model version) and side by side - never a live one, and a second run (or the rest of a stopped one) finds
-     * only what is still older than the fit.
+     * --recompute-reconstructed replaces the current model's side-by-side reconstructions from before the current fit
+     * with ones of it - never a live row, and **never a shown prediction** (frozen once written, of whatever model
+     * version - Jan 2026-12-09, prediction-history.md "A shown prediction is frozen"); a second run (or the rest of a
+     * stopped one) finds only what is still older than the fit.
      */
-    public function testRecomputingReplacesEveryReconstructionButNeverALiveOne(): void
+    public function testRecomputingReplacesSideBySideReconstructionsButNeverAShownPrediction(): void
     {
         $this->backfill(PlayerFixture::PLAYER_REGULAR);
         // The fit before everything the backfill just wrote, the tampered reconstructions before the fit
@@ -207,16 +208,16 @@ final class BackfillSolvingTimePredictionsHandlerTest extends KernelTestCase
         self::assertSame(0, $this->backfill(PlayerFixture::PLAYER_REGULAR), 'Without the option a reconstruction stays');
 
         $envelope = $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, recomputeReconstructed: true));
-        self::assertSame(2, $envelope->last(HandledStamp::class)?->getResult(), 'TIME_07 and TIME_08 - the rest is newer than the fit');
+        self::assertSame(1, $envelope->last(HandledStamp::class)?->getResult(), 'TIME_07\'s side row - the rest is newer than the fit, shown predictions are frozen');
 
         /** @var array<string, array{predicted_seconds: int, prediction_model_version: int, prediction_source: string}> $shown */
         $shown = $this->database->fetchAllAssociativeIndexed(
             'SELECT id, predicted_seconds, prediction_model_version, prediction_source FROM puzzle_solving_time WHERE id IN (:a, :b, :c)',
             ['a' => PuzzleSolvingTimeFixture::TIME_08, 'b' => PuzzleSolvingTimeFixture::TIME_01, 'c' => PuzzleSolvingTimeFixture::TIME_07],
         );
-        self::assertNotSame(1234, $shown[PuzzleSolvingTimeFixture::TIME_08]['predicted_seconds']);
-        self::assertSame(TimePredictionCalculator::MODEL_VERSION, $shown[PuzzleSolvingTimeFixture::TIME_08]['prediction_model_version']);
-        self::assertNotSame(777, $shown[PuzzleSolvingTimeFixture::TIME_07]['predicted_seconds'], 'A reconstruction of the current version too');
+        self::assertSame(1234, $shown[PuzzleSolvingTimeFixture::TIME_08]['predicted_seconds'], 'A reconstruction of an older model stays');
+        self::assertSame(2, $shown[PuzzleSolvingTimeFixture::TIME_08]['prediction_model_version']);
+        self::assertSame(777, $shown[PuzzleSolvingTimeFixture::TIME_07]['predicted_seconds'], 'A reconstruction from before the fit stays');
         self::assertSame(4321, $shown[PuzzleSolvingTimeFixture::TIME_01]['predicted_seconds']);
         self::assertSame('live', $shown[PuzzleSolvingTimeFixture::TIME_01]['prediction_source']);
 

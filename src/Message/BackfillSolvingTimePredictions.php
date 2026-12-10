@@ -22,8 +22,8 @@ readonly final class BackfillSolvingTimePredictions
         public string $playerId,
         /** @var list<string> */
         public array $reevaluateTimeIds = [],
-        // Also replace every reconstructed prediction - shown, and the current model's side-by-side row - with one of
-        // the current fit (live ones are history, never); only once the model is fitted
+        // Also replace the current models' reconstructed side-by-side rows with ones of the current fit - never the shown
+        // prediction (frozen once written) nor a live row; only once the model is fitted
         public bool $recomputeReconstructed = false,
         // Also replace every reconstructed image / blend row older than the out-of-fold estimate its puzzle has now (a
         // newer derive) - the one-off before an evaluation of the estimates; only once the model is fitted

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\EventNotLinkable;
 use SpeedPuzzling\Web\Message\ApplyWaitingEventLinks;
 use SpeedPuzzling\Web\Message\ApproveCompetition;
 use SpeedPuzzling\Web\Message\ApproveCompetitionSeries;
+use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Message\LinkSolvingTimesToEvent;
 use SpeedPuzzling\Web\Results\LinkedSolvingTimes;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
@@ -20,9 +21,12 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * "Link my results" of the creation wizard's backfill path (docs/features/competitions-management/creation-wizard.md
@@ -58,6 +62,32 @@ final class LinkSolvingTimesToEventHandlerTest extends KernelTestCase
         $again = $this->link(PlayerFixture::PLAYER_REGULAR, CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, null, [PuzzleSolvingTimeFixture::TIME_01]);
         self::assertSame(1, $again->alreadyLinked);
         self::assertSame(0, $again->linked);
+    }
+
+    /**
+     * At an event or not is a condition of the candidate model's (v7) first try (SolveConditions): a time whose stored
+     * prediction is one and that is newly linked to an event forgets it and gets it made again in the background - like
+     * an edit that changes it (prediction-history.md "A shown prediction is frozen"). Any other prediction stays.
+     */
+    public function testLinkingATimeToAnEventRemakesACandidateFirstTry(): void
+    {
+        $this->bus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
+        $this->connection->executeStatement(
+            "UPDATE puzzle_solving_time SET predictable = true, prediction_method = 'statistical', predicted_seconds = 1600, predicted_range_low_seconds = 1500, predicted_range_high_seconds = 1700, prediction_model_version = :version WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_01, 'version' => ShownPredictionModel::CANDIDATE_VERSION],
+        );
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->link(PlayerFixture::PLAYER_REGULAR, CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, null, [PuzzleSolvingTimeFixture::TIME_01]);
+
+        self::assertNull($this->connection->fetchOne('SELECT predictable FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_01]));
+        $asyncTransport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $asyncTransport);
+        $queued = array_values(array_filter(
+            array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $asyncTransport->getSent()),
+            static fn (object $message): bool => $message instanceof BackfillSolvingTimePredictions,
+        ));
+        self::assertEquals([new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_01])], $queued);
     }
 
     public function testATeamMemberMayLinkTheTeamsTime(): void

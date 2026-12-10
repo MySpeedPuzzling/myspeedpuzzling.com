@@ -367,6 +367,8 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/ParticipantImport/Plan/',
             // one planning run of SheetChangesPlanner and its result - not services
             __DIR__ . '/../src/Services/ParticipantsSheet/Plan/',
+            // what a prediction reconstruction makes, built by ReconstructionScopeProvider - not a service
+            __DIR__ . '/../src/Services/PuzzleIntelligence/ReconstructionScope.php',
             // the counters of one suspicious time scan, created per run by its handler - not a service
             __DIR__ . '/../src/Services/SuspiciousTimes/SuspiciousTimeScanTally.php',
             // one key of a rate limit, made by its factory; the factories are set up per limit below (online_rate_limiter.*)

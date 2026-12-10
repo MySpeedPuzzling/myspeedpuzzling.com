@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\PuzzlersGroup;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\RemovedResultSnapshot;
 use SpeedPuzzling\Web\Value\SeriesEditionMatchKind;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
@@ -1225,6 +1226,8 @@ class PuzzleSolvingTime implements EntityWithEvents
         $puzzlingTypeBefore = $this->puzzlingType;
         $finishedAtBefore = $this->finishedAt;
         $hadSecondsBefore = $this->secondsToSolve !== null;
+        $unboxedBefore = $this->unboxed;
+        $atEventBefore = $this->isAtEvent();
 
         $this->secondsToSolve = $seconds;
         $this->comment = $comment;
@@ -1252,14 +1255,17 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->puzzlersCount = $this->calculatePuzzlersCount();
         $this->puzzlingType = PuzzlingType::fromPuzzlersCount($this->puzzlersCount);
 
-        // The prediction stays when only the seconds changed - the outcome follows them. It is
-        // forgotten when what it predicted changed: another day in the history, solo <-> group,
-        // a time appearing or disappearing. Days, not seconds: the edit form is date-only, so
-        // re-saving a time that came with a time of day (API) must not count as a move
+        // The prediction stays when only the seconds changed - the outcome follows them; it was made "before the solve"
+        // and is never rewritten otherwise (prediction-history.md "A shown prediction is frozen"). It is forgotten when
+        // what it predicted changed: another day in the history, solo <-> group, a time appearing or disappearing, and
+        // the solve's conditions (unboxed, at an event or not - which event does not matter) when the stored prediction
+        // read them (predictionReadSolveConditions()). Days, not seconds: the edit form is date-only, so re-saving a time
+        // that came with a time of day (API) must not count as a move
         if (
             $puzzlingTypeBefore !== $this->puzzlingType
             || $finishedAtBefore?->format('Y-m-d') !== $finishedAt?->format('Y-m-d')
             || $hadSecondsBefore !== ($seconds !== null)
+            || (($unboxedBefore !== $unboxed || $atEventBefore !== $this->isAtEvent()) && $this->predictionReadSolveConditions())
         ) {
             $this->forgetPrediction();
         }
@@ -1282,7 +1288,37 @@ class PuzzleSolvingTime implements EntityWithEvents
             throw new LogicException('A series pick starts without an edition - seriesEditionResolved() links it.');
         }
 
+        $atEventBefore = $this->isAtEvent();
+
         $this->setEventLink($competition, $competitionSeries);
+
+        // At an event or not is a condition of the candidate's first try (SolveConditions) - like modify(); the caller
+        // queues the reconstruction (SolvingTimePredictor::reconstructIfPending())
+        if ($atEventBefore !== $this->isAtEvent() && $this->predictionReadSolveConditions()) {
+            $this->forgetPrediction();
+        }
+    }
+
+    /**
+     * Whether the stored shown prediction depended on the solve's conditions (unboxed, at an event): only the candidate
+     * model's (v7) first try reads them (CandidatePredictionCalculator::firstTry() with SolveConditions) - a repeat's
+     * window, the statistical model's predictions and "not predictable" do not, so a change of the conditions keeps those
+     * (frozen, prediction-history.md). Nothing stored = nothing to keep.
+     */
+    private function predictionReadSolveConditions(): bool
+    {
+        return $this->predictable === true
+            && $this->predictionMethod === TimePredictionMethod::Statistical
+            && $this->predictionModelVersion === ShownPredictionModel::CANDIDATE_VERSION;
+    }
+
+    /**
+     * Solved at an event: linked to an edition / one-time event, or a series pick (the competition condition of
+     * SolveConditions - PredictionReconstructor::conditionsOf() reads the same two columns).
+     */
+    public function isAtEvent(): bool
+    {
+        return $this->competition !== null || $this->competitionSeries !== null;
     }
 
     /**

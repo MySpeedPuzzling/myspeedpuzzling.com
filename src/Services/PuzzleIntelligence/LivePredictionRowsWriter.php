@@ -14,8 +14,8 @@ use SpeedPuzzling\Web\Entity\SolvingTimePredictionRecord;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Writes the live side-by-side rows of an added time (SolvingTimePredictor - statistical, and for a first try image +
- * blend) as **one** multi-row INSERT right after the flush that inserted the time, inside the same transaction: three
+ * Writes the side-by-side rows of an added time (SolvingTimePredictor - statistical, and for a first try image +
+ * blend; live ones, or a back-dated time's reconstructed ones) as **one** multi-row INSERT right after the flush that inserted the time, inside the same transaction: three
  * rows through the unit of work would be three INSERTs (the ORM runs one per entity), and the add-time statement budget
  * must not grow by a statement per predictor (Insights plan §5.4). The rows are plain values computed before - the
  * reads that could fail ran in SolvingTimePredictor's savepoint - so this insert is as safe as the ORM's was.

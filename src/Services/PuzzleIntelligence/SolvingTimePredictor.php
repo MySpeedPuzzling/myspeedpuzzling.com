@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -13,6 +15,7 @@ use SpeedPuzzling\Web\Entity\SolvingTimePredictionRecord;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Query\GetCandidatePrediction;
 use SpeedPuzzling\Web\Query\GetPlayerPrediction;
+use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
@@ -27,13 +30,16 @@ use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Throwable;
 
 /**
- * Stores what we predicted for a solve (docs/features/puzzle-intelligence/prediction-history.md).
+ * Stores what we predicted for a solve (docs/features/puzzle-intelligence/prediction-history.md). Once stored, the shown
+ * prediction is never rewritten - only an edit of what it depends on forgets it.
  *
- * Live only when a time is added for today or yesterday: the insights tables are then the state the
+ * Live when a time is added for today or yesterday: the insights tables are then the state the
  * site showed right before the solve - the new row is not flushed yet, so the sync PuzzleSolved
  * recalculation has not folded it in. A back-dated time would be predicted from tables that already
- * hold everything after its date, and an edited time is already in them itself - those two get a
- * reconstructed prediction from the async backfill message instead.
+ * hold everything after its date: it is reconstructed right here, in the same request (PredictionReconstructor with
+ * the unsaved time - only data before the solve, the same model and rows the backfill would write), so the recap shows
+ * what is stored. Only when that fails the async backfill message makes it. An edited time is already in the tables
+ * itself - an edit that invalidated the prediction queues the reconstruction (reconstructIfPending()).
  *
  * Every live prediction is stored twice: as the shown prediction (the columns on the time, without prior-only
  * predictions - SolvingTimePrediction::forDisplay()) and as the statistical predictor's side-by-side row of the
@@ -55,6 +61,8 @@ readonly final class SolvingTimePredictor
         private LoggerInterface $logger,
         private LivePredictionRowsWriter $liveRows,
         private GetCandidatePrediction $getCandidatePrediction,
+        private PredictionReconstructor $predictionReconstructor,
+        private ReconstructionScopeProvider $scopeProvider,
         // PREDICTION_CANDIDATE_ROWS: the candidate's live row only while on
         #[Autowire(param: 'predictionCandidateRows')]
         private bool $candidateRows = false,
@@ -74,7 +82,7 @@ readonly final class SolvingTimePredictor
         }
 
         if (self::isSolvedRecently($time) === false) {
-            $this->scheduleReconstruction($time);
+            $this->reconstructAddedTime($time);
 
             return;
         }
@@ -134,6 +142,90 @@ readonly final class SolvingTimePredictor
         }
 
         $this->liveRows->add(...$records);
+    }
+
+    /**
+     * A back-dated add: the reconstruction the backfill would store a few seconds later, made now - before persist(), in
+     * a savepoint (a failing read, also one the reconstructor swallows for the candidate's pass, would otherwise abort
+     * the handler's transaction; releasing the savepoint inside the try catches that - and keeps a statistical
+     * prediction from being frozen where the candidate failed). Any failure leaves the row pending and queues
+     * the async reconstruction, like before: storing a prediction never costs the player their time.
+     */
+    private function reconstructAddedTime(PuzzleSolvingTime $time): void
+    {
+        // A named savepoint, not a nested beginTransaction(): DBAL's commit() lowers the nesting level even when releasing
+        // the savepoint fails (an aborted transaction), so the rollBack() after it would roll back the handler's own level.
+        // Outside a transaction a failed read poisons nothing - no savepoint needed
+        $savepoint = $this->connection->isTransactionActive() ? 'back_dated_prediction' : null;
+
+        try {
+            if ($savepoint !== null) {
+                $this->connection->createSavepoint($savepoint);
+            }
+
+            $scope = $this->scopeProvider->current();
+            $sideBySide = $this->predictionReconstructor->reconstructUnsaved(
+                $time->tracker()->id->toString(),
+                self::inputSolveOf($time),
+                new SolveConditions(unboxed: $time->unboxed, competition: $time->isAtEvent()),
+                withCandidate: $scope->withCandidate(),
+            );
+
+            // Fails when a statement failed inside, also one the reconstructor swallowed (the candidate's pass)
+            if ($savepoint !== null) {
+                $this->connection->releaseSavepoint($savepoint);
+            }
+        } catch (Throwable $e) {
+            if ($savepoint !== null) {
+                try {
+                    $this->connection->rollbackSavepoint($savepoint);
+                } catch (Throwable) {
+                    // Never created - nothing to undo
+                }
+            }
+
+            $this->logger->warning('Could not reconstruct the prediction of a back-dated solving time - left for the backfill', [
+                'timeId' => $time->id->toString(),
+                'exception' => $e,
+            ]);
+
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        // Nothing to reconstruct from yet (a first try before the pace history is built): pending, the backfill comes back
+        if ($sideBySide === null) {
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        $now = $this->clock->now();
+        $time->recordPrediction($sideBySide->shown($scope->shown), $now);
+        // Written after the flush that inserts the time, in the same transaction (one multi-row INSERT)
+        $this->liveRows->add(...$scope->rowsOfNewTime($time, $sideBySide, $now));
+    }
+
+    /**
+     * The unsaved time as PredictionReconstructor::fetchPlayerSolves() reads it once saved: the columns are
+     * `timestamp(0) without time zone`, read as Unix seconds of the wall time (EXTRACT(EPOCH ...)) - so the wall time to
+     * the second, taken as UTC whatever the PHP timezone.
+     */
+    private static function inputSolveOf(PuzzleSolvingTime $time): PredictionInputSolve
+    {
+        $epoch = static fn (DateTimeImmutable $moment): float => (float) (new DateTimeImmutable($moment->format('Y-m-d H:i:s'), new DateTimeZone('UTC')))->getTimestamp();
+
+        return new PredictionInputSolve(
+            id: $time->id->toString(),
+            puzzleId: $time->puzzle->id->toString(),
+            piecesCount: $time->puzzle->piecesCount,
+            seconds: (int) $time->secondsToSolve,
+            firstAttempt: $time->firstAttempt,
+            qualifying: !$time->suspicious && !$time->unboxed,
+            solved: $epoch($time->finishedAt ?? $time->trackedAt),
+            tracked: $epoch($time->trackedAt),
+        );
     }
 
     private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|SolvingTimePrediction

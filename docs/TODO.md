@@ -14,7 +14,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Announcement modal released: `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production (Jan 2026-12-10, after the sandbox check with the Christmas header)
 - [x] Switch `GIFT_VOUCHER_ANNOUNCEMENT` removed (2026-12-10): the rule asks only the season
 - [ ] Maybe: a gift announcement for Mother's/Father's day (a new `AnnouncementModal` case - each case is once per player ever)
-- [ ] Santa Claus achievement (`docs/features/badges.md` "Santa Claus"): after its deploy, on production `bin/console myspeedpuzzling:award-santa-claus` (Jan's OK in chat; 3 purchases / 3 buyers on 2026-12-10), then check the `badge` rows
+- [x] Santa Claus achievement backfill on production (2026-12-10, after the #736 deploy): 3 purchases → 3 badges, unrevealed, dated at the payment
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in

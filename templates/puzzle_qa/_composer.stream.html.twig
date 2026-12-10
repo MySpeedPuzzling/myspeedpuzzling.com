@@ -1,0 +1,4 @@
+{#- A refused answer (422 / 429 / 403): only the composer, with the typed text and the message -#}
+<turbo-stream action="replace" target="qa-composer-{{ page.question.id }}">
+    <template>{{ include('puzzle_qa/_composer.html.twig', {page: page, text: text, error: error}) }}</template>
+</turbo-stream>

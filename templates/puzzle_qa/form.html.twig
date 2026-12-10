@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{# The ask / tip / edit form as a page: the apps open it in a native modal (NativePathConfiguration::QA_FORM_ROUTES - a
+   short <title>, the shell's bar takes it), and without JS. #}
+{% block title %}{{ (is_edit ? 'puzzle_qa.page_title.edit' : 'puzzle_qa.page_title.form_' ~ kind)|trans }}{% endblock %}
+{% block title_suffix %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    <div class="container py-3 qa-page qa-form-page">
+        {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
+        <div class="mt-3">
+            {{ include('puzzle_qa/_form_body.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{#- One question, its answers and the composer (docs/features/home-feed/phase-5-puzzle-qa.md "The question") - the same
+    block in the site modal and on the page; streams morph it in place. `page`: PuzzleQaQuestionPage, `text`, `error` -#}
+{%- set question = page.question -%}
+<div class="qa-question-body" id="puzzle-qa-question-{{ question.id }}">
+    <article class="qa-question" aria-labelledby="qa-a-{{ question.id }}">
+        {% if question.isDeleted %}
+            <p class="qa-tombstone" id="qa-a-{{ question.id }}">{{ 'puzzle_qa.question_deleted'|trans }}</p>
+        {% elseif question.isHidden %}
+            <p class="qa-tombstone" id="qa-a-{{ question.id }}">{{ 'puzzle_qa.question_hidden'|trans }}</p>
+        {% else %}
+            <div class="qa-head">
+                {{ include('puzzle_qa/_author.html.twig', {entry: question, label_id: 'qa-a-' ~ question.id, verb: 'puzzle_qa.asks'|trans}) }}
+                {{ include('puzzle_qa/_menu.html.twig', {entry: question, can_edit: page.viewerMayEditQuestion(), return: path('puzzle_detail', {puzzleId: question.puzzleId})}) }}
+            </div>
+            <p class="qa-items">
+                <time class="qa-time" datetime="{{ question.createdAt|date('c') }}" data-relative-time>{{ question.createdAt|ago }}</time>
+                {%- if question.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+                {{ include('puzzle_qa/_language.html.twig', {entry: question}) }}
+            </p>
+            <p class="qa-text qa-question-text"{% if question.language != app.request.locale|slice(0, 2) %} lang="{{ question.language }}"{% endif %}>{{ question.content|nl2br }}</p>
+            {%- set state = question.routingState() -%}
+            {% if state is not null %}
+                <p class="qa-state"><i class="bi {{ state == 'nobody' ? 'bi-info-circle' : 'bi-send' }}" aria-hidden="true"></i> {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
+            {% endif %}
+        {% endif %}
+    </article>
+
+    <h3 class="qa-answers-title" id="answers">{{ page.answers is empty ? 'puzzle_qa.no_answers'|trans : 'puzzle_qa.answers_count'|trans({'%count%': page.answers|length}) }}</h3>
+    {% if page.answers is not empty %}
+        <ol class="qa-list list-unstyled mb-0">
+            {% for entry in page.answers %}
+                {{ include('puzzle_qa/_answer.html.twig', {entry: entry, page: page}) }}
+            {% endfor %}
+        </ol>
+    {% endif %}
+
+    {% if page.viewerMayAnswer() %}
+        {{ include('puzzle_qa/_composer.html.twig', {page: page, text: text|default(''), error: error|default(null)}) }}
+    {% endif %}
+</div>

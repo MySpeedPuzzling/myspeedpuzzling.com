@@ -59,10 +59,11 @@ class PuzzleQaEntry
         #[Column(length: 10)]
         #[Immutable]
         public PuzzleQaKind $kind,
-        // Moved by a puzzle merge (ApprovePuzzleMergeRequestHandler) and back by its revert - bulk statements there
+        // Moved by a puzzle merge (ApprovePuzzleMergeRequestHandler, a bulk statement) and back by its revert
+        // (movedBackTo())
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public Puzzle $puzzle,
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -137,6 +138,15 @@ class PuzzleQaEntry
 
         $this->deletedAt = $now;
         $this->deletedBy = $by;
+    }
+
+    /**
+     * A reverted puzzle merge gives the entry back to the puzzle it was asked about (RevertPuzzleMergeRequestHandler) - a
+     * question or tip by the merge's audit, an answer always with its question
+     */
+    public function movedBackTo(Puzzle $puzzle): void
+    {
+        $this->puzzle = $puzzle;
     }
 
     public function routed(DateTimeImmutable $now): void

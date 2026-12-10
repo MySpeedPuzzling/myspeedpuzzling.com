@@ -1247,6 +1247,10 @@ competition_referees:
   notify_comments_help: "Wenn andere Puzzler deine Ergebnisse kommentieren"
   notify_comment_replies: "Antworten auf meine Kommentare"
   notify_comment_replies_help: "Wenn jemand unter deinem Kommentar antwortet"
+  ask_me_questions: "Frag mich zu Puzzles, die ich gelöst habe"
+  ask_me_questions_help: "Eine Frage zu einem Puzzle, das du gelöst hast, schicken wir an einige Spieler, die es gelöst haben - höchstens zwei pro Woche."
+  notify_question_answers: "Antworten auf meine Fragen"
+  notify_question_answers_help: "Wenn jemand eine Frage beantwortet, die du zu einem Puzzle gestellt hast"
 "puzzle_name_display":
   "matched": "Treffer: %name%"
   "language_not_set": "Sprache nicht angegeben"
@@ -1731,6 +1735,18 @@ competition_referees:
     named_alone: "%name% hat auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet"
     named: "%name% und 1 weitere Person haben auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet|%name% und %count% weitere haben auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet"
     anonymous: "1 Puzzler hat auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet|%count% Puzzler haben auf deinen Kommentar zu einem Ergebnis bei %puzzle% geantwortet"
+  puzzle_question_asked:
+    open: "Du hast %puzzle% gelöst. Kannst du %name% helfen?"
+    open_masked: "Du hast %puzzle% gelöst. Kannst du einem Puzzler helfen?"
+    has_answers: "Die Frage von %name% zu %puzzle% hat Antworten"
+    has_answers_masked: "Eine Frage zu %puzzle% hat Antworten"
+  puzzle_question_answered:
+    named_alone: "%name% hat deine Frage zu %puzzle% beantwortet"
+    named: "%name% und 1 weitere Person haben deine Frage zu %puzzle% beantwortet|%name% und %count% weitere haben deine Frage zu %puzzle% beantwortet"
+    anonymous: "1 Puzzler hat deine Frage zu %puzzle% beantwortet|%count% Puzzler haben deine Frage zu %puzzle% beantwortet"
+  puzzle_answer_helpful:
+    named: "%name% fand deine Antwort zu %puzzle% hilfreich"
+    masked: "Der fragende Puzzler fand deine Antwort zu %puzzle% hilfreich"
 
 xp:
     level_chip: "Lv %level%"
@@ -3190,6 +3206,7 @@ badges:
     "gallery": "Galerie melden"
     "event_photo": "Foto melden"
     result_comment: "Melden"
+    puzzle_qa_entry: "Melden"
   "title":
     "player": "Spieler melden"
     "result": "Ergebnis melden"
@@ -3198,6 +3215,7 @@ badges:
     "gallery": "Diese Galerie melden"
     "event_photo": "Dieses Foto melden"
     result_comment: "Diesen Kommentar melden"
+    puzzle_qa_entry: "Diese Frage, Antwort oder diesen Tipp melden"
   "intro":
     "player": "Sagen Sie uns, was mit dem Profil dieses Spielers nicht stimmt - Name, Bild, Beschreibung oder Links."
     "result": "Sagen Sie uns, was mit diesem Ergebnis oder seinem Kommentar nicht stimmt."
@@ -3206,6 +3224,7 @@ badges:
     "gallery": "Sag uns, was an dieser Galerie nicht stimmt - ihr Titel oder ihre Beschreibung. Ein Foto daraus meldest du mit „Foto melden“ in der Fotoansicht."
     "event_photo": "Sag uns, was mit diesem Foto von einer Veranstaltung nicht stimmt."
     result_comment: "Sag uns, was mit diesem Kommentar nicht stimmt."
+    puzzle_qa_entry: "Sag uns, was mit dieser Frage, Antwort oder diesem Tipp nicht stimmt."
   "form":
     "reason": "Warum melden Sie das?"
     "details": "Möchten Sie uns noch etwas mitteilen? (optional)"
@@ -17680,6 +17699,7 @@ native_app:
             reactions: "Applaus"
             faster: "Jemand war schneller als du"
             comments: "Kommentare"
+            questions: "Fragen"
         categories:
             messages:
                 label: "Nachrichten"
@@ -17708,6 +17728,9 @@ native_app:
             comments:
                 label: "Kommentare"
                 help: "Kommentare zu deinen Ergebnissen und Antworten auf deine Kommentare"
+            questions:
+                label: "Fragen zu Puzzles"
+                help: "Fragen zu Puzzles, die du gelöst hast, und Antworten auf deine"
         settings:
             title: "Push-Benachrichtigungen"
             intro: "Wähle, worüber dein Handy dich informiert. Auf der Seite Benachrichtigungen bleibt ohnehin alles."
@@ -19460,6 +19483,10 @@ home_feed:
         beat_your_time_meta: "%time% gegen deine %yours%"
         beat_your_time_by: "%delta% schneller"
         beat_your_time_more: "{1}Diese Woche war noch 1 Person schneller als du|[0,Inf[Diese Woche waren noch %count% Personen schneller als du"
+        question_asks_about: "fragt zu"
+        question_your_time: "Du: %time%"
+        question_you_solved: "Du hast es gelöst"
+        question_open: "Frage von %name% zu %puzzle% öffnen"
     menu:
         hide_card: "Diese Karte ausblenden"
         stop_beaten: "Diese Karten nicht mehr zeigen"
@@ -19470,6 +19497,8 @@ home_feed:
         open_listing: "Angebot öffnen"
         open_event: "Event öffnen"
         nothing: "Hier gibt es nichts zu ändern"
+        question_not_now: "Jetzt nicht"
+        question_stop_asking: "Mich nicht mehr fragen"
     toast:
         fewer:
             country: "Du siehst jetzt fertige Puzzles aus deinem Land"
@@ -19505,6 +19534,7 @@ home_feed:
             wishlist: "Marktplatz: Treffer der Wunschliste"
             events: "Events und Ergebnisse"
             beat_your_time: "Jemand war schneller als ich"
+            questions: "Fragen an dich"
         kind_help:
             photos: "Große Fotos fertiger Puzzles"
             records: "Puzzle-Rekorde, Top 3 und persönliche Bestzeiten"
@@ -19513,6 +19543,7 @@ home_feed:
             events: "Rundenergebnisse von Events"
             beat_your_time: "Wenn jemand ein Puzzle schneller legt als deine Bestzeit"
             beat_your_time_notification: "Auch als Benachrichtigung."
+            questions: "Fragen zu Puzzles, die du gelöst hast - höchstens zwei pro Woche. Auch als Benachrichtigung."
         pieces: "Teileanzahl"
         pieces_bucket:
             under_500: "Unter 500"
@@ -19549,6 +19580,12 @@ home_feed:
         day: "%count% T."
         now: "jetzt"
         delta_seconds: "%count% s"
+    question:
+        stop_asking_ask: "Dich nicht mehr zu gelösten Puzzles fragen?"
+        stop_asking: "Nicht mehr fragen"
+        answered: "Du hast %name% geantwortet"
+        answered_masked: "Du hast geantwortet"
+        done: "Diese Frage hat ihre Antworten"
 reactions:
     applaud: "Applaudieren"
     applaud_finish: "Applaus für %name%"
@@ -19892,3 +19929,93 @@ online_join:
         invited: "%name% hat Sie für %event% ausgewählt."
         invited_push: "%name% hat Sie für %event% ausgewählt – annehmen oder ablehnen."
         answer: "Antworten"
+
+puzzle_qa:
+    title: "Tipps und Fragen"
+    tips: "Tipps"
+    questions: "Fragen"
+    ask: "Eine Frage stellen"
+    add_tip: "Tipp hinzufügen"
+    edit_tip: "Tipp bearbeiten"
+    asks: "fragt"
+    all_tips: "Alle %count% Tipps"
+    all_questions: "Alle %count% Fragen"
+    entry:
+        tips: "1 Tipp|%count% Tipps"
+        questions: "1 Frage|%count% Fragen"
+    answers_count: "1 Antwort|%count% Antworten"
+    no_answers: "Noch keine Antworten"
+    empty: "Noch keine Tipps oder Fragen."
+    no_tips: "Noch keine Tipps."
+    no_questions: "Noch keine Fragen."
+    routing_line: "Geht an einige Puzzler, die es gelöst haben."
+    public_line: "Wird angemeldeten Puzzlern auf der Puzzleseite angezeigt."
+    private_line: "Dein Profil ist privat: Wer dein Profil nicht sehen kann, sieht dich als Versteckter Puzzler."
+    guest_line_both: "%tips% und %questions% von Puzzlern."
+    guest_line_one: "%items% von Puzzlern."
+    guest_sign_in: "Melde dich an, um sie zu lesen"
+    answer: "Antworten"
+    answer_label: "Deine Antwort"
+    this_helped: "Hat geholfen"
+    helped: "Hat %name% geholfen"
+    helped_masked: "Hat dem Fragenden geholfen"
+    solved_it: "Hat es gelöst"
+    edited: "bearbeitet"
+    question_deleted: "Frage gelöscht"
+    question_hidden: "Ausgeblendete Frage"
+    helpful_count: "1 fand es hilfreich|%count% fanden es hilfreich"
+    helpful_label_tip: "Tipp von %name% als hilfreich markieren"
+    helpful_label_answer: "Antwort von %name% als hilfreich markieren"
+    actions: "Aktionen"
+    edit: "Bearbeiten"
+    delete: "Löschen"
+    delete_confirm:
+        question: "Deine Frage löschen? Die Antworten bleiben auf der Seite."
+        answer: "Deine Antwort löschen?"
+        tip: "Deinen Tipp löschen?"
+    remove: "Entfernen"
+    remove_confirm: "Für alle entfernen? Es wird 30 Tage nur zur Moderation aufbewahrt."
+    open_question: "Frage öffnen"
+    open_your_question: "Deine Frage öffnen"
+    show_more: "Mehr anzeigen"
+    state:
+        finding: "Wir suchen Puzzler, die es gelöst haben…"
+        sent: "An Puzzler gesendet, die es gelöst haben"
+        nobody: "Gerade kann niemand gefragt werden, der es gelöst hat - deine Frage bleibt auf der Puzzleseite"
+    form:
+        label:
+            question: "Deine Frage"
+            tip: "Dein Tipp: Strategie, Sortieren, der schwierige Teil"
+            answer: "Deine Antwort"
+        edit_label:
+            question: "Deine Frage"
+            tip: "Dein Tipp"
+            answer: "Deine Antwort"
+        written_in: "Sprache"
+        submit:
+            question: "Fragen"
+            tip: "Tipp hinzufügen"
+        save: "Speichern"
+        already_asked: "Schon gefragt"
+    page_title:
+        question: "Frage"
+        form_question: "Eine Frage stellen"
+        form_tip: "Dein Tipp"
+        edit: "Bearbeiten"
+    error:
+        empty: "Schreib zuerst etwas."
+        too_long: "Das ist zu lang - höchstens %max% Zeichen."
+        failed: "Etwas ist schiefgelaufen. Bitte versuche es noch einmal."
+        muted: "Du kannst gerade nicht schreiben."
+        open_question: "Deine Frage zu diesem Puzzle hat noch keine Antwort - du kannst sie noch ändern."
+        tip_needs_solve: "Nur wer dieses Puzzle gelöst hat, kann einen Tipp geben."
+        not_editable: "Das kann nicht mehr geändert werden."
+        too_many: "Du hast in kurzer Zeit viel geschrieben. Bitte versuche es später noch einmal."
+    toast:
+        asked: "Deine Frage steht auf der Puzzleseite."
+        answered: "Deine Antwort ist veröffentlicht."
+        tip_added: "Dein Tipp steht auf der Puzzleseite."
+        tip_changed: "Dein Tipp ist geändert."
+        saved: "Gespeichert."
+        deleted: "Gelöscht."
+        removed: "Entfernt."

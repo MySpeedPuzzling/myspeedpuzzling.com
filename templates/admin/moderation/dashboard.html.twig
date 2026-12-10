@@ -203,6 +203,14 @@
                                     <input type="hidden" name="report" value="{{ report.reportId }}">
                                     <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-result-comment">Remove comment</button>
                                 </form>
+                            {% elseif report.subjectType.value == 'puzzle_qa_entry' %}
+                                {# docs/features/home-feed/phase-5-puzzle-qa.md: the text is in the copy above; Remove = soft, kept 30 days #}
+                                <form action="{{ path('admin_remove_puzzle_qa_entry', {entryId: report.subjectId}) }}" method="post" class="d-inline" onsubmit="return confirm('Remove this question, answer or tip?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+                                    <input type="hidden" name="report" value="{{ report.reportId }}">
+                                    <input type="hidden" name="return" value="{{ path('admin_moderation_dashboard', {tab: active_tab}) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-puzzle-qa-entry">Remove entry</button>
+                                </form>
                             {% elseif report.subjectType.value == 'event_photo' %}
                                 {# docs/features/galleries.md §7: the photo as it is now - Remove photo deletes it #}
                                 {% if report.eventPhoto is null %}

@@ -208,6 +208,8 @@
 @import "home-feed";
 @import "result-social";
 @import "result-comments";
+// Puzzle Q&A (templates/puzzle_qa/, docs/features/home-feed/phase-5-puzzle-qa.md)
+@import "puzzle-qa";
 
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";

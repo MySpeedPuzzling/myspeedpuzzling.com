@@ -12,6 +12,7 @@
     {kind: 'wishlist', icon: 'bi-heart'},
     {kind: 'events', icon: 'bi-calendar-event'},
     {kind: 'beat_your_time', icon: 'bi-stopwatch'},
+    {kind: 'questions', icon: 'bi-chat-square-text', puzzle_qa: true},
 ] %}
 <div class="hf-settings" data-controller="home-feed-settings"
      data-home-feed-settings-url-value="{{ path('hub_feed_settings_change') }}"
@@ -36,7 +37,7 @@
 
     <section class="hf-settings-group">
         <h2 class="hf-settings-heading">{{ 'home_feed.settings.show_in_all'|trans }}</h2>
-        {% for item in kinds %}
+        {% for item in kinds|filter(item => not (item.puzzle_qa ?? false) or puzzle_qa_visible()) %}
             <label class="hf-settings-row hf-settings-switch">
                 <i class="bi {{ item.icon }}" aria-hidden="true"></i>
                 <span class="hf-settings-label">

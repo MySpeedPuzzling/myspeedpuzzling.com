@@ -1737,6 +1737,10 @@ edit_profile:
     notify_comments_help: "When other puzzlers comment on your results"
     notify_comment_replies: "Replies to my comments"
     notify_comment_replies_help: "When someone replies under a comment you wrote"
+    ask_me_questions: "Ask me about puzzles I solved"
+    ask_me_questions_help: "We send a question about a puzzle you solved to a few players who solved it - at most two a week."
+    notify_question_answers: "Answers to my questions"
+    notify_question_answers_help: "When someone answers a question you asked about a puzzle"
 
 # docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
@@ -2248,6 +2252,18 @@ notifications:
         named_alone: "%name% replied to your comment on a finish of %puzzle%"
         named: "%name% and 1 other replied to your comment on a finish of %puzzle%|%name% and %count% others replied to your comment on a finish of %puzzle%"
         anonymous: "1 puzzler replied to your comment on a finish of %puzzle%|%count% puzzlers replied to your comment on a finish of %puzzle%"
+    puzzle_question_asked:
+        open: "You solved %puzzle%. Can you help %name%?"
+        open_masked: "You solved %puzzle%. Can you help a puzzler?"
+        has_answers: "%name%'s question about %puzzle% has answers"
+        has_answers_masked: "A question about %puzzle% has answers"
+    puzzle_question_answered:
+        named_alone: "%name% answered your question about %puzzle%"
+        named: "%name% and 1 other answered your question about %puzzle%|%name% and %count% others answered your question about %puzzle%"
+        anonymous: "1 puzzler answered your question about %puzzle%|%count% puzzlers answered your question about %puzzle%"
+    puzzle_answer_helpful:
+        named: "%name% found your answer about %puzzle% helpful"
+        masked: "The puzzler who asked found your answer about %puzzle% helpful"
 
 xp:
     level_chip: "Lv %level%"
@@ -3804,6 +3820,7 @@ content_report:
         gallery: "Report gallery"
         event_photo: "Report photo"
         result_comment: "Report"
+        puzzle_qa_entry: "Report"
     title:
         player: "Report this player"
         result: "Report this result"
@@ -3812,6 +3829,7 @@ content_report:
         gallery: "Report this gallery"
         event_photo: "Report this photo"
         result_comment: "Report this comment"
+        puzzle_qa_entry: "Report this question, answer or tip"
     intro:
         player: "Tell us what is wrong with this player's profile - their name, picture, description or links."
         result: "Tell us what is wrong with this result or its comment."
@@ -3820,6 +3838,7 @@ content_report:
         gallery: "Tell us what is wrong with this gallery - its title or description. To report one of its photos, use “Report photo” in the photo viewer."
         event_photo: "Tell us what is wrong with this photo from an event."
         result_comment: "Tell us what is wrong with this comment."
+        puzzle_qa_entry: "Tell us what is wrong with this question, answer or tip."
     form:
         reason: "Why are you reporting it?"
         details: "Anything else we should know? (optional)"
@@ -17934,6 +17953,7 @@ native_app:
             reactions: "Applause"
             faster: "Someone was faster than you"
             comments: "Comments"
+            questions: "Questions"
         categories:
             messages:
                 label: "Messages"
@@ -17962,6 +17982,9 @@ native_app:
             comments:
                 label: "Comments"
                 help: "Comments on your results and replies to your comments"
+            questions:
+                label: "Questions about puzzles"
+                help: "Questions about puzzles you solved and answers to yours"
         settings:
             title: "Push notifications"
             intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
@@ -19716,6 +19739,10 @@ home_feed:
         beat_your_time_meta: "%time% vs your %yours%"
         beat_your_time_by: "%delta% faster"
         beat_your_time_more: "{1}1 more person was faster than you this week|[0,Inf[%count% more people were faster than you this week"
+        question_asks_about: "asks about"
+        question_your_time: "You: %time%"
+        question_you_solved: "You solved it"
+        question_open: "Open %name%'s question about %puzzle%"
     menu:
         hide_card: "Hide this card"
         stop_beaten: "Stop showing these cards"
@@ -19726,6 +19753,8 @@ home_feed:
         open_listing: "Open the listing"
         open_event: "Open the event"
         nothing: "Nothing to change here"
+        question_not_now: "Not now"
+        question_stop_asking: "Stop asking me"
     toast:
         fewer:
             country: "You'll now see finishes from your country"
@@ -19761,6 +19790,7 @@ home_feed:
             wishlist: "Market: wishlist matches"
             events: "Events and results"
             beat_your_time: "Someone was faster than me"
+            questions: "Questions for you"
         kind_help:
             photos: "Big photos of finished puzzles"
             records: "Puzzle records, top 3 and personal bests"
@@ -19769,6 +19799,7 @@ home_feed:
             events: "Round results of events"
             beat_your_time: "When someone gets faster than your best time on a puzzle"
             beat_your_time_notification: "Also as a notification."
+            questions: "Questions about puzzles you solved - at most two a week. Also as a notification."
         pieces: "Piece counts"
         pieces_bucket:
             under_500: "Under 500"
@@ -19805,6 +19836,12 @@ home_feed:
         day: "%count% d"
         now: "now"
         delta_seconds: "%count% s"
+    question:
+        stop_asking_ask: "Stop asking you about puzzles you solved?"
+        stop_asking: "Stop asking"
+        answered: "You answered %name%"
+        answered_masked: "You answered"
+        done: "This question has its answers"
 reactions:
     applaud: "Applaud"
     applaud_finish: "Applaud %name%'s finish"
@@ -20148,3 +20185,93 @@ online_join:
         invited: "%name% picked you for %event%."
         invited_push: "%name% picked you for %event% - accept or decline."
         answer: "Answer"
+
+puzzle_qa:
+    title: "Tips and questions"
+    tips: "Tips"
+    questions: "Questions"
+    ask: "Ask a question"
+    add_tip: "Add your tip"
+    edit_tip: "Edit your tip"
+    asks: "asks"
+    all_tips: "All %count% tips"
+    all_questions: "All %count% questions"
+    entry:
+        tips: "1 tip|%count% tips"
+        questions: "1 question|%count% questions"
+    answers_count: "1 answer|%count% answers"
+    no_answers: "No answers yet"
+    empty: "No tips or questions yet."
+    no_tips: "No tips yet."
+    no_questions: "No questions yet."
+    routing_line: "Goes to a few puzzlers who solved it."
+    public_line: "Shown on the puzzle page to signed-in puzzlers."
+    private_line: "Your profile is private: it shows as Hidden Puzzler to people who can't see your profile."
+    guest_line_both: "%tips% and %questions% from puzzlers."
+    guest_line_one: "%items% from puzzlers."
+    guest_sign_in: "Sign in to read them"
+    answer: "Answer"
+    answer_label: "Your answer"
+    this_helped: "This helped"
+    helped: "Helped %name%"
+    helped_masked: "Helped the asker"
+    solved_it: "Solved it"
+    edited: "edited"
+    question_deleted: "Question deleted"
+    question_hidden: "Hidden question"
+    helpful_count: "1 found it helpful|%count% found it helpful"
+    helpful_label_tip: "Mark %name%'s tip helpful"
+    helpful_label_answer: "Mark %name%'s answer helpful"
+    actions: "Actions"
+    edit: "Edit"
+    delete: "Delete"
+    delete_confirm:
+        question: "Delete your question? Its answers stay on the page."
+        answer: "Delete your answer?"
+        tip: "Delete your tip?"
+    remove: "Remove"
+    remove_confirm: "Remove this for everybody? It is kept 30 days for moderation only."
+    open_question: "Open the question"
+    open_your_question: "Open your question"
+    show_more: "Show more"
+    state:
+        finding: "Finding puzzlers who solved it…"
+        sent: "Sent to puzzlers who solved it"
+        nobody: "Nobody who solved it can be asked right now - your question stays on the puzzle page"
+    form:
+        label:
+            question: "Your question"
+            tip: "Your tip: strategy, sorting, the hard part"
+            answer: "Your answer"
+        edit_label:
+            question: "Your question"
+            tip: "Your tip"
+            answer: "Your answer"
+        written_in: "Written in"
+        submit:
+            question: "Ask"
+            tip: "Add tip"
+        save: "Save"
+        already_asked: "Already asked"
+    page_title:
+        question: "Question"
+        form_question: "Ask a question"
+        form_tip: "Your tip"
+        edit: "Edit"
+    error:
+        empty: "Write something first."
+        too_long: "That is too long - at most %max% characters."
+        failed: "Something went wrong. Please try again."
+        muted: "You can't write right now."
+        open_question: "Your question about this puzzle has no answer yet - you can still change it."
+        tip_needs_solve: "Only players who solved this puzzle can leave a tip."
+        not_editable: "This can't be changed any more."
+        too_many: "You wrote a lot in a short time. Please try again later."
+    toast:
+        asked: "Your question is on the puzzle page."
+        answered: "Your answer is posted."
+        tip_added: "Your tip is on the puzzle page."
+        tip_changed: "Your tip is changed."
+        saved: "Saved."
+        deleted: "Deleted."
+        removed: "Removed."

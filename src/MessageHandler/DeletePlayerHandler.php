@@ -28,6 +28,8 @@ use SpeedPuzzling\Web\Entity\DigestEmailLog;
 use SpeedPuzzling\Web\Entity\DismissedHint;
 use SpeedPuzzling\Web\Entity\FeatureRequest;
 use SpeedPuzzling\Web\Entity\FeatureRequestComment;
+use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
+use SpeedPuzzling\Web\Value\PuzzleQaKind;
 use SpeedPuzzling\Web\Entity\FeatureRequestCommentReport;
 use SpeedPuzzling\Web\Entity\FeatureRequestVote;
 use SpeedPuzzling\Web\Entity\DataImport;
@@ -168,6 +170,7 @@ final class DeletePlayerHandler
         $this->deleteGalleries($playerId);
         $storedFiles = [...$storedFiles, ...$this->deleteCommunityEventPhotos($playerId)];
         $this->deleteComparisonSubjects($playerId);
+        $this->erasePuzzleQa($player);
         $this->anonymizeConversations($player, $playerName);
         $this->anonymizeChatMessages($player, $playerName);
         $this->anonymizeFeatureRequests($player, $playerName);
@@ -477,6 +480,35 @@ final class DeletePlayerHandler
         $this->entityManager->createQuery(
             'DELETE FROM ' . CustomField::class . ' f WHERE f.player = :p',
         )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Account deletion"): their answers and tips go at once
+     * (with their Helpful marks, routing rows and notifications - cascades); their questions are erased - deleted
+     * outright, unless somebody else's live answer hangs on one: then it stays as an empty tombstone (no author, no
+     * text), so those answers keep their place under "Question deleted". The foreign key is SET NULL, so a forgotten
+     * step could never block a deletion - this step is what erases the text.
+     */
+    private function erasePuzzleQa(Player $player): void
+    {
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . PuzzleQaEntry::class . " e WHERE e.player = :p AND e.kind IN ('answer', 'tip')",
+        )->setParameter('p', $player->id->toString())->execute();
+
+        $now = $this->clock->now();
+
+        foreach ($this->entityManager->getRepository(PuzzleQaEntry::class)->findBy(['player' => $player, 'kind' => PuzzleQaKind::Question]) as $question) {
+            $othersAnswered = $this->entityManager->getConnection()->executeQuery(
+                'SELECT 1 FROM puzzle_qa_entry WHERE question_id = :questionId AND deleted_at IS NULL AND player_id IS DISTINCT FROM :playerId LIMIT 1',
+                ['questionId' => $question->id->toString(), 'playerId' => $player->id->toString()],
+            )->fetchOne() !== false;
+
+            if ($othersAnswered) {
+                $question->eraseForDeletedAccount($now);
+            } else {
+                $this->entityManager->remove($question);
+            }
+        }
     }
 
     private function deleteUserBlocks(string $playerId): void

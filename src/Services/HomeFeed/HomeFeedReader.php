@@ -9,6 +9,8 @@ use DateTimeZone;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetBeatYourTime;
+use SpeedPuzzling\Web\Query\GetQuestionsForYou;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Query\GetFeedViewerSets;
 use SpeedPuzzling\Web\Query\GetHomeFeedRows;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedCandidate;
@@ -66,6 +68,8 @@ readonly final class HomeFeedReader
         private FeedPlanner $planner,
         private GetFeedViewerSets $getFeedViewerSets,
         private ClockInterface $clock,
+        private GetQuestionsForYou $getQuestionsForYou,
+        private PuzzleQaFeature $puzzleQaFeature,
     ) {
     }
 
@@ -368,6 +372,10 @@ readonly final class HomeFeedReader
 
         if ($cursor === null && $viewer !== null && $preferences->isOn(FeedCardKind::BeatYourTime)) {
             $cards = $this->withBeatCards($cards, $viewer, $preferences);
+        }
+
+        if ($cursor === null && $viewer !== null) {
+            $cards = $this->withQuestionCards($cards, $viewer, $preferences);
         }
 
         return new FeedPage(
@@ -717,6 +725,11 @@ readonly final class HomeFeedReader
         $rows = array_slice($rows, 0, self::CHIP_PAGE_ROWS);
         $cards = $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip);
 
+        // The questions routed to the viewer: the two people chips only - a content chip stays pure (D-card-chips)
+        if ($chip === FeedChip::Following && $cursor === null && $viewer !== null) {
+            $cards = $this->withQuestionCards($cards, $viewer, $preferences);
+        }
+
         if ($more === false) {
             $cards[] = new FeedCard(type: FeedCard::END, domId: 'feed-end', at: $now, extra: ['following' => $chip === FeedChip::Following, 'empty' => $cursor === null && $rows === []]);
         }
@@ -754,7 +767,40 @@ readonly final class HomeFeedReader
             $extra[] = new FeedCard(type: FeedCard::BEAT_MORE, domId: 'feed-beat-more', at: $beaten[self::BEAT_CARDS]->occurredAt, extra: ['count' => $rest]);
         }
 
-        // Each at its moment; one older than the page goes last
+        return self::atTheirMoments($cards, $extra);
+    }
+
+    /**
+     * Questions routed to the viewer that still need help (docs/features/home-feed/phase-5-puzzle-qa.md "The feed card"):
+     * at most 2, while puzzle Q&A is visible and "Questions for you" is on - each at its ask moment, like the beat cards
+     *
+     * @param list<FeedCard> $cards
+     * @return list<FeedCard>
+     */
+    private function withQuestionCards(array $cards, PlayerProfile $viewer, FeedPreferences $preferences): array
+    {
+        if ($this->puzzleQaFeature->isVisible() === false || $preferences->isOn(FeedCardKind::Questions) === false) {
+            return $cards;
+        }
+
+        $extra = [];
+
+        foreach ($this->getQuestionsForYou->forViewer($viewer->playerId, $preferences->hiddenPlayerIds) as $question) {
+            $extra[] = new FeedCard(type: FeedCard::QUESTION, domId: 'feed-question-' . $question->questionId, at: $question->askedAt, question: $question);
+        }
+
+        return self::atTheirMoments($cards, $extra);
+    }
+
+    /**
+     * Each extra card at its moment; one older than the page goes last
+     *
+     * @param list<FeedCard> $cards
+     * @param list<FeedCard> $extra
+     * @return list<FeedCard>
+     */
+    private static function atTheirMoments(array $cards, array $extra): array
+    {
         foreach ($extra as $card) {
             $position = count($cards);
 

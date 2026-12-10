@@ -24,4 +24,7 @@ enum ReportedContentType: string
     // Another player's comment on a result (docs/features/home-feed/phase-4-comments.md) - by the comment id, so a masked
     // author ("Hidden Puzzler") can be reported too
     case ResultComment = 'result_comment';
+    // A question, answer or tip about a puzzle (docs/features/home-feed/phase-5-puzzle-qa.md) - by the entry id, so a
+    // masked author ("Hidden Puzzler") can be reported too
+    case PuzzleQaEntry = 'puzzle_qa_entry';
 }

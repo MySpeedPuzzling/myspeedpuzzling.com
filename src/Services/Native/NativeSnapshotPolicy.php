@@ -83,6 +83,7 @@ final readonly class NativeSnapshotPolicy
         'brand_puzzles_page' => 'a further page of a brand\'s puzzles',
         'brand_pieces_puzzles' => 'a brand\'s puzzles of one piece count',
         'puzzle_brands' => 'the brand directory: brand and puzzle counts grow with catalogue approvals',
+        'puzzle_qa_list' => 'a puzzle\'s tips and questions (docs/features/home-feed/phase-5-puzzle-qa.md): answer counts and Helpful counts move with other players; plain server HTML - links, "Show more" frames (a loaded frame is never morphed) and Helpful forms with hidden fields only, no typed text (asking and tipping are native modals)',
         'puzzle_photos' => 'a puzzle\'s "See all" photos (docs/features/result-photos.md): a paged grid of miniatures, links and photo viewers only (built on a tap, taken down before the copy is made; a page with the viewer open is never kept) - no form, no Live Component',
         'player_photos' => 'a player\'s "See all" photos - as `puzzle_photos`',
         'players' => 'the Community page: facts and Most active of every period (all four in the page, the picked one kept through the morph by aria-selected and the panels\' hidden), People, countries and Cup - precomputed every 15 minutes - plus the viewer\'s suggestions in a frame loaded after the page (a loaded frame is never morphed)',

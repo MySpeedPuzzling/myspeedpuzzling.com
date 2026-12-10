@@ -1,0 +1,24 @@
+{#- The answer composer (docs/features/home-feed/phase-5-puzzle-qa.md "The answer composer"): in an ordinary page (the
+    question page, or the site modal on a wide screen) - never in the kept puzzle page. Turbo posts it with the stream
+    Accept: the answer re-renders the question body (the field cleared); without JS a 303 back; invalid 422. Ctrl/Cmd+Enter
+    posts on desktop. One muted line for every writer, one more for a private one. `page`, `text`, `error` -#}
+{%- set qid = page.question.id -%}
+{%- set error = error|default(null) -%}
+{%- set max = constant('SpeedPuzzling\\Web\\Value\\PuzzleQaKind::Answer').maxLength() -%}
+<form class="qa-composer" method="post" action="{{ path('puzzle_qa_answer', {questionId: qid}) }}" id="qa-composer-{{ qid }}"
+      data-controller="puzzle-qa-form" data-puzzle-qa-form-max-value="{{ max }}" data-puzzle-qa-form-draft-key-value="qa-answer-{{ qid }}"
+      data-action="turbo:submit-end->puzzle-qa-form#submitted">
+    <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+    <label class="form-label qa-composer-label" for="qa-field-{{ qid }}">{{ 'puzzle_qa.answer_label'|trans }}</label>
+    <textarea class="form-control qa-field{{ error is not null ? ' is-invalid' }}" id="qa-field-{{ qid }}" name="text" rows="3" maxlength="{{ max }}"
+              aria-describedby="qa-counter-{{ qid }} qa-public-{{ qid }}{{ error is not null ? ' qa-error-' ~ qid }}"
+              data-puzzle-qa-form-target="field" data-action="input->puzzle-qa-form#input keydown->puzzle-qa-form#keydown">{{ text|default('') }}</textarea>
+    {% if error is not null %}
+        <p class="qa-error" id="qa-error-{{ qid }}" role="alert">{{ error|trans({'%max%': max}) }}</p>
+    {% endif %}
+    <div class="qa-composer-foot">
+        <span class="qa-counter" id="qa-counter-{{ qid }}" data-puzzle-qa-form-target="counter" aria-live="polite"></span>
+        <button type="submit" class="btn btn-primary">{{ 'puzzle_qa.answer'|trans }}</button>
+    </div>
+    <p class="qa-muted mb-0" id="qa-public-{{ qid }}">{{ 'puzzle_qa.public_line'|trans }}{% if logged_user.profile and logged_user.profile.isPrivateProfile %} {{ 'puzzle_qa.private_line'|trans }}{% endif %}</p>
+</form>

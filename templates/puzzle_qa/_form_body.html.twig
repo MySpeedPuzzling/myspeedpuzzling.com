@@ -1,0 +1,53 @@
+{#- The ask / tip / edit form (docs/features/home-feed/phase-5-puzzle-qa.md "Asking and tipping"): the textarea first
+    (autofocus), the language ("Written in"), the counter, the button right under them (in view with the keyboard up),
+    then the muted lines and, after them, "Already asked" (so nothing pushes the field under the keyboard). An unsent draft
+    is kept per puzzle and kind in sessionStorage (puzzle_qa_form_controller.js). In the apps the page is a native modal:
+    `native_modal` makes the POST answer /refresh_historical_location. -#}
+{%- set field_label = is_edit ? ('puzzle_qa.form.edit_label.' ~ kind)|trans : ('puzzle_qa.form.label.' ~ kind)|trans -%}
+<form method="post" action="{{ action }}" class="qa-form" data-controller="puzzle-qa-form"
+      data-puzzle-qa-form-max-value="{{ max_length }}" data-puzzle-qa-form-draft-key-value="{{ is_edit ? '' : 'qa-' ~ kind ~ '-' ~ puzzle.puzzleId }}"
+      data-action="turbo:submit-end->puzzle-qa-form#submitted"{% if in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
+    <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+    {% if native_modal %}<input type="hidden" name="native_modal" value="1">{% endif %}
+    {% if error is not null %}
+        <div class="alert alert-warning qa-form-error" role="alert">
+            {{ error|trans({'%max%': max_length}) }}
+            {% if open_question_id is not null %}
+                <a href="{{ path('puzzle_qa_question', {puzzleId: puzzle.puzzleId, questionId: open_question_id}) }}" data-turbo-frame="_top">{{ 'puzzle_qa.open_your_question'|trans }}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+    <label class="form-label" for="qa-form-text">{{ field_label }}</label>
+    <textarea class="form-control qa-field" id="qa-form-text" name="text" rows="4" maxlength="{{ max_length }}" autofocus
+              aria-describedby="qa-form-counter qa-form-lines"
+              data-puzzle-qa-form-target="field" data-action="input->puzzle-qa-form#input keydown->puzzle-qa-form#keydown">{{ text }}</textarea>
+    {% if kind != 'answer' %}
+        <div class="qa-form-language">
+            <label class="form-label mb-0" for="qa-form-language">{{ 'puzzle_qa.form.written_in'|trans }}</label>
+            <select class="form-select form-select-sm" id="qa-form-language" name="language">
+                {% for code in languages %}
+                    <option value="{{ code }}"{% if code == language %} selected{% endif %}>{{ code|language_name(app.request.locale)|capitalize }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+    <div class="qa-composer-foot">
+        <span class="qa-counter" id="qa-form-counter" data-puzzle-qa-form-target="counter" aria-live="polite"></span>
+        <button type="submit" class="btn btn-primary">{{ (is_edit ? 'puzzle_qa.form.save' : 'puzzle_qa.form.submit.' ~ kind)|trans }}</button>
+    </div>
+    <div id="qa-form-lines">
+        {% if kind == 'question' and not is_edit %}<p class="qa-muted mb-1">{{ 'puzzle_qa.routing_line'|trans }}</p>{% endif %}
+        <p class="qa-muted mb-1">{{ 'puzzle_qa.public_line'|trans }}</p>
+        {% if is_private %}<p class="qa-muted mb-1">{{ 'puzzle_qa.private_line'|trans }}</p>{% endif %}
+    </div>
+    {% if kind == 'question' and not is_edit and section is not null and section.questions is not empty %}
+        <div class="qa-already">
+            <p class="qa-already-title">{{ 'puzzle_qa.form.already_asked'|trans }}</p>
+            <ul class="list-unstyled mb-0">
+                {% for entry in section.questions|filter(e => not e.isOwn) %}
+                    <li><a href="{{ path('puzzle_qa_question', {puzzleId: entry.puzzleId, questionId: entry.id}) }}" data-turbo-frame="_top">{{ entry.content|u.truncate(120, '…') }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+</form>

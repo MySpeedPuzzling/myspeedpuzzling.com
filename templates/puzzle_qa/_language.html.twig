@@ -1,0 +1,5 @@
+{#- The language code of an entry written in another language than the page (D-language): a small code in an ink that
+    passes AA as text; the text element itself carries lang="…" -#}
+{%- if entry.language != app.request.locale|slice(0, 2) -%}
+    <abbr class="qa-lang" title="{{ entry.language|language_name(app.request.locale) }}">{{ entry.language|upper }}</abbr>
+{%- endif -%}

@@ -456,6 +456,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'sellSwapListItems' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzles' => ['moved' => [], 'droppedAsDuplicate' => []],
             'lentPuzzleTransfers' => [],
+            'puzzleQaEntries' => [],
             'soldSwappedItems' => [],
             'previouslyOwnedPuzzles' => [],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
@@ -598,6 +599,23 @@ readonly final class ApprovePuzzleMergeRequestHandler
             // Migrate lent puzzle transfer references to survivor puzzle
             $this->entityManager->createQuery(
                 'UPDATE SpeedPuzzling\Web\Entity\LentPuzzleTransfer t SET t.puzzle = :survivor WHERE t.puzzle = :merged'
+            )->execute(['survivor' => $survivorPuzzle, 'merged' => $puzzleToMerge]);
+
+            // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Puzzle merges and reverts"): the questions and tips
+            // are recorded first (the revert moves them back by id - its answers follow them), then every entry of the
+            // merged puzzle moves in one bulk update - a genuine bulk move like the transfers above: the rows are never
+            // loaded one by one, and a loaded entry would keep pointing at the merged puzzle when it is deleted
+            /** @var list<array{id: UuidInterface}> $qaEntries */
+            $qaEntries = $this->entityManager->createQuery(
+                "SELECT e.id FROM SpeedPuzzling\Web\Entity\PuzzleQaEntry e WHERE e.puzzle = :merged AND e.question IS NULL"
+            )->execute(['merged' => $puzzleToMerge]);
+
+            foreach ($qaEntries as $qaEntry) {
+                $inventory['puzzleQaEntries'][] = $qaEntry['id']->toString();
+            }
+
+            $this->entityManager->createQuery(
+                'UPDATE SpeedPuzzling\Web\Entity\PuzzleQaEntry e SET e.puzzle = :survivor WHERE e.puzzle = :merged'
             )->execute(['survivor' => $survivorPuzzle, 'merged' => $puzzleToMerge]);
 
             // Migrate sold/swapped items (historical records - no unique constraint)

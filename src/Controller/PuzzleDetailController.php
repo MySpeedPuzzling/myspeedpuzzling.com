@@ -10,6 +10,9 @@ use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\GetPuzzleQa;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
+use SpeedPuzzling\Web\Value\PuzzleQaLanguage;
 use SpeedPuzzling\Web\Query\GetPuzzleRedirect;
 use SpeedPuzzling\Web\Query\GetPuzzleSummary;
 use SpeedPuzzling\Web\Query\GetPuzzlesNeedingImprovement;
@@ -53,6 +56,8 @@ final class PuzzleDetailController extends AbstractController
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
         readonly private GetPuzzlesNeedingImprovement $getPuzzlesNeedingImprovement,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
+        readonly private PuzzleQaFeature $puzzleQaFeature,
+        readonly private GetPuzzleQa $getPuzzleQa,
     ) {
     }
 
@@ -137,6 +142,14 @@ final class PuzzleDetailController extends AbstractController
         // the page without it, the one a shared cache may keep (AnonymousCacheHeadersSubscriber)
         $hasPendingProposals = $loggedPlayer !== null && $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId);
 
+        // "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md): one statement while FEED_QA is visible to
+        // the viewer and the puzzle is approved (D-unapproved) - otherwise null and the page is statement for statement
+        // what it was. A guest gets the counts only
+        $puzzleQa = null;
+        if ($puzzle->puzzleApproved && $this->puzzleQaFeature->isVisible()) {
+            $puzzleQa = $this->getPuzzleQa->sectionOf($puzzleId, $loggedPlayer?->playerId, PuzzleQaLanguage::ofLocale($request->getLocale()));
+        }
+
         return $this->render('puzzle_detail.html.twig', [
             'puzzle' => $puzzle,
             'puzzle_statuses' => $puzzleStatuses,
@@ -159,6 +172,7 @@ final class PuzzleDetailController extends AbstractController
             // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement counts them
             // for the link under the puzzle's box
             'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
+            'puzzle_qa' => $puzzleQa,
         ]);
     }
 }

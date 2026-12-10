@@ -86,7 +86,7 @@
                 {{ form_row(messaging_settings_form.listingRequestEmails) }}
                 {{ form_row(messaging_settings_form.importEmails) }}
                 {{ form_row(messaging_settings_form.featureRequestEmails) }}
-                {% if messaging_settings_form.notifyReactions is defined or messaging_settings_form.notifyFaster is defined or messaging_settings_form.notifyComments is defined %}
+                {% if messaging_settings_form.notifyReactions is defined or messaging_settings_form.notifyFaster is defined or messaging_settings_form.notifyComments is defined or messaging_settings_form.askMeQuestions is defined %}
                     {# FEED_REACTIONS / FEED_COMMENTS (phase-3-reactions-share.md, phase-4-comments.md "Settings"): the bell and
                        the push; a player who hid applause or comments sees no switch of it (the stored value is kept) #}
                     <h3 class="h6 mt-4 mb-2" id="in-app-notifications">{{ 'edit_profile.in_app_notifications'|trans }}</h3>
@@ -96,6 +96,11 @@
                         {{ form_row(messaging_settings_form.notifyCommentReplies) }}
                     {% endif %}
                     {% if messaging_settings_form.notifyFaster is defined %}{{ form_row(messaging_settings_form.notifyFaster) }}{% endif %}
+                    {% if messaging_settings_form.askMeQuestions is defined %}
+                        {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md): being asked = Customize feed's "Questions for you" #}
+                        {{ form_row(messaging_settings_form.askMeQuestions) }}
+                        {{ form_row(messaging_settings_form.notifyQuestionAnswers) }}
+                    {% endif %}
                 {% endif %}
                 {% if messaging_settings_form.contentDigestFrequency is defined %}
                     {{ form_row(messaging_settings_form.contentDigestFrequency) }}

@@ -1,0 +1,15 @@
+{#- One tip (docs/features/home-feed/phase-5-puzzle-qa.md "The section"): the author line with ⋯, the text in full
+    (auto-escape + nl2br, never |raw; lang when not the page's), the footer: Helpful + count, "edited", the language code -#}
+{%- set name = entry.isMasked ? 'secret_puzzler_name'|trans : player_display_name(entry.authorName, entry.authorCode) -%}
+<li class="qa-item qa-tip" id="qa-entry-{{ entry.id }}">
+    <div class="qa-head">
+        {{ include('puzzle_qa/_author.html.twig', {entry: entry, label_id: 'qa-a-' ~ entry.id, verb: null}) }}
+        {{ include('puzzle_qa/_menu.html.twig', {entry: entry, can_edit: true, return: return}) }}
+    </div>
+    <p class="qa-text"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content|nl2br }}</p>
+    <div class="qa-foot">
+        {{ include('puzzle_qa/_helpful.html.twig', {entry: entry, name: name}) }}
+        {%- if entry.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+        {{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}
+    </div>
+</li>

@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
@@ -561,6 +562,24 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $decision->puzzleMergedInto($restored);
+
+            return true;
+        });
+
+        // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Puzzle merges and reverts"): the questions and tips the
+        // merge moved go back while they are still on the survivor, and every answer follows its question - also one
+        // written on the survivor after the merge (an answer's puzzle is always its question's). A genuine bulk move
+        // (the merge's own was one): the entries are never loaded one by one. Newer questions and tips stay
+        $movedBack['puzzleQaEntries'] = $this->each(PuzzleQaEntry::class, self::movedIds($migrated, 'puzzleQaEntries'), function (PuzzleQaEntry $entry) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($entry->puzzle) === false) {
+                return false;
+            }
+
+            $entry->movedBackTo($restored);
+
+            foreach ($this->entityManager->getRepository(PuzzleQaEntry::class)->findBy(['question' => $entry]) as $answer) {
+                $answer->movedBackTo($restored);
+            }
 
             return true;
         });

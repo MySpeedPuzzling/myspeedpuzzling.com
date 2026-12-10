@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Query\GetReactableResult;
+use SpeedPuzzling\Web\Query\GetPuzzleQa;
 use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
@@ -45,6 +46,7 @@ final class ReportContentController extends AbstractController
         readonly private GalleryReportProof $galleryReportProof,
         readonly private GetEventPhotos $getEventPhotos,
         readonly private GetResultComments $getResultComments,
+        readonly private GetPuzzleQa $getPuzzleQa,
         readonly private GetReactableResult $getReactableResult,
     ) {
     }
@@ -54,7 +56,7 @@ final class ReportContentController extends AbstractController
         name: 'report_content',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
-            'type' => 'player|result|listing|gallery|event_photo|result_comment',
+            'type' => 'player|result|listing|gallery|event_photo|result_comment|puzzle_qa_entry',
             'subjectId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ],
         methods: ['GET', 'POST'],
@@ -81,6 +83,11 @@ final class ReportContentController extends AbstractController
 
         if ($subjectType === ReportedContentType::ResultComment) {
             $this->checkResultComment($subjectId, $player->playerId);
+        }
+
+        // A question, answer or tip (docs/features/home-feed/phase-5-puzzle-qa.md): one the reporter is shown, never their own
+        if ($subjectType === ReportedContentType::PuzzleQaEntry && $this->getPuzzleQa->isReportableBy($subjectId, $player->playerId) === false) {
+            throw new ReportedContentNotFound();
         }
 
         $data = new ContentReportFormData();

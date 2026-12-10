@@ -643,6 +643,18 @@
     named_alone: "%name%さんが%puzzle%の結果へのあなたのコメントに返信しました"
     named: "%name%さんほか%count%人が%puzzle%の結果へのあなたのコメントに返信しました"
     anonymous: "%count%人のパズラーが%puzzle%の結果へのあなたのコメントに返信しました"
+  puzzle_question_asked:
+    open: "%puzzle%を完成させましたね。%name%さんを手伝えますか？"
+    open_masked: "%puzzle%を完成させましたね。パズラーを手伝えますか？"
+    has_answers: "%name%さんの%puzzle%についての質問に回答が付きました"
+    has_answers_masked: "%puzzle%についての質問に回答が付きました"
+  puzzle_question_answered:
+    named_alone: "%name%さんが%puzzle%についてのあなたの質問に回答しました"
+    named: "%name%さんと他%count%人が%puzzle%についてのあなたの質問に回答しました"
+    anonymous: "%count%人のパズラーが%puzzle%についてのあなたの質問に回答しました"
+  puzzle_answer_helpful:
+    named: "%name%さんが%puzzle%についてのあなたの回答を役に立ったと評価しました"
+    masked: "質問したパズラーが%puzzle%についてのあなたの回答を役に立ったと評価しました"
 "claim_voucher":
   "title": "バウチャーを利用する"
   "intro": "バウチャーコードを入力して、メンバーシップの特典を受け取りましょう。"
@@ -1596,6 +1608,10 @@ competition_referees:
   notify_comments_help: "他のパズラーがあなたの結果にコメントしたとき"
   notify_comment_replies: "自分のコメントへの返信"
   notify_comment_replies_help: "あなたのコメントに誰かが返信したとき"
+  ask_me_questions: "完成させたパズルについて質問を受け取る"
+  ask_me_questions_help: "完成させたパズルについての質問を、それを完成させた数人のプレイヤーに送ります（週に2件まで）。"
+  notify_question_answers: "自分の質問への回答"
+  notify_question_answers_help: "パズルについてのあなたの質問に誰かが回答したとき"
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
@@ -3193,6 +3209,7 @@ badges:
     "gallery": "ギャラリーを報告"
     "event_photo": "写真を報告"
     result_comment: "報告"
+    puzzle_qa_entry: "報告"
   "title":
     "player": "このプレイヤーを報告"
     "result": "この結果を報告"
@@ -3201,6 +3218,7 @@ badges:
     "gallery": "このギャラリーを報告"
     "event_photo": "この写真を報告"
     result_comment: "このコメントを報告"
+    puzzle_qa_entry: "この質問・回答・コツを報告"
   "intro":
     "player": "このプレイヤーのプロフィール（名前、画像、自己紹介、リンク）の何が問題かをお知らせください。"
     "result": "この結果またはそのコメントの何が問題かをお知らせください。"
@@ -3209,6 +3227,7 @@ badges:
     "gallery": "このギャラリーのタイトルや説明に問題があればお知らせください。写真を報告するには、写真ビューアの「写真を報告」を使ってください。"
     "event_photo": "イベントのこの写真の問題をお知らせください。"
     result_comment: "このコメントの何が問題か教えてください。"
+    puzzle_qa_entry: "この質問・回答・コツの何が問題なのか教えてください。"
   "form":
     "reason": "報告の理由"
     "details": "ほかに伝えたいことはありますか？（任意）"
@@ -17644,6 +17663,7 @@ native_app:
             reactions: "拍手"
             faster: "あなたより速いパズラーがいました"
             comments: "コメント"
+            questions: "質問"
         categories:
             messages:
                 label: "メッセージ"
@@ -17672,6 +17692,9 @@ native_app:
             comments:
                 label: "コメント"
                 help: "あなたの結果へのコメントと、あなたのコメントへの返信"
+            questions:
+                label: "パズルについての質問"
+                help: "完成させたパズルについての質問と、あなたの質問への回答"
         settings:
             title: "プッシュ通知"
             intro: "スマートフォンに知らせる内容を選んでください。通知ページにはどちらにしてもすべて残ります。"
@@ -19424,6 +19447,10 @@ home_feed:
         beat_your_time_meta: "%time%（あなたは%yours%）"
         beat_your_time_by: "%delta%速い"
         beat_your_time_more: "今週ほかに%count%人があなたより速く完成しました"
+        question_asks_about: "さんからの質問："
+        question_your_time: "あなた: %time%"
+        question_you_solved: "完成済み"
+        question_open: "%name%さんの%puzzle%についての質問を開く"
     menu:
         hide_card: "このカードを非表示"
         stop_beaten: "このカードを今後表示しない"
@@ -19434,6 +19461,8 @@ home_feed:
         open_listing: "出品を開く"
         open_event: "イベントを開く"
         nothing: "ここで変更できることはありません"
+        question_not_now: "今はしない"
+        question_stop_asking: "質問を受け取らない"
     toast:
         fewer:
             country: "あなたの国の完成を表示します"
@@ -19469,6 +19498,7 @@ home_feed:
             wishlist: "マーケット：ほしいものリストとの一致"
             events: "イベントと結果"
             beat_your_time: "誰かが私より速かった"
+            questions: "あなたへの質問"
         kind_help:
             photos: "完成したパズルの大きな写真"
             records: "パズルの最速記録、トップ3、自己ベスト"
@@ -19477,6 +19507,7 @@ home_feed:
             events: "イベントのラウンド結果"
             beat_your_time: "誰かがあなたのベストタイムより速く完成したとき"
             beat_your_time_notification: "通知でもお知らせします。"
+            questions: "完成させたパズルについての質問（週に2件まで）。通知としても届きます。"
         pieces: "ピース数"
         pieces_bucket:
             under_500: "500未満"
@@ -19513,6 +19544,12 @@ home_feed:
         day: "%count%日"
         now: "今"
         delta_seconds: "%count%秒"
+    question:
+        stop_asking_ask: "完成させたパズルについての質問を受け取らないようにしますか？"
+        stop_asking: "受け取らない"
+        answered: "%name%さんに回答しました"
+        answered_masked: "回答しました"
+        done: "この質問には回答があります"
 reactions:
     applaud: "拍手する"
     applaud_finish: "%name%さんに拍手"
@@ -19856,3 +19893,93 @@ online_join:
         invited: "%name%さんが%event%のメンバーにあなたを選びました。"
         invited_push: "%name%さんが%event%のメンバーにあなたを選びました。承認または辞退してください。"
         answer: "回答する"
+
+puzzle_qa:
+    title: "コツと質問"
+    tips: "コツ"
+    questions: "質問"
+    ask: "質問する"
+    add_tip: "コツを追加"
+    edit_tip: "コツを編集"
+    asks: "さんの質問"
+    all_tips: "コツをすべて見る (%count%)"
+    all_questions: "質問をすべて見る (%count%)"
+    entry:
+        tips: "コツ %count%件"
+        questions: "質問 %count%件"
+    answers_count: "回答 %count%件"
+    no_answers: "まだ回答はありません"
+    empty: "まだコツや質問はありません。"
+    no_tips: "まだコツはありません。"
+    no_questions: "まだ質問はありません。"
+    routing_line: "このパズルを完成させたパズラー数人に届きます。"
+    public_line: "ログインしているパズラーにパズルのページで表示されます。"
+    private_line: "あなたのプロフィールは非公開です。プロフィールを見られない人には「秘密のパズラー」と表示されます。"
+    guest_line_both: "パズラーからの%tips%と%questions%。"
+    guest_line_one: "パズラーからの%items%。"
+    guest_sign_in: "ログインして読む"
+    answer: "回答する"
+    answer_label: "あなたの回答"
+    this_helped: "役に立った"
+    helped: "%name%さんの役に立った"
+    helped_masked: "質問者の役に立った"
+    solved_it: "完成済み"
+    edited: "編集済み"
+    question_deleted: "質問は削除されました"
+    question_hidden: "非表示の質問"
+    helpful_count: "%count%人が役に立ったと評価"
+    helpful_label_tip: "%name%さんのコツを役に立ったと評価"
+    helpful_label_answer: "%name%さんの回答を役に立ったと評価"
+    actions: "操作"
+    edit: "編集"
+    delete: "削除"
+    delete_confirm:
+        question: "質問を削除しますか？回答はページに残ります。"
+        answer: "回答を削除しますか？"
+        tip: "コツを削除しますか？"
+    remove: "取り下げ"
+    remove_confirm: "全員に対して取り下げますか？モデレーションのためだけに30日間保存されます。"
+    open_question: "質問を開く"
+    open_your_question: "あなたの質問を開く"
+    show_more: "もっと見る"
+    state:
+        finding: "完成させたパズラーを探しています…"
+        sent: "完成させたパズラーに送信しました"
+        nobody: "今は完成させた人に質問できません。質問はパズルのページに残ります"
+    form:
+        label:
+            question: "あなたの質問"
+            tip: "あなたのコツ：戦略、仕分け、難しい部分"
+            answer: "あなたの回答"
+        edit_label:
+            question: "あなたの質問"
+            tip: "あなたのコツ"
+            answer: "あなたの回答"
+        written_in: "言語"
+        submit:
+            question: "質問する"
+            tip: "コツを追加"
+        save: "保存"
+        already_asked: "既に出ている質問"
+    page_title:
+        question: "質問"
+        form_question: "質問する"
+        form_tip: "あなたのコツ"
+        edit: "編集"
+    error:
+        empty: "まず何か書いてください。"
+        too_long: "長すぎます。最大%max%文字までです。"
+        failed: "問題が発生しました。もう一度お試しください。"
+        muted: "現在は書き込めません。"
+        open_question: "このパズルへのあなたの質問にはまだ回答がありません。まだ変更できます。"
+        tip_needs_solve: "このパズルを完成させたプレイヤーだけがコツを書けます。"
+        not_editable: "これはもう変更できません。"
+        too_many: "短時間にたくさん書き込みました。しばらくしてからもう一度お試しください。"
+    toast:
+        asked: "質問がパズルのページに載りました。"
+        answered: "回答を投稿しました。"
+        tip_added: "コツがパズルのページに載りました。"
+        tip_changed: "コツを変更しました。"
+        saved: "保存しました。"
+        deleted: "削除しました。"
+        removed: "取り下げました。"

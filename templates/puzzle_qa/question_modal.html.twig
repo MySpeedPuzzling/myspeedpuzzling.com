@@ -1,0 +1,14 @@
+{#- The question in the site modal on a wide screen (docs/features/home-feed/phase-5-puzzle-qa.md "The question") - opened
+    from the section, the list and the feed card; Back closes it -#}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-lg" data-modal-scrollable data-modal-history>
+        <div class="modal-header">
+            <h5 class="modal-title visually-hidden">{{ 'puzzle_qa.page_title.question'|trans }}</h5>
+            {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: page.question.puzzleId, name: page.puzzleName, brand: page.manufacturerName, pieces: page.piecesCount, image: page.puzzleImage}) }}
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body qa-modal-body">
+            {{ include('puzzle_qa/_question_body.html.twig', {page: page}) }}
+        </div>
+    </div>
+</turbo-frame>

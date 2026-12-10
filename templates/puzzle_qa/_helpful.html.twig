@@ -1,0 +1,24 @@
+{#- "Helpful" (docs/features/home-feed/phase-5-puzzle-qa.md D-helpful): a footer toggle - thumbs up grey outline, primary
+    fill when on, the count 4 px after it only when there is one, a 44 pt / 48 dp hit area from padding, aria-pressed and
+    a name. The asker sees "This helped" in words on an answer to their question. One's own entry: the count as plain
+    text. `entry`, `asker_view` (the viewer asked the question this answer is under), `name` (the author's display name) -#}
+{%- set label = entry.kind.value == 'tip' ? 'puzzle_qa.helpful_label_tip'|trans({'%name%': name}) : 'puzzle_qa.helpful_label_answer'|trans({'%name%': name}) -%}
+{% if entry.isOwn %}
+    {% if entry.helpfulCount > 0 %}
+        <span class="qa-helpful-static"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
+    {% endif %}
+{% else %}
+    <form class="qa-helpful-form" method="post" action="{{ path('puzzle_qa_helpful', {entryId: entry.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+        <input type="hidden" name="on" value="{{ entry.markedByViewer ? '0' : '1' }}">
+        <button type="submit" class="qa-helpful{{ entry.markedByViewer ? ' is-on' }}" aria-pressed="{{ entry.markedByViewer ? 'true' : 'false' }}" aria-label="{{ label }}" id="qa-helpful-{{ entry.id }}">
+            <i class="bi {{ entry.markedByViewer ? 'bi-hand-thumbs-up-fill' : 'bi-hand-thumbs-up' }}" aria-hidden="true"></i>
+            {%- if asker_view|default(false) -%}
+                <span class="qa-helpful-words">{{ 'puzzle_qa.this_helped'|trans }}</span>
+            {%- endif -%}
+            {%- if entry.helpfulCount > 0 -%}
+                <span class="qa-helpful-count tabular-nums">{{ entry.helpfulCount }}</span>
+            {%- endif -%}
+        </button>
+    </form>
+{% endif %}

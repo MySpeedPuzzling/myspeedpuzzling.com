@@ -38,6 +38,8 @@ readonly final class PushOnNotificationCreated
         private RateLimiterFactoryInterface $pushReactionsPerPlayerLimiter,
         private RateLimiterFactoryInterface $pushCommentsPerResultLimiter,
         private RateLimiterFactoryInterface $pushCommentsPerPlayerLimiter,
+        private RateLimiterFactoryInterface $pushQaPerQuestionLimiter,
+        private RateLimiterFactoryInterface $pushQaPerPlayerLimiter,
         private ClockInterface $clock,
     ) {
     }
@@ -70,6 +72,10 @@ readonly final class PushOnNotificationCreated
         }
 
         if (in_array($event->type, [NotificationType::ResultComments, NotificationType::ResultCommentReplies], true) && $this->commentPushAllowed($playerId, $notification) === false) {
+            return;
+        }
+
+        if (in_array($event->type, [NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered], true) && $this->puzzleQaPushAllowed($playerId, $event->type, $notification) === false) {
             return;
         }
 
@@ -122,6 +128,27 @@ readonly final class PushOnNotificationCreated
         }
 
         return $this->pushCommentsPerPlayerLimiter->create($playerId)->consume()->isAccepted();
+    }
+
+    /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): an "answered" row pushes at most once per
+     * question per 10 minutes (the bell row carries the rest); every Q&A push counts toward 20 a day per player (asks
+     * are capped by the routing at 2 a week anyway)
+     */
+    private function puzzleQaPushAllowed(string $playerId, NotificationType $type, PlayerNotification $notification): bool
+    {
+        if ($notification->qaQuestionId === null) {
+            return false;
+        }
+
+        if (
+            $type === NotificationType::PuzzleQuestionAnswered
+            && $this->pushQaPerQuestionLimiter->create($playerId . '|' . strtolower($notification->qaQuestionId))->consume()->isAccepted() === false
+        ) {
+            return false;
+        }
+
+        return $this->pushQaPerPlayerLimiter->create($playerId)->consume()->isAccepted();
     }
 
     /**

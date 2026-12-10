@@ -1,0 +1,37 @@
+{# A puzzle question routed to the viewer (docs/features/home-feed/phase-5-puzzle-qa.md "The feed card"): the beat card's
+   compact shape - the puzzle's picture, the asker as its own element + muted "asks about" + the puzzle, the question
+   (3 lines at most - the page opens it whole), "You: 41:12" and the answer count as icon items. The whole card opens
+   the question (desktop web the site modal, phones a page, the apps a pushed page) - no button on the card (Jan's density
+   rule); its actions in ⋯. The card id is the question's - never a player id. When the viewer answers, the answer's
+   stream turns the card into its done state in place (_question_done.html.twig); the apps' held Home asks
+   hub_feed_question_state when shown again (feed_question_state_controller.js). #}
+{% set question = card.question %}
+{%- set asker_name = question.asker.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(question.asker.playerName, question.asker.playerCode) -%}
+<article class="hf-card hf-row-card hf-card-question" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ question.askedAt|date('U') }}"
+         data-controller="feed-question-state" data-feed-question-state-id-value="{{ question.questionId }}" data-feed-question-state-url-value="{{ path('hub_feed_question_state') }}"
+         data-done-text="{{ 'home_feed.question.done'|trans }}">
+    <span class="hf-row-thumb hf-above diff-corner-host">
+        <a href="{{ path('puzzle_detail', {puzzleId: question.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+            {{- lazy_puzzle_image(question.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, null, hiDpiFilter: 'puzzle_medium') -}}
+        </a>
+        {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: question.puzzleId}) -}}
+    </span>
+    <header class="hf-card-head">
+        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: question.asker}) }}</div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_when.html.twig', {at: question.askedAt}) }}
+            {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: question.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, question_id: question.questionId}) }}
+        </div>
+    </header>
+    <p class="hf-question-about" id="{{ card.domId }}-head"><span class="text-muted">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="hf-question-puzzle">{{ question.puzzleName }}</span></p>
+    <p class="hf-question-text"{% if question.language != app.request.locale|slice(0, 2) %} lang="{{ question.language }}"{% endif %}>{{ question.content }}</p>
+    <p class="hf-meta tabular-nums">
+        {% if question.viewerSeconds is not null %}
+            <span class="hf-meta-item"><i class="bi bi-stopwatch" aria-hidden="true"></i><span>{{ 'home_feed.card.question_your_time'|trans({'%time%': question.viewerSeconds|puzzlingTime}) }}</span></span>
+        {% else %}
+            <span class="hf-meta-item"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'home_feed.card.question_you_solved'|trans }}</span></span>
+        {% endif %}
+        <span class="hf-meta-item"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ question.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': question.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
+    </p>
+    <a class="stretched-link hf-card-link" href="{{ path('puzzle_qa_question', {puzzleId: question.puzzleId, questionId: question.questionId}) }}" data-controller="puzzle-qa-link" rel="nofollow" aria-label="{{ 'home_feed.card.question_open'|trans({'%name%': asker_name, '%puzzle%': question.puzzleName}) }}"></a>
+</article>

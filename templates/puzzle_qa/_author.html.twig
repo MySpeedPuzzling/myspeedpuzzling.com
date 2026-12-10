@@ -1,0 +1,16 @@
+{#- The author of a question, answer or tip (docs/features/home-feed/phase-5-puzzle-qa.md "Private players"): avatar +
+    the name as its own element (it wraps, never cut). A masked author is "Hidden Puzzler" with the neutral avatar - no id,
+    code, link or avatar anywhere in the DOM. `entry`: PuzzleQaEntryView, `label_id`: the name element's id, `verb`: the
+    muted word after the name ("asks"), or null -#}
+<div class="qa-author">
+    {% if entry.isMasked %}
+        <span class="qa-avatar">{{- include('_player_avatar.html.twig', {player_id: null, name: 'secret_puzzler_name'|trans, avatar: null, country_code: null, hidden: true, size: 'sm'}) -}}</span>
+        <span class="qa-name-line"><span class="qa-name" id="{{ label_id }}">{{ 'secret_puzzler_name'|trans }}</span>{% if verb|default(null) is not null %} <span class="qa-verb">{{ verb }}</span>{% endif %}</span>
+    {% else %}
+        {%- set name = player_display_name(entry.authorName, entry.authorCode) -%}
+        <a class="qa-avatar" href="{{ path('player_profile', {playerId: entry.authorId}) }}" data-turbo-frame="_top" tabindex="-1" aria-hidden="true">
+            {{- include('_player_avatar.html.twig', {player_id: entry.authorId, name: name, avatar: entry.authorAvatar, country_code: entry.authorCountry, size: 'sm'}) -}}
+        </a>
+        <span class="qa-name-line"><a class="qa-name" id="{{ label_id }}" href="{{ path('player_profile', {playerId: entry.authorId}) }}" data-turbo-frame="_top">{{ name }}</a>{% if verb|default(null) is not null %} <span class="qa-verb">{{ verb }}</span>{% endif %}</span>
+    {% endif %}
+</div>

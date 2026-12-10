@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{# The question as a page (docs/features/home-feed/phase-5-puzzle-qa.md "The question"): phones, the apps (pushed - a short
+   <title>, the native bar takes it), every direct visit (bell, push, shared link). Private, noindex. #}
+{% block title %}{{ 'puzzle_qa.page_title.question'|trans }}{% endblock %}
+{% block title_suffix %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    <div class="container py-3 qa-page">
+        {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: page.question.puzzleId, name: page.puzzleName, brand: page.manufacturerName, pieces: page.piecesCount, image: page.puzzleImage}) }}
+        {{ include('puzzle_qa/_question_body.html.twig', {page: page, text: text|default(''), error: error|default(null)}) }}
+    </div>
+{% endblock %}

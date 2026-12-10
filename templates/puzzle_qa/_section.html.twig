@@ -3,6 +3,7 @@
     Plain server HTML - no lazy frame, no composer (the apps refresh this kept page in place). Guests: one count line,
     nothing when there is nothing. Signed in: up to 3 tips, up to 3 questions, the buttons.
     `section`: PuzzleQaSection, `solved`: the viewer solved the puzzle (puzzle_statuses - a hint) -#}
+{%- if not (section.isGuest and section.isEmpty()) -%}
 <section class="puzzle-qa" id="puzzle-qa" aria-labelledby="puzzle-qa-title">
     {% if section.isGuest %}
         {% if not section.isEmpty() %}
@@ -52,3 +53,4 @@
         </div>
     {% endif %}
 </section>
+{%- endif -%}

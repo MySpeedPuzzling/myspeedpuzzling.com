@@ -36,8 +36,8 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded) {
-                // In-app only (testEventCommunityPhotosAreNeverPushed)
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful) {
+                // In-app only (testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed)
                 continue;
             }
 
@@ -184,6 +184,52 @@ final class PushComposerTest extends KernelTestCase
         foreach (PushComposer::LOCALES as $locale) {
             self::assertNull($composer->forNotification(self::notification(NotificationType::EventCommunityPhotosAdded), self::ID, $locale));
         }
+    }
+
+    /**
+     * docs/features/home-feed/phase-5-puzzle-qa.md "Notifications": the asker's "This helped" stays in the app's list -
+     * a thank-you is no reason to buzz a phone
+     */
+    public function testAHelpfulMarkIsNeverPushed(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        foreach (PushComposer::LOCALES as $locale) {
+            self::assertNull($composer->forNotification(self::notification(NotificationType::PuzzleAnswerHelpful), self::ID, $locale));
+        }
+    }
+
+    /**
+     * A routed question names the asker only when the read model named them (public by own setting); else "a puzzler" -
+     * and it opens the question, in Home
+     */
+    public function testAQuestionPushNamesTheAskerOrNobodyAndOpensTheQuestion(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        $named = $composer->forNotification(self::notification(NotificationType::PuzzleQuestionAsked, extra: [
+            'commentNamedPlayerId' => self::ID,
+            'commentNamedPlayerName' => 'Kate',
+            'commentText' => 'Are the sky pieces all the same?',
+            'qaQuestionId' => self::ID,
+            'qaNeedsHelp' => true,
+        ]), self::ID, 'en');
+        self::assertNotNull($named);
+        self::assertSame('Night Sky', $named->title);
+        self::assertSame('You solved Night Sky. Can you help Kate? - Are the sky pieces all the same?', $named->body);
+        self::assertSame('/en/puzzle/' . self::ID . '/questions/' . self::ID, $named->path);
+        self::assertSame('qa-' . self::ID, $named->threadId);
+        self::assertSame('home', $named->category->tab());
+
+        $masked = $composer->forNotification(self::notification(NotificationType::PuzzleQuestionAsked, extra: [
+            'commentText' => 'Hard?',
+            'qaQuestionId' => self::ID,
+            'qaNeedsHelp' => true,
+        ]), self::ID, 'en');
+        self::assertNotNull($masked);
+        self::assertStringContainsString('Can you help a puzzler?', $masked->body);
     }
 
     public function testAPrivatePlayerIsNeverNamed(): void

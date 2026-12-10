@@ -7,7 +7,7 @@
 <li class="qa-item qa-answer" id="qa-entry-{{ entry.id }}">
     <div class="qa-head">
         {{ include('puzzle_qa/_author.html.twig', {entry: entry, label_id: 'qa-a-' ~ entry.id, verb: null}) }}
-        {{ include('puzzle_qa/_menu.html.twig', {entry: entry, can_edit: entry.isOwn and date(entry.createdAt) > date('-15 minutes'), return: path('puzzle_qa_question', {puzzleId: page.question.puzzleId, questionId: page.question.id})}) }}
+        {{ include('puzzle_qa/_menu.html.twig', {entry: entry, can_edit: entry.isOwn and entry.createdAt > now().modify('-15 minutes'), return: path('puzzle_qa_question', {puzzleId: page.question.puzzleId, questionId: page.question.id})}) }}
     </div>
     <p class="qa-items qa-answer-facts">
         {%- if entry.solvedIt -%}<span class="qa-item-meta qa-solved"><i class="bi bi-puzzle" aria-hidden="true"></i><span>{{ 'puzzle_qa.solved_it'|trans }}</span></span>{%- endif -%}

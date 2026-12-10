@@ -23,6 +23,7 @@ final class BlocklistQueryCoverageTest extends TestCase
     private const array NOT_FILTERED = [
         'FindPlayerByNameAndCountry' => self::BACKGROUND,
         'GetBotTrustEligibility' => 'Reads only the signed-in account\'s own rows (bot-blocker trust eligibility) - returns a boolean, no player identity.',
+        'GetQuestionsForYou' => 'The questions routed to the viewer (docs/features/home-feed/phase-5-puzzle-qa.md): the asker is checked against user_block in both directions in the statement itself (the async-safe form the routing used), plus the viewer\'s feed mutes - a blocked asker never shows.',
         'GetModerationEscalations' => 'The moderators\' "Not sure" (docs/features/moderation-escalation.md): names the moderator who passed an item on, the admin who handed it back and who decided it - team members on review pages only moderators and admins reach, never a player list.',
         'GetSandboxSimulationData' => 'The sandbox simulation\'s own made-up players, read by its console commands - no viewer (docs/features/sandbox/README.md).',
         'GetSandboxDemoData' => 'The sandbox demo events command reads its own events, their organisers and the organization team to stay idempotent - no viewer, never a page (docs/features/sandbox/README.md "Demo events").',

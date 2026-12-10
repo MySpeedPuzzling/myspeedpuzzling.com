@@ -55,7 +55,8 @@ return App::config([
                 'interval' => '24 hours',
             ],
             // Comments (phase-4-comments.md): per player / result, and the fixture players are the same in every run - so
-            // out of reach here; the refusals at the limit are not covered by a test yet (docs/TODO.md, phase 4)
+            // out of reach here; the limits are tested with their own factories (ResultCommentRateLimitsTest,
+            // CommentPushLimitsTest)
             'comment_per_player' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

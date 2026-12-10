@@ -148,4 +148,71 @@ final class EditFeaturesOptionsHandlerTest extends KernelTestCase
 
         self::assertTrue($this->playerRepository->get(PlayerFixture::PLAYER_REGULAR)->achievementsOptedOut);
     }
+
+    /**
+     * "Hide comments" / "Hide applause" (docs/features/home-feed/phase-4-comments.md "Settings"): a form that does not show
+     * a switch (its flag hidden for the player) sends null - the stored choice stays, and each switch moves alone
+     */
+    public function testTheCommentsAndApplauseOptOutsKeepTheirValueOnNull(): void
+    {
+        $this->messageBus->dispatch(
+            new EditFeaturesOptions(
+                playerId: PlayerFixture::PLAYER_REGULAR,
+                streakOptedOut: false,
+                rankingOptedOut: false,
+                timePredictionsOptedOut: false,
+                commentsOptedOut: true,
+                reactionsOptedOut: true,
+            ),
+        );
+
+        $player = $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($player->commentsOptedOut);
+        self::assertTrue($player->reactionsOptedOut);
+
+        // Neither switch shown: both stay
+        $this->messageBus->dispatch(
+            new EditFeaturesOptions(
+                playerId: PlayerFixture::PLAYER_REGULAR,
+                streakOptedOut: true,
+                rankingOptedOut: false,
+                timePredictionsOptedOut: false,
+            ),
+        );
+
+        $player = $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($player->commentsOptedOut);
+        self::assertTrue($player->reactionsOptedOut);
+        self::assertTrue($player->streakOptedOut);
+
+        // Only the comments switch shown and turned back on: applause stays hidden
+        $this->messageBus->dispatch(
+            new EditFeaturesOptions(
+                playerId: PlayerFixture::PLAYER_REGULAR,
+                streakOptedOut: true,
+                rankingOptedOut: false,
+                timePredictionsOptedOut: false,
+                commentsOptedOut: false,
+            ),
+        );
+
+        $player = $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertFalse($player->commentsOptedOut);
+        self::assertTrue($player->reactionsOptedOut);
+
+        // Only the applause switch shown and turned back on: comments keep their value
+        $this->messageBus->dispatch(
+            new EditFeaturesOptions(
+                playerId: PlayerFixture::PLAYER_REGULAR,
+                streakOptedOut: true,
+                rankingOptedOut: false,
+                timePredictionsOptedOut: false,
+                reactionsOptedOut: false,
+            ),
+        );
+
+        $player = $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertFalse($player->commentsOptedOut);
+        self::assertFalse($player->reactionsOptedOut);
+    }
 }

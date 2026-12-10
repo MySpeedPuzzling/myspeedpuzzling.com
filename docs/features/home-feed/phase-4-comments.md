@@ -1105,7 +1105,7 @@ footer (Share, edit, the stamp) without the applause control.
   table grows (database.md).
 - **Docs:** `notifications.md`, `content-reports.md`, `player-blocklist.md`, `data-export.md`,
   `mobile-apps/push-notifications.md` updated; the mobile-apps UGC [1.2] notes are not - `docs/TODO.md`.
-- **Planned tests not written** (`docs/TODO.md`): `GetResultCommentsTest` (the thread / summaries rules as a query
+- **Planned tests not written** (written 2026-12-10 - see [Production EXPLAINs and the tests left out](#production-explains-and-the-tests-left-out-2026-12-10)): `GetResultCommentsTest` (the thread / summaries rules as a query
   test - covered end to end by the controller tests), the `GetReactableResult` comparison test against
   `GetPuzzleResultDetail`, a `ModerationDashboard` render with a reported comment (the admin remove itself is tested),
   `EditFeaturesOptionsHandlerTest` null = keep for the two opt-outs, the push limiters (`push_comments_*`) and the
@@ -1123,7 +1123,7 @@ fallback); the gate goes to Jan's phone walk - nothing is recorded as passed. Ri
 **Measured:** `ResultCommentsQueryBudgetTest` - Home guest ≤ 4, signed in ≤ 12 (11 + the summaries), a feed page with
 comments and the viewer's applause opted out ≤ 9, the result detail modal guest ≤ 3 and signed in ≤ 8 (summaries +
 thread), the comment POST ≤ 24 incl. transaction control, counts ≤ 4, the thread page ≤ 7. With `FEED_COMMENTS` off
-every existing budget test passes unchanged. Production `EXPLAIN`s (step 0) are not done - `docs/TODO.md`.
+every existing budget test passes unchanged. Production `EXPLAIN`s (step 0): done 2026-12-10, see [Production EXPLAINs and the tests left out](#production-explains-and-the-tests-left-out-2026-12-10).
 
 ## Follow-ups after the merge (2026-12-10)
 
@@ -1152,6 +1152,66 @@ Jan's decisions of 2026-12-10, straight to `main`:
    The drafts below are superseded: they promised that "nobody can comment on or applaud your results" and used the
    informal address, the policy uses the formal one (cs, de, fr). `FEED_COMMENTS` stays `0` on production; Jan turned
    it on in the sandbox.
+
+### Production EXPLAINs and the tests left out (2026-12-10)
+
+Build step 0, before the switch-on. Every new read statement of phase 4 and of phase 3's applause, captured from the
+code (the statements as `GetResultComments`, `GetReactableResult`, `GetResultReactions` and `GetNotifications` build
+them) and run as `EXPLAIN (ANALYZE, BUFFERS)` on production inside `BEGIN READ ONLY … ROLLBACK`, with the flags'
+literals flipped to "on". Parameters: the feed's first page (the newest 25 `finish` rows of `feed_event`), a busy result
+(the newest team result of five on the most-solved puzzle, 6,200 results), the heaviest bell reader (19,188 unread
+notifications) and the only reader with `FasterThanYou` rows. `result_comment` and `result_reaction` were empty and
+`user_block` held 4 rows, so the comment and applause parts are judged **by plan shape** (index, no seq scan of a big
+table, one statement per page); re-run them after a week on. The captured SQL had no session, so it carries no
+blocklist / allow-list fragments (`NOT IN` lists of a viewer's own ids - filters, no change of plan).
+
+| Statement | Production | Verdict |
+|---|---|---|
+| `GetResultComments::summariesFor()` - feed page, 25 ids (also the counts endpoint) | 0.46 ms | OK: `puzzle_solving_time` and `puzzle` by primary key, one correlated count per id on `result_comment (solving_time_id)`; one statement per page, never per card |
+| `GetResultComments::thread()` - the busy result | 0.08 ms | OK (shape): `result_comment (solving_time_id)`, ≤ 1,000 rows sorted, authors by primary key |
+| `GetResultComments::shownTo()` (report, block, a reply's parent) | 0.02 ms | OK: primary key |
+| `GetResultComments::mine()` - "Your comments", heavy reader | 0.04 ms | OK: `result_comment_player_created` backwards, LIMIT 31 |
+| `GetResultComments::hasAnyOf()` | 0.03 ms | OK: InitPlan on `result_comment (player_id)` |
+| `GetReactableResult::forViewer()` - 25 ids (the gate of both) | 0.52 ms | OK: primary keys, member JSON per row |
+| `GetResultReactions::countsFor()` - 25 ids (the reactions row) | 0.17 ms | OK (shape): `result_reaction_unique` per id |
+| `GetResultReactions::applauders()` + its empty-page count | 0.05 / 0.02 ms | OK (shape): `result_reaction_unique` |
+| `GetNotifications::countUnreadForPlayer()` - the badge, heaviest reader | 0.73 ms, 62 buffers | OK: `custom_notification_unread`, stops at 100 - no longer index-only (100 heap reads), as expected |
+| `GetNotifications::forPlayer()` - the bell page, `FasterThanYou` reader, flag off (today) | 4-11 ms (run-order noise); the fix removes a `Seq Scan on player` node of 2.1-2.3 ms | **Fixed**: see below |
+| the same, flags on | 3.8-5.2 ms | OK after the fix; the comment / reaction LATERALs are one-time filtered by `notification.type` and index-backed |
+| `GetNotifications::oneForPlayer()` - the push worker, heaviest reader | 4.6 ms (page CTE 0.09 ms, 4 buffers) | OK: the page CTE by `notification_pkey`, never the reader's 19k rows |
+| `GetNotifications::forPlayer()` - heaviest reader | 43-46 ms | **Not phase 3/4**: without `socialRowsShown()` the page CTE costs the same 43 ms / 15.1k buffers (a top-N sort of all 19k rows through the `player_id` index) - `docs/TODO.md` "Index `(player_id, notified_at DESC)`" |
+| `GetNotifications::getOldestUnreadNotifiedAtForPlayer()` - heaviest reader | 36 ms | Not called anywhere in `src` or `templates`; it reads every unread row, as before phase 3 |
+
+**The fix (no index):** `socialRowsShown()` read the reader's own flags (`is_admin`, `reactions_opted_out`,
+`comments_opted_out`) by an EXISTS correlated to `notification.player_id`. Postgres turns that into a **hashed SubPlan
+- a seq scan of all of `player`** (843 buffers) whenever a reader has one row of those types: measured on the heaviest
+reader with the comments check forced, 7.8 ms / 905 buffers against 0.1 ms / 65 bound; on the `FasterThanYou` reader's
+page it was the live `is_admin` check (flag off). After the switch-on every reader with a single applause or comment row
+would have paid it on every page's badge. The three checks now read `reader.id = :playerId` (every caller binds it and
+picks that reader's rows only): one primary-key lookup in an InitPlan.
+
+**Still shape-only, re-EXPLAIN after a week on:** the badge's "a reaction is still there" check is a hashed SubPlan
+over all applause rows (`result_reaction_unique` on `kind`) - fine at a few thousand rows, worth a look when
+`result_reaction` grows; the reply rows' "a sub-thread the reader is part of" reads `result_comment (player_id)` and
+filters the result - fine while a player writes ≤ 100 comments a day. `result_comment` carries Doctrine's single-column
+FK indexes next to `result_comment_time_created` / `result_comment_player_created` (same leading column, redundant;
+left as they are).
+
+**One gate fix:** `GetReactableResultAgreementTest` found the gate opening a result of a puzzle without a brand, which
+the result detail 404s (`puzzle.manufacturer_id` is nullable; production has none); the gate now asks
+`p.manufacturer_id IS NOT NULL` too.
+
+**The tests the build left out, written:** `ResultCommentRateLimitsTest` (10 in 10 minutes → 429 with the text kept,
+the daily limit across results, 2 per result vs the owner's larger limit, edits), `CommentPushLimitsTest` (one push per
+result in 10 minutes shared by both comment types, another result pushes, 20 a day cut), both with in-memory limiters
+(the test environment keeps the shared ones out of reach); `GetResultCommentsTest` (rules 2-4 for a guest, the
+allow-listed owner, a blocker - tombstone, the blocked author, the shadowed author and an admin; masked rows carry no
+id or code; count = list = summaries; rule 1 for a time that needs verification; `shownTo()`, `mine()`);
+`GetReactableResultAgreementTest` (every time × every viewer of `ResultQueriesParityScenario`: the gate opens exactly
+what `GetPuzzleResultDetail` opens; tracker, owners, commentable, closed for verification agree);
+`ModerationDashboardControllerTest` (a reported comment listed with the reporter's copy, Remove from the card: soft
+delete by the moderators + a history line naming the report); `EditFeaturesOptionsHandlerTest` (null keeps both
+opt-outs, each switch moves alone).
 
 ### Privacy policy lines (drafted 2026-12-09 - superseded by the live text, see Follow-ups)
 

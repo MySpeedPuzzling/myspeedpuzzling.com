@@ -35,8 +35,8 @@ the lines marked `shortcut: true`). The three-line summary
 | Questions (`<details>`; referral code input `ReferralCodeInput` inside one) | everyone; trial and referral items only for non-members |
 | Sticky bottom bar on phones (`.membership-sticky`, `d-lg-none`) | not active, when there is something to click |
 
-**Gift vouchers** (docs/features/gift-vouchers.md, web only): a dismissable strip above the hero in the Christmas
-season (`gift_voucher/_strip.html.twig`), a small "Buy a gift voucher" link at the end of the offer card all year, the
+**Gift vouchers** (docs/features/gift-vouchers.md, web only): no banner (the season is announced once by a modal,
+gift-vouchers.md "Announcement modal"), a small "Buy a gift voucher" link at the end of the offer card all year, the
 "Gift vouchers you bought" card after the hero for buyers (`gift_voucher/_purchased.html.twig`) and an FAQ item.
 
 **Plan picker:** two radio cards (monthly first and preselected - Jan prefers the steadier monthly income; yearly keeps its "2 months free" badge, "Works out at …" = `yearlyPerMonthPrice`

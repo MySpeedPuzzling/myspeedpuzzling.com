@@ -140,8 +140,8 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'gift_membership.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'gift_voucher_purchased.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'gift_voucher/_purchased.html.twig' => 'included by membership.html.twig only, behind is_web()',
-        'gift_voucher/_strip.html.twig' => 'included by membership.html.twig only, behind is_web()',
         'modals/announcements/_free_trial_offer.html.twig' => 'ResolveAnnouncementModal never picks a modal in the apps',
+        'modals/announcements/_gift_voucher.html.twig' => 'ResolveAnnouncementModal never picks a modal in the apps',
     ];
 
     protected function tearDown(): void

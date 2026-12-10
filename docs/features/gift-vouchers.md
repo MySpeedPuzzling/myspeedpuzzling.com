@@ -38,7 +38,7 @@ whether each voucher has been redeemed. A voucher can be redeemed for **3 years*
 | Fulfilment | `FulfilGiftVoucherPurchase` (outside a transaction: reads the session from Stripe) → `RecordGiftVoucherPurchase` |
 | Voucher picture `/gift-voucher/{id}/voucher-{1-4}.png` | `GiftVoucherImageController` - **signed** (`UriSigner`, `GiftVoucherLinks`), `private, no-store`, `noindex`; redeemed / expired / revoked → 410 page |
 | E-mail to the buyer | event `GiftVouchersPurchased` (async) → `NotifyWhenGiftVouchersPurchased`, `emails/gift_vouchers_purchased.html.twig` |
-| Membership page | strip `gift_voucher/_strip.html.twig` (`HintType::GiftVoucherStrip`), link in the offer card, card `gift_voucher/_purchased.html.twig` (`GetPurchasedGiftVouchers`), FAQ item |
+| Membership page | link in the offer card, card `gift_voucher/_purchased.html.twig` (`GetPurchasedGiftVouchers`), FAQ item |
 | Refund / lost dispute | `RevokeGiftVouchersOfPayment` |
 | Stripe product + prices | `myspeedpuzzling:stripe:sync-gift-voucher-prices [--dry-run]` → `SyncGiftVoucherPricesHandler` |
 
@@ -63,6 +63,31 @@ membership state works (running subscription → `trial_end` pushed, grant, stor
 picture says "N months of membership" (not "free") for a bought voucher.
 
 **The buyer's list** never says who redeemed a voucher (private profiles, blocklist) - only when.
+
+## Announcement modal (Jan 2026-12-10)
+
+Gift vouchers before Christmas are announced by a **one-time modal**, not by banners. Jan loved the lava-lamp promo card
+(#730) but it was way too big, especially on phones - so the same day the card and the older membership-page strip were
+removed from Home, the own profile and the membership page, and the look moved into the modal. What stays all year: the
+gift page, the small "Buy a gift voucher" link in the membership page's offer card, the gift FAQ item.
+
+- **How:** an announcement modal (docs/features/announcement-modals.md): `AnnouncementModal::GiftVoucher`
+  (`gift_voucher`), `GiftVoucherAnnouncementRule`, `templates/modals/announcements/_gift_voucher.html.twig`, styles
+  `.gift-announcement` in `_gift-voucher.scss`. Once per player ever, web only, never in the middle of something, at
+  least 14 days after another announcement modal.
+- **Look:** the top of the modal is the lava lamp - the Puzzled card's moving blobs in the brand's warm colours (coral
+  `$primary`, raspberry, a touch of gold on deep raspberry) - with a glass gift icon, the title and the line in white, ×
+  top right. Below on white: three points (right away by e-mail, 4 colours, valid 3 years), "Gift a voucher" →
+  `gift_membership`, "Maybe later".
+- **Who:** every signed-in player the switch lets in - members too (they buy gifts as well) - and only before Christmas,
+  15 Nov - 24 Dec (`GiftVoucherSeason::isBeforeChristmas()`): whoever has not seen it by then keeps it for next year.
+  Ahead of the free trial offer, behind the XP launch reveal and Puzzled 2026.
+- **Switch:** `GIFT_VOUCHER_ANNOUNCEMENT` = `off` (default) | `admins` | `everyone` (docs/features/feature_flags.md).
+  Shipped off - nobody sees it until Jan gives it a go; once it is released to everyone the switch can go.
+- **Text (6 locales):** "The perfect gift for a puzzler doesn't exist…" / "Oh wait, here it is: MySpeedPuzzling
+  membership." (`gift_voucher.promo.*`, the points `gift_voucher.points.*`).
+- **Retired:** `HintType::GiftVoucherStrip` and `GiftVoucherPromo` stay in the enum only because `dismissed_hint` rows
+  of both exist.
 
 ## Admin
 

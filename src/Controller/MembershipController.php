@@ -11,9 +11,6 @@ use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\EnsureStoreAccountToken;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
 use SpeedPuzzling\Web\Query\GetPurchasedGiftVouchers;
-use SpeedPuzzling\Web\Query\IsHintDismissed;
-use SpeedPuzzling\Web\Value\GiftVoucherSeason;
-use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Query\GetStoreSubscriptionNotices;
 use SpeedPuzzling\Web\Query\GetVoucherFreePeriods;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -52,7 +49,6 @@ final class MembershipController extends AbstractController
         readonly private StoreTrialEligibility $storeTrialEligibility,
         readonly private MessageBusInterface $messageBus,
         readonly private GetPurchasedGiftVouchers $getPurchasedGiftVouchers,
-        readonly private IsHintDismissed $isHintDismissed,
     ) {
     }
 
@@ -123,9 +119,8 @@ final class MembershipController extends AbstractController
             'voucher_free_periods' => $membership !== null ? $this->getVoucherFreePeriods->notEndedForPlayer($profile->playerId, $now) : [],
             // In-app store subscriptions that bill nothing here but matter: pending, or paid twice (H §13.2)
             'store_notices' => $this->getStoreSubscriptionNotices->forPlayer($profile->playerId),
-            // Gift vouchers (docs/features/gift-vouchers.md): the ones this player bought, and the seasonal strip
+            // Gift vouchers (docs/features/gift-vouchers.md): the ones this player bought
             'purchased_gift_vouchers' => $this->getPurchasedGiftVouchers->ofBuyer($profile->playerId),
-            'gift_strip' => GiftVoucherSeason::isOn($now) && !($this->isHintDismissed)($profile->playerId, HintType::GiftVoucherStrip),
         ]);
     }
 

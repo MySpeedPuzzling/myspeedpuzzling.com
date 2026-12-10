@@ -5,19 +5,35 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Message\ReportConversation;
 use SpeedPuzzling\Web\Query\GetReports;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationReportFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ModerationActionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\ContentReportReason;
+use SpeedPuzzling\Web\Value\ReportedContentType;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 final class ModerationDashboardControllerTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
+    }
+
     public function testDashboardIsNotAccessibleByAnonymous(): void
     {
         $browser = self::createClient();
@@ -132,5 +148,61 @@ final class ModerationDashboardControllerTest extends WebTestCase
         $browser->request('GET', '/admin/moderation/report/' . ConversationReportFixture::REPORT_PENDING);
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('Deleted account', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * A reported comment on a result (docs/features/home-feed/phase-4-comments.md, content-reports.md): the dashboard
+     * shows the reporter's copy of the text and a "Remove comment" form for that comment carrying the report; Remove
+     * soft-deletes it as the moderators', logs it on the author's history and comes back to the dashboard
+     */
+    public function testAReportedCommentIsListedAndRemovedFromTheDashboard(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        $browser = self::createClient();
+        $database = $browser->getContainer()->get(Connection::class);
+
+        // PLAYER_WITH_STRIPE's comment on PLAYER_WITH_FAVORITES's public result, reported by PLAYER_REGULAR
+        $commentId = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+            ['id' => $commentId, 'time' => PuzzleSolvingTimeFixture::TIME_18, 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'content' => 'A rude remark about the puzzler'],
+        );
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ReportContent(
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            subjectType: ReportedContentType::ResultComment,
+            subjectId: $commentId,
+            reason: ContentReportReason::Harassment,
+            details: 'Not nice',
+        ));
+        $reportId = $database->fetchOne(
+            "SELECT id::text FROM content_report WHERE subject_type = 'result_comment' AND subject_id = :id",
+            ['id' => $commentId],
+        );
+        self::assertIsString($reportId);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/admin/moderation');
+        $this->assertResponseIsSuccessful();
+
+        $card = $crawler->filter('[data-testid="content-report-' . $reportId . '"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('A rude remark about the puzzler', $card->text());
+        self::assertStringContainsString('Not nice', $card->text());
+
+        $button = $card->filter('[data-testid="remove-result-comment"]');
+        self::assertCount(1, $button);
+        $form = $button->form();
+        self::assertStringEndsWith('/admin/result-comment/' . $commentId . '/remove', $form->getUri());
+        self::assertSame($reportId, $form->getValues()['report']);
+
+        $browser->submit($form);
+        $this->assertResponseRedirects();
+        self::assertStringContainsString('/admin/moderation', (string) $browser->getResponse()->headers->get('Location'));
+
+        self::assertSame('moderator', $database->fetchOne('SELECT deleted_by FROM result_comment WHERE id = :id', ['id' => $commentId]));
+        self::assertSame(1, $database->fetchOne(
+            "SELECT COUNT(*) FROM moderation_action WHERE target_player_id = :player AND action_type = 'result_comment_removed' AND reason LIKE :report",
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'report' => '%' . $reportId . '%'],
+        ));
     }
 }

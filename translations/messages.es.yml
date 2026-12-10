@@ -2409,7 +2409,7 @@ badges:
     "no_thanks": "¡No, gracias!"
     "text": "Esta es una de las funciones para miembros. La membresía también te da:"
   "have_voucher_code": "¿Tienes un código de cupón?"
-  "redeem_voucher": "Canjear cupón"
+  "redeem_voucher": "Introducir un código de cupón"
   "discount_ready": "¡Descuento del %discount% % listo!"
   "discount_ready_info": "Tu descuento se aplicará automáticamente al pagar."
   "discount_applied": "%discount% % de descuento en cada pago"
@@ -19661,6 +19661,11 @@ recap_prediction:
         half: "Las resoluciones caen en la banda oscura"
         half_and_80: "Las resoluciones caen en la banda oscura · la clara recoge 8 de 10"
 gift_voucher:
+    promo:
+        title: "El regalo perfecto para un puzzlero no existe…"
+        line: "¡Ah, espera, aquí está: la membresía de MySpeedPuzzling!"
+        button: "Regalar un cupón"
+        later: "Quizás más tarde"
     meta:
         title: "Regala la membresía de MySpeedPuzzling"
         description: "Un cupón regalo de 3, 6, 9 o 12 meses de membresía de MySpeedPuzzling: al instante, imprimible en 4 colores y válido durante 3 años."
@@ -19694,10 +19699,6 @@ gift_voucher:
         redeemed: "Canjeado el %date%"
         expired: "Caducado"
         revoked: "Cancelado (reembolsado)"
-    strip:
-        title: "¿Buscas el regalo perfecto para un puzzlero?"
-        text: "Regálale la membresía de MySpeedPuzzling."
-        hide: "Ocultar"
     purchased:
         title: "Cupones regalo que has comprado"
         note: "Solo mostramos cuándo se canjeó un cupón, nunca quién lo hizo."

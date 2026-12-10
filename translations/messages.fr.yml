@@ -2474,7 +2474,7 @@ competition_referees:
     "no_thanks": "Non, merci !"
     "text": "C'est l'une des fonctionnalités réservées aux membres. L'adhésion vous offre aussi :"
   "have_voucher_code": "Vous avez un code promo ?"
-  "redeem_voucher": "Utiliser un bon"
+  "redeem_voucher": "Saisir un code de bon"
   "discount_ready": "Réduction de %discount% % prête !"
   "discount_ready_info": "Votre réduction sera appliquée automatiquement lors du paiement."
   "discount_applied": "%discount% % de réduction sur chaque paiement"
@@ -19654,6 +19654,11 @@ recap_prediction:
         half: "Les résolutions tombent dans la bande foncée"
         half_and_80: "Les résolutions tombent dans la bande foncée · la claire en contient 8 sur 10"
 gift_voucher:
+    promo:
+        title: "Le cadeau parfait pour un puzzleur n'existe pas…"
+        line: "Ah si, le voici : l'adhésion MySpeedPuzzling."
+        button: "Offrir un bon"
+        later: "Peut-être plus tard"
     meta:
         title: "Offrez l'adhésion MySpeedPuzzling"
         description: "Un bon cadeau de 3, 6, 9 ou 12 mois d'adhésion MySpeedPuzzling : livré instantanément, imprimable en 4 couleurs, valable 3 ans."
@@ -19687,10 +19692,6 @@ gift_voucher:
         redeemed: "Utilisé le %date%"
         expired: "Expiré"
         revoked: "Annulé (remboursé)"
-    strip:
-        title: "Vous cherchez le cadeau idéal pour un puzzleur ?"
-        text: "Offrez-lui l'adhésion MySpeedPuzzling."
-        hide: "Masquer"
     purchased:
         title: "Les bons cadeaux que vous avez achetés"
         note: "Nous indiquons seulement quand un bon a été utilisé, jamais par qui."

@@ -300,8 +300,8 @@ Ways in:
 - the **newsletter link** (one URL for everybody): a guest goes through the sign-in and back (`LoginEntryPoint`,
   `?return=`); the page stays viewable after it was seen; opening it claims the launch modal's impression, so the modal
   never offers a reveal already seen. Before the switch non-admins are sent to their profile.
-- newly joined members: Stripe checkout lands on `/membership` (`XpRevealInvite` → `badge_reveals`), the free trial's
-  welcome page has the invite and an "Your achievements" card.
+- newly joined members: the invite (`XpRevealInvite` → `badge_reveals`) is on Home and the free trial's welcome page
+  (with an "Your achievements" card); not on `/membership` since 2026-12-10 (Jan: it does not belong to the membership card).
 
 The reveal page and `badge_reveals` are quiet routes (no other announcement modal on top of them).
 

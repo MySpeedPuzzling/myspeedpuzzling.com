@@ -35,8 +35,8 @@ readonly final class GetNotifications
      * one 18k - counting them all took up to 31 ms on every page they open, the first 100 take 0.08 ms (production,
      * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) finds the rows - `SELECT 1`, not the id.
      * Since phase 3 of the home feed the count reads each unread row's `type` too (socialRowsShown(): the badge leaves
-     * out what the list leaves out), so it is no longer index-only: at most BADGE_CAP heap reads, not measured on
-     * production yet (docs/TODO.md).
+     * out what the list leaves out), so it is no longer index-only: at most BADGE_CAP heap reads - 0.5-0.7 ms and 62
+     * buffers for the reader with 19k unread (production, 2026-12-10, phase-4-comments.md "Production EXPLAINs").
      */
     public function countUnreadForPlayer(string $playerId): int
     {
@@ -2603,6 +2603,11 @@ SQL;
      *   card's rule, GetBeatYourTime), the time not needing verification and still faster than the reader's best among
      *   the times logged before the finish.
      * Other types skip the subqueries.
+     *
+     * The reader's own flags are read by `reader.id = :playerId` - every caller binds it and picks only that reader's
+     * rows - never correlated to `notification.player_id`: Postgres hashes a correlated EXISTS, a seq scan of the whole
+     * `player` table (843 buffers, 5-8 ms on production, 2026-12-10) on every page for a reader with one social row;
+     * bound, it is one primary-key lookup (an InitPlan).
      */
     private function socialRowsShown(): string
     {
@@ -2616,10 +2621,10 @@ SQL;
 
         return <<<SQL
  AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
-        ({$flagOn} OR EXISTS (SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.is_admin))
+        ({$flagOn} OR EXISTS (SELECT 1 FROM player reader WHERE reader.id = :playerId AND reader.is_admin))
         -- "Hide applause" (phase-4-comments.md): the reader's rows of it leave list and badge at once
         AND (notification.type <> 'ResultReactions' OR EXISTS (
-            SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.reactions_opted_out = false
+            SELECT 1 FROM player reader WHERE reader.id = :playerId AND reader.reactions_opted_out = false
         ))
         AND (notification.type <> 'ResultReactions' OR EXISTS (
             SELECT 1
@@ -2653,7 +2658,7 @@ SQL;
     AND (notification.type NOT IN ('ResultComments', 'ResultCommentReplies') OR (
         EXISTS (
             SELECT 1 FROM player reader
-            WHERE reader.id = notification.player_id
+            WHERE reader.id = :playerId
                 AND ({$commentsFlagOn} OR reader.is_admin)
                 AND reader.comments_opted_out = false
         )

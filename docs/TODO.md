@@ -11,7 +11,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Jan buys one voucher on production (2026-12-10, works; refund in the Dashboard still untried)
 - [x] Admin: `/admin/vouchers` filters All / Bought / Issued, a bought row shows price per voucher, buyer, date, refund; revoked ones sit under "Expired / revoked" (2026-12-10)
 - [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
-- [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
+- [ ] Give the announcement modal a go: `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production (Jan decides), then drop the switch (gift-vouchers.md "Announcement modal")
+- [ ] Maybe: a gift announcement for Mother's/Father's day (a new `AnnouncementModal` case - each case is once per player ever)
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in
@@ -71,18 +72,21 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
   Jan's phones) - not run in the build
-- [ ] Build step 0 before the switch-on: production `EXPLAIN`s of the summaries statement (25 ids), the thread of a
-  200-comment result, `socialRowsShown()` with the heaviest reader, the badge count
+- [x] Build step 0 before the switch-on: production `EXPLAIN`s of every new read (2026-12-10, phase doc "Production
+  EXPLAINs and the tests left out"); `socialRowsShown()`'s reader checks bound to `:playerId` (a hashed seq scan of
+  `player` otherwise), no index needed
+- [ ] After a week on: EXPLAIN the thread, the summaries and the badge again with real `result_comment` /
+  `result_reaction` rows (the badge's applause check is a hashed SubPlan over all applause rows)
 - [ ] Not built in v1 (phase doc "As built"): the phones' ⋯ action sheet with Android Back (a dropdown everywhere),
   scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
   cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
   relabel (D-caption) and the `private_profile_help` change
 - [ ] Docs: the mobile-apps UGC [1.2] checklist (comments: report, block, owner delete, admin remove) - before the
   switch-on (notifications, content reports, blocklist, export and push docs updated in the PR)
-- [ ] Tests the plan listed and the build left out (phase doc "Deviations"): `GetResultCommentsTest`, the
-  `GetReactableResult` vs `GetPuzzleResultDetail` comparison, the moderation dashboard with a reported comment,
-  `EditFeaturesOptionsHandlerTest` null = keep for the opt-outs, the `push_comments_*` limiters and the comment rate
-  limits at their limit
+- [x] Tests the plan listed and the build left out (phase doc "Deviations"): `GetResultCommentsTest`, the
+  `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
+  puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
+  the opt-outs, the `push_comments_*` limiters and the comment rate limits at their limit - written 2026-12-10
 - [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
@@ -101,10 +105,11 @@ that would otherwise be forgotten. Newest section on top.
   footer partial `result_social/_post_footer.html.twig` is the one to reuse
 - [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
+- [x] `EXPLAIN` of the counts statement (25 ids) and the two notification branches with the heaviest reader -
+  2026-12-10, phase-4-comments.md "Production EXPLAINs and the tests left out"
 - [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per
   finish median/p90/p99/max, followers, per player per day before/after the caps, classifier stops, share with the
-  app); `EXPLAIN` of the counts statement (≤ 25 ids), `GetOvertakenPlayers::byFinish()` on London Postcard and the
-  most-solved puzzle, the two notification branches with the heaviest reader - into the phase doc's "As built"
+  app); `GetOvertakenPlayers::byFinish()` on London Postcard and the most-solved puzzle - into the phase doc's "As built"
 - [ ] Batched app build (not this phase - no Swift/Kotlin change): Android channels `reactions` and `faster` in
   `PushNotifications.kt`; the `share` bridge component sending the image **and** the link
 - [ ] Record cards (country record, piece-count record) as their own feed item; the new-puzzler card ships with the

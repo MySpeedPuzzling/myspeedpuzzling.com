@@ -2399,7 +2399,7 @@ badges:
     "no_thanks": "Nein, danke!"
     "text": "Das ist eine der Funktionen für Mitglieder. Eine Mitgliedschaft bringt dir außerdem:"
   "have_voucher_code": "Haben Sie einen Gutscheincode?"
-  "redeem_voucher": "Gutschein einlösen"
+  "redeem_voucher": "Gutscheincode eingeben"
   "discount_ready": "%discount% % Rabatt bereit!"
   "discount_ready_info": "Ihr Rabatt wird beim Bezahlen automatisch angewendet."
   "discount_applied": "%discount% % Rabatt auf jede Zahlung"
@@ -19658,6 +19658,11 @@ recap_prediction:
         half: "Lösungen landen im dunklen Band"
         half_and_80: "Lösungen landen im dunklen Band · das helle Band fasst 8 von 10"
 gift_voucher:
+    promo:
+        title: "Das perfekte Geschenk für Puzzler gibt es nicht…"
+        line: "Moment, hier ist es: die MySpeedPuzzling-Mitgliedschaft."
+        button: "Gutschein verschenken"
+        later: "Vielleicht später"
     meta:
         title: "MySpeedPuzzling-Mitgliedschaft verschenken"
         description: "Ein Geschenkgutschein für 3, 6, 9 oder 12 Monate MySpeedPuzzling-Mitgliedschaft - sofort da, in 4 Farben druckbar, 3 Jahre gültig."
@@ -19691,10 +19696,6 @@ gift_voucher:
         redeemed: "Eingelöst am %date%"
         expired: "Abgelaufen"
         revoked: "Storniert (erstattet)"
-    strip:
-        title: "Suchen Sie das perfekte Geschenk für einen Puzzler?"
-        text: "Schenken Sie eine MySpeedPuzzling-Mitgliedschaft."
-        hide: "Ausblenden"
     purchased:
         title: "Ihre gekauften Geschenkgutscheine"
         note: "Wir zeigen nur, wann ein Gutschein eingelöst wurde - nie, von wem."

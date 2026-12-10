@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
-use DateTimeImmutable;
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Voucher;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
 use SpeedPuzzling\Web\Message\RecordGiftVoucherPurchase;
@@ -22,7 +20,6 @@ use Symfony\Component\BrowserKit\Cookie;
 use Stripe\Service\PriceService;
 use Stripe\StripeClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -195,37 +192,15 @@ final class GiftVoucherPagesTest extends WebTestCase
         self::assertCount(1, $cleared, 'The referral cookie is used up');
     }
 
-    public function testOutOfSeasonOnlyTheSmallButtonShows(): void
+    public function testTheMembershipPageHasNoGiftBannerOnlyTheSmallLink(): void
     {
         $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
-        // The test clock stands in October
+        // Gift vouchers are announced by a one-time modal now (GiftVoucherAnnouncementTest), never by a banner
         $browser->request('GET', '/en/membership');
-        $this->assertSelectorNotExists('[data-testid="gift-voucher-strip"]');
+        $this->assertSelectorNotExists('.gift-strip, .gift-promo');
         $this->assertSelectorExists('[data-testid="membership-buy-gift-voucher"]');
-    }
-
-    public function testTheStripShowsInTheChristmasSeasonUntilDismissed(): void
-    {
-        $browser = self::createClient();
-        $this->setClock(new DateTimeImmutable('2026-12-15 12:00:00'));
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorExists('[data-testid="gift-voucher-strip"]');
-
-        $browser->request('POST', '/en/dismiss-hint', ['type' => 'gift_voucher_strip']);
-        $this->assertResponseStatusCodeSame(204);
-
-        $browser->request('GET', '/en/membership');
-        $this->assertSelectorNotExists('[data-testid="gift-voucher-strip"]');
-        $this->assertSelectorExists('[data-testid="membership-buy-gift-voucher"]');
-    }
-
-    private function setClock(DateTimeImmutable $now): void
-    {
-        self::getContainer()->set(ClockInterface::class, new MockClock($now));
     }
 
     /**

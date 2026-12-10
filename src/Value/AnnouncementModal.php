@@ -17,7 +17,7 @@ enum AnnouncementModal: string
     // window of a few weeks, so before the free trial offer - the offer waits, it has no end date
     case Puzzled2026 = 'puzzled_2026';
     // "The perfect gift for a puzzler doesn't exist…" - gift vouchers before Christmas (docs/features/gift-vouchers.md
-    // "Announcement modal", switch GIFT_VOUCHER_ANNOUNCEMENT): only until Christmas Eve, so before the free trial offer
+    // "Announcement modal"): only until Christmas Eve, so before the free trial offer
     case GiftVoucher = 'gift_voucher';
     case FreeTrialOffer = 'free_trial_offer';
 

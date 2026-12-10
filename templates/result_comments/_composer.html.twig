@@ -8,6 +8,8 @@
 #}
 {%- set tid = time_id|lower -%}
 {%- set error = error|default(null) -%}
+{#- "Wait a little" is no mistake in what was typed: a calm notice, the field stays as it is -#}
+{%- set is_notice = error in ['result_comments.too_many', 'result_comments.muted'] -%}
 <form class="rc-composer" method="post" action="{{ path('result_comments_add', {timeId: tid}) }}" id="rc-composer-{{ tid }}"
       data-result-comments-target="form" data-action="turbo:submit-start->result-comments#submitStart turbo:submit-end->result-comments#submitEnd">
     <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
@@ -24,13 +26,18 @@
         <p class="rc-muted rc-private-note">{{ 'result_comments.private_note'|trans }}</p>
     {% endif %}
     <label class="visually-hidden" for="rc-field-{{ tid }}">{{ 'result_comments.field_label'|trans }}</label>
-    <textarea class="form-control rc-field{{ error is not null ? ' is-invalid' }}" id="rc-field-{{ tid }}" name="text" rows="1"
+    <textarea class="form-control rc-field{{ error is not null and not is_notice ? ' is-invalid' }}" id="rc-field-{{ tid }}" name="text" rows="1"
               maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH') }}"
               placeholder="{{ 'result_comments.placeholder'|trans }}"
               aria-describedby="rc-counter-{{ tid }}{{ error is not null ? ' rc-error-' ~ tid }}"
               data-result-comments-target="field"
               data-action="input->result-comments#input keydown->result-comments#keydown">{{ text|default('') }}</textarea>
-    {% if error is not null %}
+    {% if is_notice %}
+        <p class="rc-notice" id="rc-error-{{ tid }}" role="status">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            <span>{{ error|trans }}</span>
+        </p>
+    {% elseif error is not null %}
         <p class="rc-error" id="rc-error-{{ tid }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
     {% endif %}
     <div class="rc-composer-foot">

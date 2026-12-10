@@ -39,7 +39,32 @@ readonly final class ResultCommentView
         public array $replies = [],
         // The viewer's own live comment inside its 15-minute edit window
         public bool $editable = false,
+        // A reply to a reply: the reply it answers, only while the viewer is shown it (null otherwise - nothing hints at
+        // a hidden one). Its author's name comes from that view, so masking and blocks apply as everywhere
+        public null|ResultCommentView $replyTo = null,
     ) {
+    }
+
+    public function withReplyTo(null|ResultCommentView $replyTo): self
+    {
+        return new self(
+            $this->id,
+            $this->parentId,
+            $this->state,
+            $this->authorId,
+            $this->authorName,
+            $this->authorCode,
+            $this->authorAvatar,
+            $this->authorCountry,
+            $this->authorMasked,
+            $this->content,
+            $this->createdAt,
+            $this->editedAt,
+            $this->isOwn,
+            $this->replies,
+            $this->editable,
+            $replyTo,
+        );
     }
 
     public function isLive(): bool
@@ -77,6 +102,7 @@ readonly final class ResultCommentView
             $this->isOwn,
             $replies,
             $this->editable,
+            $this->replyTo,
         );
     }
 }

@@ -19753,7 +19753,7 @@ result_comments:
   private_note: "Ostatní uvidí tvůj komentář jako od Utajeného Puzzlera, pokud nesmí vidět tvůj profil."
   actions: "Akce komentáře"
   muted: "Teď nemůžeš komentovat."
-  too_many: "Komentuješ hodně - zkus to znovu za pár minut."
+  too_many: "To je hodně komentářů za krátkou chvíli. Text ti tu zůstane a odeslat ho můžeš za pár minut."
   empty: "Nejdřív něco napiš."
   too_long: "Komentář může mít nejvýš %max% znaků."
   failed: "Nepovedlo se - zkus to znovu"

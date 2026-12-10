@@ -215,11 +215,12 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   player and stops their notifications - it never closes their results** (Jan 2026-12-10, D-optout-reach): others
   comment and applaud on them as on any result, also on a pair/team with an opted-out member (the other members are
   told as usual). Opted-out readers' rows leave list and badge in `socialRowsShown()`.
-- **`result_comment`**: one level (parent always top level), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
+- **`result_comment`**: one level (parent always top level; a reply to a reply keeps `reply_to_id` - shown as "▸ Anna"
+  read from that reply's own view, never a stored name, gone when the viewer isn't shown it), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
   delete (`deleted_at`, `deleted_by`), text kept 30 days then erased by `myspeedpuzzling:prune-deleted-comments`
   (daily on lily - crontab line with the deploy). FKs cascade with the result and the author; replies `SET NULL`.
 - **Gate** = `GetReactableResult` extended (`commentable`, `closedForVerification`); owners comment on their own
-  result too. Muted players refused; rate limits
+  result too. Muted players refused (a calm `.rc-notice` under the field, no toast - also for the rate limits); rate limits
   `comment_per_player` (10/10 min), `_day` (100), `comment_per_result_player` (20/day, owners 60).
 - **Thread rules 2-4 = `ResultCommentRules`** (one predicate for thread, counts and bell): not deleted, author not
   hidden for the viewer, not shadowed - a comment whose author any owner blocks is shown to its author only and notifies

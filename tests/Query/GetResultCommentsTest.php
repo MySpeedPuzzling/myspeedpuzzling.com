@@ -81,6 +81,35 @@ final class GetResultCommentsTest extends KernelTestCase
         $this->assertCountMatches($thread, null, false);
     }
 
+    public function testAReplyToAReplyNamesItsReplyOnlyAsTheViewerSeesIt(): void
+    {
+        $this->ids['REPLY_BY_PRIVATE'] = $this->seed(PlayerFixture::PLAYER_PRIVATE, 'Private reply', 44, parentId: $this->ids['PUBLIC']);
+        $this->ids['REPLY_TO_REPLY'] = $this->seed(PlayerFixture::PLAYER_WITH_STRIPE, 'Answer to the private reply', 43, parentId: $this->ids['PUBLIC'], replyToId: $this->ids['REPLY_BY_PRIVATE']);
+
+        // A guest: the private author is "Hidden Puzzler" there too - no id, name or code through the label
+        TestingViewer::signOut(self::getContainer());
+        $thread = $this->query->thread(self::TIME, null);
+        $replyTo = $this->comment($thread, 'REPLY_TO_REPLY')->replyTo;
+        self::assertNotNull($replyTo);
+        self::assertSame($this->ids['REPLY_BY_PRIVATE'], $replyTo->id);
+        self::assertTrue($replyTo->authorMasked);
+        self::assertNull($replyTo->authorDisplayName());
+        $this->assertNothingIdentifiesThePrivateAuthor($thread);
+        self::assertNull($this->comment($thread, 'REPLY')->replyTo, 'a reply to the top-level comment names nobody');
+
+        // The owner on her allow list sees her name
+        TestingViewer::signIn(self::getContainer(), self::OWNER);
+        $replyTo = $this->comment($this->query->thread(self::TIME, self::OWNER), 'REPLY_TO_REPLY')->replyTo;
+        self::assertNotNull($replyTo);
+        self::assertSame(PlayerFixture::PLAYER_PRIVATE, $replyTo->authorId);
+
+        // Her blocker is not shown her reply - so the label is gone, nothing hints at it
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
+        $thread = $this->query->thread(self::TIME, PlayerFixture::PLAYER_REGULAR);
+        self::assertNull($this->comment($thread, 'REPLY_TO_REPLY')->replyTo);
+        $this->assertNothingIdentifiesThePrivateAuthor($thread);
+    }
+
     public function testTheOwnerOnTheAllowListSeesThePrivateAuthorAndNeverTheShadowedComment(): void
     {
         TestingViewer::signIn(self::getContainer(), self::OWNER);
@@ -243,14 +272,14 @@ final class GetResultCommentsTest extends KernelTestCase
         self::assertStringNotContainsStringIgnoringCase($code, $dump);
     }
 
-    private function seed(string $authorId, string $text, int $minutesAgo, null|string $parentId = null, bool $deleted = false): string
+    private function seed(string $authorId, string $text, int $minutesAgo, null|string $parentId = null, bool $deleted = false, null|string $replyToId = null): string
     {
         $id = Uuid::uuid7()->toString();
         $this->database->executeStatement(
-            'INSERT INTO result_comment (id, solving_time_id, player_id, parent_id, content, created_at, deleted_at, deleted_by) VALUES (:id, :time, :player, :parent, :content, '
+            'INSERT INTO result_comment (id, solving_time_id, player_id, parent_id, reply_to_id, content, created_at, deleted_at, deleted_by) VALUES (:id, :time, :player, :parent, :replyTo, :content, '
             . TestClock::SQL_NOW . ' - make_interval(mins => CAST(:minutes AS INT)), '
             . 'CASE WHEN CAST(:deleted AS BOOLEAN) THEN ' . TestClock::SQL_NOW . " END, CASE WHEN CAST(:deleted AS BOOLEAN) THEN 'author' END)",
-            ['id' => $id, 'time' => self::TIME, 'player' => $authorId, 'parent' => $parentId, 'content' => $text, 'minutes' => $minutesAgo, 'deleted' => $deleted ? 'true' : 'false'],
+            ['id' => $id, 'time' => self::TIME, 'player' => $authorId, 'parent' => $parentId, 'replyTo' => $replyToId, 'content' => $text, 'minutes' => $minutesAgo, 'deleted' => $deleted ? 'true' : 'false'],
         );
 
         return $id;

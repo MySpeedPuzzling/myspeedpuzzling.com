@@ -20011,7 +20011,7 @@ result_comments:
     private_note: "Others see your comment as from a Hidden Puzzler, unless they may see your profile."
     actions: "Comment actions"
     muted: "You can't comment right now."
-    too_many: "You're commenting a lot - try again in a few minutes."
+    too_many: "That's a lot of comments in a short time. Your text stays here, so you can post it in a few minutes."
     empty: "Write something first."
     too_long: "A comment can be at most %max% characters long."
     failed: "That didn't work - try again"

@@ -1,7 +1,7 @@
 {#
     The answer of every comment POST (ResultCommentAnswer): the thread block re-read and morphed in place, every count of
     this result on the page (.rc-n-<time id>: the feed card under the modal too) and the hidden status line. A refused
-    POST keeps the typed text in the composer with its message; an error also gets the site's toast.
+    POST keeps the typed text in the composer with its message.
 #}
 {% set tid = time_id %}
 {% if page is not null %}
@@ -24,6 +24,7 @@
         <template>{{ page.summary.count > 0 ? page.summary.count|format_number }}</template>
     </turbo-stream>
 {% endif %}
-{% if error is not null and error != 'result_comments.empty' and error != 'result_comments.too_long' %}
+{# The composer carries the message right under the field; the site's toast only when there is no thread to show it in #}
+{% if error is not null and page is null %}
     {{ include('_toast_stream.html.twig', {message: error|trans, type: 'danger'}) }}
 {% endif %}

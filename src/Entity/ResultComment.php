@@ -68,6 +68,13 @@ class ResultComment
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         #[Immutable]
         public null|ResultComment $parent = null,
+        // The reply this one answers when it answers a reply (shown as "Simonka ▸ Anna" at read time, never stored as
+        // a name - a private or blocked author stays behind the read rules). Null for a comment or a reply to the
+        // top-level comment itself
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+        #[Immutable]
+        public null|ResultComment $replyTo = null,
     ) {
     }
 

@@ -113,8 +113,19 @@ final class ResultCommentsTest extends WebTestCase
             'SELECT parent_id::text FROM result_comment WHERE player_id = :player ORDER BY created_at DESC LIMIT 1',
             ['player' => PlayerFixture::PLAYER_WITH_STRIPE],
         ));
+        self::assertSame($reply, self::getContainer()->get(Connection::class)->fetchOne(
+            'SELECT reply_to_id::text FROM result_comment WHERE player_id = :player ORDER BY created_at DESC LIMIT 1',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        ), 'it remembers the reply it answers');
         self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_ADMIN, 'ResultCommentReplies'));
         self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_REGULAR, 'ResultCommentReplies'));
+
+        // "▸ Name" links to the reply it answers; a plain reply to the top-level comment carries none
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertResponseIsSuccessful();
+        $to = $crawler->filter('#comments-' . self::TIME . ' .rc-to');
+        self::assertCount(1, $to);
+        self::assertSame('#comment-' . $reply, $to->attr('href'));
         // The owner hears about every comment through their own row, never a reply row
         self::assertSame(1, $this->notifications(self::OWNER, 'ResultComments'));
         self::assertSame(0, $this->notifications(self::OWNER, 'ResultCommentReplies'));

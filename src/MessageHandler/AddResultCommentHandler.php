@@ -59,6 +59,7 @@ readonly final class AddResultCommentHandler
 
         $text = ResultCommentText::tryFrom($message->text) ?? throw new InvalidResultCommentText();
         $parent = null;
+        $replyTo = null;
 
         if ($message->parentId !== null) {
             $shown = $this->getResultComments->shownTo($message->parentId, $message->playerId);
@@ -71,6 +72,7 @@ readonly final class AddResultCommentHandler
 
             // One level: a reply to a reply goes under the same top-level comment - which the author must be shown too
             if ($parent->parent !== null) {
+                $replyTo = $parent;
                 $parent = $parent->parent;
 
                 if ($this->getResultComments->shownTo($parent->id->toString(), $message->playerId) === null) {
@@ -86,6 +88,7 @@ readonly final class AddResultCommentHandler
             content: $text->value,
             createdAt: $now,
             parent: $parent,
+            replyTo: $replyTo,
         );
 
         $this->resultCommentRepository->save($comment);

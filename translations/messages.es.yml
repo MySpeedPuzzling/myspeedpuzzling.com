@@ -19758,7 +19758,7 @@ result_comments:
   private_note: "Los demás verán tu comentario como de un Puzzlero Oculto, salvo que puedan ver tu perfil."
   actions: "Acciones del comentario"
   muted: "Ahora mismo no puedes comentar."
-  too_many: "Estás comentando mucho - inténtalo de nuevo en unos minutos."
+  too_many: "Son muchos comentarios en poco tiempo. Tu texto se queda aquí y podrás enviarlo en unos minutos."
   empty: "Escribe algo primero."
   too_long: "Un comentario puede tener como máximo %max% caracteres."
   failed: "No ha funcionado - inténtalo de nuevo"

@@ -213,8 +213,13 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
   a frame load, and a scroll after paint is a visible jump). A full-page load uses the real anchor.
 - **Order:** top-level comments **oldest first** (a conversation reads top down), each with its replies oldest first,
   indented one step (no deeper - a reply to a reply is a reply to the same top-level comment). **No "@Name" prefix**
-  is stored or rendered in v1 (D-at-name): the composer's "Replying to Anna ✕" chip is UI only and never part of
-  `content`, so nothing typed by the composer can carry a name past `PrivateProfileAccess` or `HiddenPlayers`.
+  is ever stored (D-at-name): the composer's "Replying to Anna ✕" chip is UI only and never part of `content`, so
+  nothing typed by the composer can carry a name past `PrivateProfileAccess` or `HiddenPlayers`. Since 2026-12-10 (Jan:
+  "replying to: xx?") a reply to a reply stores the **id** of the reply it answers (`result_comment.reply_to_id`, FK
+  `ON DELETE SET NULL`) and shows "Simonka ▸ Anna" in its name line, a link to `#comment-<id>`: the name is read from
+  that reply's own view in the same thread read, so it is "Hidden Puzzler" for a masked author and absent when the
+  viewer is not shown that reply (blocked, deleted, shadowed) - `GetResultCommentsTest`
+  `testAReplyToAReplyNamesItsReplyOnlyAsTheViewerSeesIt`. The thread stays one level deep (D-depth).
   **The newest 20 top-level comments** are rendered; "Show earlier comments (N)" loads the rest into a frame above
   (`result_comments_thread?before=`). A top-level comment shows at most its 3 newest replies, "Show N more replies"
   loads the others.
@@ -990,7 +995,8 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | Id | Question | Decision | Why |
 |---|---|---|---|
 | D-depth (Q1) | Thread depth | One level: a comment and its replies; a reply to a reply goes under the same top-level comment | The master plan and the proposal; what Instagram / Facebook do |
-| D-at-name (Q1, review blocker) | The "@Name" prefix on a reply to a reply | **Dropped in v1**: never stored, never rendered; the "Replying to Anna ✕" chip is composer UI only | A stored name would carry a private player's name past `PrivateProfileAccess` and a blocked player's past `HiddenPlayers`; indentation already shows the sub-thread. A `PrivateProfileCanaryTest` case pins it |
+| D-at-name (Q1, review blocker; changed 2026-12-10) | The "@Name" prefix on a reply to a reply | Never stored as text; the "Replying to Anna ✕" chip is composer UI only. **Since 2026-12-10 (Jan's feedback):** the reply stores the replied reply's id (`reply_to_id`) and renders "▸ Anna" from that reply's view at read time | A stored name would carry a private player's name past `PrivateProfileAccess` and a blocked player's past `HiddenPlayers`; an id read through the thread's own rules cannot. One level stays (D-depth: deeper nesting leaves no text width at 320 px). `PrivateProfileCanaryTest` + `GetResultCommentsTest` pin it |
+| D-wait-notice (2026-12-10) | A refused POST for a rate limit or a mute | A calm notice under the field (`.rc-notice`, hourglass, primary tint), the field not red, no toast; the text says it is kept | Jan: the red toast over the composer "is not very nice" - waiting is no mistake in what was typed |
 | D-private-results (Q2 + reviewer) | Do private players' results take comments? Pairs? | **Yes, from exactly the people who may open the result** (owners and the allow list); the thread is shown to those people only. Pairs/teams follow the members' visibility (the gate's rule), never who logged it - a test for both orders | Jan's approved proposal says "private profiles only for their allowed people"; the computed brief carries no user authority. The gate already does it (no extra `sqlPublicByOwnSetting` rule - simpler) |
 | D-private-commenters (Q3 + reviewer) | How does a private player's comment show? | **Masked as "Hidden Puzzler"** (the site's word, `secret_puzzler_name`) to everyone not revealed by `PrivateProfileAccess`; no id/code/link/avatar in the DOM; a muted line in the composer tells the private player first; `private_profile_help` changes in 6 locales so comments join the anonymous side. Report / block by comment id. **For Jan** (privacy policy wording) | Masking can be relaxed later, a shown name cannot be taken back; one word for masked people across the site. Several masked commenters read alike - accepted |
 | D-guests (Q4) | Guests | 💬 count only + "Sign in to read and write comments" (`rel=nofollow`); no text or names | Phase 3's D-q11 reasoning; nothing for crawlers to index |

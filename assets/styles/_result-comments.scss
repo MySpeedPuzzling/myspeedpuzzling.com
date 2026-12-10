@@ -62,19 +62,24 @@ $rc-indent: 36px;
     border-radius: .5rem;
 }
 
+// The name line is only as tall as its text: the avatar hangs in the indent column and ⋯ sits on the right edge, both
+// out of the flow - so the text starts right under the name (Jan 2026-12-10: "big unnecessary gap")
 .rc-head {
+    position: relative;
     display: flex;
     align-items: flex-start;
     flex-wrap: nowrap;
-    gap: .375rem;
     min-width: 0;
+    padding: 0 1.75rem 0 $rc-indent;
     font-size: .8125rem;
     line-height: 1.3;
 }
 
 .rc-avatar {
+    position: absolute;
+    top: -2px;
+    left: 0;
     display: inline-flex;
-    flex: none;
     width: $rc-indent - 6px;
 
     > .lb-avatar {
@@ -90,7 +95,27 @@ $rc-indent: 36px;
     align-items: center;
     gap: 0 .375rem;
     min-width: 0;
-    min-height: 22px;
+}
+
+// A reply to a reply: "▸ Anna" after the name, a link to the reply it answers
+.rc-to {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    min-width: 0;
+    color: $gray-900;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    > .bi {
+        color: $gray-600;
+        font-size: .625rem;
+    }
+
+    &:hover > span {
+        text-decoration: underline;
+    }
 }
 
 .rc-author {
@@ -116,8 +141,9 @@ $rc-indent: 36px;
 }
 
 .rc-menu {
-    flex: none;
-    margin-left: auto;
+    position: absolute;
+    top: 0;
+    right: 0;
 }
 
 .rc-menu-btn {
@@ -141,7 +167,8 @@ $rc-indent: 36px;
 }
 
 .rc-text {
-    margin: .125rem 0 0;
+    margin: .0625rem 0 0;
+    line-height: 1.4;
     padding-left: $rc-indent;
     font-size: .875rem;
     color: $gray-900;
@@ -269,6 +296,26 @@ $rc-indent: 36px;
     margin: .25rem 0 0;
     color: $danger;
     font-size: .8125rem;
+}
+
+// "Wait a little" (rate limit, a mute): calm and in place under the field - no red, nothing covering the composer
+.rc-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    margin: .5rem 0 0;
+    padding: .5rem .75rem;
+    border-radius: .5rem;
+    background: rgba($primary, .08);
+    color: $gray-900;
+    font-size: .8125rem;
+    line-height: 1.4;
+
+    > .bi {
+        flex: none;
+        margin-top: .0625rem;
+        color: $primary;
+    }
 }
 
 // Another attempt's comments on the result detail: "💬 N" as a link to its own detail

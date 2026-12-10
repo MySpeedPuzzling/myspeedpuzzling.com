@@ -24,7 +24,6 @@
     {%- set is_admin = logged_user.profile and logged_user.profile.isAdmin -%}
     {%- set can_edit = comment.editable -%}
     {%- set can_delete = is_own or is_owner|default(false) -%}
-    {%- set reply_to = reply ? comment.parentId : comment.id -%}
     <li class="rc-item{{ reply ? ' is-reply' }}" id="comment-{{ comment.id }}">
         <article class="rc-comment" aria-labelledby="rc-a-{{ comment.id }}">
             {#- A <div>, never a <header>: the ⋯ menu is a fixed popper, and an element with a filter (the site header's
@@ -47,6 +46,17 @@
                         <a class="rc-author" href="{{ path('player_profile', {playerId: comment.authorId}) }}" data-turbo-frame="_top">
                             <span class="rc-name" id="rc-a-{{ comment.id }}">{{ name }}</span>
                         </a>
+                    {% endif %}
+                    {% if comment.replyTo is not null %}
+                        {#- A reply to a reply: whose reply it answers, a link to that reply (its comment id - never a player id) -#}
+                        {%- set to_name = comment.replyTo.authorMasked ? 'secret_puzzler_name'|trans : comment.replyTo.authorDisplayName -%}
+                        {% if to_name is not null %}
+                            <a class="rc-to" href="#comment-{{ comment.replyTo.id }}" data-turbo="false">
+                                <i class="bi bi-caret-right-fill" aria-hidden="true"></i>
+                                <span class="visually-hidden">{{ 'result_comments.replying_to'|trans({'%name%': to_name}) }}</span>
+                                <span aria-hidden="true">{{ to_name }}</span>
+                            </a>
+                        {% endif %}
                     {% endif %}
                     <time class="rc-time" datetime="{{ comment.createdAt|date('c') }}" data-relative-time>{{ comment.createdAt|ago }}</time>
                     {%- if comment.editedAt is not null %}<span class="rc-edited">{{ 'result_comments.edited'|trans }}</span>{% endif -%}
@@ -92,7 +102,7 @@
             </div>
             {{ include('result_comments/_body.html.twig', {comment_id: comment.id, content: comment.content}) }}
             {% if can_write %}
-                <button type="button" class="rc-reply" data-action="result-comments#reply" data-parent="{{ reply_to }}" data-name="{{ comment.authorMasked ? 'secret_puzzler_name'|trans : name }}">{{ 'result_comments.reply'|trans }}</button>
+                <button type="button" class="rc-reply" data-action="result-comments#reply" data-parent="{{ comment.id }}" data-name="{{ comment.authorMasked ? 'secret_puzzler_name'|trans : name }}">{{ 'result_comments.reply'|trans }}</button>
             {% endif %}
         </article>
         {% if not reply and comment.replies is not empty %}

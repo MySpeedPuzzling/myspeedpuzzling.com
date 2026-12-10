@@ -63,7 +63,7 @@ readonly final class GetResultComments
 
         $sql = <<<SQL
 WITH rows AS MATERIALIZED (
-    SELECT c.id, c.parent_id, c.player_id, c.content, c.created_at, c.edited_at, c.deleted_at,
+    SELECT c.id, c.parent_id, c.reply_to_id, c.player_id, c.content, c.created_at, c.edited_at, c.deleted_at,
         {$shown} AS shown
     FROM result_comment c
         INNER JOIN puzzle_solving_time pst ON pst.id = c.solving_time_id
@@ -74,6 +74,7 @@ WITH rows AS MATERIALIZED (
 SELECT
     rows.id,
     rows.parent_id,
+    rows.reply_to_id,
     rows.shown,
     (rows.deleted_at IS NOT NULL) AS deleted,
     rows.created_at,
@@ -92,7 +93,7 @@ FROM rows
 ORDER BY rows.created_at, rows.id
 SQL;
 
-        /** @var list<array{id: string, parent_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string}> $rows */
+        /** @var list<array{id: string, parent_id: null|string, reply_to_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'timeId' => $timeId,
             'viewer' => $viewer,
@@ -102,7 +103,7 @@ SQL;
         $editableAfter = $this->clock->now()->modify('-' . ResultComment::EDIT_WINDOW_MINUTES . ' minutes');
         /** @var array<string, list<ResultCommentView>> $repliesOf */
         $repliesOf = [];
-        /** @var list<array{row: array{id: string, parent_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string}}> $topLevel */
+        /** @var list<array{row: array{id: string, parent_id: null|string, reply_to_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string}}> $topLevel */
         $topLevel = [];
         $ids = [];
         $count = 0;
@@ -128,6 +129,21 @@ SQL;
             if ($row['shown']) {
                 $repliesOf[$parentId][] = self::view($row, $utc, $editableAfter);
                 $count++;
+            }
+        }
+
+        // A reply to a reply names the reply it answers - only one the viewer is shown, read from its own view
+        $replyToOf = array_column($rows, 'reply_to_id', 'id');
+
+        foreach ($repliesOf as $parentId => $replies) {
+            $byId = array_column($replies, null, 'id');
+
+            foreach ($replies as $index => $reply) {
+                $replyToId = $replyToOf[$reply->id] ?? null;
+
+                if ($replyToId !== null && isset($byId[$replyToId])) {
+                    $repliesOf[$parentId][$index] = $reply->withReplyTo($byId[$replyToId]);
+                }
             }
         }
 
@@ -379,7 +395,7 @@ SQL, [
     }
 
     /**
-     * @param array{id: string, parent_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string} $row
+     * @param array{id: string, parent_id: null|string, reply_to_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string} $row
      */
     private static function view(array $row, DateTimeZone $utc, DateTimeImmutable $editableAfter): ResultCommentView
     {

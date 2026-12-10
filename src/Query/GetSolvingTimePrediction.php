@@ -55,7 +55,7 @@ readonly final class GetSolvingTimePrediction
         $scope = $this->scopeProvider->current();
         $sideBySide = $this->predictionReconstructor->reconstructSideBySide($playerId, [$timeId], withCandidate: $scope->withCandidate())[$timeId] ?? null;
 
-        return $sideBySide?->shown($scope->shown)->result;
+        return $sideBySide?->shown($scope->shown)?->result;
     }
 
     /**

@@ -135,6 +135,15 @@ readonly final class SolvingTimePredictor
         // with its own version) only when the candidate has no fit or failed
         $candidate = $this->candidateRows || $candidateShown ? $this->candidatePrediction($time, $predictions) : null;
 
+        // The shown candidate failed: no statistical prediction frozen in its place - pending, reconstructed in the
+        // background (its rows with it)
+        if ($candidateShown && $candidate === false) {
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        $candidate = $candidate === false ? null : $candidate;
         $time->recordPrediction(($candidateShown && $candidate !== null ? $candidate : $prediction)->forDisplay(), $now);
 
         if ($candidate !== null) {
@@ -194,15 +203,18 @@ readonly final class SolvingTimePredictor
             return;
         }
 
-        // Nothing to reconstruct from yet (a first try before the pace history is built): pending, the backfill comes back
-        if ($sideBySide === null) {
+        $shown = $sideBySide?->shown($scope->shown);
+
+        // Nothing to reconstruct from yet (a first try before the pace history is built), or the shown candidate's pass
+        // failed (PredictionsSideBySide::shown()): pending, the backfill comes back
+        if ($sideBySide === null || $shown === null) {
             $this->scheduleReconstruction($time);
 
             return;
         }
 
         $now = $this->clock->now();
-        $time->recordPrediction($sideBySide->shown($scope->shown), $now);
+        $time->recordPrediction($shown, $now);
         // Written after the flush that inserts the time, in the same transaction (one multi-row INSERT)
         $this->liveRows->add(...$scope->rowsOfNewTime($time, $sideBySide, $now));
     }
@@ -228,7 +240,10 @@ readonly final class SolvingTimePredictor
         );
     }
 
-    private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|SolvingTimePrediction
+    /**
+     * @return null|false|SolvingTimePrediction false = it failed (logged); null = the candidate has nothing (no fit)
+     */
+    private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|false|SolvingTimePrediction
     {
         $this->connection->beginTransaction();
 
@@ -253,7 +268,7 @@ readonly final class SolvingTimePredictor
                 'exception' => $e,
             ]);
 
-            return null;
+            return false;
         }
     }
 
@@ -265,7 +280,7 @@ readonly final class SolvingTimePredictor
     public function reconstructIfPending(PuzzleSolvingTime $time): void
     {
         if ($time->isPredictionPending()) {
-            $this->scheduleReconstruction($time, reevaluate: true);
+            $this->scheduleReconstruction($time, invalidatedAt: $this->clock->now());
         }
     }
 
@@ -281,14 +296,18 @@ readonly final class SolvingTimePredictor
         return $time->finishedAt >= $time->trackedAt->setTime(0, 0)->modify('-1 day');
     }
 
-    private function scheduleReconstruction(PuzzleSolvingTime $time, bool $reevaluate = false): void
+    /**
+     * @param null|DateTimeImmutable $invalidatedAt an edit forgot the prediction then: the time is named
+     */
+    private function scheduleReconstruction(PuzzleSolvingTime $time, null|DateTimeImmutable $invalidatedAt = null): void
     {
         // After the current bus: the time must be committed before the worker looks for it.
         // Async explicitly - the backfill command dispatches the same message synchronously
         $this->messageBus->dispatch(
             new BackfillSolvingTimePredictions(
                 $time->tracker()->id->toString(),
-                $reevaluate ? [$time->id->toString()] : [],
+                $invalidatedAt !== null ? [$time->id->toString()] : [],
+                invalidatedAt: $invalidatedAt,
             ),
             [new DispatchAfterCurrentBusStamp(), new TransportNamesStamp(['async'])],
         );

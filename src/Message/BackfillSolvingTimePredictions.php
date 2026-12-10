@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
+use DateTimeImmutable;
+
 /**
  * Reconstructs the prediction of every pending solo time of one player and the side-by-side row of the
  * current model (solving_time_prediction) of every solo time that has none, plus the listed times even
@@ -31,6 +33,10 @@ readonly final class BackfillSolvingTimePredictions
         // Also the candidate model's (v4) rows while PREDICTION_CANDIDATE_ROWS is off - the first manual backfill
         // (`--candidate`); with the flag on they come anyway
         public bool $candidateRows = false,
+        // When the edit naming $reevaluateTimeIds forgot their predictions: a named time that carries a prediction computed
+        // at or before it (a reconstruction that read the old data and wrote after the edit) is replaced, one computed
+        // after it (the cron, another message) is kept - frozen. Null (a message queued before 2026-12-10) = only pending
+        public null|DateTimeImmutable $invalidatedAt = null,
     ) {
     }
 }

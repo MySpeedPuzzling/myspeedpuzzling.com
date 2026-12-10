@@ -63,7 +63,11 @@ reconstruction ran, the recap showed a fallback computed on read, which could di
 The rules since then:
 
 1. **The columns on `puzzle_solving_time` are written once.** The backfill writes them only for a pending time (NULL) or a
-   time an edit named (`reevaluateTimeIds`); nothing else - not a new fit, a new model version, a switch of
+   time an edit named (`reevaluateTimeIds`) whose stored prediction was computed at or before that edit
+   (`BackfillSolvingTimePredictions::$invalidatedAt` = the edit's moment, `prediction_computed_at` ≤ it, the same
+   second counting as before): that is a reconstruction which read the old data and wrote after `forgetPrediction()` -
+   replaced; one computed after the edit (the daily cron, another edit's message, a retry) is kept. A message without
+   the moment (queued before 2026-12-10) predicts only a pending named time. Nothing else - not a new fit, a new model version, a switch of
    `PREDICTION_SHOWN_MODEL`, not `--recompute-reconstructed` - touches them. `prediction_model_version` says which model
    made each one; accuracy statistics keep them apart by it. The existing 455k reconstructions stay as they were on
    2026-12-09 (no data migration).
@@ -86,9 +90,14 @@ The rules since then:
 4. **A back-dated add stores its prediction in the same request** (§Live recording, "Back-dated adds"), before
    `persist()`. The recap's read-time fallback is left only for a genuinely pending row (that reconstruction failed and
    the async message is queued) and computes it by the very path that will store it.
-5. **Accepted consequence**: a shown prediction made by the statistical model because the candidate's pass failed (or it
-   was not fitted yet) stays the statistical one (version 3); before 2026-12-09 the next recompute replaced it. The same
-   held for live ones before.
+5. **The shown candidate failing never freezes the statistical prediction** (review of #726): a fitted candidate always
+   answers (a "not predictable" one included), so while it is the shown model (`ShownPredictionModel::effective()` =
+   v7) a missing candidate prediction is a failure the reconstructor swallowed (or `candidatePrediction()` caught on the
+   live path) - `PredictionsSideBySide::shown()` returns null and nothing is stored: the back-dated add and the live add
+   queue the async message, the backfill leaves the time pending (the next one, at the latest the daily cron, comes
+   back), the recap shows nothing for it. **Accepted consequence**: a shown prediction made by the statistical model
+   while the candidate was **not fitted yet** stays the statistical one (version 3); before 2026-12-09 the next
+   recompute replaced it.
 6. **`TimePredictionCalculator::MODEL_VERSION` / `CandidatePredictionCalculator::MODEL_VERSION`**: a bump only changes
    what *new* predictions (and side rows) are labelled and made with; it never rewrites a stored shown prediction.
 
@@ -816,6 +825,11 @@ statistical model looks biased slow on first attempts and its range too narrow -
   recompute; a back-dated unboxed first try at an event at v7 = the committed time's reconstruction, made again once
   boxed; a failing candidate pass leaves a back-dated add pending and queued; the statement count of that reconstruction.
 - `tests/Entity/PuzzleSolvingTimePredictionTest` - unboxed / at an event forget only a candidate first try.
+- `tests/MessageHandler/BackfillSolvingTimePredictionsHandlerTest` - a named time: pending = predicted, predicted after
+  the edit = kept, predicted before it (also the same second) = replaced, no moment in the message = kept.
+- `ShownModelV7Test::testAShownCandidateThatGivesNothingLeavesTheTimePending` - candidate fitted but its pass gives
+  nothing: the back-dated add stays pending + queued, the backfill does not freeze the statistical one, the recap shows
+  nothing.
 - `tests/MessageHandler/LinkSolvingTimesToEventHandlerTest::testLinkingATimeToAnEventRemakesACandidateFirstTry`.
 - `tests/Services/PuzzleIntelligence/PredictionReconstructorTest` - the two "as of now == live" guards, no leak
   from later solves (personal, statistical, later `first_attempt` flag, a solver's first pace formed after the solve),

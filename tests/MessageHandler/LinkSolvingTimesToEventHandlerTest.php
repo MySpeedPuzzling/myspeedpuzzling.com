@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Exceptions\CanNotModifyOtherPlayersTime;
@@ -87,7 +88,7 @@ final class LinkSolvingTimesToEventHandlerTest extends KernelTestCase
             array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $asyncTransport->getSent()),
             static fn (object $message): bool => $message instanceof BackfillSolvingTimePredictions,
         ));
-        self::assertEquals([new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_01])], $queued);
+        self::assertEquals([new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_01], invalidatedAt: new DateTimeImmutable(TestClock::FROZEN_NOW))], $queued);
     }
 
     public function testATeamMemberMayLinkTheTeamsTime(): void

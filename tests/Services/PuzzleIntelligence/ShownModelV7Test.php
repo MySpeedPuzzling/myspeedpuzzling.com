@@ -515,6 +515,45 @@ final class ShownModelV7Test extends KernelTestCase
     }
 
     /**
+     * The shown candidate's pass gives nothing while the candidate is fitted - what a failure the reconstructor swallows
+     * leaves (here: its stored parameters unreadable, so the pass stops without a database error and the savepoint is
+     * released fine). The statistical prediction is never frozen in its place: the back-dated add is saved pending and
+     * queued, the backfill leaves it pending (the next one comes back), the recap computes nothing to show.
+     */
+    public function testAShownCandidateThatGivesNothingLeavesTheTimePending(): void
+    {
+        $timeId = Uuid::uuid7();
+        $this->db()->executeStatement("UPDATE prediction_model_fit SET parameters = to_jsonb('unreadable'::text) WHERE model_version = :version", ['version' => ShownPredictionModel::CANDIDATE_VERSION]);
+
+        $this->bus()->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_500_05,
+            competitionId: null,
+            time: '00:41:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days')->setTime(0, 0),
+            firstAttempt: false,
+            unboxed: false,
+        ));
+
+        self::assertSame(2460, $this->db()->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId->toString()]));
+        self::assertSame([null, null, null], $this->shownColumns($timeId->toString()));
+        $asyncTransport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $asyncTransport);
+        self::assertCount(1, array_filter($asyncTransport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof BackfillSolvingTimePredictions));
+
+        $this->bus()->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame([null, null, null], $this->shownColumns($timeId->toString()), 'The backfill does not freeze the statistical one either');
+
+        /** @var GetSolvingTimePrediction $recap */
+        $recap = self::getContainer()->get(GetSolvingTimePrediction::class);
+        self::assertNull($recap->resultForTime($timeId->toString()));
+    }
+
+    /**
      * What the in-request reconstruction of a back-dated first try costs at v7 on a fitted model and candidate (the scope's
      * two fit reads + PredictionReconstructor::reconstructUnsaved() - the add adds a savepoint pair and the one multi-row
      * INSERT of its side rows): pinned so it cannot grow unnoticed (prediction-history.md "Back-dated adds").

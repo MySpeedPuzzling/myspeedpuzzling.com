@@ -388,6 +388,7 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
         $sideBySide = $reconstructor->reconstructSideBySide(PlayerFixture::PLAYER_REGULAR, [$timeId], withCandidate: $scope->withCandidate())[$timeId] ?? null;
         self::assertNotNull($sideBySide);
         $expected = $sideBySide->shown($scope->shown);
+        self::assertNotNull($expected);
         $row = $this->predictionRow($timeId);
 
         self::assertSame($expected->isPredictable(), $row['predictable']);

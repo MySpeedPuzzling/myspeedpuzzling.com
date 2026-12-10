@@ -112,12 +112,16 @@ readonly final class BackfillSolvingTimePredictionsHandler
             }
 
             $prediction = $sideBySide->statistical;
-            $reevaluated = isset($reevaluate[$timeId]) || $time->isPredictionPending();
+            $reevaluated = $time->isPredictionPending() || (isset($reevaluate[$timeId]) && self::predictedBefore($time, $message->invalidatedAt));
             $written = false;
 
-            // The shown one, only where there is none (pending) or an edit invalidated it - never over a stored one
-            if ($reevaluated) {
-                $time->recordPrediction($sideBySide->shown($scope->shown), $now);
+            // The shown one, only where there is none (pending) or an edit invalidated it and a reconstruction of the old
+            // data wrote it meanwhile - never over a stored one. None while the shown candidate failed (shown() = null):
+            // the time stays pending, the next backfill comes back
+            $shown = $reevaluated ? $sideBySide->shown($scope->shown) : null;
+
+            if ($shown !== null) {
+                $time->recordPrediction($shown, $now);
                 $written = true;
             }
 
@@ -225,5 +229,17 @@ readonly final class BackfillSolvingTimePredictionsHandler
             && $source === TimePredictionSource::Reconstructed
             && $computedAt !== null
             && $computedAt <= $fittedAt;
+    }
+
+    /**
+     * A named time whose stored prediction was computed at or before the edit that named it: a reconstruction that read
+     * the data before the edit (prediction_computed_at is its start) and wrote after forgetPrediction() - replaced. One
+     * computed after the edit stays (frozen). The same second counts as before: the column keeps seconds only.
+     */
+    private static function predictedBefore(PuzzleSolvingTime $time, null|DateTimeImmutable $invalidatedAt): bool
+    {
+        return $invalidatedAt !== null
+            && $time->predictionComputedAt !== null
+            && $time->predictionComputedAt->getTimestamp() <= $invalidatedAt->getTimestamp();
     }
 }

@@ -53,7 +53,7 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
 
 ### 3.2 Automatic confirmation (`confirmation = automatic`)
 - `RecordOnlineEntryEventsHandler`, on a newly stored `finish.button` or `timeup.pieces`, dispatches
-  `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 12 s on the async transport (verify the transport supports
+  `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 30 s (widened from 12 s after review: undo on bad Wi-Fi) on the async transport (verify the transport supports
   delay - doctrine/redis both do).
 - Its handler (under `CompetitionParticipantsLock`) re-reads: round still `automatic`; the entry has no confirmed
   result; the round entry (participant round or team) has **no result at all** (an organiser's result always wins);
@@ -182,7 +182,7 @@ tests and the characterisation tests stay as they were). The page treats a missi
   screen says "Your result is recorded…" (`finishCaption()`). The camera page is unchanged.
 
 **Automatic confirmation.**
-- `RecordOnlineEntryEventsHandler` queues `AutoConfirmOnlineFinish` (async, `DelayStamp` 12 s, after the commit) for a
+- `RecordOnlineEntryEventsHandler` queues `AutoConfirmOnlineFinish` (async, `DelayStamp` 30 s, after the commit) for a
   newly stored `finish.button` / `timeup.pieces`, at most once per round per batch.
 - Its handler and the round-end `AutoConfirmOnlineRound` run under `CompetitionParticipantsLock` and call
   `OnlineAutoConfirmation::confirmSettled()`. Every check is made again there:
@@ -201,12 +201,12 @@ tests and the characterisation tests stay as they were). The page treats a missi
 - The review shows "Recorded automatically" (`confirmed.automatic` in the JSON).
 
 **Safety net.** `OnlineRoundEndSafetyNet::plan()` queues one delayed `AutoConfirmOnlineRound` for the end of the
-round's clock + 12 s. It is called by the Start, Schedule and Stop stopwatch handlers and when a round is switched to
+round's clock + 30 s. It is called by the Start, Schedule and Stop stopwatch handlers and when a round is switched to
 automatic. There is no cron: the end is known the moment the clock is set, and a stale or early run only confirms what
 is settled.
 
 **Known edges.**
-- An undo that arrives more than about 12 s late (from an offline outbox) after an automatic confirmation is not
+- An undo that arrives more than about 20 s late (from an offline outbox) after an automatic confirmation is not
   reverted. The organiser corrects it in the review.
 - Pairs and teams are not covered (Stream B).
 

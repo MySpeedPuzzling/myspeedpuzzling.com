@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -117,6 +118,19 @@ readonly final class OnlineAutoConfirmation
                     'roundId' => $round->id->toString(),
                     'participantId' => $entry->participantId,
                     'exception' => $refused,
+                ]);
+
+                continue;
+            } catch (DbalException $databaseFailure) {
+                // The transaction is aborted - nothing more can be written in it; Messenger retries the whole message
+                throw $databaseFailure;
+            } catch (\LogicException | \DomainException $unexpected) {
+                // One entry the checks did not foresee must not keep every other finish of the round unconfirmed (the
+                // round-end safety net confirms them all in one message) - a person looks at it in the review
+                $this->logger->warning('An automatic confirmation failed unexpectedly - left for the review.', [
+                    'roundId' => $round->id->toString(),
+                    'participantId' => $entry->participantId,
+                    'exception' => $unexpected,
                 ]);
 
                 continue;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\PuzzleQa;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
 
 /**
@@ -99,6 +100,17 @@ readonly final class PuzzleQaEntryView
         }
 
         return $this->routedAt === null ? 'finding' : 'nobody';
+    }
+
+    /**
+     * The author's answer is still in its edit window (PuzzleQaEntry::ANSWER_EDIT_WINDOW_MINUTES) - the handler checks
+     * again
+     */
+    public function isAnswerEditableAt(DateTimeImmutable $now): bool
+    {
+        return $this->kind === PuzzleQaKind::Answer
+            && $this->isOwn
+            && $now < $this->createdAt->modify('+' . PuzzleQaEntry::ANSWER_EDIT_WINDOW_MINUTES . ' minutes');
     }
 
     public function isEdited(): bool

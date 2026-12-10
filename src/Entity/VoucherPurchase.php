@@ -65,6 +65,8 @@ class VoucherPurchase implements EntityWithEvents
         #[Immutable]
         #[Column]
         public DateTimeImmutable $paidAt,
+        #[Column(length: 64, nullable: true)]
+        public null|string $stripeInvoiceId = null,
     ) {
         $this->recordThat(new GiftVouchersPurchased($this->id));
     }

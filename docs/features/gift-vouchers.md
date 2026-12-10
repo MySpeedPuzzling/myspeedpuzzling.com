@@ -25,7 +25,7 @@ whether each voucher has been redeemed. A voucher can be redeemed for **3 years*
   and ImageMagick's policy blocks the PDF coder anyway (Ghostscript hardening - keep it).
 - **Strip** on the membership page in the Christmas season only (15 Nov - 6 Jan, `GiftVoucherSeason`); a small "Buy a
   gift voucher" link stays all year.
-- **Referral payouts**: none yet; Jan 2026-12-10 wants gift purchases to count (not urgent, docs/TODO.md) - the webhook creates a payout only for an invoice of a subscription (`StripeWebhookGiftVoucherTest`).
+- **Referral share** (Jan 2026-12-10): a gift purchase pays the buyer's affiliate 10% like a subscription payment - see "Referral share" below.
 
 ## How it works
 
@@ -63,6 +63,20 @@ membership state works (running subscription → `trial_end` pushed, grant, stor
 picture says "N months of membership" (not "free") for a bought voucher.
 
 **The buyer's list** never says who redeemed a voucher (private profiles, blocklist) - only when.
+
+## Referral share
+
+`GiftVoucherReferralPayout` books an `AffiliatePayout` (10% of the amount paid, `CreateAffiliatePayoutHandler::PAYOUT_PERCENTAGE`) when the
+buyer has a referral and the affiliate is in the program (not suspended) - the subscription rule. Its unique key
+(`affiliate_payout.stripe_invoice_id`) is the gift's Stripe invoice (`voucher_purchase.stripe_invoice_id`, from the
+session's `invoice` - `invoice_creation` makes one for every checkout), else the payment intent. Booked when the purchase
+is recorded and again from the success page: like after a subscription checkout, the page turns a referral link's cookie
+or a typed code into the buyer's `Referral` (`AttributeReferral`, cookie cleared) and dispatches
+`BookGiftVoucherReferralPayout` - the webhook may have recorded the purchase before the referral existed.
+`RecordGiftVoucherPurchase` and `BookGiftVoucherReferralPayout` are `SerializedByLock` on the checkout session (lock
+held until the commit). The webhook's `invoice.payment_succeeded` of the gift's invoice has no subscription and books
+nothing there (`StripeWebhookGiftVoucherTest`), so no share twice. A full refund deletes the payout while pending; a
+payout already paid stays and the refund logs a warning.
 
 ## Refunds and disputes
 

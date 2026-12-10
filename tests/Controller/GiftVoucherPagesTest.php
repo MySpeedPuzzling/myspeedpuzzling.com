@@ -15,7 +15,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
+use SpeedPuzzling\Web\Repository\AffiliatePayoutRepository;
 use Stripe\Collection;
+use Symfony\Component\BrowserKit\Cookie;
 use Stripe\Service\PriceService;
 use Stripe\StripeClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -156,6 +159,40 @@ final class GiftVoucherPagesTest extends WebTestCase
         $browser->request('GET', '/en/gift-voucher-purchased/' . self::SESSION_ID);
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('[data-testid="gift-voucher-' . $code . '"]');
+    }
+
+    public function testAReferralLinkBeforeTheGiftPurchaseEarnsTheAffiliateTheShare(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordGiftVoucherPurchase(
+            checkoutSessionId: 'cs_test_gift_referral',
+            paymentIntentId: 'pi_test_gift_referral',
+            playerId: PlayerFixture::PLAYER_WITH_FAVORITES,
+            months: 12,
+            quantity: 1,
+            amountTotal: 6000,
+            currency: 'eur',
+            locale: 'en',
+            paidAt: TestClock::now(),
+            invoiceId: 'in_test_gift_referral',
+        ));
+        self::assertNull(self::getContainer()->get(AffiliatePayoutRepository::class)->findByStripeInvoiceId('in_test_gift_referral'), 'No referral yet when the webhook recorded it');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        // player1 = PLAYER_REGULAR, in the referral program (AffiliateFixture)
+        $browser->getCookieJar()->set(new Cookie(ReferralCookieSubscriber::COOKIE_NAME, 'player1'));
+        $browser->request('GET', '/en/gift-voucher-purchased/cs_test_gift_referral');
+        $this->assertResponseIsSuccessful();
+
+        $payout = self::getContainer()->get(AffiliatePayoutRepository::class)->findByStripeInvoiceId('in_test_gift_referral');
+        self::assertNotNull($payout);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $payout->affiliatePlayer->id->toString());
+        self::assertSame(600, $payout->payoutAmountCents);
+        $cleared = array_filter(
+            $browser->getResponse()->headers->getCookies(),
+            static fn ($cookie): bool => $cookie->getName() === ReferralCookieSubscriber::COOKIE_NAME && $cookie->isCleared(),
+        );
+        self::assertCount(1, $cleared, 'The referral cookie is used up');
     }
 
     public function testOutOfSeasonOnlyTheSmallButtonShows(): void

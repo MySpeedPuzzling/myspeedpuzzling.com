@@ -7,11 +7,15 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
+use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
+use SpeedPuzzling\Web\Message\AttributeReferral;
+use SpeedPuzzling\Web\Message\BookGiftVoucherReferralPayout;
 use SpeedPuzzling\Web\Message\FulfilGiftVoucherPurchase;
 use SpeedPuzzling\Web\Query\GetPurchasedGiftVouchers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Stripe\Exception\ApiErrorException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -48,7 +52,7 @@ final class GiftVoucherPurchasedController extends AbstractController
         requirements: ['sessionId' => 'cs_[A-Za-z0-9_]+'],
         methods: ['GET'],
     )]
-    public function __invoke(string $sessionId): Response
+    public function __invoke(Request $request, string $sessionId): Response
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
@@ -72,9 +76,48 @@ final class GiftVoucherPurchasedController extends AbstractController
             $vouchers = $this->getPurchasedGiftVouchers->ofCheckout($profile->playerId, $sessionId);
         }
 
-        return $this->render('gift_voucher_purchased.html.twig', [
+        $clearReferralCookie = $this->attributeReferral($request, $profile->playerId, $sessionId);
+
+        $response = $this->render('gift_voucher_purchased.html.twig', [
             'vouchers' => $vouchers,
             'now' => $this->clock->now(),
         ]);
+
+        if ($clearReferralCookie) {
+            $response->headers->clearCookie(ReferralCookieSubscriber::COOKIE_NAME, '/');
+        }
+
+        return $response;
+    }
+
+    /**
+     * As after a subscription checkout (StripeCheckoutSuccessController): a referral link's cookie or a typed code
+     * becomes the buyer's referral, then the gift's referral share is booked (the webhook may have recorded the
+     * purchase before the referral existed). Only once the vouchers exist - a reload or a later visit tries again.
+     *
+     * @return bool whether the referral cookie is to be cleared
+     */
+    private function attributeReferral(Request $request, string $playerId, string $sessionId): bool
+    {
+        $sessionReferralCode = $request->getSession()->get('referral_code');
+        $cookieReferralCode = $request->cookies->get(ReferralCookieSubscriber::COOKIE_NAME);
+
+        if (!is_string($sessionReferralCode) && !is_string($cookieReferralCode)) {
+            return false;
+        }
+
+        if ($this->getPurchasedGiftVouchers->ofCheckout($playerId, $sessionId) === []) {
+            return false;
+        }
+
+        $this->messageBus->dispatch(new AttributeReferral(
+            subscriberPlayerId: $playerId,
+            sessionReferralCode: is_string($sessionReferralCode) ? $sessionReferralCode : null,
+            cookieReferralCode: is_string($cookieReferralCode) ? $cookieReferralCode : null,
+        ));
+        $this->messageBus->dispatch(new BookGiftVoucherReferralPayout($sessionId));
+        $request->getSession()->remove('referral_code');
+
+        return is_string($cookieReferralCode);
     }
 }

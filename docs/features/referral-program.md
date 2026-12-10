@@ -32,6 +32,8 @@ At checkout success:
 
 For renewals, `CreateAffiliatePayout` is dispatched from the Stripe webhook (`invoice.payment_succeeded`). Both dispatches are idempotent via unique `stripe_invoice_id` constraint.
 
+**Gift vouchers** (since 2026-12-10) pay the same 10%: the gift success page attributes the referral the same way, the payout is booked on the gift's Stripe invoice by `GiftVoucherReferralPayout`, and a full refund takes back a pending one - [gift-vouchers.md](gift-vouchers.md) "Referral share".
+
 ## Link clicks
 
 The affiliate sees how many people opened their link: `/referral-program` shows a "Link clicks" card with the

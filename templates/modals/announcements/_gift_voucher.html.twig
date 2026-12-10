@@ -1,8 +1,9 @@
 {# Announcement modal "gift_voucher" (docs/features/announcement-modals.md, docs/features/gift-vouchers.md
    "Announcement modal"): gift vouchers before Christmas, once per player ever, web only. Stays in the code for good -
    GiftVoucherAnnouncementRule decides who gets it (switch GIFT_VOUCHER_ANNOUNCEMENT, off by default; until 24 December)
-   and ResolveAnnouncementModal that nobody gets it twice. The lava lamp of the retired promo card on top, in the brand's
-   warm colours (coral, raspberry, a touch of gold), so it never looks like the Puzzled one. #}
+   and ResolveAnnouncementModal that nobody gets it twice. On top a Christmas scene in the brand's coral: slowly falling
+   snow, a few fir trees on a snowy line that runs into the white body (Jan + Simona 2026-12-10, option "coral + green
+   trees"). The flakes are spread by a fixed formula, so every render is the same picture. #}
 {% set validity_years = constant('SpeedPuzzling\\Web\\Value\\GiftVoucherOffer::VALIDITY_MONTHS') // 12 %}
 <div
     class="modal fade"
@@ -17,7 +18,20 @@
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content gift-announcement">
             <div class="gift-announcement__hero">
-                <span class="gift-announcement__lava" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <span class="gift-announcement__snow" aria-hidden="true">
+                    {%- for i in 0..27 -%}
+                        <i style="--x: {{ (i * 37 + 11) % 100 }}%; --y: {{ (i * 53 + 7) % 90 }}%; --s: {{ 2 + (i * 7) % 4 }}px; --o: {{ 0.45 + ((i * 3) % 5) / 10 }}; --d: {{ 11 + (i * 5) % 9 }}s; --w: {{ (i * 13) % 20 }}s;"></i>
+                    {%- endfor -%}
+                </span>
+                <svg class="gift-announcement__trees" viewBox="0 0 380 58" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <g fill="#7a4b2a"><rect x="20.5" y="51" width="3" height="5"/><rect x="46.5" y="51" width="3" height="5"/><rect x="298.5" y="51" width="3" height="5"/><rect x="328.5" y="51" width="3" height="5"/><rect x="354.5" y="51" width="3" height="5"/></g>
+                    <path fill="#2f7a57" d="M22 28 L32.8 52 L11.2 52Z"/>
+                    <path fill="#1f5640" d="M48 18 L62.4 52 L33.6 52Z"/>
+                    <path fill="#1f5640" d="M300 14 L315.8 52 L284.2 52Z"/>
+                    <path fill="#2f7a57" d="M330 26 L341.5 52 L318.5 52Z"/>
+                    <path fill="#3c8f68" d="M356 32 L365.4 52 L346.6 52Z"/>
+                    <path fill="#fff" d="M0 50 C80 44 160 47 220 50 S330 45 380 48 L380 58 L0 58Z"/>
+                </svg>
                 <button type="button" class="gift-announcement__close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
 
                 <span class="gift-announcement__icon" aria-hidden="true"><i class="ci-gift"></i></span>

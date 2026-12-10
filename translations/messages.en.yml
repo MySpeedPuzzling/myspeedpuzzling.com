@@ -3735,6 +3735,16 @@ privacy_policy:
             <li>When you finish a puzzle faster than other players' best time on it, up to ten of them can get a notification with your name and time – only if your profile is public and you have not opted out of rankings. They can switch these notifications off.</li>
             <li>The story image of a result is made when you want to share it, only for your own public results, and only you can share it. We keep the image on our servers for at most 48 hours.</li>
         </ul>
+        <h3 class="h5">Comments on results</h3>
+        <ul>
+            <li>When you comment on a result or reply to a comment, we store your comment: its text, the result, your account, when you wrote it and when you last edited it.</li>
+            <li>Signed-in players who can see a result can read its comments; people without an account see only how many there are. Your name is shown with your comment only if your profile is public or you have allowed them to see it – otherwise it shows as “Hidden Puzzler” – and your comments are never shown to a player who has blocked you.</li>
+            <li>You can edit a comment for 15 minutes after writing it and delete it at any time. The result's owner can delete any comment on their result, and MySpeedPuzzling's administrators can remove comments that break the rules. Signed-in players who can see a comment can report it.</li>
+            <li>Others stop seeing a deleted comment at once. We keep its text for 30 days, only so that we can deal with reports of abuse, and then erase it (our legitimate interest in a safe community, Art. 6(1)(f) GDPR).</li>
+            <li>The result's owner is told about new comments on it, and the author of a comment and those who replied to it before are told about new replies – among their notifications and, if they use push notifications, on their phone. A notification can show the start of the comment and your name – your name only if your profile is public or you have allowed them to see it. Both can be switched off in the settings.</li>
+            <li>In the settings you can hide comments: you then see no comments anywhere and get no notifications about them. Others can still comment on your results; when you switch comments back on, you see everything again. Applause has its own switch that works the same way. Neither switch deletes anything.</li>
+            <li>Your comments are part of your data download. They are deleted at once with your account or with the result.</li>
+        </ul>
         <h3 class="h5">Checking results and rankings</h3>
         <ul>
             <li>An automatic check compares each time with the same player's other times and with the puzzle's difficulty. When a time looks wrong, MySpeedPuzzling's moderators – experienced players appointed by us – review it, and can see it even if the profile is private. If they decide that the time needs verification, it is not counted in rankings and statistics. The decision is always made by a person.</li>
@@ -3751,7 +3761,7 @@ privacy_policy:
         <p>When you become a member through a player's referral link or code, that player earns a share of your membership payments, and you are listed among their supporters on their profile – with your name, unless your profile is private.</p>
         <p>The legal basis for the data in this section is the performance of a contract – providing the features you use, including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR); for checking results, the summaries of uploaded photos, administrators opening a conversation, the safety copies of deleted results, the copies of e-mails, the names of other people and listing referred members as supporters, our legitimate interest in fair results, a safe community and a working, secure service (Art. 6(1)(f) GDPR). You can object to these (section 17).</p>
         <p>If you have any questions about personal data protection or if you are unsure whether something is sufficiently clear, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-        <p><em><small>Last updated: 9 December 2026</small></em></p>
+        <p><em><small>Last updated: 10 December 2026</small></em></p>
 
 support:
     meta:

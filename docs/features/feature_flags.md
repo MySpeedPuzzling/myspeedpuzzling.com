@@ -345,8 +345,8 @@ the flag is harmless - nothing reads it.
   reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
   category keeps its stored value when the page is saved
 - **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
-- **Switch on (Jan):** after trying it as admin on production (web, iOS, Android), after the privacy policy lines are
-  approved and live, and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
+- **Switch on (Jan):** on the sandbox since 2026-12-10; on production after trying it as admin there (web, iOS,
+  Android) - the privacy policy lines are live since 2026-12-10 - and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
   (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
 - **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
   and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay

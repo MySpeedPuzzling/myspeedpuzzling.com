@@ -3205,6 +3205,16 @@ recap_progress:
         <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
         <li>Obrázek výsledku do příběhu vzniká, až když ho chcete sdílet, jen pro vaše vlastní veřejné výsledky a sdílet ho můžete jen vy. Na našich serverech ho uchováváme nejvýše 48 hodin.</li>
     </ul>
+    <h3 class="h5">Komentáře k výsledkům</h3>
+    <ul>
+        <li>Když okomentujete výsledek nebo odpovíte na komentář, uložíme váš komentář: jeho text, výsledek, váš účet, kdy jste ho napsali a kdy jste ho naposledy upravili.</li>
+        <li>Komentáře k výsledku si mohou přečíst přihlášení hráči, kteří výsledek vidí; lidé bez účtu vidí jen jejich počet. Vaše jméno se u komentáře zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se zobrazí jako „Utajený Puzzler“ – a vaše komentáře se nikdy nezobrazí hráči, který vás zablokoval.</li>
+        <li>Komentář můžete do 15 minut od napsání upravit a kdykoli ho smazat. Majitel výsledku může smazat jakýkoli komentář u svého výsledku a administrátoři MySpeedPuzzling mohou odstranit komentáře, které porušují pravidla. Přihlášení hráči, kteří komentář vidí, ho mohou nahlásit.</li>
+        <li>Smazaný komentář ostatní hned přestanou vidět. Jeho text si ponecháme 30 dní, jen abychom mohli řešit nahlášení zneužití, a pak ho vymažeme (náš oprávněný zájem na bezpečné komunitě, čl. 6 odst. 1 písm. f) GDPR).</li>
+        <li>Majitel výsledku se dozví o nových komentářích a autor komentáře spolu s těmi, kdo na něj už odpověděli, o nových odpovědích – v upozorněních a, pokud používají push notifikace, i v telefonu. Upozornění může ukázat začátek komentáře a vaše jméno – jméno jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět. Obojí lze vypnout v nastavení.</li>
+        <li>V nastavení můžete komentáře skrýt: pak žádné komentáře nikde neuvidíte a nebudete o nich dostávat upozornění. Ostatní mohou vaše výsledky komentovat dál; když komentáře zase zapnete, uvidíte opět vše. Potlesk má vlastní přepínač, který funguje stejně. Ani jeden z přepínačů nic nemaže.</li>
+        <li>Vaše komentáře jsou součástí stažení vašich dat. Se smazáním vašeho účtu nebo výsledku se hned smažou.</li>
+    </ul>
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
         <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
@@ -3221,7 +3231,7 @@ recap_progress:
     <p>Když se stanete členem přes doporučovací odkaz nebo kód některého hráče, získává tento hráč podíl z vašich plateb za členství a na jeho profilu jste uvedeni mezi jeho podporovateli – s vaším jménem, pokud nemáte soukromý profil.</p>
     <p>Právním základem pro údaje v tomto bodě je plnění smlouvy – poskytování funkcí, které používáte, včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR); u kontroly výsledků, souhrnů nahraných fotek, otevření konverzace administrátorem, bezpečnostních kopií smazaných výsledků, kopií e-mailů, jmen dalších lidí a uvedení doporučených členů mezi podporovateli náš oprávněný zájem na férových výsledcích, bezpečné komunitě a funkční, bezpečné službě (čl. 6 odst. 1 písm. f) GDPR). Proti tomu můžete vznést námitku (bod 17).</p>
     <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Poslední aktualizace: 9. prosince 2026</small></em></p>
+    <p><em><small>Poslední aktualizace: 10. prosince 2026</small></em></p>
 
 "support":
   "meta":

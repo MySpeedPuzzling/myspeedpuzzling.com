@@ -66,8 +66,9 @@ that would otherwise be forgotten. Newest section on top.
   notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
   and admin-only removal kept as built (moderators deferred)
 - [ ] Jan: the remaining questions of PR #716 (D-private-results - the allow list may comment on a private player's
-  result, the brief said nobody may -, D-retention: deleted text kept 30 days)
-- [ ] Privacy policy lines for comments (D-legal, drafted in the phase doc, 6 locales) - live before `FEED_COMMENTS=1`
+  result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
+- [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
+  "Comments on results" (phase doc "Follow-ups after the merge")
 - [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
   Jan's phones) - not run in the build
@@ -83,7 +84,7 @@ that would otherwise be forgotten. Newest section on top.
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison, the moderation dashboard with a reported comment,
   `EditFeaturesOptionsHandlerTest` null = keep for the opt-outs, the `push_comments_*` limiters and the comment rate
   limits at their limit
-- [ ] Switch on (Jan): `FEED_COMMENTS=1` on the sandbox first, production after the iOS 1.0 review
+- [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 

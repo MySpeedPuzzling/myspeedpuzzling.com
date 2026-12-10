@@ -4,7 +4,7 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "I'm leaving Instagram for this" + "Likes and comments, as a later phase"). Worktree
 `.claude/worktrees/home-feed-p4`, branch `home-feed-p4-comments`, test databases `sp_hf4_test*`, preview on port 18100.
 
-Status: **built 2026-12-09, merged as #716 (`fc1b618e1`), dark behind `FEED_COMMENTS` - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions). Jan 2026-12-10: the opt-outs only hide and silence for the player, never close their results - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).** Written
+Status: **built 2026-12-09, merged as #716 (`fc1b618e1`), dark behind `FEED_COMMENTS` - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions). Jan 2026-12-10: the opt-outs only hide and silence for the player, never close their results; the privacy policy lines are live - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).** Written
 from Jan's decisions (README, phase 3 Decisions, memory `project_home_feed_and_community`, his message of 2026-12-09:
 "start building next phase (comments) … allow opt-out for both comments and the thumbs up/likes (different option) in
 the user profile settings - would completely hide for the user including the notifications") and the code on `main` at
@@ -48,7 +48,7 @@ Done when:
 - With `FEED_COMMENTS` off for a viewer, every page is statement for statement what it is today; with both opt-outs off
   (the default), every page is statement for statement what it is with this phase's flag alone.
 - Every new read keeps the read-side rules and is in its canary test; the statement budgets are pinned; all six locales
-  have every new key; the privacy policy lines are drafted in six locales (not added - Jan approves legal separately).
+  have every new key; the privacy policy lines are in the policy in force in six locales (added 2026-12-10).
 
 **Out of scope:** puzzle Q&A (phase 5), community posts, the reactions icon and placement redesign (in progress
 separately - the reactions row is reused as it is, the comment entry sits next to it in its own partial), mentions,
@@ -490,7 +490,7 @@ statement per page ([Statement budget](#statement-budget)).
   Why (D-retention): post abuse, let the push reach the lock screen, delete - without retention nothing would be left
   for the victim's report (a report of the **player** from their profile ⋯ shows the admin that player's comments of
   the last 30 days, deleted ones marked) or for an admin. This is a privacy-policy line ([Privacy
-  draft](#privacy-policy-lines-d-legal---drafted-not-added-jan-approves), for Jan).
+  draft](#privacy-policy-lines-d-legal---drafted-live-since-2026-12-10), for Jan).
 - **Account deletion:** the player's comments go with the account at once, retention or not (`player_id` FK
   `ON DELETE CASCADE`); replies to them lose their parent (`parent_id` FK `ON DELETE SET NULL`) and show as top-level
   comments - accepted (there is no feed preview line in v1, so an orphan never stands alone on a card). Content reports
@@ -848,7 +848,7 @@ New key families (en written first, then cs, de, es, fr, ja in the same commit; 
 Words: neutral ("comment", "reply"), never race-first; "your finish of %puzzle%" as in phase 3 (relax solves have no
 time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 0/1/2/5/21 in every locale (a test).
 
-### Privacy policy lines (D-legal - drafted, NOT added; Jan approves)
+### Privacy policy lines (D-legal - drafted; live since 2026-12-10)
 
 - **en** (for `privacy_policy.content_v2`, section 23 next to "Applause and sharing your results"): Comments. When you
   comment on a result, we store your comment with that result, your account and the time, and the time of any edit.
@@ -865,6 +865,7 @@ time); never "suspicious" (`.claude/rules/translations.md`). Plurals render for 
   none, get no notifications about them, and nobody can comment on or applaud your results - also results you share
   with others; what others gave before stays visible to them; nothing is deleted.
 - cs, de, es, fr, ja: drafted in the build, in the PR body, for Jan's approval (the phase 3 precedent).
+- **Superseded 2026-12-10:** the live text differs - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).
 
 ## Tests to add
 
@@ -1141,10 +1142,20 @@ Jan's decisions of 2026-12-10, straight to `main`:
    (`comments_opt_out.help`, `reactions_opt_out.help`, six locales) now say "You won't see comments and won't get
    notified about them. Nothing is deleted." (applause alike). Kept as built: private commenters masked as "Hidden
    Puzzler"; comment removal by admins only (D-moderators).
+2. **The privacy policy lines are live** (D-legal) in `privacy_policy.content_v2`, six locales, a section "Comments on
+   results" after "Applause and sharing your results" (last updated 10 December 2026, pinned by
+   `ContactControllerTest::commentLines()`): what a comment stores; signed-in players who can see the result read it,
+   guests see the count; private commenters as "Hidden Puzzler"; never shown to a player who has blocked the author;
+   edit 15 minutes; delete by the author, the result's owner or an admin; reporting; the 30-day text retention after a
+   delete (legitimate interest); the notifications and their switches; the opt-out (hidden for you, no notifications,
+   others can still comment - applause has its own switch); data download, deletion with the account or the result.
+   The drafts below are superseded: they promised that "nobody can comment on or applaud your results" and used the
+   informal address, the policy uses the formal one (cs, de, fr). `FEED_COMMENTS` stays `0` on production; Jan turned
+   it on in the sandbox.
 
-### Privacy policy lines (drafted, NOT added - Jan approves)
+### Privacy policy lines (drafted 2026-12-09 - superseded by the live text, see Follow-ups)
 
-- **en** - see [Privacy policy lines](#privacy-policy-lines-d-legal---drafted-not-added-jan-approves) above.
+- **en** - see [Privacy policy lines](#privacy-policy-lines-d-legal---drafted-live-since-2026-12-10) above.
 - **cs** - Komentáře. Když okomentuješ výsledek, uložíme tvůj komentář k tomuto výsledku spolu s tvým účtem a časem,
   případně i čas úpravy. Komentáře k výsledku si může přečíst každý přihlášený, kdo daný výsledek vidí; tvé jméno se u
   komentáře zobrazí, jen pokud máš veřejný profil nebo jsi jim dovolil(a) tě vidět - jinak se zobrazí jako „Utajený

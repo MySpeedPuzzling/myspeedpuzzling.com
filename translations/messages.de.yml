@@ -3122,6 +3122,16 @@ badges:
         <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
         <li>Das Story-Bild eines Ergebnisses entsteht erst, wenn Sie es teilen möchten, nur für Ihre eigenen öffentlichen Ergebnisse, und nur Sie können es teilen. Wir bewahren das Bild höchstens 48 Stunden auf unseren Servern auf.</li>
     </ul>
+    <h3 class="h5">Kommentare zu Ergebnissen</h3>
+    <ul>
+        <li>Wenn Sie ein Ergebnis kommentieren oder auf einen Kommentar antworten, speichern wir Ihren Kommentar: seinen Text, das Ergebnis, Ihr Konto, wann Sie ihn geschrieben und wann Sie ihn zuletzt bearbeitet haben.</li>
+        <li>Angemeldete Spieler, die ein Ergebnis sehen können, können seine Kommentare lesen; Personen ohne Konto sehen nur, wie viele es sind. Ihr Name erscheint bei Ihrem Kommentar nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst erscheint er als „Versteckter Puzzler“ –, und Ihre Kommentare werden nie einem Spieler gezeigt, der Sie blockiert hat.</li>
+        <li>Sie können einen Kommentar 15 Minuten lang nach dem Schreiben bearbeiten und jederzeit löschen. Der Besitzer des Ergebnisses kann jeden Kommentar zu seinem Ergebnis löschen, und die Administratoren von MySpeedPuzzling können Kommentare entfernen, die gegen die Regeln verstoßen. Angemeldete Spieler, die einen Kommentar sehen können, können ihn melden.</li>
+        <li>Einen gelöschten Kommentar sehen andere sofort nicht mehr. Seinen Text bewahren wir 30 Tage auf, nur um Meldungen über Missbrauch bearbeiten zu können, und löschen ihn dann (unser berechtigtes Interesse an einer sicheren Community, Art. 6 Abs. 1 lit. f DSGVO).</li>
+        <li>Der Besitzer des Ergebnisses erfährt von neuen Kommentaren, und der Verfasser eines Kommentars sowie alle, die schon darauf geantwortet haben, erfahren von neuen Antworten – in ihren Benachrichtigungen und, wenn sie Push-Benachrichtigungen nutzen, auf ihrem Telefon. Eine Benachrichtigung kann den Anfang des Kommentars und Ihren Namen zeigen – Ihren Namen nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen. Beides lässt sich in den Einstellungen abschalten.</li>
+        <li>In den Einstellungen können Sie Kommentare ausblenden: Dann sehen Sie nirgends Kommentare und bekommen keine Benachrichtigungen dazu. Andere können Ihre Ergebnisse weiterhin kommentieren; wenn Sie Kommentare wieder einschalten, sehen Sie wieder alles. Für Applaus gibt es einen eigenen Schalter, der genauso funktioniert. Keiner der beiden Schalter löscht etwas.</li>
+        <li>Ihre Kommentare sind Teil Ihres Datendownloads. Sie werden mit Ihrem Konto oder mit dem Ergebnis sofort gelöscht.</li>
+    </ul>
     <h3 class="h5">Prüfung von Ergebnissen und Ranglisten</h3>
     <ul>
         <li>Eine automatische Prüfung vergleicht jede Zeit mit den anderen Zeiten desselben Spielers und mit der Schwierigkeit des Puzzles. Wirkt eine Zeit falsch, prüfen sie die Moderatoren von MySpeedPuzzling – erfahrene Spieler, die wir ernannt haben –, auch bei einem privaten Profil. Entscheiden sie, dass die Zeit eine Überprüfung braucht, wird sie in Ranglisten und Statistiken nicht gezählt. Die Entscheidung trifft immer ein Mensch.</li>
@@ -3138,7 +3148,7 @@ badges:
     <p>Wenn Sie über den Empfehlungslink oder -code eines Spielers Mitglied werden, erhält dieser Spieler einen Anteil an Ihren Mitgliedszahlungen, und Sie werden auf seinem Profil unter seinen Unterstützern aufgeführt – mit Ihrem Namen, sofern Ihr Profil nicht privat ist.</p>
     <p>Rechtsgrundlage für die Daten in diesem Abschnitt ist die Erfüllung eines Vertrags – die Bereitstellung der Funktionen, die Sie nutzen, einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO); für die Prüfung von Ergebnissen, die Zusammenfassungen hochgeladener Fotos, das Öffnen einer Unterhaltung durch Administratoren, die Sicherheitskopien gelöschter Ergebnisse, die Kopien von E-Mails, die Namen anderer Personen und die Nennung geworbener Mitglieder als Unterstützer unser berechtigtes Interesse an fairen Ergebnissen, einer sicheren Community und einem funktionierenden, sicheren Dienst (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem widersprechen (Abschnitt 17).</p>
     <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Zuletzt aktualisiert: 9. Dezember 2026</small></em></p>
+    <p><em><small>Zuletzt aktualisiert: 10. Dezember 2026</small></em></p>
 
 "support":
   "meta":

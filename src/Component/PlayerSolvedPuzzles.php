@@ -530,6 +530,25 @@ final class PlayerSolvedPuzzles
         return array_slice($this->tabRows(), 0, $this->limit, preserve_keys: true);
     }
 
+    /**
+     * Every attempt of the rows rendered - a row's applause and comment counts are those of all its attempts, the ones
+     * its result detail lists (docs/features/home-feed/phase-3-reactions-share.md "On the profile")
+     *
+     * @return list<string>
+     */
+    public function getShownTimeIds(): array
+    {
+        $timeIds = [];
+
+        foreach ($this->getShownRows() as $group) {
+            foreach ($group as $solvedPuzzle) {
+                $timeIds[] = $solvedPuzzle->timeId;
+            }
+        }
+
+        return $timeIds;
+    }
+
     public function getRowsCount(): int
     {
         return count($this->tabRows());

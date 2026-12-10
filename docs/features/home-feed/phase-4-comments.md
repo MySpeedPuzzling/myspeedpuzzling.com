@@ -1159,6 +1159,18 @@ Jan's decisions of 2026-12-10, straight to `main`:
    informal address, the policy uses the formal one (cs, de, fr). `FEED_COMMENTS` stays `0` on production; Jan turned
    it on in the sandbox.
 
+### On the profile (2026-12-10)
+
+Jan: "on player profile i would add comments and applause here too" (phase-3-reactions-share.md "On the profile" has
+the whole). The profile's Recent activity rows carry the post footer, so the 💬 + count of what the viewer is shown
+(`result_comment_summaries()` - `summariesFor()`, one statement for the list) opens the result detail at its thread;
+no bubble for a viewer who hid comments, phase 3's bubble while `FEED_COMMENTS` is off - the feed post's rule. Solved
+puzzles shows the count only (comment icon + number, above 0, summed over the row's attempts) from
+`GetResultComments::shownTotals()`: the same rules as `summariesFor()` (rule 1 through the one shared
+`sqlThreadShown()`, rules 2-4 `ResultCommentRules`), grouped from `result_comment`, no id cap, results without a
+comment the viewer is shown left out. A blocked author's comment is not counted for the blocker, a private author is a
+number only (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`).
+
 ### Production EXPLAINs and the tests left out (2026-12-10)
 
 Build step 0, before the switch-on. Every new read statement of phase 4 and of phase 3's applause, captured from the

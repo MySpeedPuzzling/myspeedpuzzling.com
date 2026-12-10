@@ -285,6 +285,30 @@ a.rx-count-link {
     margin-top: .375rem;
 }
 
+// The profile's Recent activity (Jan 2026-12-10): the footer under the row's pills, its hands on the text's edge - the
+// hands' padding hangs into the cell's padding and the picture's cell, never past the row
+.ra-post-footer .post-footer {
+    margin-top: .375rem;
+}
+
+// The profile's Solved puzzles: a row's applause and comments as quiet facts (icon + number) after its pills - counts
+// only, no controls (the row opens the result detail, where they are)
+.result-social-count {
+    position: relative;
+
+    > [aria-hidden] {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .rx-clap-icon,
+    .post-icon {
+        font-size: 1.125em;
+        color: $gray-600;
+    }
+}
+
 // --- Who applauded ----------------------------------------------------------------------------------------------------
 
 .rx-who-count {

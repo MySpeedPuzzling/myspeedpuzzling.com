@@ -192,6 +192,13 @@ the post's footer" - Jan's round 2, 2026-12-09).
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
+- **On the profile** (Jan 2026-12-10, doc "On the profile"): Recent activity (`RecentActivity` with `isOnProfile` only)
+  rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
+  guest return = the profile) for results `ReactionCounts::$reactable` says may be applauded
+  (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`); Solved puzzles shows
+  counts only (`.result-social-count` facts, > 0, summed over the row's attempts) from `result_applause_totals()` /
+  `result_comment_totals()` (no id cap). One statement per list for each: + 4 on the profile with both flags on, + 0
+  off (markup byte-identical). Nothing on the puzzle page or leaderboards. Guards `ProfileSocialTest` + the canaries.
 - **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.

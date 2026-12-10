@@ -70,7 +70,7 @@ that would otherwise be forgotten. Newest section on top.
   result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
 - [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
   "Comments on results" (phase doc "Follow-ups after the merge")
-- [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
+- [x] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily at 03:37 (lily f602683, installed 2026-12-10)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
   Jan's phones) - not run in the build
 - [x] Build step 0 before the switch-on: production `EXPLAIN`s of every new read (2026-12-10, phase doc "Production

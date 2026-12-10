@@ -17707,7 +17707,7 @@ native_app:
                 help: "Potlesk u tvých výsledků"
             faster:
                 label: "Někdo byl rychlejší než ty"
-                help: "Skládač složil puzzle, které máš složené, rychleji než tvůj rekord"
+                help: "Skládač, kterého sleduješ, složil puzzle, které máš složené, rychleji než tvůj rekord"
             comments:
                 label: "Komentáře"
                 help: "Komentáře k tvým výsledkům a odpovědi na tvoje komentáře"

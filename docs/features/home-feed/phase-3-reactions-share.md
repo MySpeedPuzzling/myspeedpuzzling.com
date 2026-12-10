@@ -1216,3 +1216,13 @@ rewrite in `ApprovePuzzleMergeRequestHandler` and its `PuzzleMergeForeignKeyCove
 **Measured** (preview on the fixtures + 12 synthetic posts, 2026-12-09, after Jan's feedback): see the delivery
 report's screenshots - the feed post as tall as before the footer existed plus the 24 px row (the time back in the name
 line), the 20 px between every pair of icons, every target 44 px (48 dp).
+
+### "Faster than you" only from players you follow (2026-12-10)
+
+Measured read-only on production over 7 days (5,966 finishes) before the switch-on: a finish overtakes 7 players at the
+median, 150 at p90 and 579 at p99; with the caps (10 per finish, 1 per puzzle and 3 per receiver per 24 h) that is about
+18,100 bell rows a week to 3,500 people, 16 a week for the top 10 %. Jan worried about being overwhelmed, so
+`GetOvertakenPlayers::byFinish()` now tells only receivers who follow the finisher: about 2,100 rows a week to 676 people
+(p90 7). The overtake rule itself (`receiversOf()`, Home's "Beat your time" card) is unchanged - strangers who pass you
+are still on Home. Android got its own channels `reactions`, `faster` (silent) and `comments` (sound, no heads-up);
+before them these pushes fell into the manifest's default `messages` channel.

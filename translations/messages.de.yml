@@ -17709,7 +17709,7 @@ native_app:
                 help: "Applaus für deine Ergebnisse"
             faster:
                 label: "Jemand war schneller als du"
-                help: "Ein Puzzler hat ein Puzzle, das du gelegt hast, schneller als deine Bestzeit gelegt"
+                help: "Ein Puzzler, dem du folgst, hat ein Puzzle, das du gelegt hast, schneller als deine Bestzeit gelegt"
             comments:
                 label: "Kommentare"
                 help: "Kommentare zu deinen Ergebnissen und Antworten auf deine Kommentare"

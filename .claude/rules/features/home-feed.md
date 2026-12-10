@@ -175,8 +175,10 @@ the post's footer" - Jan's round 2, 2026-12-09).
   live row (same seconds and puzzle, not suspicious, no pending case, not raised by `SingleTimeSuspicionCheck`,
   finisher public) and asks `GetOvertakenPlayers::byFinish()` - phase 2's overtake rule from the finish (parity with
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
-  feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
-  24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
+  feed card), feed mutes, the flag per receiver, **only receivers who follow the finisher** (2026-12-10: all overtaken
+  players measured ~18,100 bell rows a week on production, followers only ~2,100 - strangers stay on Home's card), ≤ 10
+  per finish, 1 per puzzle and 3 per receiver per 24 h. Android has its own channels `reactions` / `faster` (silent) and
+  `comments` (sound, no heads-up) - before them these fell into `messages`. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
 - **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else no footer):
   one row of actions under the text, **the same 20 px between every icon** (a count 4 px after its icon only when
   there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):

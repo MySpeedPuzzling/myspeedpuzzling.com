@@ -113,11 +113,11 @@ that would otherwise be forgotten. Newest section on top.
   admin accounts, share a card to Instagram Stories from both apps
 - [x] `EXPLAIN` of the counts statement (25 ids) and the two notification branches with the heaviest reader -
   2026-12-10, phase-4-comments.md "Production EXPLAINs and the tests left out"
-- [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per
-  finish median/p90/p99/max, followers, per player per day before/after the caps, classifier stops, share with the
-  app); `GetOvertakenPlayers::byFinish()` on London Postcard and the most-solved puzzle - into the phase doc's "As built"
-- [ ] Batched app build (not this phase - no Swift/Kotlin change): Android channels `reactions` and `faster` in
-  `PushNotifications.kt`; the `share` bridge component sending the image **and** the link
+- [x] Step 0 measured 2026-12-10 (read-only, 7 days, 5,966 finishes): receivers per finish p50 7 / p90 150 / p99 579;
+  with the caps ~18,100 bell rows a week to 3,500 people (p90 16 each) → "faster" now goes only to followers of the
+  finisher (~2,100 a week to 676, p90 7)
+- [x] Android channels `reactions`, `comments` and `faster` in `PushNotifications.kt` (2026-12-10, next tester build)
+- [ ] Batched app build: the `share` bridge component sending the image **and** the link
 - [ ] Record cards (country record, piece-count record) as their own feed item; the new-puzzler card ships with the
   smart ranking (D-q1)
 - [ ] Reference images for the drawn card (`tests/fixtures/result-story/`: photo, small box image, Japanese, long German

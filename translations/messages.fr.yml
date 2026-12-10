@@ -17705,7 +17705,7 @@ native_app:
                 help: "Applaudissements sur tes résultats"
             faster:
                 label: "Quelqu'un a été plus rapide que toi"
-                help: "Un puzzleur a terminé un puzzle que tu as fait plus vite que ton record"
+                help: "Un puzzleur que tu suis a terminé un puzzle que tu as fait plus vite que ton record"
             comments:
                 label: "Commentaires"
                 help: "Commentaires sur tes résultats et réponses à tes commentaires"

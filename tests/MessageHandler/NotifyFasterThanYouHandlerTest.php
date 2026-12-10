@@ -36,6 +36,13 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
     protected function setUp(): void
     {
         $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        // Only followers of the finisher are told (2026-12-10): every overtaken fixture player follows them here
+        self::bootKernel();
+        $this->database()->executeStatement(
+            "UPDATE player SET favorite_players = CAST(COALESCE(CAST(favorite_players AS jsonb), '[]'::jsonb) || to_jsonb(CAST(:finisher AS text)) AS json)
+            WHERE id IN (:regular, :stripe, :admin)",
+            ['finisher' => self::FINISHER, 'regular' => PlayerFixture::PLAYER_REGULAR, 'stripe' => PlayerFixture::PLAYER_WITH_STRIPE, 'admin' => PlayerFixture::PLAYER_ADMIN],
+        );
     }
 
     protected function tearDown(): void
@@ -90,26 +97,28 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
         self::assertSame(1, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
     }
 
-    public function testAtTheLimitAFollowerOfTheFinisherComesBeforeANearerBest(): void
+    public function testOnlyPlayersWhoFollowTheFinisherAreTold(): void
     {
         [$puzzle] = $this->puzzles(1);
-        // The nearer best, not following the finisher
         $this->best(PlayerFixture::PLAYER_REGULAR, $puzzle, 2600);
-        // A slower best, following the finisher
         $this->best(PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3200);
+        // PLAYER_REGULAR stops following the finisher
         $this->database()->executeStatement(
-            'UPDATE player SET favorite_players = :favorites WHERE id = :id',
-            ['favorites' => json_encode([self::FINISHER], JSON_THROW_ON_ERROR), 'id' => PlayerFixture::PLAYER_WITH_STRIPE],
+            "UPDATE player SET favorite_players = '[]' WHERE id = :id",
+            ['id' => PlayerFixture::PLAYER_REGULAR],
         );
         $finish = $this->finish($puzzle);
 
-        $all = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 10, true);
-        self::assertCount(2, $all, 'Both are not receivers - no test.');
+        // The rule (Home's card) still sees both...
+        $rule = array_map(static fn (OvertakenPlayer $p): string => $p->playerId, self::getContainer()->get(GetOvertakenPlayers::class)->receiversOf($finish));
+        sort($rule);
+        self::assertSame([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE], $rule);
 
-        $one = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 1, true);
-        self::assertCount(1, $one);
-        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $one[0]->playerId);
-        self::assertTrue($one[0]->followsFinisher);
+        // ...the bell only the follower
+        $told = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 10, true);
+        self::assertCount(1, $told);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $told[0]->playerId);
+        self::assertTrue($told[0]->followsFinisher);
     }
 
     /**

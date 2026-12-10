@@ -70,6 +70,13 @@ readonly final class GetOvertakenPlayers
             OR (ub.blocker_id = finish.player_id AND ub.blocked_id = receiver.id)
     )
     AND (CAST(:reactionsOn AS BOOLEAN) OR receiver.is_admin)
+    -- Only from players the receiver follows (2026-12-10, Jan: "do as you recommend" after the 7-day measure on
+    -- production: every overtaken player = ~18,100 bell rows a week to 3,500 people, p90 16 each; followed only =
+    -- ~2,100 to 676, p90 7). Strangers who pass you stay on Home's "Beat your time" card
+    AND EXISTS (
+        SELECT 1 FROM json_array_elements_text(receiver.favorite_players::json) AS followed(id)
+        WHERE LOWER(followed.id) = LOWER(finish.player_id::text)
+    )
     -- The beat switch: stored, else on unless opted out of rankings (one switch for the feed card and this)
     AND COALESCE((fs.kinds ->> 'beat_your_time')::BOOLEAN, receiver.ranking_opted_out = false)
     -- Muted in the receiver's feed

@@ -17963,7 +17963,7 @@ native_app:
                 help: "Applause on your results"
             faster:
                 label: "Someone was faster than you"
-                help: "A puzzler finished a puzzle you solved faster than your best"
+                help: "A puzzler you follow finished a puzzle you solved faster than your best"
             comments:
                 label: "Comments"
                 help: "Comments on your results and replies to your comments"

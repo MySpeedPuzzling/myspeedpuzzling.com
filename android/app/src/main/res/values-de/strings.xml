@@ -17,6 +17,12 @@
     <string name="push_channel_events_description">Offizielle Ergebnisse, Teilnehmerlisten von Events und deine Tabellen-Importe</string>
     <string name="push_channel_catalogue_description">Deine Änderungsvorschläge, Duplikatmeldungen und Neuigkeiten für Moderatoren</string>
     <string name="push_channel_followed_description">Jedes Ergebnis eines Puzzlers, dem du folgst - das können viele sein</string>
+    <string name="push_channel_reactions">Applaus</string>
+    <string name="push_channel_reactions_description">Applaus für deine Ergebnisse</string>
+    <string name="push_channel_comments">Kommentare</string>
+    <string name="push_channel_comments_description">Kommentare zu deinen Ergebnissen und Antworten auf deine</string>
+    <string name="push_channel_faster">Schneller als du</string>
+    <string name="push_channel_faster_description">Jemand, dem du folgst, war bei einem Puzzle schneller als du</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">Käufe sind auf diesem Gerät oder Konto nicht erlaubt.</string>
     <string name="store_billing_error_network">Keine Verbindung zu Google Play. Prüfe deine Internetverbindung und versuche es erneut.</string>

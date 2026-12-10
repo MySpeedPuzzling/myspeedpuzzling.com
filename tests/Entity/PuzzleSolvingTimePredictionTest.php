@@ -6,15 +6,18 @@ namespace SpeedPuzzling\Web\Tests\Entity;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\PuzzlersGroup;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
@@ -110,10 +113,75 @@ final class PuzzleSolvingTimePredictionTest extends KernelTestCase
     {
         $time = $this->predictedSoloTime();
 
-        $this->modify($time, seconds: 999, comment: 'changed', firstAttempt: !$time->firstAttempt, unboxed: !$time->unboxed);
+        $this->modify($time, seconds: 999, comment: 'changed', firstAttempt: !$time->firstAttempt);
 
         self::assertTrue($time->predictable);
         self::assertSame(1600, $time->predictedSeconds);
+    }
+
+    /**
+     * The candidate model's (v7) first try reads the solve's conditions (SolveConditions: unboxed, at an event) - the
+     * prediction "before the solve" was made for the other conditions, so it goes.
+     */
+    public function testUnboxingForgetsACandidateFirstTry(): void
+    {
+        $time = $this->predictedSoloTime(ShownPredictionModel::CANDIDATE_VERSION);
+
+        $this->modify($time, unboxed: !$time->unboxed);
+
+        $this->assertForgotten($time);
+        self::assertTrue($time->isPredictionPending());
+    }
+
+    /**
+     * Nothing else reads them - a repeat's window, the statistical model, "not predictable": frozen, a flip keeps them.
+     */
+    public function testUnboxingKeepsAPredictionThatDidNotReadTheConditions(): void
+    {
+        $statistical = $this->predictedSoloTime();
+        $this->modify($statistical, unboxed: !$statistical->unboxed);
+        self::assertSame(1600, $statistical->predictedSeconds, 'the statistical model (v3)');
+
+        $time = $this->soloTime();
+        $time->recordPrediction(SolvingTimePrediction::predicted(
+            new TimePredictionResult(1600, 1500, 1700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 1700),
+            TimePredictionSource::Reconstructed,
+            ShownPredictionModel::CANDIDATE_VERSION,
+        ), TestClock::now());
+        $this->modify($time, unboxed: !$time->unboxed);
+        self::assertSame(1600, $time->predictedSeconds, 'a repeat of the candidate (v7)');
+    }
+
+    /**
+     * At an event or not is a condition of the candidate's first try too; which event is not.
+     */
+    public function testMovingTheSolveToAnEventForgetsACandidateFirstTryButAnotherEventKeepsIt(): void
+    {
+        $time = $this->predictedSoloTime(ShownPredictionModel::CANDIDATE_VERSION);
+        self::assertFalse($time->isAtEvent());
+
+        $this->modify($time, competition: $this->competition(CompetitionFixture::COMPETITION_WJPC_2024));
+        $this->assertForgotten($time);
+
+        $this->record($time, ShownPredictionModel::CANDIDATE_VERSION);
+        $this->modify($time, competition: $this->competition(CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024));
+        self::assertSame(1600, $time->predictedSeconds, 'still at an event');
+    }
+
+    public function testLinkingToAnEventForgetsACandidateFirstTryOnlyWhenItWasNotAtOne(): void
+    {
+        $statistical = $this->predictedSoloTime();
+        $statistical->linkToEvent($this->competition(CompetitionFixture::COMPETITION_WJPC_2024), null);
+        self::assertSame(1600, $statistical->predictedSeconds, 'the statistical model does not read it');
+
+        $time = $this->time(PuzzleSolvingTimeFixture::TIME_07);
+        $this->record($time, ShownPredictionModel::CANDIDATE_VERSION);
+        $time->linkToEvent($this->competition(CompetitionFixture::COMPETITION_WJPC_2024), null);
+        $this->assertForgotten($time);
+
+        $this->record($time, ShownPredictionModel::CANDIDATE_VERSION);
+        $time->linkToEvent($this->competition(CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024), null);
+        self::assertSame(1600, $time->predictedSeconds, 'another event - still at an event');
     }
 
     public function testMovingTheSolveToAnotherDayForgetsThePrediction(): void
@@ -201,15 +269,24 @@ final class PuzzleSolvingTimePredictionTest extends KernelTestCase
         return $this->time(PuzzleSolvingTimeFixture::TIME_01);
     }
 
-    private function predictedSoloTime(): PuzzleSolvingTime
+    private function predictedSoloTime(int $modelVersion = TimePredictionCalculator::MODEL_VERSION): PuzzleSolvingTime
     {
         $time = $this->soloTime();
+        $this->record($time, $modelVersion);
+
+        return $time;
+    }
+
+    /**
+     * A statistical (first-try) prediction of 1600 s made by the model of $modelVersion
+     */
+    private function record(PuzzleSolvingTime $time, int $modelVersion): void
+    {
         $time->recordPrediction(SolvingTimePrediction::predicted(
             new TimePredictionResult(1600, 1500, 1700, 1.0),
             TimePredictionSource::Live,
+            $modelVersion,
         ), TestClock::now());
-
-        return $time;
     }
 
     private function time(string $id): PuzzleSolvingTime
@@ -236,6 +313,7 @@ final class PuzzleSolvingTimePredictionTest extends KernelTestCase
         null|DateTimeImmutable|false $finishedAt = false,
         null|bool $firstAttempt = null,
         null|bool $unboxed = null,
+        null|Competition $competition = null,
     ): void {
         $time->modify(
             $seconds === false ? $time->secondsToSolve : $seconds,
@@ -245,9 +323,18 @@ final class PuzzleSolvingTimePredictionTest extends KernelTestCase
             $time->finishedPuzzlePhoto,
             $firstAttempt ?? $time->firstAttempt,
             $unboxed ?? $time->unboxed,
-            $time->competition,
+            $competition ?? $time->competition,
             $time->puzzlingTeam,
+            $competition !== null ? null : $time->competitionSeries,
         );
+    }
+
+    private function competition(string $id): Competition
+    {
+        $competition = $this->entityManager->find(Competition::class, $id);
+        self::assertNotNull($competition);
+
+        return $competition;
     }
 
     private function assertForgotten(PuzzleSolvingTime $time): void

@@ -959,9 +959,10 @@ Candidates for work of their own - none is part of the import. What each is and 
 
 ## Shown prediction model switch v3 → v7 (`docs/features/puzzle-intelligence/README.md` "The shown model switch", 2026-10-31)
 
-- [ ] Flip `PREDICTION_SHOWN_MODEL=v7` on lily.srv, then `backfill-solving-time-predictions --recompute-reconstructed`
-  (prediction-history.md "Production run for the shown v7"); watch the calibration report (it reads candidate:7 from
-  then on) and the next days' live slice
+- [x] Flip `PREDICTION_SHOWN_MODEL=v7` on lily.srv, then `backfill-solving-time-predictions --recompute-reconstructed`
+  (prediction-history.md "Production run for the shown v7") - done ~2026-10-31 (every service of lily.srv's compose.yaml
+  says `v7`, checked 2026-12-09). Since 2026-12-09 the recompute no longer touches shown predictions (frozen,
+  prediction-history.md "A shown prediction is frozen")
 - [ ] After the rollback window (proposed: 30 days without a flip back) remove the switch and the v3 shown path:
   `ShownPredictionModel` (keep `statisticalVersionSql()` / `RepeatResiduals::storedPersonalSql()` while v7-labelled
   shown rows exist - the time verification and the repeats' residuals read the statistical side row through them),

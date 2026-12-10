@@ -58,7 +58,6 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetPuzzlePickerSuggestions.php' => self::FIRST_LAST . ' "Solved since" filters are windows of months.',
         'Query/GetSeatingSeedTimes.php' => self::LONG_WINDOW,
         'Query/GetSolveXpDisplayInfo.php' => self::ORDER . ' XP of a result solved before the launch is the history formula whatever its day.',
-        'Query/GetSolvingTimePrediction.php' => self::ORDER,
         'Query/GetSuspicionEntryFacts.php' => self::ORDER . ' "The same day" evidence is GetSuspiciousTimeEvidence, which asks for two real days.',
         'Query/GetSuspiciousTimeCandidates.php' => self::ORDER,
         'Query/SearchComparisonTeams.php' => self::FIRST_LAST,

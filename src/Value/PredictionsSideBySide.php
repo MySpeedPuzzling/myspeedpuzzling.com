@@ -37,6 +37,26 @@ readonly final class PredictionsSideBySide
     }
 
     /**
+     * The prediction to store as the shown one (the columns on the time) when the shown model is $shown
+     * (ShownPredictionModel::effective()): the candidate's while it is shown, else the statistical model's - without
+     * prior-only predictions (SolvingTimePrediction::forDisplay()). The one rule of the backfill, the synchronous
+     * reconstruction of a back-dated add and the recap's read-time fallback.
+     *
+     * Null = nothing to store: the candidate is the shown model (fitted - effective()) but its pass gave nothing. A fitted
+     * candidate always answers (a "not predictable" one included), so that is a failure the reconstructor swallowed - the
+     * statistical prediction must not be stored in its place: a stored shown prediction is frozen
+     * (prediction-history.md), the time stays pending and the backfill comes back.
+     */
+    public function shown(ShownPredictionModel $shown): null|SolvingTimePrediction
+    {
+        if ($shown->isCandidate()) {
+            return $this->candidate?->forDisplay();
+        }
+
+        return $this->statistical->forDisplay();
+    }
+
+    /**
      * The same predictions with the candidate's: $fitted = the candidate has a fit (a first try it cannot predict then
      * gets a "not predictable" row of its model version).
      */

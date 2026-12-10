@@ -16,6 +16,11 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
   `run …`, `status`, `cleanup`. Never improvise a `docker run`: the script caps CPU/memory, queues heavy jobs in
   host-wide slots (many sessions share one Docker VM), seeds the PHPStan result cache, shares `vendor/` and gives the
   worktree its own test database (`docs/worktrees.md`). In the main checkout it refuses - use `docker compose exec web`.
+- **Removing a worktree:** first run `bin/worktree cleanup` inside it (drops its test databases, templates included),
+  then `git worktree remove <path>` (no `--force`). Without that step the databases stay behind and fill the disk.
+  A worktree branched before `cleanup` existed: run the main checkout's script from inside it
+  (`/Users/janmikes/www/speedpuzzling.cz/bin/worktree cleanup`), or drop the `<name>_test…` databases named in its
+  `.env.test.local` by hand.
 
 #### Port conflicts (when other projects are running)
 If `docker compose up` fails with `Bind for 0.0.0.0:<port> failed: port is already allocated`, do **not** stop the other projects. Every published port is overridable via an env var - containers talk to each other on internal ports, so overriding host ports never affects the app or tests.

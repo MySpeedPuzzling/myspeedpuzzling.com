@@ -7,11 +7,11 @@ that would otherwise be forgotten. Newest section on top.
 ## Gift vouchers (`docs/features/gift-vouchers.md`, 2026-12-09)
 
 - [ ] Sandbox: run `myspeedpuzzling:stripe:sync-gift-voucher-prices`, add the 4 events to the sandbox webhook, buy (card + SEPA), refund, dispute
-- [ ] Production (Jan's OK for each): prices command, webhook `enabled_events` (+4, re-send the 7 existing), one real purchase + refund
+- [x] Production 2026-12-10: prices created (`price_1Ukut…`, product tax code copied), webhook `we_1TsUZOAR0XvmV1UJe0FZNKpe` now 11 events; live Checkout sessions (EUR for a CZK subscriber, CZK) created through `GiftVoucherCheckout` and expired
+- [ ] Jan buys one voucher on production (then refund it in the Dashboard to see the revoke)
 - [ ] Admin: a "Bought" filter + the purchase amount on `/admin/vouchers` (bought vouchers carry the note "Gift purchase …" meanwhile)
-- [ ] Sandbox: a member with a CZK subscription buys on an EN page (EUR one-time + invoice) - Checkout must accept it; note which invoice events a gift purchase emits
+- [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
 - [ ] Jan: confirm that gift purchases pay no referral share (built that way)
-- [ ] Deploy and the prices command back to back in season - until the prices exist, Buy only answers "try again"
 - [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)

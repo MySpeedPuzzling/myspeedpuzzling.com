@@ -322,7 +322,7 @@ heart; the reaction is what the owner hears about.
 **Counts** are aggregates: unfiltered, like every count on the site (rules table, README). A count includes reactors
 the viewer blocks and private reactors; the "who" list does not show the first and masks the second.
 
-**"Who applauded"** (👏 only, signed in): newest first, 50 a page with "Show more"; players the **viewer** blocks
+**"Who applauded"** (👏 only; **anyone, guests too** since 2026-12-11 - Jan: "anyone should be able to see"; a guest reveals no private player and hides nobody): newest first, 50 a page with "Show more"; players the **viewer** blocks
 (`HiddenPlayers` only - one-way: listing who blocked the viewer would need a new query, and a gap between the count and
 the names would be a hint) left out; private players not revealed by `PrivateProfileAccess` are **not listed one by
 one** - one closing line "and 3 private puzzlers" on the last page, no name, code, avatar, link or id in the DOM

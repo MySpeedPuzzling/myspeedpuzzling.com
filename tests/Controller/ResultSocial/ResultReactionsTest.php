@@ -218,6 +218,25 @@ final class ResultReactionsTest extends WebTestCase
     }
 
     /**
+     * Anyone sees who applauded, guests too (Jan 2026-12-11): the public applauders by name, a private one as the
+     * closing line only - a guest reveals nobody
+     */
+    public function testAGuestSeesWhoApplauded(): void
+    {
+        $this->seedApplause(self::TIME, [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_REGULAR]);
+
+        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->browser->getResponse()->getContent();
+
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page);
+        self::assertStringContainsString('and 1 private puzzler', $page);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $page);
+        self::assertStringNotContainsString('Jane Smith', $page);
+        self::assertStringNotContainsStringIgnoringCase('player2', $page);
+    }
+
+    /**
      * "Who applauded" lists the viewer first as "You", then the people they follow (★), then the newest - PLAYER_ADMIN
      * applauded last (newest), yet PLAYER_REGULAR, a favourite of the viewer, comes right after "You"
      */

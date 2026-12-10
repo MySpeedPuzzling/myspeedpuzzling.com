@@ -64,6 +64,12 @@ picture says "N months of membership" (not "free") for a bought voucher.
 
 **The buyer's list** never says who redeemed a voucher (private profiles, blocklist) - only when.
 
+## Admin
+
+`/admin/vouchers` filters All / Bought / Issued (`?origin=`, `VoucherOrigin` - bought = `voucher.purchase_id` set). A
+bought row shows the price of one voucher, the buyer, the payment date, "1 of N" and a refund. A revoked voucher cannot be
+redeemed, so it counts under "Expired / revoked", never as available (`GetAllVouchers`).
+
 ## Referral share
 
 `GiftVoucherReferralPayout` books an `AffiliatePayout` (10% of the amount paid, `CreateAffiliatePayoutHandler::PAYOUT_PERCENTAGE`) when the

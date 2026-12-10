@@ -8,6 +8,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetAllVouchers;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
+use SpeedPuzzling\Web\Value\VoucherOrigin;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,18 +34,20 @@ final class VouchersController extends AbstractController
         Request $request,
     ): Response {
         $tab = $request->query->getString('tab', 'available');
+        $origin = VoucherOrigin::tryFrom($request->query->getString('origin')) ?? VoucherOrigin::All;
         $now = $this->clock->now();
 
         $vouchers = match ($tab) {
-            'used' => $this->getAllVouchers->allUsed(),
-            'expired' => $this->getAllVouchers->allExpired($now),
-            default => $this->getAllVouchers->allAvailable($now),
+            'used' => $this->getAllVouchers->allUsed($origin),
+            'expired' => $this->getAllVouchers->allExpired($now, $origin),
+            default => $this->getAllVouchers->allAvailable($now, $origin),
         };
 
         return $this->render('admin/vouchers.html.twig', [
             'vouchers' => $vouchers,
             'active_tab' => $tab,
-            'counts' => $this->getAllVouchers->countByStatus($now),
+            'origin' => $origin,
+            'counts' => $this->getAllVouchers->countByStatus($now, $origin),
             'now' => $now,
         ]);
     }

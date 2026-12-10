@@ -398,7 +398,7 @@ the flag is harmless - nothing reads it.
 - **Feature:** the lava-lamp gift voucher card on Home, the own profile and the membership page (docs/features/gift-vouchers.md
   "Promo card"), web only, in the Christmas season
 - **Flag:** env var `GIFT_PROMO` → parameter `giftVoucherPromo` (`config/services.php`, default `admins` as an `env(...)`
-  parameter - **no `.env` line**), bound as `$giftVoucherPromo` → `GiftVoucherPromo` (`src/Services/GiftVoucher/`), the
+  parameter - **no `.env` line**), bound as `$giftPromoMode` → `GiftVoucherPromo` (`src/Services/GiftVoucher/`), the
   single decision point; Twig `gift_promo_shown(placement)` (`GiftVoucherPromoTwigExtension`)
 - **Values:** `admins` (default) = admins only, the preview; `everyone` = every signed-in player; anything else (`off`) =
   nobody, and the old membership strip shows again for everybody

@@ -24,7 +24,7 @@ readonly final class GiftVoucherPromo
     public function __construct(
         private IsHintDismissed $isHintDismissed,
         private ClockInterface $clock,
-        private string $giftVoucherPromo,
+        private string $giftPromoMode,
     ) {
     }
 
@@ -33,7 +33,7 @@ readonly final class GiftVoucherPromo
      */
     public function isReleasedTo(PlayerProfile $viewer): bool
     {
-        return match ($this->giftVoucherPromo) {
+        return match ($this->giftPromoMode) {
             'everyone' => true,
             'admins' => $viewer->isAdmin,
             default => false,

@@ -2234,7 +2234,7 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
       or fold it into "my times" (a stored player setting - a migration of the value)
 - [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
 - [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
-      collage grid come from it; 88.7 % on 2026-12-10, 4,768 missing at ~2/h - the run looks stalled)
+      collage grid come from it; 88.7 % on 2026-12-10, the describe run on the M3 continues)
 - [ ] `_insights.scss` into its own Encore entry now that the page is public (see above)
 - [ ] Jan: an announcement modal for the Insights launch? (`docs/features/announcement-modals.md`, plan §8.4)
 
@@ -2355,10 +2355,12 @@ First delivery = store + backfill; the UI comes after it.
 
 ## Image estimates in the predictions (Insights 5d, `features/insights/image-estimate-gates.md`)
 
-- [ ] lily.srv: a daily cron row for `myspeedpuzzling:evaluate-image-estimates` (after the 4×-daily prediction backfill,
-      e.g. `5 8 * * *`) once Phase 6c shows estimates - until then run it by hand
-- [ ] Before the launch decision: final derive → `backfill-solving-time-predictions --recompute-image` (detached, ~1 h)
-      → `evaluate-image-estimates` (prediction-history.md "Production run for the image rows")
+- [x] lily.srv: a daily cron row for `myspeedpuzzling:evaluate-image-estimates` (`23 8 * * *` in
+      `/etc/cron.d/myspeedpuzzling`, after the 4×-daily prediction backfill)
+- [x] Before the launch decision: final derive → `backfill-solving-time-predictions --recompute-image` (detached, ~1 h)
+      → `evaluate-image-estimates` (prediction-history.md "Production run for the image rows") - done 2026-12-10:
+      gate v3 record, every group closed (500 box / 500 flat / ≤ 300 flat miss only the honesty rule's ± 3 points on
+      the interval; point hits ≈ 0.49 / 0.81). Jan: keep the gate as it is, groups open as data grows
 - [ ] The image predictor's window = the estimate's interval as the puzzle term with the statistical k = 0 quantiles; if
       the window gate fails on the real backfill, fit a calibration table of the image rows' own (like
       `PredictionModelFitter`'s first-try buckets) rather than loosening the gate

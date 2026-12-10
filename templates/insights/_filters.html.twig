@@ -48,6 +48,16 @@
         </div>
     {% endif %}
 
+    {# A free player whose results are all older than the free window: say why every section is empty. The membership
+       link only where membership can be bought (sells_membership(): the web, or an app binary with its store paywall -
+       docs/features/mobile-apps/README.md D5) #}
+    {% if this.allResultsBeforeFreeWindow %}
+        <p class="ins-filters__older" role="status" data-testid="insights-older-than-free-window">
+            {{ 'insights.filters.older_than_free_window'|trans }}
+            {%- if sells_membership() %} <a href="{{ path('membership') }}">{{ 'insights.filters.older_than_free_window_link'|trans }}</a>{% endif -%}
+        </p>
+    {% endif %}
+
     {# This request's own criteria, never the cached report: two links that strip to the same filters share the report #}
     {% if criteria.strippedForMembers is not empty %}
         <p class="ins-filters__stripped" role="status">{{ 'insights.filters.stripped'|trans }}</p>

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates;
 
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Evaluation\OutOfPeriodCalibration;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
+use SpeedPuzzling\Web\Value\CandidatePictureEvaluationRow;
 use SpeedPuzzling\Web\Value\WindowRefit;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Evaluation\PredictionGroupAccumulator;
 use SpeedPuzzling\Web\Value\StoredPredictionWindows;
@@ -39,11 +41,28 @@ use SpeedPuzzling\Web\Value\ImageEstimateEvaluationRow;
  *   the paired errors;
  * - the tier numbers TierScores reports (never gating): the exact tier's standard error and label-noise ceiling, the
  *   tier range's coverage, the ranked probability skill score.
+ *
+ * Gate v3 (image-estimate-gates.md "Gate v3" - Jan 2026-12-09: gate what players see while the candidate model v7 is
+ * the shown one) adds, per group and pooled, `candidate`: the shown candidate model's own picture-only first tries
+ * (CandidatePictureEvaluationRow - k = 0, difficulty from the picture) with their model version, rows per estimate
+ * generation, the windows' honesty out of period (equal weight, one scale per window - the candidate's own window fit,
+ * WindowRefit::equalWeight()) with its own hysteresis state, the k = 0 skill against the brand × pieces prior (the
+ * statistical row at k = 0 of the same solves) and the live / reconstructed slices. Same split moment as the record.
  */
 final class ImageEstimateEvaluator
 {
-    /** The gate rules this evaluator's records are for (ImageEstimateGate) - 1 = the first rules, numbers without the v2 keys */
-    public const int GATE_VERSION = 2;
+    /**
+     * The gate rules this evaluator's records are for (ImageEstimateGate) - 1 = the first rules, numbers without the v2
+     * keys; 2 = the picture model's out-of-period rules; 3 = + the shown candidate model's own picture-only numbers
+     * (`candidate` per group)
+     */
+    public const int GATE_VERSION = 3;
+
+    /** The first gate version whose picture-model numbers the v2 rules read */
+    public const int PICTURE_RULES_SINCE = 2;
+
+    /** The first gate version that carries the candidate model's picture-only numbers */
+    public const int CANDIDATE_RULES_SINCE = 3;
 
     /**
      * A puzzle's difficulty counts as measured from 10 indices on: the research's reliability 0.96 there
@@ -62,10 +81,18 @@ final class ImageEstimateEvaluator
      *                                                record's numbers opened, with the estimate generations it measured
      *                                                there (sorted) - a group stays open by hysteresis for the same ones only
      * @param null|float $splitAt the out-of-period split moment (epoch seconds); null = the median solve moment
+     * @param iterable<CandidatePictureEvaluationRow> $candidateRows the shown candidate model's picture-only first tries
+     * @param array<string, list<string>> $candidateOpenBefore like $openBefore, for the candidate's windows
      * @return array{groups: list<array<string, mixed>>, overall: array<string, mixed>, byK: list<array<string, mixed>>, splitAt: null|float}
      */
-    public static function evaluate(iterable $rows, int $measuredMinIndices = self::MEASURED_MIN_INDICES, array $openBefore = [], null|float $splitAt = null): array
-    {
+    public static function evaluate(
+        iterable $rows,
+        int $measuredMinIndices = self::MEASURED_MIN_INDICES,
+        array $openBefore = [],
+        null|float $splitAt = null,
+        iterable $candidateRows = [],
+        array $candidateOpenBefore = [],
+    ): array {
         /** @var array<string, RowAccumulator> $groups */
         $groups = [];
         /** @var array<string, PredictionGroupAccumulator> $groupsV2 */
@@ -119,6 +146,22 @@ final class ImageEstimateEvaluator
 
         $splitAt ??= OutOfPeriodCalibration::medianMoment($overallV2->calibration->solvedAt());
 
+        /** @var array<string, PredictionGroupAccumulator> $candidateGroups */
+        $candidateGroups = [];
+        /** @var array<string, array<string, int>> $candidateGenerations */
+        $candidateGenerations = [];
+        $candidateOverall = new PredictionGroupAccumulator(WindowRefit::equalWeight());
+        $candidateAll = [];
+
+        foreach ($candidateRows as $row) {
+            $groupKey = $row->sizeGroup->value . '|' . $row->imageKind->value;
+            $slices = [$row->live ? 'live' : 'reconstructed'];
+            ($candidateGroups[$groupKey] ??= new PredictionGroupAccumulator(WindowRefit::equalWeight()))->add(0, $row->solvedAt, $row->actualSeconds, $row->candidate, $row->candidate, $row->reference, $slices);
+            $candidateOverall->add(0, $row->solvedAt, $row->actualSeconds, $row->candidate, $row->candidate, $row->reference, $slices);
+            $candidateGenerations[$groupKey][$row->estimateModel] = ($candidateGenerations[$groupKey][$row->estimateModel] ?? 0) + 1;
+            $candidateAll[$row->estimateModel] = ($candidateAll[$row->estimateModel] ?? 0) + 1;
+        }
+
         ksort($groups);
         $groupMetrics = [];
 
@@ -129,7 +172,9 @@ final class ImageEstimateEvaluator
             sort($generations);
             $windowMetrics = $groupsV2[$key]->metrics($splitAt);
             $windowMetrics['calibration']['previouslyOpen'] = isset($openBefore[$key]) && $openBefore[$key] === $generations;
-            $groupMetrics[] = ['sizeGroup' => $sizeGroup, 'imageKind' => $imageKind] + self::metrics($accumulator, $own) + $windowMetrics;
+            $groupMetrics[] = ['sizeGroup' => $sizeGroup, 'imageKind' => $imageKind] + self::metrics($accumulator, $own) + $windowMetrics + [
+                'candidate' => self::candidateMetrics($candidateGroups[$key] ?? null, $candidateGenerations[$key] ?? [], $splitAt, $candidateOpenBefore[$key] ?? null),
+            ];
         }
 
         $kMetrics = [];
@@ -143,10 +188,46 @@ final class ImageEstimateEvaluator
 
         return [
             'groups' => $groupMetrics,
-            'overall' => self::metrics($overall, $puzzles) + $overallV2->metrics($splitAt),
+            'overall' => self::metrics($overall, $puzzles) + $overallV2->metrics($splitAt) + [
+                'candidate' => self::candidateMetrics($candidateAll !== [] ? $candidateOverall : null, $candidateAll, $splitAt, null),
+            ],
             'byK' => $kMetrics,
             'splitAt' => $splitAt,
         ];
+    }
+
+    /**
+     * One group's `candidate` block (gate v3): what the shown candidate model's picture-only first tries measured - the
+     * model version, the rows per estimate generation, the windows' honesty out of period with the hysteresis state,
+     * the k = 0 skill against the brand × pieces prior, the slices. A group without such rows: the version and 0 rows
+     * (the gate closes it).
+     *
+     * @param array<string, int> $generations
+     * @param null|list<string> $openBefore the estimate generations the previous record opened the group for (null = not open)
+     * @return array<string, mixed>
+     */
+    private static function candidateMetrics(null|PredictionGroupAccumulator $accumulator, array $generations, null|float $splitAt, null|array $openBefore): array
+    {
+        ksort($generations);
+        $block = [
+            'modelVersion' => CandidatePredictionCalculator::MODEL_VERSION,
+            'rows' => array_sum($generations),
+            'estimateModels' => $generations,
+        ];
+
+        if ($accumulator === null) {
+            return $block;
+        }
+
+        $metrics = $accumulator->metrics($splitAt);
+        $names = array_map('strval', array_keys($generations));
+        sort($names);
+
+        if ($metrics['calibration'] !== []) {
+            $metrics['calibration']['previouslyOpen'] = $openBefore !== null && $openBefore === $names;
+        }
+
+        return $block + $metrics;
     }
 
     /**

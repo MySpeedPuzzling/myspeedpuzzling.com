@@ -278,6 +278,9 @@ the flag is harmless - nothing reads it.
     — the shown prediction of a pending / re-evaluated time (through `ReconstructionScopeProvider`, also used by the
     back-dated add in `SolvingTimePredictor` and the recap's fallback in `GetSolvingTimePrediction`)
   - `src/Query/GetPredictionCalibration.php` — the calibration report reads the shown model's live rows
+  - `src/Services/PuzzleIntelligence/ImageEstimates/ImageEstimateGate.php` — which rules open a picture-only first try:
+    gate v2's while v3 is shown, gate v3 (the picture model's ranking + v7's own k = 0 picture-only numbers, a gate v3
+    record) while v7 is shown (`docs/features/insights/image-estimate-gates.md` "Gate v3")
 - **Not gated (on purpose):** the time verification (`GetSuspiciousTimeCandidates`, `SingleTimeSuspicionCheck`) - it keeps
   the statistical model's expectations; the fits, the batch and the side-by-side rows (both models always)
 - **Remove when:** v7 has been shown for the rollback window without a flip back (docs/TODO.md "Shown prediction model
@@ -476,7 +479,11 @@ the flag is harmless - nothing reads it.
   - `src/Controller/InsightsController.php` — 404 while hidden
   - `src/Component/Insights.php` — the Live component renders nothing while hidden (its `/_components` endpoint too)
   - `src/Component/PlayerHeader.php` — `PlayerHeaderTab::Insights`, own profile only
-  - `templates/base.html.twig` — the user menu row (`insights_visible()`)
+  - `templates/_account_menu_items.html.twig` — the user menu row (`insights_visible()`)
+  - `src/Services/Insights/InsightsFrameRequest.php` — the lazy frames' shared guard: 404 while hidden (signed-in
+    player's own data only), used by every `src/Controller/Insights/*FrameController.php` - `InsightsImprovementFrameController`,
+    `InsightsPairsFrameController`, `InsightsRatingFrameController`, `InsightsResolveFrameController`,
+    `InsightsShelfFrameController`, `InsightsTopFrameController`
   - `templates/membership/_benefits.html.twig` — the Insights line and tile of the membership benefits (`visible: insights_visible()`); drop the `visible:` when the flag goes
   - `templates/added_time_recap.html.twig`, `templates/puzzle_result/_body.html.twig` — the "See why" links (own results only)
   - Personal time estimates (stream 6c, `docs/features/insights/estimates.md`) - all through
@@ -495,7 +502,9 @@ the flag is harmless - nothing reads it.
       `templates/marketplace/_listing_card.html.twig`, `templates/_difficulty_corner.html.twig` — render the new parts
       only when `estimates` is set (whitespace-identical output otherwise)
     - **Not gated by the flag, on purpose:** `ImageEstimateGate` - picture-only estimates show only where it passed,
-      also after the flag is gone; `ShelfPicks` (the Insights page's own part) asks it too
+      also after the flag is gone; `ShelfPicks` (the Insights page's own part) asks it too. Which rules it applies
+      follows `PREDICTION_SHOWN_MODEL` (gate v2 rules while v3 is shown, gate v3 = ranking + the candidate's own
+      picture-only numbers while v7 is shown - `docs/features/insights/image-estimate-gates.md` "Gate v3")
 - **Tests:** `OverridesFeatureFlagEnv` (`overrideFeatureFlagEnv('INSIGHTS_PUBLIC', …)` before the kernel boots) -
   `tests/Controller/InsightsControllerTest.php`, `tests/Controller/PersonalEstimatesDisplayTest.php` (flag off: no
   markup and no statement on every estimate surface)

@@ -1,6 +1,6 @@
 # Image estimates - evaluation and gates
 
-Status: **built 2026-10-19 (stream 5d), gate v2 2026-10-27, nothing shown.** The gate decides where Phase 6c may show a
+Status: **built 2026-10-19 (stream 5d), gate v2 2026-10-27, gate v3 2026-12-09 (while v7 is shown), nothing shown.** The gate decides where Phase 6c may show a
 picture-based estimate (`implementation-plan.md` §5.4, §6.2). Jan's decision (README §3, "Picture-only estimates"):
 members get them, clearly marked as estimated, **switched on once the out-of-sample gates pass on the backfill**, and
 picture-only estimates show only where the gate passes, even after `INSIGHTS_PUBLIC` is gone. Until the launch only
@@ -105,6 +105,58 @@ the group, a missing number. **And per estimate generation**: the shown estimate
 it measured (pinned by `EvaluateImageEstimatesHandlerTest` and
 `PersonalEstimatesDisplayTest::testAPassingRecordOfAnotherEstimateGenerationKeepsThePictureClosed`). Size groups and
 kinds are never pooled to pass.
+
+## Gate v3 - while the candidate model v7 is shown (Jan, 2026-12-09)
+
+`PREDICTION_SHOWN_MODEL=v7` shows the candidate model's numbers, so a picture-only first try a player sees is **v7's**
+k = 0 prediction on the picture estimate (`solving_time_prediction`, `predictor = 'candidate'`, `k_indices = 0`,
+`difficulty_source = 'image'`) - its window carries taste, pace and lookalike terms the image row's never had. Gate v2
+measured the image row. Gate v3 measures what players actually see and keeps the picture's proven guarantee:
+
+A size group × image kind opens for a picture-only first try only when **both** pass (`ImageEstimateGate::shownCandidateFailures()`):
+
+- **(a) the picture model's ranking**: Spearman ≥ 0.6 on ≥ 50 measured puzzles (`rankingFailures()`, as in gate v2);
+- **(b) v7's own k = 0 picture-only numbers** (the record's `candidate` block of the group) pass gate v2's rules with
+  the same thresholds: **honesty** (out-of-period 50 % and 80 % hits within ± 3 points by the 90 % Wilson interval,
+  hysteresis ± 5 points while the previous record opened the same estimate generations -
+  `ImageEstimateGate::candidateHonestyOpenGroups()`) and **skill** (error ≤ 0.90 × the brand × pieces prior's on the
+  same solves and a narrower 80 % window at equal coverage - `k0SkillFailures()`). Failures are reported with a
+  `candidate:` prefix.
+
+Why the same thresholds: they were argued once (gate v2) and hold for any window; re-arguing them per model would let
+the gate drift with the model. The out-of-period honesty test is the real gate - in-sample numbers only show where it
+may open.
+
+**The record** (`GATE_VERSION = 3`): `ImageEstimateEvaluator::evaluate(candidateRows: …)` adds per group a `candidate`
+block - `modelVersion` (`CandidatePredictionCalculator::MODEL_VERSION`), `rows`, `estimateModels` (generation → rows),
+calibration (refit = the candidate's own equal-weight fit, `WindowRefit::equalWeight()`), k = 0 skill, live /
+reconstructed slices. Rows: `GetImageEstimateEvaluationRows::candidatePictureRows()` - the candidate's predictable
+k = 0 picture-only rows of the current version on solo, not suspicious, not unboxed timed first tries of puzzles added in
+the last 12 months (the same window as the image rows), secret puzzles out; the reference is the statistical row of
+the same time when it was k = 0. The evaluate command prints a "Gate v3" table next to the v2 one.
+
+**Fails closed** while v7 is shown: everything gate v2 fails closed on, plus a record older than gate v3 (no candidate
+numbers), a candidate block of another `MODEL_VERSION`, a candidate block that did not measure the shown estimate
+generation, a missing number. **While v3 is shown** the gate keeps gate v2's rules on the image row, and a gate v2 or v3
+record serves - flipping the shown model switches the rules at once, nothing to migrate.
+
+**Caveats**:
+- `up_to_300` pools 100-300 pieces (`PiecesGroup`), so the gate cannot keep 150 or 250 closed while the pooled group
+  passes (in-sample 2026-12: 150 pc hit50 0.393 / hit80 0.686, 250 pc 0.425 / 0.713 - both below target, while
+  100 and 300 hold). A finer split is a `PiecesGroup` change (open question for Jan).
+- Reconstructed candidate rows come from a fit that already saw them; the record keeps live and reconstructed slices
+  apart, and the out-of-period split is by solve date.
+
+In-sample, production, candidate@7 k = 0 picture-only (2026-12, coordinator's numbers - not a gate record):
+
+| Pieces | Rows | hit50 | hit80 |
+|---|---|---|---|
+| 500 | 11,657 | 0.519 | 0.817 |
+| 1000 | 6,216 | 0.496 | 0.797 |
+| 300 | 3,006 | 0.538 | 0.834 |
+| 100 | 1,352 | 0.490 | 0.798 |
+| 150 | - | 0.393 | 0.686 |
+| 250 | - | 0.425 | 0.713 |
 
 ## Measured on production 2026-10-27 (read-only replica)
 
@@ -325,6 +377,11 @@ that has seen them - the evidence is the time split (`evaluate-group-predictions
 - Before the launch decision (`implementation-plan.md` §8): final derive on the complete data →
   `fit-prediction-model` (fits the picture-only window's scale on the new estimates - README "Step 8") →
   `backfill-solving-time-predictions --recompute-image` → `evaluate-image-estimates`.
+- **Gate v3's first record**: the morning run after the derive (`implementation-plan.md` §8) - `fit-prediction-model`
+  → `fit-candidate-prediction-model` → `backfill-solving-time-predictions --recompute-image --recompute-reconstructed`
+  (`--recompute-image` remakes only the image / blend rows; the candidate's picture-only rows are rewritten by
+  `--recompute-reconstructed`, as reconstructions from before the candidate's fit) → `evaluate-image-estimates`. Until it runs, every group is closed while v7 is shown (gate v2 records
+  carry no candidate numbers). Never run the evaluate command against production by hand from a worktree - it writes.
 - Daily afterwards (a cron row after the 4×-daily backfill, e.g. `5 8 * * *`) so the gate follows the live rows and the
   hysteresis has a history; the orchestrator adds it to lily.srv when Phase 6c ships.
 
@@ -375,7 +432,10 @@ scale and its weighted twin, Wilson), `OutOfPeriodCalibrationTest` (calibrated w
 rolling blocks, hysteresis, the picture-only refit's recency and its own scales for first and later solvers),
 `PairedSkillTest` (errors, paired difference, width at equal coverage), `TierScoresTest` (boundaries = `DifficultyTier`,
 label-noise ceiling, tier range, RPSS), `ImageEstimateGateRulesTest` (each v2 rule fails on its own, the exact tier
-never gates, hysteresis, the open groups a record carries - only from a record of the same refit), `ImageEstimateEvaluatorTest` (v2 numbers, slices,
-hysteresis per estimate generation), `PredictionCandidateEvaluatorTest` (incl. its honesty numbers pinned against the code before the refit change), and on the database
+never gates, hysteresis, the open groups a record carries - only from a record of the same refit; gate v3: both parts
+pass → open, each rule failing alone → closed, the candidate's own hysteresis, `candidateHonestyOpenGroups()`),
+`ImageEstimateEvaluatorTest` (v2 numbers, slices, hysteresis per estimate generation, the gate v3 candidate block), `PredictionCandidateEvaluatorTest` (incl. its honesty numbers pinned against the code before the refit change), and on the database
 `EvaluateImageEstimatesHandlerTest` (v1 records fail closed, another subject is not the record, the hysteresis carried
-by the handler) and `EvaluatePredictionCandidateHandlerTest` (any predictor / model version, its own subject).
+by the handler; gate v3: the record carries only the candidate's k = 0 picture-only first tries, and while v7 is shown
+a v2 record, a failing ranking or candidate rule, another candidate version or estimate generation keep it closed,
+the hysteresis carries over) and `EvaluatePredictionCandidateHandlerTest` (any predictor / model version, its own subject).

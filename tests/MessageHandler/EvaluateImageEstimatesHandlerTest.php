@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\RecordPuzzleDifficultyEstimates;
 use SpeedPuzzling\Web\Query\GetLatestImageEstimateEvaluation;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates\ImageEstimateEvaluator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates\ImageEstimateGate;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\Evaluation\RecordPath;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\ImageEstimates\GateV2Numbers;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
@@ -171,6 +172,92 @@ final class EvaluateImageEstimatesHandlerTest extends KernelTestCase
         // ... for another generation: the opening is earned again
         $this->storeRecord(TimePredictionCalculator::MODEL_VERSION, [GateV2Numbers::passing(PiecesGroup::FiveHundred->value, ImageKind::Unknown->value, 'ridge-siglip2-full 2.0.0')]);
         self::assertFalse(RecordPath::at($this->evaluate()->groups, 0, 'calibration', 'previouslyOpen'));
+    }
+
+    /**
+     * Gate v3: the record carries the shown candidate's own picture-only first tries (k = 0, difficulty from the
+     * picture) under the size group, image kind and estimate generation the display path asks the gate for - a row
+     * of another k or difficulty source is not one.
+     */
+    public function testTheRecordCarriesTheCandidatesPictureOnlyFirstTries(): void
+    {
+        $this->storeCandidateRow(PuzzleFixture::PUZZLE_500_04, k: 0, difficultySource: 'image');
+        // Predicted from the puzzle's solves / shrunk toward the brand prior: not a picture-only prediction
+        $this->storeCandidateRow(PuzzleFixture::PUZZLE_500_05, k: 2, difficultySource: 'shrunk');
+
+        $evaluation = $this->evaluate();
+        self::assertSame(3, $evaluation->gateVersion);
+        $candidate = RecordPath::array($evaluation->groups, 0, 'candidate');
+
+        self::assertSame(CandidatePredictionCalculator::MODEL_VERSION, $candidate['modelVersion']);
+        self::assertSame(1, $candidate['rows']);
+        // The key the gate is asked with: the estimate as the display path hydrates it (ImagePriorInput::generation())
+        self::assertSame([self::GENERATION => 1], $candidate['estimateModels']);
+        self::assertSame(ImageKind::Unknown->value, $evaluation->groups[0]['imageKind']);
+        self::assertSame(1, RecordPath::at($candidate, 'skill', 0, 'rows'), 'Paired with the brand prior: the statistical row was at k = 0 too');
+
+        // A suspicious time is out here too
+        $this->database->executeStatement("UPDATE puzzle_solving_time SET suspicious = true WHERE puzzle_id = :id AND player_id = :player", ['id' => PuzzleFixture::PUZZLE_500_04, 'player' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertSame(0, RecordPath::at($this->evaluate()->overall, 'candidate', 'rows'));
+    }
+
+    /**
+     * Gate v3 while the candidate model v7 is shown: the group opens only when the picture model's ranking AND the
+     * candidate's own numbers pass; a gate v2 record (no candidate numbers), a candidate block of another version or
+     * one that did not measure the estimate generation fail closed; while v3 is shown the v2 rules decide as before.
+     */
+    public function testWhileV7IsShownTheGateNeedsTheCandidatesOwnNumbers(): void
+    {
+        $v7 = new ImageEstimateGate(self::getContainer()->get(GetLatestImageEstimateEvaluation::class), 'v7');
+        $v3 = $this->gate();
+        $open = static fn (ImageEstimateGate $gate): bool => $gate->passesFor(PiecesGroup::FiveHundred, ImageKind::Flat, self::GENERATION);
+        $store = function (array $group, int $gateVersion = ImageEstimateEvaluator::GATE_VERSION) use ($v3, $v7): void {
+            $this->storeRecord(TimePredictionCalculator::MODEL_VERSION, [$group], $gateVersion);
+            $v3->reset();
+            $v7->reset();
+        };
+        $passing = GateV2Numbers::passing(PiecesGroup::FiveHundred->value, ImageKind::Flat->value, self::GENERATION);
+
+        $store($passing);
+        self::assertTrue($open($v7), 'Both pass');
+        self::assertTrue($open($v3));
+
+        $store($passing, gateVersion: 2);
+        self::assertFalse($open($v7), 'A gate v2 record has no candidate numbers');
+        self::assertStringContainsString('gate v3', $v7->failuresFor(PiecesGroup::FiveHundred, ImageKind::Flat, self::GENERATION)[0]);
+        self::assertTrue($open($v3), 'v3 shown: a gate v2 record still decides');
+
+        $store(['candidate' => GateV2Numbers::candidate(self::GENERATION, ['skill' => GateV2Numbers::skill('0', ['maeCandidate' => 0.18])])] + $passing);
+        self::assertFalse($open($v7), 'The candidate\'s own skill fails');
+        self::assertTrue($open($v3));
+
+        $store(['spearman' => 0.5] + $passing);
+        self::assertFalse($open($v7), 'The picture model\'s ranking fails');
+
+        $store(['candidate' => GateV2Numbers::candidate(self::GENERATION, ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION - 1])] + $passing);
+        self::assertFalse($open($v7), 'A candidate block of another version');
+
+        $store(['candidate' => GateV2Numbers::candidate('ridge-siglip2-full 2.0.0')] + $passing);
+        self::assertFalse($open($v7), 'The candidate rows did not measure this estimate generation');
+        self::assertStringContainsString('no candidate picture-only predictions', $v7->failuresFor(PiecesGroup::FiveHundred, ImageKind::Flat, self::GENERATION)[0]);
+
+        // The candidate's hysteresis rides on the next record: the group the previous record opened, same generation
+        $this->storeCandidateRow(PuzzleFixture::PUZZLE_500_04, k: 0, difficultySource: 'image');
+        $store(GateV2Numbers::passing(PiecesGroup::FiveHundred->value, ImageKind::Unknown->value, self::GENERATION));
+        self::assertTrue(RecordPath::at($this->evaluate()->groups, 0, 'candidate', 'calibration', 'previouslyOpen'));
+    }
+
+    private function storeCandidateRow(string $puzzleId, int $k, string $difficultySource): void
+    {
+        // The candidate's row carries the estimate it rested on like the image row of the same time (SolvingTimePredictor)
+        $this->database->executeStatement(
+            "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_source, k_indices, image_model, image_model_version, image_kind, computed_at)
+            SELECT :id, i.time_id, 'candidate', :version, 'live', true, 'statistical', 2800, 2500, 3100, 2200, 3500, :source, :k, i.image_model, i.image_model_version, i.image_kind, " . TestClock::SQL_NOW . "
+            FROM solving_time_prediction i
+            JOIN puzzle_solving_time pst ON pst.id = i.time_id
+            WHERE i.predictor = 'image' AND pst.puzzle_id = :puzzle AND pst.player_id = :player",
+            ['id' => Uuid::uuid7()->toString(), 'version' => CandidatePredictionCalculator::MODEL_VERSION, 'source' => $difficultySource, 'k' => $k, 'puzzle' => $puzzleId, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
     }
 
     private function evaluate(int $newerThanMonths = 12): ImageEstimateEvaluation

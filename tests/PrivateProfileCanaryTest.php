@@ -61,6 +61,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
     use OverridesFeatureFlagEnv;
+    use InsightsLadderSeeding;
     use HomeFeedSeeding;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
@@ -221,6 +222,49 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $this->assertOnlyTheFriendSees($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01, self::OWNER_NAME);
         self::assertStringContainsString('data-testid="relax-row"', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * Insights' pairs & teams frame (InsightsPairsFrameController, the player's own page): a private partner who has not
+     * let the viewer see them is "Hidden Puzzler" - no name, no player id, in the lists and the takeaway (printed with
+     * |raw); once the partner puts the viewer on their allow list, the viewer is a friend and sees the name. Self-only:
+     * the stranger and the friend are the same viewer before and after the allow list.
+     */
+    public function testInsightsPairsFrameMasksAPrivatePartnerForAllButFriends(): void
+    {
+        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
+
+        try {
+            $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: the frame names pairs only for members
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, $viewer);
+            $partner = self::ladderPlayer(2);
+            $this->joinInsightsLadder($browser, $viewer, 'Canary private pair', function (Connection $connection) use ($partner): void {
+                $connection->executeStatement('UPDATE puzzling_team SET name = NULL');
+                $connection->executeStatement("UPDATE player SET name = 'Canary Private Partner', is_private = true WHERE id = :id", ['id' => $partner]);
+            });
+            $url = '/en/insights/pairs-and-teams?period=all';
+
+            // A stranger to the partner
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Canary Private Partner', $content, 'The pairs frame names a private partner to a stranger.');
+            self::assertStringNotContainsString($partner, $content, 'The pairs frame carries a private partner\'s id.');
+            self::assertStringContainsString('Hidden Puzzler', $crawler->filter('[data-testid="insights-pairs-takeaway"]')->text(), 'No canary: the takeaway does not name the pair.');
+
+            // A friend: on the partner's allow list
+            self::getContainer()->get(Connection::class)->executeStatement(
+                'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'owner' => $partner, 'viewer' => $viewer],
+            );
+
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('Canary Private Partner', $crawler->filter('[data-testid="insights-pairs-takeaway"]')->text(), 'The friend sees the name.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     private function makeHerAnArtist(): void

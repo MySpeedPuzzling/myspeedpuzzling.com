@@ -224,6 +224,19 @@ final class Insights
         return $this->report !== null && $this->report->totalResultCount >= InsightsReport::MIN_RESULTS;
     }
 
+    /**
+     * A free player with enough results whose free window (the last 3 or 6 months, every piece count) holds none of
+     * them: every section would say "not sure yet" without a reason - the filter row says why instead. From the report
+     * the page already has, no statement of its own.
+     */
+    public function allResultsBeforeFreeWindow(): bool
+    {
+        return $this->isMember === false
+            && $this->enoughResults()
+            && $this->report?->summary->resultCount === 0
+            && $this->criteria->pieces->toParam() === '';
+    }
+
     public function puzzle(null|string $puzzleId): null|InsightsPuzzle
     {
         return $puzzleId !== null ? $this->puzzles[strtolower($puzzleId)] ?? null : null;

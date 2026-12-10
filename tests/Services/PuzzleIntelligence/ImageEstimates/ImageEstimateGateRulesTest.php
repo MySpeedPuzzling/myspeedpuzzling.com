@@ -112,6 +112,89 @@ final class ImageEstimateGateRulesTest extends TestCase
     }
 
     /**
+     * Gate v3 (the shown candidate model v7): open only when the picture model's ranking rule AND the candidate's own
+     * picture-only honesty and k = 0 skill pass - same thresholds as v2.
+     */
+    public function testTheShownCandidateOpensOnlyWhenTheRankingAndItsOwnNumbersPass(): void
+    {
+        $group = self::passing();
+        self::assertSame([], ImageEstimateGate::shownCandidateFailures($group, GateV2Numbers::candidate(self::GENERATION)));
+
+        // What the picture model's own windows say does not decide what v7 shows - its candidate numbers do
+        $pictureWindowsOff = self::passing(['calibration' => self::calibration(['hit50' => 0.44, 'hit50Low' => 0.42, 'hit50High' => 0.46])]);
+        self::assertNotSame([], ImageEstimateGate::failures($pictureWindowsOff));
+        self::assertSame([], ImageEstimateGate::shownCandidateFailures($pictureWindowsOff, GateV2Numbers::candidate(self::GENERATION)));
+    }
+
+    /**
+     * @param array<string, mixed> $groupChange
+     * @param array<string, mixed> $candidateChange
+     */
+    #[DataProvider('failingCandidateGroups')]
+    public function testEveryShownCandidateRuleFailsOnItsOwn(array $groupChange, array $candidateChange, string $failure): void
+    {
+        $failures = ImageEstimateGate::shownCandidateFailures(self::passing($groupChange), GateV2Numbers::candidate(self::GENERATION, $candidateChange));
+
+        self::assertCount(1, $failures, implode(' | ', $failures));
+        self::assertStringContainsString($failure, $failures[0]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, array<string, mixed>, string}>
+     */
+    public static function failingCandidateGroups(): iterable
+    {
+        yield 'a. ranking: the picture model\'s Spearman' => [['spearman' => 0.59], [], 'Spearman'];
+        yield 'a. ranking: too few measured puzzles' => [['measuredPuzzles' => 49], [], 'measured puzzles'];
+        // The production numbers of 150 pc (in-sample 0.393 / 0.686) would never pass
+        yield 'b. honesty: the 50 % window holds too few' => [[], ['calibration' => self::equalWeightCalibration(['hit50' => 0.45, 'hit50Low' => 0.43, 'hit50High' => 0.47])], 'candidate: 50 % window'];
+        yield 'b. honesty: the 80 % window holds too many' => [[], ['calibration' => self::equalWeightCalibration(['hit80' => 0.84, 'hit80Low' => 0.825, 'hit80High' => 0.855])], 'candidate: 80 % window'];
+        yield 'b. honesty: no numbers' => [[], ['calibration' => self::equalWeightCalibration(['hit80High' => null])], 'candidate: no out-of-period 80 %'];
+        yield 'b. skill: not 10 % better than the brand prior' => [[], ['skill' => GateV2Numbers::skill('0', ['maeCandidate' => 0.18, 'maeReference' => 0.19])], 'candidate: k = 0 error'];
+        yield 'b. skill: no sharper window at equal coverage' => [[], ['skill' => GateV2Numbers::skill('0', ['width80Candidate' => 0.60])], 'candidate: k = 0 80 % window'];
+        yield 'b. skill: too few paired solves' => [[], ['skill' => GateV2Numbers::skill('0', ['rows' => 29])], 'candidate: 29 paired solves'];
+    }
+
+    public function testTheShownCandidateKeepsItsHysteresis(): void
+    {
+        $drifted = ['hit80' => 0.835, 'hit80Low' => 0.82, 'hit80High' => 0.85];
+        self::assertNotSame([], ImageEstimateGate::shownCandidateFailures(self::passing(), GateV2Numbers::candidate(self::GENERATION, ['calibration' => self::equalWeightCalibration($drifted)])));
+        self::assertSame([], ImageEstimateGate::shownCandidateFailures(self::passing(), GateV2Numbers::candidate(self::GENERATION, ['calibration' => self::equalWeightCalibration(['previouslyOpen' => true] + $drifted)])));
+        // Beyond ± 5 even open before closes it
+        self::assertNotSame([], ImageEstimateGate::shownCandidateFailures(self::passing(), GateV2Numbers::candidate(self::GENERATION, ['calibration' => self::equalWeightCalibration(['previouslyOpen' => true, 'hit80' => 0.86, 'hit80Low' => 0.85, 'hit80High' => 0.87])])));
+    }
+
+    /**
+     * The candidate's hysteresis a record carries: groups whose candidate windows its numbers opened, with the
+     * generations the candidate rows measured - only from a gate v3 record of the current versions, judged equal-weight.
+     */
+    public function testCandidateHonestyOpenGroupsOfARecord(): void
+    {
+        $open = GateV2Numbers::passing('pieces_500', 'flat', self::GENERATION);
+        $closed = ['candidate' => GateV2Numbers::candidate(self::GENERATION, ['calibration' => self::equalWeightCalibration(['hit50Low' => 0.40])])] + GateV2Numbers::passing('pieces_500', 'box', self::GENERATION);
+        $oldCandidate = ['candidate' => GateV2Numbers::candidate(self::GENERATION, ['modelVersion' => 6])] + GateV2Numbers::passing('pieces_1000', 'flat', self::GENERATION);
+        $record = static fn (int $gateVersion, int $modelVersion): ImageEstimateEvaluationResult => new ImageEstimateEvaluationResult('id', TestClock::now(), $modelVersion, null, 10, [$open, $closed, $oldCandidate], [], [], $gateVersion);
+
+        self::assertSame(['pieces_500|flat' => [self::GENERATION]], ImageEstimateGate::candidateHonestyOpenGroups($record(3, TimePredictionCalculator::MODEL_VERSION)));
+        self::assertSame([], ImageEstimateGate::candidateHonestyOpenGroups($record(2, TimePredictionCalculator::MODEL_VERSION)), 'A gate v2 record has no candidate numbers');
+        self::assertSame([], ImageEstimateGate::candidateHonestyOpenGroups($record(3, TimePredictionCalculator::MODEL_VERSION + 1)), 'Another model version');
+        self::assertSame([], ImageEstimateGate::candidateHonestyOpenGroups(null));
+
+        // Judged by the picture-only window's refit: not the candidate's own fit, earns the opening again
+        $otherRefit = ['candidate' => GateV2Numbers::candidate(self::GENERATION, ['calibration' => self::calibration([])])] + $open;
+        self::assertSame([], ImageEstimateGate::candidateHonestyOpenGroups(new ImageEstimateEvaluationResult('id', TestClock::now(), TimePredictionCalculator::MODEL_VERSION, null, 10, [$otherRefit], [], [], 3)));
+    }
+
+    /**
+     * @param array<string, mixed> $change
+     * @return array<string, mixed>
+     */
+    private static function equalWeightCalibration(array $change): array
+    {
+        return array_diff_key(GateV2Numbers::calibration($change), array_flip(['refitHalfLifeDays', 'refitByFirstSolver', 'refitMinimumEffective']));
+    }
+
+    /**
      * @param array<string, mixed> $change
      * @return array<string, mixed>
      */

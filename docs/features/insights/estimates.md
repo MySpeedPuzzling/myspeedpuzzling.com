@@ -61,7 +61,7 @@ candidate's puzzle columns on each row, its fit and the player's candidate colum
 |---|---|---|
 | Solved before | the candidate's repeat: the statistical centre × its gap offset, its own window (`GetCandidatePrediction::repeatOf()`) | `your_solves` |
 | The candidate's index count k ≥ 5 / 1-4 | the candidate's first try (`GetCandidatePrediction::firstTryOf()` - posterior over the drift-adjusted indices with the picture estimate as the prior, size-curve pace, taste, slope) | `measured` / `first_solves` |
-| k = 0, its prior the picture estimate, **the gate passed** (the same `ImageEstimateGate::passesFor()` call) | the candidate's k = 0 prediction (the estimate as the prior, its own variance; the picture's look-alike term in the window) | `picture` |
+| k = 0, its prior the picture estimate, **the gate passed** (the same `ImageEstimateGate::passesFor()` call - under v7 gate v3: the picture ranking + these very k = 0 predictions' own numbers, `image-estimate-gates.md` "Gate v3") | the candidate's k = 0 prediction (the estimate as the prior, its own variance; the picture's look-alike term in the window) | `picture` |
 | k = 0 otherwise / no pace anywhere / secret | as above (nothing, or the community median) | - / `community` |
 
 The tier stays the puzzle's own (unchanged, the statistical model's indices). The candidate has no fit yet = v3's

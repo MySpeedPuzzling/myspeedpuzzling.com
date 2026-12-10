@@ -488,6 +488,24 @@ Goal: every number the page shows, computed and tested, within the performance b
 
 1. `/image-pipeline-status`: every analyzer but `describe` at 100 % current coverage, or only images that failed for a recorded reason (listed). **`describe` does not hold the launch** (Jan 2026-10-23): the estimate never reads it; it runs last (~6 days on the M3) and its tags (Photo / Drawn, collage grid, themes, style, mood) appear as it goes - each finished picture's `tags` come with the next nightly derive.
 2. Final `/image-pipeline-derive`, including `difficulty_prior` on the complete data. `myspeedpuzzling:evaluate-image-estimates` stores a passing gate record for 500 pc at least.
+   - **The morning run after the derive** (on lily, in this order - never from a worktree, the evaluate command writes):
+     `myspeedpuzzling:fit-prediction-model` (the picture-only window's scales on the new estimates) →
+     `myspeedpuzzling:fit-candidate-prediction-model` (v7 on the new estimates) →
+     `myspeedpuzzling:backfill-solving-time-predictions --recompute-image --recompute-reconstructed` (detached:
+     `--recompute-image` remakes the image / blend rows; v7's k = 0 picture-only rows are rewritten **only** by
+     `--recompute-reconstructed` - every reconstruction from before the candidate's fit, shown ones included, so it runs
+     longer than `--recompute-image` alone - ~1 h for the shown v7 fill, `prediction-history.md` "Production run for the
+     shown v7"; after a slot of the 4×-daily backfill cron, never two backfill runs at once) →
+     `myspeedpuzzling:evaluate-image-estimates`. This
+     stores the first **gate v3** record: while v7 is shown (`PREDICTION_SHOWN_MODEL=v7`) a picture-only first try
+     opens for a size group × image kind only when the picture model's ranking passes **and** v7's own k = 0
+     picture-only numbers pass gate v2's honesty and skill rules (`image-estimate-gates.md` "Gate v3"). Until that
+     record exists every group stays closed. Read the command's "Gate v3" table: in-sample 500 / 1000 / 300 / 100 pc
+     look calibrated, 150 / 250 pc do not (they are pooled into `up_to_300` - Jan decides whether that group may open).
+   - **Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false`** (`src/Services/Insights/SkillMapBuilder.php`) once
+     the analyzers behind the picture traits are complete: until then the skill map shows Photo / Drawn and the
+     picture traits only as a preview group, never as a strength, a weak spot or a finding. The skill map reads only
+     certain traits (`GetInsightsSoloResults` leaves out `puzzle_tag.uncertain`, 2026-12-09).
 3. Jan looks at the admin-visible page and says yes.
 4. Remove the flag:
    - delete `InsightsFeature`'s flag check (keep it as the members / free decision point if useful) and the `.env` entry;

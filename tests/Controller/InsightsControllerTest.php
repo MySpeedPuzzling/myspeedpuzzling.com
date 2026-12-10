@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -143,6 +144,59 @@ final class InsightsControllerTest extends WebTestCase
         $again = $browser->request('GET', self::URL . '?period=all&results=first');
         self::assertCount(1, $again->filter('.ins-filters__stripped'), 'a stripped link after a plain visit still says so');
         self::assertSame($this->resultCount($plain), $this->resultCount($again), 'the same report');
+    }
+
+    /**
+     * A free player whose results are all older than the free window is told why every section is empty, with the
+     * membership in reach where it can be bought (the web; never in an app binary that does not sell) - a member, or a
+     * free player with results in the window, never sees it.
+     */
+    public function testAFreePlayerWithOnlyOlderResultsIsToldWhy(): void
+    {
+        $browser = $this->browser(flag: true, player: self::FREE);
+        $this->growResults($browser, self::FREE, 20);
+
+        $page = $browser->request('GET', self::URL);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-testid="insights-older-than-free-window"]'), 'results in the window: nothing to explain');
+
+        $this->connection($browser)->executeStatement(
+            "UPDATE puzzle_solving_time SET tracked_at = " . TestClock::SQL_NOW . " - INTERVAL '400 days', finished_at = " . TestClock::SQL_NOW . " - INTERVAL '400 days' WHERE player_id = :player",
+            ['player' => self::FREE],
+        );
+
+        $page = $browser->request('GET', self::URL);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->resultCount($page));
+        $note = $page->filter('[data-testid="insights-older-than-free-window"]');
+        self::assertCount(1, $note);
+        self::assertStringContainsString('Free insights cover the last 3 or 6 months', $note->text());
+        self::assertCount(1, $note->filter('a[href="/en/membership"]'));
+
+        // An app binary that does not sell: the reason, no way to membership
+        $page = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+        self::assertResponseIsSuccessful();
+        $note = $page->filter('[data-testid="insights-older-than-free-window"]');
+        self::assertCount(1, $note);
+        self::assertCount(0, $note->filter('a'));
+
+        // A piece-count filter can empty the selection by itself: not this reason
+        $page = $browser->request('GET', self::URL . '?pieces=500');
+        self::assertCount(0, $page->filter('[data-testid="insights-older-than-free-window"]'));
+    }
+
+    public function testAMemberWithOnlyOlderResultsGetsNoFreeWindowNote(): void
+    {
+        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $this->growResults($browser, self::MEMBER, 20);
+        $this->connection($browser)->executeStatement(
+            "UPDATE puzzle_solving_time SET tracked_at = " . TestClock::SQL_NOW . " - INTERVAL '400 days', finished_at = " . TestClock::SQL_NOW . " - INTERVAL '400 days' WHERE player_id = :player",
+            ['player' => self::MEMBER],
+        );
+
+        $page = $browser->request('GET', self::URL . '?period=6m');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-testid="insights-older-than-free-window"]'));
     }
 
     public function testAMemberGetsEverySectionWithoutLocks(): void

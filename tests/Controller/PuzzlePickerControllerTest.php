@@ -278,7 +278,9 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // prediction" on the fourth
         self::assertCount(3, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate [data-testid="estimate-line"]'), 'An estimate on the three puzzles with a prediction');
         self::assertCount(1, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-unavailable'));
-        self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best'), 'Both predicted puzzles she solved compare with her best');
+        // "vs your best" only for a difference of at least the shown time's rounding step (5 min under an hour): her two
+        // solved puzzles are within it, so no card claims a difference the rounded time cannot show
+        self::assertCount(0, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-locked'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-opted-out'));
 
@@ -327,8 +329,9 @@ final class PuzzlePickerControllerTest extends WebTestCase
         self::assertGreaterThan(0, $cardCount);
         self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'));
         self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate'));
-        // Faster than predicted by 2+ min = the estimate is slower than my best
-        self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best:contains("slower than your best")'), 'Faster than predicted = the estimate is slower than my best');
+        // Faster than predicted by 2+ min, but within the shown time's rounding step (5 min under an hour) on every card:
+        // the estimate line says nothing about her best then (PersonalEstimate::stepSeconds())
+        self::assertCount(0, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-vs-best'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="gap"][value="faster"][checked]'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="order"][value="gap_faster"][checked]'));
         self::assertCount(1, $crawler->filter('#puzzlePickerFilters input[name="difficulty[]"][value="3"][checked]'));

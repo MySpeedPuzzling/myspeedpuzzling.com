@@ -665,8 +665,12 @@ gift_vouchers_purchased:
     preheader: "¡Gracias! Tu cupón regalo está listo para imprimir o enviar.|¡Gracias! Tus cupones regalo están listos para imprimir o enviar."
     title: "¡Tu cupón regalo está listo!|¡Tus cupones regalo están listos!"
     intro: "¡Gracias por regalar la membresía de MySpeedPuzzling! Aquí tienes tu cupón de %monthsText% de membresía.|¡Gracias por regalar la membresía de MySpeedPuzzling! Aquí tienes tus %count% cupones, cada uno de %monthsText% de membresía."
-    colours: "Cada cupón viene en 4 colores: abre el que te guste e imprímelo o envíalo como imagen."
-    voucher: "Cupón regalo · %monthsText% de membresía"
+    forward: "Puedes reenviar este correo tal cual a quien lo recibe, o imprimir el cupón en el color que más te guste.|Puedes reenviar este correo tal cual a quienes lo reciben, o imprimir cada cupón en el color que más te guste."
+    voucher: "Cupón regalo de MySpeedPuzzling"
+    voucher_value: "%monthsText% de membresía"
+    code: "Código del cupón"
+    redeem: "Canjear el cupón"
+    pictures: "Cupón para imprimir - elige un color:"
     colour:
         pink: "Rosa"
         purple: "Morado"
@@ -675,6 +679,5 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>Quien lo recibe escanea el código QR del cupón, o inicia sesión en <a href="%claimUrl%">myspeedpuzzling.com</a> e introduce el código. Si ya es miembro, los meses se añaden después de su membresía actual.</p>
         <p>El cupón se puede canjear hasta el <b>%validUntil%</b>.</p>
-    status: "En tu página de membresía puedes ver tus cupones en cualquier momento y si ya se han canjeado."
-    button: "Mis cupones regalo"
+    buyer_note: "Para quien compra: tus cupones y si ya se han canjeado están siempre en <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">tu página de membresía</a>."
     thanks: "¡Gracias por apoyar MySpeedPuzzling y por compartir la alegría de los puzzles!"

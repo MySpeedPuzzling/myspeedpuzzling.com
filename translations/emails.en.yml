@@ -674,8 +674,12 @@ gift_vouchers_purchased:
     preheader: "Thank you! Your gift voucher is ready to print or send.|Thank you! Your gift vouchers are ready to print or send."
     title: "Your gift voucher is ready!|Your gift vouchers are ready!"
     intro: "Thank you for giving MySpeedPuzzling membership! Here is your voucher for %monthsText% of membership.|Thank you for giving MySpeedPuzzling membership! Here are your %count% vouchers, each for %monthsText% of membership."
-    colours: "Every voucher comes in 4 colours - open the one you like, then print it or send it as a picture."
-    voucher: "Gift voucher · %monthsText% of membership"
+    forward: "You can forward this e-mail to the lucky puzzler just as it is, or print the voucher in the colour you like.|You can forward this e-mail to the lucky puzzlers just as it is, or print each voucher in the colour you like."
+    voucher: "MySpeedPuzzling gift voucher"
+    voucher_value: "%monthsText% of membership"
+    code: "Voucher code"
+    redeem: "Redeem the voucher"
+    pictures: "Printable voucher - pick a colour:"
     colour:
         pink: "Pink"
         purple: "Purple"
@@ -684,6 +688,5 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>The recipient scans the QR code on the voucher, or signs in at <a href="%claimUrl%">myspeedpuzzling.com</a> and enters the code. If they are already a member, the months are added after their current membership.</p>
         <p>The voucher can be redeemed until <b>%validUntil%</b>.</p>
-    status: "On your membership page you can see your vouchers at any time and whether they have been redeemed."
-    button: "My gift vouchers"
+    buyer_note: "For the buyer: your vouchers and whether they have been redeemed are always on <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">your membership page</a>."
     thanks: "Thank you for supporting MySpeedPuzzling - and for sharing the joy of puzzling!"

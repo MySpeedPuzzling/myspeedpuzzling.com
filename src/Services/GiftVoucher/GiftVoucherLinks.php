@@ -45,9 +45,16 @@ readonly final class GiftVoucherLinks
         return $urls;
     }
 
-    public function claimUrl(string $locale): string
+    public function claimUrl(string $locale, null|string $code = null): string
     {
-        return $this->urlGenerator->generate('claim_voucher', ['_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL);
+        $parameters = ['_locale' => $locale];
+
+        if ($code !== null) {
+            // The claim page fills the code in (as from the QR code)
+            $parameters['code'] = $code;
+        }
+
+        return $this->urlGenerator->generate('claim_voucher', $parameters, UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     public function membershipUrl(string $locale): string

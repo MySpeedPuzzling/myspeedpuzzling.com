@@ -665,8 +665,12 @@ gift_vouchers_purchased:
     preheader: "Merci ! Votre bon cadeau est prêt à imprimer ou à envoyer.|Merci ! Vos bons cadeaux sont prêts à imprimer ou à envoyer."
     title: "Votre bon cadeau est prêt !|Vos bons cadeaux sont prêts !"
     intro: "Merci d'offrir l'adhésion MySpeedPuzzling ! Voici votre bon pour %monthsText% d'adhésion.|Merci d'offrir l'adhésion MySpeedPuzzling ! Voici vos %count% bons, chacun pour %monthsText% d'adhésion."
-    colours: "Chaque bon existe en 4 couleurs : ouvrez celle qui vous plaît, puis imprimez-la ou envoyez-la en image."
-    voucher: "Bon cadeau · %monthsText% d'adhésion"
+    forward: "Vous pouvez transférer cet e-mail tel quel à la personne qui le reçoit, ou imprimer le bon dans la couleur qui vous plaît.|Vous pouvez transférer cet e-mail tel quel aux personnes qui les reçoivent, ou imprimer chaque bon dans la couleur qui vous plaît."
+    voucher: "Bon cadeau MySpeedPuzzling"
+    voucher_value: "%monthsText% d'adhésion"
+    code: "Code du bon"
+    redeem: "Utiliser le bon"
+    pictures: "Bon à imprimer - choisissez une couleur :"
     colour:
         pink: "Rose"
         purple: "Violet"
@@ -675,6 +679,5 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>Le destinataire scanne le QR code du bon, ou se connecte sur <a href="%claimUrl%">myspeedpuzzling.com</a> et saisit le code. S'il est déjà membre, les mois s'ajoutent après son adhésion actuelle.</p>
         <p>Le bon peut être utilisé jusqu'au <b>%validUntil%</b>.</p>
-    status: "Sur votre page d'adhésion, vous voyez à tout moment vos bons et s'ils ont été utilisés."
-    button: "Mes bons cadeaux"
+    buyer_note: "Pour l'acheteur : vos bons et leur utilisation sont toujours visibles sur <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">votre page d'adhésion</a>."
     thanks: "Merci de soutenir MySpeedPuzzling et de partager le plaisir des puzzles !"

@@ -665,8 +665,12 @@ gift_vouchers_purchased:
     preheader: "ありがとうございます！ギフト券を印刷・送付できます。"
     title: "ギフト券の準備ができました！"
     intro: "MySpeedPuzzlingのメンバーシップを贈っていただきありがとうございます！メンバーシップ%monthsText%分のギフト券（%count%枚）をお届けします。"
-    colours: "どのギフト券も4色から選べます。好きな色を開いて、印刷するか画像で送ってください。"
-    voucher: "ギフト券 · メンバーシップ%monthsText%"
+    forward: "このメールはそのまま贈る相手に転送できます。好きな色のギフト券を印刷して渡すこともできます。"
+    voucher: "MySpeedPuzzlingギフト券"
+    voucher_value: "メンバーシップ%monthsText%"
+    code: "ギフト券コード"
+    redeem: "ギフト券を利用する"
+    pictures: "印刷用ギフト券 - 色を選んでください："
     colour:
         pink: "ピンク"
         purple: "パープル"
@@ -675,6 +679,5 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>受け取った方はギフト券のQRコードを読み取るか、<a href="%claimUrl%">myspeedpuzzling.com</a>にログインしてコードを入力します。すでにメンバーの場合は、今のメンバーシップの後に月数が追加されます。</p>
         <p>ギフト券は<b>%validUntil%</b>まで利用できます。</p>
-    status: "メンバーシップページで、いつでもギフト券と利用状況を確認できます。"
-    button: "マイギフト券"
+    buyer_note: "購入された方へ：ギフト券と利用状況は<a href=\"%membershipUrl%\" style=\"color: #6b7488;\">メンバーシップページ</a>でいつでも確認できます。"
     thanks: "MySpeedPuzzlingを応援し、パズルの楽しさを広めてくださりありがとうございます！"

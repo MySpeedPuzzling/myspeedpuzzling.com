@@ -665,8 +665,12 @@ gift_vouchers_purchased:
     preheader: "Vielen Dank! Ihr Geschenkgutschein ist bereit zum Drucken oder Versenden.|Vielen Dank! Ihre Geschenkgutscheine sind bereit zum Drucken oder Versenden."
     title: "Ihr Geschenkgutschein ist bereit!|Ihre Geschenkgutscheine sind bereit!"
     intro: "Danke, dass Sie eine MySpeedPuzzling-Mitgliedschaft verschenken! Hier ist Ihr Gutschein für %monthsText% Mitgliedschaft.|Danke, dass Sie eine MySpeedPuzzling-Mitgliedschaft verschenken! Hier sind Ihre %count% Gutscheine, jeder für %monthsText% Mitgliedschaft."
-    colours: "Jeden Gutschein gibt es in 4 Farben - öffnen Sie die gewünschte und drucken Sie sie aus oder senden Sie sie als Bild."
-    voucher: "Geschenkgutschein · %monthsText% Mitgliedschaft"
+    forward: "Sie können diese E-Mail der beschenkten Person einfach weiterleiten oder den Gutschein in Ihrer Lieblingsfarbe ausdrucken.|Sie können diese E-Mail den Beschenkten einfach weiterleiten oder jeden Gutschein in Ihrer Lieblingsfarbe ausdrucken."
+    voucher: "MySpeedPuzzling-Geschenkgutschein"
+    voucher_value: "%monthsText% Mitgliedschaft"
+    code: "Gutscheincode"
+    redeem: "Gutschein einlösen"
+    pictures: "Gutschein zum Ausdrucken - Farbe wählen:"
     colour:
         pink: "Rosa"
         purple: "Lila"
@@ -675,6 +679,5 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>Die beschenkte Person scannt den QR-Code auf dem Gutschein oder meldet sich auf <a href="%claimUrl%">myspeedpuzzling.com</a> an und gibt den Code ein. Ist sie schon Mitglied, kommen die Monate nach der laufenden Mitgliedschaft dazu.</p>
         <p>Der Gutschein kann bis <b>%validUntil%</b> eingelöst werden.</p>
-    status: "Auf Ihrer Mitgliedschaftsseite sehen Sie jederzeit Ihre Gutscheine und ob sie eingelöst wurden."
-    button: "Meine Geschenkgutscheine"
+    buyer_note: "Für die kaufende Person: Ihre Gutscheine und ob sie eingelöst wurden, sehen Sie jederzeit auf <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">Ihrer Mitgliedschaftsseite</a>."
     thanks: "Danke, dass Sie MySpeedPuzzling unterstützen - und die Freude am Puzzeln teilen!"

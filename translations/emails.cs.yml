@@ -665,8 +665,12 @@ gift_vouchers_purchased:
     preheader: "Děkujeme! Dárkový poukaz je připravený k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání."
     title: "Váš dárkový poukaz je připravený!|Vaše dárkové poukazy jsou připravené!|Vaše dárkové poukazy jsou připravené!"
     intro: "Děkujeme, že darujete členství MySpeedPuzzling! Tady je váš poukaz na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady jsou vaše %count% poukazy, každý na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady je vašich %count% poukazů, každý na %monthsText% členství."
-    colours: "Každý poukaz je ve 4 barvách - otevřete tu, která se vám líbí, a vytiskněte ji nebo pošlete jako obrázek."
-    voucher: "Dárkový poukaz na %monthsText% členství"
+    forward: "Tento e-mail můžete obdarovanému rovnou přeposlat, nebo poukaz vytisknout v barvě, která se vám líbí.|Tento e-mail můžete obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se vám líbí.|Tento e-mail můžete obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se vám líbí."
+    voucher: "Dárkový poukaz MySpeedPuzzling"
+    voucher_value: "%monthsText% členství"
+    code: "Kód poukazu"
+    redeem: "Uplatnit poukaz"
+    pictures: "Poukaz k vytištění - vyberte barvu:"
     colour:
         pink: "Růžová"
         purple: "Fialová"
@@ -675,6 +679,5 @@ gift_vouchers_purchased:
     how_to_redeem: |
         <p>Obdarovaný naskenuje QR kód na poukazu, nebo se přihlásí na <a href="%claimUrl%">myspeedpuzzling.com</a> a zadá kód. Pokud už je členem, měsíce se přidají za jeho stávající členství.</p>
         <p>Poukaz lze uplatnit do <b>%validUntil%</b>.</p>
-    status: "Na stránce svého členství kdykoli uvidíte své poukazy a to, zda už byly uplatněny."
-    button: "Moje dárkové poukazy"
+    buyer_note: "Pro kupujícího: své poukazy a to, zda už byly uplatněny, najdete vždy na <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">stránce svého členství</a>."
     thanks: "Děkujeme, že podporujete MySpeedPuzzling - a že šíříte radost ze skládání!"

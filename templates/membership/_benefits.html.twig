@@ -9,12 +9,11 @@
       show_links - true while the viewer can use them (member, trial): each line links to its feature
     rel: nofollow on player statistics, like every link to it (a crawl trap, see public/robots.txt)
 #}
-{% set insights_on = insights_visible() %}
 {% set xp_on = xp_system_visible() %}
 
 {% set groups = [
     {key: 'understand', icon: 'bi-lightbulb', items: [
-        {key: 'insights', url: path('insights'), shortcut: true, visible: insights_on, new: true},
+        {key: 'insights', url: path('insights'), shortcut: true, new: true},
         {key: 'difficulty', url: path('puzzles')},
         {key: 'predictions', url: path('my_profile')},
         {key: 'statistics', url: path('player_statistics', {playerId: player_id}), rel: 'nofollow', shortcut: true},

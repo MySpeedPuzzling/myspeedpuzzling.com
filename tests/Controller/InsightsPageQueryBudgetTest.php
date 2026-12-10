@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -22,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class InsightsPageQueryBudgetTest extends WebTestCase
 {
     use ClonesSolvingTimes;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     /** Cache key 1 + solo results, close calls, context, hydrate */
@@ -31,16 +29,8 @@ final class InsightsPageQueryBudgetTest extends WebTestCase
     /** Account, profile, unread conversations, unread notifications + the header's profile row (GetPlayerProfile::byId) */
     public const int PAGE_OVERHEAD = 5;
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     public function testTheFirstResponseCostsTheSameForASmallAndABigPlayer(): void
     {
-        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 

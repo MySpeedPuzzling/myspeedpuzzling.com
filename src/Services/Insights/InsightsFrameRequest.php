@@ -16,7 +16,7 @@ use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The rules every lazy Insights part shares with the page (InsightsController, the Insights live component): the
- * signed-in player's own data only (the URL carries no player), a 404 while InsightsFeature hides the page, membership
+ * signed-in player's own data only (the URL carries no player, a 404 for nobody signed in), membership
  * with trials counted, the predictions setting, the player's time zone for the filters, and the page's filters from
  * the URL - only the ones the part reads, a free player's members-only values dropped (InsightsCriteria).
  */
@@ -24,19 +24,18 @@ readonly final class InsightsFrameRequest
 {
     public function __construct(
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        private InsightsFeature $insightsFeature,
         private RouterInterface $router,
     ) {
     }
 
     /**
-     * @throws NotFoundHttpException while the viewer may not see Insights
+     * @throws NotFoundHttpException for nobody signed in
      */
     public function context(Request $request, InsightsLazyPart $part): InsightsFrameContext
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($profile === null || $this->insightsFeature->isVisibleTo($profile) === false) {
+        if ($profile === null) {
             throw new NotFoundHttpException();
         }
 

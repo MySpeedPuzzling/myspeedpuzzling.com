@@ -374,13 +374,14 @@ final class CollectionDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-my-fastest-seconds]'));
     }
 
-    public function testPredictionsPillForAnEligibleMemberOnly(): void
+    public function testPredictionsModeShowsTheEstimateLineForAnEligibleMemberOnly(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->setDisplayMode($browser, PlayerFixture::PLAYER_WITH_STRIPE, CollectionDisplayMode::TimesPredictions);
 
-        // Own public collection: PUZZLE_500_01 solved once (2100) -> personal prediction pill
+        // Own public collection: PUZZLE_500_01 solved once (2100) - the personal estimate line stands in for the old
+        // prediction pill (docs/features/insights/estimates.md)
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('Display: My times + predictions', $crawler->filter('.collection-display-toggle')->text());
@@ -389,14 +390,8 @@ final class CollectionDetailControllerTest extends WebTestCase
         $item = $crawler->filter('#library-collection-' . PuzzleFixture::PUZZLE_500_01);
         self::assertSame('Solved 1×', $item->filter('.collection-my-times-solved')->text());
         self::assertSame('2100', $item->attr('data-my-fastest-seconds'));
-        $pill = $item->filter('.collection-prediction');
-        self::assertCount(1, $pill);
-        self::assertMatchesRegularExpression('/~\d+min/', $pill->text());
-        self::assertStringContainsString('Your prediction:', (string) $pill->attr('title'));
-        self::assertMatchesRegularExpression('/Likely .+ · half of solves land inside/u', (string) $pill->attr('title'));
-        self::assertStringContainsString('Based on your 1 previous solves', (string) $pill->attr('title'));
-        self::assertCount(1, $pill->filter('.bi-person-check'), 'personalised marker');
-        self::assertMatchesRegularExpression('/^\d+$/', (string) $item->attr('data-predicted-seconds'));
+        self::assertCount(0, $item->filter('.collection-prediction'), 'the estimate line stands in for the pill');
+        self::assertCount(1, $item->filter('[data-testid="estimate-line"]'));
 
         // A non-member with the same persisted value is served "My times" only
         self::ensureKernelShutdown();

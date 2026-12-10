@@ -10,14 +10,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The Insights page (docs/features/insights/page.md): behind INSIGHTS_PUBLIC (admins always), always the viewer's own,
+ * The Insights page (docs/features/insights/page.md): every signed-in player's own, always the viewer's own,
  * every section for a free and a member player - a free player's HTML carries locks with counts, never members-only
  * content - predictions switched off, the empty state, and the canaries (secret puzzles, suspicious results, other
  * players).
@@ -25,9 +24,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class InsightsControllerTest extends WebTestCase
 {
     use ClonesSolvingTimes;
-    use OverridesFeatureFlagEnv;
 
-    private const string FLAG = 'INSIGHTS_PUBLIC';
     private const string URL = '/en/insights';
     private const string FREE = PlayerFixture::PLAYER_REGULAR;
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -35,31 +32,11 @@ final class InsightsControllerTest extends WebTestCase
     /** Every section of the first response, in page order */
     private const array SECTIONS = ['profile', 'form', 'skills', 'expected', 'median', 'close-calls', 'learning', 'habits'];
 
-    protected function tearDown(): void
+    public function testEverySignedInPlayerHasTheTabAndTheMenuRow(): void
     {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
-    public function testWhileTheFlagIsOffAPlayerReachesNothingNew(): void
-    {
-        $browser = $this->browser(flag: false, player: self::FREE);
-
-        $browser->request('GET', self::URL);
-        self::assertResponseStatusCodeSame(404);
+        $browser = $this->browser(player: self::FREE);
 
         $profile = $browser->request('GET', $this->profileUrl($browser, self::FREE));
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $profile->filter('a.player-tab[href="' . self::URL . '"]'), 'no tab');
-        self::assertCount(0, $profile->filter('[data-testid="menu-insights"]'), 'no menu row');
-    }
-
-    public function testAnAdminAlwaysSeesIt(): void
-    {
-        $browser = $this->browser(flag: false, player: PlayerFixture::PLAYER_ADMIN);
-
-        $profile = $browser->request('GET', $this->profileUrl($browser, PlayerFixture::PLAYER_ADMIN));
         // In the header and in its compact bar
         self::assertCount(2, $profile->filter('a.player-tab[href="' . self::URL . '"]'));
         self::assertCount(1, $profile->filter('[data-testid="menu-insights"]'));
@@ -70,13 +47,12 @@ final class InsightsControllerTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
 
         // Somebody else's profile never has the tab - Insights are self-only
-        $other = $browser->request('GET', $this->profileUrl($browser, self::FREE));
+        $other = $browser->request('GET', $this->profileUrl($browser, self::MEMBER));
         self::assertCount(0, $other->filter('a.player-tab[href="' . self::URL . '"]'));
     }
 
     public function testAGuestIsSentToSignIn(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
 
         $browser->request('GET', self::URL);
@@ -87,7 +63,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testAFreePlayerGetsEverySectionAndLocksWithCounts(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
         $this->growResults($browser, self::FREE, 40);
 
         $page = $browser->request('GET', self::URL);
@@ -130,7 +106,7 @@ final class InsightsControllerTest extends WebTestCase
      */
     public function testTheMembersNoticeBelongsToTheRequestNotTheCachedReport(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
         $this->growResults($browser, self::FREE, 20);
         // One kernel for every request: the page cache (an array pool in tests) keeps what the first visit built
         $browser->disableReboot();
@@ -153,7 +129,7 @@ final class InsightsControllerTest extends WebTestCase
      */
     public function testAFreePlayerWithOnlyOlderResultsIsToldWhy(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
         $this->growResults($browser, self::FREE, 20);
 
         $page = $browser->request('GET', self::URL);
@@ -187,7 +163,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testAMemberWithOnlyOlderResultsGetsNoFreeWindowNote(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->growResults($browser, self::MEMBER, 20);
         $this->connection($browser)->executeStatement(
             "UPDATE puzzle_solving_time SET tracked_at = " . TestClock::SQL_NOW . " - INTERVAL '400 days', finished_at = " . TestClock::SQL_NOW . " - INTERVAL '400 days' WHERE player_id = :player",
@@ -201,7 +177,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testAMemberGetsEverySectionWithoutLocks(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->growResults($browser, self::MEMBER, 40);
 
         $page = $browser->request('GET', self::URL . '?period=all');
@@ -227,7 +203,7 @@ final class InsightsControllerTest extends WebTestCase
     #[DataProvider('provideLocalesAndPlayers')]
     public function testThePageRendersInEveryLanguage(string $locale, string $playerId): void
     {
-        $browser = $this->browser(flag: true, player: $playerId);
+        $browser = $this->browser(player: $playerId);
         $this->growResults($browser, $playerId, 30);
 
         $page = $browser->request('GET', '/' . $locale . '/insights?period=all');
@@ -243,7 +219,7 @@ final class InsightsControllerTest extends WebTestCase
      */
     public function testTheProfileCardRendersFromTheDailyRow(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
         $this->growResults($browser, self::FREE, 20);
         $this->connection($browser)->executeStatement(
             "INSERT INTO player_insights_profile (player_id, computed_at,
@@ -277,7 +253,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testPredictionsSwitchedOffMeanNoExpectedTimes(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->growResults($browser, self::MEMBER, 20);
         $this->connection($browser)->executeStatement('UPDATE player SET time_predictions_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
 
@@ -293,7 +269,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testFewerThanTenResultsGetTheEmptyState(): void
     {
-        $browser = $this->browser(flag: true, player: self::FREE);
+        $browser = $this->browser(player: self::FREE);
         $this->connection($browser)->executeStatement("UPDATE puzzle_solving_time SET suspicious = true WHERE player_id = :id AND puzzling_type = 'solo'", ['id' => self::FREE]);
 
         $page = $browser->request('GET', self::URL);
@@ -306,7 +282,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testSecretPuzzlesAndSuspiciousResultsStayOut(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $this->growResults($browser, self::MEMBER, 30);
 
         $page = $browser->request('GET', self::URL . '?period=all');
@@ -343,7 +319,7 @@ final class InsightsControllerTest extends WebTestCase
 
     public function testSeeWhyLinksFromTheOwnRecapAndResultDetail(): void
     {
-        $browser = $this->browser(flag: true, player: self::MEMBER);
+        $browser = $this->browser(player: self::MEMBER);
         $timeId = $this->growResults($browser, self::MEMBER, 1)[0];
         // Below InsightsReport::MIN_RESULTS: the page itself (its empty state says why), no section to jump to
         $this->connection($browser)->executeStatement(
@@ -374,18 +350,6 @@ final class InsightsControllerTest extends WebTestCase
         self::assertCount(0, $detail->filter('[data-testid="result-see-why"]'));
     }
 
-    public function testNoSeeWhyWhileTheFlagHidesInsights(): void
-    {
-        $browser = $this->browser(flag: false, player: self::MEMBER);
-        $timeId = $this->growResults($browser, self::MEMBER, 1)[0];
-
-        $browser->request('GET', '/en/result/' . $timeId);
-        self::assertCount(0, (new Crawler((string) $browser->getResponse()->getContent()))->filter('[data-testid="result-see-why"]'));
-
-        $browser->request('GET', '/en/time-added/' . $timeId);
-        self::assertCount(0, (new Crawler((string) $browser->getResponse()->getContent()))->filter('[data-testid="recap-see-why"]'));
-    }
-
     private function assertEverySection(Crawler $page): void
     {
         foreach (self::SECTIONS as $section) {
@@ -401,11 +365,8 @@ final class InsightsControllerTest extends WebTestCase
         return (int) preg_replace('/\D/', '', $page->filter('.ins-filters__row .ins-filters__count')->text());
     }
 
-    private function browser(bool $flag, string $player): KernelBrowser
+    private function browser(string $player): KernelBrowser
     {
-        // Before the kernel boots - the flag is a container parameter
-        $this->overrideFeatureFlagEnv(self::FLAG, $flag);
-
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $player);
 

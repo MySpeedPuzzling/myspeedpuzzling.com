@@ -1,11 +1,9 @@
 {# One picker card: puzzle basics, my history on it, community numbers, insights (members), CTAs.
    Expects: suggestion (PuzzlePickerSuggestion), position (1-based, for eager image loading), criteria,
-   predictions (puzzle id => TimePredictionResult, only for members with predictions),
-   estimates (null|PersonalEstimates - while Insights are shown: the one-line estimate replaces the prediction row) #}
+   estimates (null|PersonalEstimates - set for every signed-in viewer: the one-line estimate is the card's time) #}
 {% from 'puzzle_intelligence/_macros.html.twig' import difficulty_icon %}
 {% set puzzle_full_name = (suggestion.manufacturerName is not null ? suggestion.manufacturerName ~ ' ' : '') ~ suggestion.puzzleName %}
 {% set is_authenticated = criteria.isAuthenticated %}
-{% set prediction = (predictions|default({}))[suggestion.puzzleId] ?? null %}
 <div class="card card-body shadow p-3 puzzle-picker-card">
     <div class="d-flex">
         <div class="flex-shrink-0 me-3" style="width: 90px;">
@@ -117,12 +115,12 @@
             {% endif %}
         </div>
 
-        {# Prediction row - the Insights layer on the card. Guests: nothing. Non-members: one locked
-           row. Members who opted out: the opt-out notice. Eligible members: the same numbers as the
-           puzzle detail page (personalised or statistical), plus how it compares to my best. #}
+        {# Your time on it - the Insights layer on the card. Guests: nothing. Non-members: one locked
+           row. Members who opted out: the opt-out notice. Eligible members: the personal estimate, the same
+           numbers as the puzzle detail page, plus how it compares to my best. #}
         {% if is_authenticated %}
             {% if estimates|default(null) is not null and not estimates.locked and not estimates.optedOut %}
-                {# Your time on it, option C (docs/features/insights/estimates.md) - while Insights are shown to the viewer #}
+                {# Your time on it, option C (docs/features/insights/estimates.md) #}
                 {% if estimates.of(suggestion.puzzleId) is not null %}
                     <div class="mt-1 puzzle-picker-estimate">
                         {{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: suggestion.puzzleId, name: suggestion.puzzleName}, with_context = false) }}
@@ -156,36 +154,6 @@
                 <div class="mt-1 text-muted puzzle-picker-prediction-opted-out">
                     <i class="bi bi-eye-slash me-1"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
                     <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
-                </div>
-            {% elseif prediction is not null %}
-                <div class="mt-1 puzzle-picker-prediction">
-                    <span class="text-muted"><i class="bi bi-clock-history me-1"></i>{{ 'puzzle_picker.card.prediction'|trans }}</span>
-                    <span class="fw-bold">~{{ prediction.predictedSeconds|compactTime }}</span>
-                    {# The calibrated 50 % "likely" window, rounded (PredictionWindow) - docs/features/insights/README.md §3 #}
-                    <span class="text-muted puzzle-picker-prediction-window">· {{ 'puzzle_intelligence.prediction.window.likely'|trans({'%range%': prediction_window(prediction)|prediction_window_range}) }}</span>
-                </div>
-                <div class="text-muted small">
-                    {% if prediction.isPersonalized and prediction.predictedAttemptNumber is not null %}
-                        {{ 'puzzle_intelligence.prediction.personal_attempt_explanation'|trans({'%attempt%': prediction.predictedAttemptNumber, '%count%': prediction.personalSolveCount}) }}
-                    {% elseif prediction.isPersonalized %}
-                        {{ 'puzzle_intelligence.prediction.personal_explanation'|trans({'%count%': prediction.personalSolveCount}) }}
-                    {% else %}
-                        {{ 'puzzle_intelligence.prediction.explanation'|trans }}
-                    {% endif %}
-                </div>
-                {% if suggestion.myFastestSeconds is not null %}
-                    {% set delta_minutes = ((suggestion.myFastestSeconds - prediction.predictedSeconds) / 60)|round %}
-                    {% if delta_minutes > 0 %}
-                        <div class="text-success puzzle-picker-prediction-vs-best"><i class="bi bi-arrow-right-short"></i>{{ 'puzzle_picker.card.prediction_beats_record'|trans({'%delta%': (delta_minutes * 60)|compactTime}) }}</div>
-                    {% elseif delta_minutes < 0 %}
-                        <div class="text-muted puzzle-picker-prediction-vs-best"><i class="bi bi-arrow-right-short"></i>{{ 'puzzle_picker.card.prediction_slower_than_best'|trans({'%delta%': (delta_minutes|abs * 60)|compactTime}) }}</div>
-                    {% else %}
-                        <div class="text-muted puzzle-picker-prediction-vs-best"><i class="bi bi-arrow-right-short"></i>{{ 'puzzle_picker.card.prediction_at_best'|trans }}</div>
-                    {% endif %}
-                {% endif %}
-            {% else %}
-                <div class="mt-1 text-muted puzzle-picker-prediction-unavailable">
-                    <i class="bi bi-clock-history me-1"></i>{{ 'puzzle_picker.card.prediction_unavailable'|trans }}
                 </div>
             {% endif %}
         {% endif %}

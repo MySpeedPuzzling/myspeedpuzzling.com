@@ -257,8 +257,8 @@ final class MembershipControllerTest extends WebTestCase
         self::assertStringNotContainsString('Monthly and yearly reports', $page);
         self::assertStringNotContainsString('look forward to', $page);
 
-        // Insights stay behind INSIGHTS_PUBLIC (off in tests) for players
-        self::assertStringNotContainsString('Your strengths, close calls', $page);
+        // Insights are listed for everybody since the launch
+        self::assertStringContainsString('Your strengths, close calls', $page);
     }
 
     public function testAMemberGetsLinksToTheirFeaturesInTheList(): void

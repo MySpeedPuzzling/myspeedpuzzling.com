@@ -19,8 +19,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Lazy frame of the Insights page: "What from my shelf suits me?" (ShelfPicks) - members; a free player gets the lock
  * with the number of unsolved shelf puzzles. A pick is its expected time, so time predictions switched off = the note
  * and the setting instead. Each pick's time is stream 6c's estimate line (docs/features/insights/estimates.md): the
- * same numbers as the puzzle page and the lists, one statement for the picks (ResolvePersonalEstimates, members only,
- * gated by InsightsFeature like every surface of it).
+ * same numbers as the puzzle page and the lists, one statement for the picks (ResolvePersonalEstimates, members only).
  */
 final class InsightsShelfFrameController extends AbstractController
 {

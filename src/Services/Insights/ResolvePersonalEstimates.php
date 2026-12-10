@@ -16,19 +16,17 @@ use SpeedPuzzling\Web\Value\PiecesGroup;
 /**
  * Who sees personal time estimates (option C, docs/features/insights/estimates.md) and the one call every surface
  * makes - the puzzle page, the collection-like lists, the Puzzle Picker cards and the marketplace cards:
- * - null while InsightsFeature hides Insights from the viewer (INSIGHTS_PUBLIC off, not an admin) or for a guest:
- *   the templates render exactly what they rendered before, and nothing is queried;
+ * - null for a guest: the templates render the page without estimates, and nothing is queried;
  * - locked for a signed-in player without an active membership (a free trial counts as one) - nothing queried;
  * - opted out for a member who switched time predictions off - nothing queried;
  * - else the estimates: one statement for the whole list (GetPersonalEstimates), plus the gate record once per request
  *   when a listed puzzle nobody has measured has a picture estimate (ImageEstimateGate - it fails closed: picture-only
- *   estimates show only for a size group × image kind whose gate passed, even after the flag is gone).
+ *   estimates show only for a size group × image kind whose gate passed).
  * The viewer decides, never whoever the list belongs to: the times are always the viewer's own.
  */
 readonly final class ResolvePersonalEstimates
 {
     public function __construct(
-        private InsightsFeature $insightsFeature,
         private GetPersonalEstimates $getPersonalEstimates,
         private ImageEstimateGate $imageEstimateGate,
     ) {
@@ -39,7 +37,7 @@ readonly final class ResolvePersonalEstimates
      */
     public function forViewer(null|PlayerProfile $viewer, array $puzzleIds): null|PersonalEstimates
     {
-        if ($viewer === null || $this->insightsFeature->isVisibleTo($viewer) === false) {
+        if ($viewer === null) {
             return null;
         }
 

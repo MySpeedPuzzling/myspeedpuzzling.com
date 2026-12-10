@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
-use SpeedPuzzling\Web\Query\GetPlayerPrediction;
 use SpeedPuzzling\Web\Query\GetPuzzleCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -47,7 +46,6 @@ final class PuzzleDetailController extends AbstractController
         readonly private GetPendingPuzzleProposals $getPendingPuzzleProposals,
         readonly private ClockInterface $clock,
         readonly private GetPuzzleDifficulty $getPuzzleDifficulty,
-        readonly private GetPlayerPrediction $getPlayerPrediction,
         readonly private GetRelatedPuzzles $getRelatedPuzzles,
         readonly private GetPuzzleSummary $getPuzzleSummary,
         readonly private CatalogueStatsProvider $catalogueStatsProvider,
@@ -100,17 +98,11 @@ final class PuzzleDetailController extends AbstractController
 
         $puzzleDifficulty = $this->getPuzzleDifficulty->byPuzzleId($puzzleId);
 
-        // Personal time estimates (docs/features/insights/estimates.md): null while Insights are hidden from the viewer
-        // (INSIGHTS_PUBLIC, admins always) - the page is then exactly what it was. Otherwise the estimate card shows the
-        // prediction (the same number, from the same calculator) and the Insights panel leaves its own out
+        // Personal time estimates (docs/features/insights/estimates.md): null for a guest. The estimate card shows the
+        // prediction (the same number, from the same calculator); the Insights panel has none of its own
         $estimates = $this->resolvePersonalEstimates->forViewer($loggedPlayer, [$puzzleId]);
         $estimate = $estimates?->of($puzzleId);
         $collectionContext = null;
-        $timePrediction = null;
-
-        if ($estimates === null && $loggedPlayer !== null && $loggedPlayer->activeMembership && !$loggedPlayer->timePredictionsOptedOut) {
-            $timePrediction = $this->getPlayerPrediction->forPuzzle($loggedPlayer->playerId, $puzzleId);
-        }
 
         if ($estimate !== null && $loggedPlayer !== null && $puzzleCollections !== []) {
             $collectionContext = $this->resolvePersonalEstimates->collectionContext($loggedPlayer, $estimate);
@@ -157,7 +149,6 @@ final class PuzzleDetailController extends AbstractController
             'has_pending_proposals' => $hasPendingProposals,
             'is_image_hidden' => $isImageHidden,
             'puzzle_difficulty' => $puzzleDifficulty,
-            'time_prediction' => $timePrediction,
             'estimates' => $estimates,
             'estimate_collection_context' => $collectionContext,
             'show_seo_sections' => $showSeoSections,

@@ -190,7 +190,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertStringEndsWith('/join/' . $token, $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy-url]')->text());
         self::assertStringEndsWith('/join/' . $token, (string) $crawler->filter('[data-get-ready-row="join_link"] [data-get-ready-copy]')->attr('data-online-join-copy-url-value'));
         self::assertStringContainsString('/en/online-rounds/' . $round . '/settings', (string) $crawler->filter('[data-get-ready-row="join_link"] a')->attr('href'));
-        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Open your own join link on a phone');
+        self::assertSelectorTextContains('[data-get-ready-row="online_test_run"]', 'Join through your own link on a phone');
         self::assertStringContainsString('/en/manage-round-stopwatch/' . $round, (string) $crawler->filter('[data-get-ready-row="online_test_run"] a')->attr('href'));
 
         // Somebody joined: done, counted - and a participant who is not a joiner is not counted

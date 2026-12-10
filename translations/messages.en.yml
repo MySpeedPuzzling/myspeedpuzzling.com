@@ -19855,7 +19855,6 @@ result_comments:
     edited: "edited"
     deleted_line: "Comment deleted"
     hidden_line: "Hidden comment"
-    turned_off: "Comments are turned off"
     private_note: "Others see your comment as from a Hidden Puzzler, unless they may see your profile."
     actions: "Comment actions"
     muted: "You can't comment right now."
@@ -19881,7 +19880,7 @@ result_comments:
         more: "Show more"
 comments_opt_out:
     label: "Hide comments"
-    help: "Comments disappear for you, and nobody can comment on your results. Nothing is deleted."
+    help: "You won't see comments and won't get notified about them. Nothing is deleted."
 reactions_opt_out:
     label: "Hide applause"
-    help: "Applause disappears for you, and nobody can applaud your results. Nothing is deleted."
+    help: "You won't see applause and won't get notified about it. Nothing is deleted."

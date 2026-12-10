@@ -335,8 +335,9 @@ the flag is harmless - nothing reads it.
 - **Flag:** env var `FEED_COMMENTS` → parameter `feedComments` (`config/services.php`, default `0` as an `env(...)`
   parameter - **no `.env` line**), bound as `$feedComments` → `CommentsFeature` (`src/Services/ResultSocial/`):
   `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a receiver without a
-  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`,
-  `sqlOwnersAccept()`); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
+  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`) -
+  it hides comments from that player and stops their notifications, never closes their results to others (Jan
+  2026-12-10); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
   switch and "Your comments")
 - **Independent of `FEED_REACTIONS`:** either can be on alone. The applause opt-out ("Hide applause",
   `ReactionsVisibility`) ships with `FEED_REACTIONS`, not with this flag

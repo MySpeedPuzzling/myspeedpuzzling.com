@@ -132,21 +132,21 @@ karma opt-outs.
 "would completely hide for the user including the notifications"). Two separate switches in Features options, each
 shown with its flag (`FEED_COMMENTS` / `FEED_REACTIONS`) - also while opted out, it is where one switches back.
 
-- **Unlike the other opt-outs these touch other players:** the player's own results (also pairs/teams they are a
-  registered member of) take **no new** comments / applause from anybody - the POST answers the not-found answer, the
-  composer / toggle is not offered, a quiet "Comments are turned off" line shows on the result detail
+- **Like the other opt-outs, no effect on other players** (Jan 2026-12-10: "if they opt out it just means they will
+  not see it and not get notifications, does not mean others can not comment and applaud on their results"): the
+  player's own results - also pairs/teams they are a registered member of - take comments and applause from others as
+  any result; the other members of a pair/team are told as usual. (Built first, 2026-12-09, as "their results take no
+  new ones" with a "Comments are turned off" line - removed.)
 - **The player sees nothing of it:** no thread, no 💬 entry, no reactions row, no "who applauded", no counts endpoint
   answer, no bell row (existing rows leave list and badge at once - `GetNotifications::socialRowsShown()`), no push, the
   notification switches and push category of that feature hidden (stored values kept)
-- **What others gave before stays visible to others** (narrow reading of D-optout-reach, for Jan): the thread read-only,
-  the applause count as text without the toggle - except for a player who applauded before: they keep the toggle and can
-  take their applause back (never a new one, `ReactableResult::canBeReactedToBy($player, on: false)`). The wider reading (hide it from everybody) is one predicate:
-  `CommentsVisibility::sqlOwnersAccept()` / `ReactionsVisibility::sqlOwnersAccept()`
+- **Switching back on shows everything** - also what others wrote or gave while the player was opted out (no bell row
+  was written for it)
 - **The player's own earlier words on other results stay** (part of other people's conversations); "Your comments"
   (`result_comments_mine`) and the author's own Delete work whatever the switch says
 - **Reversible:** nothing is deleted; switching back marks that type's unread rows read (one bulk update in
   `NotificationRepository::markTypesReadForPlayer()`), so no old blip on the badge
 - **Not affected by "Hide applause":** "Someone was faster than you" (its own switch) and the story Share
 - **Decision points:** `CommentsVisibility` / `ReactionsVisibility` (`src/Services/ResultSocial/`) - the viewer's flags
-  ride on `PlayerProfile` (no statement); owners' flags are read inside `GetReactableResult` / the counts statements
+  ride on `PlayerProfile` (no statement); a receiver's flag is read by `forReceiver()` in the notification writers
 - **Form** - `FeaturesOptionsFormType::commentsOptedOut` / `reactionsOptedOut`; `EditFeaturesOptions` null = keep

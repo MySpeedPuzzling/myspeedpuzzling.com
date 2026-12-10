@@ -14,8 +14,8 @@
     edit in one evenly spaced row; share in ⋯; the timestamp stays in the name line. While reactions are hidden from the
     viewer the card has no footer -#}
 {% set post_footer = rx is not null %}
-{#- Applause only while it is shown to this viewer (flag + not opted out, phase-4-comments.md); an owner opted out = the
-    count as text, never a new tap (D-optout-reach). The footer itself stays for comments and edit -#}
+{#- Applause only while it is shown to this viewer (flag + not opted out, phase-4-comments.md); an owner's opt-out
+    changes nothing for others (D-optout-reach). The footer itself stays for comments and edit -#}
 {% set rx_row = rx is not null and reactions_shown() ? rx : null %}
 {#- Comments (FEED_COMMENTS): the count of what the viewer is shown, one summaries statement a page; a viewer who hid
     comments gets no bubble; with the flag off the bubble is phase 3's (no count) -#}
@@ -137,7 +137,7 @@
         {{ include('result_social/_post_footer.html.twig', {
             time_id: row.timeId,
             counts: rx_row,
-            mode: viewer_id is null ? 'guest' : (rx_own or (rx_row is not null and not rx_row.ownersAccept and not rx_row.applauded) ? 'own' : 'react'),
+            mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
             inline: false,
             label: rx_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': rx_names|join(', ')}) : null,
             return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,

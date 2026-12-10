@@ -19595,7 +19595,6 @@ result_comments:
   edited: "modifié"
   deleted_line: "Commentaire supprimé"
   hidden_line: "Commentaire masqué"
-  turned_off: "Les commentaires sont désactivés"
   private_note: "Les autres voient ton commentaire comme venant d'un Puzzleur masqué, sauf s'ils peuvent voir ton profil."
   actions: "Actions du commentaire"
   muted: "Tu ne peux pas commenter pour le moment."
@@ -19621,7 +19620,7 @@ result_comments:
     more: "Voir plus"
 comments_opt_out:
   label: "Masquer les commentaires"
-  help: "Les commentaires disparaissent pour vous et personne ne peut commenter vos résultats. Rien n'est supprimé."
+  help: "Vous ne verrez plus les commentaires et ne recevrez aucune notification à leur sujet. Rien n'est supprimé."
 reactions_opt_out:
   label: "Masquer les applaudissements"
-  help: "Les applaudissements disparaissent pour vous et personne ne peut applaudir vos résultats. Rien n'est supprimé."
+  help: "Vous ne verrez plus les applaudissements et ne recevrez aucune notification à leur sujet. Rien n'est supprimé."

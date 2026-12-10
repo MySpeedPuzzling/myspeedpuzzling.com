@@ -19597,7 +19597,6 @@ result_comments:
   edited: "upraveno"
   deleted_line: "Komentář byl smazán"
   hidden_line: "Skrytý komentář"
-  turned_off: "Komentáře jsou vypnuté"
   private_note: "Ostatní uvidí tvůj komentář jako od Utajeného Puzzlera, pokud nesmí vidět tvůj profil."
   actions: "Akce komentáře"
   muted: "Teď nemůžeš komentovat."
@@ -19623,7 +19622,7 @@ result_comments:
     more: "Zobrazit další"
 comments_opt_out:
   label: "Skrýt komentáře"
-  help: "Komentáře pro tebe zmizí a nikdo nebude moct komentovat tvoje výsledky. Nic se nemaže."
+  help: "Komentáře neuvidíš a nebudou ti o nich chodit upozornění. Nic se nemaže."
 reactions_opt_out:
   label: "Skrýt potlesk"
-  help: "Potlesk pro tebe zmizí a nikdo nebude moct tleskat tvým výsledkům. Nic se nemaže."
+  help: "Potlesk neuvidíš a nebudou ti o něm chodit upozornění. Nic se nemaže."

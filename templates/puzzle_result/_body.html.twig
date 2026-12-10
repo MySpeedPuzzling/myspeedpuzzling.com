@@ -152,12 +152,12 @@
                     {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
                     {% set rc_url = rc_attempt is null or not rc_attempt.threadShown ? null
                         : (is_focus ? '#comments-' ~ attempt.timeId|lower : (rc_attempt.count > 0 ? path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) : null)) %}
-                    {#- Applause only while shown to the viewer; an owner opted out = the count as text (D-optout-reach) -#}
+                    {#- Applause only while shown to the viewer (the flag, and the viewer not opted out) -#}
                     {% set rx_shown = rx_reactable and reactions_shown() %}
                     {{ include('result_social/_post_footer.html.twig', {
                         time_id: attempt.timeId,
                         counts: rx_shown ? rx : null,
-                        mode: viewer_id is null ? 'guest' : (rx_own or (rx_shown and not rx.ownersAccept and not rx.applauded) ? 'own' : 'react'),
+                        mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
                         inline: true,
                         label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
                         comments_url: rc_url,
@@ -249,7 +249,7 @@
             time_id: result.focusTimeId,
             summary: rc_focus,
             thread: comment_thread|default(null),
-            can_write: viewer_id is not null and focus_attempt and not focus_attempt.suspicious and rc_focus.accepts,
+            can_write: viewer_id is not null and focus_attempt and not focus_attempt.suspicious,
             is_owner: rc_owner,
             focus: comment_focus|default(null),
         }) }}

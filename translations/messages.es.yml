@@ -19602,7 +19602,6 @@ result_comments:
   edited: "editado"
   deleted_line: "Comentario eliminado"
   hidden_line: "Comentario oculto"
-  turned_off: "Los comentarios están desactivados"
   private_note: "Los demás verán tu comentario como de un Puzzlero Oculto, salvo que puedan ver tu perfil."
   actions: "Acciones del comentario"
   muted: "Ahora mismo no puedes comentar."
@@ -19628,7 +19627,7 @@ result_comments:
     more: "Ver más"
 comments_opt_out:
   label: "Ocultar comentarios"
-  help: "Los comentarios desaparecen para ti y nadie podrá comentar tus resultados. No se borra nada."
+  help: "No verás comentarios ni recibirás avisos sobre ellos. No se borra nada."
 reactions_opt_out:
   label: "Ocultar aplausos"
-  help: "Los aplausos desaparecen para ti y nadie podrá aplaudir tus resultados. No se borra nada."
+  help: "No verás aplausos ni recibirás avisos sobre ellos. No se borra nada."

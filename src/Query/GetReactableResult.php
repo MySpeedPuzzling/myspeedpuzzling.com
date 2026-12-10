@@ -13,8 +13,6 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactableResult;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
@@ -75,8 +73,6 @@ readonly final class GetReactableResult
         $memberPrivate = $asViewer ? $this->privateProfileAccess->sqlIsPrivate('mp') : 'mp.is_private';
         $secret = PuzzleSecrecy::sqlSecret('p');
         $notRelay = IsRelayResult::notRelay('pst');
-        $commentsAccepted = CommentsVisibility::sqlOwnersAccept('pst');
-        $reactionsAccepted = ReactionsVisibility::sqlOwnersAccept('pst');
 
         $sql = <<<SQL
 SELECT
@@ -104,11 +100,7 @@ SELECT
         WHERE mp.id IS NULL OR {$memberPrivate} = false
     ) ELSE false END AS group_all_private,
     {$secret} AS is_secret,
-    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS image_held,
-    -- The owners' opt-outs (docs/features/home-feed/phase-4-comments.md "The opt-out rules"): any registered owner
-    -- opted out closes the result to new comments / applause for everybody (D-pairs)
-    {$commentsAccepted} AS comments_accepted,
-    {$reactionsAccepted} AS reactions_accepted
+    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS image_held
 FROM puzzle_solving_time pst
     INNER JOIN puzzle p ON p.id = pst.puzzle_id
     LEFT JOIN player tracker ON tracker.id = pst.player_id
@@ -117,7 +109,7 @@ WHERE pst.id IN (:ids)
     {$notHidden}
 SQL;
 
-        /** @var list<array{time_id: string, puzzle_id: string, tracker_id: null|string, seconds_to_solve: null|int, tracked_at: string, suspicious: bool, pieces_placed: null|int, is_group: bool, member_ids: string, tracker_own_private: bool, tracker_private_for_viewer: bool, group_all_private: bool, is_secret: bool, image_held: bool, comments_accepted: bool, reactions_accepted: bool}> $rows */
+        /** @var list<array{time_id: string, puzzle_id: string, tracker_id: null|string, seconds_to_solve: null|int, tracked_at: string, suspicious: bool, pieces_placed: null|int, is_group: bool, member_ids: string, tracker_own_private: bool, tracker_private_for_viewer: bool, group_all_private: bool, is_secret: bool, image_held: bool}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -165,8 +157,6 @@ SQL;
                 seconds: $result->seconds,
                 trackedAt: $result->trackedAt,
                 commentable: $reactable,
-                commentsAccepted: $row['comments_accepted'],
-                reactionsAccepted: $row['reactions_accepted'],
                 closedForVerification: $reactable === false
                     && $row['suspicious']
                     && $row['tracker_id'] !== null

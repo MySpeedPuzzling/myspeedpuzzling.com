@@ -19599,7 +19599,6 @@ result_comments:
   edited: "bearbeitet"
   deleted_line: "Kommentar gelöscht"
   hidden_line: "Verborgener Kommentar"
-  turned_off: "Kommentare sind ausgeschaltet"
   private_note: "Andere sehen deinen Kommentar als von einem Versteckten Puzzler, außer sie dürfen dein Profil sehen."
   actions: "Aktionen zum Kommentar"
   muted: "Du kannst gerade nicht kommentieren."
@@ -19625,7 +19624,7 @@ result_comments:
     more: "Mehr anzeigen"
 comments_opt_out:
   label: "Kommentare ausblenden"
-  help: "Kommentare verschwinden für dich, und niemand kann deine Ergebnisse kommentieren. Nichts wird gelöscht."
+  help: "Du siehst keine Kommentare und bekommst keine Benachrichtigungen dazu. Nichts wird gelöscht."
 reactions_opt_out:
   label: "Applaus ausblenden"
-  help: "Applaus verschwindet für dich, und niemand kann deinen Ergebnissen applaudieren. Nichts wird gelöscht."
+  help: "Du siehst keinen Applaus und bekommst keine Benachrichtigungen dazu. Nichts wird gelöscht."

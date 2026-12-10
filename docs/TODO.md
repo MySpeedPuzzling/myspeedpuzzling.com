@@ -62,8 +62,11 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
 
-- [ ] Jan: the questions in PR #716 (D-optout-reach, Hidden Puzzler masking, D-private-results - the allow list may comment on a
-  private player's result, the brief said nobody may -, moderators, retention, privacy lines)
+- [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
+  notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
+  and admin-only removal kept as built (moderators deferred)
+- [ ] Jan: the remaining questions of PR #716 (D-private-results - the allow list may comment on a private player's
+  result, the brief said nobody may -, D-retention: deleted text kept 30 days)
 - [ ] Privacy policy lines for comments (D-legal, drafted in the phase doc, 6 locales) - live before `FEED_COMMENTS=1`
 - [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or

@@ -209,17 +209,16 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   404s while hidden (`ResultCommentsGateTest` reads them from the router). Stateless CSRF id `result_comments`.
 - **Opt-outs on `player`**: `comments_opted_out`, `reactions_opted_out` ("Hide comments" / "Hide applause" in Features
   options). One decision service per feature - `CommentsVisibility` / `ReactionsVisibility::forViewer()` (session),
-  `forReceiver(Player)` (writers, push), `sqlOwnersAccept($pst)` (SQL) - asked by every surface: Twig
-  `comments_shown()` / `reactions_shown()`; `reactions_visible()` keeps meaning the flag (Share, og, "faster"). An
-  owner's opt-out (any registered member of a pair/team) closes the result to new ones; what was given stays visible to
-  others (narrow D-optout-reach, for Jan) - and an earlier applauder may still take theirs back
-  (`ReactableResult::canBeReactedToBy($player, on: false)`). Opted-out readers' rows leave list and badge in
-  `socialRowsShown()`.
+  `forReceiver(Player)` (writers, push) - asked by every surface: Twig `comments_shown()` / `reactions_shown()`;
+  `reactions_visible()` keeps meaning the flag (Share, og, "faster"). **An opt-out only hides the feature from that
+  player and stops their notifications - it never closes their results** (Jan 2026-12-10, D-optout-reach): others
+  comment and applaud on them as on any result, also on a pair/team with an opted-out member (the other members are
+  told as usual). Opted-out readers' rows leave list and badge in `socialRowsShown()`.
 - **`result_comment`**: one level (parent always top level), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
   delete (`deleted_at`, `deleted_by`), text kept 30 days then erased by `myspeedpuzzling:prune-deleted-comments`
   (daily on lily - crontab line with the deploy). FKs cascade with the result and the author; replies `SET NULL`.
-- **Gate** = `GetReactableResult` extended (`commentable`, `commentsAccepted`, `reactionsAccepted`,
-  `closedForVerification`); owners comment on their own result too. Muted players refused; rate limits
+- **Gate** = `GetReactableResult` extended (`commentable`, `closedForVerification`); owners comment on their own
+  result too. Muted players refused; rate limits
   `comment_per_player` (10/10 min), `_day` (100), `comment_per_result_player` (20/day, owners 60).
 - **Thread rules 2-4 = `ResultCommentRules`** (one predicate for thread, counts and bell): not deleted, author not
   hidden for the viewer, not shadowed - a comment whose author any owner blocks is shown to its author only and notifies

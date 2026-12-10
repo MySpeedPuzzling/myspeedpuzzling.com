@@ -237,12 +237,13 @@ Plan: [`phase-4-comments.md`](phase-4-comments.md) (2026-12-09). It **wins over 
 Changes against this summary:
 - **Its own switch, `FEED_COMMENTS`** (admins always, `1` = everybody), the `FEED_REACTIONS` shape.
 - **Per-player opt-out, two separate switches** (Jan 2026-12-09): "Hide comments" and "Hide applause" in Edit profile
-  → Features options. Off = the feature does not exist for that player (no UI, no bell, no push) and their own results
-  take none from others; nothing is deleted. Replaces the "allow comments" setting below and phase 3's D-optout.
+  → Features options. Off = the feature does not exist for that player (no UI, no bell, no push); others still comment
+  and applaud on their results (Jan 2026-12-10); nothing is deleted. Replaces the "allow comments" setting below and phase 3's D-optout.
 - **Recommended, open (phase-4 Q14, Q2, Q19)**: the blocked side's comment on the blocker's result is accepted and
   shown to its author only (the blocked side must never be able to tell); a private player's results take comments
   only from the people who may open them (their owners and the allow list - D-private-results, a departure from the
-  brief, open for Jan); an opted-out player's own results take none from others.
+  brief, open for Jan); an opted-out player's own results still take comments and applause from others (Jan
+  2026-12-10).
 
 - Threads (one level deep) on the result detail page (the home of the thread - readable from a notification, a profile
   or a shared link), the latest comment and counts on the feed card.

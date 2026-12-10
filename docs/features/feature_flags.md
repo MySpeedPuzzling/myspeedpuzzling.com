@@ -420,8 +420,8 @@ still sets the flag is harmless - nothing reads it.
 - **Values:** `off` (default) = nobody; `admins` = admins only (a preview on production - it uses up the admin's one
   impression); `everyone` = every signed-in player; anything else = nobody. Only 15 Nov - 24 Dec in any case.
   While nobody is let in nothing is claimed
-- **Release:** set `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production. Then retire the switch: the rule keeps only the
-  season check
+- **Release:** production `everyone` since 2026-12-10 (lily.srv `apps/myspeedpuzzling/compose.yaml`), the sandbox `admins`.
+  Retire the switch after the season: the rule keeps only the season check
 - **Gated files:** `GiftVoucherAnnouncementRule` only
 - **Tests:** `GiftVoucherAnnouncementTest` (default off, admins, everyone, the season, never in the apps, once)
 - **Replaced:** `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the membership page, #730) - removed

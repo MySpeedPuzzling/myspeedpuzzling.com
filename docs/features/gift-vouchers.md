@@ -84,7 +84,7 @@ gift page, the small "Buy a gift voucher" link in the membership page's offer ca
   15 Nov - 24 Dec (`GiftVoucherSeason::isBeforeChristmas()`): whoever has not seen it by then keeps it for next year.
   Ahead of the free trial offer, behind the XP launch reveal and Puzzled 2026.
 - **Switch:** `GIFT_VOUCHER_ANNOUNCEMENT` = `off` (default) | `admins` | `everyone` (docs/features/feature_flags.md).
-  Shipped off - nobody sees it until Jan gives it a go; once it is released to everyone the switch can go.
+  Released to everyone on production 2026-12-10 (Jan, after checking it in the sandbox); the switch can go after the season.
 - **Text (6 locales):** "The perfect gift for a puzzler doesn't exist…" / "Oh wait, here it is: MySpeedPuzzling
   membership." (`gift_voucher.promo.*`, the points `gift_voucher.points.*`).
 - **Retired:** `HintType::GiftVoucherStrip` and `GiftVoucherPromo` stay in the enum only because `dismissed_hint` rows

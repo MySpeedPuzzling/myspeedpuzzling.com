@@ -259,6 +259,96 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         )));
     }
 
+    /**
+     * Security review: a pick already entered in the round is never asked - accepting could only double-enter them or
+     * take them out of their own entry
+     */
+    public function testAPickAlreadyEnteredInTheRoundIsRefused(): void
+    {
+        $this->addRound(self::PAIRS, 'duo', null);
+        $this->seedCoPuzzlers(PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE);
+        $token = $this->enableJoin();
+        $this->join(new JoinOnlineRound(self::COMPETITION, self::PAIRS, $token, PlayerFixture::PLAYER_WITH_STRIPE, null, null, [new OnlineJoinMember('Carl')], null, null, null));
+
+        self::assertSame(OnlineJoinRefusal::PickAlreadyIn, $this->refusalOf($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE)));
+        self::assertSame(0, self::toInt($this->database->fetchOne('SELECT COUNT(*) FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE])));
+    }
+
+    /**
+     * Security review: picked first, then joined the same round as a captain themselves - accepting is refused
+     * ("already in this round") and their own row, entry, team and link stay as they were
+     */
+    public function testAcceptingIsRefusedWhileThePlayerIsInTheRoundAndTheirTeamStays(): void
+    {
+        $this->addRound(self::PAIRS, 'duo', null);
+        $this->seedCoPuzzlers(PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE);
+        $token = $this->enableJoin();
+        $this->join($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE));
+        $inviteId = self::toStr($this->database->fetchOne('SELECT id FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
+        $own = $this->join(new JoinOnlineRound(self::COMPETITION, self::PAIRS, $token, PlayerFixture::PLAYER_WITH_STRIPE, null, null, [new OnlineJoinMember('Carl')], null, null, null));
+        $team = $this->teamOf($own->participantId, self::PAIRS);
+
+        try {
+            $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, $inviteId, PlayerFixture::PLAYER_WITH_STRIPE, true));
+            self::fail('Accepting was expected to be refused.');
+        } catch (HandlerFailedException $failed) {
+            $refused = $failed->getPrevious();
+            self::assertInstanceOf(CompetitionJoinInviteNotAvailable::class, $refused);
+            self::assertTrue($refused->alreadyInRound);
+        }
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $row = $this->participantRow($own->participantId);
+        self::assertNull($row['deleted_at']);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $row['player_id']);
+        self::assertSame($own->onlineToken, $row['online_token']);
+        self::assertSame(1, $this->entries($own->participantId, self::PAIRS));
+        self::assertSame(
+            $this->database->fetchOne('SELECT id FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round', ['participant' => $own->participantId, 'round' => self::PAIRS]),
+            $this->database->fetchOne('SELECT online_captain_round_id FROM competition_team WHERE id = :id', ['id' => $team['id']]),
+        );
+        self::assertNull($this->database->fetchOne('SELECT answer FROM competition_join_invite WHERE id = :id', ['id' => $inviteId]));
+    }
+
+    /**
+     * Security review: accepting releases the player's other rows at the event, but a row entered in another round and
+     * holding a personal link is only unlinked - never removed with its entry and link
+     */
+    public function testAcceptingNeverRemovesARowEnteredInAnotherRound(): void
+    {
+        $this->addRound(self::PAIRS, 'duo', null);
+        $this->seedCoPuzzlers(PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE);
+        $token = $this->enableJoin();
+        $solo = $this->join($this->soloAs(PlayerFixture::PLAYER_WITH_STRIPE, $token));
+        self::assertSame('self_joined', $this->participantRow($solo->participantId)['source']);
+        $this->join($this->pickAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token, self::PAIRS, PlayerFixture::PLAYER_WITH_STRIPE));
+        $inviteId = self::toStr($this->database->fetchOne('SELECT id FROM competition_join_invite WHERE invited_player_id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]));
+
+        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(self::COMPETITION, $inviteId, PlayerFixture::PLAYER_WITH_STRIPE, true));
+
+        self::assertSame('accepted', $this->database->fetchOne('SELECT answer FROM competition_join_invite WHERE id = :id', ['id' => $inviteId]));
+        $row = $this->participantRow($solo->participantId);
+        self::assertNull($row['deleted_at'], 'A row entered in a round was removed.');
+        self::assertNotNull($row['online_token']);
+        self::assertSame(1, $this->entries($solo->participantId, self::SOLO));
+    }
+
+    /**
+     * Security review: the browser's token of a row linked to a player never joins as them - a guest is a new row
+     */
+    public function testAGuestNeverJoinsAsThePlayerWhoseLinkTheBrowserHolds(): void
+    {
+        $this->addRound(self::PAIRS, 'duo', null);
+        $token = $this->enableJoin();
+        $player = $this->join($this->soloAs(PlayerFixture::PLAYER_WITH_FAVORITES, $token));
+        self::assertNotNull($player->onlineToken);
+
+        $guest = $this->join(new JoinOnlineRound(self::COMPETITION, self::PAIRS, $token, null, 'Somebody Else', null, [new OnlineJoinMember('Partner')], null, null, $player->onlineToken));
+
+        self::assertNotSame($player->participantId, $guest->participantId);
+        self::assertSame(0, $this->entries($player->participantId, self::PAIRS));
+    }
+
     public function testAPlayerWhoWasNotOfferedCannotBePicked(): void
     {
         $this->addRound(self::PAIRS, 'duo', null);

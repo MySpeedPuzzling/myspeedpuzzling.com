@@ -100,7 +100,7 @@ final class CompetitionJoinInviteController extends AbstractController
                 $previous = $failed->getPrevious();
 
                 if ($previous instanceof CompetitionJoinInviteNotAvailable) {
-                    return $this->page('not_available', null, Response::HTTP_UNPROCESSABLE_ENTITY);
+                    return $this->page($previous->alreadyInRound ? 'already_in' : 'not_available', null, Response::HTTP_UNPROCESSABLE_ENTITY);
                 }
 
                 throw $failed;

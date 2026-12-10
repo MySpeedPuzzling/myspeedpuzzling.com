@@ -92,8 +92,11 @@ readonly final class CompetitionSelfJoin
 
     /**
      * A self-joined row is the player's own and goes away; an organizer's row stays on their list.
+     *
+     * With $keepRowsInUse (accepting a team request, join-link.md "As built: Stream C") a row that is entered in a round
+     * or holds a personal link is only unlinked, never removed - its entries, its team and the link stay as they are.
      */
-    public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep): void
+    public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep, bool $keepRowsInUse = false): void
     {
         $connections = $this->getCompetitionParticipants->getPlayerConnections($competitionId, $player->id->toString());
 
@@ -105,13 +108,72 @@ readonly final class CompetitionSelfJoin
             $participant = $this->participantRepository->get($participantId);
 
             // A row holding official results is the organiser's record - the player only lets go of it
-            if ($participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
+            $inUse = $keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId));
+
+            if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
             } else {
                 $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $player, $this->clock->now());
             }
         }
+    }
+
+    /**
+     * Whether the player is entered in the round through a live row of theirs (one linked to them) other than $except
+     */
+    public function isPlayerEnteredInRound(string $playerId, string $roundId, null|string $exceptParticipantId = null): bool
+    {
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM competition_participant participant
+    INNER JOIN competition_participant_round entry ON entry.participant_id = participant.id
+    WHERE participant.player_id = :playerId
+    AND participant.deleted_at IS NULL
+    AND entry.round_id = :roundId
+    AND (CAST(:exceptId AS uuid) IS NULL OR participant.id <> CAST(:exceptId AS uuid))
+)
+SQL;
+
+        return (bool) $this->database->fetchOne($query, [
+            'playerId' => $playerId,
+            'roundId' => $roundId,
+            'exceptId' => $exceptParticipantId,
+        ]);
+    }
+
+    /**
+     * Whether a live row of the player at the event other than $except is on a team (a member or its captain)
+     */
+    public function isPlayerOnATeamAt(string $competitionId, string $playerId, string $exceptParticipantId): bool
+    {
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM competition_participant participant
+    INNER JOIN competition_participant_round entry ON entry.participant_id = participant.id
+    WHERE participant.player_id = :playerId
+    AND participant.competition_id = :competitionId
+    AND participant.deleted_at IS NULL
+    AND entry.team_id IS NOT NULL
+    AND participant.id <> :exceptId
+)
+SQL;
+
+        return (bool) $this->database->fetchOne($query, [
+            'playerId' => $playerId,
+            'competitionId' => $competitionId,
+            'exceptId' => $exceptParticipantId,
+        ]);
+    }
+
+    private function isEntered(string $participantId): bool
+    {
+        return (bool) $this->database->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM competition_participant_round WHERE participant_id = :id)',
+            ['id' => $participantId],
+        );
     }
 
     private function findSoftDeletedSelfJoin(string $competitionId, string $playerId): null|string

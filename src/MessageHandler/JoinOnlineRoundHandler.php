@@ -331,6 +331,11 @@ readonly final class JoinOnlineRoundHandler
                     throw new OnlineJoinRefused(OnlineJoinRefusal::PickedTwice, $index);
                 }
 
+                // Asked for a place they could only take by leaving their own entry - or holding two
+                if ($this->competitionSelfJoin->isPlayerEnteredInRound($member->pickedPlayerId, $round->id->toString())) {
+                    throw new OnlineJoinRefused(OnlineJoinRefusal::PickAlreadyIn, $index);
+                }
+
                 $picked[$member->pickedPlayerId] = true;
             }
 
@@ -389,7 +394,8 @@ readonly final class JoinOnlineRoundHandler
             return null;
         }
 
-        if ($participant->isDeleted() || $participant->competition->id->equals($competition->id) === false) {
+        // A guest's own row only: a row linked to a player is theirs, whatever browser still holds its link
+        if ($participant->isDeleted() || $participant->player !== null || $participant->competition->id->equals($competition->id) === false) {
             return null;
         }
 

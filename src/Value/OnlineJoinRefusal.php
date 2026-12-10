@@ -30,6 +30,7 @@ enum OnlineJoinRefusal: string
     case TooManyMembers = 'too_many_members';
     case PickedTwice = 'picked_twice';
     case PickNotOffered = 'pick_not_offered';
+    case PickAlreadyIn = 'pick_already_in';
     case TeamNameTooLong = 'team_name_too_long';
     case EmailInvalid = 'email_invalid';
 

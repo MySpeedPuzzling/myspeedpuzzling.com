@@ -96,6 +96,19 @@ final class OnlineJoinController extends AbstractController
     )]
     public function __invoke(Request $request, string $token): Response
     {
+        $response = $this->handle($request, $token);
+
+        // The cookie is a guest's only (join-link.md "As built: Stream C"): one pointing at a row linked to a player -
+        // set before that rule, or the guest claimed the row later - is never used, and goes
+        if ($this->cookiePointsAtAPlayersRow($request) && $this->cookieIsSetOn($response) === false) {
+            $this->cookie->forget($response, $token);
+        }
+
+        return $response;
+    }
+
+    private function handle(Request $request, string $token): Response
+    {
         $competition = $this->competitionRepository->findByOnlineJoinToken($token);
 
         if ($competition === null || EventIsOnline::of($competition) === false) {
@@ -139,10 +152,12 @@ final class OnlineJoinController extends AbstractController
 
                     $response = $this->redirect($pageUrl . '?joined=' . $outcome->roundId, Response::HTTP_SEE_OTHER);
 
-                    if ($outcome->onlineToken !== null || $profile === null) {
+                    // Only a guest's browser keeps the link: a signed-in player has their account, and a shared
+                    // computer must not hand their link to whoever comes after them
+                    if ($profile === null) {
                         $participant = $this->participantRepository->get($outcome->participantId);
 
-                        if ($participant->onlineToken !== null) {
+                        if ($participant->onlineToken !== null && $participant->player === null) {
                             $this->cookie->remember($response, $token, $participant->onlineToken, $now->getTimestamp());
                         }
                     }
@@ -415,7 +430,37 @@ final class OnlineJoinController extends AbstractController
             return null;
         }
 
-        return $participant->isDeleted() || $participant->competition->id->equals($competition->id) === false ? null : $participant;
+        if ($participant->isDeleted() || $participant->player !== null || $participant->competition->id->equals($competition->id) === false) {
+            return null;
+        }
+
+        return $participant;
+    }
+
+    private function cookiePointsAtAPlayersRow(Request $request): bool
+    {
+        $participantToken = OnlineJoinCookie::read($request);
+
+        if ($participantToken === null) {
+            return false;
+        }
+
+        try {
+            return $this->participantRepository->getByOnlineToken($participantToken)->player !== null;
+        } catch (OnlineLinkNotFound) {
+            return false;
+        }
+    }
+
+    private function cookieIsSetOn(Response $response): bool
+    {
+        foreach ($response->headers->getCookies() as $cookie) {
+            if ($cookie->getName() === OnlineJoinCookie::NAME) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function statePage(null|Competition $competition, OnlineJoinRefusal $state, int $status, null|CompetitionParticipant $known = null): Response

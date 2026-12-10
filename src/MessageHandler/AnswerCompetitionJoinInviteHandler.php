@@ -21,9 +21,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * The picked player answers a co-puzzler pick (docs/features/online-competitions/join-link.md D5, §3.4 "Accepting a
  * pick"). Only the picked player, only while the invite waits, only while its member row is on the event's list - and
  * never across a block either way (the neutral CompetitionJoinInviteNotAvailable: nobody can tell a block apart).
- * Accept links the player to the member row (`join_invite`); the player's other rows at the event are let go of by
- * CompetitionSelfJoin's rules (an own row goes away unless it holds official results, an organiser's row stays on their
- * list, unlinked) - one person, one row per event. Decline keeps the name. Everything checked before the first change.
+ * Accept is refused while the player is entered in this round or on a team at the event (alreadyInRound); else it
+ * links the player to the member row (`join_invite`) and lets go of their other rows at the event by CompetitionSelfJoin's
+ * rules - except that a row entered in a round or holding a personal link is only unlinked, never removed. Decline keeps the name. Everything checked before the first change.
  */
 #[AsMessageHandler]
 readonly final class AnswerCompetitionJoinInviteHandler
@@ -77,8 +77,18 @@ readonly final class AnswerCompetitionJoinInviteHandler
             throw new CompetitionJoinInviteNotAvailable();
         }
 
+        // Already entered in this round, or on a team at the event: accepting would double-enter them or take their
+        // own entry, team or captaincy away - refused before anything changes
+        if (
+            $this->competitionSelfJoin->isPlayerEnteredInRound($message->playerId, $memberRound->round->id->toString(), exceptParticipantId: $member->id->toString())
+            || $this->competitionSelfJoin->isPlayerOnATeamAt($competition->id->toString(), $message->playerId, $member->id->toString())
+        ) {
+            throw new CompetitionJoinInviteNotAvailable(alreadyInRound: true);
+        }
+
         $invite->answer(JoinInviteAnswer::Accepted, $now);
-        $this->competitionSelfJoin->releaseOtherParticipants($competition->id->toString(), $player, keep: $member);
+        // A row entered in a round or holding a personal link is only unlinked, never removed
+        $this->competitionSelfJoin->releaseOtherParticipants($competition->id->toString(), $player, keep: $member, keepRowsInUse: true);
         $this->participantLinks->link($member, $player, ParticipantLinkMethod::JoinInvite, $player, $now);
     }
 }

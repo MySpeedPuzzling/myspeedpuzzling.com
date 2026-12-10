@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineJoin;
 
 use Doctrine\DBAL\Connection;
+use Symfony\Component\BrowserKit\Cookie;
 use Doctrine\DBAL\ParameterType;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
@@ -139,6 +140,8 @@ final class OnlineJoinControllerTest extends WebTestCase
 
         $browser->request('POST', '/en/join/' . $token, $this->fields(['email' => 'michael-' . bin2hex(random_bytes(6)) . '@example.com']));
         self::assertResponseStatusCodeSame(303);
+        // A signed-in player's link is never left in the browser (a shared computer, the next person after logout)
+        self::assertNull($this->joinCookieOn($browser));
         $crawler = $browser->followRedirect();
         self::assertCount(1, $crawler->filter('[data-joined-mailed]'));
         self::assertSame([], TurnstileHttpMock::requestBodies());
@@ -253,6 +256,47 @@ final class OnlineJoinControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $crawler = $browser->request('GET', '/en/join/' . $token . '?joined=' . $pairsRound);
         self::assertSame('linked', $crawler->filter('[data-joined-partner]')->attr('data-joined-partner'));
+    }
+
+    /**
+     * Security review: a cookie pointing at a row linked to a player (set before the guests-only rule, or a guest's
+     * row claimed later) neither shows their link nor joins as them - and it is cleared
+     */
+    public function testACookieOfAPlayersRowIsIgnoredAndCleared(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $token = $this->enableJoin();
+        $browser->request('POST', '/en/join/' . $token, $this->fields([]));
+        self::assertResponseStatusCodeSame(303);
+        $participantToken = self::getContainer()->get(Connection::class)->fetchOne(
+            'SELECT online_token FROM competition_participant WHERE competition_id = :competition AND player_id = :player AND deleted_at IS NULL',
+            ['competition' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
+        self::assertIsString($participantToken);
+
+        // The next person on the same browser, signed out, with the old cookie
+        $browser->getCookieJar()->clear();
+        $browser->getCookieJar()->set(new Cookie(OnlineJoinCookie::NAME, $participantToken, null, '/en/join/' . $token, 'localhost', true, true));
+        $crawler = $browser->request('GET', '/en/join/' . $token);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-online-joined]'));
+        self::assertStringNotContainsString($participantToken, self::toStr($browser->getResponse()->getContent()));
+        self::assertCount(1, $crawler->filter('input[name="name"]'));
+        $cleared = $this->joinCookieOn($browser);
+        self::assertNotNull($cleared);
+        self::assertTrue($cleared->isCleared());
+    }
+
+    private function joinCookieOn(KernelBrowser $browser): null|\Symfony\Component\HttpFoundation\Cookie
+    {
+        foreach ($browser->getResponse()->headers->getCookies() as $candidate) {
+            if ($candidate->getName() === OnlineJoinCookie::NAME) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     private function browser(null|string $playerId = null): KernelBrowser

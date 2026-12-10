@@ -365,10 +365,12 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   Success = 303 to `?joined=<round>`; a refusal of the form = 422 with the mistake by its field; a refusal of the state
   (link off, round closed, registration closed) = 422 state page. Native: an ordinary page, in
   `NO_PULL_TO_REFRESH_EXACT_ROUTES`, no `#[NotInNativeApp]`.
-- **The cookie:** `msp_join` (`OnlineJoinCookie`) = the joiner's personal-link token, set only for the join page's path
+- **The cookie:** `msp_join` (`OnlineJoinCookie`) = a **guest** joiner's personal-link token (never a signed-in player's:
+  a shared computer must not hand their link to the next person), set only for the join page's path
   of this event in every language, Secure, HttpOnly, SameSite=Lax, 60 days. It makes a second round join the same
   participant (`JoinOnlineRound::$knownParticipantToken`, only a live row of the same event) and brings "You're in" back;
-  "Not you?" forgets it. `OnlineTokenRedactor` / `OnlineTokenSentryScrubber` redact the join token (paths `/join/`,
+  "Not you?" forgets it. A cookie pointing at a row linked to a player (an older cookie, or the guest's row claimed
+  later) is ignored by the page and by `JoinOnlineRound` and cleared on the next visit. `OnlineTokenRedactor` / `OnlineTokenSentryScrubber` redact the join token (paths `/join/`,
   `/pripojit/`, the `online_join*` routes) and the cookie's token.
 - **`JoinOnlineRound`** (SerializedByLock, `CompetitionParticipantsLock`) checks the link, the round
   (`join_open` + `OnlineJoinWindow`: at start = waiting/scheduled, round end = not ended), the people, then writes:
@@ -387,9 +389,11 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   `linkedViaText()` names `join_link` ("join link") and `join_invite` ("accepted a team request").
 - **Invites:** `AnswerCompetitionJoinInvite` (SerializedByLock): decline = the name stays; accept = refused neutrally
   (`not_available`) on a block either way or when the row is somebody else's meanwhile, else linked
-  (`ParticipantLinkMethod::JoinInvite`) after `releaseOtherParticipants()` - **edge:** accepting releases the player's
-  other rows at the event like any self-join (a self-joined row in another round is removed unless it holds official
-  data). The bell row (`GetNotifications` participant-link branch: who picked = `actor`, named even when private, no
+  (`ParticipantLinkMethod::JoinInvite`) after `releaseOtherParticipants(keepRowsInUse: true)`. Security review: a pick
+  already entered in the round is refused when joining (`pick_already_in`, by its field); accepting is refused with
+  `CompetitionJoinInviteNotAvailable(alreadyInRound: true)` ("You are already in this round") while any other live row of
+  the player is entered in the round or on a team at the event; and the release never removes a row entered in any
+  round or holding a personal link - it is only unlinked (its entries, team and link stay). The bell row (`GetNotifications` participant-link branch: who picked = `actor`, named even when private, no
   picture, hidden by `notHidden()` when the reader blocks them) and the push (`PushCategory::Events`) lead to the
   invite page.
 - **"You're in"** (`OnlineJoinedView`): the personal link (button, QR, Copy), "saved in this browser" (guests),

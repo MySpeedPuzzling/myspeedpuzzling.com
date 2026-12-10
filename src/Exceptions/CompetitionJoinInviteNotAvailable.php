@@ -11,4 +11,13 @@ namespace SpeedPuzzling\Web\Exceptions;
  */
 final class CompetitionJoinInviteNotAvailable extends \Exception
 {
+    /**
+     * @param bool $alreadyInRound the player is entered in this round already, or on a team at the event - accepting
+     *                             would take them out of it or enter them twice; told as "You are already in this round"
+     */
+    public function __construct(
+        public readonly bool $alreadyInRound = false,
+    ) {
+        parent::__construct();
+    }
 }

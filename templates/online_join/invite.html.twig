@@ -17,9 +17,9 @@
 {% block content %}
     <div class="online-join" data-join-invite="{{ state }}">
         <section class="online-join-card text-center">
-            {% if state == 'not_available' %}
-                <h1 class="h4">{{ 'online_join.invite.not_available.title'|trans }}</h1>
-                <p class="mb-0">{{ 'online_join.invite.not_available.line'|trans }}</p>
+            {% if state == 'not_available' or state == 'already_in' %}
+                <h1 class="h4">{{ ('online_join.invite.' ~ state ~ '.title')|trans }}</h1>
+                <p class="mb-0">{{ ('online_join.invite.' ~ state ~ '.line')|trans }}</p>
             {% else %}
                 {% set entry = invite.participantRound %}
                 <p class="online-join-eyebrow small text-muted mb-1">{{ entry.round.competition.name }} · {{ entry.round.name }}</p>

@@ -20009,6 +20009,7 @@ online_join:
         too_many_members: "There are too many people for this round."
         picked_twice: "The same puzzler is picked twice."
         pick_not_offered: "This puzzler can't be picked."
+        pick_already_in: "This puzzler is already in this round."
         team_name_too_long: "This name is too long."
         email_invalid: "This e-mail address doesn't look right."
     state:
@@ -20063,6 +20064,9 @@ online_join:
         not_available:
             title: "This request isn't available"
             line: "It may have been answered already or is no longer open."
+        already_in:
+            title: "You are already in this round"
+            line: "Your place stays as it is, so this request can't be accepted."
     notification:
         invited: "%name% picked you for %event%."
         invited_push: "%name% picked you for %event% - accept or decline."

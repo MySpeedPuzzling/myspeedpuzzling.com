@@ -10979,9 +10979,9 @@ online_rounds:
             edit_event: "Upravit událost"
         off:
             title: "Toto kolo zatím online časomíru nepoužívá"
-            intro: "S online časomírou soutěží všichni z domova přes osobní odkaz. Jejich telefon odpočítává start podle stopek kola, měří čas, pořizuje fotky jako důkaz a zaznamená okamžik, kdy klepnou na Hotovo."
+            intro: "S online časomírou soutěží všichni z domova na svém telefonu: stopky kola spustí jeden čas pro všechny a klepnutí na Hotovo zaznamená jejich čas. Vyberete jednoduchou časomíru, nebo kameru nad puzzle."
             enable: "Zapnout online časomíru"
-            links_note: "Každý účastník události dostane osobní odkaz. Rozdáte je na stránce Osobní odkazy."
+            links_note: "Každý účastník události dostane osobní odkaz - rozdáte je na stránce Osobní odkazy, nebo se lidé přihlásí sami přes odkaz pro přihlášení k události."
         on:
             badge: "Zapnuto"
             title: "Toto kolo používá online časomíru"
@@ -11011,7 +11011,7 @@ online_rounds:
             locked_refused: "Kolo už začalo (nebo má nastavený start), takže rozpoznávání dokončení už nejde změnit. Pro změnu resetujte stopky kola - nic se neuložilo."
         unfinished:
             label: "Když vyprší čas"
-            help: "Co nahlásí účastníci, kteří nedokončili, spolu s fotkou svého puzzle."
+            help: "Co nahlásí účastníci, kteří nedokončili (s kamerou spolu s fotkou svého puzzle)."
             left: "Zbývající dílky"
             placed: "Položené dílky"
         missing_pieces:

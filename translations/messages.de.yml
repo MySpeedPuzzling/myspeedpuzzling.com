@@ -10981,9 +10981,9 @@ online_rounds:
             edit_event: "Veranstaltung bearbeiten"
         off:
             title: "Diese Runde nutzt noch keine Online-Zeitmessung"
-            intro: "Mit der Online-Zeitmessung nehmen alle über einen persönlichen Link von zu Hause aus teil. Das Handy jedes Teilnehmers zählt mit der Stoppuhr der Runde bis zum Start herunter, misst die Zeit, macht Fotos als Nachweis und erfasst den Moment des Tipps auf „Fertig“."
+            intro: "Mit der Online-Zeitmessung nehmen alle von zu Hause auf ihrem eigenen Handy teil: Die Stoppuhr der Runde startet eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst ihre Zeit. Sie wählen eine einfache Zeitmessung oder eine Kamera auf dem Puzzle."
             enable: "Online-Zeitmessung einschalten"
-            links_note: "Alle, die bei der Veranstaltung dabei sind, bekommen einen persönlichen Link. Sie verteilen die Links auf der Seite „Persönliche Links“."
+            links_note: "Alle, die bei der Veranstaltung dabei sind, bekommen einen persönlichen Link – verteilen Sie die Links auf der Seite „Persönliche Links“ oder lassen Sie die Leute sich selbst über den Anmeldelink der Veranstaltung anmelden."
         on:
             badge: "An"
             title: "Diese Runde nutzt die Online-Zeitmessung"
@@ -11013,7 +11013,7 @@ online_rounds:
             locked_refused: "Die Runde hat begonnen (oder ihr Start ist festgelegt), daher kann die Zielerkennung nicht mehr geändert werden. Setzen Sie die Stoppuhr der Runde zurück, um sie zu ändern – nichts wurde gespeichert."
         unfinished:
             label: "Bei Zeitablauf"
-            help: "Was Teilnehmer, die nicht fertig geworden sind, melden – zusammen mit einem Foto ihres Puzzles."
+            help: "Was Teilnehmer, die nicht fertig geworden sind, melden (mit Kamera zusammen mit einem Foto ihres Puzzles)."
             left: "Übrige Teile"
             placed: "Gelegte Teile"
         missing_pieces:

@@ -11227,9 +11227,9 @@ online_rounds:
             edit_event: "Edit the event"
         off:
             title: "This round does not use online timing yet"
-            intro: "With online timing, everybody competes from home through a personal link. Their phone counts down to the start with the round's stopwatch, keeps the time, takes photos as evidence and records the moment they tap Finished."
+            intro: "With online timing, everybody competes from home on their own phone: the round's stopwatch starts one clock for everybody, and a Finished tap records their time. You choose a simple timer or a camera on the puzzle."
             enable: "Turn on online timing"
-            links_note: "Everybody going to the event gets a personal link. You hand them out on the Personal links page."
+            links_note: "Everybody going to the event gets a personal link - hand them out on the Personal links page, or let people join by themselves with the event's join link."
         on:
             badge: "On"
             title: "This round uses online timing"
@@ -11259,7 +11259,7 @@ online_rounds:
             locked_refused: "The round has started (or its start is set), so finish detection can't change any more. Reset the round's stopwatch to change it - nothing was saved."
         unfinished:
             label: "When time is up"
-            help: "What participants who did not finish report, together with a photo of their puzzle."
+            help: "What participants who did not finish report (with the camera, together with a photo of their puzzle)."
             left: "Pieces left"
             placed: "Pieces placed"
         missing_pieces:

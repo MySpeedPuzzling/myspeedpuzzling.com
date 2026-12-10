@@ -64,7 +64,9 @@
 
             <h2 class="h5 mb-1">{{ round.name }}</h2>
             <p class="online-join-round-line">
-                <span>{{ category == 'team' and round.teamSize is not null ? 'online_join.round.team_of'|trans({'%count%': round.teamSize}) : ('online_join.round.' ~ category)|trans }}</span>
+                {# The kind of round - left out when it only repeats the round's name (a round the wizard named "Pairs") #}
+                {% set round_kind = category == 'team' and round.teamSize is not null ? 'online_join.round.team_of'|trans({'%count%': round.teamSize}) : ('online_join.round.' ~ category)|trans %}
+                {% if round_kind|lower != round.name|trim|lower %}<span>{{ round_kind }}</span>{% endif %}
                 <span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ zoned_datetime(round.startsAt, round.displayTimezone, round.timezoneAssumed) }}</span>
                 {% if round.minutesLimit is not null %}
                     <span><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>

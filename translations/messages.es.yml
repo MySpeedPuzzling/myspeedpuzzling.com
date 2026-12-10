@@ -10981,9 +10981,9 @@ online_rounds:
             edit_event: "Editar el evento"
         off:
             title: "Esta ronda aún no usa cronometraje en línea"
-            intro: "Con el cronometraje en línea, cada participante compite desde casa a través de un enlace personal. Su móvil hace la cuenta atrás hasta el inicio con el cronómetro de la ronda, mide el tiempo, hace fotos como prueba y registra el momento en que toca «Terminado»."
+            intro: "Con el cronometraje en línea, cada participante compite desde casa con su propio móvil: el cronómetro de la ronda pone en marcha un mismo reloj para todos y al tocar «Terminado» se registra su tiempo. Puedes elegir un cronómetro sencillo o una cámara sobre el puzzle."
             enable: "Activar el cronometraje en línea"
-            links_note: "Todos los que van al evento reciben un enlace personal. Los repartes desde la página «Enlaces personales»."
+            links_note: "Todos los que van al evento reciben un enlace personal: repártelos desde la página «Enlaces personales» o deja que la gente se inscriba sola con el enlace de inscripción del evento."
         on:
             badge: "Activado"
             title: "Esta ronda usa cronometraje en línea"
@@ -11013,7 +11013,7 @@ online_rounds:
             locked_refused: "La ronda ya ha empezado (o tiene el inicio fijado), así que la detección del final ya no puede cambiar. Reinicia el cronómetro de la ronda para cambiarla; no se ha guardado nada."
         unfinished:
             label: "Cuando se acaba el tiempo"
-            help: "Lo que indican los participantes que no terminaron, junto con una foto de su puzzle."
+            help: "Lo que indican los participantes que no terminaron (con la cámara, junto con una foto de su puzzle)."
             left: "Piezas restantes"
             placed: "Piezas colocadas"
         missing_pieces:

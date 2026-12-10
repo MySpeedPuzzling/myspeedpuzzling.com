@@ -10976,9 +10976,9 @@ online_rounds:
             edit_event: "Modifier l'événement"
         off:
             title: "Cette manche n'utilise pas encore le chronométrage en ligne"
-            intro: "Avec le chronométrage en ligne, chacun participe depuis chez soi grâce à un lien personnel. Son téléphone fait le compte à rebours jusqu'au départ avec le chronomètre de la manche, mesure le temps, prend des photos comme preuves et enregistre le moment où il appuie sur « Terminé »."
+            intro: "Avec le chronométrage en ligne, chacun participe depuis chez soi sur son propre téléphone : le chronomètre de la manche lance une même horloge pour tous, et un appui sur « Terminé » enregistre son temps. Vous choisissez un chronomètre simple ou une caméra sur le puzzle."
             enable: "Activer le chronométrage en ligne"
-            links_note: "Chaque participant de l'événement reçoit un lien personnel. Vous les distribuez depuis la page « Liens personnels »."
+            links_note: "Chaque participant de l'événement reçoit un lien personnel : distribuez-les depuis la page « Liens personnels », ou laissez les gens s'inscrire eux-mêmes avec le lien d'inscription de l'événement."
         on:
             badge: "Activé"
             title: "Cette manche utilise le chronométrage en ligne"
@@ -11008,7 +11008,7 @@ online_rounds:
             locked_refused: "La manche a commencé (ou son départ est fixé), la détection de l'arrivée ne peut donc plus changer. Réinitialisez le chronomètre de la manche pour la modifier – rien n'a été enregistré."
         unfinished:
             label: "Quand le temps est écoulé"
-            help: "Ce que déclarent les participants qui n'ont pas terminé, avec une photo de leur puzzle."
+            help: "Ce que déclarent les participants qui n'ont pas terminé (avec la caméra, accompagné d'une photo de leur puzzle)."
             left: "Pièces restantes"
             placed: "Pièces posées"
         missing_pieces:

@@ -163,7 +163,8 @@ the post's footer" - Jan's round 2, 2026-12-09).
   a day, limiter `reaction_notify_per_reactor`); no actor stored - `GetNotifications` reads the counts now and the
   newest applauder the reader may name (never private, never blocked either way - the push worker reveals nobody);
   left out once every reaction is withdrawn. Which reaction/faster rows exist is ONE fragment,
-  `GetNotifications::socialRowsShown()` (flag or admin, a reaction still there, faster still true), used by the page
+  `GetNotifications::socialRowsShown()` (the reader's own flags by `reader.id = :playerId` - correlated to
+  `notification.player_id` Postgres seq-scans `player`) (flag or admin, a reaction still there, faster still true), used by the page
   CTE, the badge count and the oldest-unread read alike - never a filter after the LIMIT. Counts in that statement are `COUNT(rr.id)`: the bell-badge guard counts
   `COUNT(*)` statements. Push category `reactions` (on), limiters per result (6 h) and per receiver (8/day), none for a
   result older than 30 days.
@@ -240,6 +241,8 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   ITS author read live in one LATERAL (masked author = anonymous form, never another name with its words); push category
   `comments` (1 per result per 10 min, 20 a day). Switches `feed_settings.notify_comments` / `notify_comment_replies`.
 - **Guards**: `ResultCommentsTest`, `CommentNotificationsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`,
-  `ResultCommentsQueryBudgetTest`, `CommentPluralsTest`, the
+  `ResultCommentsQueryBudgetTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4 per viewer kind, through
+  `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
+  `ResultCommentRateLimitsTest` / `CommentPushLimitsTest` (own in-memory limiters - never drain the shared ones), the
   canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
 

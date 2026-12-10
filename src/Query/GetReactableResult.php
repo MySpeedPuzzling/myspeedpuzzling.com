@@ -106,6 +106,8 @@ FROM puzzle_solving_time pst
     LEFT JOIN player tracker ON tracker.id = pst.player_id
 WHERE pst.id IN (:ids)
     AND {$notRelay}
+    -- The result detail finds no result of a puzzle without a brand (GetPuzzleResultDetail) - neither does the gate
+    AND p.manufacturer_id IS NOT NULL
     {$notHidden}
 SQL;
 

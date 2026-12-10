@@ -19661,6 +19661,11 @@ recap_prediction:
         half: "Las resoluciones caen en la banda oscura"
         half_and_80: "Las resoluciones caen en la banda oscura · la clara recoge 8 de 10"
 gift_voucher:
+    promo:
+        title: "El regalo perfecto para un puzzlero no existe…"
+        line: "¡Ah, espera, aquí está: la membresía de MySpeedPuzzling!"
+        button: "Regalar un cupón"
+        hide: "Ocultar la idea de regalo"
     meta:
         title: "Regala la membresía de MySpeedPuzzling"
         description: "Un cupón regalo de 3, 6, 9 o 12 meses de membresía de MySpeedPuzzling: al instante, imprimible en 4 colores y válido durante 3 años."

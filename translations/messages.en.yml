@@ -19914,6 +19914,11 @@ recap_prediction:
         half: "Solves land in the dark band"
         half_and_80: "Solves land in the dark band · the light band holds 8 in 10"
 gift_voucher:
+    promo:
+        title: "The perfect gift for a puzzler doesn't exist…"
+        line: "Oh wait, here it is: MySpeedPuzzling membership."
+        button: "Gift a voucher"
+        hide: "Hide the gift tip"
     meta:
         title: "Give MySpeedPuzzling membership as a gift"
         description: "A gift voucher for 3, 6, 9 or 12 months of MySpeedPuzzling membership - delivered instantly, printable in 4 colours, valid for 3 years."

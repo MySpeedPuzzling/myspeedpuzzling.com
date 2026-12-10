@@ -19656,6 +19656,11 @@ recap_prediction:
         half: "Složení končí v tmavém pásu"
         half_and_80: "Složení končí v tmavém pásu · světlý pás pojme 8 z 10"
 gift_voucher:
+    promo:
+        title: "Dokonalý dárek pro puzzlaře neexistuje…"
+        line: "Moment, tady je: členství MySpeedPuzzling."
+        button: "Darovat poukaz"
+        hide: "Skrýt tip na dárek"
     meta:
         title: "Darujte členství MySpeedPuzzling"
         description: "Dárkový poukaz na 3, 6, 9 nebo 12 měsíců členství MySpeedPuzzling - ihned k dispozici, k vytištění ve 4 barvách, platný 3 roky."

@@ -61,7 +61,10 @@
     {% endif %}
 
     {# Puzzled 2026, the year-in-review story: on the player's OWN profile only, for whom the gate lets in (docs/features/feature_flags.md "PUZZLED_2026") #}
-    {% if is_own_profile and puzzled_entry_shown() %}
+    {# One lava card at a time: the gift promo (until 24 December) first, Puzzled after it (docs/features/gift-vouchers.md "Promo card") #}
+    {% if is_own_profile and is_web() and gift_promo_shown('profile') %}
+        {{ include('gift_voucher/_promo_card.html.twig', {placement: 'profile'}) }}
+    {% elseif is_own_profile and puzzled_entry_shown() %}
         {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
     {% endif %}
 

@@ -7,11 +7,13 @@
          type: constant('SpeedPuzzling\\Web\\Value\\HintType::GiftVoucherStrip').value,
      }) }}>
     <i class="ci-gift gift-strip__icon" aria-hidden="true"></i>
-    <p class="gift-strip__text mb-0">
-        <strong>{{ 'gift_voucher.strip.title'|trans }}</strong>
-        <span class="d-block d-md-inline">{{ 'gift_voucher.strip.text'|trans }}</span>
-    </p>
-    <a href="{{ path('gift_membership') }}" class="btn btn-sm btn-primary gift-strip__button">{{ 'gift_voucher.buy_button'|trans }}</a>
+    <div class="gift-strip__main">
+        <p class="gift-strip__text mb-0">
+            <strong>{{ 'gift_voucher.strip.title'|trans }}</strong>
+            <span class="d-block d-md-inline">{{ 'gift_voucher.strip.text'|trans }}</span>
+        </p>
+        <a href="{{ path('gift_membership', {from: 'membership'}) }}" class="btn btn-sm btn-primary gift-strip__button">{{ 'gift_voucher.promo.button'|trans }}</a>
+    </div>
     <button type="button"
             class="gift-strip__close"
             aria-label="{{ 'gift_voucher.strip.hide'|trans }}"

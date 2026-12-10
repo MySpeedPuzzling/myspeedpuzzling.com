@@ -393,6 +393,20 @@ the flag is harmless - nothing reads it.
 - **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
   branches go, and this section moves to "Retired"
 
+## Gift promo card (`GIFT_PROMO`)
+
+- **Feature:** the lava-lamp gift voucher card on Home, the own profile and the membership page (docs/features/gift-vouchers.md
+  "Promo card"), web only, in the Christmas season
+- **Flag:** env var `GIFT_PROMO` → parameter `giftVoucherPromo` (`config/services.php`, default `admins` as an `env(...)`
+  parameter - **no `.env` line**), bound as `$giftVoucherPromo` → `GiftVoucherPromo` (`src/Services/GiftVoucher/`), the
+  single decision point; Twig `gift_promo_shown(placement)` (`GiftVoucherPromoTwigExtension`)
+- **Values:** `admins` (default) = admins only, the preview; `everyone` = every signed-in player; anything else (`off`) =
+  nobody, and the old membership strip shows again for everybody
+- **Release:** set `GIFT_PROMO=everyone` on production. Retire after the season (6 January): drop the switch, keep or delete the card
+- **Gated files:** `GiftVoucherPromo`, `GiftVoucherPromoTwigExtension`, `MembershipController` (`gift_strip` only while not
+  released), `templates/membership.html.twig`, `templates/home_feed/feed.html.twig`, `templates/player_profile.html.twig`
+- **Tests:** `GiftVoucherPagesTest` (admins first, one × for all three, after Christmas Eve, the switch values)
+
 ## Puzzled 2026 (`PUZZLED_2026`)
 
 - **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story

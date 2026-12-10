@@ -147,20 +147,36 @@
                     {% set attempt_names = result.isGroup
                         ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
                         : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) %}
+                    {#- Comments (FEED_COMMENTS, phase-4-comments.md): the opened attempt's bubble jumps to its thread below the
+                        attempts, another attempt's opens its own detail - only once it has comments the viewer is shown -#}
+                    {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
+                    {% set rc_url = rc_attempt is null or not rc_attempt.threadShown ? null
+                        : (is_focus ? '#comments-' ~ attempt.timeId|lower : (rc_attempt.count > 0 ? path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) : null)) %}
+                    {#- Applause only while shown to the viewer (the flag, and the viewer not opted out) -#}
+                    {% set rx_shown = rx_reactable and reactions_shown() %}
                     {{ include('result_social/_post_footer.html.twig', {
                         time_id: attempt.timeId,
-                        counts: rx_reactable ? rx : null,
+                        counts: rx_shown ? rx : null,
                         mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
                         inline: true,
                         label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
-                        comments_url: null,
+                        comments_url: rc_url,
+                        comments_count: rc_attempt is not null ? rc_attempt.count : null,
                         share: is_focus and rx_reactable,
                         story: is_focus and rx_reactable and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld,
                         puzzle_name: result.puzzleName,
                         in_modal: result_in_modal|default(false),
                         edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
                     }) }}
-                    <turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>
+                    {% if rx_shown %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
+                {% endif %}
+
+                {#- Without the footer (reactions hidden): another attempt's comments as "💬 N", a link to its own result detail -
+                    never two threads on one page -#}
+                {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
+                {% if not bar_layout and not is_focus and rc_attempt is not null and rc_attempt.threadShown and rc_attempt.count > 0 %}
+                    <a class="pr-attempt-comments" href="{{ path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) }}" rel="nofollow"{% if result_in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
+                       aria-label="{{ 'result_comments.entry_label'|trans({'%count%': rc_attempt.count}) }}"><i class="bi bi-chat" aria-hidden="true"></i><span class="rc-entry-n-{{ attempt.timeId|lower }}">{{ rc_attempt.count|format_number }}</span></a>
                 {% endif %}
 
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}
@@ -220,6 +236,24 @@
             </li>
         {% endfor %}
     </ul>
+
+    {#- The opened attempt's comments (FEED_COMMENTS, docs/features/home-feed/phase-4-comments.md D-thread-place): after
+        the attempt list, so several attempts stay together. A guest gets the count and a sign-in line -#}
+    {% set rc_focus = (comment_summaries|default({}))[result.focusTimeId|lower]|default(null) %}
+    {% if rc_focus is not null and rc_focus.threadShown %}
+        {% set focus_attempt = result.attempts|filter(a => a.timeId == result.focusTimeId)|first %}
+        {#- The result's owners as every stream answer reads them (ReactableResult::isOwnedBy: the tracker or a registered
+            member) - never isEditableBy(), which is false for an imported event result -#}
+        {% set rc_owner = viewer_id is not null and focus_attempt and (focus_attempt.trackedByPlayerId == viewer_id or viewer_id in focus_attempt.memberPlayerIds) %}
+        {{ include('result_comments/_thread.html.twig', {
+            time_id: result.focusTimeId,
+            summary: rc_focus,
+            thread: comment_thread|default(null),
+            can_write: viewer_id is not null and focus_attempt and not focus_attempt.suspicious,
+            is_owner: rc_owner,
+            focus: comment_focus|default(null),
+        }) }}
+    {% endif %}
 
     {# Your own solo results: why they went the way they did lives on your Insights page (docs/features/insights/page.md) #}
     {% if not result.isGroup and viewer_id is not null and result.player.playerId == viewer_id and insights_visible() %}

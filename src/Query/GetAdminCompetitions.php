@@ -290,6 +290,8 @@ SQL, ['id' => $id]);
          *     online_participants_see_each_other: null|bool,
          *     online_studio_enabled: null|bool,
          *     online_recording_enabled: null|bool,
+         *     online_camera_mode: null|string,
+         *     online_confirmation: null|string,
          * }> $roundRows
          */
         $roundRows = $this->database->fetchAllAssociative(<<<SQL
@@ -325,7 +327,9 @@ SELECT
     online.video_enabled AS online_video_enabled,
     online.participants_see_each_other AS online_participants_see_each_other,
     online.studio_enabled AS online_studio_enabled,
-    online.recording_enabled AS online_recording_enabled
+    online.recording_enabled AS online_recording_enabled,
+    online.camera_mode AS online_camera_mode,
+    online.confirmation AS online_confirmation
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id

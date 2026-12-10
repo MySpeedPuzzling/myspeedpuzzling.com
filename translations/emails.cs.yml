@@ -660,3 +660,44 @@ lifetime_store_billing:
     content_google_play: |
         <p>Díky voucheru máte doživotní členství v MySpeedPuzzling. Děkujeme, že jste součástí komunity!</p>
         <p>Vaše členství se platilo přes Google Play, který vám ho bude dál účtovat, dokud ho tam nezrušíte – za vás to zastavit nemůžeme. Zrušte ho prosím ve svých <a href="%manageUrl%">předplatných v Google Play</a>; doživotního členství se to nijak nedotkne.</p>
+gift_vouchers_purchased:
+    subject: "Váš dárkový poukaz MySpeedPuzzling|Vaše %count% dárkové poukazy MySpeedPuzzling|Vašich %count% dárkových poukazů MySpeedPuzzling"
+    preheader: "Děkujeme! Dárkový poukaz je připravený k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání."
+    title: "Váš dárkový poukaz je připravený!|Vaše dárkové poukazy jsou připravené!|Vaše dárkové poukazy jsou připravené!"
+    intro: "Děkujeme, že darujete členství MySpeedPuzzling! Tady je váš poukaz na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady jsou vaše %count% poukazy, každý na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady je vašich %count% poukazů, každý na %monthsText% členství."
+    forward: "Tento e-mail můžete obdarovanému rovnou přeposlat, nebo poukaz vytisknout v barvě, která se vám líbí.|Tento e-mail můžete obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se vám líbí.|Tento e-mail můžete obdarovaným rovnou přeposlat, nebo každý poukaz vytisknout v barvě, která se vám líbí."
+    voucher: "Dárkový poukaz MySpeedPuzzling"
+    voucher_value: "%monthsText% členství"
+    code: "Kód poukazu"
+    redeem: "Uplatnit poukaz"
+    pictures: "Poukaz k vytištění - vyberte barvu:"
+    colour:
+        pink: "Růžová"
+        purple: "Fialová"
+        navy: "Tmavě modrá"
+        teal: "Tyrkysová"
+    how_to_redeem: |
+        <p>Obdarovaný naskenuje QR kód na poukazu, nebo se přihlásí na <a href="%claimUrl%">myspeedpuzzling.com</a> a zadá kód. Pokud už je členem, měsíce se přidají za jeho stávající členství.</p>
+        <p>Poukaz lze uplatnit do <b>%validUntil%</b>.</p>
+    buyer_note: "Pro kupujícího: své poukazy a to, zda už byly uplatněny, najdete vždy na <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">stránce svého členství</a>."
+    thanks: "Děkujeme, že podporujete MySpeedPuzzling - a že šíříte radost ze skládání!"
+
+online_join_link:
+    subject: "Váš odkaz na %event%"
+    preheader: "Váš osobní odkaz do online soutěže - tento e-mail si uschovejte."
+    title: "Jste přihlášeni: %event%"
+    greeting: "Ahoj %name%,"
+    intro: "Přihlásili jste se do kola %round%, které začíná %time%. Svůj osobní odkaz otevřete na zařízení, na kterém budete skládat."
+    button: "Otevřít moji soutěžní stránku"
+    keep_private: "Tento odkaz patří jen vám - kdokoli, kdo ho má, může soutěžit za vás, proto ho prosím nikomu neposílejte."
+    why: "Tento e-mail dostáváte, protože jste tuto adresu zadali při přihlášení do soutěže %event%."
+
+competition_join_invite:
+    subject: "%sender% si vás vybral(a) na %event%"
+    preheader: "Přijměte nebo odmítněte na MySpeedPuzzling - dokud neodpovíte, nic se nepropojí."
+    title: "%sender% si vás vybral(a) ke společnému skládání"
+    greeting: "Ahoj %name%,"
+    intro: "%sender% se přihlásil(a) do kola %round% soutěže %event% a vybral(a) si vás jako parťáka."
+    button: "Přijmout nebo odmítnout"
+    why: "Když přijmete, místo se propojí s vaším profilem a výsledek bude váš. Dokud neodpovíte, nic se nestane."
+    opt_out: "Tento e-mail dostáváte, protože máte zapnutá e-mailová upozornění. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Vypnout tyto e-maily</a>"

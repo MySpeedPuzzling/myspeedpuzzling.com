@@ -44,6 +44,11 @@ readonly final class SetResultReactionHandler
             throw new ResultNotReactable();
         }
 
+        // A player who hid applause sees no reactions row at all (docs/features/home-feed/phase-4-comments.md)
+        if ($this->playerRepository->get($message->playerId)->reactionsOptedOut) {
+            throw new ResultNotReactable();
+        }
+
         $existing = $this->resultReactionRepository->find($result->timeId, $message->playerId, $message->kind);
 
         if ($message->on === false) {

@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\FitPredictionModel;
 use SpeedPuzzling\Web\Query\GetPlayerPrediction;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -27,8 +29,8 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * The prediction stored when a time is added or edited (SolvingTimePredictor): live for a solve of
- * today or yesterday, a background reconstruction for back-dated adds and for edits that made the
- * stored prediction obsolete.
+ * today or yesterday, a reconstruction in the same request for back-dated adds, a background reconstruction for edits
+ * that made the stored prediction obsolete - and never rewritten otherwise.
  *
  * @phpstan-type PredictionRow array{predictable: null|bool, prediction_method: null|string, predicted_seconds: null|int, predicted_range_low_seconds: null|int, predicted_range_high_seconds: null|int, predicted_attempt_number: null|int, prediction_last_time_seconds: null|int, prediction_source: null|string, prediction_model_version: null|int}
  */
@@ -158,13 +160,83 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
     }
 
     /**
-     * Solved ten days ago: today's tables already hold everything after that day, so the time is left
-     * pending and the player's reconstruction is queued (after the add has committed).
+     * Solved ten days ago: today's tables already hold everything after that day, so the time is reconstructed (only
+     * data before the solve) - in the add's own request, before persist(): stored when the recap reads it, nothing queued.
+     * And it is exactly what the backfill's reconstruction of the committed time makes - shown and side by side.
      */
-    public function testABackDatedTimeIsReconstructedInTheBackground(): void
+    public function testABackDatedTimeStoresItsReconstructionInTheSameRequest(): void
     {
+        $this->messageBus->dispatch(new FitPredictionModel());
+
         $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:26:40', finishedAt: $this->now()->modify('-10 days')->setTime(0, 0));
 
+        $row = $this->predictionRow($timeId);
+        self::assertTrue($row['predictable']);
+        self::assertSame('reconstructed', $row['prediction_source']);
+        self::assertSame('personal', $row['prediction_method']);
+        self::assertSame([], $this->queuedReconstructions());
+
+        $this->assertEqualsTheReconstructionOfTheSavedTime($timeId);
+        $side = $this->sideRow($timeId);
+        self::assertSame('reconstructed', $side['source']);
+        self::assertSame($row['predicted_seconds'], $side['predicted_seconds']);
+    }
+
+    /**
+     * A back-dated first try (nobody's attempt of PUZZLE_500_04 before it): the statistical path of the reconstruction,
+     * the same as the committed time's reconstruction too - also when it says "not predictable".
+     */
+    public function testABackDatedFirstTryStoresTheSameAsTheReconstructionOfTheSavedTime(): void
+    {
+        $this->messageBus->dispatch(new FitPredictionModel());
+
+        $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_04, '00:40:00', finishedAt: $this->now()->modify('-20 days')->setTime(0, 0));
+
+        self::assertNotNull($this->predictionRow($timeId)['predictable']);
+        self::assertSame('reconstructed', $this->predictionRow($timeId)['prediction_source']);
+        self::assertSame([], $this->queuedReconstructions());
+        $this->assertEqualsTheReconstructionOfTheSavedTime($timeId);
+    }
+
+    /**
+     * The stored prediction is final: neither the backfill (also asked to recompute every reconstruction) nor a new fit
+     * rewrites it - "the same no matter who is looking at it and when" (prediction-history.md).
+     */
+    public function testABackDatedPredictionSurvivesTheBackfillAndARecompute(): void
+    {
+        $this->messageBus->dispatch(new FitPredictionModel());
+        $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:26:40', finishedAt: $this->now()->modify('-10 days')->setTime(0, 0));
+        $stored = $this->predictionRowWithComputedAt($timeId);
+
+        // Something the reconstruction reads changes: another earlier solve of the puzzle appears before it
+        $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:20:00', finishedAt: $this->now()->modify('-12 days')->setTime(0, 0));
+        // A new fit (the frozen clock: at the prediction's own instant - a recompute would take it as older), then the
+        // daily backfill and the post-fit recompute
+        $this->messageBus->dispatch(new FitPredictionModel());
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, recomputeReconstructed: true));
+
+        self::assertSame($stored, $this->predictionRowWithComputedAt($timeId));
+    }
+
+    /**
+     * A failing read must not cost the player their time - also on the back-dated path: the reconstruction runs in a
+     * savepoint, the time is saved unevaluated and handed to the background reconstruction.
+     */
+    public function testAFailingReconstructionNeverLosesTheTime(): void
+    {
+        // The reconstruction reads the fits; nothing else in a back-dated add does
+        $this->database->executeStatement('ALTER TABLE prediction_model_fit RENAME TO prediction_model_fit_gone');
+
+        try {
+            $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_04, '00:40:00', finishedAt: $this->now()->modify('-20 days')->setTime(0, 0));
+        } finally {
+            $this->database->executeStatement('ALTER TABLE prediction_model_fit_gone RENAME TO prediction_model_fit');
+        }
+
+        /** @var int|string|false $seconds */
+        $seconds = $this->database->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertSame(2400, (int) $seconds);
         self::assertNull($this->predictionRow($timeId)['predictable']);
         self::assertSame([PlayerFixture::PLAYER_REGULAR], $this->queuedReconstructions());
     }
@@ -201,6 +273,37 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
         self::assertSame([], $this->queuedReconstructions());
     }
 
+    public function testMovingTheResultToAnotherPuzzleQueuesAReconstruction(): void
+    {
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
+        self::assertNotNull($this->predictionRow(PuzzleSolvingTimeFixture::TIME_07)['predictable']);
+
+        $this->edit(PuzzleSolvingTimeFixture::TIME_07, time: '00:31:40', finishedAt: $this->finishedAtOf(PuzzleSolvingTimeFixture::TIME_07), puzzleId: PuzzleFixture::PUZZLE_500_04);
+
+        self::assertNull($this->predictionRow(PuzzleSolvingTimeFixture::TIME_07)['predictable']);
+        self::assertSame([[PuzzleSolvingTimeFixture::TIME_07]], $this->queuedReevaluations());
+
+        // The worker's turn: a new prediction for the puzzle it really was
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_07]));
+        self::assertSame('reconstructed', $this->predictionRow(PuzzleSolvingTimeFixture::TIME_07)['prediction_source']);
+    }
+
+    /**
+     * The statistical model (v3 here) does not read whether the solve was unboxed: the stored prediction stays (the
+     * candidate's first try does read it - ShownModelV7Test).
+     */
+    public function testUnboxingKeepsAPredictionThatDidNotReadIt(): void
+    {
+        $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
+        $before = $this->predictionRow(PuzzleSolvingTimeFixture::TIME_07);
+        self::assertNotNull($before['predictable']);
+
+        $this->edit(PuzzleSolvingTimeFixture::TIME_07, time: '00:31:40', finishedAt: $this->finishedAtOf(PuzzleSolvingTimeFixture::TIME_07), unboxed: true);
+
+        self::assertSame($before, $this->predictionRow(PuzzleSolvingTimeFixture::TIME_07));
+        self::assertSame([], $this->queuedReconstructions());
+    }
+
     public function testMovingTheSolveToAnotherDayQueuesAReconstruction(): void
     {
         $this->messageBus->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR));
@@ -224,7 +327,8 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
         $player = $entityManager->find(Player::class, PlayerFixture::PLAYER_REGULAR);
         self::assertNotNull($player);
 
-        $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:26:40', finishedAt: $this->now()->modify('-10 days')->setTime(0, 0));
+        // An edit that moves the solve to another day queues it (a back-dated add reconstructs in the request)
+        $this->edit(PuzzleSolvingTimeFixture::TIME_07, time: '00:31:40', finishedAt: $this->now()->modify('-40 days')->setTime(0, 0));
 
         self::assertSame([PlayerFixture::PLAYER_REGULAR], $this->queuedReconstructions());
         self::assertTrue($entityManager->contains($player));
@@ -251,7 +355,7 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
         return $timeId->toString();
     }
 
-    private function edit(string $timeId, string $time, null|DateTimeImmutable $finishedAt): void
+    private function edit(string $timeId, string $time, null|DateTimeImmutable $finishedAt, null|string $puzzleId = null, bool $unboxed = false): void
     {
         $this->messageBus->dispatch(new EditPuzzleSolvingTime(
             currentUserId: PlayerFixture::PLAYER_REGULAR_USER_ID,
@@ -263,8 +367,53 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
             finishedAt: $finishedAt,
             finishedPuzzlesPhoto: null,
             firstAttempt: false,
-            unboxed: false,
+            unboxed: $unboxed,
+            puzzleId: $puzzleId,
         ));
+    }
+
+    /**
+     * The stored shown prediction = what the backfill's path computes for the committed time (the same reconstructor,
+     * the same shown model) - the in-request reconstruction of the unsaved time must not differ from it.
+     */
+    private function assertEqualsTheReconstructionOfTheSavedTime(string $timeId): void
+    {
+        $container = self::getContainer();
+        /** @var PredictionReconstructor $reconstructor */
+        $reconstructor = $container->get(PredictionReconstructor::class);
+        /** @var ReconstructionScopeProvider $scopeProvider */
+        $scopeProvider = $container->get(ReconstructionScopeProvider::class);
+        $scope = $scopeProvider->current();
+
+        $sideBySide = $reconstructor->reconstructSideBySide(PlayerFixture::PLAYER_REGULAR, [$timeId], withCandidate: $scope->withCandidate())[$timeId] ?? null;
+        self::assertNotNull($sideBySide);
+        $expected = $sideBySide->shown($scope->shown);
+        self::assertNotNull($expected);
+        $row = $this->predictionRow($timeId);
+
+        self::assertSame($expected->isPredictable(), $row['predictable']);
+        self::assertSame($expected->result?->predictedSeconds, $row['predicted_seconds']);
+        self::assertSame($expected->result?->rangeLowSeconds, $row['predicted_range_low_seconds']);
+        self::assertSame($expected->result?->rangeHighSeconds, $row['predicted_range_high_seconds']);
+        self::assertSame($expected->modelVersion, $row['prediction_model_version']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function predictionRowWithComputedAt(string $timeId): array
+    {
+        /** @var array<string, mixed>|false $row */
+        $row = $this->database->fetchAssociative(
+            'SELECT predictable, prediction_method, predicted_seconds, predicted_range_low_seconds, predicted_range_high_seconds,
+                predicted_range80_low_seconds, predicted_range80_high_seconds, predicted_attempt_number,
+                prediction_last_time_seconds, prediction_source, prediction_model_version, prediction_computed_at
+             FROM puzzle_solving_time WHERE id = :id',
+            ['id' => $timeId],
+        );
+        self::assertNotFalse($row);
+
+        return $row;
     }
 
     /**

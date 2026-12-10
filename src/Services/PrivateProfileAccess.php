@@ -120,6 +120,55 @@ final class PrivateProfileAccess implements ResetInterface
     }
 
     /**
+     * May the player `$readerId` (an SQL uuid expression) open the result `$pst` (a `puzzle_solving_time` alias) - the
+     * result detail's rule written out for an explicit reader, for a place with no session (a notification's
+     * receivers, the bell rows of comments, docs/features/home-feed/phase-4-comments.md): an owner always; otherwise
+     * not when the reader blocks its tracker (solo) or a member (pair/team); a solo result while its tracker is public
+     * or has the reader on the allow list (no block either way); a pair/team while one member is not private to the
+     * reader (a guest, a public member, or one whose allow list has the reader).
+     */
+    public static function sqlResultOpenTo(string $pst, string $readerId): string
+    {
+        $allowed = static fn (string $owner): string => <<<SQL
+EXISTS (
+                SELECT 1 FROM private_profile_viewer ppv
+                WHERE ppv.owner_id = {$owner} AND ppv.viewer_id = {$readerId}
+                    AND NOT EXISTS (
+                        SELECT 1 FROM user_block ub
+                        WHERE (ub.blocker_id = {$owner} AND ub.blocked_id = {$readerId})
+                            OR (ub.blocker_id = {$readerId} AND ub.blocked_id = {$owner})
+                    )
+            )
+SQL;
+        $trackerAllowed = $allowed('rot.id');
+        $memberAllowed = $allowed('rom.id');
+
+        return <<<SQL
+(
+    {$pst}.player_id = {$readerId}
+    OR ({$pst}.team IS NOT NULL AND ({$pst}.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', ({$readerId})::text)))
+    OR ({$pst}.team IS NULL AND EXISTS (
+        SELECT 1 FROM player rot
+        WHERE rot.id = {$pst}.player_id
+            AND NOT EXISTS (SELECT 1 FROM user_block ub WHERE ub.blocker_id = {$readerId} AND ub.blocked_id = rot.id)
+            AND (rot.is_private = false OR {$trackerAllowed})
+    ))
+    OR ({$pst}.team IS NOT NULL
+        AND NOT EXISTS (
+            SELECT 1 FROM json_array_elements({$pst}.team -> 'puzzlers') AS rbm(player)
+                INNER JOIN user_block ub ON ub.blocked_id = (rbm.player ->> 'player_id')::uuid AND ub.blocker_id = {$readerId}
+        )
+        AND EXISTS (
+            SELECT 1 FROM json_array_elements({$pst}.team -> 'puzzlers') AS rm(player)
+                LEFT JOIN player rom ON rom.id = (rm.player ->> 'player_id')::uuid
+            WHERE rom.id IS NULL OR rom.is_private = false OR {$memberAllowed}
+        )
+    )
+)
+SQL;
+    }
+
+    /**
      * The subquery both profile lookups select for the viewer's own row. A block in either
      * direction outranks the allow list, whoever wrote either row and when.
      */

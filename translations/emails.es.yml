@@ -660,3 +660,44 @@ lifetime_store_billing:
     content_google_play: |
         <p>Tu cupón te ha convertido en miembro de por vida de MySpeedPuzzling. ¡Gracias por formar parte de la comunidad!</p>
         <p>Tu membresía se facturaba a través de Google Play, que te la seguirá cobrando hasta que la canceles allí – no podemos detenerlo por ti. Cancélala en tus <a href="%manageUrl%">suscripciones de Google Play</a>; tu membresía de por vida no se ve afectada.</p>
+gift_vouchers_purchased:
+    subject: "Tu cupón regalo de MySpeedPuzzling|Tus %count% cupones regalo de MySpeedPuzzling"
+    preheader: "¡Gracias! Tu cupón regalo está listo para imprimir o enviar.|¡Gracias! Tus cupones regalo están listos para imprimir o enviar."
+    title: "¡Tu cupón regalo está listo!|¡Tus cupones regalo están listos!"
+    intro: "¡Gracias por regalar la membresía de MySpeedPuzzling! Aquí tienes tu cupón de %monthsText% de membresía.|¡Gracias por regalar la membresía de MySpeedPuzzling! Aquí tienes tus %count% cupones, cada uno de %monthsText% de membresía."
+    forward: "Puedes reenviar este correo tal cual a quien lo recibe, o imprimir el cupón en el color que más te guste.|Puedes reenviar este correo tal cual a quienes lo reciben, o imprimir cada cupón en el color que más te guste."
+    voucher: "Cupón regalo de MySpeedPuzzling"
+    voucher_value: "%monthsText% de membresía"
+    code: "Código del cupón"
+    redeem: "Canjear el cupón"
+    pictures: "Cupón para imprimir - elige un color:"
+    colour:
+        pink: "Rosa"
+        purple: "Morado"
+        navy: "Azul marino"
+        teal: "Turquesa"
+    how_to_redeem: |
+        <p>Quien lo recibe escanea el código QR del cupón, o inicia sesión en <a href="%claimUrl%">myspeedpuzzling.com</a> e introduce el código. Si ya es miembro, los meses se añaden después de su membresía actual.</p>
+        <p>El cupón se puede canjear hasta el <b>%validUntil%</b>.</p>
+    buyer_note: "Para quien compra: tus cupones y si ya se han canjeado están siempre en <a href=\"%membershipUrl%\" style=\"color: #6b7488;\">tu página de membresía</a>."
+    thanks: "¡Gracias por apoyar MySpeedPuzzling y por compartir la alegría de los puzzles!"
+
+online_join_link:
+    subject: "Tu enlace para %event%"
+    preheader: "Tu enlace personal a la competición en línea: guarda este correo."
+    title: "¡Estás dentro! %event%"
+    greeting: "Hola %name%,"
+    intro: "Te has inscrito en %round%, que empieza el %time%. Abre tu enlace personal en el dispositivo con el que vas a armar el puzzle."
+    button: "Abrir mi página de la competición"
+    keep_private: "Este enlace es solo tuyo: quien lo tenga puede competir como tú, así que no lo compartas."
+    why: "Recibes este correo porque diste esta dirección al inscribirte en %event%."
+
+competition_join_invite:
+    subject: "%sender% te ha elegido para %event%"
+    preheader: "Acepta o rechaza en MySpeedPuzzling: no se vincula nada hasta que respondas."
+    title: "%sender% te ha elegido para armar juntos"
+    greeting: "Hola %name%,"
+    intro: "%sender% se ha inscrito en %round% de %event% y te ha elegido como compañero."
+    button: "Aceptar o rechazar"
+    why: "Si aceptas, la plaza se vincula a tu perfil y el resultado será tuyo. No pasa nada hasta que respondas."
+    opt_out: "Recibes este correo porque tienes activadas las notificaciones por correo. <a href=\"%settingsUrl%\">Ajustes de correo</a> · <a href=\"%unsubscribeUrl%\">Dejar de recibir estos correos</a>"

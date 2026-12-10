@@ -27,6 +27,9 @@ readonly final class AdminOnlineTiming
         public bool $participantsSeeEachOther,
         public bool $studioEnabled,
         public bool $recordingEnabled,
+        // join-link.md §3.1, §3.2
+        public string $cameraMode = 'required',
+        public string $confirmation = 'review',
     ) {
     }
 
@@ -41,6 +44,8 @@ readonly final class AdminOnlineTiming
             participantsSeeEachOther: $onlineRound->participantsSeeEachOther,
             studioEnabled: $onlineRound->studioEnabled,
             recordingEnabled: $onlineRound->recordingEnabled,
+            cameraMode: $onlineRound->cameraMode->value,
+            confirmation: $onlineRound->confirmation->value,
         );
     }
 
@@ -57,6 +62,8 @@ readonly final class AdminOnlineTiming
      *     online_participants_see_each_other?: null|bool,
      *     online_studio_enabled?: null|bool,
      *     online_recording_enabled?: null|bool,
+     *     online_camera_mode?: null|string,
+     *     online_confirmation?: null|string,
      *     ...
      * } $row
      */
@@ -77,11 +84,13 @@ readonly final class AdminOnlineTiming
             participantsSeeEachOther: ($row['online_participants_see_each_other'] ?? false) === true,
             studioEnabled: ($row['online_studio_enabled'] ?? false) === true,
             recordingEnabled: ($row['online_recording_enabled'] ?? false) === true,
+            cameraMode: (string) ($row['online_camera_mode'] ?? 'required'),
+            confirmation: (string) ($row['online_confirmation'] ?? 'review'),
         );
     }
 
     /**
-     * @return array{enabledAt: string, detectionMode: string, unfinishedMeasure: string, missingPieceRule: string, videoEnabled: bool, participantsSeeEachOther: bool, studioEnabled: bool, recordingEnabled: bool}
+     * @return array{enabledAt: string, detectionMode: string, unfinishedMeasure: string, missingPieceRule: string, videoEnabled: bool, participantsSeeEachOther: bool, studioEnabled: bool, recordingEnabled: bool, cameraMode: string, confirmation: string}
      */
     public function toArray(): array
     {
@@ -94,6 +103,8 @@ readonly final class AdminOnlineTiming
             'participantsSeeEachOther' => $this->participantsSeeEachOther,
             'studioEnabled' => $this->studioEnabled,
             'recordingEnabled' => $this->recordingEnabled,
+            'cameraMode' => $this->cameraMode,
+            'confirmation' => $this->confirmation,
         ];
     }
 }

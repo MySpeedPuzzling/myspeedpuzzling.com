@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Exceptions\CompetitionTeamNotFound;
@@ -47,6 +48,16 @@ readonly final class CompetitionTeamRepository
     public function findByRound(CompetitionRound $round): array
     {
         return $this->entityManager->getRepository(CompetitionTeam::class)->findBy(['round' => $round]);
+    }
+
+    /**
+     * The teams whose online entry hangs on the row (CompetitionTeam::$onlineCaptainRound) - a row anchors one at most
+     *
+     * @return list<CompetitionTeam>
+     */
+    public function anchoredBy(CompetitionParticipantRound $row): array
+    {
+        return $this->entityManager->getRepository(CompetitionTeam::class)->findBy(['onlineCaptainRound' => $row]);
     }
 
     /**

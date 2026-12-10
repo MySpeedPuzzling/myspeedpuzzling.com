@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineVideoNotConfigured;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
@@ -15,6 +16,8 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\AdminOnlineTiming;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
@@ -34,19 +37,24 @@ use Symfony\Component\Routing\Attribute\Route;
  * every participant going without a personal link one), then saves the settings (UpdateOnlineRoundSettings).
  *
  * Body (all optional - a field left out keeps the round's value; a round just turned on has the page's defaults
- * `off` / `left` / `complete_required`, video off): `detectionMode` (off | shadow | on), `unfinishedMeasure`
+ * `none` / `automatic` / `off` / `left` / `complete_required`, video off): `cameraMode` (required | none - join-link.md
+ * §3.1), `confirmation` (review | automatic - §3.2), `detectionMode` (off | shadow | on), `unfinishedMeasure`
  * (left | placed), `missingPieceRule` (complete_required | penalty_5s), `videoEnabled`, `participantsSeeEachOther`.
- * The studio and recording are not on the page - kept as they are.
+ * The studio and recording are not on the page - kept as they are. Camera mode `none` (the simple timer) forces
+ * detection off and every video switch off (OnlineRound::changeSettings()) - the answer shows what was stored. A body
+ * asking for detection or video without naming `cameraMode` means the camera (`required`, with `review` unless
+ * `confirmation` is named) while the round's clock waits.
  *
  * Refusals, all before anything is written: a round that cannot use online timing (an in-person event, not solo, a
  * pick round - OnlineTimingNotAvailable, 409), another finish detection from the round's start until a Reset
- * (OnlineDetectionModeLocked, 409 - the same mode is fine), a change of the video switches while no media server is
+ * (OnlineDetectionModeLocked, 409 - the same mode is fine), another camera mode by the same rule (OnlineCameraModeLocked,
+ * 409), a change of the video switches while no media server is
  * configured (OnlineVideoNotConfigured, 422 - the page hides them then and keeps their values; sending the stored values
  * is fine). Drafts work like on the page.
  */
 final class PutRoundOnlineTimingController extends AbstractController
 {
-    public const array FIELDS = ['detectionMode', 'unfinishedMeasure', 'missingPieceRule', 'videoEnabled', 'participantsSeeEachOther'];
+    public const array FIELDS = ['detectionMode', 'unfinishedMeasure', 'missingPieceRule', 'videoEnabled', 'participantsSeeEachOther', 'cameraMode', 'confirmation'];
 
     public function __construct(
         private readonly CompetitionRoundRepository $competitionRoundRepository,
@@ -76,6 +84,8 @@ final class PutRoundOnlineTimingController extends AbstractController
         $missingPieceRule = self::enum($input, 'missingPieceRule', OnlineMissingPieceRule::class);
         $videoEnabled = $input->bool('videoEnabled');
         $participantsSeeEachOther = $input->bool('participantsSeeEachOther');
+        $cameraMode = self::enum($input, 'cameraMode', OnlineCameraMode::class);
+        $confirmation = self::enum($input, 'confirmation', OnlineConfirmation::class);
         $input->throwIfInvalid();
 
         $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
@@ -106,7 +116,21 @@ final class PutRoundOnlineTimingController extends AbstractController
         // OnlineRound::detectionModeLockedAt()'s rule, asked before turning anything on (the handler refuses it too)
         $detectionLocked = RoundClock::fromRound($round, $this->clock->now())->isWaiting() === false;
 
-        if ($detectionLocked && $detectionMode !== $current['detectionMode']) {
+        // A caller asking for a camera setting (detection, video) without naming the mode means the camera on the puzzle -
+        // the simple timer would force them off (callers from before the join link name no mode). Never past the lock.
+        $cameraAskedFor = $detectionMode !== OnlineDetectionMode::Off || $videoEnabled || $participantsSeeEachOther;
+
+        if ($cameraMode === null && $cameraAskedFor && $detectionLocked === false && ($onlineRound?->usesCamera() ?? false) === false) {
+            $cameraMode = OnlineCameraMode::Required;
+            // ... with the organiser's review, as camera rounds had it (D4) - unless the caller named the confirmation
+            $confirmation ??= OnlineConfirmation::Review;
+        }
+
+        if ($detectionLocked && $cameraMode !== null && $cameraMode !== ($onlineRound->cameraMode ?? OnlineCameraMode::None)) {
+            throw new OnlineCameraModeLocked();
+        }
+
+        if ($detectionLocked && $detectionMode !== $current['detectionMode'] && ($onlineRound?->usesCamera() ?? false)) {
             throw new OnlineDetectionModeLocked();
         }
 
@@ -142,6 +166,8 @@ final class PutRoundOnlineTimingController extends AbstractController
             recordingEnabled: $onlineRound->recordingEnabled,
             unfinishedMeasure: $unfinishedMeasure,
             missingPieceRule: $missingPieceRule,
+            cameraMode: $cameraMode,
+            confirmation: $confirmation,
         ));
 
         // After the commit, like the page: the open participant pages fetch the settings (a Mercure failure is only logged)

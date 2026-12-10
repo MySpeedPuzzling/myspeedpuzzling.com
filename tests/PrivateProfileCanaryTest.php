@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Message\JoinOnlineRound;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
@@ -19,6 +26,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -65,6 +73,63 @@ final class PrivateProfileCanaryTest extends WebTestCase
         'member' => PlayerFixture::PLAYER_WITH_STRIPE,
         'admin' => PlayerFixture::PLAYER_ADMIN,
     ];
+
+    /**
+     * A team request from the join link (docs/features/online-competitions/join-link.md D5): the private player who
+     * picked is named - the reader puzzled with them - but neither the bell row nor the answer page carries their
+     * picture, profile link, id or code
+     */
+    public function testATeamRequestOfAPrivatePlayerCarriesNoIdNorPicture(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on']);
+        $database = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $receiver = PlayerFixture::PLAYER_WITH_STRIPE;
+        $competitionId = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+        $pairsRound = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category)
+             VALUES (:id, :competition, 'Pairs round', 60, " . TestClock::SQL_NOW . " + INTERVAL '30 days', 'pairs-round', 'duo')",
+            ['id' => $pairsRound, 'competition' => $competitionId],
+        );
+        $bus->dispatch(new EnableOnlineRound($competitionId, $pairsRound, PlayerFixture::PLAYER_ADMIN));
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ", 'Old pair')", ['id' => $teamId, 'key' => sha1($teamId)]);
+        foreach ([self::OWNER, $receiver] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+                ['position' => ParameterType::INTEGER],
+            );
+        }
+        $bus->dispatch(new EnableOnlineJoin($competitionId));
+        $token = $database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $competitionId]);
+        self::assertIsString($token);
+        $bus->dispatch(new JoinOnlineRound($competitionId, $pairsRound, $token, self::OWNER, null, null, [new OnlineJoinMember('Sarah', $receiver)], null, null, null));
+        $memberId = $database->fetchOne(
+            'SELECT entry.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round entry ON entry.id = invite.participant_round_id WHERE invite.invited_player_id = :player',
+            ['player' => $receiver],
+        );
+        self::assertIsString($memberId);
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        TestingLogin::asPlayer($browser, $receiver);
+        $crawler = $browser->request('GET', '/en/notifications');
+        $row = $crawler->filter('[data-testid="join-invite-notification"]');
+        self::assertCount(1, $row, 'No request in the bell - no canary.');
+        $rowHtml = (string) $row->closest('tr')?->outerHtml();
+        $crawler = $browser->request('GET', '/en/team-invite/' . $memberId);
+        self::assertResponseIsSuccessful();
+        $pageHtml = $crawler->filter('[data-join-invite]')->outerHtml();
+
+        foreach (['bell row' => $rowHtml, 'answer page' => $pageHtml] as $surface => $html) {
+            self::assertStringContainsString(self::OWNER_NAME, $html, "The $surface does not name who picked - no canary.");
+            self::assertStringNotContainsString(self::OWNER, $html, "The $surface carries the private player's id.");
+            self::assertStringNotContainsStringIgnoringCase($code, $html, "The $surface carries the private player's code.");
+            self::assertStringNotContainsString('<img', $html, "The $surface shows a picture of the private player.");
+        }
+    }
 
     #[DataProvider('providePagesWhereFriendsSeeThePrivatePlayer')]
     public function testOnlyTheAllowedFriendSeesThePrivatePlayer(string $url, string $needle = self::OWNER_NAME): void
@@ -416,6 +481,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
     /**
      * Her own results do not exist for anybody she did not allow - a page about one player cannot be masked.
      */
+    /**
+     * The recap's prediction card of her solo time: its "Why?" facts are her own history (earlier times, their dates).
+     * A member she never allowed gets no card at all and no "Why?" sheet; an admin sees what she saw (claims are looked
+     * into that way - docs/features/insights/README.md §3 "Prediction windows")
+     */
+    public function testThePredictionCardOfHerSoloTimeIsNotShownToAStranger(): void
+    {
+        $browser = self::createClient();
+        $entityManager = $browser->getContainer()->get(EntityManagerInterface::class);
+        $time = $entityManager->find(\SpeedPuzzling\Web\Entity\PuzzleSolvingTime::class, PuzzleSolvingTimeFixture::TIME_02);
+        self::assertNotNull($time);
+        $time->recordPrediction(
+            \SpeedPuzzling\Web\Value\SolvingTimePrediction::predicted(
+                new \SpeedPuzzling\Web\Results\TimePredictionResult(1600, 1500, 1700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 1987),
+                \SpeedPuzzling\Web\Value\TimePredictionSource::Live,
+                3,
+            ),
+            new \DateTimeImmutable('2026-10-01 12:00:00'),
+        );
+        $entityManager->flush();
+
+        $recap = '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_02;
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+        $crawler = $browser->request('GET', $recap);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid^="recap-prediction"]'), 'A stranger is shown the prediction card of a private player.');
+        self::assertStringNotContainsString('33:07', (string) $browser->getResponse()->getContent());
+        $browser->request('GET', $recap . '/prediction');
+        self::assertResponseStatusCodeSame(404);
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
+        $crawler = $browser->request('GET', $recap);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('33:07', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
+    }
+
     public function testResultDetailOfHerSoloTimeExistsForTheFriendOnly(): void
     {
         $browser = self::createClient();
@@ -2330,6 +2432,112 @@ final class PrivateProfileCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, self::OWNER);
             $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
             self::assertResponseStatusCodeSame(404);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Comments, the other way round (phase-4-comments.md "Notifications"): a stranger commented while she was public;
+     * once she is private again her thread is for her and her friend only - the stranger's reply row leaves list and
+     * badge, and her friend's next reply tells the stranger nothing (no bell row, so no push quoting it)
+     */
+    public function testAStrangerIsToldNothingOfHerThreadOnceSheIsPrivate(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $member = self::STRANGERS['member'];
+            // Her own solo result
+            $hersTime = PuzzleSolvingTimeFixture::TIME_16;
+            $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+
+            $connection->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+            TestingLogin::asPlayer($browser, $member);
+            $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Said while she was public'], server: $stream);
+            self::assertResponseIsSuccessful();
+            /** @var string $strangers */
+            $strangers = $connection->fetchOne('SELECT id::text FROM result_comment WHERE player_id = :p AND solving_time_id = :t', ['p' => $member, 't' => $hersTime]);
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'First reply', 'parent' => $strangers], server: $stream);
+            self::assertResponseIsSuccessful();
+            $unread = static fn (): mixed => $connection->fetchOne(
+                "SELECT COUNT(*) FROM notification WHERE player_id = :p AND type = 'ResultCommentReplies' AND read_at IS NULL",
+                ['p' => $member],
+            );
+            self::assertEquals(1, $unread(), 'The stranger has no reply row while she is public - it is no canary.');
+
+            $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringNotContainsString('data-notification-kind="comments"', $bell);
+            self::assertStringNotContainsString('First reply', $bell);
+            self::assertSame(0, self::getContainer()->get(GetNotifications::class)->countUnreadForPlayer($member));
+
+            $connection->executeStatement('UPDATE notification SET read_at = ' . TestClock::SQL_NOW . ' WHERE player_id = :p', ['p' => $member]);
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'A private reply', 'parent' => $strangers], server: $stream);
+            self::assertResponseIsSuccessful();
+            self::assertEquals(0, $unread(), 'A stranger is told of a reply in a private player\'s thread.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Comments (docs/features/home-feed/phase-4-comments.md "Private players"): her comment shows as a Hidden Puzzler
+     * to everybody she did not choose - in the thread, the counts JSON and the bell row (and so its push: the worker
+     * reveals nobody) - with no name, code or id anywhere; a reply to her comment by her friend carries none of it
+     * either. Her friend sees her name (the control).
+     */
+    public function testHerCommentsNameHerToNobodyButHerFriend(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $member = self::STRANGERS['member'];
+            // The friend's solo time - her comment there, the friend replies, the member owns nothing here
+            $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+            $membersTime = PuzzleSolvingTimeFixture::TIME_24;
+            $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+
+            TestingLogin::asPlayer($browser, self::OWNER);
+            foreach ([$friendsTime, $membersTime] as $timeId) {
+                $browser->request('POST', '/en/result/' . $timeId . '/comments', ['_token' => 'csrf-token', 'text' => 'A word from her'], server: $stream);
+                self::assertResponseIsSuccessful();
+            }
+
+            /** @var string $hers */
+            $hers = self::getContainer()->get(Connection::class)->fetchOne(
+                'SELECT id::text FROM result_comment WHERE player_id = :p AND solving_time_id = :t',
+                ['p' => self::OWNER, 't' => $friendsTime],
+            );
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/result/' . $friendsTime), 'Her friend does not see her name - it is no canary.');
+            $browser->request('POST', '/en/result/' . $friendsTime . '/comments', ['_token' => 'csrf-token', 'text' => 'A reply to her', 'parent' => $hers], server: $stream);
+            self::assertResponseIsSuccessful();
+
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringContainsString('data-notification-kind="comments"', $bell, 'The member has no comments row - it is no canary.');
+
+            foreach (
+                [
+                'the member\'s bell' => $bell,
+                'the friend\'s result' => $this->get($browser, '/en/result/' . $friendsTime),
+                'the member\'s result' => $this->get($browser, '/en/result/' . $membersTime),
+                'the counts' => $this->get($browser, '/en/result-comments/counts?ids=' . $friendsTime . ',' . $membersTime),
+                ] as $where => $content
+            ) {
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+            }
         } finally {
             $this->restoreFeatureFlagEnv();
         }

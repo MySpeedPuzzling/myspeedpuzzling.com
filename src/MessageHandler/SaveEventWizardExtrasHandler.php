@@ -5,13 +5,21 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\CompetitionDisplayLimitReached;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\EventWizardExtraRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionStanding;
 use SpeedPuzzling\Web\Exceptions\InvalidTableLabels;
+use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
+use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Exceptions\TableLabelsRefused;
 use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
+use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Value\CompetitionRefereeAddition;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -27,6 +35,7 @@ readonly final class SaveEventWizardExtrasHandler
 {
     public function __construct(
         private MessageBusInterface $messageBus,
+        private OnlineRoundRepository $onlineRoundRepository,
     ) {
     }
 
@@ -60,6 +69,17 @@ readonly final class SaveEventWizardExtrasHandler
             $this->messageBus->dispatch($message->competitorPages);
         }
 
+        try {
+            $this->onlineTiming($message);
+        } catch (Throwable $failure) {
+            $refusal = EventWizardRefusal::find($failure, OnlineTimingNotAvailable::class)
+                ?? EventWizardRefusal::find($failure, OnlineCameraModeLocked::class)
+                ?? EventWizardRefusal::find($failure, OnlineRoundNotFound::class)
+                ?? EventWizardRefusal::find($failure, CompetitionRoundNotFound::class);
+
+            throw $refusal !== null ? new EventWizardExtraRefused('onlineTiming', $refusal) : $failure;
+        }
+
         foreach ($message->displays as $row => $display) {
             try {
                 $this->messageBus->dispatch($display);
@@ -91,5 +111,39 @@ readonly final class SaveEventWizardExtrasHandler
         }
 
         return $outcomes;
+    }
+
+    /**
+     * "Online timing" (join-link.md §3.6): the rounds turned on (the simple timer, recorded automatically), the camera
+     * when chosen (confirmed in the review - every other setting of the round as EnableOnlineRound made it), then the
+     * join link
+     */
+    private function onlineTiming(SaveEventWizardExtras $message): void
+    {
+        foreach ($message->enableOnlineRounds as $enable) {
+            $this->messageBus->dispatch($enable);
+
+            if ($message->onlineCameraMode !== OnlineCameraMode::Required) {
+                continue;
+            }
+
+            $onlineRound = $this->onlineRoundRepository->ofRound($enable->roundId) ?? throw new OnlineRoundNotFound();
+            $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
+                roundId: $enable->roundId,
+                detectionMode: $onlineRound->detectionMode,
+                videoEnabled: $onlineRound->videoEnabled,
+                participantsSeeEachOther: $onlineRound->participantsSeeEachOther,
+                studioEnabled: $onlineRound->studioEnabled,
+                recordingEnabled: $onlineRound->recordingEnabled,
+                unfinishedMeasure: $onlineRound->unfinishedMeasure,
+                missingPieceRule: $onlineRound->missingPieceRule,
+                cameraMode: OnlineCameraMode::Required,
+                confirmation: OnlineConfirmation::Review,
+            ));
+        }
+
+        if ($message->enableOnlineJoin !== null) {
+            $this->messageBus->dispatch($message->enableOnlineJoin);
+        }
     }
 }

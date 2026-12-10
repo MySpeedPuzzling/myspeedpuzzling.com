@@ -14,12 +14,15 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Turns online timing on for a round (docs/features/online-competitions/README.md): its OnlineRound with the Phase 1
- * defaults (detection off, no video, pieces left, complete puzzle required), and a personal link for every participant
+ * Turns online timing on for a round (docs/features/online-competitions/README.md): its OnlineRound with the defaults
+ * (the simple timer with automatic confirmation - join-link.md D3, D4 -, detection off, no video, pieces left, complete
+ * puzzle required), and a personal link for every participant
  * of the event who is going and has none. Again on a round that has it = only the missing links.
  */
 #[AsMessageHandler]
@@ -60,12 +63,16 @@ readonly final class EnableOnlineRoundHandler
         $now = $this->clock->now();
 
         if ($this->onlineRoundRepository->ofRound($round->id->toString()) === null) {
-            $this->onlineRoundRepository->save(new OnlineRound(
+            $onlineRound = new OnlineRound(
                 id: Uuid::uuid7(),
                 round: $round,
                 enabledAt: $now,
                 enabledBy: $this->playerRepository->get($message->actingPlayerId),
-            ));
+            );
+            // join-link.md D3, D4: a round turned on from now on is the simple timer, its times recorded automatically -
+            // the camera stays one switch away (the database default `required` / `review` keeps the older rounds)
+            $onlineRound->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+            $this->onlineRoundRepository->save($onlineRound);
         }
 
         return $this->onlinePersonalLinks->giveMissing($competitionId, $now);

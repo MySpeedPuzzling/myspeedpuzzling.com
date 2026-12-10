@@ -33,6 +33,10 @@ readonly final class EditMessagingSettings
         public null|bool $notifyReactions = null,
         /** Null = not on the form, keep it - the same stored switch as Customize feed's "Someone was faster than you" */
         public null|bool $notifyFaster = null,
+        /** Null = not on the form (comments hidden for the player), keep (feed_settings.notify_comments) */
+        public null|bool $notifyComments = null,
+        /** Null = not on the form (comments hidden for the player), keep (feed_settings.notify_comment_replies) */
+        public null|bool $notifyCommentReplies = null,
     ) {
     }
 }

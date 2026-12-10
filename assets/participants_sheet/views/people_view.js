@@ -149,7 +149,7 @@ export const FILTERS = [
 export const HIDDEN_WHEN_EMPTY = ['joined', 'multi_solo', 'duplicates', 'removed', 'checked_in', 'asks', 'linked_themselves', 'suggestions'];
 
 /** The link methods that are the player's own act (ParticipantLinkMethod::isThePlayersOwn()) - "Linked by themselves". */
-export const LINKED_BY_THEMSELVES = ['self_join', 'claim', 'claim_approved', 'claim_link', 'online_link'];
+export const LINKED_BY_THEMSELVES = ['self_join', 'claim', 'claim_approved', 'claim_link', 'online_link', 'join_link', 'join_invite'];
 
 /**
  * The columns of the Columns menu (D10): `rounds` = every round column; `name` is always shown. Registration columns
@@ -1412,7 +1412,7 @@ export class PeopleView {
             case 'invited':
                 return { text: this.invitedText(person) };
             case 'source':
-                return { text: this.say(`source_${person.source === 'self_joined' || person.source === 'imported' ? person.source : 'manual'}`) };
+                return { text: this.say(`source_${['self_joined', 'imported', 'join_link'].includes(person.source) ? person.source : 'manual'}`) };
             case 'joined':
                 return { text: person.source === 'self_joined' && person.connectedAt ? formatDate(person.connectedAt, this.context.locale, true) : '' };
             case 'registration':
@@ -3816,6 +3816,12 @@ export function linkedViaText(linkedVia, t) {
             return t('people_linked_import');
         case 'online_link':
             return t('people_linked_online_link');
+        // The online event's join link (docs/features/online-competitions/join-link.md §3.4): joined signed in / a
+        // co-puzzler who accepted the joiner's pick
+        case 'join_link':
+            return t('people_linked_join_link');
+        case 'join_invite':
+            return t('people_linked_join_invite');
         default:
             return null;
     }

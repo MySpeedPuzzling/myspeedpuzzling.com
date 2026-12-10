@@ -156,6 +156,12 @@ SQL;
                 isPublic: $reactable && $row['tracker_own_private'] === false && $row['image_held'] === false,
                 seconds: $result->seconds,
                 trackedAt: $result->trackedAt,
+                commentable: $reactable,
+                closedForVerification: $reactable === false
+                    && $row['suspicious']
+                    && $row['tracker_id'] !== null
+                    && $row['pieces_placed'] === null
+                    && $row['is_secret'] === false,
             );
         }
 

@@ -224,7 +224,7 @@ final class ImportWritePathParityTest extends KernelTestCase
         }
 
         $this->assertTwinColumns($typed, $imported, $typist, $importer, $groupPlayers !== []);
-        $this->assertDifferences($typed, $imported, $day, $zone ?? 'UTC', isLivePredicted: $seconds !== null && $groupPlayers === [] && $day >= '2026-10-13');
+        $this->assertDifferences($typed, $imported, $day, $zone ?? 'UTC', isPredicted: $seconds !== null && $groupPlayers === [], isLivePredicted: $day >= '2026-10-13');
 
         // The pair/team: another exact set of people (the twin instead of the twin), the same shape
         self::assertSame($this->teamShape($typed['puzzling_team_id'], $typist), $this->teamShape($imported['puzzling_team_id'], $importer));
@@ -245,12 +245,12 @@ final class ImportWritePathParityTest extends KernelTestCase
 
         // The jobs: per result by the form, none by the writer - the batch's follow-up queues them
         $members = $groupPlayers !== [] && in_array(self::REGISTERED_PARTNER_CODE, $groupPlayers, true) ? [self::REGISTERED_PARTNER] : [];
-        $isBackDated = $day < '2026-10-13';
         $awaitsPrediction = $seconds !== null && $groupPlayers === [];
 
         self::assertSame([$typedId], $this->awardedTimeIds($typedQueue));
         self::assertEqualsCanonicalizing([$typist, ...$members], $this->playerIds($typedQueue[RecalculateBadgesForPlayer::class] ?? []));
-        self::assertSame($awaitsPrediction && $isBackDated ? [$typist] : [], $this->playerIds($typedQueue[BackfillSolvingTimePredictions::class] ?? []));
+        // A back-dated typed result is reconstructed in its own request (prediction-history.md) - nothing queued
+        self::assertSame([], $this->playerIds($typedQueue[BackfillSolvingTimePredictions::class] ?? []));
         self::assertSame([], $typedQueue[RecalculateXpForPlayer::class] ?? []);
 
         self::assertSame([], $this->queued(), 'The writer queues nothing per result.');
@@ -434,7 +434,7 @@ final class ImportWritePathParityTest extends KernelTestCase
      * @param array<string, mixed> $typed
      * @param array<string, mixed> $imported
      */
-    private function assertDifferences(array $typed, array $imported, string $day, string $zone, bool $isLivePredicted): void
+    private function assertDifferences(array $typed, array $imported, string $day, string $zone, bool $isPredicted, bool $isLivePredicted): void
     {
         // created_via: where it was saved from
         self::assertSame(SolvingTimeSource::Form->value, $typed['created_via']);
@@ -448,8 +448,9 @@ final class ImportWritePathParityTest extends KernelTestCase
         self::assertSame(TestClock::FROZEN_NOW, $typed['tracked_at']);
         self::assertSame(min($noon, $latest)->format('Y-m-d H:i:s'), $imported['tracked_at']);
 
-        // The prediction: stored live for a typed solo result of today or yesterday, never for an imported one -
-        // that one stays "not evaluated" until the backfill reconstructs it, like a back-dated typed result
+        // The prediction: stored for a typed solo result - live for one of today or yesterday, reconstructed in the add's
+        // request for a back-dated one (prediction-history.md) - never for an imported one: that one stays "not evaluated"
+        // until the backfill reconstructs it (bulk writers stay async)
         // finished_at_precision: the rows of this comparison know their day - nothing stored on either side
         self::assertNull($typed['finished_at_precision'], 'A typed result always knows its day.');
         self::assertNull($imported['finished_at_precision'], 'An imported result of an exact day stores no precision.');
@@ -460,15 +461,15 @@ final class ImportWritePathParityTest extends KernelTestCase
             self::assertNull($imported[$column], sprintf('An imported result is never predicted live ("%s").', $column));
         }
 
-        if ($isLivePredicted) {
+        if ($isPredicted) {
             self::assertNotNull($typed['predictable']);
-            self::assertSame('live', $typed['prediction_source']);
+            self::assertSame($isLivePredicted ? 'live' : 'reconstructed', $typed['prediction_source']);
 
             return;
         }
 
         foreach ($predictionColumns as $column) {
-            self::assertNull($typed[$column], sprintf('A typed result that is not predicted live has no "%s".', $column));
+            self::assertNull($typed[$column], sprintf('A typed result that is not predicted has no "%s".', $column));
         }
     }
 

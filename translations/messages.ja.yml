@@ -635,6 +635,14 @@
   faster:
       text: "%name%さんが%puzzle%であなたより速く完成しました"
       vs_yours: "あなたは%yours%"
+  comments:
+    named_alone: "%name%さんが%puzzle%の完成にコメントしました"
+    named: "%name%さんほか%count%人が%puzzle%の完成にコメントしました"
+    anonymous: "%count%人のパズラーが%puzzle%の完成にコメントしました"
+  comment_replies:
+    named_alone: "%name%さんが%puzzle%の結果へのあなたのコメントに返信しました"
+    named: "%name%さんほか%count%人が%puzzle%の結果へのあなたのコメントに返信しました"
+    anonymous: "%count%人のパズラーが%puzzle%の結果へのあなたのコメントに返信しました"
 "claim_voucher":
   "title": "バウチャーを利用する"
   "intro": "バウチャーコードを入力して、メンバーシップの特典を受け取りましょう。"
@@ -647,6 +655,7 @@
     "not_found": "このバウチャーコードは存在しません。コードを確認して、もう一度お試しください。"
     "already_used": "このバウチャーは既に別のアカウントで使用されています。"
     "expired": "このバウチャーは有効期限が切れています。"
+    "revoked": "お支払いが返金されたため、このバウチャーは無効になりました。"
     "usage_limit_reached": "このバウチャーは利用上限に達しています。"
     "lifetime_member": "既に永久メンバーシップをお持ちのため、このバウチャーを使っても特典は追加されません。他のパズラーに譲ってあげてください！"
   "claimed":
@@ -1583,6 +1592,10 @@ competition_referees:
   notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
   notify_faster_feed_help: "ホームのカードも非表示になります"
+  notify_comments: "自分の結果へのコメント"
+  notify_comments_help: "他のパズラーがあなたの結果にコメントしたとき"
+  notify_comment_replies: "自分のコメントへの返信"
+  notify_comment_replies_help: "あなたのコメントに誰かが返信したとき"
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
@@ -2571,7 +2584,6 @@ badges:
   "insights":
     "title": "パズルインサイト"
     "difficulty": "難易度"
-    "predicted_range": "予測範囲"
     "need_more_solvers": "このパズルの難易度を計算するには、もっと多くの完成者が必要です。"
 "added_tracking_recap":
   "meta":
@@ -3112,6 +3124,16 @@ badges:
         <li>他のプレイヤーのそのパズルでのベストタイムより速く完成させると、最大10人にあなたの名前とタイムを含む通知が届くことがあります（プロフィールが公開で、ランキングから除外していない場合のみ）。受け取る側はこの通知をオフにできます。</li>
         <li>記録のストーリー画像は、あなたが共有しようとしたときに、あなた自身の公開された記録についてだけ作成され、共有できるのはあなただけです。画像はサーバーに最長48時間保存します。</li>
     </ul>
+    <h3 class="h5">記録へのコメント</h3>
+    <ul>
+        <li>記録にコメントしたりコメントに返信したりすると、そのコメント（本文、記録、あなたのアカウント、書いた日時、最後に編集した日時）を保存します。</li>
+        <li>記録を見られるログイン中のプレイヤーは、そのコメントを読めます。アカウントのない人には件数だけが表示されます。コメントにあなたの名前が表示されるのは、プロフィールが公開されているか、その人に表示を許可している場合だけで、それ以外は「秘密のパズラー」と表示されます。あなたのコメントは、あなたをブロックしたプレイヤーには表示されません。</li>
+        <li>コメントは書いてから15分間編集でき、いつでも削除できます。記録の持ち主は自分の記録へのどのコメントも削除でき、ルールに反するコメントはMySpeedPuzzlingの管理者が削除することがあります。コメントを見られるログイン中のプレイヤーは、そのコメントを報告できます。</li>
+        <li>削除したコメントは、すぐに他の人から見えなくなります。本文は悪用の報告に対応するためだけに30日間保管し、その後消去します（安全なコミュニティを守るという当サイトの正当な利益、GDPR第6条1項(f)）。</li>
+        <li>記録の持ち主には新しいコメントが、コメントを書いた人とそれにすでに返信した人には新しい返信が、通知で、またプッシュ通知を使っている場合はスマートフォンでも知らされます。通知にはコメントの冒頭とあなたの名前が表示されることがあります。名前が表示されるのは、プロフィールが公開されているか、その人に表示を許可している場合だけです。どちらも設定でオフにできます。</li>
+        <li>設定でコメントを非表示にできます。その場合、どこにもコメントが表示されず、コメントの通知も届きません。他の人は引き続きあなたの記録にコメントできます。コメントを再びオンにすると、すべてがまた表示されます。拍手にも、同じように働く専用のスイッチがあります。どちらのスイッチでも何も削除されません。</li>
+        <li>あなたのコメントはデータのダウンロードに含まれ、アカウントまたは記録の削除とともにすぐに削除されます。</li>
+    </ul>
     <h3 class="h5">結果の確認とランキング</h3>
     <ul>
         <li>自動チェックにより、各タイムを同じプレイヤーのほかのタイムやパズルの難易度と比較します。タイムがおかしいと思われる場合は、MySpeedPuzzlingのモデレーター（当サイトが任命した経験豊富なプレイヤー）が確認します。モデレーターは、プロフィールが非公開でもそのタイムを見ることができます。モデレーターが確認が必要と判断したタイムは、ランキングや統計に含まれません。判断は常に人が行います。</li>
@@ -3128,7 +3150,7 @@ badges:
     <p>プレイヤーの紹介リンクまたは紹介コードからメンバーになると、そのプレイヤーはあなたのメンバーシップの支払いの一部を受け取り、あなたはそのプレイヤーのプロフィールの「サポーター」に表示されます（プロフィールが非公開でない場合は名前付き）。</p>
     <p>このセクションのデータの法的根拠は、契約の履行、つまりあなたが利用する機能（ギャラリー、写真のリンク、イベントへの写真のアップロードを含む）の提供です（GDPR第6条1項(b)）。結果の確認、アップロードされた写真の要約、管理者による会話の閲覧、削除された結果の安全のためのコピー、メールのコピー、ほかの人の名前、紹介で加入したメンバーのサポーターとしての表示については、公正な結果、安全なコミュニティ、正常で安全なサービスについての当サイトの正当な利益です（GDPR第6条1項(f)）。これらには異議を申し立てることができます（第17項）。</p>
     <p>個人データ保護について質問がある場合や、何かが十分に明確でないと思われる場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>までお問い合わせください。</p>
-    <p><em><small>最終更新: 2026年12月9日</small></em></p>
+    <p><em><small>最終更新: 2026年12月10日</small></em></p>
 
 "support":
   "meta":
@@ -3170,6 +3192,7 @@ badges:
     "listing": "出品を報告"
     "gallery": "ギャラリーを報告"
     "event_photo": "写真を報告"
+    result_comment: "報告"
   "title":
     "player": "このプレイヤーを報告"
     "result": "この結果を報告"
@@ -3177,6 +3200,7 @@ badges:
     "photo": "この写真を報告"
     "gallery": "このギャラリーを報告"
     "event_photo": "この写真を報告"
+    result_comment: "このコメントを報告"
   "intro":
     "player": "このプレイヤーのプロフィール（名前、画像、自己紹介、リンク）の何が問題かをお知らせください。"
     "result": "この結果またはそのコメントの何が問題かをお知らせください。"
@@ -3184,6 +3208,7 @@ badges:
     "photo": "この写真の何が問題かをお知らせください。結果のどの写真かはこちらでわかります。"
     "gallery": "このギャラリーのタイトルや説明に問題があればお知らせください。写真を報告するには、写真ビューアの「写真を報告」を使ってください。"
     "event_photo": "イベントのこの写真の問題をお知らせください。"
+    result_comment: "このコメントの何が問題か教えてください。"
   "form":
     "reason": "報告の理由"
     "details": "ほかに伝えたいことはありますか？（任意）"
@@ -4571,11 +4596,6 @@ puzzle_intelligence:
         window:
             likely: "見込み %range%"
             likely_half: "見込み %range% · 完成の半分がこの範囲に入ります"
-            hit: "見込み範囲内 – この範囲に入るのは完成の半分だけです"
-            hit_uncalibrated: "見込み範囲内"
-            faster: "見込みより%margin%速い"
-            slower: "見込みより%margin%遅い"
-            first_try_faster: "あなたのマージン: 見込みより%margin%速い"
         explanation: "あなたのペース、このパズルの難易度（まだ解いた人が少ないうちは絵も手がかりにします）、そしてあなたに合うパズルの傾向に基づく推定です。"
         not_available: "予測を解除するには、あと%count%個の%pieces%pcパズルを解いてください"
         predicted_label: "予測"
@@ -9274,6 +9294,7 @@ participants_sheet_people:
   source_self_joined: "本人が登録"
   source_imported: "インポート"
   source_manual: "主催者が追加"
+  source_join_link: "リンクから参加"
   status_reserved: "予約済み"
   status_paid: "支払い済み"
   status_waitlisted: "キャンセル待ち"
@@ -10662,6 +10683,11 @@ compete:
         meta_description: "MySpeedPuzzlingのオンラインラウンドに出場する参加者の個人ページです。"
         no_script: "このページにはJavaScriptが必要です。ブラウザでJavaScriptを有効にするか、別のブラウザでリンクを開いてください。"
         you_are: "%name%として参加します"
+        team_label: "チーム"
+        your_team: "あなたのチーム：%name%"
+        team_one_phone: "チームは1台のスマートフォンで出場します。メンバーはそれぞれ自分のリンクを開けます。計時は、最後に準備が完了したスマートフォンで行います。"
+        team_one_phone_only_link: "チームは1台のスマートフォンで出場します。このリンクはチームで1つだけです。パズルに使うスマートフォンで開いてください。"
+        consent_team: "チームのスマートフォンを持つのはあなたです。同意すると、同じテーブルの全員の分も同意したことになります。先にメンバーに伝えてください。"
         not_you: "ご本人ではありませんか？"
         not_you_text: "これは%name%の専用リンクです。別の方は、主催者にご自身の専用リンクを問い合わせてください。専用リンクは参加者一人ひとりにあります。"
         time_limit: "制限時間%count%分"
@@ -10679,6 +10705,10 @@ compete:
         consent_minors: "18歳未満の方は、参加する前に保護者の方に相談してください。"
         consent_agree: "内容を理解しました"
         continue: "続ける"
+        timer_title: "使い方"
+        timer_clock: "時計は全員同時にスタートします。このページがカウントダウンし、あなたのタイムを表示します。"
+        timer_finish: "パズルが完成したら、すぐに「完成」をタップしてください。誤ってタップした場合は、10秒以内なら取り消せます。"
+        timer_keep_open: "終了まで、このページを開いて画面に表示しておいてください。画面は自動でオンのままになります。"
         in_app_title: "このページはスマートフォンのブラウザで開いてください"
         in_app_text: "%app%のアプリ内ブラウザでは、ラウンド中にこのページがカメラを使えなかったり、画面をオンのままにできなかったりすることがあります。"
         in_app_ios: "⋯（またはコンパスのアイコン）をタップし、ブラウザで開く項目を選んでください。リンクをコピーしてSafariに貼り付けることもできます。"
@@ -10711,6 +10741,7 @@ compete:
     checklist:
         title: "準備をしましょう"
         intro: "スマートフォンをスタンドに置き、パズルを組む場所に向けてください。すべての項目が緑色になるようにしましょう。"
+        timer_intro: "スマートフォンはパズルの横の、「完成」ボタンに手が届く場所に置いてください。すべての項目が緑色になるようにしましょう。"
         row_camera: "カメラ"
         row_clock: "時計"
         row_wake: "画面を常にオン"
@@ -10719,12 +10750,14 @@ compete:
         row_empty_mat: "空のマットの写真"
         row_charger: "充電器"
         charger_text: "充電器をつないでください。ラウンド中ずっとカメラが動き続けます。"
+        timer_charger_text: "バッテリー残量が少ない場合は充電器をつないでください。ラウンド中はずっと画面がオンのままです。"
         camera_switch: "カメラを切り替え"
         camera_try_again: "再試行"
         empty_mat_button: "写真を撮る"
         empty_mat_hint: "パズルを開封する前に、何も置いていないマットにカメラを向けてください。"
         ready: "準備完了"
         ready_hint: "カメラがオンになり、時計が同期されている必要があります。"
+        timer_ready_hint: "時計が同期されている必要があります。"
         setup_title: "セットアップの方法"
         setup_stand: "スマートフォンはスタンドに横向きに置き、テーブルから30 cm以上の高さで、1～1.2 m離れた位置にしてください。"
         setup_view: "パズルを組む場所全体、すべてのピース、手（挙げた手も）が常に映るようにしてください。"
@@ -10779,11 +10812,21 @@ compete:
         wake_tap: "ここを一度タップしてください - スタートの合図が聞こえ、画面がオンのままになります"
         wake_tap_running: "ここを一度タップしてください - 時間切れの合図が聞こえ、画面がオンのままになります"
         keep_open: "終了まで、このページを開いて画面に表示しておいてください。"
+    puzzle:
+        secret: "非公開のパズル"
+        reveal_go: "開始時に公開"
+        reveal_at: "%time%に公開"
+        reveal_later: "主催者が公開します"
+        picture_go: "絵柄は開始時に公開"
+        picture_at: "絵柄は%time%に公開"
+        picture_later: "絵柄は主催者が公開します"
+        pieces: "%count%ピース"
     finish:
         button: "完成"
         button_hint: "パズルが完成した瞬間にタップしてください。"
         recorded: "完成を記録しました"
         verifying: "タイムは確認中です。"
+        time_recorded: "タイムを記録しました"
         undo: "誤タップを取り消す（%seconds%）"
         keep_puzzling: "未完成なので続ける"
         keep_puzzling_hint: "完成したら、もう一度「完成」をタップしてください。パズルが完成している最初の「完成」が有効になります。"
@@ -10800,6 +10843,7 @@ compete:
         invalid_too_many: "このパズルは%total%ピースです。"
         after_title: "お疲れさまでした！"
         after_text: "結果は、主催者が確認した後に公開されます。"
+        after_text_recorded: "結果を記録しました。問題があった場合は、主催者があとから修正できます。"
         your_time: "記録されたタイム"
         reported_left: "残りのピース：%count%"
         reported_placed: "はめたピース：%count%"
@@ -10892,23 +10936,60 @@ compete:
         turned_on: "主催者が完成の検出をオンにしました。使うにはページを再読み込みしてください。"
         turned_on_reload: "再読み込み"
 online_rounds:
+    join_link:
+        title: "参加リンク"
+        intro: "イベント全体で使える1つのリンクです。リンクを持っている人は、受付中のラウンドに自分で参加登録（名前とパートナーを入力）し、すぐに専用リンクを受け取れます。グループ、ニュースレター、配信などで共有してください。"
+        switch: "リンクを知っている人は誰でも参加可能"
+        enable: "有効にする"
+        disable: "無効にする"
+        disable_confirm: "参加リンクを無効にしますか？リンクはすぐに使えなくなります。もう一度有効にすると新しいリンクが作成されます。"
+        off_note: "無効にするとリンクはすぐに使えなくなり、もう一度有効にすると新しいリンクが作成されます。"
+        share: "共有"
+        joined: "{0}まだ誰もリンクから参加していません。|]0,Inf[%count%人がリンクから参加しました。"
+        round_open: "%round%を参加リンクで受け付ける"
+        closes: "参加受付の締め切り"
+        closes_at_start: "ラウンド開始時"
+        closes_round_end: "ラウンド終了時（途中参加も可）"
+        save_round: "保存"
+        regenerate: "新しいリンク"
+        regenerate_confirm: "新しい参加リンクを作成しますか？古いリンクはすぐに使えなくなります。すでに参加登録した人は、それぞれの専用リンクをそのまま使えます。"
+        flash:
+            enable: "参加リンクを有効にしました。"
+            disable: "参加リンクを無効にしました。"
+            regenerate: "新しい参加リンクを作成しました。古いリンクは使えなくなりました。"
+            round: "保存しました。"
+            expired: "ページが長時間開かれていました。もう一度お試しください。"
+            unavailable: "このイベントでは参加リンクを利用できません。"
     settings:
         title: "オンライン計時"
         unavailable:
             in_person_event: "オンライン計時はオンラインイベント用です。このイベントは会場開催です。"
-            not_solo: "オンライン計時は、現在ソロラウンドでのみ使えます。ペアとチームには今後対応します。"
             pick_format: "オンライン計時は、ラウンドで1つの結果を記録するラウンドで使えます。このラウンドでは各出場者がパズルの一部を選びます。先にラウンドの設定で変更してください。"
             edit_event: "イベントを編集"
         off:
             title: "このラウンドはまだオンライン計時を使っていません"
-            intro: "オンライン計時では、全員が専用リンクを使って自宅から出場します。各自のスマートフォンがラウンドのストップウォッチに合わせて開始までカウントダウンし、タイムを計り、証拠写真を撮影し、「完成」をタップした瞬間を記録します。"
+            intro: "オンライン計時では、全員が自宅から自分のスマートフォンで出場します。ラウンドのストップウォッチが全員共通の時計をスタートさせ、「完成」をタップするとタイムが記録されます。シンプルなタイマーか、パズルを撮影するカメラかを選べます。"
             enable: "オンライン計時を有効にする"
-            links_note: "イベントに参加予定の全員に専用リンクが発行されます。配布は「専用リンク」ページから行います。"
+            links_note: "イベントに参加予定の全員に専用リンクが発行されます。「専用リンク」ページから配布するか、イベントの参加リンクから各自で参加してもらえます。"
         on:
             badge: "有効"
             title: "このラウンドはオンライン計時を使っています"
             since: "%date%に有効にしました。"
             since_by: "%date%に%name%が有効にしました。"
+        camera_mode:
+            label: "参加方法"
+            "none": "シンプルなタイマー"
+            none_line: "全員共通の時計と、各スマートフォンの「完成」ボタン。カメラも準備も不要です。"
+            required: "カメラでパズルを撮影"
+            required_line: "各スマートフォンが証拠としてパズルを撮影します。スマートフォンスタンドと十分な明るさが必要です。"
+            beta: "ベータ"
+            locked: "ラウンド開始からストップウォッチのリセットまでは変更できません。スマートフォンはすでにこの設定を使っています。"
+            locked_refused: "ラウンドはすでに開始している（または開始時刻が設定されている）ため、参加方法は変更できません。変更するにはラウンドのストップウォッチをリセットしてください。何も保存されていません。"
+        confirmation:
+            label: "結果"
+            help: "どの結果も、判定でいつでも修正できます。"
+            automatic: "自動で記録 - 「完成」のタップは、10秒間の取り消し時間が過ぎると結果になります"
+            review: "あなたが判定で確定"
         detection:
             label: "完成の記録方法"
             how: "検出：参加者はパズルが完成したら両手を挙げます。スマートフォンがその瞬間を、写真1枚とその前後の数秒のフレームとともに記録し、あなたが判定で確定します。「完成」ボタンもいつでも使えます。検出を使うラウンドでは、セットアップの際に各スマートフォンで簡単なテストを行います。"
@@ -10919,7 +11000,8 @@ online_rounds:
             locked_refused: "ラウンドはすでに開始している（または開始時刻が設定されている）ため、完成の検出は変更できません。変更するにはラウンドのストップウォッチをリセットしてください。何も保存されていません。"
         unfinished:
             label: "時間切れのとき"
-            help: "完成できなかった参加者が、パズルの写真とともに報告する内容です。"
+            help: "完成できなかった参加者がスマートフォンで報告する内容です。"
+            camera_photo: "カメラ使用時は、パズルの写真も一緒に送られます。"
             left: "残りのピース数"
             placed: "はめたピース数"
         missing_pieces:
@@ -10983,7 +11065,6 @@ online_rounds:
             "on": "有効"
             "off": "無効"
             in_person_event: "会場開催"
-            not_solo: "ソロラウンドのみ"
             pick_format: "ラウンドで1つの結果のみ"
             set_up: "設定する"
             settings: "設定"
@@ -11018,6 +11099,7 @@ online_rounds:
         csv:
             name: "名前"
             link: "専用リンク"
+            team: "チーム"
         qr_sheet:
             title: "専用リンク - QRコード"
             back: "専用リンクに戻る"
@@ -11154,6 +11236,7 @@ online_rounds:
         status:
             needs_look: "要確認"
             confirmed: "確定済み"
+            automatic: "自動で記録"
             unfinished: "未完成"
             no_finish: "完成なし"
         list:
@@ -16411,6 +16494,13 @@ event_wizard:
             solo: "1 テーブルの席数 - 個人"
             duo: "1 テーブルの席数 - ペア"
             team: "1 テーブルの席数 - チーム"
+        online_timing: "オンライン計時"
+        online_timing_help: "全員が自宅からスマートフォンで出場します。時計は全員共通で、「完成」をタップするとタイムが記録されます。"
+        online_join_help: "共有するリンクは1つだけ。参加者が自分でラウンドに参加登録し、すぐに専用リンクを受け取れます。"
+        online_results: "シンプルなタイマーでは結果が自動で記録され、カメラを使う場合はあなたが判定で確定します。"
+        online_timing_refused: "オンライン計時を有効にできませんでした。その間にラウンドが変更されました（時計が開始された、またはパズルを選ぶラウンドになった）。何も保存されていません。もう一度試すか、ラウンドの「オンライン計時」ページで有効にしてください。"
+        online_timing_added: "{1}1ラウンドでオンライン計時|[0,Inf[%count%ラウンドでオンライン計時"
+        online_join_on: "参加リンク有効"
     structure:
         title: "どのように進めますか？"
         how_played: "出場者は後のラウンドに勝ち進みますか？"
@@ -16582,6 +16672,9 @@ event_wizard:
         stopwatch_test: "テスト実行：「パズルを公開」にチェックを入れずにストップウォッチを開始"
         participant_links: "参加者がプロフィールを紐付けられるようにしましょう"
         participant_links_note: "{1}リストの1人にまだMySpeedPuzzlingのプロフィールが紐付いていません。紐付けリンクを配るか、候補を確認してください。|[0,Inf[リストの%count%人にまだMySpeedPuzzlingのプロフィールが紐付いていません。紐付けリンクを配るか、候補を確認してください。"
+        join_link: "参加リンク - 共有しましょう"
+        online_test_run: "テストをしてみましょう"
+        online_test_run_note: "スマートフォンで自分のリンクから参加登録し、ラウンドを「10秒後に開始」して「完成」をタップします。その後、ストップウォッチをリセットし、参加者シートからテスト用の登録を削除してください。"
         continue: "設定を続ける"
         continue_text: "この下書きはまだ完成していません。ウィザードで次のステップに進めます。"
         link:
@@ -17031,6 +17124,8 @@ participant_linking:
         import: "インポート"
         online_link: "個人リンク"
         approved: "承認済み"
+        join_link: "参加リンク"
+        join_invite: "チームのリクエストを承認"
     flash:
         requested: "送信しました。主催者が確認します。"
         dispute_sent: "この名前は別のプロフィールと連携しています。主催者に確認を依頼しました。"
@@ -17479,6 +17574,9 @@ native_app:
         scan:
             title: "パズルの箱をスキャンしよう"
             text: "サインインすると、パズルの箱のバーコードをスキャンして、自分のパズルを管理できます。"
+        continue:
+            title: "サインインして続ける"
+            text: "この機能を使うにはアカウントが必要です。サインインするか、無料でアカウントを作成してください。"
     menu:
         language: "言語"
         # Menu sheet rows in sentence case (the web keeps its own labels)
@@ -17545,6 +17643,7 @@ native_app:
             followed: "フォロー中のパズラー"
             reactions: "拍手"
             faster: "あなたより速いパズラーがいました"
+            comments: "コメント"
         categories:
             messages:
                 label: "メッセージ"
@@ -17570,6 +17669,9 @@ native_app:
             faster:
                 label: "あなたより速いパズラー"
                 help: "あなたが完成したパズルを、あなたのベストより速く完成したパズラーがいたとき"
+            comments:
+                label: "コメント"
+                help: "あなたの結果へのコメントと、あなたのコメントへの返信"
         settings:
             title: "プッシュ通知"
             intro: "スマートフォンに知らせる内容を選んでください。通知ページにはどちらにしてもすべて残ります。"
@@ -17610,6 +17712,8 @@ native_app:
                 text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。プッシュ通知の設定からいつでも変更できます。"
         faster_body: "%name%さんが%time%で完成 - あなたのベスト%yours%より速い記録です"
         faster_body_no_best: "%name%さんが%time%で完成"
+        comment_body: "%name%：%text%"
+        comment_reply_body: "%name%さんの返信：%text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -18228,6 +18332,7 @@ league_roster:
         tickets: "チケットのエクスポート"
         orders: "注文のエクスポート"
         questionnaire: "アンケートの回答"
+        participant_list: "参加者リスト"
     whitelist: "読み込むのは注文番号、チケットのタイトル、名前、チーム名の質問、パートナーの列、アンケートのメールアドレスだけです。電話番号、住所、支払い、チェックインは読み込みも保存もしません。"
     captain_only: "今のところキャプテンだけのチーム: %count%。パートナーは後から追加できます - 参加者シートで、または次のアップロードでパートナーの列を使って。"
     event:
@@ -18240,6 +18345,7 @@ league_roster:
         not_recognised: "「%file%」はチケットのエクスポートとして認識できません。チケットまたは注文のエクスポートとアンケートの回答をアップロードしてください。"
         ambiguous: "「%file%」は2種類のエクスポートのように見えるため、どちらか判断できません。"
         role_twice: "「%file%」と「%other%」は同じ種類のエクスポートです。種類ごとに1つずつアップロードしてください。"
+        list_alone: "「%file%」は参加者リストです。ほかのエクスポートと一緒にせず、単独でアップロードしてください。"
         unreadable: "「%file%」を読み込めませんでした: %reason%"
         no_orders: "これらのファイルに注文番号が見つかりませんでした。"
         not_in_tickets: "アンケートにあってチケットのエクスポートにない注文(%count%件): %orders%。チケットのタイトルがないため、下でラウンドを選んでください。"
@@ -19447,3 +19553,306 @@ share_card:
 og:
     result_title: "%name%: %puzzle%を%time%で完成"
     result_title_relax: "%name%が%puzzle%を完成"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "ちょうど予測どおり"
+            ahead: "予測範囲より%margin%速い"
+            past: "予測範囲をわずかに超えました"
+            past_far: "今回は少し手ごわかった"
+            back_then: "当時の予測範囲"
+        detail:
+            inside: "%time%は予測範囲%range%に入りました。"
+            ahead: "%time%は予測範囲%range%より速いタイムでした。"
+            ahead_first_try: "予測より速い初挑戦でした。"
+            past: "%end%を%margin%超えました。"
+            back_then: "%time%は後から追加されたため判定はなく、予測範囲のみを表示しています。"
+        bar_label: "予測範囲%range%、タイム%time%"
+    eyebrow:
+        attempt: "予測 · %attempt%回目"
+        first_try: "予測 · 初挑戦"
+        plain: "予測"
+    headline:
+        inside: "ぴったりあなたのペース"
+        ahead: "見込み範囲より%margin%速い"
+        past: "見込み範囲をほんの少し超えました"
+        past_far: "今回は少し手ごわかった"
+        back_then: "当時の見込み範囲"
+    detail:
+        inside: "%time%は見込み範囲 %range% に入りました。"
+        ahead: "%time%は見込み範囲 %range% より速いタイムです。順調に上達しています。"
+        ahead_first_try: "予想より速い初挑戦でした。いいマージンです。"
+        past: "%end%を%margin%超えました。タイムを追加するたびに次の予測がより正確になります。"
+        back_then: "%time%（後から追加）- 判定はなく、それまでのタイムから見た見込み範囲だけを表示しています。"
+    bar_label: "見込み範囲 %range%、あなたのタイム %time%"
+    basis:
+        personal: "このパズルの過去%count%回の完成から"
+        solves: "あなたの%pieces%ピースのペース × %count%人の結果"
+        solves_other_sizes: "他のサイズでのあなたのペース × %count%人の結果"
+        shrunk: "あなたのペース × 少数の完成と似たパズル"
+        shrunk_other_sizes: "他のサイズでのあなたのペース × 少数の完成と似たパズル"
+        image: "あなたのペース × 絵柄から見た難しさ"
+        image_other_sizes: "他のサイズでのあなたのペース × 絵柄から見た難しさ"
+        general: "あなたのペース × このパズルの難易度"
+        tuned: "このようなパズル向けに調整"
+    why: "なぜ？"
+    hide: "閉じる"
+    why_title: "この見込み範囲の理由"
+    methodology: "予測の仕組み"
+    next_try:
+        label: "次の挑戦"
+        likely: "見込み %range%"
+    fact:
+        first_time: "このパズルでの初めてのタイム"
+        first_time_on: "このパズルでの初めてのタイム（%date%）"
+        last_time: "このパズルでの前回のタイム"
+        last_time_on: "このパズルでの前回のタイム（%date%）"
+        expected_gain: "前回から見込んでいた短縮"
+        harder: "平均的な%pieces%ピースのパズルより難しい"
+        easier: "平均的な%pieces%ピースのパズルより易しい"
+        average_value: "平均的"
+        average: "%pieces%ピースのパズルとしての難易度"
+        from_players: "%count%人の結果から"
+        from_few: "少数の完成と似たパズルから"
+        from_picture: "絵柄から見た難しさから"
+        half_value: "2回に1回"
+        half: "濃い帯に入る完成の割合"
+        half_and_80: "濃い帯に入る完成の割合 · 薄い帯には10回に8回"
+gift_voucher:
+    meta:
+        title: "MySpeedPuzzlingメンバーシップをギフトに"
+        description: "MySpeedPuzzlingメンバーシップ3・6・9・12か月分のギフト券。すぐに届き、4色から選んで印刷でき、3年間有効です。"
+    hero:
+        title: "パズル好きへの最高のプレゼント"
+        lead: "MySpeedPuzzlingのメンバーシップを贈りましょう。すべての統計、分析、ツールで、ひとつひとつのパズルがもっと楽しくなります。"
+    points:
+        instant: "ギフト券はすぐに、メールとメンバーシップページに届きます。"
+        colours: "どのギフト券も4色から選べます。喜ばれる色を印刷するか、画像で送ってください。"
+        validity: "有効期間は%years%年。好きなときに利用できます。"
+        status: "ギフト券が利用されたかどうかは、メンバーシップページで確認できます。"
+    choose: "ギフトを選ぶ"
+    months: "%count%か月"
+    per_month: "月あたり%price%"
+    try_it: "メンバーシップのお試しに"
+    quantity: "枚数"
+    quantity_hint: "パズル仲間ひとりに1枚"
+    buy_button: "ギフト券を購入"
+    sign_in_to_buy: "ログインしてギフト券を購入"
+    sign_in_why: "購入したギフト券はメンバーシップページに保存されます。"
+    payment_note: "Stripeでの1回払い（税込）。定期購読ではありません。"
+    download: "画像:"
+    buy_another: "ギフト券をもう1枚購入"
+    colour:
+        pink: "ピンク"
+        purple: "パープル"
+        navy: "ネイビー"
+        teal: "ティール"
+    status:
+        available: "未使用 · %date%まで有効"
+        redeemed: "%date%に利用済み"
+        expired: "期限切れ"
+        revoked: "取り消し（返金済み）"
+    strip:
+        title: "パズル好きへのプレゼントをお探しですか？"
+        text: "MySpeedPuzzlingのメンバーシップを贈りましょう。"
+        hide: "非表示"
+    purchased:
+        title: "購入したギフト券"
+        note: "表示するのは利用された日付のみで、誰が利用したかは表示しません。"
+    purchased_page:
+        title: "ギフト券の準備ができました"
+        lead: "ありがとうございます！ギフト券は%count%枚です。メールでもお送りしました。"
+        how_to_redeem: "受け取った方はギフト券のQRコードを読み取るか、myspeedpuzzling.comの「メンバーシップ → バウチャーを利用する」でコードを入力します。"
+        to_membership: "メンバーシップページでギフト券を見る"
+    processing:
+        title: "ご購入ありがとうございます！"
+        text: "お支払いはまだ処理中です。完了しだいギフト券をメールでお送りします。メンバーシップページにも表示されます。"
+    gone:
+        title: "このギフト券は利用できません"
+        redeemed: "このギフト券はすでに利用されています。メンバーシップを楽しんでいただけますように！"
+        expired: "このギフト券は有効期限が切れています。"
+        revoked: "お支払いが返金されたため、このギフト券は取り消されました。"
+    flash:
+        try_again: "選択内容に問題がありました。もう一度ギフト券を選んでください。"
+    faq:
+        gift:
+            question: "メンバーシップを贈ることはできますか？"
+            answer: "はい！3・6・9・12か月分のギフト券を購入できます。すぐに届くので印刷や送付ができ、3年間有効です。"
+        redeem:
+            question: "受け取った人はどうやって使いますか？"
+            answer: "ギフト券のQRコードを読み取るか、myspeedpuzzling.comにログインして「メンバーシップ → バウチャーを利用する」でコードを入力します。無料アカウントがあれば大丈夫です。"
+        member:
+            question: "すでにメンバーの場合は？"
+            answer: "問題ありません。今のメンバーシップの後に月数が追加されます。継続中の定期購読は、その期間の請求が行われないだけです。"
+        validity:
+            question: "ギフト券の有効期間は？"
+            answer: "購入から%years%年です。利用するとすぐに（または現在のメンバーシップの後に）始まります。"
+        delivery:
+            question: "ギフト券はいつ届きますか？"
+            answer: "お支払い後すぐに、メールとメンバーシップページに4色で届きます。SEPAなどの銀行振込は数日かかる場合があります。"
+        refund:
+            question: "返金はできますか？"
+            answer: "未使用のギフト券は返金できます。お気軽にご連絡ください。返金後、そのギフト券は使えなくなります。"
+result_comments:
+  heading: "コメント"
+  sign_in: "ログインしてコメントを読む・書く"
+  show_earlier: "以前のコメントを%count%件表示"
+  placeholder: "コメントを追加…"
+  field_label: "コメント"
+  post: "投稿"
+  reply: "返信"
+  replying_to: "%name%さんに返信"
+  cancel_reply: "返信をやめる"
+  cancel: "キャンセル"
+  save: "保存"
+  edit: "編集"
+  delete: "削除"
+  remove: "削除（管理者）"
+  delete_confirm: "このコメントを削除しますか？"
+  remove_confirm: "このコメントを削除しますか？"
+  edited: "編集済み"
+  deleted_line: "削除されたコメント"
+  hidden_line: "非表示のコメント"
+  private_note: "あなたのプロフィールを見られない人には、コメントは秘密のパズラーからとして表示されます。"
+  actions: "コメントの操作"
+  muted: "現在コメントできません。"
+  too_many: "コメントが多すぎます。数分後にもう一度お試しください。"
+  empty: "先に何か書いてください。"
+  too_long: "コメントは%max%文字までです。"
+  failed: "うまくいきませんでした。もう一度お試しください"
+  posted: "コメントを投稿しました"
+  saved: "コメントを保存しました"
+  deleted: "コメントを削除しました"
+  removed: "コメントを削除しました"
+  entry_label: "コメント %count%件"
+  back_to_result: "結果に戻る"
+  mine:
+    title: "あなたのコメント"
+    intro: "他のプレイヤーの結果に書いたすべてのコメントです。コメントを非表示にしている間も、ここから削除できます。"
+    empty: "まだコメントを書いていません。"
+    on_result: "%puzzle%の結果へ（%date%）"
+    unavailable: "もう見られない結果へ"
+    reply: "あなたの返信"
+    deleted: "削除済み - モデレーションのため30日間保管された後、消去されます。"
+    open: "開く"
+    more: "もっと見る"
+comments_opt_out:
+  label: "コメントを非表示"
+  help: "コメントが表示されなくなり、コメントの通知も届きません。何も削除されません。"
+reactions_opt_out:
+  label: "拍手を非表示"
+  help: "拍手が表示されなくなり、拍手の通知も届きません。何も削除されません。"
+online_join:
+    title: "%event%に参加する"
+    eyebrow: "オンライン大会"
+    copy: "コピー"
+    copied: "コピーしました"
+    round:
+        choose: "ラウンドを選択"
+        solo: "ソロ"
+        duo: "ペア"
+        team: "チーム"
+        team_of: "[0,Inf[%count%人チーム"
+    known:
+        line: "このブラウザでは%name%として参加登録しています。"
+        not_you: "ご本人ではありませんか？"
+    form:
+        you_label: "参加者"
+        you: "あなた（%name%）"
+        name: "あなたの名前"
+        partners_pair: "パートナー"
+        partners_team: "チームメンバー"
+        partner_label: "パートナー%number%"
+        partner_placeholder: "名前"
+        partner_optional: "名前（任意）"
+        pick_label: "または知っているパズラーを選ぶ"
+        pick_placeholder: "一緒にパズルを組んだことのある人から選ぶ"
+        pick_why: "選ばれたパズラーにはリクエストが届きます。名前が連携されるのは、その人が承認したときだけです。"
+        add_teammate: "メンバーを追加"
+        team_name_pair: "ペア名"
+        team_name_team: "チーム名"
+        optional: "（任意）"
+        country: "国"
+        country_none: "国を選択"
+        email: "メールアドレス"
+        email_why: "あなた専用のリンクを送るためだけに使います。リンクをなくす心配がありません。"
+        submit: "参加する"
+        what_next: "大会へのあなた専用のリンクがすぐに発行されます。"
+    error:
+        expired: "ページが長時間開かれていました。もう一度お試しください。"
+        check_failed: "ロボットではないことを確認できませんでした。もう一度お試しください。"
+        check_unavailable: "現在、確認を利用できません。1分ほどしてからもう一度お試しください。"
+        check_not_loaded: "確認を読み込めませんでした。ページを再読み込みしてください。"
+        too_many: "試行回数が多すぎます。数分待ってからお試しください。"
+    refusal:
+        name_missing: "名前を入力してください。"
+        name_too_long: "名前が長すぎます。"
+        too_few_members: "パートナーを追加してください。"
+        too_many_members: "このラウンドには人数が多すぎます。"
+        picked_twice: "同じパズラーが2回選ばれています。"
+        pick_not_offered: "このパズラーは選べません。"
+        pick_already_in: "このパズラーはすでにこのラウンドに参加しています。"
+        team_name_too_long: "名前が長すぎます。"
+        email_invalid: "メールアドレスが正しくないようです。"
+    state:
+        link_off:
+            title: "このリンクは使えません"
+            line: "参加リンクは無効にされたか、新しいリンクに置き換えられました。主催者に現在のリンクを尋ねてください。"
+        not_online:
+            title: "このリンクは使えません"
+            line: "参加リンクは無効にされたか、新しいリンクに置き換えられました。主催者に現在のリンクを尋ねてください。"
+        round_not_open:
+            title: "現在、参加できるものはありません"
+            line: "現在、このリンクで参加できるラウンドはありません。後でもう一度確認するか、主催者にお問い合わせください。"
+        joining_closed:
+            title: "参加受付は終了しました"
+            line: "ラウンドが始まったため、参加受付は終了しました。参加できるはずだと思う場合は、主催者にお問い合わせください。"
+        registration_closed:
+            title: "申し込みは締め切られました"
+            line: "イベントが満員か、申し込み期間が終了しています。主催者にお問い合わせください。"
+        already_joined:
+            title: "受付中のすべてのラウンドに参加済みです"
+            line: "このリンクで受付中のすべてのラウンドに、すでに参加登録しています。あなた専用のリンクはメールに届いているか、このブラウザに保存されています。"
+    joined:
+        title: "参加登録が完了しました！"
+        waitlisted_title: "キャンセル待ちに登録されました"
+        waitlisted_line: "現在、イベントは満員です。枠が空いたら主催者から連絡があり、そのときにあなた専用のリンクが届きます。"
+        link_intro: "これが大会へのあなた専用のリンクです。パズルを組むときに使う端末で開いてください。"
+        open: "自分の大会ページを開く"
+        qr_hint: "使用するスマートフォンで読み取ってください。"
+        saved: "このブラウザに保存しました。いつでもこのページに戻れます。"
+        mailed: "メールでもお送りしました。"
+        partners: "あなたのチーム"
+        claim_share: "リンクを送る"
+        claim_share_title: "%event%でのあなたの枠"
+        claim_why: "パートナーは自分のリンクから自分のプロフィールを連携できます。そうすると結果はその人のものになります。連携は任意です。"
+        request_sent: "%name%さんにリクエストを送信しました"
+        linked: "連携済み"
+        another: "別のラウンドに参加する"
+    invite:
+        line_pair: "%name%さんがあなたをパートナーに選びました。"
+        line_team: "%name%さんがあなたをチームに選びました。"
+        why: "承認すると、この枠があなたのプロフィールに連携され、結果はあなたのものになります。辞退しても、名前はそのまま残ります。"
+        accept: "承認する"
+        decline: "辞退する"
+        open:
+            title: "一緒にパズルを組みますか？"
+        accepted:
+            title: "参加が確定しました！"
+            line: "この枠はあなたのプロフィールに連携されました。"
+        declined:
+            title: "辞退しました"
+            line: "プロフィールには何も連携されていません。"
+        not_available:
+            title: "このリクエストは利用できません"
+            line: "すでに回答済みか、受付が終了している可能性があります。"
+        already_in:
+            title: "このラウンドにはすでに参加しています"
+            line: "現在の枠はそのままのため、このリクエストは承認できません。"
+    notification:
+        invited: "%name%さんが%event%のメンバーにあなたを選びました。"
+        invited_push: "%name%さんが%event%のメンバーにあなたを選びました。承認または辞退してください。"
+        answer: "回答する"

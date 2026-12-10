@@ -449,7 +449,8 @@ readonly final class LeagueRosterPlanner
         $found = null;
 
         foreach (self::WEEKDAYS as $name => $day) {
-            if (preg_match('/\b' . $name . '\b/', mb_strtolower($title)) === 1) {
+            // "Tuesdays - Team of 2" names the night too
+            if (preg_match('/\b' . $name . 's?\b/', mb_strtolower($title)) === 1) {
                 if ($found !== null) {
                     return null;
                 }

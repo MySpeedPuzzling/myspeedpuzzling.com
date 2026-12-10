@@ -319,7 +319,7 @@ export default class extends Controller {
 
         const status = document.createElement('span');
         status.className = `badge ${STATUS_BADGES[entry.status] ?? 'text-bg-secondary'}`;
-        status.textContent = this.t(`status_${entry.status}`);
+        status.textContent = this.statusText(entry);
 
         button.append(name, time, status);
 
@@ -536,11 +536,21 @@ export default class extends Controller {
         return this.moments().find((moment) => moment.id === this.tapId) ?? null;
     }
 
+    /**
+     * The status badge's text - a confirmation made by itself (join-link.md §3.2, `confirmed.automatic`) says so; the
+     * reviewer corrects it as any other (confirming another moment, or the results desk)
+     */
+    statusText(entry) {
+        return entry.status === 'confirmed' && entry.confirmed?.automatic === true
+            ? this.t('status_automatic')
+            : this.t(`status_${entry.status}`);
+    }
+
     renderDetailHeader() {
         const entry = this.detail.entry;
         this.detailNameTarget.replaceChildren(...flagNodes(entry.country), document.createTextNode(entry.name));
         this.detailStatusTarget.className = `badge ${STATUS_BADGES[entry.status] ?? 'text-bg-secondary'}`;
-        this.detailStatusTarget.textContent = this.t(`status_${entry.status}`);
+        this.detailStatusTarget.textContent = this.statusText(entry);
 
         const official = this.resultText(entry.official);
         let line = official === null ? this.t('no_result') : this.t('official_now', { result: official });

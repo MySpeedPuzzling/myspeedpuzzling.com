@@ -100,12 +100,31 @@ final class MessagingSettingsFormType extends AbstractType
         // In MySpeedPuzzling: reactions to my results and "Someone was faster than me" (bell + push) - only while
         // FEED_REACTIONS is visible (docs/features/home-feed/phase-3-reactions-share.md "Settings"); the second is the
         // same stored switch as Customize feed's beat card
-        if ($options['show_reactions'] === true) {
+        // "Reactions to my results" only while applause is shown to the player (docs/features/home-feed/
+        // phase-4-comments.md: an opted-out player sees no setting of it - the stored value is kept)
+        if ($options['show_reactions_notify'] === true) {
             $builder->add('notifyReactions', CheckboxType::class, [
                 'label' => 'edit_profile.notify_reactions',
                 'help' => 'edit_profile.notify_reactions_help',
                 'required' => false,
             ]);
+        }
+
+        // Comments (FEED_COMMENTS + not opted out, docs/features/home-feed/phase-4-comments.md "Settings")
+        if ($options['show_comments'] === true) {
+            $builder->add('notifyComments', CheckboxType::class, [
+                'label' => 'edit_profile.notify_comments',
+                'help' => 'edit_profile.notify_comments_help',
+                'required' => false,
+            ]);
+            $builder->add('notifyCommentReplies', CheckboxType::class, [
+                'label' => 'edit_profile.notify_comment_replies',
+                'help' => 'edit_profile.notify_comment_replies_help',
+                'required' => false,
+            ]);
+        }
+
+        if ($options['show_reactions'] === true) {
             $builder->add('notifyFaster', CheckboxType::class, [
                 'label' => 'edit_profile.notify_faster',
                 'help' => 'edit_profile.notify_faster_feed_help',
@@ -130,9 +149,13 @@ final class MessagingSettingsFormType extends AbstractType
             'data_class' => MessagingSettingsFormData::class,
             'show_content_digest' => false,
             'show_reactions' => false,
+            'show_reactions_notify' => false,
+            'show_comments' => false,
         ]);
 
         $resolver->setAllowedTypes('show_content_digest', 'bool');
         $resolver->setAllowedTypes('show_reactions', 'bool');
+        $resolver->setAllowedTypes('show_reactions_notify', 'bool');
+        $resolver->setAllowedTypes('show_comments', 'bool');
     }
 }

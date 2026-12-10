@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionReconstructor;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\ReconstructionScopeProvider;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
-use SpeedPuzzling\Web\Value\SolveMoment;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
@@ -20,16 +20,17 @@ readonly final class GetSolvingTimePrediction
 {
     public function __construct(
         private Connection $database,
-        private GetPlayerPrediction $getPlayerPrediction,
+        private PredictionReconstructor $predictionReconstructor,
+        private ReconstructionScopeProvider $scopeProvider,
     ) {
     }
 
     /**
-     * What was predicted for this solve - for the recap page and the API POST response. The stored
-     * prediction when there is one; while the time is still pending (a back-dated add waits for its
-     * background reconstruction) it is computed now, limited to the solves before this one. That
-     * fallback still reads today's baseline and difficulty, so it can differ slightly from what gets
-     * stored a moment later.
+     * What was predicted for this solve - for the recap page and the API POST response. The stored prediction when
+     * there is one - a back-dated add stores its reconstruction in the same request too. Only while the time is still
+     * pending (that reconstruction failed and waits for the background message) it is computed now by the very path
+     * that will store it (PredictionReconstructor, the shown model of ReconstructionScope) - so it shows exactly what is
+     * stored a moment later, unless the data changes in between.
      */
     public function resultForTime(string $timeId): null|TimePredictionResult
     {
@@ -39,27 +40,22 @@ readonly final class GetSolvingTimePrediction
             return $stored->result;
         }
 
-        /** @var false|array{player_id: null|string, puzzle_id: string, finished_at: null|string, tracked_at: string} $row */
-        $row = $this->database->fetchAssociative(
-            'SELECT player_id, puzzle_id, finished_at, tracked_at FROM puzzle_solving_time WHERE id = :timeId',
+        /** @var false|null|string $playerId */
+        $playerId = $this->database->fetchOne(
+            'SELECT player_id FROM puzzle_solving_time WHERE id = :timeId',
             ['timeId' => $timeId],
         );
 
         // An imported event result nobody has claimed yet is nobody's - no prediction
         // (docs/features/event-results-import/README.md)
-        if ($row === false || $row['player_id'] === null) {
+        if (!is_string($playerId)) {
             return null;
         }
 
-        return $this->getPlayerPrediction->forPuzzle(
-            $row['player_id'],
-            $row['puzzle_id'],
-            excludeTimeId: $timeId,
-            before: SolveMoment::of(
-                $row['finished_at'] !== null ? new DateTimeImmutable($row['finished_at']) : null,
-                new DateTimeImmutable($row['tracked_at']),
-            ),
-        );
+        $scope = $this->scopeProvider->current();
+        $sideBySide = $this->predictionReconstructor->reconstructSideBySide($playerId, [$timeId], withCandidate: $scope->withCandidate())[$timeId] ?? null;
+
+        return $sideBySide?->shown($scope->shown)?->result;
     }
 
     /**

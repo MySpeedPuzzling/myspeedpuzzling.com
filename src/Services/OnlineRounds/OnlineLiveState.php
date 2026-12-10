@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetOnlineLiveParticipants;
 use SpeedPuzzling\Web\Results\OnlineLiveParticipant;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
@@ -62,7 +63,8 @@ readonly final class OnlineLiveState
         $roundId = $round->id->toString();
         $asOf = $this->clock->now();
         $clock = RoundClock::fromRound($round, $asOf);
-        $rows = $this->getOnlineLiveParticipants->forRound($roundId, $clock->startedAtMs);
+        // A pair/team round: one row per team (join-link.md §3.3)
+        $rows = $this->getOnlineLiveParticipants->forRound($roundId, $clock->startedAtMs, $round->category !== RoundCategory::Solo);
 
         $presenceAvailable = true;
 
@@ -81,7 +83,8 @@ readonly final class OnlineLiveState
         $participants = [];
 
         foreach ($rows as $row) {
-            $beat = $presence[strtolower($row['participant_id'])] ?? null;
+            // The participant's phone - or any member's of a team (OnlineAccessLightContext::presenceKey())
+            $beat = $presence[strtolower($row['presence_key'])] ?? null;
 
             $participants[] = new OnlineLiveParticipant(
                 participantId: $row['participant_id'],

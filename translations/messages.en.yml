@@ -1733,6 +1733,10 @@ edit_profile:
     notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
     notify_faster_feed_help: "Also hides the card on Home"
+    notify_comments: "Comments on my results"
+    notify_comments_help: "When other puzzlers comment on your results"
+    notify_comment_replies: "Replies to my comments"
+    notify_comment_replies_help: "When someone replies under a comment you wrote"
 
 # docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
@@ -2236,6 +2240,14 @@ notifications:
     faster:
         text: "%name% was faster than you on %puzzle%"
         vs_yours: "vs your %yours%"
+    comments:
+        named_alone: "%name% commented on your finish of %puzzle%"
+        named: "%name% and 1 other commented on your finish of %puzzle%|%name% and %count% others commented on your finish of %puzzle%"
+        anonymous: "1 puzzler commented on your finish of %puzzle%|%count% puzzlers commented on your finish of %puzzle%"
+    comment_replies:
+        named_alone: "%name% replied to your comment on a finish of %puzzle%"
+        named: "%name% and 1 other replied to your comment on a finish of %puzzle%|%name% and %count% others replied to your comment on a finish of %puzzle%"
+        anonymous: "1 puzzler replied to your comment on a finish of %puzzle%|%count% puzzlers replied to your comment on a finish of %puzzle%"
 
 xp:
     level_chip: "Lv %level%"
@@ -2821,7 +2833,6 @@ added_time_recap:
     insights:
         title: "Puzzle Insights"
         difficulty: "Difficulty"
-        predicted_range: "Predicted range"
         need_more_solvers: "More solvers are needed to compute difficulty for this puzzle."
 
 added_tracking_recap:
@@ -2891,6 +2902,7 @@ claim_voucher:
         not_found: "This voucher code does not exist. Please check it and try again."
         already_used: "This voucher has already been used on another account."
         expired: "This voucher has expired."
+        revoked: "This voucher is no longer valid because its payment was refunded."
         usage_limit_reached: "This voucher has reached its usage limit."
         lifetime_member: "You already have a lifetime membership, so this voucher would not add anything. Pass it on to a fellow puzzler!"
     claimed:
@@ -3722,6 +3734,16 @@ privacy_policy:
             <li>When you finish a puzzle faster than other players' best time on it, up to ten of them can get a notification with your name and time – only if your profile is public and you have not opted out of rankings. They can switch these notifications off.</li>
             <li>The story image of a result is made when you want to share it, only for your own public results, and only you can share it. We keep the image on our servers for at most 48 hours.</li>
         </ul>
+        <h3 class="h5">Comments on results</h3>
+        <ul>
+            <li>When you comment on a result or reply to a comment, we store your comment: its text, the result, your account, when you wrote it and when you last edited it.</li>
+            <li>Signed-in players who can see a result can read its comments; people without an account see only how many there are. Your name is shown with your comment only if your profile is public or you have allowed them to see it – otherwise it shows as “Hidden Puzzler” – and your comments are never shown to a player who has blocked you.</li>
+            <li>You can edit a comment for 15 minutes after writing it and delete it at any time. The result's owner can delete any comment on their result, and MySpeedPuzzling's administrators can remove comments that break the rules. Signed-in players who can see a comment can report it.</li>
+            <li>Others stop seeing a deleted comment at once. We keep its text for 30 days, only so that we can deal with reports of abuse, and then erase it (our legitimate interest in a safe community, Art. 6(1)(f) GDPR).</li>
+            <li>The result's owner is told about new comments on it, and the author of a comment and those who replied to it before are told about new replies – among their notifications and, if they use push notifications, on their phone. A notification can show the start of the comment and your name – your name only if your profile is public or you have allowed them to see it. Both can be switched off in the settings.</li>
+            <li>In the settings you can hide comments: you then see no comments anywhere and get no notifications about them. Others can still comment on your results; when you switch comments back on, you see everything again. Applause has its own switch that works the same way. Neither switch deletes anything.</li>
+            <li>Your comments are part of your data download. They are deleted at once with your account or with the result.</li>
+        </ul>
         <h3 class="h5">Checking results and rankings</h3>
         <ul>
             <li>An automatic check compares each time with the same player's other times and with the puzzle's difficulty. When a time looks wrong, MySpeedPuzzling's moderators – experienced players appointed by us – review it, and can see it even if the profile is private. If they decide that the time needs verification, it is not counted in rankings and statistics. The decision is always made by a person.</li>
@@ -3738,7 +3760,7 @@ privacy_policy:
         <p>When you become a member through a player's referral link or code, that player earns a share of your membership payments, and you are listed among their supporters on their profile – with your name, unless your profile is private.</p>
         <p>The legal basis for the data in this section is the performance of a contract – providing the features you use, including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR); for checking results, the summaries of uploaded photos, administrators opening a conversation, the safety copies of deleted results, the copies of e-mails, the names of other people and listing referred members as supporters, our legitimate interest in fair results, a safe community and a working, secure service (Art. 6(1)(f) GDPR). You can object to these (section 17).</p>
         <p>If you have any questions about personal data protection or if you are unsure whether something is sufficiently clear, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-        <p><em><small>Last updated: 9 December 2026</small></em></p>
+        <p><em><small>Last updated: 10 December 2026</small></em></p>
 
 support:
     meta:
@@ -3781,6 +3803,7 @@ content_report:
         listing: "Report this listing"
         gallery: "Report gallery"
         event_photo: "Report photo"
+        result_comment: "Report"
     title:
         player: "Report this player"
         result: "Report this result"
@@ -3788,6 +3811,7 @@ content_report:
         photo: "Report this photo"
         gallery: "Report this gallery"
         event_photo: "Report this photo"
+        result_comment: "Report this comment"
     intro:
         player: "Tell us what is wrong with this player's profile - their name, picture, description or links."
         result: "Tell us what is wrong with this result or its comment."
@@ -3795,6 +3819,7 @@ content_report:
         photo: "Tell us what is wrong with this photo - we will see which photo of the result you mean."
         gallery: "Tell us what is wrong with this gallery - its title or description. To report one of its photos, use “Report photo” in the photo viewer."
         event_photo: "Tell us what is wrong with this photo from an event."
+        result_comment: "Tell us what is wrong with this comment."
     form:
         reason: "Why are you reporting it?"
         details: "Anything else we should know? (optional)"
@@ -5034,11 +5059,6 @@ puzzle_intelligence:
         window:
             likely: "Likely %range%"
             likely_half: "Likely %range% · half of solves land inside"
-            hit: "Inside your likely window – only half of solves do"
-            hit_uncalibrated: "Inside your likely window"
-            faster: "%margin% faster than likely"
-            slower: "%margin% slower than likely"
-            first_try_faster: "Your margin: %margin% faster than likely"
         difficulty_for_you: "Difficulty for your level"
         explanation: "Based on your pace, this puzzle's difficulty (helped by its picture while few have solved it) and the kinds of puzzles that suit you."
         personal_explanation: "Based on your %count% previous solves of this puzzle."
@@ -9910,6 +9930,7 @@ participants_sheet_people:
     source_self_joined: "Joined by themselves"
     source_imported: "Imported"
     source_manual: "Added by an organiser"
+    source_join_link: "Joined via link"
     status_reserved: "Reserved"
     status_paid: "Paid"
     status_waitlisted: "Waitlist"
@@ -10917,6 +10938,11 @@ compete:
         meta_description: "The personal page of a participant in an online round on MySpeedPuzzling."
         no_script: "This page needs JavaScript. Turn it on in your browser, or open the link in another browser."
         you_are: "You are %name%"
+        team_label: "Team"
+        your_team: "Your team: %name%"
+        team_one_phone: "Your team competes on one phone. Any of you can open your own link - the phone that gets ready last runs the timing."
+        team_one_phone_only_link: "Your team competes on one phone, and this is your team's only link. Open it on the phone you will puzzle with."
+        consent_team: "You hold the phone for your team: by agreeing, you agree for everyone at your table - tell them first."
         not_you: "Not you?"
         not_you_text: "This is the personal link of %name%. If you are someone else, ask the organiser for your own link - every participant has one."
         time_limit: "Time limit: 1 minute|Time limit: %count% minutes"
@@ -10934,6 +10960,10 @@ compete:
         consent_minors: "Under 18? Ask a parent or guardian before you take part."
         consent_agree: "I understand"
         continue: "Continue"
+        timer_title: "How it works"
+        timer_clock: "The clock starts for everybody at the same moment - this page counts down and shows your time."
+        timer_finish: "Tap Finished the moment your puzzle is complete. A wrong tap? You can take it back within 10 seconds."
+        timer_keep_open: "Keep this page open and in front of you until the end - the screen stays on by itself."
         in_app_title: "Open this page in your phone's browser"
         in_app_text: "The browser inside %app% may not let this page use your camera or keep the screen on during the round."
         in_app_ios: "Tap ⋯ (or the compass icon) and choose to open the page in your browser - or copy the link and paste it into Safari."
@@ -10966,6 +10996,7 @@ compete:
     checklist:
         title: "Get ready"
         intro: "Put your phone on a stand, pointed at your puzzle area. Every row should turn green."
+        timer_intro: "Keep your phone next to your puzzle, where you can reach the Finished button. Every row should turn green."
         row_camera: "Camera"
         row_clock: "Clock"
         row_wake: "Screen stays on"
@@ -10974,12 +11005,14 @@ compete:
         row_empty_mat: "Photo of the empty mat"
         row_charger: "Charger"
         charger_text: "Connect the charger - the camera runs for the whole round."
+        timer_charger_text: "Connect the charger if the battery is low - the screen stays on for the whole round."
         camera_switch: "Switch camera"
         camera_try_again: "Try again"
         empty_mat_button: "Take the photo"
         empty_mat_hint: "Before you unwrap the puzzle: point the camera at your empty mat."
         ready: "I'm ready"
         ready_hint: "The camera must be on and the clock synced."
+        timer_ready_hint: "The clock must be synced."
         setup_title: "How to set up"
         setup_stand: "Phone on a stand, sideways, at least 30 cm (12 in) above the table and 1-1.2 m (3-4 ft) away."
         setup_view: "The whole puzzle area, all the pieces and your hands in view the whole time - raised hands too."
@@ -11034,11 +11067,21 @@ compete:
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
+    puzzle:
+        secret: "Secret puzzle"
+        reveal_go: "Revealed at GO"
+        reveal_at: "Revealed at %time%"
+        reveal_later: "Revealed by the organiser"
+        picture_go: "Picture at GO"
+        picture_at: "Picture at %time%"
+        picture_later: "Picture revealed by the organiser"
+        pieces: "%count% pieces"
     finish:
         button: "Finished"
         button_hint: "Tap the moment your puzzle is complete."
         recorded: "Finish recorded"
         verifying: "Your time is being verified."
+        time_recorded: "Your time is recorded"
         undo: "I tapped by mistake (%seconds%)"
         keep_puzzling: "Not complete? Keep puzzling"
         keep_puzzling_hint: "Tap Finished again when it is - the first finish with a complete puzzle counts."
@@ -11055,6 +11098,7 @@ compete:
         invalid_too_many: "The puzzle has %total% pieces."
         after_title: "Thank you!"
         after_text: "The results are published once the organisers have verified them."
+        after_text_recorded: "Your result is recorded. The organisers can still correct it if something went wrong."
         your_time: "Your recorded time"
         reported_left: "Pieces left: %count%"
         reported_placed: "Pieces placed: %count%"
@@ -11147,23 +11191,60 @@ compete:
 
 # Online competitions: the organiser's pages (docs/features/online-competitions/)
 online_rounds:
+    join_link:
+        title: "Join link"
+        intro: "One link for the whole event: whoever has it joins an open round by themselves - their name, their partners, and they get their personal link at once. Share it in your group, newsletter or stream."
+        switch: "Anyone with the link can join"
+        enable: "Turn on"
+        disable: "Turn off"
+        disable_confirm: "Turn the join link off? The link stops working at once - turning it on again makes a new link."
+        off_note: "Turning it off stops the link at once; turning it on again makes a new link."
+        share: "Share"
+        joined: "{0}Nobody has joined through the link yet.|{1}1 person joined through the link.|]1,Inf[%count% people joined through the link."
+        round_open: "Offer %round% on the join link"
+        closes: "Joining closes"
+        closes_at_start: "When the round starts"
+        closes_round_end: "When the round ends (late joiners welcome)"
+        save_round: "Save"
+        regenerate: "New link"
+        regenerate_confirm: "Make a new join link? The old one stops working at once - everyone who already joined keeps their personal link."
+        flash:
+            enable: "The join link is on."
+            disable: "The join link is off."
+            regenerate: "A new join link is ready. The old one no longer works."
+            round: "Saved."
+            expired: "The page was open too long - please try again."
+            unavailable: "The join link is not available for this event."
     settings:
         title: "Online timing"
         unavailable:
             in_person_event: "Online timing is for online events - this event takes place in person."
-            not_solo: "Online timing works for solo rounds for now. Pairs and teams come later."
             pick_format: "Online timing works for rounds with one result for the round. This round lets each entrant pick some of its puzzles - change that in the round's settings first."
             edit_event: "Edit the event"
         off:
             title: "This round does not use online timing yet"
-            intro: "With online timing, everybody competes from home through a personal link. Their phone counts down to the start with the round's stopwatch, keeps the time, takes photos as evidence and records the moment they tap Finished."
+            intro: "With online timing, everybody competes from home on their own phone: the round's stopwatch starts one clock for everybody, and a Finished tap records their time. You choose a simple timer or a camera on the puzzle."
             enable: "Turn on online timing"
-            links_note: "Everybody going to the event gets a personal link. You hand them out on the Personal links page."
+            links_note: "Everybody going to the event gets a personal link - hand them out on the Personal links page, or let people join by themselves with the event's join link."
         on:
             badge: "On"
             title: "This round uses online timing"
             since: "Turned on %date%."
             since_by: "Turned on %date% by %name%."
+        camera_mode:
+            label: "How people take part"
+            "none": "Simple timer"
+            none_line: "One clock for everybody, a Finished button on each phone. No camera, nothing to set up."
+            required: "Camera on the puzzle"
+            required_line: "Each phone films the puzzle as evidence - it needs a phone stand and good light."
+            beta: "Beta"
+            locked: "Locked from the round's start until a Reset - the phones already use it."
+            locked_refused: "The round has started (or its start is set), so how people take part can't change any more. Reset the round's stopwatch to change it - nothing was saved."
+        confirmation:
+            label: "Results"
+            help: "You can correct any result in the review at any time."
+            automatic: "Recorded automatically - a Finished tap becomes the result once its 10-second undo has passed"
+            review: "Confirmed by you in the review"
         detection:
             label: "Finish"
             how: "Detection: participants raise both hands when their puzzle is complete - their phone records the moment with a photo and the seconds around it; you confirm it in the review. The Finished button always works too. A round with detection asks each phone for a quick test during the set-up."
@@ -11174,7 +11255,8 @@ online_rounds:
             locked_refused: "The round has started (or its start is set), so finish detection can't change any more. Reset the round's stopwatch to change it - nothing was saved."
         unfinished:
             label: "When time is up"
-            help: "What participants who did not finish report, together with a photo of their puzzle."
+            help: "What participants who did not finish report on their phone."
+            camera_photo: "With the camera, a photo of their puzzle comes with it."
             left: "Pieces left"
             placed: "Pieces placed"
         missing_pieces:
@@ -11219,7 +11301,7 @@ online_rounds:
             enter: "Enter them in the participants sheet"
             later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs when you open Personal links, its CSV or its QR codes - you hand those out from there."
         in_use:
-            round_category: "Online timing is on for %rounds% - it works for solo rounds only, so the round stays solo."
+            round_category: "Online timing is on for %rounds% - its people already have their links, so the round keeps its category."
             event_in_person: "Online timing is on for %rounds% - it works only at an online event, so the event stays online."
             series_in_person: "Editions of this series use online timing (%rounds%) - it works only at online events, so the series stays online."
             round_move: "Online timing is on for %rounds% - it works only at an online event, so the round can move only to an online event."
@@ -11238,7 +11320,6 @@ online_rounds:
             "on": "On"
             "off": "Off"
             in_person_event: "In person"
-            not_solo: "Solo rounds only"
             pick_format: "One result per round only"
             set_up: "Set up"
             settings: "Settings"
@@ -11273,6 +11354,7 @@ online_rounds:
         csv:
             name: "Name"
             link: "Personal link"
+            team: "Team"
         qr_sheet:
             title: "Personal links - QR codes"
             back: "Back to the personal links"
@@ -11409,6 +11491,7 @@ online_rounds:
         status:
             needs_look: "Needs a look"
             confirmed: "Confirmed"
+            automatic: "Recorded automatically"
             unfinished: "Unfinished"
             no_finish: "No finish"
         list:
@@ -16665,6 +16748,13 @@ event_wizard:
             solo: "Places per table - Solo"
             duo: "Places per table - Pairs"
             team: "Places per table - Teams"
+        online_timing: "Online timing"
+        online_timing_help: "Everybody competes from home on their phone: one clock for all, and a Finished tap records the time."
+        online_join_help: "One link to share - people join a round by themselves and get their personal link at once."
+        online_results: "Results are recorded automatically with the simple timer; with the camera, you confirm them in the review."
+        online_timing_refused: "Online timing could not be turned on - a round changed meanwhile (its clock started, or it became a pick round). Nothing was saved. Try again, or turn it on on the round's Online timing page."
+        online_timing_added: "{1}Online timing on 1 round|[0,Inf[Online timing on %count% rounds"
+        online_join_on: "join link on"
     structure:
         title: "How is it played?"
         how_played: "Do competitors qualify for later rounds?"
@@ -16836,6 +16926,9 @@ event_wizard:
         stopwatch_test: "Test run: start the stopwatch without \"Reveal the puzzles\" ticked"
         participant_links: "Help people link their profiles"
         participant_links_note: "{1}1 person on your list has no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions.|[0,Inf[%count% people on your list have no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions."
+        join_link: "Join link - share it"
+        online_test_run: "Do a test run"
+        online_test_run_note: "Join through your own link on a phone, start the round \"in 10 s\", tap Finished - then Reset the stopwatch and remove your test entry in the participants sheet."
         continue: "Continue setting up"
         continue_text: "This draft is not finished yet - the wizard takes you to the next step."
         link:
@@ -17292,6 +17385,8 @@ participant_linking:
         import: "import"
         online_link: "personal link"
         approved: "approved"
+        join_link: "join link"
+        join_invite: "accepted a team request"
     flash:
         requested: "Sent - the organiser will confirm it."
         dispute_sent: "This name is linked to another profile. We asked the organiser to check it."
@@ -17769,6 +17864,9 @@ native_app:
         scan:
             title: "Scan your puzzle boxes"
             text: "Sign in to scan the barcode on a puzzle box and keep track of your puzzles."
+        continue:
+            title: "Sign in to continue"
+            text: "This part of MySpeedPuzzling needs an account. Sign in, or create one for free."
     menu:
         language: "Language"
         # Menu sheet rows in sentence case (the web keeps its own labels)
@@ -17835,6 +17933,7 @@ native_app:
             followed: "Puzzlers you follow"
             reactions: "Applause"
             faster: "Someone was faster than you"
+            comments: "Comments"
         categories:
             messages:
                 label: "Messages"
@@ -17860,6 +17959,9 @@ native_app:
             faster:
                 label: "Someone was faster than you"
                 help: "A puzzler finished a puzzle you solved faster than your best"
+            comments:
+                label: "Comments"
+                help: "Comments on your results and replies to your comments"
         settings:
             title: "Push notifications"
             intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
@@ -17900,6 +18002,8 @@ native_app:
                 text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Push notifications."
         faster_body: "%name% finished in %time% - ahead of your best %yours%"
         faster_body_no_best: "%name% finished in %time%"
+        comment_body: "%name%: %text%"
+        comment_reply_body: "%name% replied: %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -18518,6 +18622,7 @@ league_roster:
         tickets: "tickets export"
         orders: "orders export"
         questionnaire: "questionnaire answers"
+        participant_list: "participant list"
     whitelist: "We read only the order number, the ticket's title, names, the team question, a partner column and the e-mail from the questionnaire. Phone numbers, addresses, payments and check-ins are never read or kept."
     captain_only: "Teams with only their captain so far: %count%. Partners can be added later - on the participants sheet, or with a partner column in a later upload."
     event:
@@ -18530,6 +18635,7 @@ league_roster:
         not_recognised: "We don't recognise “%file%” as a ticket export. Upload the tickets or orders export and the questionnaire answers."
         ambiguous: "“%file%” looks like two kinds of export at once - we can't tell which."
         role_twice: "“%file%” and “%other%” are the same kind of export. Upload one of each kind."
+        list_alone: "“%file%” is a participant list - upload it on its own, without other exports."
         unreadable: "“%file%” could not be read: %reason%"
         no_orders: "We found no order numbers in these files."
         not_in_tickets: "Orders in the questionnaire but not in the tickets export (%count%): %orders%. They have no ticket title - choose their round below."
@@ -19739,3 +19845,306 @@ share_card:
 og:
     result_title: "%name%: %time% on %puzzle%"
     result_title_relax: "%name% finished %puzzle%"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Right on pace"
+            ahead: "%margin% ahead of the window"
+            past: "Just past the window"
+            past_far: "A tougher one this time"
+            back_then: "The window back then"
+        detail:
+            inside: "%time% landed in the %range% window."
+            ahead: "%time% beat the %range% window."
+            ahead_first_try: "A faster first try than predicted."
+            past: "%margin% over %end%."
+            back_then: "%time%, added later - so no verdict, just the predicted window."
+        bar_label: "Window %range%, time %time%"
+    eyebrow:
+        attempt: "Prediction · attempt #%attempt%"
+        first_try: "Prediction · first try"
+        plain: "Prediction"
+    headline:
+        inside: "Right on your pace"
+        ahead: "%margin% ahead of your window"
+        past: "Just past your window"
+        past_far: "A tougher one this time"
+        back_then: "Your window back then"
+    detail:
+        inside: "%time% landed in your %range% window."
+        ahead: "%time% beat your %range% window. Nice progress."
+        ahead_first_try: "A faster first try than we expected. Nice margin."
+        past: "%margin% over %end%. Every time you add makes the next prediction sharper."
+        back_then: "%time%, added later - so no verdict, just the window your earlier times pointed to."
+    bar_label: "Window %range%, your time %time%"
+    basis:
+        personal: "From your earlier solve of this puzzle|From your %count% earlier solves of this puzzle"
+        solves: "Your %pieces%-pc pace × how %count% player did on it|Your %pieces%-pc pace × how %count% players did on it"
+        solves_other_sizes: "Your pace from other sizes × how %count% player did on it|Your pace from other sizes × how %count% players did on it"
+        shrunk: "Your pace × a few solves and similar puzzles"
+        shrunk_other_sizes: "Your pace from other sizes × a few solves and similar puzzles"
+        image: "Your pace × what the picture suggests"
+        image_other_sizes: "Your pace from other sizes × what the picture suggests"
+        general: "Your pace × this puzzle's difficulty"
+        tuned: "tuned to puzzles like this"
+    why: "Why?"
+    hide: "Hide"
+    why_title: "Why this window"
+    methodology: "How predictions work"
+    next_try:
+        label: "Your next try"
+        likely: "likely %range%"
+    fact:
+        first_time: "Your first time on this puzzle"
+        first_time_on: "Your first time on this puzzle (%date%)"
+        last_time: "Your last time on this puzzle"
+        last_time_on: "Your last time on this puzzle (%date%)"
+        expected_gain: "The speed-up we expected over your last time"
+        harder: "Harder than an average %pieces%-pc puzzle"
+        easier: "Easier than an average %pieces%-pc puzzle"
+        average_value: "Average"
+        average: "Difficulty for a %pieces%-pc puzzle"
+        from_players: "from 1 player|from %count% players"
+        from_few: "from a few solves and similar puzzles"
+        from_picture: "from what the picture suggests"
+        half_value: "1 in 2"
+        half: "Solves land in the dark band"
+        half_and_80: "Solves land in the dark band · the light band holds 8 in 10"
+gift_voucher:
+    meta:
+        title: "Give MySpeedPuzzling membership as a gift"
+        description: "A gift voucher for 3, 6, 9 or 12 months of MySpeedPuzzling membership - delivered instantly, printable in 4 colours, valid for 3 years."
+    hero:
+        title: "The perfect gift for a puzzler"
+        lead: "Give months of MySpeedPuzzling membership - all the statistics, insights and tools that make every puzzle count."
+    points:
+        instant: "You get the vouchers right away, by e-mail and on your membership page."
+        colours: "Each voucher comes in 4 colours - print the one they will love, or send it as a picture."
+        validity: "Valid for %years% years - they redeem it whenever they like."
+        status: "You can see on your membership page when a voucher has been redeemed."
+    choose: "Choose the gift"
+    months: "%count% month|%count% months"
+    per_month: "%price% per month"
+    try_it: "A taste of membership"
+    quantity: "Vouchers"
+    quantity_hint: "One for each puzzler"
+    buy_button: "Buy a gift voucher"
+    sign_in_to_buy: "Sign in to buy a voucher"
+    sign_in_why: "Your vouchers will wait for you on your membership page."
+    payment_note: "One-time payment via Stripe, tax included. No subscription."
+    download: "Picture:"
+    buy_another: "Buy another gift voucher"
+    colour:
+        pink: "Pink"
+        purple: "Purple"
+        navy: "Navy"
+        teal: "Teal"
+    status:
+        available: "Not redeemed yet · valid until %date%"
+        redeemed: "Redeemed on %date%"
+        expired: "Expired"
+        revoked: "Cancelled (refunded)"
+    strip:
+        title: "Looking for the perfect gift for a puzzler?"
+        text: "Give them MySpeedPuzzling membership."
+        hide: "Hide"
+    purchased:
+        title: "Gift vouchers you bought"
+        note: "We only show when a voucher was redeemed - never who redeemed it."
+    purchased_page:
+        title: "Your gift vouchers are ready"
+        lead: "Thank you! Here is your voucher. We have also sent it to your e-mail.|Thank you! Here are your %count% vouchers. We have also sent them to your e-mail."
+        how_to_redeem: "The lucky puzzler scans the QR code on the voucher or enters the code at myspeedpuzzling.com under Membership → Redeem a voucher."
+        to_membership: "See your vouchers on the membership page"
+    processing:
+        title: "Thank you for your purchase!"
+        text: "Your payment is still being processed. We will e-mail you the vouchers as soon as it arrives - they will also appear on your membership page."
+    gone:
+        title: "This voucher is no longer available"
+        redeemed: "This voucher has already been redeemed. We hope they enjoy their membership!"
+        expired: "This voucher has expired."
+        revoked: "This voucher was cancelled because its payment was refunded."
+    flash:
+        try_again: "Something went wrong with your choice. Please pick the voucher again."
+    faq:
+        gift:
+            question: "Can I give membership as a gift?"
+            answer: "Yes! Buy a gift voucher for 3, 6, 9 or 12 months. You get it right away to print or send, and it stays valid for 3 years."
+        redeem:
+            question: "How does the recipient use the voucher?"
+            answer: "They scan the QR code on the voucher, or sign in at myspeedpuzzling.com and enter the code under Membership → Redeem a voucher. A free account is all they need."
+        member:
+            question: "What if they are already a member?"
+            answer: "No problem - the months are added after the membership they already have. A running subscription simply is not charged for those months."
+        validity:
+            question: "How long is the voucher valid?"
+            answer: "%years% years from the purchase. Once redeemed, the months start right away (or after their current membership)."
+        delivery:
+            question: "When do I get the voucher?"
+            answer: "Right after the payment, by e-mail and on your membership page, in 4 colours to choose from. Bank transfers such as SEPA can take a few days."
+        refund:
+            question: "Can I get a refund?"
+            answer: "A voucher that has not been redeemed yet can be refunded - just write to us. The voucher then stops working."
+result_comments:
+    heading: "Comments"
+    sign_in: "Sign in to read and write comments"
+    show_earlier: "Show 1 earlier comment|Show %count% earlier comments"
+    placeholder: "Add a comment…"
+    field_label: "Comment"
+    post: "Post"
+    reply: "Reply"
+    replying_to: "Replying to %name%"
+    cancel_reply: "Cancel the reply"
+    cancel: "Cancel"
+    save: "Save"
+    edit: "Edit"
+    delete: "Delete"
+    remove: "Remove"
+    delete_confirm: "Delete this comment?"
+    remove_confirm: "Remove this comment?"
+    edited: "edited"
+    deleted_line: "Comment deleted"
+    hidden_line: "Hidden comment"
+    private_note: "Others see your comment as from a Hidden Puzzler, unless they may see your profile."
+    actions: "Comment actions"
+    muted: "You can't comment right now."
+    too_many: "You're commenting a lot - try again in a few minutes."
+    empty: "Write something first."
+    too_long: "A comment can be at most %max% characters long."
+    failed: "That didn't work - try again"
+    posted: "Comment posted"
+    saved: "Comment saved"
+    deleted: "Comment deleted"
+    removed: "Comment removed"
+    entry_label: "Comments, %count%"
+    back_to_result: "Back to the result"
+    mine:
+        title: "Your comments"
+        intro: "Every comment you wrote on other players' results. You can delete any of them here - also while comments are hidden for you."
+        empty: "You haven't written any comments yet."
+        on_result: "On a finish of %puzzle% (%date%)"
+        unavailable: "On a result you can no longer see"
+        reply: "Your reply"
+        deleted: "Deleted - kept for the moderators for 30 days, then erased."
+        open: "Open"
+        more: "Show more"
+comments_opt_out:
+    label: "Hide comments"
+    help: "You won't see comments and won't get notified about them. Nothing is deleted."
+reactions_opt_out:
+    label: "Hide applause"
+    help: "You won't see applause and won't get notified about it. Nothing is deleted."
+online_join:
+    title: "Join %event%"
+    eyebrow: "Online competition"
+    copy: "Copy"
+    copied: "Copied"
+    round:
+        choose: "Choose a round"
+        solo: "Solo"
+        duo: "Pairs"
+        team: "Teams"
+        team_of: "[0,Inf[Teams of %count%"
+    known:
+        line: "This browser joined as %name%."
+        not_you: "Not you?"
+    form:
+        you_label: "Joining as"
+        you: "You (%name%)"
+        name: "Your name"
+        partners_pair: "Your partner"
+        partners_team: "Your teammates"
+        partner_label: "Partner %number%"
+        partner_placeholder: "Name"
+        partner_optional: "Name (optional)"
+        pick_label: "Or pick a puzzler you know"
+        pick_placeholder: "Pick from people you puzzled with"
+        pick_why: "A picked puzzler gets a request - their name is linked only once they accept."
+        add_teammate: "Add teammate"
+        team_name_pair: "Pair name"
+        team_name_team: "Team name"
+        optional: "(optional)"
+        country: "Country"
+        country_none: "Choose your country"
+        email: "E-mail"
+        email_why: "Only to send you your personal link - so you never lose it."
+        submit: "Join"
+        what_next: "You get your personal link to the competition right away."
+    error:
+        expired: "The page was open too long - please try again."
+        check_failed: "We could not check that you're not a robot. Please try again."
+        check_unavailable: "The check is not available right now. Please try again in a minute."
+        check_not_loaded: "The check did not load. Please reload the page."
+        too_many: "Too many tries - please wait a few minutes."
+    refusal:
+        name_missing: "Please type your name."
+        name_too_long: "This name is too long."
+        too_few_members: "Please add your partners."
+        too_many_members: "There are too many people for this round."
+        picked_twice: "The same puzzler is picked twice."
+        pick_not_offered: "This puzzler can't be picked."
+        pick_already_in: "This puzzler is already in this round."
+        team_name_too_long: "This name is too long."
+        email_invalid: "This e-mail address doesn't look right."
+    state:
+        link_off:
+            title: "This link doesn't work"
+            line: "The join link was turned off or replaced. Ask the organiser for the current one."
+        not_online:
+            title: "This link doesn't work"
+            line: "The join link was turned off or replaced. Ask the organiser for the current one."
+        round_not_open:
+            title: "Nothing to join right now"
+            line: "No round is open on this link at the moment. Check back later or ask the organiser."
+        joining_closed:
+            title: "Joining has closed"
+            line: "The round has started, so joining is closed. Ask the organiser if you think you should be in."
+        registration_closed:
+            title: "Registration is closed"
+            line: "The event is full or registration has ended. Ask the organiser."
+        already_joined:
+            title: "You're in every open round"
+            line: "You have already joined every round open on this link. Your personal link is in your e-mail or saved in this browser."
+    joined:
+        title: "You're in!"
+        waitlisted_title: "You're on the waitlist"
+        waitlisted_line: "The event is full right now. The organiser will let you know when a spot opens - your personal link comes then."
+        link_intro: "This is your personal link to the competition. Open it on the device you'll puzzle with."
+        open: "Open my competition page"
+        qr_hint: "Scan it with the phone you'll use."
+        saved: "Saved in this browser - come back to this page any time."
+        mailed: "We sent it to your e-mail too."
+        partners: "Your team"
+        claim_share: "Send their link"
+        claim_share_title: "Your place at %event%"
+        claim_why: "Your partners link their own profile with their link - their results become theirs. Nobody has to."
+        request_sent: "Request sent to %name%"
+        linked: "Linked"
+        another: "Join another round"
+    invite:
+        line_pair: "%name% picked you as their partner."
+        line_team: "%name% picked you for their team."
+        why: "Accept and the place is linked to your profile - your result will be yours. Decline and your name simply stays as it is."
+        accept: "Accept"
+        decline: "Decline"
+        open:
+            title: "Puzzle together?"
+        accepted:
+            title: "You're in!"
+            line: "The place is linked to your profile."
+        declined:
+            title: "Declined"
+            line: "Nothing was linked to your profile."
+        not_available:
+            title: "This request isn't available"
+            line: "It may have been answered already or is no longer open."
+        already_in:
+            title: "You are already in this round"
+            line: "Your place stays as it is, so this request can't be accepted."
+    notification:
+        invited: "%name% picked you for %event%."
+        invited_push: "%name% picked you for %event% - accept or decline."
+        answer: "Answer"

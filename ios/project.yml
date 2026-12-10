@@ -15,6 +15,10 @@ packages:
   HotwireNative:
     url: https://github.com/hotwired/hotwire-native-ios
     exactVersion: 1.3.1
+  # Crash, app-hang and stuck-screen reports (docs/features/mobile-apps/crash-reporting.md, CrashReporting.swift)
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.36.1
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -32,6 +36,11 @@ targets:
       - path: MySpeedPuzzling
     dependencies:
       - package: HotwireNative
+      # The dynamic build: it ships its dSYM, so the SDK's own frames symbolicate and App Store Connect gets every
+      # dSYM. The static `Sentry` product left a 33 KB stub in Frameworks/ (Xcode keeps it for the privacy
+      # manifest) with no dSYM - "Upload Symbols Failed" on every TestFlight upload.
+      - package: Sentry
+        product: Sentry-Dynamic
       # The home-screen widget, embedded in the app (docs/features/mobile-apps/widget.md)
       - target: MySpeedPuzzlingWidget
     settings:

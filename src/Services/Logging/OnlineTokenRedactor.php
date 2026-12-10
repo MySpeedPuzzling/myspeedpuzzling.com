@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Logging;
 
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -23,9 +24,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - every gallery link's token (docs/features/galleries.md §3.4: whoever has it sees the gallery): the short link
  *   `/g/<token>` and the card `/g/<token>/card-<version>.jpg`, the page at every localised path (`/galerie/`,
  *   `/<locale>/galerie/`, `/en/gallery/`, `/es/galeria/`, `/ja/ギャラリー/` - the Japanese one also percent-encoded);
+ * - every join link's token (docs/features/online-competitions/join-link.md §3.4: whoever has it may join the event's
+ *   rounds): `/join/<token>`, `/<locale>/join/<token>`, `/pripojit/<token>` (the Czech page);
  * - the current request's own token wherever it appears (route parameters, query parameters of a logged statement),
- *   when the request is one of the `compete_*` or `participant_claim*` routes, a gallery link's route (`gallery_link`,
- *   `gallery`, `gallery_card`), or the account deletion / password reset page.
+ *   when the request is one of the `compete_*`, `participant_claim*` or `online_join*` routes, a gallery link's route
+ *   (`gallery_link`, `gallery`, `gallery_card`), or the account deletion / password reset page - and on the join page
+ *   also the personal link the browser's join cookie holds (OnlineJoinCookie).
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
  */
@@ -69,9 +73,7 @@ final readonly class OnlineTokenRedactor
             return $text;
         }
 
-        $token = $this->currentToken();
-
-        foreach ($token === null ? $knownTokens : [$token, ...$knownTokens] as $literal) {
+        foreach ([...$this->currentTokens(), ...$knownTokens] as $literal) {
             if (str_contains($text, $literal)) {
                 $text = str_replace($literal, self::REDACTED, $text);
             }
@@ -184,28 +186,41 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * The token of the request being handled, when it is one of a personal link's routes
+     * The tokens of the request being handled, when it is one of a personal link's routes - on the join page also the
+     * personal link its cookie holds
+     *
+     * @return list<string>
      */
-    private function currentToken(): null|string
+    private function currentTokens(): array
     {
         $request = $this->requestStack->getMainRequest();
 
         if ($request === null) {
-            return null;
+            return [];
         }
 
         $route = $request->attributes->get('_route');
         $token = $request->attributes->get('token');
 
         if (in_array($route, self::ACCOUNT_LINK_ROUTES, true) && is_string($token) && preg_match(self::ACCOUNT_TOKEN, $token) === 1) {
-            return $token;
+            return [$token];
         }
 
-        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
-            return null;
+        $tokens = [];
+
+        if (is_string($route) && str_starts_with($route, 'online_join')) {
+            $cookie = $request->cookies->get(OnlineJoinCookie::NAME);
+
+            if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
+                $tokens[] = $cookie;
+            }
         }
 
-        return $token;
+        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'online_join') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
+            return $tokens;
+        }
+
+        return [$token, ...$tokens];
     }
 
     /**
@@ -227,7 +242,11 @@ final readonly class OnlineTokenRedactor
      */
     private static function mayHoldALinkPath(string $text): bool
     {
-        return stripos($text, 'compete') !== false || stripos($text, 'soutezit') !== false || stripos($text, 'claim') !== false;
+        return stripos($text, 'compete') !== false
+            || stripos($text, 'soutezit') !== false
+            || stripos($text, 'claim') !== false
+            || stripos($text, 'join') !== false
+            || stripos($text, 'pripojit') !== false;
     }
 
     /**
@@ -284,6 +303,6 @@ final readonly class OnlineTokenRedactor
         $character = self::TOKEN_CHARACTER;
         $locale = '(?:cs|de|en|es|fr|ja)';
 
-        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|(?:' . $slash . $locale . ')?' . $slash . 'claim)' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
+        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
     }
 }

@@ -379,6 +379,26 @@
                     {{- (listing_type == 'ListingRequested' ? 'listing_request.notification.answer' : 'listing_request.notification.open')|trans -}}
                 </a>
             </td>
+        {% elseif notification.isCompetitionJoinInviteNotification %}
+            {# A co-puzzler pick on an online event's join link (docs/features/online-competitions/join-link.md D5): who
+               picked the reader (named even when private, never by picture), the event; leads to the answer page #}
+            <td class="text-center" style="width: 60px;">
+                <i class="bi bi-people text-primary fs-3" aria-hidden="true"></i>
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-testid="join-invite-notification">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {{ 'online_join.notification.invited'|trans({
+                    '%name%': '<b>' ~ (notification.targetPlayerName ?? '')|e ~ '</b>',
+                    '%event%': '<b>' ~ notification.participantLinkCompetitionName|e ~ '</b>',
+                })|raw }}
+            </td>
+
+            <td class="" style="width: 80px;">
+                <a href="{{ path('competition_join_invite', {participantId: notification.participantLinkParticipantId}) }}" class="btn btn-sm btn-primary text-nowrap" data-testid="join-invite-notification-answer">
+                    {{ 'online_join.notification.answer'|trans }}
+                </a>
+            </td>
         {% elseif notification.isParticipantLinkNotification %}
             {# Participant linking (docs/features/competitions-management/participant-linking.md §9.2): an organiser's
                "people are waiting" leads to the sheet's "Asks to be linked" filter, a player's to the event page; "Not me"
@@ -584,6 +604,50 @@
                     {% endif %}
                 {% else %}
                     {{ 'notifications.reactions.applause_anonymous'|trans({'%count%': notification.reactionApplause, '%puzzle%': puzzle_html})|raw }}
+                {% endif %}
+            </td>
+
+            <td class="" style="width: 80px;">
+                {% if notification.puzzleImage is not null %}
+                    <a href="{{ result_url }}" data-turbo-frame="modal-frame" rel="nofollow">
+                        {{ include('_puzzle_row_image.html.twig', {image: notification.puzzleImage, alt: notification.puzzleName, position: (position_offset ?? 0) + loop.index, ratio: notification.puzzleImageRatio}) }}
+                    </a>
+                {% endif %}
+            </td>
+        {% elseif notification.isResultCommentsNotification %}
+            {# Comments on the reader's result / replies in their sub-thread (docs/features/home-feed/phase-4-comments.md
+               "Notifications"): one row per result and type, read now with the thread's rules for the reader; the named
+               commenter is one the reader may see (never private to them, never blocked either way). Names, the puzzle
+               and the comment's text are escaped by hand: the translation prints with raw #}
+            {% set result_url = path('puzzle_result_detail', notification.isCommentReply and notification.commentNewestId is not null
+                ? {timeId: notification.resultTimeId, comment: notification.commentNewestId}
+                : {timeId: notification.resultTimeId, focus: 'comments'}) %}
+            {% set named = notification.commentNamedPlayerDisplayName %}
+            {% set puzzle_html = '<a class="text-decoration-underline" href="' ~ result_url ~ '" data-turbo-frame="modal-frame" rel="nofollow">' ~ notification.puzzleName|e ~ '</a>' %}
+            {% set prefix = notification.isCommentReply ? 'notifications.comment_replies.' : 'notifications.comments.' %}
+            {% set comment_count = max(1, notification.commentCount) %}
+            <td class="text-center" style="width: 60px;">
+                {% if named is not null and notification.commentNamedPlayerAvatar is not null %}
+                    <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="" src="{{ notification.commentNamedPlayerAvatar|thumbnail('puzzle_small') }}">
+                {% else %}
+                    <span class="avatar-name rounded-circle notification-reaction-icon" aria-hidden="true"><i class="bi bi-chat"></i></span>
+                {% endif %}
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-notification-kind="comments">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {% if named is not null %}
+                    {% set name_html = '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.commentNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' %}
+                    {% if comment_count == 1 %}
+                        {{ (prefix ~ 'named_alone')|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                    {% else %}
+                        {{ (prefix ~ 'named')|trans({'%count%': comment_count - 1, '%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                    {% endif %}
+                {% else %}
+                    {{ (prefix ~ 'anonymous')|trans({'%count%': comment_count, '%puzzle%': puzzle_html})|raw }}
+                {% endif %}
+                {% if notification.commentText is not null %}
+                    <span class="notification-comment-text">{{ notification.commentText }}</span>
                 {% endif %}
             </td>
 

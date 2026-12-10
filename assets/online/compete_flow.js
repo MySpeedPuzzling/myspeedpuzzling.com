@@ -50,6 +50,7 @@ export const CONNECTION_FRESH_MS = 45000;
 // v2 since the photos rest on legitimate interest (December 2026): a returning participant sees the new information
 // screen once (README §8)
 const CONSENT_PREFIX = 'msp-compete-consent-v2:';
+const INTRO_PREFIX = 'msp-compete-intro:';
 const PROGRESS_PREFIX = 'msp-compete:';
 const RUN_INFIX = ':run:';
 export const DEVICE_KEY = 'msp-online-device';
@@ -392,17 +393,56 @@ export function goneSince(storage, participantId, roundId, nowMs) {
     return mark?.roundId === roundId && goneMs >= 0 && goneMs <= RELOAD_GONE_MAX_MS ? Math.round(goneMs) : null;
 }
 
+export const CAMERA_REQUIRED = 'required';
+export const CAMERA_NONE = 'none';
+
 /**
- * The checklist's verdict: "I'm ready" needs the camera on and the clock synced (README §5.5).
+ * The checklist's verdict: "I'm ready" needs the camera on and the clock synced (README §5.5) - with the simple timer
+ * (camera mode `none`, join-link.md §3.1) the synced clock alone.
  *
  * @param {{status: string}|null} camera
  * @param {{synced: boolean}|null} clock   clock_sync.js quality()
+ * @param {'required'|'none'} [mode]       cameraModeOf()
  */
-export function readiness(camera, clock) {
+export function readiness(camera, clock, mode = CAMERA_REQUIRED) {
     const cameraOk = camera?.status === 'live';
     const clockOk = clock?.synced === true;
 
-    return { cameraOk, clockOk, canBeReady: cameraOk && clockOk };
+    return { cameraOk, clockOk, canBeReady: mode === CAMERA_NONE ? clockOk : cameraOk && clockOk };
+}
+
+/**
+ * How the round's participants take part (join-link.md §3.1): `required` = the camera on the puzzle, `none` = the
+ * simple timer - no camera, no photos, no consent. The state's `round.settings.camera` - a round without the key (every
+ * round from before the simple timer, OnlineParticipantSettings) is a camera round.
+ */
+export function cameraModeOf(state) {
+    return state?.round?.settings?.camera === CAMERA_NONE ? CAMERA_NONE : CAMERA_REQUIRED;
+}
+
+/**
+ * Whether a Finished tap becomes the result by itself once its undo window has passed (join-link.md §3.2) - the
+ * state's `round.settings.autoConfirm`, missing = no (the organiser's review).
+ */
+export function autoConfirmOf(state) {
+    return state?.round?.settings?.autoConfirm === true;
+}
+
+/**
+ * What the finished screen says under the time (join-link.md §3.2): `verifying` - the organiser's review decides
+ * ("being verified"); `undo` - automatic, the tap may still be taken back (nothing more under the time, the undo button
+ * counts down); `recorded` - automatic and the window has passed: "Your time is recorded".
+ *
+ * @param {boolean} autoConfirm   autoConfirmOf()
+ * @param {number} undoLeft       undoLeftMs() of the tap shown
+ * @returns {'verifying'|'undo'|'recorded'}
+ */
+export function finishCaption(autoConfirm, undoLeft) {
+    if (!autoConfirm) {
+        return 'verifying';
+    }
+
+    return undoLeft > 0 ? 'undo' : 'recorded';
 }
 
 // Every code a checklist row can have - the page's texts are `check_<row>_<code>` (tests/CompeteTextsTest.php reads
@@ -769,6 +809,18 @@ export function loadConsent(storage, participantId) {
 
 export function saveConsent(storage, participantId, atMs) {
     return write(storage, CONSENT_PREFIX + participantId, { consent: true, atMs });
+}
+
+/**
+ * The simple timer's welcome (join-link.md §3.1): its short intro was read ("Continue") - kept apart from the photo
+ * consent, so a round that turns its camera on asks for that consent all the same.
+ */
+export function loadIntroSeen(storage, participantId) {
+    return read(storage, INTRO_PREFIX + participantId)?.seen === true;
+}
+
+export function saveIntroSeen(storage, participantId, atMs) {
+    return write(storage, INTRO_PREFIX + participantId, { seen: true, atMs });
 }
 
 /**

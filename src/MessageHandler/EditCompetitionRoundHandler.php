@@ -49,7 +49,7 @@ readonly final class EditCompetitionRoundHandler
      * @throws CompetitionRoundNotFound a round of another event
      * @throws SecretPuzzlesWouldBeRevealed
      * @throws OfficialResultsProtected
-     * @throws OnlineTimingInUse a round using online timing changed away from solo
+     * @throws OnlineTimingInUse a round using online timing changed to another category
      * @throws RoundPuzzleFormatRefused `pick` with K outside 1..N, on a round using online timing, or breaking an
      *                                  entry's per-puzzle record
      */
@@ -80,8 +80,9 @@ readonly final class EditCompetitionRoundHandler
             throw new OfficialResultsProtected(OfficialResultsProtected::ROUND_CATEGORY_LOCKED);
         }
 
-        // Online timing works for solo rounds only (docs/features/online-competitions/) - a round using it stays solo
-        if ($category !== $round->category && $category !== RoundCategory::Solo && $this->onlineRoundRepository->ofRound($round->id->toString()) !== null) {
+        // A round using online timing keeps its category (docs/features/online-competitions/join-link.md §3.3): its online
+        // entries hang on its kind of entries - a person's row in a solo round, a team's captain's row in a pair/team round
+        if ($category !== $round->category && $this->onlineRoundRepository->ofRound($round->id->toString()) !== null) {
             throw new OnlineTimingInUse(OnlineTimingInUse::ROUND_CATEGORY, [$round->name]);
         }
 

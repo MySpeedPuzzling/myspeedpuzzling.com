@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamCaptainClaim;
 use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -31,7 +32,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * ack. A `device.ready` handing the entry to another device clears the heartbeat's cached lookup once the dispatch
  * returned (committed - OnlineAccessLight::forget(), a new generation: a heartbeat that read the link before the claim
  * and writes it to the cache after this is read again), so the old device learns it was taken over on its next beat and
- * the new one is never told to give way.
+ * the new one is never told to give way. A pair's/team's members share one online entry (join-link.md §3.3): the first
+ * phone's batch claims the captaincy first (OnlineTeamCaptainClaim), and a takeover clears every member's cached lookup.
  */
 final class ApiEventsController extends AbstractController
 {
@@ -40,6 +42,7 @@ final class ApiEventsController extends AbstractController
     public function __construct(
         private readonly OnlineParticipantApi $api,
         private readonly OnlineAccessLight $onlineAccessLight,
+        private readonly OnlineTeamCaptainClaim $onlineTeamCaptainClaim,
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
     ) {
@@ -86,6 +89,13 @@ final class ApiEventsController extends AbstractController
         }
 
         try {
+            // A pair's/team's first phone to make contact holds the team's online entry (join-link.md §3.3)
+            // in every round the batch names (an offline phone flushes an earlier round's events late)
+            $this->onlineTeamCaptainClaim->claimFor($access, [
+                $access->round->id->toString(),
+                ...array_map(static fn (mixed $event): mixed => is_array($event) ? ($event['roundId'] ?? null) : null, $events),
+            ]);
+
             $envelope = $this->messageBus->dispatch(new RecordOnlineEntryEvents(
                 participantId: $access->participant->id->toString(),
                 roundId: $access->round->id->toString(),
@@ -106,6 +116,11 @@ final class ApiEventsController extends AbstractController
 
         if ($recorded->activeDeviceChanged) {
             $this->onlineAccessLight->forget($token);
+
+            // A team's entry is every member's - the phone that held it may be a teammate's
+            if ($access->team !== null) {
+                $this->onlineTeamCaptainClaim->forgetTeamLinks($access->participant->id->toString(), $access->round->id->toString());
+            }
         }
 
         return $this->api->json([

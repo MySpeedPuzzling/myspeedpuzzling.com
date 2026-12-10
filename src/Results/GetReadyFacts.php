@@ -41,7 +41,25 @@ readonly final class GetReadyFacts
         public int $participantsNotLinked = 0,
         // A calendar event ("Something else" - kinds without Competition, no round): no round or judge rows
         public bool $calendarEvent = false,
+        // The event's join link (docs/features/online-competitions/join-link.md §3.4) - null = off
+        public null|string $onlineJoinToken = null,
+        // People who came through it (CountOnlineJoiners' rule)
+        public int $onlineJoiners = 0,
     ) {
+    }
+
+    /**
+     * The first round using online timing (by start) - null when none does
+     */
+    public function firstOnlineRound(): null|GetReadyRoundFacts
+    {
+        foreach ($this->rounds as $round) {
+            if ($round->usesOnlineTiming) {
+                return $round;
+            }
+        }
+
+        return null;
     }
 
     public function hasEntries(): bool

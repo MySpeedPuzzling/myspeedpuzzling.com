@@ -29,6 +29,11 @@
     {% set store_living = membership and membership.hasLivingStoreSubscription %}
 
     <div class="membership-page pb-5">
+        {# Christmas season only, dismissable for good (docs/features/gift-vouchers.md) #}
+        {% if is_web() and gift_strip|default(false) %}
+            {{ include('gift_voucher/_strip.html.twig') }}
+        {% endif %}
+
         {# ============ Hero: pitch | the next step ============ #}
         <section class="row gy-4 gx-lg-5 align-items-start membership-hero">
             <div class="col-lg-6">
@@ -168,10 +173,21 @@
 
                             {{ include('membership/_subscription_plans.html.twig') }}
                         {% endif %}
+
+                        {# All year, for everyone - members buy gifts too (docs/features/gift-vouchers.md) #}
+                        {% if is_web() %}
+                            <p class="text-center small mt-3 mb-0 membership-gift-link">
+                                <a href="{{ path('gift_membership') }}" class="text-decoration-none" data-testid="membership-buy-gift-voucher"><i class="ci-gift me-1" aria-hidden="true"></i>{{ 'gift_voucher.buy_button'|trans }}</a>
+                            </p>
+                        {% endif %}
                     </div>
                 </div>
             </div>
         </section>
+
+        {% if is_web() and purchased_gift_vouchers|default([]) is not empty %}
+            {{ include('gift_voucher/_purchased.html.twig', {vouchers: purchased_gift_vouchers, now: now}) }}
+        {% endif %}
 
         {# ============ Not a member yet: the three highlights (members find their links in the list below) ============ #}
         {% if not is_active %}
@@ -314,6 +330,15 @@
                         <p><a href="{{ path('claim_voucher') }}"><i class="ci-gift me-1"></i> {{ 'membership.redeem_voucher'|trans }}</a></p>
                     </div>
                 </details>
+                {% if is_web() %}
+                    <details>
+                        <summary>{{ 'gift_voucher.faq.gift.question'|trans }}</summary>
+                        <div class="membership-faq-answer">
+                            <p>{{ 'gift_voucher.faq.gift.answer'|trans }}</p>
+                            <p><a href="{{ path('gift_membership') }}"><i class="ci-gift me-1"></i> {{ 'gift_voucher.buy_button'|trans }}</a></p>
+                        </div>
+                    </details>
+                {% endif %}
                 <details>
                     <summary>{{ 'membership.faq.money.question'|trans }}</summary>
                     <div class="membership-faq-answer">

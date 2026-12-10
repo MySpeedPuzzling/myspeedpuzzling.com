@@ -13,9 +13,9 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 /**
  * Players with at least one solo time with seconds whose prediction was not evaluated yet, or that has no
  * side-by-side row of the current model (solving_time_prediction; once the model is fitted - $withSideRows) - the
- * work list of the prediction backfill; with $recomputeReconstructed (the time of the current fit) also those with a
- * reconstructed prediction computed no later than it (shown, of any model version, or the current model's side-by-side
- * row) - so a run that stopped continues where it was. Once fitted also the players with a first try still waiting for
+ * work list of the prediction backfill; with $recomputeReconstructed (the time of the current fit) also those whose current
+ * model's side-by-side row is a reconstruction computed no later than it - so a run that stopped continues where it was.
+ * The shown prediction is never listed for a recompute: once written it is frozen (prediction-history.md). Once fitted also the players with a first try still waiting for
  * its image / blend rows (GetTimesAwaitingImagePredictions; with $recomputeImage also the stale ones).
  */
 readonly final class GetPlayersWithPendingPredictions
@@ -37,11 +37,6 @@ readonly final class GetPlayersWithPendingPredictions
         // rows from before it
         bool $withCandidateRows = false,
         null|DateTimeImmutable $recomputeCandidateBefore = null,
-        // The shown prediction (PREDICTION_SHOWN_MODEL): with $recomputeReconstructed every reconstructed one computed no
-        // later than the shown model's fit ($recomputeShownBefore, default $recomputeReconstructed) or made by another
-        // model than the shown one - a switch of the shown model (or back) recomputes them
-        null|DateTimeImmutable $recomputeShownBefore = null,
-        int $shownModelVersion = TimePredictionCalculator::MODEL_VERSION,
     ): array {
         $params = ['modelVersion' => TimePredictionCalculator::MODEL_VERSION];
         $candidate = '';
@@ -78,15 +73,12 @@ readonly final class GetPlayersWithPendingPredictions
         $reconstructed = '';
 
         if ($recomputeReconstructed !== null) {
-            $reconstructed = "OR (pst.prediction_source = 'reconstructed' AND (pst.prediction_computed_at <= :shownFittedAt OR pst.prediction_model_version IS DISTINCT FROM :shownModelVersion))
-            OR EXISTS (
+            $reconstructed = "OR EXISTS (
                 SELECT 1 FROM solving_time_prediction r
                 WHERE r.time_id = pst.id AND r.predictor = 'statistical' AND r.model_version = :modelVersion
                     AND r.source = 'reconstructed' AND r.computed_at <= :fittedAt
             )";
             $params['fittedAt'] = $recomputeReconstructed->format('Y-m-d H:i:s');
-            $params['shownFittedAt'] = ($recomputeShownBefore ?? $recomputeReconstructed)->format('Y-m-d H:i:s');
-            $params['shownModelVersion'] = $shownModelVersion;
         }
 
         /** @var list<string> */

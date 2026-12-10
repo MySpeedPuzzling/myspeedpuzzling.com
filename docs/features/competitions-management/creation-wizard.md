@@ -23,7 +23,11 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   values); a country changed on the page whose zones do not hold the sent zone answers 422 with its default
   preselected and "Check the time zone" (`EventWizardBasicsFormType` PRE_SUBMIT) - never a silent guess. A one-clock
   country ignores the field (a zone set on the round's own page is kept as before). The several-rounds Structure step
-  still uses the country's default zone (docs/TODO.md). A one-round event's round is named after its category, reveal delay and badge colour
+  asks it too (2026-12-09, `EventWizardStructureController`), on the start times and on the schedule table: prefilled
+  with the zone of the event's rounds (the first round's, when it is one of the country's), else the country's default;
+  the start times write every round in it, the table writes new rounds in it and keeps each existing round's own zone
+  (one set on the round's page too) - unless the question is changed, then every round keeps its wall time in the
+  chosen zone. A one-clock country has no field there. A one-round event's round is named after its category, reveal delay and badge colour
   default. Review shows every inferred value with "edit". **Never a round's start**: the organiser schedules every round
   (Jan 2026-11-17) - the one-round path's start is Basics' date + time, the series' rounds start at the typed time, the
   several-rounds templates ask each generated round's day and time.
@@ -143,6 +147,10 @@ names the row), the event re-read from the database (`EntityManager::refresh`: t
 request's memory otherwise). The composite holds the event's participants lock and the referees' and displays' keys its
 nested messages take (`SerializedByLocks` - `LockUntilCommittedMiddleware` takes every key, sorted, until the commit).
 No Extras for a series - every feature belongs to a date.
+An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)
+or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `EnableOnlineRound` per round, the camera's
+settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
+Stream W").
 
 **Review**: every value incl. the inferred ones, the approval note (`OrganizationApprovalPolicy`), Publish
 (`PublishCompetition`) → the edit page with "Published - here's what's left", or Keep as draft.
@@ -265,7 +273,8 @@ there are none, else the review). Words never shown on these pages: edition, leg
 `EventGetReadyChecklist` + one `GetReadyItem` class per row (`src/Services/EventWizard/GetReady/`), facts from
 `GetEventGetReadyFacts` (exactly 2 statements, pinned). Rows only when meaningful: event details, rounds and puzzles,
 judges (tip until added), registration (x of y taken), table numbers (entries + tables), name tags (QR), timer screen /
-OBS overlay / stopwatch test run tips. Collapse remembered per event in localStorage; hidden once the event is over.
+OBS overlay / stopwatch test run tips, and for an online event with its join link on "Join link - share it" (link + Copy,
+N joined) and "Do a test run" (join-link.md "As built: Stream W"). Collapse remembered per event in localStorage; hidden once the event is over.
 
 ## Duplicate with a new date + moving rounds (W4, for every event)
 - `duplicate_competition` GET = the form (new date required, name prefilled - an edition's trailing number +1, date

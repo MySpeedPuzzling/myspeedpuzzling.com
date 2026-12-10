@@ -31,6 +31,12 @@ class CompetitionTeam
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|CompetitionDivision $division = null;
 
+    // The member row that holds the team's online entry in an online round (docs/features/online-competitions/
+    // join-link.md §2, §3.3) - the joiner, or the first member who opens a link; null = none yet. Lazy, never fetch-joined
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|CompetitionParticipantRound $onlineCaptainRound = null;
+
     /**
      * @throws CompetitionTeamNameTooLong
      */
@@ -51,6 +57,65 @@ class CompetitionTeam
     public function entryRef(): RoundEntryRef
     {
         return RoundEntryRef::team($this->id->toString());
+    }
+
+    /**
+     * The member row the team's online entry hangs on (docs/features/online-competitions/join-link.md §3.3) - the row
+     * that was set as the captain, **whatever has become of it since** (taken out of the team, moved, its person removed
+     * or waitlisted): what was recorded on it is the team's evidence and stays readable to the review, the control room
+     * and every member's link. Null only before the first claim, or when the row was deleted (`ON DELETE SET NULL`; its
+     * online entry went with it). OnlineTeamEntrants reads the same column in SQL.
+     */
+    public function onlineEntryRow(): null|CompetitionParticipantRound
+    {
+        return $this->onlineCaptainRound;
+    }
+
+    /**
+     * The captain is still one of the team and going
+     */
+    public function hasValidOnlineCaptain(): bool
+    {
+        $captain = $this->onlineCaptainRound;
+
+        return $captain !== null && $captain->team === $this && $captain->participant->isGoing();
+    }
+
+    /**
+     * Another member may become the captain: there is none, or the one set is no longer one of the team and nothing was
+     * recorded on their row (`$captainHoldsAnEntry` - an online entry exists on it). A captain whose row holds the team's
+     * evidence stays the anchor: the evidence is never stranded.
+     */
+    public function needsOnlineCaptain(bool $captainHoldsAnEntry): bool
+    {
+        if ($this->onlineCaptainRound === null) {
+            return true;
+        }
+
+        return $this->hasValidOnlineCaptain() === false && $captainHoldsAnEntry === false;
+    }
+
+    /**
+     * The member becomes the team's online captain - only while the team needs one (needsOnlineCaptain()), so a captain
+     * is never replaced while its row anchors the team's evidence (ClaimOnlineTeamCaptain, the joiner in stream C). Under
+     * the event's participants lock, so two members' first contacts never make two captains. The caller makes sure the
+     * member's row holds no online entry of its own and anchors no other team (a row holds one online entry).
+     *
+     * @return bool the member is the captain now (false: another member is)
+     */
+    public function claimOnlineCaptain(CompetitionParticipantRound $memberRound, bool $captainHoldsAnEntry = false): bool
+    {
+        if ($memberRound->team !== $this) {
+            throw new \LogicException('Only a member of the team can become its online captain.');
+        }
+
+        if ($this->needsOnlineCaptain($captainHoldsAnEntry) === false) {
+            return $this->onlineCaptainRound === $memberRound;
+        }
+
+        $this->onlineCaptainRound = $memberRound;
+
+        return true;
     }
 
     public function changeDivision(null|CompetitionDivision $division): void

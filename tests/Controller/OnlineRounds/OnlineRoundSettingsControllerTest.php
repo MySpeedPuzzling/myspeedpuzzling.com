@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
@@ -26,7 +25,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * "Online timing" of a round (online_round_settings, docs/features/online-competitions/, stream C1): who may open it
- * (ONLINE_ROUNDS_MANAGE - admins always, organisers with ONLINE_ROUNDS_FOR_ORGANISERS), turning it on, the settings
+ * (ONLINE_ROUNDS_MANAGE = COMPETITION_EDIT: the event's organisers, admins), turning it on, the settings
  * form's round trip (redirect / 422), the rounds that cannot use it and the participants not entered in the round. Stream
  * SP: a save tells the open participant pages (Mercure after the commit, a hub that is down never fails it), finish
  * detection is locked from the round's start until a Reset.
@@ -34,9 +33,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 final class OnlineRoundSettingsControllerTest extends WebTestCase
 {
     use LiveVideoTesting;
-    use OverridesFeatureFlagEnv;
 
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string SECOND_ROUND = '018d0050-0000-0000-0000-0000000001b1';
@@ -45,7 +42,6 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        $this->restoreFeatureFlagEnv();
         $this->restoreLiveVideo();
 
         parent::tearDown();
@@ -60,9 +56,8 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertStringContainsString('/login', (string) $browser->getResponse()->headers->get('Location'));
     }
 
-    public function testAdminsManageOnlineTimingWhileTheFlagIsOff(): void
+    public function testAdminsManageOnlineTiming(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', self::url(self::ROUND));
@@ -85,19 +80,18 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertSame($this->path('manage_round_stopwatch', ['roundId' => self::ROUND]), $crawler->filter('[data-online-tool="stopwatch"]')->attr('href'));
     }
 
-    public function testAnOrganiserManagesItOnlyWhileTheFlagIsOn(): void
+    public function testAnOrganiserManagesItOnlyWithCompetitionEdit(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
-        $this->makeOrganiser($browser);
+        // The Results Cup's organiser - not (yet) an organiser of the Online Test Cup
         TestingLogin::asPlayer($browser, self::ORGANISER);
 
         $browser->request('GET', self::url(self::ROUND));
         self::assertResponseStatusCodeSame(403);
 
-        // The same test's transaction: still the organiser
+        // The same test's transaction: now an organiser of it
+        $this->makeOrganiser($browser);
         self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::ORGANISER);
 
@@ -105,9 +99,8 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testOtherPlayersAreRefusedWhateverTheFlag(): void
+    public function testOtherPlayersAreRefused(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         // Olivia's player - a participant, no organiser
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
 
@@ -205,11 +198,11 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
         self::assertStringContainsString('this event takes place in person', $crawler->filter('[data-online-timing-unavailable]')->text());
         self::assertNull($this->settings(OfficialResultsFixture::ROUND_GROUP_A));
 
-        // A pair round of an online event
+        // A pair round of an online event can use it since join-link.md §3.3 (stream B)
         $this->addRound($browser, self::PAIRS_ROUND, 'Pairs Round', 'duo');
         $crawler = $browser->request('GET', self::url(self::PAIRS_ROUND));
-        self::assertCount(1, $crawler->filter('[data-online-timing-unavailable="not_solo"]'));
-        self::assertCount(0, $crawler->filter('button[name="enable_online_timing"]'));
+        self::assertCount(0, $crawler->filter('[data-online-timing-unavailable]'));
+        self::assertCount(1, $crawler->filter('button[name="enable_online_timing"]'));
     }
 
     public function testParticipantsNotEnteredInTheRoundAreCountedAndLeadToTheSheet(): void

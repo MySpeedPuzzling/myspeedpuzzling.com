@@ -103,7 +103,7 @@ fixed for 1.0, **low** = cosmetic or rare. Simulator/emulator walk 2026-12-03 (r
 | 12 | The stopwatch wraps 4-digit hours onto two lines (a stopwatch left running for 42+ days) | both | low | fixed in #545 (rc-fixes), also the digits at the largest text size (both); verified simulator + emulator |
 | 13 | Landscape: top bar + labelled tab bar leave about 40 % of the height for the page | Android | low | moot since portrait only (Jan 2026-12-04, native-chrome.md "Portrait only") |
 | 14 | Hotwire Native iOS 1.3.1 (#274) re-requests a tapped link up to 3 times on a fast redirect | iOS | low | mitigated: no state change on GET (`StateChangingGetRoutesTest`); upstream fix pending |
-| 15 | Crash "setGraph() before getGraph()" when a visit reaches a navigator without a graph (Hotwire Native Android `Navigator.route` without `isReady()`) - first found with a density change, then seen by Play vitals on 2 Samsung phones (2026-12-08/09, #707); cause reproduced: hidden tabs restored after Android ended the app in the background have pages but no graph | Android | **high** | guarded in our shell: `RouteWhenReady` drops such a visit before Hotwire builds the rule (keyboard.md §2); upstream report still open; needs a new Android build |
+| 15 | Crash "setGraph() before getGraph()" when a visit reaches a navigator without a graph (Hotwire Native Android `Navigator.route` without `isReady()`) - first found with a density change, then seen by Play vitals on 2 Samsung phones (2026-12-08/09, #707); cause reproduced: hidden tabs restored after Android ended the app in the background have pages but no graph | Android | **high** | guarded in our shell: `RouteWhenReady` drops such a visit before Hotwire builds the rule (keyboard.md §2); upstream report hotwired/hotwire-native-android#230; in builds 1327+ (closed test 2026-12-09), #707 closed 2026-12-10 |
 | 16 | Small: the puzzle list's ☰ action button has no accessible name; the 200 % font cuts the "From" filter placeholder; the welcome page counts mix "12779+" and "618 995+"; the Search quick action does not focus the search field | both | low | #545: ☰ named "Actions"; the counts follow the site's number rule (not a bug); "From" at 200 % and the Search focus stay open (rc-fixes.md) |
 | 17 | The scanner's camera picture played in iOS's full-screen player (no sheet, no hint) - WKWebView needs `allowsInlineMediaPlayback` | iOS | medium | fixed (#541 legal-code added the line, #545 found it independently); verified on the simulator: the picture sits in the sheet |
 | 18 | After signing out, the Profile tab (and Add) still showed the previous account's pages - only after Android had recreated the app (ended in the background and opened again, or a font size / language change): the restored tabs were skipped by the tab reset. Seen on Jan's phone (1.0.0 (1123)), reproduced on the emulator with `am kill` | Android | **high** | fixed in #553 (merged 2026-12-03, `TabStartOver`) - in the RC Android build; iOS not affected (no state restoration; sign-out walked on the simulator) |
@@ -115,15 +115,10 @@ Membership) opening in the browser is by design.
 
 ## Jan's to-dos (long lead time first)
 
-- [ ] **Crash reporting (#708, 2026-12-09)** - done by Claude in Jan's signed-in Chrome 2026-12-09: Sentry IP
-      setting on in both projects; App Store Connect App Privacy published with Crash Data (15 types). **Open: Play
-      Data safety is saved but not sent for review** - sending it would restart the review of the alpha 1.0.0 (1327)
-      release running since 2026-12-09; send it from the Publishing overview once that clears, before an SDK build
-      goes to the closed test. Originally: Play Console → App content → Data safety: "App info and performance - Crash logs" = Yes,
-      collected, not shared, required, App functionality + Analytics (privacy-answers.md C12). App Store Connect → App
-      Privacy: "Crash Data" = Yes, not linked, no tracking, App Functionality (C11). Sentry → both projects `android`,
-      `ios` → Settings → Security & Privacy → "Prevent Storing of IP Addresses" on (Claude's browser is not signed in
-      to Sentry)
+- [x] **Crash reporting (#708, 2026-12-09)** - done by Claude in Jan's signed-in Chrome 2026-12-09: Sentry "Prevent
+      Storing of IP Addresses" on in both projects `android` / `ios`; App Store Connect App Privacy published with Crash
+      Data (C11, 15 types); Play Data safety "Crash logs" (C12) sent for review after the 1.0.0 (1327) review cleared.
+      Shipped: Android #711 (build 1338, closed test), iOS #712 + #720 (TestFlight build 1306, 2026-12-10)
 
 - [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)
 - [x] Play: identity verification, trader status, Android device check (the closed test was approved 2026-12-02)

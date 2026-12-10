@@ -1,0 +1,19 @@
+{#
+    The puzzle at GO (docs/features/online-competitions/join-link.md §3.5) - one card on the waiting screen, a compact
+    row above the clock on the running screen (`variant`). Rendered empty: compete_controller.js paintPuzzle() fills it
+    from the state's `round.puzzle` / `round.puzzleReveal` (assets/online/round_puzzle.js) - nothing of the puzzle is
+    ever in the markup, so a secret one can not leak from here. A hidden puzzle shows the hatched placeholder; the
+    picture keeps its box, so nothing moves at the reveal. Hidden entirely with several or no puzzles.
+#}
+<div class="compete-puzzle compete-puzzle--{{ variant }}" data-compete-show="puzzle" hidden>
+    <div class="compete-puzzle-picture" data-compete-show="puzzlePicture" hidden>
+        <img class="compete-puzzle-image" alt="" decoding="async" data-compete-puzzle-image hidden>
+    </div>
+    <div class="compete-puzzle-secret" data-compete-show="puzzleSecret" aria-hidden="true" hidden>
+        <i class="bi bi-lock-fill"></i>
+    </div>
+    <div class="compete-puzzle-text">
+        <p class="compete-puzzle-name" data-compete-field="puzzleName"></p>
+        <p class="compete-puzzle-meta" data-compete-field="puzzleMeta"></p>
+    </div>
+</div>

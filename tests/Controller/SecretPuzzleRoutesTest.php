@@ -36,6 +36,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
@@ -575,6 +576,82 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         self::assertStringNotContainsString('improvement-ean-' . $puzzleId, (string) $browser->getResponse()->getContent());
         $ean = self::getContainer()->get(Connection::class)->fetchOne('SELECT ean FROM puzzle WHERE id = ?', [$puzzleId]);
         self::assertTrue($ean === null || (is_string($ean) && str_contains($ean, PuzzleFixture::EAN_UNKNOWN) === false));
+    }
+
+    /**
+     * An online participant's state (`/api/compete/{token}/state`) and page (its state inline) - the puzzle at GO,
+     * docs/features/online-competitions/join-link.md §3.5: before the stopwatch start with "Reveal the puzzles" ends its
+     * countdown neither carries the secret's name (hidden entirely), its EAN, catalogue id or picture; at the start
+     * they do. The full reveal matrix (scheduled, manual, the hash, the push) is OnlinePuzzleAtGoTest.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        $connection = $container->get(Connection::class);
+        $image = 'puzzles/5e3b8f10-secret-online-picture.jpg';
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name, ean = :ean, image = :image WHERE id = :id',
+            ['name' => self::SECRET_NAME, 'ean' => self::SECRET_EAN, 'image' => $image, 'id' => PuzzleFixture::PUZZLE_3000],
+        );
+        $connection->executeStatement(
+            "UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = :mode, reveal_mode = 'stopwatch', reveal_at = NULL WHERE id = :id",
+            ['mode' => $hideMode->value, 'id' => OnlineRoundsFixture::ROUND_PUZZLE_ONLINE_SOLO],
+        );
+        $forget = static function () use ($container): void {
+            $cache = $container->get(\Symfony\Contracts\Cache\CacheInterface::class);
+            $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+            $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::roundHashKey(OnlineRoundsFixture::ROUND_ONLINE_SOLO));
+        };
+        $forget();
+
+        $read = function () use ($browser): string {
+            $content = '';
+
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));
+            }
+
+            return $content;
+        };
+        $assertSecret = function (string $content, string $when) use ($hideMode, $image): void {
+            $secrets = [self::SECRET_EAN, PuzzleFixture::PUZZLE_3000, $image];
+
+            if ($hideMode === PuzzleHideMode::Entirely) {
+                $secrets[] = self::SECRET_NAME;
+            } else {
+                self::assertStringContainsString(self::SECRET_NAME, $content, 'No canary: picture only shows the name.');
+            }
+
+            foreach ($secrets as $secret) {
+                self::assertStringNotContainsString($secret, $content, "{$when}: {$hideMode->value}");
+            }
+        };
+
+        $assertSecret($read(), 'before the start');
+
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $round = $entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertNotNull($round);
+        $hash = SecretRevealPreview::stopwatchStartHash($container->get(SecretRevealPreview::class)->byStopwatchStart($round), $round);
+        $container->get(MessageBusInterface::class)->dispatch(new ScheduleRoundStart(OnlineRoundsFixture::ROUND_ONLINE_SOLO, TestClock::now()->modify('+1 second'), PlayerFixture::PLAYER_ADMIN, revealPuzzles: true, revealListHash: $hash));
+        $entityManager->clear();
+        $forget();
+
+        $assertSecret($read(), 'scheduled - 1 s');
+
+        $container->get(ClockInterface::class)->sleep(1);
+        $forget();
+
+        $revealed = $read();
+        self::assertStringContainsString(self::SECRET_NAME, $revealed, 'at the start');
+        self::assertStringContainsString($image, $revealed, 'at the start');
+        self::assertStringNotContainsString(self::SECRET_EAN, $revealed, 'the page never needs the EAN');
     }
 
     public function testTheMarketplaceFilterIsNoWayToASecretPuzzle(): void

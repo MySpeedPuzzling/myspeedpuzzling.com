@@ -25,6 +25,10 @@ enum ParticipantLinkMethod: string
     case Organiser = 'organiser';
     // The organiser's import file named the player
     case Import = 'import';
+    // The player joined an online round through the event's join link signed in (join-link.md §3.4)
+    case JoinLink = 'join_link';
+    // The player accepted a co-puzzler pick of somebody who joined through the join link (join-link.md D5)
+    case JoinInvite = 'join_invite';
 
     /**
      * The player linked the row themselves - the import says so when it keeps the link (participant-linking.md §7.3)
@@ -32,7 +36,7 @@ enum ParticipantLinkMethod: string
     public function isThePlayersOwn(): bool
     {
         return match ($this) {
-            self::SelfJoin, self::Claim, self::ClaimApproved, self::ClaimLink, self::OnlineLink => true,
+            self::SelfJoin, self::Claim, self::ClaimApproved, self::ClaimLink, self::OnlineLink, self::JoinLink, self::JoinInvite => true,
             self::Organiser, self::Import => false,
         };
     }

@@ -93,7 +93,7 @@
             {% endif %}
         </div>
 
-        <div class="{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom puzzle-filters-sheet"
+        <div class="{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom puzzle-filters-sheet{{ is_android() ? ' puzzle-filters-sheet-android' }}"
              id="puzzle-search-filters"
              tabindex="-1"
              aria-labelledby="puzzle-search-filters-title"
@@ -231,8 +231,9 @@
                         {{ ps_active_filters is empty ? 'disabled' }}>
                     {{ 'puzzle_search.filters.clear_all'|trans }}
                 </button>
+                {#- No spinner: the count changes when the new one is there - a spinner popping in for a moment pushed the words
+                    aside and showed as a thin line (tester report 2026-12-09, Android) -#}
                 <button type="button" class="btn btn-primary puzzle-filters-show" data-action="puzzle-filters#close" data-testid="puzzle-search-show-results">
-                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true" style="display: none;" data-loading="show"></span>
                     {{ 'puzzle_search.filters.show_results'|trans({'%count%': this.totalCount}) }}
                 </button>
             </div>

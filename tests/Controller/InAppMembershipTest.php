@@ -402,7 +402,9 @@ final class InAppMembershipTest extends WebTestCase
 
         self::assertResponseRedirects();
         $location = (string) $this->browser->getResponse()->headers->get('Location');
-        self::assertStringContainsString('/login', $location);
+        // The apps' "Sign in to continue" page (LoginEntryPoint): /login is a modal route, reached by a redirect it
+        // opened as an empty sheet on Android
+        self::assertStringStartsWith('/native/en/sign-in-required?return=', $location);
         self::assertStringContainsString('membership', urldecode($location), 'and comes back to the paywall');
     }
 

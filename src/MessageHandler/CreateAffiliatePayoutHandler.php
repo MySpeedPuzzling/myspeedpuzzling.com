@@ -23,7 +23,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler]
 readonly final class CreateAffiliatePayoutHandler
 {
-    private const int PAYOUT_PERCENTAGE = 10;
+    public const int PAYOUT_PERCENTAGE = 10;
 
     public function __construct(
         private StripeClient $stripeClient,

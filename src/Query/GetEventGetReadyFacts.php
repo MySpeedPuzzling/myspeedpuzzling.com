@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Results\GetReadyFacts;
 use SpeedPuzzling\Web\Results\GetReadyRoundFacts;
 use SpeedPuzzling\Web\Value\DisplayKind;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
+use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 
@@ -41,6 +43,8 @@ readonly final class GetEventGetReadyFacts
         $going = CompetitionParticipantGoing::sql('cp');
         $screen = DisplayKind::Screen->value;
         $overlay = DisplayKind::Overlay->value;
+        $joinSource = ParticipantSource::JoinLink->value;
+        $joinVia = ParticipantLinkMethod::JoinLink->value;
 
         $event = <<<SQL
 SELECT
@@ -51,6 +55,7 @@ SELECT
     c.registration_managed,
     c.capacity,
     c.qr_tag_mode,
+    c.online_join_token,
     -- Kinds without "Competition" - with no round, a calendar event ("Something else", GetEventWizardState calendar_event)
     COALESCE(c.event_types <> '[]'::jsonb AND NOT c.event_types @> '["competition"]'::jsonb, false) AS calendar_kinds,
     (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND {$going}) AS participants_going,
@@ -58,12 +63,17 @@ SELECT
     (SELECT COUNT(*) FROM competition_participant cp WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL AND cp.player_id IS NULL) AS participants_not_linked,
     (SELECT COUNT(*) FROM competition_referee r WHERE r.competition_id = c.id) AS referees_count,
     (SELECT COUNT(*) FROM competition_display d WHERE d.competition_id = c.id AND d.kind = '{$screen}') AS screens_count,
-    (SELECT COUNT(*) FROM competition_display d WHERE d.competition_id = c.id AND d.kind = '{$overlay}') AS overlays_count
+    (SELECT COUNT(*) FROM competition_display d WHERE d.competition_id = c.id AND d.kind = '{$overlay}') AS overlays_count,
+    -- Who came through the join link - CountOnlineJoiners' rule; counted only while the link is on
+    CASE WHEN c.online_join_token IS NULL THEN 0 ELSE (
+        SELECT COUNT(*) FROM competition_participant cp
+        WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL AND (cp.source = '{$joinSource}' OR cp.connected_via = '{$joinVia}')
+    ) END AS online_joiners
 FROM competition c
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{is_draft: bool, is_online: bool, date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, participants_going: int|string, participants_not_linked: int|string, referees_count: int|string, screens_count: int|string, overlays_count: int|string, qr_tag_mode: null|string, calendar_kinds: bool} $row */
+        /** @var false|array{is_draft: bool, is_online: bool, date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, participants_going: int|string, participants_not_linked: int|string, referees_count: int|string, screens_count: int|string, overlays_count: int|string, qr_tag_mode: null|string, calendar_kinds: bool, online_join_token: null|string, online_joiners: int|string} $row */
         $row = $this->database->executeQuery($event, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -82,7 +92,8 @@ SELECT
     puzzles.puzzles_count,
     puzzles.secret_count,
     entries.total,
-    entries.with_table_number
+    entries.with_table_number,
+    EXISTS (SELECT 1 FROM online_round o WHERE o.round_id = cr.id) AS uses_online_timing
 FROM competition_round cr
 LEFT JOIN LATERAL (
     SELECT
@@ -117,7 +128,7 @@ SQL;
         $roundFacts = [];
 
         foreach ($this->database->executeQuery($rounds, ['competitionId' => $competitionId])->fetchAllAssociative() as $round) {
-            /** @var array{id: string, name: string, starts_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, table_numbers_off: bool, puzzles_count: int|string, secret_count: int|string, total: int|string, with_table_number: int|string} $round */
+            /** @var array{id: string, name: string, starts_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, table_numbers_off: bool, puzzles_count: int|string, secret_count: int|string, total: int|string, with_table_number: int|string, uses_online_timing: bool} $round */
             $startedAt = $date($round['stopwatch_started_at']);
 
             $roundFacts[] = new GetReadyRoundFacts(
@@ -132,6 +143,7 @@ SQL;
                 secretPuzzlesCount: (int) $round['secret_count'],
                 entriesTotal: (int) $round['total'],
                 entriesWithTableNumber: (int) $round['with_table_number'],
+                usesOnlineTiming: $round['uses_online_timing'],
             );
         }
 
@@ -153,6 +165,8 @@ SQL;
             toolkitAvailable: $toolkitAvailable,
             now: $now,
             calendarEvent: $row['calendar_kinds'] && $roundFacts === [],
+            onlineJoinToken: $row['online_join_token'],
+            onlineJoiners: (int) $row['online_joiners'],
         );
     }
 }

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\ResultSocial;
 use SpeedPuzzling\Web\Query\GetReactableResult;
 use SpeedPuzzling\Web\Query\GetResultReactions;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -25,6 +26,7 @@ final class ResultReactionCountsController extends AbstractController
 
     public function __construct(
         readonly private ReactionsFeature $reactionsFeature,
+        readonly private ReactionsVisibility $reactionsVisibility,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetReactableResult $getReactableResult,
         readonly private GetResultReactions $getResultReactions,
@@ -39,6 +41,16 @@ final class ResultReactionCountsController extends AbstractController
         }
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        // Opted out of applause (docs/features/home-feed/phase-4-comments.md): nothing to refresh, no statement
+        if ($this->reactionsVisibility->forViewer() === false) {
+            $response = new JsonResponse(['counts' => (object) []]);
+            $response->headers->set('Cache-Control', 'private, no-store');
+            $response->headers->set('X-Robots-Tag', 'noindex');
+
+            return $response;
+        }
+
         $ids = array_slice(array_values(array_filter(explode(',', $request->query->getString('ids')), static fn (string $id): bool => $id !== '')), 0, self::MAX_IDS);
         $visible = array_filter(
             $this->getReactableResult->forViewer($ids, $viewer?->playerId),

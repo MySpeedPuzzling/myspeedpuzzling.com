@@ -29,6 +29,9 @@ enum HintType: string
     // The Puzzled 2026 entry card on the Hub and the player's own profile (docs/features/puzzled-2026.md "Entry points")
     // - × hides it for good on both; the story stays in the account menu
     case Puzzled2026Entry = 'puzzled_2026_entry';
+    // "Looking for the perfect gift for a puzzler?" on the membership page in the Christmas season
+    // (docs/features/gift-vouchers.md) - × hides it for good, the small "Buy a gift voucher" button stays
+    case GiftVoucherStrip = 'gift_voucher_strip';
 
     // Not banners: "the player opened this from the Getting started guide", stored the same
     // way so the guide can tick steps that leave no other trace (docs/features/getting-started-guide.md)

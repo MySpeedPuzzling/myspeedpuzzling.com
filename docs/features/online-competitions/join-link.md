@@ -53,7 +53,7 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
 
 ### 3.2 Automatic confirmation (`confirmation = automatic`)
 - `RecordOnlineEntryEventsHandler`, on a newly stored `finish.button` or `timeup.pieces`, dispatches
-  `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 12 s on the async transport (verify the transport supports
+  `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 30 s (widened from 12 s after review: undo on bad Wi-Fi) on the async transport (verify the transport supports
   delay - doctrine/redis both do).
 - Its handler (under `CompetitionParticipantsLock`) re-reads: round still `automatic`; the entry has no confirmed
   result; the round entry (participant round or team) has **no result at all** (an organiser's result always wins);
@@ -149,3 +149,315 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   `PrivateProfileCanaryTest` where players are listed.
 - Full-page POSTs redirect or answer 422; the join form is a full page (not the modal frame).
 - Existing tests are never edited to make a change pass; F's characterisation tests stay unchanged to the end.
+
+## As built: Stream A (simple timer + automatic confirmation, solo)
+
+**Settings.** `OnlineRound::changeSettings()` takes `cameraMode` and `confirmation` as optional arguments (null = keep;
+callers from before the join link pass neither). `camera_mode = none` forces detection `off` and video, see each other,
+studio and recording off. `cameraModeLockedAt()` uses the detection lock's rule (from the clock leaving `waiting` until
+a Reset) → `OnlineCameraModeLocked` (409, info). The confirmation is never locked. `EnableOnlineRound` creates new
+rounds as `none` + `automatic` (D3). The same fields go through `UpdateOnlineRoundSettings`, the settings form, the
+internal API `PUT …/online-timing` (`cameraMode`, `confirmation`) and `AdminOnlineTiming`.
+
+The settings page shows two option cards, "Simple timer" and "Camera on the puzzle" with a Beta tag
+(`online_round_settings_controller.js`). Choosing a card shows or hides the camera-only settings and suggests the
+matching confirmation: `none` → automatic, `required` → review. Switching to automatic on a running round plans the
+safety net (below).
+
+**Phones.** `OnlineParticipantSettings` gained `camera` + `autoConfirm`. They are written into the state and the hash
+only when the round is not `required` + review, so every older round keeps its JSON and its `settingsHash` (the pinned
+tests and the characterisation tests stay as they were). The page treats a missing key as `required` / false
+(`compete_flow.js` `cameraModeOf()` / `autoConfirmOf()`).
+
+**Participant page (`none`).**
+- `cameraIsWanted()`, periodic photos, stills, finish evidence, the camera banner and the status are all off, so there
+  is no grabber, detector or video.
+- `readiness(…, 'none')` = the synced clock alone.
+- The welcome page shows a 3-step intro card with "Continue" instead of the photo consent. It is stored under
+  `msp-compete-intro:`, never as consent, and no `consent.given` is recorded.
+- The checklist drops the camera, upload and empty-mat rows and the set-up tips.
+- The root carries `data-camera-mode`; `compete.scss` switches `[data-camera-only]` / `[data-timer-only]` by it, so
+  `_texts.html.twig` is unchanged.
+- With `autoConfirm`, once the undo window has passed, the finished screen says "Your time is recorded" and the after
+  screen says "Your result is recorded…" (`finishCaption()`). The camera page is unchanged.
+
+**Automatic confirmation.**
+- `RecordOnlineEntryEventsHandler` queues `AutoConfirmOnlineFinish` (async, `DelayStamp` 30 s, after the commit) for a
+  newly stored `finish.button` / `timeup.pieces`, at most once per round per batch.
+- Its handler and the round-end `AutoConfirmOnlineRound` run under `CompetitionParticipantsLock` and call
+  `OnlineAutoConfirmation::confirmSettled()`. Every check is made again there:
+  - the round is still automatic;
+  - the entry has no official result (an organiser's result always wins) and is not confirmed (idempotent);
+  - the review's suggestion is a `button` tap whose 10 s undo window has passed (an undone tap is not a suggestion), or
+    the time-up pieces.
+- A detected raise of hands is never confirmed automatically.
+- The write goes through the shared `OnlineResultConfirmation`, the reviewer's own path:
+  - `entryRef(CompetitionParticipantRound)` is the one place that picks the entry ref (Stream B switches it for teams);
+  - `decide(round, onlineEntry, momentMs, source, pieces, now)` does the checks;
+  - `record(…, reviewer: null|Player)` → `RecordRoundResultsHandler`, then `OnlineEntry::confirm()` or
+    `confirmAutomatically()`, which sets `auto_confirmed_at`. A reviewer's later decision clears it.
+- The official result is credited to `online_round.enabled_by`, else the event's creator.
+- Open pages are told after the commit: the handlers return the changed entry refs and the worker subscriber `OnlineAutoConfirmationsLiveUpdates` (on `WorkerMessageHandledEvent`) publishes them - no handler signals (`CompetitionDisplayLiveUpdatesTest`).
+- The review shows "Recorded automatically" (`confirmed.automatic` in the JSON).
+
+**Safety net.** `OnlineRoundEndSafetyNet::plan()` queues one delayed `AutoConfirmOnlineRound` for the end of the
+round's clock + 30 s. It is called by the Start, Schedule and Stop stopwatch handlers and when a round is switched to
+automatic. There is no cron: the end is known the moment the clock is set, and a stale or early run only confirms what
+is settled.
+
+**Known edges.**
+- An undo that arrives more than about 20 s late (from an offline outbox) after an automatic confirmation is not
+  reverted. The organiser corrects it in the review.
+- Pairs and teams: covered by Stream B (below - the team's result, one confirmation per team).
+
+**Tests.** `AutoConfirmOnlineFinishHandlerTest`, `OnlineTimingModeTest`, `OnlineTimingModeControllerTest`; harness
+scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/online-compete-harness.mjs`.
+
+## As built: Stream B (pairs & teams online, teams the organiser created)
+
+- **Availability:** `OnlineTimingAvailability::NotSolo` is gone (its `not_solo` texts in all 6 locales too) - any round of
+  an online event that is not a pick-K-of-N round can use online timing. A round using it keeps its category
+  (`EditCompetitionRoundHandler`, `OnlineTimingInUse::ROUND_CATEGORY` - any change of category, not only "away from
+  solo"; the English text says so).
+- **One rule for "which row holds the online entry":** `Value\OnlineEntryHolder` - solo: the person's row; pair/team:
+  `CompetitionTeam::onlineEntryRow()` = `online_captain_round_id` **whatever has become of that row since** (its person
+  taken out of the team, moved to another team, removed or waitlisted) - the team's evidence is never stranded (SQL twin:
+  `Query\OnlineTeamEntrants`, whose `participant_id` / `entry_id` are a current going member so the organiser's actions
+  still name the team); a member row of a pair/team round in no team is **not entered**. `OnlineAccess` puts it in
+  `OnlineAccessContext::$entry` (+ `team`, `awaitsCaptain`), so the state, the heartbeat's cached lookup, the video
+  token and `OnlineEntryResolver` all read the team's one entry whichever member's link it is.
+- **The captain rule:** a team that needs a captain gets one on the **first write of a member's phone** - needs =
+  none set, or the one set is no longer one of the team / going **and** nothing was recorded on their row
+  (`CompetitionTeam::needsOnlineCaptain()`; a captain whose row holds the team's online entry stays its anchor for good,
+  so no hand-over is ever needed). The participant API's events and media POSTs call `OnlineTeamCaptainClaim::claimFor()`
+  for **every round the request names** (an offline phone flushing an earlier round's events after the next round became
+  current - pinned by `testAnOfflinePhoneFlushesAnEarlierRoundsEventsAfterTheNextBecameCurrent`), which dispatches
+  `ClaimOnlineTeamCaptain` (SerializedByLock, `CompetitionParticipantsLock` - a team write), whose handler re-reads under
+  the lock and sets it only while the team needs one. **A row holds one online entry:** a member whose row already holds
+  an online entry or anchors another team (moved over from a pair where they were the captain) never becomes captain -
+  the next going member by name does, with a warning (`testAMemberWhoseRowHoldsAnotherPairsEntryNeverBecomesCaptain`);
+  nobody eligible = no captain, a warning, `not_entered`. Two first contacts
+  at once: the second finds it set and changes nothing - the message `RequiresFreshEntityManagerState`, because the
+  request already holds the team as `OnlineAccess` read it (no captain); without a cleared manager Doctrine hands that
+  stale object back and the second claim overwrote the first (pinned by
+  `testAClaimReadsTheCaptainAnotherRequestCommittedMeanwhile`). A dissolved team (members out, team deleted): every
+  member is not entered. A GET (page, state) never writes - before the claim the page
+  shows the member's own row (nothing recorded). The resolver never writes a team: while the team needs a captain it
+  refuses (`not_entered`) - never a new online entry on a row that is no longer the team's.
+- **A captain who left** (taken out of the team, moved, removed or waitlisted) **after their phone recorded**: their row
+  keeps anchoring the team's entry - the review, the control room, live.json, the teammates' pages (taps - no second
+  Finished), the confirmation and the automatic one / safety net all still read it
+  (`testACaptainTakenOutAfterFinishingStillAnchorsThePairsEvidence`); the person who left is not entered any more
+  (taken out of the team) or reads their new team's entry (moved), so their link never opens the old team's. Left
+  **before anything was recorded**: the next member's write claims the captaincy. A row deleted outright takes its online
+  entry with it (`ON DELETE CASCADE`, as for solo; the team's captain becomes NULL).
+- **One device at a time:** the existing `activeDeviceId` takeover; a takeover (or a claim) clears **every member's**
+  cached heartbeat lookup (`GetOnlineTeamMembers::tokensOf()` → `OnlineAccessLight::forget()`), so the phone that lost
+  the entry hears `takenOverBy` on its next beat. Presence is keyed by the team (`OnlineAccessLightContext::presenceKey()`
+  = team id; a lookup cached by an older release means the participant). Media of any member's phone belong to the
+  team's entry (`media.uploaded` and `previousFailure` checks accept the same online entry).
+- **The entry-ref choice:** one place, Stream A's `OnlineResultConfirmation::entryOf($memberRound)` / `entryRef()` - the
+  person's row in a solo round, the team (`team:<id>`) in a pair/team round (a member row in no team: `entry_not_found`);
+  `record()` writes to it, so the review's confirm and the automatic one alike write the team (any member's participant
+  id names the team; the team's online entry takes the decision). **Automatic confirmation of a pair/team:**
+  `AutoConfirmOnlineFinish` is keyed by the participant of the entry's holder (its captain), whichever member's phone
+  tapped - one confirmation per team; `OnlineReview::row()` / `assessed()` read one row per team, so a message naming any
+  member and the round's safety net find the same entry, confirmed once
+  (`testAnAutomaticRoundWritesThePairsResultOnceWhicheverPhoneTapped`).
+- **State JSON:** `team {id, name, members[{name}]}|null` (after `entry`); `name` = the team's name else the going
+  members' names joined by ", " in the organiser's order (`RoundResultEntry::displayName()`); organiser names only - never
+  a teammate's player id, code or profile. Top bar = the team name (people icon, the person in the title); the welcome
+  card lists the members as chips with the one-phone rule; camera consent adds D8's line for a team.
+- **Organiser pages:** control room / live.json, review, accuracy report read one row per team (`OnlineTeamEntrants`:
+  display name, the team's official result, the online entry on the captain's row; `participant_id` = the captain while
+  still one of the team and going, else the first going member by name - any member's id names the team to the
+  handlers). Links stay per person (every member gets
+  one - `OnlinePersonalLinks` unchanged); the links page, QR sheet and CSV label each person with their teams' names
+  (the CSV's "Team" column only when somebody is in a team - a solo event's CSV is unchanged).
+- **Left as they were:** studio invitations stay per participant (the control room invites the row's participant - the
+  captain; **known limitation:** when a teammate's phone holds the entry, the invitation waits on the captain's link,
+  not on the phone at the table); a member who withdrew media consent takes no photos (`RegisterOnlineMedia` refuses for them), a teammate's
+  phone may. Participant names on the participant's page are the organiser's full names (it is no public page).
+- **For stream C (join link creating teams):** create the `CompetitionParticipantRound` rows, the `CompetitionTeam`, assign
+  every member row to it, then call `$team->claimOnlineCaptain($joinersRow)` in the same handler (under
+  `CompetitionParticipantsLock`) - the joiner is the captain from the start; give links via `OnlinePersonalLinks`. Nothing
+  else: every read path above works from that.
+- **Tests:** `tests/OnlineCompetitions/PairsAndTeams/` (pair + team of 4 end to end through the participant API, the
+  takeover, confirm writes the team, the official results read it, the captain race (sequential + a stale identity
+  map), a captain who left before / after recording, a row holding another pair's entry, an offline flush of an
+  earlier round, the automatic confirmation of a pair, a dissolved pair, privacy of a private
+  teammate in the state and live.json, links per person with team labels + CSV), `HtmlEscapingCanaryTest`
+  (`testOnlineTeamAndMemberNames`). The characterisation tests are unchanged.
+
+## As built: Stream D (the puzzle at GO)
+
+- **State:** `round.puzzle` = `{name, brand, pieces, imageUrl}` | null and `round.puzzleReveal` =
+  `{held: name|image, atMs, atGo}` | null, both from `OnlineRoundPuzzle` (`src/Services/OnlineRounds/`) - one
+  `RoundPuzzlesVisibleNow` statement, so hide entirely / picture only, the puzzle's own embargo and unboxed pictures follow
+  the public rule. `puzzle` only with exactly one round puzzle the public sees by name; `imageUrl` only once the picture
+  is out, through the images proxy (`ImageThumbnailTwigExtension`, preset `puzzle_medium`). `puzzleReveal` carries
+  nothing of the puzzle: what is still held back, the next moment (`atMs`, null for a manual reveal or a stopwatch reveal
+  before its start - also the far-future stand-in `HIDDEN_UNTIL_REVEALED` of a puzzle created for the round is no
+  moment) and `atGo` (the moment is the start, or a stopwatch reveal before any start - a start without "Reveal the
+  puzzles" reveals nothing, so no "at GO" once started). `piecesTotal` unchanged. Both keys sit
+  in `round` - the top-level key set is pinned (`ApiStateControllerTest`); `OnlineRoundStateTest`'s whole-state
+  assertion gained the two keys.
+- **Hash:** `OnlineRoundPuzzleNow::stateHash()` = the round clock's own hash while the page shows no puzzle and nothing
+  is held back (several puzzles, none), else `sha1([clockHash, 'puzzle', held, shown?])` - `shown` = the shown puzzle's
+  name, brand, pieces and image URL (all public at that moment; a held name has nothing shown to fold), so a reveal, a
+  "hide entirely" → "picture only" switch and a swapped / added / removed puzzle or an unboxed round's picture out on
+  publishing all change it and open phones refetch (security review of the first version: a swap stayed on the old
+  puzzle until a reload). `RoundClock::stateHash()` is untouched
+  (stopwatch payloads, time proposals). The heartbeat's cached round hashes (`OnlineAccessLight::hashes()`) use the same
+  helper for online rounds - a link looked up anew costs one statement more (5, `ApiHeartbeatControllerTest`); a cached
+  heartbeat still costs none.
+- **Refetch at the reveal:** (1) `OfficialResultsLiveUpdates::puzzlesRevealed()` (every reveal write: stopwatch start
+  with the tick, Reveal now, reveal settings, arranging, publishing unboxed results) calls
+  `OnlineRoundPuzzleLiveUpdates`: online rounds only - forget the round's cached hashes, then a public
+  `{type: "online.puzzle", roundId}` on the stopwatch topic (no puzzle, no `asOfMs`; other pages of the topic need
+  `status` and let it pass); the page refetches within a second (`round_state.js` `PUZZLE_MESSAGE`,
+  `needsStateFetch()`). (2) A known moment without a write (scheduled, automatic, a stopwatch reveal at a countdown's
+  end): `nextStateCheckAt()` checks 1 s after `puzzleReveal.atMs`. (3) A missed push: the heartbeat's hash - a
+  stopwatch push keeps the state's hash while `puzzle` or `puzzleReveal` is set (`adoptRoundClock()`), else the push's
+  clock hash would hide a reveal or a swap from the heartbeat; the cost is one state fetch after each clock push in such
+  a round (spread over the phones' heartbeats; at the start the page fetches anyway).
+- **Page:** `templates/compete/_round_puzzle.html.twig` (rendered empty, filled by `paintPuzzle()` from
+  `assets/online/round_puzzle.js` `puzzleCard()` as text; only an http(s) or site-path picture URL is loaded) - a card at
+  the top of the waiting screen, a one-line row above the clock while running. Hidden: a hatched lock tile, "Secret
+  puzzle", "Revealed at GO" / "Revealed at 14:05" / "Revealed by the organiser"; picture only: the name, brand · pieces ·
+  "Picture at GO". The picture box has a fixed size, so the reveal moves nothing; with the row shown
+  (`data-puzzle="1"`) the running screen tightens its gaps, and upright on a phone the camera preview (24vh), the clock
+  and the Finished button (max(7.5rem, 21vh)) give back the row's height - checked at 360 × 640 with the camera and a
+  banner: Finished whole, 24 px above the bottom. No camera-mode dependency (works with or without the
+  camera box). Styles only in the `compete` entry; the card has the soft card shadow (a border in dark mode).
+- **Texts (English only, `compete.puzzle.*`):** `secret`, `reveal_go`, `reveal_at`, `reveal_later`, `picture_go`,
+  `picture_at`, `picture_later`, `pieces` - JS keys `puzzle_*` in `_texts.html.twig`.
+- **Pairs and teams (stream B):** the card is the round's, so every member's link shows the same one, and a secret one
+  stays out of every member's state and page (`PairsAndTeams/OnlineTeamPuzzleAtGoTest`). The simple timer (stream A)
+  has no camera box, so the running screen has more room. Both modes were checked at 360 × 640.
+- **Tests:** `OnlinePuzzleAtGoTest` (public puzzle + clock hash, several puzzles, hide entirely / picture only until the
+  stopwatch start, scheduled without a write, manual + the push, no push without online timing, a round's own secret
+  puzzle with its stand-in hide dates, a start without the tick - state, page and heartbeat), `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (both hide
+  modes), two scenarios in `tests/online-compete-harness.mjs` (the card, the refetch: push, hash, moment).
+
+## As built: Stream C (the join link)
+
+- **Organiser:** the "Join link" card on the Online timing page (`templates/online_rounds/_join_link_card.html.twig`,
+  data from `OnlineRoundSettingsController::joinLinkCard()`), every button a POST to `online_join_link_settings`
+  (`OnlineJoinLinkSettingsController`, `ONLINE_ROUNDS_MANAGE`, stateless CSRF, 303 back to `#online-join-link`):
+  `EnableOnlineJoin` (a new token; only on the switch-on itself it offers every online round whose clock allows -
+  resent while on = nothing changes), `DisableOnlineJoin` (the token is nulled: the link is dead at once, switching on
+  again makes a **new** link - the confirm says so), `RegenerateOnlineJoinLink`, `ChangeOnlineRoundJoining` (this round's
+  `join_open` + `join_closes`). The card shows the link, QR (`NameTagQrCode`), Copy, Share on phones and "N joined"
+  (`CountOnlineJoiners`: live rows with `source = join_link` or `connected_via = join_link`).
+- **Routes:** `online_join_link` `/join/{token}` (locale-free, 302 to the visitor's language) and `online_join_page`
+  (`/pripojit/{token}`, `/{en,es,ja,fr,de}/join/{token}`, GET + POST), `competition_join_invite`
+  (`/pozvanka-do-tymu/{participantId}`, `/{xx}/team-invite/{participantId}`, signed in). All `no-store`, `noindex`;
+  the join page also `Referrer-Policy: same-origin`. Works for a draft (the token is the right; `DraftCanaryTest`
+  documents the exemption). A dead link = a 404 page naming nothing.
+- **The page** (`OnlineJoinController`, `templates/online_join/`): round chooser = links (`?round=`), "You" for a signed-in
+  player / a name for a guest, partner fields per `OnlineJoinPartnerSlots` (pair 1, team `teamSize - 1` with the first
+  required, a team without a size 1 shown + "Add teammate" up to 19), a pick per partner from `OnlineJoinCoPuzzlers`
+  (signed in only: `GetCoPuzzlers` people minus guests, hidden players and anybody blocked either way - TomSelect when it
+  loads), optional pair/team name, country (the player's, else the browser language's region), optional e-mail. Order of
+  checks: CSRF, name, e-mail shape, Turnstile (guests only, action `online_join`), then the limiters (`online_join_ip`
+  30/10 min, `online_join_event` 1000/10 min, `online_join_email` 5/h) - a mistake never spends the Turnstile token.
+  Success = 303 to `?joined=<round>`; a refusal of the form = 422 with the mistake by its field; a refusal of the state
+  (link off, round closed, registration closed) = 422 state page. Native: an ordinary page, in
+  `NO_PULL_TO_REFRESH_EXACT_ROUTES`, no `#[NotInNativeApp]`.
+- **The cookie:** `msp_join` (`OnlineJoinCookie`) = a **guest** joiner's personal-link token (never a signed-in player's:
+  a shared computer must not hand their link to the next person), set only for the join page's path
+  of this event in every language, Secure, HttpOnly, SameSite=Lax, 60 days. It makes a second round join the same
+  participant (`JoinOnlineRound::$knownParticipantToken`, only a live row of the same event) and brings "You're in" back;
+  "Not you?" forgets it. A cookie pointing at a row linked to a player (an older cookie, or the guest's row claimed
+  later) is ignored by the page and by `JoinOnlineRound` and cleared on the next visit. `OnlineTokenRedactor` / `OnlineTokenSentryScrubber` redact the join token (paths `/join/`,
+  `/pripojit/`, the `online_join*` routes) and the cookie's token.
+- **`JoinOnlineRound`** (SerializedByLock, `CompetitionParticipantsLock`) checks the link, the round
+  (`join_open` + `OnlineJoinWindow`: at start = waiting/scheduled, round end = not ended), the people, then writes:
+  the joiner (a signed-in player's live row is reused, else `CompetitionSelfJoin::takeOwnRow(via: JoinLink)` =
+  `source self_joined` + `connected_via join_link`; a guest = a new row with `source join_link`), the registration for
+  a managed event (a pair/team holds spots or waits together; waitlisted = no link), the joiner's personal link, the
+  entry; for a pair/team a `CompetitionTeam`, `claimOnlineCaptain($joinersRow)` (Stream B's rule - the joiner is the
+  captain), a row + entry per partner: a typed partner gets a claim token, a pick gets a `CompetitionJoinInvite` +
+  notification `CompetitionJoinInvited` + `SendCompetitionJoinInviteEmail` (only with the player's notification
+  e-mails on). A pick that was not offered is refused (`pick_not_offered`) - the picker never shows a blocked player, so
+  the joiner never learns of a block. An e-mail given = `SendOnlineJoinLinkEmail` after the commit (transactional,
+  skipped for a suppressed address).
+- **`ParticipantSource::JoinLink` vs `=== SelfJoined`:** a guest's row is `join_link`; every existing `=== SelfJoined`
+  check is left as it was, so such a row behaves like an organiser's or imported row (a player who claims it later and
+  leaves is unlinked, the row stays on the organiser's list). The sheet labels it "Joined via link";
+  `linkedViaText()` names `join_link` ("join link") and `join_invite` ("accepted a team request").
+- **Invites:** `AnswerCompetitionJoinInvite` (SerializedByLock): decline = the name stays; accept = refused neutrally
+  (`not_available`) on a block either way or when the row is somebody else's meanwhile, else linked
+  (`ParticipantLinkMethod::JoinInvite`) after `releaseOtherParticipants(keepRowsInUse: true)`. Security review: a pick
+  already entered in the round is refused when joining (`pick_already_in`, by its field); accepting is refused with
+  `CompetitionJoinInviteNotAvailable(alreadyInRound: true)` ("You are already in this round") while any other live row of
+  the player is entered in the round or on a team at the event; and the release never removes a row entered in any
+  round or holding a personal link - it is only unlinked (its entries, team and link stay). The bell row (`GetNotifications` participant-link branch: who picked = `actor`, named even when private, no
+  picture, hidden by `notHidden()` when the reader blocks them) and the push (`PushCategory::Events`) lead to the
+  invite page.
+- **"You're in"** (`OnlineJoinedView`): the personal link (button, QR, Copy), "saved in this browser" (guests),
+  "sent to your e-mail", the round's start in its zone + the visitor's own (`event-local-time`), a claim link per typed
+  partner (Share/Copy), "Request sent to X" per pick (a declined or never-sent one reads the same), "Linked", and
+  "Join another round".
+- **Tests:** `JoinOnlineRoundHandlerTest` (switches, guest / signed-in solo, already in, pair with a typed partner +
+  captain, pair sizes, team of 4 with a pick accepted, decline, pick not offered, blocked, a team without a size up to
+  20, same browser second round, waitlist, closed at start, round end, closed round, regenerated / switched-off link,
+  the form's mistakes, both e-mails), `OnlineJoinControllerTest` (redirect, dead link, guest + Turnstile + cookie +
+  "You're in" + "Not you?", 422 by field, signed in, the per-address limit, organiser card, 403, invite page and the
+  bell → accept), `OnlineTokenRedactorTest`, `OnlineTokenSentryScrubberTest`, `HtmlEscapingCanaryTest`
+  (`testOnlineJoinPages` + both e-mails), `DraftCanaryTest` (`testAnOnlineDraftsJoinLinkWorksOnlyByItsToken`), `BlocklistCanaryTest`
+  (`testTheJoinLinksPickListAndTeamRequestsKeepTheBlocklist`: the pick list either way, the bell row and the answer page
+  after a block), `PrivateProfileCanaryTest` (`testATeamRequestOfAPrivatePlayerCarriesNoIdNorPicture`). The bundled
+  path configurations of both shells are regenerated (`BundledPathConfigurationTest`).
+
+## As built: Stream W (wizard Extras row + Get ready rows)
+
+- **Extras row "Online timing"** (`templates/event_wizard/extras.html.twig`, `data-event-wizard-extra="online_timing"`):
+  offered by `EventWizardExtrasState::onlineTimingOffered()` = an online event (`EventIsOnline`) with a round that can
+  use it (`OnlineTimingAvailability`: not a pick round) and **no** round using it yet. Not a toolkit row (D1: managing
+  online timing is `COMPETITION_EDIT`), so it sits above the toolkit heading. An event in person reads nothing more
+  (the online rounds are queried only for an online event). Off by default; switched on: "How people take part" =
+  `onlineCameraMode` (Simple timer default, Camera on the puzzle with a Beta badge and its one line - the Online timing
+  page's `online_rounds.settings.camera_mode.*` words), one line on results (automatic with the simple timer, the review
+  with the camera - no control, the Online timing page has it), "Anyone with the link can join" (`onlineJoin`, ticked).
+  Already on → a line "Online timing on N rounds · <mode> · join link on" + "Manage" (`online_round_settings` of the
+  first online round by start, `_online_timing_line.html.twig`, shared with Review) - never turned off from here.
+- **Writes** inside `SaveEventWizardExtras` (step 5, before the displays so a later refusal rolls it back too):
+  `$enableOnlineRounds` = `EnableOnlineRound` per offered round (D3/D4 defaults: `none` + `automatic`), with
+  `$onlineCameraMode = required` the handler dispatches `UpdateOnlineRoundSettings` per round (`required` + `review`,
+  every other setting as the new `OnlineRound` has it), then `$enableOnlineJoin` (`EnableOnlineJoin` opens every round
+  whose clock allows - no `ChangeOnlineRoundJoining` needed). Locks: `EnableOnlineRound` takes the composite's own key
+  (the participants lock), the other two take none - `moreLockKeys()` unchanged. A refusal (`OnlineTimingNotAvailable`,
+  `OnlineCameraModeLocked`, `OnlineRoundNotFound`, `CompetitionRoundNotFound`) = `EventWizardExtraRefused('onlineTiming')`
+  → 422 with `event_wizard.extras.online_timing_refused` on the row, nothing written.
+- **Review:** `data-event-wizard-review-extra="online_timing"` with the same line.
+- **Get ready** (edit page): `JoinLinkItem` (order 45, `join_link`): the join link is on (a token exists only for an
+  online event, an edition by its series - so `is_online` is not asked) and a round uses online timing
+  → "Join link - share it", the link (`GetReadyRow::$copyRoute` → `url()` in `_get_ready.html.twig`, Copy + Share on
+  phones through `online-join-copy`), note "N joined" (`online_rounds.join_link.joined`), to do until somebody joined
+  (`done` once one did), "Manage" → the Join link card. `OnlineTestRunTip` (order 82, `online_test_run`): same
+  condition, until the first online round's planned start → "Do a test run" + note (open your own join link on a
+  phone, start "in 10 s", tap Finished, Reset), linking that round's stopwatch page (it has "Start in 10 s" and Reset).
+  Facts stay **2 statements**: the event statement gained `online_join_token` + `online_joiners` (`CountOnlineJoiners`'
+  rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
+- **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
+  `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
+  `event_wizard.get_ready.join_link`, `.online_test_run`, `.online_test_run_note`.
+- **Tests:** `EventWizardOnlineTimingTest` (in person no row; off by default writes nothing; one round simple timer +
+  join link + Review + "Manage" line; several rounds with the camera and no link, a pick round skipped; several rounds
+  simple timer all offered; a refusal writes nothing - camera on a round whose clock runs; checklist rows, copy link,
+  joined count, 2 statements; no link = no rows), `OnlineGetReadyItemsTest`. Existing wizard tests unchanged; click
+  counts unchanged (the row is off by default).
+
+## As built: loose ends (2026-12-10, after the release)
+
+- **Claims never remove a row that competed online**: `CompetitionSelfJoin::releaseOtherParticipants()` only unlinks a
+  row with an `online_entry` (its phone joined a round) in every flow - the claim link (`ClaimParticipantByToken`),
+  the claim page (`ParticipantClaims`) and the team request. A plain duplicate self-joined row still goes on a claim
+  ("Switch"), as before; the team request keeps its wider rule (entries or a personal link).
+- **The compete page's team line** follows the links: the state's `team.everyoneHasLink` (every going member holds a
+  personal link, `GetOnlineTeamMembers::members()`) picks "Any of you can open your own link" (`team_one_phone`) or,
+  for a join-link team where only the captain has one, "this is your team's only link" (`team_one_phone_only_link`).
+- **"When time is up" on the Online timing page** names no photo for the simple timer: the help is neutral, the camera's
+  photo line (`unfinished.camera_photo`) is a camera-only row.

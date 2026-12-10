@@ -16,6 +16,11 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
   `run …`, `status`, `cleanup`. Never improvise a `docker run`: the script caps CPU/memory, queues heavy jobs in
   host-wide slots (many sessions share one Docker VM), seeds the PHPStan result cache, shares `vendor/` and gives the
   worktree its own test database (`docs/worktrees.md`). In the main checkout it refuses - use `docker compose exec web`.
+- **Removing a worktree:** first run `bin/worktree cleanup` inside it (drops its test databases, templates included),
+  then `git worktree remove <path>` (no `--force`). Without that step the databases stay behind and fill the disk.
+  A worktree branched before `cleanup` existed: run the main checkout's script from inside it
+  (`/Users/janmikes/www/speedpuzzling.cz/bin/worktree cleanup`), or drop the `<name>_test…` databases named in its
+  `.env.test.local` by hand.
 
 #### Port conflicts (when other projects are running)
 If `docker compose up` fails with `Bind for 0.0.0.0:<port> failed: port is already allocated`, do **not** stop the other projects. Every published port is overridable via an env var - containers talk to each other on internal ports, so overriding host ports never affects the app or tests.
@@ -139,6 +144,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |
+| Online competitions | `.claude/rules/features/online-competitions.md` | online timing per round, personal links + compete page, simple timer vs camera, automatic results, pairs/teams captain, join link + team invites, puzzle at GO, review, video, detection |
 | Competition toolkit | `.claude/rules/features/competition-toolkit.md` | pick-K-of-N rounds, reveal at the stopwatch start, standings + bracket, QR tags + competitor pages + time proposals, offline judge page, displays/overlays |
 | Leagues | `.claude/rules/features/leagues.md` | leagues: homes, weeks of rounds, teams + links to participants, open rule strategies (`LeagueRules`), calculator + reader, organiser pages + teams page, public page / JSON / embed / live, roster import from ticketing exports, internal API + API v1, the wizard's league path |
 | Competition toolkit v2 | `.claude/rules/features/competition-toolkit-v2.md` | public standings snapshot/JSON/live push, stages standings, displays live control + editor arrange, studio signal + predictions, judge My tables + continuous scanning, competitor list, proposal puzzle choice, SPWS unboxed per puzzle + wizard Challenges template |

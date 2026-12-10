@@ -25,6 +25,9 @@ export const CHECK_BEFORE_START_MS = 2000;
 export const CHECK_AFTER_MS = 1000;
 // The push after an organiser saved the round's online timing settings (OnlineRoundSettingsLiveUpdates)
 export const SETTINGS_MESSAGE = 'online.settings';
+// The reveal push (OnlineRoundPuzzleLiveUpdates): what of the round's puzzles is visible changed - no puzzle in it, the
+// page fetches its state (join-link.md §3.5, the puzzle at GO)
+export const PUZZLE_MESSAGE = 'online.puzzle';
 
 // The fields of a round clock - what a push carries and replaces. A push's `status` is the stopwatch's own vocabulary
 // (null / 'scheduled' / 'running' / 'stopped'): it is kept as `stopwatchStatus` and never written over the state's
@@ -274,7 +277,18 @@ export function adoptRoundClock(state, update) {
         return state;
     }
 
-    return { ...state, round: { ...state.round, ...clockFieldsOf(update, { push: true }), clockAsOfMs: incoming } };
+    const fields = clockFieldsOf(update, { push: true });
+
+    // While the page shows the round's puzzle or a reveal holds it back the state's hash is not the clock's own
+    // (OnlineRoundPuzzleNow::stateHash()): the push's would match the heartbeat after a reveal or a swapped puzzle and
+    // hide it - the state's stays until the next state (one fetch after a clock push)
+    const holdsPuzzle = (value) => value !== null && typeof value === 'object';
+
+    if (holdsPuzzle(state.round.puzzleReveal) || holdsPuzzle(state.round.puzzle)) {
+        delete fields.stateHash;
+    }
+
+    return { ...state, round: { ...state.round, ...fields, clockAsOfMs: incoming } };
 }
 
 /**
@@ -309,7 +323,10 @@ export function adoptState(current, incoming) {
  * - another round (neither hash has the round in it - two waiting rounds hash alike);
  * - another round clock (`stateHash` - start, schedule, cancel, end, the time limit);
  * - other online timing settings (`settingsHash` - live video, see each other, the studio, finish detection, what time's
- *   up asks): the organiser saved them while the page was open.
+ *   up asks): the organiser saved them while the page was open;
+ * - the reveal push of the round held (`{type: "online.puzzle", roundId}`): its puzzle came out, or a reveal setting
+ *   changed - always fetched, the push carries no puzzle. The heartbeat's `stateHash` covers a missed one: while a
+ *   reveal keeps something of the puzzle back the hash is not the clock's own (OnlineRoundPuzzleNow::stateHash()).
  * A hint without a field (an older server, a push of another kind) says nothing about it. A state without a round:
  * only a round named by the hint counts.
  */
@@ -329,6 +346,10 @@ export function needsStateFetch(state, hint) {
         return false;
     }
 
+    if (hint.type === PUZZLE_MESSAGE) {
+        return true;
+    }
+
     // The push carries no clock - its hash would not be the round clock's
     if (typeof hint.type !== 'string' && typeof hint.stateHash === 'string' && hint.stateHash !== round.stateHash) {
         return true;
@@ -339,23 +360,34 @@ export function needsStateFetch(state, hint) {
 
 /**
  * The next moment (server time) the page should fetch the state - 2 s before the start, 1 s after it (a missed
- * cancel), 1 s after the time limit (a missed "End now" is long caught by then, this one confirms the end); null when
- * nothing is coming.
+ * cancel), 1 s after the time limit (a missed "End now" is long caught by then, this one confirms the end), and 1 s
+ * after a known reveal of the round's puzzle (`round.puzzleReveal.atMs` - a scheduled or automatic reveal comes with
+ * no write, so no push; a stopwatch reveal is the start's moment, already checked); null when nothing is coming.
  */
 export function nextStateCheckAt(state, serverNowMs) {
     const clock = readClock(state);
 
-    if (clock === null || clock.startedAtMs === null || clock.stoppedAtMs !== null || !Number.isFinite(serverNowMs)) {
+    if (clock === null || !Number.isFinite(serverNowMs)) {
         return null;
     }
 
-    const moments = [clock.startedAtMs - CHECK_BEFORE_START_MS, clock.startedAtMs + CHECK_AFTER_MS];
+    const moments = [];
 
-    if (clock.endsAtMs !== null) {
-        moments.push(clock.endsAtMs + CHECK_AFTER_MS);
+    if (clock.startedAtMs !== null && clock.stoppedAtMs === null) {
+        moments.push(clock.startedAtMs - CHECK_BEFORE_START_MS, clock.startedAtMs + CHECK_AFTER_MS);
+
+        if (clock.endsAtMs !== null) {
+            moments.push(clock.endsAtMs + CHECK_AFTER_MS);
+        }
     }
 
-    return moments.find((moment) => moment > serverNowMs) ?? null;
+    const revealAtMs = finiteOrNull(roundOf(state)?.puzzleReveal?.atMs);
+
+    if (revealAtMs !== null && clock.stoppedAtMs === null) {
+        moments.push(revealAtMs + CHECK_AFTER_MS);
+    }
+
+    return moments.filter((moment) => moment > serverNowMs).sort((a, b) => a - b)[0] ?? null;
 }
 
 /**

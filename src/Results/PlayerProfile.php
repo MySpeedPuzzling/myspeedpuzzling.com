@@ -75,6 +75,8 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     karma?: int,
  *     karma_opted_out?: bool,
  *     achievements_opted_out?: bool,
+ *     comments_opted_out?: bool,
+ *     reactions_opted_out?: bool,
  *     registered_at?: null|string,
  *     has_membership_row?: bool,
  *     free_trial_ends_at?: null|string,
@@ -222,6 +224,9 @@ readonly final class PlayerProfile
         public bool $karmaOptedOut = false,
         /** "Hide my achievements": no achievements anywhere for anybody, owner included (docs/features/opt-out.md) */
         public bool $achievementsOptedOut = false,
+        /** "Hide comments" / "Hide applause" (docs/features/home-feed/phase-4-comments.md "The opt-out rules") */
+        public bool $commentsOptedOut = false,
+        public bool $reactionsOptedOut = false,
         /**
          * Progression on the row itself (docs/features/xp-levels/launch-2026-10.md): the header ring, the navbar avatar
          * ring and the achievements showcase read them - no query of their own. Denormalised player columns.
@@ -519,6 +524,8 @@ readonly final class PlayerProfile
             karma: (int) ($row['karma'] ?? 0),
             karmaOptedOut: (bool) ($row['karma_opted_out'] ?? false),
             achievementsOptedOut: (bool) ($row['achievements_opted_out'] ?? false),
+            commentsOptedOut: (bool) ($row['comments_opted_out'] ?? false),
+            reactionsOptedOut: (bool) ($row['reactions_opted_out'] ?? false),
             xpTotal: (int) ($row['xp_total'] ?? 0),
             level: (int) ($row['level'] ?? 1),
             achievementPoints: (int) ($row['achievement_points'] ?? 0),

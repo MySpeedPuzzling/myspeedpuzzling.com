@@ -22,6 +22,8 @@ use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Message\ChangeCompetitorPageSettings;
 use SpeedPuzzling\Web\Message\CreateCompetitionStanding;
 use SpeedPuzzling\Web\Message\EditCompetition;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
+use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\RemoveCompetitionReferee;
 use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
 use SpeedPuzzling\Web\Message\SetRoundTableLabels;
@@ -44,6 +46,7 @@ use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\DisplayPreset;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\StandingRules;
 use SpeedPuzzling\Web\Value\TableLabelGenerator;
@@ -74,6 +77,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * the event has one it is managed on the displays page, never deleted from here: the display editor is its deep
  * editor), overall standings for several rounds (CreateCompetitionStanding per category, as the standings page's
  * "per category" - once standings exist: managed there). Table numbers are asked nowhere: the checklist has them.
+ * An online event with rounds gets "Online timing" (docs/features/online-competitions/join-link.md §3.6, for every
+ * organiser): EnableOnlineRound per round that can use it, the camera when chosen, EnableOnlineJoin - once a round uses
+ * it, the Online timing page manages it (never turned off from here).
  *
  * Every row is validated before the first write, then every changed row is written in one transaction
  * (SaveEventWizardExtras): a row refused while writing (the display limit, a standing) writes nothing at all - 422 with
@@ -321,6 +327,12 @@ final class EventWizardExtrasController extends AbstractController
             $displays['overlay'] = $this->display($competitionId, DisplayKind::Overlay, $data->overlayPreset, 'event_wizard.extras.overlay_name', $locale, $playerId);
         }
 
+        // Online timing: every round that can use it; the camera only when chosen (the simple timer is the default)
+        $onlineTiming = $form->has('onlineTiming') && $data->onlineTiming;
+        $enableOnlineRounds = $onlineTiming
+            ? array_map(static fn (string $roundId): EnableOnlineRound => new EnableOnlineRound($competitionId, $roundId, $playerId), $state->onlineTimingRoundIds)
+            : [];
+
         $message = new SaveEventWizardExtras(
             competitionId: $competitionId,
             registration: $registration,
@@ -331,6 +343,9 @@ final class EventWizardExtrasController extends AbstractController
             displays: $displays,
             standings: $form->has('standings') && $data->standings ? $this->standingsPerCategory($competitionId, $data->standingRules->toRules()) : [],
             tableLabels: $tableLabels,
+            enableOnlineRounds: $enableOnlineRounds,
+            onlineCameraMode: $enableOnlineRounds !== [] && $data->onlineCameraMode === OnlineCameraMode::Required ? OnlineCameraMode::Required : null,
+            enableOnlineJoin: $enableOnlineRounds !== [] && $data->onlineJoin ? new EnableOnlineJoin($competitionId) : null,
         );
 
         if ($message->isEmpty()) {
@@ -355,6 +370,8 @@ final class EventWizardExtrasController extends AbstractController
                 $standingRefusal !== null => $this->translator->trans($standingRefusal->translationKey()),
                 // Another organiser named the tables meanwhile (or a list the generator made was refused after all)
                 $refused->row === 'tableNames' => $this->translator->trans('event_wizard.extras.table_names_refused'),
+                // A round changed meanwhile (its clock started, it became a pick round…) - the Online timing page can say which
+                $refused->row === 'onlineTiming' => $this->translator->trans('event_wizard.extras.online_timing_refused'),
                 default => $this->translator->trans('competition_display.flash.limit_reached', ['%max%' => CompetitionDisplay::MAX_PER_COMPETITION]),
             }));
 

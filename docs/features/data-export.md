@@ -225,6 +225,13 @@ Deliberately **not** in this export (candidates for a later "everything" export)
 (`transaction_rating`), conversations, notifications, profile settings, puzzles bought by me
 (`sold_swapped_item.buyer_player_id = me`), results (already their own export - see Q2).
 
+#### `comments` (2026-12-09)
+
+The player's own comments on results (`GetExportableComments`, docs/features/home-feed/phase-4-comments.md): their
+text, the result's id and puzzle (name, pieces), whether it is a reply, written / edited / deleted dates - only rows the
+player wrote (deleted ones until the prune removes them),
+never another player's comment or id, nor who commented on the player's results.
+
 #### `reactions` (2026-12-09)
 
 The player's own applause (`GetExportableReactions`, applause rows only - "Want it" was removed 2026-12-09): puzzle, kind, date - never another player's

@@ -39,9 +39,11 @@ readonly final class CompetitionSelfJoin
 
     /**
      * Revives the player's soft-deleted self-joined row or creates one - "not on the list": whatever organiser's row the
-     * player was connected to is not them and is let go of.
+     * player was connected to is not them and is let go of. A new row's link records how it was made: "I'm going"
+     * (`self_join`, every caller from before the join link) or the event's join link (`join_link`, JoinOnlineRound) - a
+     * revived row is a rejoin either way.
      */
-    public function takeOwnRow(Competition $competition, Player $player): CompetitionParticipant
+    public function takeOwnRow(Competition $competition, Player $player, ParticipantLinkMethod $via = ParticipantLinkMethod::SelfJoin): CompetitionParticipant
     {
         $competitionId = $competition->id->toString();
 
@@ -71,7 +73,7 @@ readonly final class CompetitionSelfJoin
         );
 
         $this->participantRepository->save($participant);
-        $this->participantLinks->link($participant, $player, ParticipantLinkMethod::SelfJoin, $player, $this->clock->now());
+        $this->participantLinks->link($participant, $player, $via, $player, $this->clock->now());
 
         return $participant;
     }
@@ -90,8 +92,14 @@ readonly final class CompetitionSelfJoin
 
     /**
      * A self-joined row is the player's own and goes away; an organizer's row stays on their list.
+     *
+     * Never removed, only unlinked: a row holding official results, and a row whose phone has joined an online round (an
+     * online entry - its clock, events and any time not yet confirmed stay for the organiser's review). With
+     * $keepRowsInUse (accepting a team request, join-link.md "As built: Stream C") also a row that is entered in a round
+     * or holds a personal link - its entries, its team and the link stay as they are. Without it (the claim flows) such
+     * a row is the player's duplicate of the row they claim and still goes.
      */
-    public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep): void
+    public function releaseOtherParticipants(string $competitionId, Player $player, null|CompetitionParticipant $keep, bool $keepRowsInUse = false): void
     {
         $connections = $this->getCompetitionParticipants->getPlayerConnections($competitionId, $player->id->toString());
 
@@ -102,14 +110,82 @@ readonly final class CompetitionSelfJoin
 
             $participant = $this->participantRepository->get($participantId);
 
-            // A row holding official results is the organiser's record - the player only lets go of it
-            if ($participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
+            // A row holding official results or an online round's record is the organiser's - the player only lets go of it
+            $inUse = $this->hasOnlineEntry($participantId)
+                || ($keepRowsInUse && ($participant->onlineToken !== null || $this->isEntered($participantId)));
+
+            if ($inUse === false && $participant->source === ParticipantSource::SelfJoined && $this->officialResultsGuard->participantHasOfficialData($participantId) === false) {
                 $participant->softDelete($this->clock->now());
                 $this->participantLinks->participantRemoved($participant, $this->clock->now());
             } else {
                 $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $player, $this->clock->now());
             }
         }
+    }
+
+    /**
+     * Whether the player is entered in the round through a live row of theirs (one linked to them) other than $except
+     */
+    public function isPlayerEnteredInRound(string $playerId, string $roundId, null|string $exceptParticipantId = null): bool
+    {
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM competition_participant participant
+    INNER JOIN competition_participant_round entry ON entry.participant_id = participant.id
+    WHERE participant.player_id = :playerId
+    AND participant.deleted_at IS NULL
+    AND entry.round_id = :roundId
+    AND (CAST(:exceptId AS uuid) IS NULL OR participant.id <> CAST(:exceptId AS uuid))
+)
+SQL;
+
+        return (bool) $this->database->fetchOne($query, [
+            'playerId' => $playerId,
+            'roundId' => $roundId,
+            'exceptId' => $exceptParticipantId,
+        ]);
+    }
+
+    /**
+     * Whether a live row of the player at the event other than $except is on a team (a member or its captain)
+     */
+    public function isPlayerOnATeamAt(string $competitionId, string $playerId, string $exceptParticipantId): bool
+    {
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1
+    FROM competition_participant participant
+    INNER JOIN competition_participant_round entry ON entry.participant_id = participant.id
+    WHERE participant.player_id = :playerId
+    AND participant.competition_id = :competitionId
+    AND participant.deleted_at IS NULL
+    AND entry.team_id IS NOT NULL
+    AND participant.id <> :exceptId
+)
+SQL;
+
+        return (bool) $this->database->fetchOne($query, [
+            'playerId' => $playerId,
+            'competitionId' => $competitionId,
+            'exceptId' => $exceptParticipantId,
+        ]);
+    }
+
+    private function hasOnlineEntry(string $participantId): bool
+    {
+        return (bool) $this->database->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM online_entry oe INNER JOIN competition_participant_round entry ON entry.id = oe.entry_id WHERE entry.participant_id = :id)',
+            ['id' => $participantId],
+        );
+    }
+
+    private function isEntered(string $participantId): bool
+    {
+        return (bool) $this->database->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM competition_participant_round WHERE participant_id = :id)',
+            ['id' => $participantId],
+        );
     }
 
     private function findSoftDeletedSelfJoin(string $competitionId, string $playerId): null|string

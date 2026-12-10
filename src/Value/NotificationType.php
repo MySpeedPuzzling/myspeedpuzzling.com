@@ -108,6 +108,11 @@ enum NotificationType: string
     // (§6.6). Target = the participant
     case ParticipantListedYou = 'ParticipantListedYou';
 
+    // Somebody who joined an online round through the event's join link picked the reader as their partner
+    // (docs/features/online-competitions/join-link.md D5) - a request the reader accepts or declines. Actor = the joiner,
+    // target = the member's participant row (the invite is found by it and the reader)
+    case CompetitionJoinInvited = 'CompetitionJoinInvited';
+
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';
@@ -120,4 +125,13 @@ enum NotificationType: string
     // A public player finished a puzzle faster than the reader's best on it (phase 2's overtake rule, sent an hour after
     // the finish and checked again then - "FasterThanYou"). Actor = the finisher, target = the finisher's result
     case FasterThanYou = 'FasterThanYou';
+
+    // Other players' comments on the reader's result (docs/features/home-feed/phase-4-comments.md "ResultComments"): ONE
+    // row per reader and result ever, reopened by every new comment (no damper - each is new content); no actor - the
+    // text is built when it is read (who the reader may name, the newest comment). Target = the result
+    case ResultComments = 'ResultComments';
+
+    // Replies in a sub-thread the reader is part of - their comment, or a reply under the same comment ("ResultCommentReplies").
+    // One row per reader and result, reopened per reply, no actor. Target = the result
+    case ResultCommentReplies = 'ResultCommentReplies';
 }

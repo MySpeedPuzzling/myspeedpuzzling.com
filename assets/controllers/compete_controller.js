@@ -9,10 +9,12 @@ import {
     formatClock,
     needsStateFetch,
     nextStateCheckAt,
+    PUZZLE_MESSAGE,
     readClock,
     resultSeconds,
     SETTINGS_MESSAGE,
 } from '../online/round_state.js';
+import { puzzleCard } from '../online/round_puzzle.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
 import { BURST_CONTENT_TYPE, createFrameBuffer } from '../online/frame_buffer.js';
@@ -23,7 +25,10 @@ import { FrameGrabber } from '../online/frame_grabber.js';
 import { createCompeteApi, isDeadLink } from '../online/compete_api.js';
 import {
     answerReach,
+    autoConfirmOf,
     buildEvent,
+    CAMERA_NONE,
+    cameraModeOf,
     cameraWanted,
     checklistRows,
     CONNECTION_FAILURES_SHOWN,
@@ -33,9 +38,11 @@ import {
     currentFinish,
     deviceIdFrom,
     fill,
+    finishCaption,
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
+    loadIntroSeen,
     loadProgress,
     markAlive,
     memoryStorage,
@@ -51,6 +58,7 @@ import {
     reloadReported,
     runKeyOf,
     saveConsent,
+    saveIntroSeen,
     saveProgress,
     screenFor,
     shortClock,
@@ -82,8 +90,9 @@ import { chooseTranslation } from '../translation_choice.js';
  * - state: the first one from the page, then the round's Mercure stream (official_results_events.js) and fetches - on
  *   (re)connect, on return, 2 s before / 1 s after the start, whenever a heartbeat's hashes (the round clock's, the
  *   online timing settings') or round differ, and within a second of the organiser saving the settings (the
- *   `online.settings` push - round_state.js needsStateFetch()); the newest wins by asOfMs (round_state.js adoptState /
- *   adoptRoundClock). New settings apply as the state changes: live video, see each other and the studio at once
+ *   `online.settings` push - round_state.js needsStateFetch()) and of a reveal of the round's puzzle (the
+ *   `online.puzzle` push, a state check at the known reveal moment - the puzzle at GO, round_puzzle.js); the newest
+ *   wins by asOfMs (round_state.js adoptState / adoptRoundClock). New settings apply as the state changes: live video, see each other and the studio at once
  *   (compete_video_page.js plans by the state), time's up asks by the newest measure, finish detection switches between
  *   `shadow` and `on` before GO (the organiser can't change it after) and `off` stops the detector - a page without the
  *   detection parts offers a reload instead (compete_detection_basics.js reloadForDetection());
@@ -192,6 +201,8 @@ export default class extends Controller {
         // The run = the start of the round clock: the Finished taps and the pieces are kept per run (compete_flow.js)
         this.runKey = runKeyOf(this.state);
         this.consent = loadConsent(this.storage, this.participantId);
+        // The simple timer's welcome was read (join-link.md §3.1) - its own mark, never the photo consent
+        this.introSeen = loadIntroSeen(this.storage, this.participantId);
         this.progress = loadProgress(this.storage, this.participantId, this.roundId, this.runKey);
         // Loaded again on a device that was ready: `page.reloaded` once the clock says the round ran then (noteReload())
         // - how long the page before it was gone is read before this one marks itself alive
@@ -359,6 +370,21 @@ export default class extends Controller {
         this.render();
     }
 
+    /**
+     * The simple timer's "Continue" (join-link.md §3.1): no photos, so nothing to agree to and nothing recorded - the
+     * welcome only said what happens
+     */
+    continueIntro(event) {
+        event?.preventDefault();
+        this.introSeen = true;
+
+        if (!this.preview) {
+            saveIntroSeen(this.storage, this.participantId, Date.now());
+        }
+
+        this.render();
+    }
+
     ready() {
         // The tap unlocks the beeps, the host's voice and the wake lock (browsers grant them only from a tap)
         this.touched = true;
@@ -366,7 +392,7 @@ export default class extends Controller {
         this.voiceUnlock();
         this.wakeLock.request();
 
-        if (!readiness(this.camera, this.clock.quality()).canBeReady || this.detectionBlocksReady()) {
+        if (!readiness(this.camera, this.clock.quality(), this.cameraMode()).canBeReady || this.detectionBlocksReady()) {
             return;
         }
 
@@ -772,9 +798,10 @@ export default class extends Controller {
             return;
         }
 
-        // Not a clock: the organiser saved the online timing settings - fetched when they differ from the ones held
+        // Not a clock: the organiser saved the online timing settings - fetched when they differ from the ones held; the
+        // round's puzzle came out (or a reveal setting changed) - fetched, the push carries no puzzle
         if (typeof data?.type === 'string') {
-            if (data.type === SETTINGS_MESSAGE && needsStateFetch(this.state, data)) {
+            if ((data.type === SETTINGS_MESSAGE || data.type === PUZZLE_MESSAGE) && needsStateFetch(this.state, data)) {
                 this.refreshSoon(SETTINGS_REFRESH_JITTER_MS);
             }
 
@@ -1082,9 +1109,10 @@ export default class extends Controller {
     /**
      * Events and photos are recorded only for a participant who agreed, is entered in the round and is not an
      * organiser's preview (`explicitRound`: for a round given by the item itself, e.g. a photo of an earlier round).
+     * With the simple timer (join-link.md §3.1) there are no photos to agree to - its read intro opens the way.
      */
     mayRecord(explicitRound = false) {
-        if (this.preview || this.linkDead || !this.consent) {
+        if (this.preview || this.linkDead || !this.welcomeDone()) {
             return false;
         }
 
@@ -1165,7 +1193,7 @@ export default class extends Controller {
     }
 
     ensureConsentRecorded() {
-        if (this.consent && !this.progress.consentSent && this.mayRecord()) {
+        if (this.consent && this.withCamera() && !this.progress.consentSent && this.mayRecord()) {
             this.record('consent.given', {});
             this.progress.consentSent = true;
             this.saveProgress();
@@ -1239,7 +1267,7 @@ export default class extends Controller {
     }
 
     async takeStill(kind, { eventId = null } = {}) {
-        if (!this.mayRecord() || !this.grabber.hasFrames()) {
+        if (!this.withCamera() || !this.mayRecord() || !this.grabber.hasFrames()) {
             return;
         }
 
@@ -1271,7 +1299,7 @@ export default class extends Controller {
      * A Finished tap's evidence: a full-resolution photo at once, and the frames from 5 s before to 5 s after the tap.
      */
     captureFinishEvidence(eventId, momentMs) {
-        if (!this.mayRecord()) {
+        if (!this.withCamera() || !this.mayRecord()) {
             return;
         }
 
@@ -1308,6 +1336,25 @@ export default class extends Controller {
 
     saveProgress() {
         saveProgress(this.storage, this.participantId, this.roundId, this.progress, this.runKey);
+    }
+
+    /**
+     * The round's camera mode (join-link.md §3.1, compete_flow.js cameraModeOf()) - `none`: the simple timer, no camera
+     * anywhere on the page (no checklist row, no preview, no photos, no bursts, no detector, no video)
+     */
+    cameraMode() {
+        return cameraModeOf(this.state);
+    }
+
+    withCamera() {
+        return this.cameraMode() !== CAMERA_NONE;
+    }
+
+    /**
+     * The welcome is done: the photo consent with the camera, the intro's "Continue" with the simple timer
+     */
+    welcomeDone() {
+        return this.withCamera() ? this.consent : this.introSeen;
     }
 
     measure() {
@@ -1562,7 +1609,7 @@ export default class extends Controller {
             const screen = screenFor({
                 state: this.state,
                 view,
-                consent: this.consent,
+                consent: this.welcomeDone(),
                 progress: this.progress,
                 takenOver: this.takenOver,
                 linkDead: this.linkDead,
@@ -1576,6 +1623,8 @@ export default class extends Controller {
             }
 
             this.screen = screen;
+            // The page's camera parts or the simple timer's (compete.scss hides by it)
+            this.setData('cameraMode', this.cameraMode());
             // Live video's place in the hall - before the screen, which turns the camera on or off by it
             this.planVideo(screen, view, serverNow);
             this.planDetection(screen, view, serverNow);
@@ -1619,6 +1668,10 @@ export default class extends Controller {
      * the studio, the after screen while the hall still gets it (compete_video.js videoHoldsCamera()).
      */
     cameraIsWanted() {
+        if (!this.withCamera()) {
+            return false;
+        }
+
         return cameraWanted(this.screen, this.practice !== null) || this.videoHolds === true;
     }
 
@@ -1699,6 +1752,7 @@ export default class extends Controller {
 
         if (
             this.practice === null
+            && this.withCamera()
             && !this.periodicBusy
             && ['waiting', 'countdown', 'running', 'finished'].includes(screen)
             && this.camera.status === 'live'
@@ -1781,6 +1835,7 @@ export default class extends Controller {
             this.setData('go', view.startedAtMs !== null && digit === 0 ? '1' : '0');
         }
 
+        this.paintPuzzle(view);
         this.paintFinish(screen, view, serverNow);
         this.paintBanners(screen, view);
         this.paintStatus();
@@ -1816,6 +1871,16 @@ export default class extends Controller {
         this.setShown('undo', screen === 'finished' && undoLeft > 0);
         this.setShown('keepPuzzling', screen === 'finished' && undoLeft <= 0 && view.screen === 'running');
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
+
+        // Automatic confirmation (join-link.md §3.2): "Your time is recorded" once the undo window passed, never
+        // "being verified"
+        const autoConfirm = autoConfirmOf(this.state);
+        const caption = finishCaption(autoConfirm, undoLeft);
+        this.setShown('finishVerifying', caption === 'verifying');
+        this.setShown('finishTitleTap', caption !== 'recorded');
+        this.setShown('finishTitleRecorded', caption === 'recorded');
+        this.setShown('afterVerifying', !autoConfirm);
+        this.setShown('afterRecorded', autoConfirm);
     }
 
     paintBanners(screen, view) {
@@ -1825,7 +1890,7 @@ export default class extends Controller {
 
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
-        this.setShown('cameraAlert', competing && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
+        this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
         this.setShown('liveBanner', screen === 'checklist' && view.screen === 'running');
         this.setShown('countdownBanner', screen === 'checklist' && view.screen === 'countdown');
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive);
@@ -1889,7 +1954,8 @@ export default class extends Controller {
         // "Offline" only when the network is down - a server error or a refusal says the connection has a problem
         const connection = connectionStatus({ online: navigator.onLine !== false, noAnswers: this.noAnswers, failedAnswers: this.failedAnswers });
 
-        this.setField('statusCamera', this.camera.status === 'live' ? this.t('status_camera_ok') : this.t('status_camera_off'));
+        // The simple timer has no camera to report
+        this.setField('statusCamera', !this.withCamera() ? '' : (this.camera.status === 'live' ? this.t('status_camera_ok') : this.t('status_camera_off')));
         this.setField('statusConnection', this.t(`status_${connection}`));
         this.setField('statusPending', pending > 0 ? this.tc('status_pending', pending) : '');
         this.setData('camera', this.camera.status);
@@ -1939,7 +2005,7 @@ export default class extends Controller {
             }
         }
 
-        const canBeReady = readiness(this.camera, quality).canBeReady && !this.detectionBlocksReady();
+        const canBeReady = readiness(this.camera, quality, this.cameraMode()).canBeReady && !this.detectionBlocksReady();
 
         if (this.readyButtonTarget.disabled === canBeReady) {
             this.readyButtonTarget.disabled = !canBeReady;
@@ -2006,6 +2072,82 @@ export default class extends Controller {
         this.setShown('connectLine', line !== '');
         this.setShown('signIn', status === 'anonymous');
         this.setShown('thisIsMe', this.preview && Boolean(this.connectValue?.url));
+    }
+
+    /**
+     * The puzzle at GO (join-link.md §3.5, templates/compete/_round_puzzle.html.twig): the card on the waiting screen,
+     * the row above the clock while it runs - from the state only (round_puzzle.js puzzleCard()), texts as text.
+     */
+    paintPuzzle(view) {
+        const card = puzzleCard(this.state);
+        const shown = card.kind !== 'none';
+
+        this.setData('puzzle', shown ? '1' : '0');
+        this.setShown('puzzle', shown);
+
+        if (!shown) {
+            return;
+        }
+
+        const secret = card.kind === 'secret';
+        const reveal = card.reveal;
+        let when = '';
+
+        if (reveal !== null) {
+            const atGo = reveal.when === 'go' || (reveal.when === 'at' && reveal.atMs === view.startedAtMs);
+            const time = reveal.atMs !== null ? this.revealTime(reveal.atMs) : '';
+
+            if (secret) {
+                when = atGo ? this.t('puzzle_reveal_go') : (reveal.when === 'at' ? this.t('puzzle_reveal_at', { time }) : this.t('puzzle_reveal_later'));
+            } else {
+                when = atGo ? this.t('puzzle_picture_go') : (reveal.when === 'at' ? this.t('puzzle_picture_at', { time }) : this.t('puzzle_picture_later'));
+            }
+        }
+
+        const image = secret ? null : card.imageUrl;
+
+        this.setShown('puzzleSecret', secret || card.pictureHeld);
+        this.setShown('puzzlePicture', image !== null);
+        this.setPuzzleImage(image);
+
+        if (secret) {
+            this.setField('puzzleName', this.t('puzzle_secret'));
+            this.setField('puzzleMeta', when);
+
+            return;
+        }
+
+        const meta = [card.brand, card.pieces !== null ? this.t('puzzle_pieces', { count: card.pieces }) : null, when]
+            .filter((part) => typeof part === 'string' && part !== '');
+
+        this.setField('puzzleName', card.name);
+        this.setField('puzzleMeta', meta.join(' · '));
+    }
+
+    setPuzzleImage(url) {
+        if (this.painted.get('puzzleImage') === url) {
+            return;
+        }
+
+        this.painted.set('puzzleImage', url);
+
+        for (const image of this.element.querySelectorAll('[data-compete-puzzle-image]')) {
+            if (url === null) {
+                image.removeAttribute('src');
+                image.hidden = true;
+            } else {
+                image.src = url;
+                image.hidden = false;
+            }
+        }
+    }
+
+    revealTime(atMs) {
+        try {
+            return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(atMs));
+        } catch (e) {
+            return '';
+        }
     }
 
     setField(name, text) {

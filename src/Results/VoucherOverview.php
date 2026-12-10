@@ -25,6 +25,8 @@ readonly final class VoucherOverview
         public int $usageCount,
         public null|DateTimeImmutable $freePeriodStartsAt = null,
         public null|DateTimeImmutable $freePeriodEndsAt = null,
+        public null|DateTimeImmutable $revokedAt = null,
+        public null|GiftVoucherPurchaseInfo $purchase = null,
     ) {
     }
 
@@ -67,6 +69,9 @@ readonly final class VoucherOverview
         $freePeriodEndsAt = $row['free_period_ends_at'] ?? null;
         assert(is_string($freePeriodEndsAt) || $freePeriodEndsAt === null);
 
+        $revokedAt = $row['revoked_at'] ?? null;
+        assert(is_string($revokedAt) || $revokedAt === null);
+
         return new self(
             id: $id,
             code: $code,
@@ -83,6 +88,8 @@ readonly final class VoucherOverview
             usageCount: $usageCount,
             freePeriodStartsAt: $freePeriodStartsAt !== null ? new DateTimeImmutable($freePeriodStartsAt) : null,
             freePeriodEndsAt: $freePeriodEndsAt !== null ? new DateTimeImmutable($freePeriodEndsAt) : null,
+            revokedAt: $revokedAt !== null ? new DateTimeImmutable($revokedAt) : null,
+            purchase: GiftVoucherPurchaseInfo::fromDatabaseRow($row),
         );
     }
 
@@ -114,6 +121,16 @@ readonly final class VoucherOverview
         return $this->usageCount >= $this->maxUses;
     }
 
+    public function isBought(): bool
+    {
+        return $this->purchase !== null;
+    }
+
+    public function isRevoked(): bool
+    {
+        return $this->revokedAt !== null;
+    }
+
     public function isExpired(DateTimeImmutable $now): bool
     {
         return $now > $this->validUntil;
@@ -121,7 +138,7 @@ readonly final class VoucherOverview
 
     public function isAvailable(DateTimeImmutable $now): bool
     {
-        return !$this->isUsed() && !$this->isExpired($now);
+        return !$this->isUsed() && !$this->isExpired($now) && !$this->isRevoked();
     }
 
     public function getValue(): string

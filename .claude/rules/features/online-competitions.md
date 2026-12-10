@@ -1,0 +1,75 @@
+---
+paths:
+  - "src/**/*Online*"
+  - "src/**/*Compete*"
+  - "src/**/OnlineRounds/**"
+  - "src/**/OnlineJoin/**"
+  - "templates/compete/**"
+  - "templates/online_rounds/**"
+  - "templates/online_join/**"
+  - "assets/controllers/compete_controller.js"
+  - "assets/controllers/online_*"
+  - "assets/styles/compete.scss"
+  - "assets/styles/online_*.scss"
+  - "docs/features/online-competitions/**"
+  - "tests/OnlineCompetitions/**"
+---
+
+# Online competitions
+
+Loaded when you read or edit online timing code (the round's Online timing page, personal links, the participant's
+compete page, the join link, review, control room, video, detection). The design of record is
+`docs/features/online-competitions/` (README = design + §13 Jan's decisions, `implementation-plan.md`, **`STATUS.md` =
+the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join link + simple timer contract and its
+"As built" sections). Read the doc before changing behaviour; update both when behaviour changes.
+
+- **Online timing per round** (`online_round`; voter `ONLINE_ROUNDS_MANAGE` = `COMPETITION_EDIT` - **for every organiser
+  since 2026-12-09, no flag**; the old `ONLINE_ROUNDS_FOR_ORGANISERS` is retired, `feature_flags.md`). Characterisation
+  tests in `tests/OnlineCompetitions/Characterisation/` pin the behaviour existing rounds had before the join link
+  (subsets of keys; the heartbeat's key set exactly) - never edit them to make a change pass.
+- **Personal links** (`competition_participant.online_token`, page `compete_page`, stateless `/api/compete/{token}/…`
+  state/heartbeat/events/media - the heartbeat never touches Postgres, presence lives in redis-state). One round clock =
+  the round stopwatch with a `scheduled` status (start in 10 s / at a moment, Mercure published after the commit,
+  `RoundClock::stateHash()`).
+- **How people take part** (`online_round.camera_mode`, join-link.md §3.1): **Simple timer** (`none`, the default for
+  newly enabled rounds: one clock, a Finished button, no camera, the camera's settings forced off) or **Camera on the
+  puzzle** (`required`, tagged Beta: evidence straight to S3 by presigned PUT - `OnlineMediaStorage`, optional second
+  store + circuit breaker, daily `myspeedpuzzling:prune-online-media`). Locked from the round's start until a Reset.
+- **Results** (`online_round.confirmation`, §3.2): `automatic` (default without camera) - a Finished tap becomes the
+  official result once its 10-second undo has passed (`OnlineAutoConfirmTiming`: `AutoConfirmOnlineFinish` delayed
+  30 s, safety net `AutoConfirmOnlineRound` at the round's end, `OnlineResultConfirmation` = the one write path through
+  `RecordRoundResultsHandler`, `online_entry.auto_confirmed_at`) or `review` (default with camera) - the organiser
+  confirms in `online_review` (`ConfirmOnlineResult`, a result entered meanwhile is a 409). Any result stays correctable.
+- **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
+  `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only
+  when there is none or the old one recorded nothing. The phone holder consents for the table (D8). State JSON `team`
+  (`everyoneHasLink` false for a join-link team: its welcome text says this link is the team's only one).
+- **Join link** (§3.4, `competition.online_join_token`, organiser card on the Online timing page, `EnableOnlineJoin` /
+  `DisableOnlineJoin` (deletes the token) / `RegenerateOnlineJoinLink` / `ChangeOnlineRoundJoining`): `/join/{token}` →
+  `online_join_page` (no-store, noindex, `Referrer-Policy: same-origin`, works for a draft - the token is the right; a
+  dead link = a neutral 404). `JoinOnlineRound` (event lock, every check before the first write): a guest
+  (`ParticipantSource::JoinLink`, Turnstile + rate limits per IP / event / address) or a signed-in player
+  (`SelfJoined` + `connected_via=join_link`); pairs/teams: the joiner is captain and the only one with a personal link,
+  partners typed by name get a claim link, partners picked from co-puzzlers get a request (`competition_join_invite`,
+  bell + push + e-mail; `AnswerCompetitionJoinInvite` refuses when the invitee is already in that round or on a team
+  there, and its release only unlinks a row holding entries or a link - never soft-deletes it; every release, the claim
+  flows' too, only unlinks a row whose phone joined an online round, an `online_entry`). Optional e-mail (D7,
+  organiser-private) mails the personal link. Joining closes at the start (`join_closes = at_start`, option `round_end`).
+  Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
+  ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /
+  HtmlEscaping canaries.
+- **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
+  `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
+  and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
+- **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
+  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip`.
+- Control room `online_control_room`, accuracy report `online_accuracy`. **Open source + self-hosted only** (Jan): live
+  video on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
+  `video`, `StudioInvite`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
+  CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
+  `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
+- Online page styles are their own Encore entries (`compete`, `online_rounds`, `online_join`, `online_watch`) through
+  `{% block page_stylesheets %}` - never `app.scss`; a new entry needs `docker compose restart js-watch`. Every plural
+  text under `compete` / `online_rounds` / `online_join` renders for every count in every locale
+  (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -
+  `HiddenAttributeDisplayUtilityTest`.

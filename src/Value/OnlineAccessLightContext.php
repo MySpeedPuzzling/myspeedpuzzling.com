@@ -13,6 +13,8 @@ use Ramsey\Uuid\Uuid;
  * they are not entered) and the device holding that entry (OnlineEntry::$activeDeviceId, null before any
  * `device.ready`). Ids in lower case. `generation`: the link's cache generation when it was read (null = the link was
  * never forgotten lately) - a lookup read before the latest forget() is never used (OnlineAccessLight).
+ * `presenceKey`: whose row of the control room a heartbeat lights up - the participant, or in a pair/team round their
+ * team's id (one row per team, join-link.md §3.3); a lookup cached without it (an older release) means the participant.
  */
 final readonly class OnlineAccessLightContext
 {
@@ -23,11 +25,20 @@ final readonly class OnlineAccessLightContext
         public null|string $entryId,
         public null|string $activeDeviceId,
         public null|string $generation = null,
+        public null|string $presenceKey = null,
     ) {
     }
 
     /**
-     * @return array{participantId: string, competitionId: string, roundId: null|string, entryId: null|string, activeDeviceId: null|string, generation: null|string}
+     * The key the heartbeat records presence under (OnlinePresence) - the team's in a pair/team round
+     */
+    public function presenceKey(): string
+    {
+        return $this->presenceKey ?? $this->participantId;
+    }
+
+    /**
+     * @return array{participantId: string, competitionId: string, roundId: null|string, entryId: null|string, activeDeviceId: null|string, generation: null|string, presenceKey: null|string}
      */
     public function toArray(): array
     {
@@ -38,6 +49,7 @@ final readonly class OnlineAccessLightContext
             'entryId' => $this->entryId,
             'activeDeviceId' => $this->activeDeviceId,
             'generation' => $this->generation,
+            'presenceKey' => $this->presenceKey,
         ];
     }
 
@@ -56,6 +68,7 @@ final readonly class OnlineAccessLightContext
         $entryId = $cached['entryId'] ?? null;
         $activeDeviceId = $cached['activeDeviceId'] ?? null;
         $generation = $cached['generation'] ?? null;
+        $presenceKey = $cached['presenceKey'] ?? null;
 
         if (
             !is_string($participantId) || !Uuid::isValid($participantId)
@@ -64,10 +77,11 @@ final readonly class OnlineAccessLightContext
             || ($entryId !== null && (!is_string($entryId) || !Uuid::isValid($entryId)))
             || ($activeDeviceId !== null && !is_string($activeDeviceId))
             || ($generation !== null && !is_string($generation))
+            || ($presenceKey !== null && (!is_string($presenceKey) || !Uuid::isValid($presenceKey)))
         ) {
             return null;
         }
 
-        return new self($participantId, $competitionId, $roundId, $entryId, $activeDeviceId, $generation);
+        return new self($participantId, $competitionId, $roundId, $entryId, $activeDeviceId, $generation, $presenceKey);
     }
 }

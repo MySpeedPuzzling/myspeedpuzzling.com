@@ -222,6 +222,10 @@ final readonly class PushComposer
                     ? $this->path('participants_sheet', ['competitionId' => $n->participantLinkCompetitionId, 'tab' => 'people', 'filter' => 'asks'])
                     : $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
             ],
+            NotificationType::CompetitionJoinInvited => [
+                $this->trans('online_join.notification.invited_push', ['%name%' => $actor, '%event%' => $n->participantLinkCompetitionName ?? '']),
+                $n->participantLinkParticipantId !== null ? $this->path('competition_join_invite', ['participantId' => $n->participantLinkParticipantId]) : $notifications,
+            ],
             NotificationType::ResultReactions => [
                 $this->reactionsText($n),
                 $n->resultTimeId !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,
@@ -231,6 +235,16 @@ final readonly class PushComposer
                     ? $this->trans('native_app.push.faster_body', ['%name%' => $actor, '%time%' => $this->puzzlingTimeFormatter->shortTime($n->time), '%yours%' => $this->puzzlingTimeFormatter->shortTime($n->fasterYourSeconds)])
                     : $this->trans('native_app.push.faster_body_no_best', ['%name%' => $actor, '%time%' => $this->puzzlingTimeFormatter->shortTime($n->time ?? 0)]),
                 $n->resultTimeId !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,
+            ],
+            NotificationType::ResultComments,
+            NotificationType::ResultCommentReplies => [
+                // Titled by the puzzle; the body quotes the newest comment ("Anna: Beautiful colours…"), else the bell's words
+                $n->commentText !== null ? $this->commentQuote($n) : $this->commentsText($n),
+                $n->resultTimeId !== null
+                    ? $this->path('puzzle_result_detail', $type === NotificationType::ResultCommentReplies && $n->commentNewestId !== null
+                        ? ['timeId' => $n->resultTimeId, 'comment' => $n->commentNewestId]
+                        : ['timeId' => $n->resultTimeId, 'focus' => 'comments'])
+                    : $notifications,
             ],
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
             NotificationType::EventCommunityPhotosAdded => [
@@ -249,6 +263,7 @@ final readonly class PushComposer
             title: match ($type) {
                 NotificationType::ResultReactions => $this->trans('native_app.push.title.reactions'),
                 NotificationType::FasterThanYou => $n->puzzleName ?? $this->trans('native_app.push.title.faster'),
+                NotificationType::ResultComments, NotificationType::ResultCommentReplies => $n->puzzleName ?? $this->trans('native_app.push.title.comments'),
                 default => $this->trans('native_app.push.title.' . $category->value),
             },
             body: self::shorten($body),
@@ -257,6 +272,7 @@ final readonly class PushComposer
             threadId: match ($type) {
                 NotificationType::ResultReactions => 'reactions-' . ($n->resultTimeId ?? $notificationId),
                 NotificationType::FasterThanYou => 'faster-' . ($n->puzzleId ?? $notificationId),
+                NotificationType::ResultComments, NotificationType::ResultCommentReplies => 'comments-' . ($n->resultTimeId ?? $notificationId),
                 default => 'notification-' . $notificationId,
             },
         );
@@ -278,6 +294,41 @@ final readonly class PushComposer
             $named !== null => $this->trans('notifications.reactions.applause_named', ['%count%' => $n->reactionApplause - 1, '%name%' => $named, '%puzzle%' => $puzzle]),
             default => $this->trans('notifications.reactions.applause_anonymous', ['%count%' => $n->reactionApplause, '%puzzle%' => $puzzle]),
         };
+    }
+
+    /**
+     * The bell row's words, plain (docs/features/home-feed/phase-4-comments.md "Notifications"): "Anna and 2 others
+     * commented on your finish of London Postcard" / "Anna replied to your comment on the finish of …". The named
+     * commenter comes from the read model, which in the worker reveals nobody: never a private player, never one blocked
+     * either way.
+     */
+    private function commentsText(PlayerNotification $n): string
+    {
+        $puzzle = $n->puzzleName ?? '';
+        $named = $n->commentNamedPlayerDisplayName();
+        $prefix = $n->isCommentReply() ? 'notifications.comment_replies.' : 'notifications.comments.';
+        $count = max(1, $n->commentCount);
+
+        return match (true) {
+            $named !== null && $count === 1 => $this->trans($prefix . 'named_alone', ['%name%' => $named, '%puzzle%' => $puzzle]),
+            $named !== null => $this->trans($prefix . 'named', ['%count%' => $count - 1, '%name%' => $named, '%puzzle%' => $puzzle]),
+            default => $this->trans($prefix . 'anonymous', ['%count%' => $count, '%puzzle%' => $puzzle]),
+        };
+    }
+
+    /**
+     * The newest comment, shortened - "Anna: Beautiful colours…" (the chat push precedent); a commenter the reader may
+     * not name is "A puzzler"
+     */
+    private function commentQuote(PlayerNotification $n): string
+    {
+        $named = $n->commentNamedPlayerDisplayName();
+        $text = trim((string) preg_replace('/\s+/u', ' ', (string) $n->commentText));
+
+        return $this->trans($n->isCommentReply() ? 'native_app.push.comment_reply_body' : 'native_app.push.comment_body', [
+            '%name%' => $named ?? $this->trans('native_app.push.someone'),
+            '%text%' => $text,
+        ]);
     }
 
     private function lendingText(NotificationType $type, PlayerNotification $n): string

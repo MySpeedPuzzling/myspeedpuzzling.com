@@ -24,6 +24,9 @@ enum PushCategory: string
     // "Someone was faster than you" - off until the player turns it on (D-faster-push: never buzz a phone about being
     // slower by default; the bell row is on for everybody)
     case Faster = 'faster';
+    // Comments on the player's results and replies to their comments (docs/features/home-feed/phase-4-comments.md) -
+    // listed only while comments are shown to the player (FEED_COMMENTS, not opted out)
+    case Comments = 'comments';
 
     public function enabledByDefault(): bool
     {
@@ -31,12 +34,18 @@ enum PushCategory: string
     }
 
     /**
-     * Shown on the Push notifications page only with the feature on for the viewer (ReactionsFeature) - a hidden
-     * category keeps its stored value when the page is saved
+     * Shown on the Push notifications page only while its feature is shown to the viewer - a hidden category keeps its
+     * stored value when the page is saved: "faster" with the FEED_REACTIONS flag, "reactions" while applause is shown
+     * (flag + not opted out), "comments" while comments are shown (docs/features/home-feed/phase-4-comments.md)
      */
-    public function isReactionsCategory(): bool
+    public function shownFor(bool $reactionsFlag, bool $reactionsShown, bool $commentsShown): bool
     {
-        return $this === self::Reactions || $this === self::Faster;
+        return match ($this) {
+            self::Faster => $reactionsFlag,
+            self::Reactions => $reactionsShown,
+            self::Comments => $commentsShown,
+            default => true,
+        };
     }
 
     /**
@@ -46,7 +55,7 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events, self::Reactions, self::Faster => 'home',
+            self::Events, self::Reactions, self::Faster, self::Comments => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -94,6 +103,7 @@ enum PushCategory: string
             NotificationType::ParticipantLinkApproved,
             NotificationType::ParticipantLinkDeclined,
             NotificationType::ParticipantListedYou,
+            NotificationType::CompetitionJoinInvited,
             // In-app only - PushComposer composes no push for it (docs/features/galleries.md §4.8)
             NotificationType::EventCommunityPhotosAdded => self::Events,
 
@@ -109,6 +119,9 @@ enum PushCategory: string
 
             NotificationType::ResultReactions => self::Reactions,
             NotificationType::FasterThanYou => self::Faster,
+
+            NotificationType::ResultComments,
+            NotificationType::ResultCommentReplies => self::Comments,
         };
     }
 }

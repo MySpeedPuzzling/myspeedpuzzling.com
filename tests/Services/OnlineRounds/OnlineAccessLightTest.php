@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\OnlineAccessLightContext;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
@@ -146,7 +147,7 @@ final class OnlineAccessLightTest extends KernelTestCase
         $hashes = $this->light->roundHashes(self::ROUND);
 
         self::assertNotNull($hashes);
-        self::assertSame(RoundClock::fromRound($this->onlineRound()->round, TestClock::now())->stateHash(), $hashes['stateHash']);
+        self::assertSame($this->participantHash(), $hashes['stateHash']);
         self::assertSame(OnlineParticipantSettings::of($this->onlineRound())->hash(), $hashes['settingsHash']);
 
         // The organiser saves another detection mode: the cached hashes stay until the save forgets them
@@ -184,7 +185,7 @@ final class OnlineAccessLightTest extends KernelTestCase
         });
 
         self::assertSame([
-            'stateHash' => RoundClock::fromRound($this->onlineRound()->round, TestClock::now())->stateHash(),
+            'stateHash' => $this->participantHash(),
             'settingsHash' => OnlineParticipantSettings::of($this->onlineRound())->hash(),
         ], $cached);
     }
@@ -234,5 +235,18 @@ final class OnlineAccessLightTest extends KernelTestCase
         $recorded = $envelope->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(RecordedOnlineEntryEvents::class, $recorded);
         self::assertTrue($recorded->activeDeviceChanged);
+    }
+
+    /**
+     * The clock's hash with the round's shown puzzle folded in (the puzzle at GO, join-link.md §3.5 - the fixture round
+     * shows its one puzzle)
+     */
+    private function participantHash(): string
+    {
+        $now = TestClock::now();
+
+        return self::getContainer()->get(OnlineRoundPuzzle::class)
+            ->forRound(self::ROUND, $now)
+            ->stateHash(RoundClock::fromRound($this->onlineRound()->round, $now)->stateHash());
     }
 }

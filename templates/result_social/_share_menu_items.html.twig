@@ -1,0 +1,14 @@
+{#
+    A result's share as menu items (docs/features/home-feed/phase-3-reactions-share.md "The post's footer", Jan
+    2026-12-09: "move the share under the 3 dots"): "Share link" for everybody (the system share sheet, the apps' share
+    bridge, else the link is copied - share_link_controller.js), "Story image" for the tracker of a public result (the
+    existing story share: the share page on the web, the share bridge with the image in the apps). The box with the arrow
+    up on both. Used by a feed post's ⋯ (home_feed/_menu.html.twig) and the result detail's ⋯ (_post_footer.html.twig).
+
+    Inputs: time_id, puzzle_name, story (bool), in_modal (bool: the story share page opens over the result detail's modal)
+#}
+{%- set tid = time_id|lower -%}
+{{ include('_share_link_button.html.twig', {url: url('puzzle_result_detail', {timeId: tid}), title: puzzle_name, label: 'share_card.share_link'|trans, class: 'dropdown-item hf-menu-item', icon: 'box-arrow-up', copied_label: 'share_card.copied'|trans}) }}
+{%- if story %}
+    {{ include('result_social/_share_button.html.twig', {time_id: tid, puzzle_name: puzzle_name, variant: 'menu', item_label: 'share_card.story_image'|trans, from_detail: in_modal|default(false)}) }}
+{%- endif -%}

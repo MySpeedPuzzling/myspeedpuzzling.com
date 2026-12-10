@@ -18,6 +18,8 @@ final class TurnstileHttpMock
     public const string PASSING_TOKEN = 'turnstile-passed';
     public const string WRONG_ACTION_TOKEN = 'turnstile-wrong-action';
     public const string DOWN_TOKEN = 'turnstile-down';
+    // A person on our host, the join link's form (OnlineJoinController::TURNSTILE_ACTION)
+    public const string PASSING_JOIN_TOKEN = 'turnstile-passed-online-join';
 
     /** @var list<string> */
     private static array $requestBodies = [];
@@ -31,6 +33,7 @@ final class TurnstileHttpMock
 
             return match ($fields['response'] ?? null) {
                 self::PASSING_TOKEN => self::answer(['success' => true, 'action' => 'newsletter', 'hostname' => 'localhost']),
+                self::PASSING_JOIN_TOKEN => self::answer(['success' => true, 'action' => 'online_join', 'hostname' => 'localhost']),
                 self::WRONG_ACTION_TOKEN => self::answer(['success' => true, 'action' => 'login', 'hostname' => 'localhost']),
                 self::DOWN_TOKEN => new MockResponse('', ['error' => 'Connection refused']),
                 default => self::answer(['success' => false, 'error-codes' => ['invalid-input-response']]),

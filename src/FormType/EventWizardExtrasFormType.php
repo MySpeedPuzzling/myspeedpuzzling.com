@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\FormData\EventWizardExtrasFormData;
 use SpeedPuzzling\Web\Results\EventWizardExtrasState;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\DisplayPreset;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -111,6 +112,28 @@ final class EventWizardExtrasFormType extends AbstractType
                 return array_values(array_unique(array_filter(explode(',', $value))));
             },
         ));
+
+        // Online timing (join-link.md §3.6) - not a toolkit row: managing it is the organiser's (COMPETITION_EDIT)
+        if ($state->onlineTimingOffered()) {
+            $builder->add('onlineTiming', CheckboxType::class, [
+                'label' => 'event_wizard.extras.online_timing',
+                'help' => 'event_wizard.extras.online_timing_help',
+                'required' => false,
+            ]);
+            // The Online timing page's words (online_rounds.settings.camera_mode.*)
+            $builder->add('onlineCameraMode', EnumType::class, [
+                'class' => OnlineCameraMode::class,
+                'expanded' => true,
+                'label' => 'online_rounds.settings.camera_mode.label',
+                'choices' => [OnlineCameraMode::None, OnlineCameraMode::Required],
+                'choice_label' => static fn (OnlineCameraMode $mode): string => 'online_rounds.settings.camera_mode.' . $mode->value,
+            ]);
+            $builder->add('onlineJoin', CheckboxType::class, [
+                'label' => 'online_rounds.join_link.switch',
+                'help' => 'event_wizard.extras.online_join_help',
+                'required' => false,
+            ]);
+        }
 
         if ($state->competitorPagesOffered()) {
             $builder->add('qrTags', CheckboxType::class, [

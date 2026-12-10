@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Sentry;
 
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use Sentry\Breadcrumb;
 use Sentry\Event;
 use Sentry\EventHint;
@@ -149,8 +151,14 @@ final readonly class OnlineTokenSentryScrubber
             }
         }
 
-        return $this->redactor->tokensIn([
-            $event->getRequest(),
+        // The join page's cookie holds a personal link (OnlineJoinCookie) - its value goes wherever it stands
+        $request = $event->getRequest();
+        $cookies = is_array($request['cookies'] ?? null) ? $request['cookies'] : [];
+        $joinCookie = $cookies[OnlineJoinCookie::NAME] ?? null;
+        $cookieTokens = is_string($joinCookie) && OnlineToken::looksValid($joinCookie) ? [$joinCookie] : [];
+
+        return [...$cookieTokens, ...$this->redactor->tokensIn([
+            $request,
             $event->getTransaction(),
             $event->getMessage(),
             $event->getMessageFormatted(),
@@ -160,6 +168,6 @@ final readonly class OnlineTokenSentryScrubber
             array_map(static fn (ExceptionDataBag $exception): string => $exception->getValue(), $event->getExceptions()),
             array_map(static fn (Breadcrumb $breadcrumb): array => [$breadcrumb->getMessage(), $breadcrumb->getMetadata()], $event->getBreadcrumbs()),
             $frameVars,
-        ]);
+        ])];
     }
 }

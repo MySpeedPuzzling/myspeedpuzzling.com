@@ -49,7 +49,7 @@ final class BackfillSolvingTimePredictionsConsoleCommand extends Command
     {
         $this->addOption('player', null, InputOption::VALUE_REQUIRED, 'Only this player (uuid)');
         $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Stop after this many players');
-        $this->addOption('recompute-reconstructed', null, InputOption::VALUE_NONE, 'Also replace every reconstructed prediction (shown and side by side) with the current fit - live ones stay; once the model is fitted');
+        $this->addOption('recompute-reconstructed', null, InputOption::VALUE_NONE, 'Also replace every reconstructed side-by-side row (solving_time_prediction) of the current models with the current fit - never a shown prediction (frozen once written) nor a live row; once the model is fitted');
         $this->addOption('candidate', null, InputOption::VALUE_NONE, 'Also the candidate model\'s (v4, never shown) rows while PREDICTION_CANDIDATE_ROWS is off - the first manual fill before the flag goes on');
         $this->addOption('recompute-image', null, InputOption::VALUE_NONE, 'Also replace every reconstructed image / blend row older than the out-of-fold estimate its puzzle has now or than the current fit (after a new derive or fit, before myspeedpuzzling:evaluate-image-estimates); once the model is fitted');
     }
@@ -69,8 +69,6 @@ final class BackfillSolvingTimePredictionsConsoleCommand extends Command
         $candidateRequested = (bool) $input->getOption('candidate');
         $candidateShown = ShownPredictionModel::fromSetting($this->shownModel)->isCandidate();
         $candidateFittedAt = $fittedAt !== null && ($this->candidateRows || $candidateRequested || $candidateShown) ? $this->parametersProvider->candidateFittedAt() : null;
-        // The model of the shown predictions (the statistical one stands in before the candidate's first fit)
-        $shown = ShownPredictionModel::effective($candidateShown && $candidateFittedAt !== null);
         $recompute = (bool) $input->getOption('recompute-reconstructed');
         $recomputeImage = (bool) $input->getOption('recompute-image');
 
@@ -89,8 +87,6 @@ final class BackfillSolvingTimePredictionsConsoleCommand extends Command
                 recomputeImage: $recomputeImage,
                 withCandidateRows: $candidateFittedAt !== null,
                 recomputeCandidateBefore: $recompute ? $candidateFittedAt : null,
-                recomputeShownBefore: $recompute ? ($shown->isCandidate() ? $candidateFittedAt : $fittedAt) : null,
-                shownModelVersion: $shown->modelVersion(),
             );
 
         if ($limitOption !== null) {

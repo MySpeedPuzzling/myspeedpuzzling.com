@@ -42,6 +42,21 @@ readonly final class PredictionWindowFormatter
         return [$this->format($window, $minutesOnly), $this->format($range80, $minutesOnly)];
     }
 
+    /**
+     * The window's two ends as labels under a drawn window (the recap's window bar): "31" + "36 min" in minutes,
+     * "50min" + "2h 20min" otherwise - the same style as range().
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function ends(PredictionWindow $window): array
+    {
+        if (self::minutesOnly($window)) {
+            return [(string) intdiv($window->lowSeconds, 60), sprintf('%d min', intdiv($window->highSeconds, 60))];
+        }
+
+        return [$this->timeFormatter->compactTime($window->lowSeconds), $this->timeFormatter->compactTime($window->highSeconds)];
+    }
+
     private static function minutesOnly(PredictionWindow $window): bool
     {
         return $window->lowSeconds % 60 === 0

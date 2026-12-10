@@ -19,6 +19,25 @@ return App::config([
             'online_watch' => '%env(REDIS_CACHE_DSN)%',
         ],
         'rate_limiter' => [
+            // The join link of an online competition (docs/features/online-competitions/join-link.md §3.4): an
+            // unauthenticated form that creates participant rows and mails an address the guest types. Per IP: a
+            // household or a club behind one NAT joining several rounds; per event: hundreds of joins in the minutes
+            // before a start must pass, a flood must not; per address: the personal link mailed a few times at most.
+            'online_join_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            'online_join_event' => [
+                'policy' => 'sliding_window',
+                'limit' => 1000,
+                'interval' => '10 minutes',
+            ],
+            'online_join_email' => [
+                'policy' => 'sliding_window',
+                'limit' => 5,
+                'interval' => '1 hour',
+            ],
             // Brute force on a single account (keyed email + client IP)
             'login_email_ip' => [
                 'policy' => 'sliding_window',
@@ -163,6 +182,47 @@ return App::config([
             'push_reactions_per_player' => [
                 'policy' => 'sliding_window',
                 'limit' => 8,
+                'interval' => '24 hours',
+            ],
+            // Comments on results (docs/features/home-feed/phase-4-comments.md "Rate limits"): new comments and replies per
+            // player - 10 in 10 minutes and 100 a day ...
+            'comment_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '10 minutes',
+            ],
+            'comment_per_player_day' => [
+                'policy' => 'sliding_window',
+                'limit' => 100,
+                'interval' => '24 hours',
+            ],
+            // ... 20 per result a day (key: player + result) - the result's owners get 60 there, thanking each commenter
+            'comment_per_result_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
+                'interval' => '24 hours',
+            ],
+            'comment_per_result_owner' => [
+                'policy' => 'sliding_window',
+                'limit' => 60,
+                'interval' => '24 hours',
+            ],
+            // Edits per player
+            'comment_edit_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '10 minutes',
+            ],
+            // A comment push at most every 10 minutes per receiver and result (the bell row carries the rest) ...
+            'push_comments_per_result' => [
+                'policy' => 'fixed_window',
+                'limit' => 1,
+                'interval' => '10 minutes',
+            ],
+            // ... and at most 20 comment pushes per receiver a day
+            'push_comments_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
                 'interval' => '24 hours',
             ],
             // Registering a phone's push token (RegisterPushDeviceController): a page does it once, a token rotation again

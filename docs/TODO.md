@@ -4,14 +4,29 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Gift vouchers (`docs/features/gift-vouchers.md`, 2026-12-09)
+
+- [ ] Sandbox: run `myspeedpuzzling:stripe:sync-gift-voucher-prices`, add the 4 events to the sandbox webhook, buy (card + SEPA), refund, dispute
+- [x] Production 2026-12-10: prices created (`price_1Ukut…`, product tax code copied), webhook `we_1TsUZOAR0XvmV1UJe0FZNKpe` now 11 events; live Checkout sessions (EUR for a CZK subscriber, CZK) created through `GiftVoucherCheckout` and expired
+- [x] Jan buys one voucher on production (2026-12-10, works; refund in the Dashboard still untried)
+- [x] Admin: `/admin/vouchers` filters All / Bought / Issued, a bought row shows price per voucher, buyer, date, refund; revoked ones sit under "Expired / revoked" (2026-12-10)
+- [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
+- [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
+
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
-- [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
-  "setGraph() before getGraph()" crash is gone on builds with it
-- [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
-- [ ] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - projects,
-  key rate limits and alerts set up 2026-12-09; SDK PRs in progress
-- [ ] Jan: store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs) and Sentry "Prevent storing of IP
-  addresses" before the first SDK build reaches testers (`store/privacy-answers.md`, STATUS.md "Jan's to-dos")
+- [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in
+  Sentry `android` / Play vitals
+- [x] Reported upstream: hotwired/hotwire-native-android#230 (2026-12-10; also the blank restored tab) - when a release
+  fixes it, drop `RouteWhenReady` / `WebViewHandOver` after a walk of the restore steps (keyboard.md §2)
+- [x] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - Android
+  #711 (build 1338), iOS #712 + #720 (TestFlight build 1306, 2026-12-10)
+- [x] Store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs, sent for review) and Sentry "Prevent storing
+  of IP addresses" - 2026-12-09
+- [ ] First real reports from 1338 / the TestFlight build: Android frames deobfuscated (R8 mapping uploaded), iOS frames
+  symbolicated (dSYMs uploaded by the TestFlight 1302 run), release + environment right, `user` = installation id only, `user.geo` null
+- [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
+- [x] iOS: App Store Connect warned "Upload Symbols Failed … no dSYM for Sentry.framework" (TestFlight 1302) - fixed
+  by the `Sentry-Dynamic` product, which ships its dSYM (crash-reporting.md "As built", iOS)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
@@ -44,6 +59,32 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
 
+## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
+
+- [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
+  notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
+  and admin-only removal kept as built (moderators deferred)
+- [ ] Jan: the remaining questions of PR #716 (D-private-results - the allow list may comment on a private player's
+  result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
+- [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
+  "Comments on results" (phase doc "Follow-ups after the merge")
+- [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
+- [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
+  Jan's phones) - not run in the build
+- [ ] Build step 0 before the switch-on: production `EXPLAIN`s of the summaries statement (25 ids), the thread of a
+  200-comment result, `socialRowsShown()` with the heaviest reader, the badge count
+- [ ] Not built in v1 (phase doc "As built"): the phones' ⋯ action sheet with Android Back (a dropdown everywhere),
+  scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
+  cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
+  relabel (D-caption) and the `private_profile_help` change
+- [ ] Docs: the mobile-apps UGC [1.2] checklist (comments: report, block, owner delete, admin remove) - before the
+  switch-on (notifications, content reports, blocklist, export and push docs updated in the PR)
+- [ ] Tests the plan listed and the build left out (phase doc "Deviations"): `GetResultCommentsTest`, the
+  `GetReactableResult` vs `GetPuzzleResultDetail` comparison, the moderation dashboard with a reported comment,
+  `EditFeaturesOptionsHandlerTest` null = keep for the opt-outs, the `push_comments_*` limiters and the comment rate
+  limits at their limit
+- [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
+
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
 - [x] Privacy policy lines for reactions (Jan, D-legal): in `privacy_policy.content_v2`, 6 locales, applause only
@@ -73,7 +114,7 @@ that would otherwise be forgotten. Newest section on top.
   `StoryShareScriptTest` - not written in the build
 - [ ] After a week on: reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs, how many
   turned the `faster` push on
-- [ ] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout)
+- [x] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout) - built as "Hide applause" (phase-4-comments.md)
 
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 
@@ -378,6 +419,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] "Enter times" from a league page opens the live results entry, whose back link goes to the event's rounds, not back to the league
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
+- [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
+      `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
+      participant list (`ParticipantListFormat`, roster-import.md) in all 6 locales
 - [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 
 ## Mobile apps - the Profile tab's "You" page (`docs/features/mobile-apps/native-chrome.md` "You page", 2026-12-05)
@@ -434,6 +478,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Android shell: stop passing the system navigation bar's bottom inset to the WebView (the tab bar sits under it,
+      so `env(safe-area-inset-bottom)` should be 0). Newer WebViews report it (3-button navigation: 48 px) and every
+      bottom bar of the site floats over an empty strip; the Puzzles filter sheet has a server-side override
+      (`docs/features/puzzle-search-filters.md` "Tester fixes"), the others wait for a shell build. Allison's report
+      2026-12-09 (MSP).
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
       today's community view. Needs a per-player endpoint (signed-in, so not the shared 10-minute snapshot of
@@ -910,9 +959,10 @@ Candidates for work of their own - none is part of the import. What each is and 
 
 ## Shown prediction model switch v3 → v7 (`docs/features/puzzle-intelligence/README.md` "The shown model switch", 2026-10-31)
 
-- [ ] Flip `PREDICTION_SHOWN_MODEL=v7` on lily.srv, then `backfill-solving-time-predictions --recompute-reconstructed`
-  (prediction-history.md "Production run for the shown v7"); watch the calibration report (it reads candidate:7 from
-  then on) and the next days' live slice
+- [x] Flip `PREDICTION_SHOWN_MODEL=v7` on lily.srv, then `backfill-solving-time-predictions --recompute-reconstructed`
+  (prediction-history.md "Production run for the shown v7") - done ~2026-10-31 (every service of lily.srv's compose.yaml
+  says `v7`, checked 2026-12-09). Since 2026-12-09 the recompute no longer touches shown predictions (frozen,
+  prediction-history.md "A shown prediction is frozen")
 - [ ] After the rollback window (proposed: 30 days without a flip back) remove the switch and the v3 shown path:
   `ShownPredictionModel` (keep `statisticalVersionSql()` / `RepeatResiduals::storedPersonalSql()` while v7-labelled
   shown rows exist - the time verification and the repeats' residuals read the statistical side row through them),
@@ -1116,11 +1166,18 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Nothing typed survives closing the tab or the phone killing the browser while the camera is open - a draft of the
       add form in sessionStorage (like multiscan's tray) would cover it; the photos are already server-side by token.
 
+## Online competitions - join link and simple timer (`docs/features/online-competitions/join-link.md`)
+
+- [ ] Real-phone pass in the iOS and Android apps (join page, You're in, compete page with the simple timer, Finished
+      and undo) - walked in a desktop Chrome with phone emulation on dev 2026-12-10 only.
+- [ ] The `scheduling_unavailable` texts (see the round clock section) - drop them with the next texts pass.
+
 ## Online competitions (`docs/features/online-competitions/`, round clock - stream D)
 
-- [ ] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser once
-      the test cups are done: drop `can_schedule` in `manage_round_stopwatch.html.twig` and the `requiredAttribute`
-      of `ScheduleRoundStartController` / `CancelRoundStartController` (feature_flags.md `ONLINE_ROUNDS_FOR_ORGANISERS`).
+- [x] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser: done
+      2026-12-09 with the retired flag `ONLINE_ROUNDS_FOR_ORGANISERS` (join-link.md D1). The `scheduling_unavailable`
+      texts (`competition.stopwatch.flash.*`, `online_rounds.control.error.*`) are no longer produced - drop them with
+      the next texts pass.
 - [ ] The acting player of a scheduled start and of a cancel is carried by the messages but not stored anywhere yet
       (no column) - add it when the control room or the review needs to say who started a round.
 - [x] A stopwatch page left open across the deploy that added the CSRF token fails its first action (Start, Stop,
@@ -1793,9 +1850,6 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       `puzzleExists`, results counts and the edition's `puzzle_count`, the image aspect ratio while hidden, `/me`
       predicted time answering 200, the add-time EAN lookup no longer finding an image-only secret puzzle (a player may
       add a duplicate).
-- [ ] The wizard's several-rounds Structure step starts every round in the default zone of the event's country - a
-      US Central/Mountain/Pacific organiser still fixes each round on its Edit page. Ask "Time zone" there as Basics and
-      the series' Dates step do (`creation-wizard.md` "Ask only what cannot be inferred", 2026-12-09).
 - [ ] Prague-formatted dates still in `events.html.twig:68` and the edition/event detail meta descriptions.
 - [ ] Deleting a whole event or series does not ask before revealing secret puzzles other events hold (round deletion
       and puzzle removal do - `SecretRevealPreview`).

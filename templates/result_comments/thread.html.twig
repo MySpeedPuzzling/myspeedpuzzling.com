@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'result_comments.heading'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    <div class="container py-3 rc-page">
+        <p class="mb-3"><a href="{{ path('puzzle_result_detail', {timeId: page.result.timeId}) }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'result_comments.back_to_result'|trans }}</a></p>
+        {{ include('result_comments/_thread.html.twig', {
+            time_id: page.result.timeId,
+            summary: page.summary,
+            thread: page.thread,
+            can_write: page.can_write,
+            is_owner: page.is_owner,
+            error: error|default(null),
+            text: text|default(''),
+        }) }}
+    </div>
+{% endblock %}

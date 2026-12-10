@@ -14,7 +14,11 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
  * after a save (OnlineRoundSettingsLiveUpdates) all read them here.
  *
  * In: finish detection, live video, participants seeing each other, the studio, what time's up asks (pieces left or
- * placed). Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
+ * placed) - and (join-link.md §3.1, §3.2) `camera` (`required` = the camera on the puzzle, `none` = the simple timer)
+ * and `autoConfirm` (a Finished tap becomes the result by itself). Those two are in the array and the hash only for a
+ * round that is not what every round was before them (`required` + review): a round enabled before keeps exactly its
+ * settings and hash - no open phone fetches anything at the deploy - and a phone reads a missing key as that default
+ * (compete_controller.js cameraMode()). Not in: the recording and the missing-piece rule (nothing on the phone uses them), the studio's YouTube link
  * - changing those sends no phone to fetch its state.
  */
 final readonly class OnlineParticipantSettings
@@ -25,6 +29,8 @@ final readonly class OnlineParticipantSettings
         public bool $seeEachOther,
         public bool $studio,
         public OnlineUnfinishedMeasure $unfinishedMeasure,
+        public OnlineCameraMode $camera = OnlineCameraMode::Required,
+        public bool $autoConfirm = false,
     ) {
     }
 
@@ -36,23 +42,33 @@ final readonly class OnlineParticipantSettings
             seeEachOther: $onlineRound->participantsSeeEachOther,
             studio: $onlineRound->studioEnabled,
             unfinishedMeasure: $onlineRound->unfinishedMeasure,
+            camera: $onlineRound->cameraMode,
+            autoConfirm: $onlineRound->confirmsAutomatically(),
         );
     }
 
     /**
-     * The state's `round.settings` - in this order
+     * The state's `round.settings` - in this order; `camera` and `autoConfirm` only for a round that is not `required`
+     * + review
      *
-     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string}
+     * @return array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool}
      */
     public function toArray(): array
     {
-        return [
+        $settings = [
             'detection' => $this->detection->value,
             'video' => $this->video,
             'seeEachOther' => $this->seeEachOther,
             'studio' => $this->studio,
             'unfinishedMeasure' => $this->unfinishedMeasure->value,
         ];
+
+        if ($this->camera !== OnlineCameraMode::Required || $this->autoConfirm) {
+            $settings['camera'] = $this->camera->value;
+            $settings['autoConfirm'] = $this->autoConfirm;
+        }
+
+        return $settings;
     }
 
     /**

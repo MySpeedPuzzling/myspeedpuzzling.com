@@ -148,6 +148,15 @@ readonly final class PlayerNotification
         public null|DateTimeImmutable $resultTrackedAt = null,
         // The result a ResultReactions / FasterThanYou row is about - its link (the result detail)
         public null|string $resultTimeId = null,
+        // ResultComments / ResultCommentReplies (docs/features/home-feed/phase-4-comments.md): how many other people wrote,
+        // the newest one the reader may name, the newest text and its id (a reply row's deep link)
+        public int $commentCount = 0,
+        public null|string $commentNamedPlayerId = null,
+        public null|string $commentNamedPlayerName = null,
+        public null|string $commentNamedPlayerCode = null,
+        public null|string $commentNamedPlayerAvatar = null,
+        public null|string $commentText = null,
+        public null|string $commentNewestId = null,
     ) {
     }
 
@@ -313,6 +322,13 @@ readonly final class PlayerNotification
             fasterYourSeconds: is_numeric($row['faster_your_seconds'] ?? null) ? (int) $row['faster_your_seconds'] : null,
             resultTrackedAt: is_string($row['result_tracked_at'] ?? null) ? new DateTimeImmutable($row['result_tracked_at']) : null,
             resultTimeId: is_string($row['result_time_id'] ?? null) ? $row['result_time_id'] : null,
+            commentCount: is_numeric($row['comment_count'] ?? null) ? (int) $row['comment_count'] : 0,
+            commentNamedPlayerId: is_string($row['comment_named_player_id'] ?? null) ? $row['comment_named_player_id'] : null,
+            commentNamedPlayerName: is_string($row['comment_named_player_name'] ?? null) ? $row['comment_named_player_name'] : null,
+            commentNamedPlayerCode: is_string($row['comment_named_player_code'] ?? null) ? $row['comment_named_player_code'] : null,
+            commentNamedPlayerAvatar: is_string($row['comment_named_player_avatar'] ?? null) ? $row['comment_named_player_avatar'] : null,
+            commentText: is_string($row['comment_text'] ?? null) ? $row['comment_text'] : null,
+            commentNewestId: is_string($row['comment_newest_id'] ?? null) ? $row['comment_newest_id'] : null,
         );
     }
 
@@ -323,7 +339,35 @@ readonly final class PlayerNotification
 
     public function isPuzzleSolvingNotification(): bool
     {
-        return $this->targetPlayerId !== null && $this->isResultReactionsNotification() === false && $this->isFasterThanYouNotification() === false;
+        return $this->targetPlayerId !== null
+            && $this->isResultReactionsNotification() === false
+            && $this->isFasterThanYouNotification() === false
+            && $this->isResultCommentsNotification() === false;
+    }
+
+    /**
+     * Both comment rows (docs/features/home-feed/phase-4-comments.md): ResultComments and ResultCommentReplies
+     */
+    public function isResultCommentsNotification(): bool
+    {
+        return in_array($this->notificationType, [NotificationType::ResultComments, NotificationType::ResultCommentReplies], true) && $this->puzzleId !== null;
+    }
+
+    public function isCommentReply(): bool
+    {
+        return $this->notificationType === NotificationType::ResultCommentReplies;
+    }
+
+    /**
+     * The newest commenter the reader may name - null when nobody (private to them, blocked either way)
+     */
+    public function commentNamedPlayerDisplayName(): null|string
+    {
+        if ($this->commentNamedPlayerId === null) {
+            return null;
+        }
+
+        return PlayerDisplayName::orNull($this->commentNamedPlayerName, $this->commentNamedPlayerCode);
     }
 
     public function isResultReactionsNotification(): bool
@@ -464,6 +508,15 @@ readonly final class PlayerNotification
             NotificationType::ParticipantLinkDeclined,
             NotificationType::ParticipantListedYou,
         ], true);
+    }
+
+    /**
+     * A co-puzzler pick on an online event's join link (docs/features/online-competitions/join-link.md D5): the event and
+     * the member row ride on the participant link fields, who picked on the target player fields
+     */
+    public function isCompetitionJoinInviteNotification(): bool
+    {
+        return $this->participantLinkParticipantId !== null && $this->notificationType === NotificationType::CompetitionJoinInvited;
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Security;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -69,5 +71,48 @@ final class LoginEntryPointTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('name="return"', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function appUserAgents(): iterable
+    {
+        foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
+            yield $platform => [$userAgent];
+        }
+    }
+
+    /**
+     * /login is a modal route of the apps' path configuration: a page visit redirected there opened an empty sheet on
+     * Android (tester report 2026-12-09). The apps get an ordinary page that offers the sign-in instead.
+     */
+    #[DataProvider('appUserAgents')]
+    public function testAGuestInTheAppsGetsTheSignInToContinuePage(string $userAgent): void
+    {
+        $browser = self::createClient();
+
+        $browser->request('GET', '/de/profil-bearbeiten', server: ['HTTP_USER_AGENT' => $userAgent]);
+
+        self::assertResponseRedirects('/native/de/anmeldung-erforderlich?return=/de/profil-bearbeiten');
+        self::assertSame([], $browser->getResponse()->headers->getCookies());
+
+        $browser->request('GET', '/oauth2/authorize?client_id=abc&scope=profile%3Aread', server: ['HTTP_USER_AGENT' => $userAgent]);
+        $location = (string) $browser->getResponse()->headers->get('Location');
+        self::assertStringStartsWith('/native/en/sign-in-required?return=/oauth2/authorize', $location);
+        self::assertStringContainsString('client_id', $location);
+        self::assertStringContainsString('scope', $location);
+    }
+
+    #[DataProvider('appUserAgents')]
+    public function testFramesAndLiveComponentsInTheAppsKeepThePlainRedirect(string $userAgent): void
+    {
+        $browser = self::createClient();
+
+        $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => $userAgent, 'HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseRedirects('/login?return=/en/edit-profile');
+
+        $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => $userAgent, 'HTTP_ACCEPT' => 'application/vnd.live-component+html']);
+        self::assertResponseRedirects('/login?return=/en/edit-profile');
     }
 }

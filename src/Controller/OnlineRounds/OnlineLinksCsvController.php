@@ -62,15 +62,20 @@ final class OnlineLinksCsvController extends AbstractController
         $competitionId = $competition->id->toString();
         $usesOnlineTiming = $this->onlineRoundRepository->ofCompetition($competitionId) !== [];
 
+        $rows = $this->onlineLinkList->forCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId, $usesOnlineTiming);
+        // A "Team" column only when somebody competes in a pair/team (join-link.md §3.3) - a solo event's CSV stays as it was
+        $withTeams = array_any($rows, static fn (OnlineLinkRow $row): bool => $row->teams !== []);
+
         $lines = [[
             $this->translator->trans('online_rounds.links.csv.name'),
             $this->translator->trans('online_rounds.links.csv.link'),
+            ...($withTeams ? [$this->translator->trans('online_rounds.links.csv.team')] : []),
         ]];
 
-        foreach ($this->onlineLinkList->forCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId, $usesOnlineTiming) as $row) {
+        foreach ($rows as $row) {
             if ($this->hasLink($row)) {
                 assert($row->token !== null);
-                $lines[] = [$row->name, $this->onlineLinkUrl->neutral($row->token)];
+                $lines[] = [$row->name, $this->onlineLinkUrl->neutral($row->token), ...($withTeams ? [implode(' · ', $row->teams)] : [])];
             }
         }
 

@@ -107,6 +107,19 @@ class Competition implements EntityWithEvents
     public null|ParticipantNameOrder $participantNameOrder = null;
 
     /**
+     * The event's join link of an online competition (OnlineToken format, docs/features/online-competitions/
+     * join-link.md §2, §3.4): who holds it may join the rounds that offer joining - the token is the right. Null = no
+     * join link; assignOnlineJoinToken() again = a new link, the old one stops working at once.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, unique: true, nullable: true)]
+    public null|string $onlineJoinToken = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $onlineJoinTokenCreatedAt = null;
+
+    /**
      * @param Collection<int, Player> $maintainers
      */
     public function __construct(
@@ -453,6 +466,26 @@ class Competition implements EntityWithEvents
     public function changeParticipantClaimPolicy(null|ParticipantClaimPolicy $policy): void
     {
         $this->participantClaims = $policy;
+    }
+
+    /**
+     * The join link of an online competition - also a new one in place of the old: the old one stops working at once.
+     * The caller makes the token (OnlineToken::generate()).
+     */
+    public function assignOnlineJoinToken(string $token, DateTimeImmutable $at): void
+    {
+        $this->onlineJoinToken = $token;
+        $this->onlineJoinTokenCreatedAt = $at;
+    }
+
+    /**
+     * No join link (DisableOnlineJoin): the shared link stops working at once - switched on again, the event gets a new
+     * one (there is no "off but kept" state, join-link.md §2)
+     */
+    public function removeOnlineJoinToken(): void
+    {
+        $this->onlineJoinToken = null;
+        $this->onlineJoinTokenCreatedAt = null;
     }
 
     public function changeParticipantNames(null|ParticipantNamesShown $shown, ParticipantNameOrder $order): void

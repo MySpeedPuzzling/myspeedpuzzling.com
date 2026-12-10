@@ -1,0 +1,350 @@
+// The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig, docs/features/insights/README.md
+// §3 "Prediction windows"): white card with the soft shadow, coral window bands, mint for on/ahead of pace, calm slate
+// past it - never red.
+
+$rp-text: #4b566b;
+$rp-heading: #2b3445;
+$rp-muted: #7d879c;
+$rp-coral: #fe696a;
+$rp-coral-link: #c93b3d;
+$rp-band80: #ffdede;
+$rp-band50: #fe8d8e;
+$rp-mint: #42d697;
+$rp-mint-text: #15855a;
+$rp-slate: #6b7487;
+$rp-soft: #f3f5f9;
+$rp-track: #e9ecf2;
+
+.recap-prediction {
+    padding: 1rem 1.125rem 1.125rem;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 10px 28px -12px rgba(43, 52, 69, .18);
+    color: $rp-text;
+
+    &__eyebrow {
+        margin-bottom: .375rem;
+        color: $rp-muted;
+        font-size: .75rem;
+        font-weight: 500;
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: .625rem;
+    }
+
+    &__badge {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: .9375rem;
+
+        &--mint {
+            background: rgba($rp-mint, .16);
+            color: $rp-mint-text;
+        }
+
+        &--slate {
+            background: $rp-soft;
+            color: $rp-slate;
+        }
+    }
+
+    &__headline {
+        margin: 0;
+        color: $rp-heading;
+        font-size: 1.1875rem;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    &__detail {
+        margin: .375rem 0 0;
+        font-size: .875rem;
+        line-height: 1.45;
+    }
+
+    &__quiet-text {
+        font-size: .875rem;
+
+        a {
+            color: $rp-coral-link;
+        }
+    }
+
+    // --- The window bar ------------------------------------------------------------------------------------------------
+
+    &__bar {
+        position: relative;
+        height: 64px;
+        margin: .75rem 0 .25rem;
+    }
+
+    &__track,
+    &__band80,
+    &__band50 {
+        position: absolute;
+        top: 30px;
+        transform: translateY(-50%);
+    }
+
+    &__track {
+        right: 0;
+        left: 0;
+        height: 4px;
+        border-radius: 2px;
+        background: $rp-track;
+    }
+
+    &__band80 {
+        height: 8px;
+        border-radius: 4px;
+        background: $rp-band80;
+    }
+
+    &__band50 {
+        height: 14px;
+        border-radius: 7px;
+        background: $rp-band50;
+    }
+
+    &__dot {
+        position: absolute;
+        top: 30px;
+        width: 18px;
+        height: 18px;
+        transform: translate(-50%, -50%);
+        border: 5px solid $rp-mint;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(43, 52, 69, .2);
+
+        &--slate {
+            border-color: $rp-slate;
+        }
+    }
+
+    &__dot-label {
+        position: absolute;
+        bottom: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: $rp-heading;
+        font-size: .8125rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+
+        // Near the bar's edges the label grows inward, never out of the card
+        &--end {
+            right: -5px;
+            left: auto;
+            transform: none;
+        }
+
+        &--start {
+            left: -5px;
+            transform: none;
+        }
+    }
+
+    // The ends sit outside the strong band: the low end's label ends at it, the high end's starts at it - never overlapping
+    &__end {
+        position: absolute;
+        top: 42px;
+        color: $rp-muted;
+        font-size: .75rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+
+        &--low {
+            transform: translateX(-100%);
+            padding-right: 2px;
+        }
+
+        &--high {
+            padding-left: 2px;
+        }
+    }
+
+    // --- Basis + Why? --------------------------------------------------------------------------------------------------
+
+    &__basis {
+        display: flex;
+        align-items: center;
+        gap: .4375rem;
+        margin-top: .25rem;
+        color: $rp-muted;
+        font-size: .8125rem;
+        list-style: none;
+        cursor: default;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        > .bi {
+            flex: 0 0 auto;
+        }
+    }
+
+    &__basis-text {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    &__why-toggle {
+        flex: 0 0 auto;
+        color: $rp-coral-link;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+
+        &:hover {
+            color: darken($rp-coral-link, 8%);
+            text-decoration: underline;
+        }
+    }
+
+    &__why {
+        summary {
+            cursor: pointer;
+        }
+
+        .recap-prediction__why-close {
+            display: none;
+        }
+
+        &[open] {
+            .recap-prediction__why-open {
+                display: none;
+            }
+
+            .recap-prediction__why-close {
+                display: inline;
+            }
+        }
+
+        summary:focus-visible {
+            border-radius: 6px;
+            outline: 2px solid $rp-coral-link;
+            outline-offset: 2px;
+        }
+    }
+
+    &__facts {
+        margin-top: .625rem;
+        padding-top: .25rem;
+        border-top: 1px solid $rp-track;
+    }
+
+    &__fact {
+        display: flex;
+        align-items: baseline;
+        gap: .75rem;
+        padding: .5rem 0;
+        border-bottom: 1px solid $rp-soft;
+    }
+
+    &__fact-value {
+        flex: 0 0 4.75rem;
+        color: $rp-heading;
+        font-size: .9375rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__fact-label {
+        font-size: .8125rem;
+        line-height: 1.4;
+    }
+
+    &__methodology {
+        display: inline-block;
+        margin-top: .625rem;
+        color: $rp-coral-link;
+        font-size: .8125rem;
+        font-weight: 500;
+    }
+
+    // --- Your next try -------------------------------------------------------------------------------------------------
+
+    &__next {
+        display: flex;
+        align-items: center;
+        gap: .625rem;
+        margin-top: .875rem;
+        padding: .625rem .75rem;
+        border-radius: 12px;
+        background: $rp-soft;
+    }
+
+    &__next-icon {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #fff;
+        color: $rp-coral;
+        font-size: .875rem;
+    }
+
+    &__next-text {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__next-label {
+        color: $rp-heading;
+        font-size: .875rem;
+        font-weight: 600;
+    }
+
+    &__next-sub {
+        color: $rp-muted;
+        font-size: .75rem;
+    }
+
+    &__next-time {
+        flex: 0 0 auto;
+        color: $rp-heading;
+        font-size: 1.25rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    // --- Locked teaser (non-members) -----------------------------------------------------------------------------------
+
+    &__blur {
+        filter: blur(5px);
+        user-select: none;
+    }
+}
+
+// The apps' "Why?" sheet (added_time_recap/prediction_why.html.twig): the facts alone, no card around them
+.recap-prediction-sheet {
+    color: $rp-text;
+
+    .recap-prediction__facts {
+        margin-top: 0;
+        border-top: 0;
+    }
+
+    &__basis {
+        margin-bottom: .5rem;
+        color: $rp-muted;
+        font-size: .8125rem;
+    }
+}

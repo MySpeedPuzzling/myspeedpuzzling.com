@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerAlreadyHasLifetimeMembership;
 use SpeedPuzzling\Web\Exceptions\VoucherAlreadyUsed;
 use SpeedPuzzling\Web\Exceptions\VoucherExpired;
 use SpeedPuzzling\Web\Exceptions\VoucherNotFound;
+use SpeedPuzzling\Web\Exceptions\VoucherRevoked;
 use SpeedPuzzling\Web\Exceptions\VoucherUsageLimitReached;
 use SpeedPuzzling\Web\FormData\ClaimVoucherFormData;
 use SpeedPuzzling\Web\FormType\ClaimVoucherFormType;
@@ -93,6 +94,7 @@ final class ClaimVoucherController extends AbstractController
                     $nested instanceof VoucherNotFound => 'claim_voucher.errors.not_found',
                     $nested instanceof VoucherAlreadyUsed => 'claim_voucher.errors.already_used',
                     $nested instanceof VoucherExpired => 'claim_voucher.errors.expired',
+                    $nested instanceof VoucherRevoked => 'claim_voucher.errors.revoked',
                     $nested instanceof VoucherUsageLimitReached => 'claim_voucher.errors.usage_limit_reached',
                     $nested instanceof PlayerAlreadyHasLifetimeMembership => 'claim_voucher.errors.lifetime_member',
                     default => throw $e,

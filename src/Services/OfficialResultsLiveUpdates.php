@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Services\AnalyticsStudio\AnalyticsStudioSignals;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzleLiveUpdates;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
@@ -43,6 +44,9 @@ use Symfony\Component\Mercure\Update;
  * So do the round's open analytics studios (analytics-studio.md R21-R24, AnalyticsStudioSignals - nothing and no
  * statement for a round nobody watches there): the public data-free `/analytics-studio-signal/{roundId}` for entries and
  * refreshes (only while the round's results are public), round updates and the reveal push. Proposals are not studio data.
+ *
+ * The reveal push also reaches the participants' pages of an online round (OnlineRoundPuzzleLiveUpdates - nothing for
+ * a round without online timing): they follow the public stopwatch topic only and fetch their state, the puzzle at GO.
  */
 final readonly class OfficialResultsLiveUpdates
 {
@@ -57,6 +61,7 @@ final readonly class OfficialResultsLiveUpdates
         private GetTimeProposals $getTimeProposals,
         private CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private AnalyticsStudioSignals $studioSignals,
+        private OnlineRoundPuzzleLiveUpdates $onlinePuzzleLiveUpdates,
     ) {
     }
 
@@ -117,6 +122,7 @@ final readonly class OfficialResultsLiveUpdates
         $this->publishRefresh($roundId);
         $this->displayLiveUpdates->puzzlesChanged($roundId);
         $this->studioSignals->puzzlesChanged($roundId);
+        $this->onlinePuzzleLiveUpdates->puzzlesChanged($roundId);
     }
 
     /**

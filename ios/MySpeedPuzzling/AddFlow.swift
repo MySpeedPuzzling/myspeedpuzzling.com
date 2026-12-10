@@ -129,9 +129,16 @@ final class MspTabBarController: HotwireTabBarController {
         if viewController === selectedViewController {
             reselected(viewController)
         } else {
+            tabSelectedBreadcrumb(viewController)
             DispatchQueue.main.async { [weak self] in self?.onTabShown?() }
         }
         return true
+    }
+
+    /// The trail of a crash or stuck-screen report (CrashReporting): which tab the player went to
+    private func tabSelectedBreadcrumb(_ viewController: UIViewController?) {
+        guard let tab = HotwireTab.all.first(where: { navigator(for: $0)?.rootViewController === viewController }) else { return }
+        CrashReporting.breadcrumb("tab", "tab selected \(tab.url.lastPathComponent)")
     }
 
     @available(iOS 18.0, *)
@@ -139,6 +146,7 @@ final class MspTabBarController: HotwireTabBarController {
         if tab === selectedTab, let viewController = tab.viewController {
             reselected(viewController)
         } else {
+            tabSelectedBreadcrumb(tab.viewController)
             DispatchQueue.main.async { [weak self] in self?.onTabShown?() }
         }
         return true

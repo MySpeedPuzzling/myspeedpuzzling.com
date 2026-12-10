@@ -184,8 +184,8 @@ readonly final class PuzzleSolvingTimeRepository
     /**
      * Solo times with seconds of the player whose prediction was not evaluated yet or (with $withSideRows - once the
      * model is fitted) that have no side-by-side row of the current model version (solving_time_prediction), plus the
-     * listed ones - and with $recomputeReconstructed (the time of the current fit) every one with a reconstructed
-     * prediction computed no later than it (shown, or the current model's side-by-side row), and $imageTimeIds (first
+     * listed ones - and with $recomputeReconstructed (the time of the current fit) every one whose current model's
+     * side-by-side row is a reconstruction computed no later than it (never for the shown prediction - frozen), and $imageTimeIds (first
      * tries waiting for their image / blend rows - GetTimesAwaitingImagePredictions, native SQL the fingerprint needs).
      * Locked for the rest of the transaction: an edit of one of them waits until the new predictions are committed,
      * and two reconstructions of one player never interleave.
@@ -203,10 +203,6 @@ readonly final class PuzzleSolvingTimeRepository
         // The candidate model (v4): its row missing (once it is fitted), and with its fit time the reconstructed rows from before it
         bool $withCandidateRows = false,
         null|DateTimeImmutable $recomputeCandidateBefore = null,
-        // The shown prediction (PREDICTION_SHOWN_MODEL): with $recomputeReconstructed the reconstructed ones computed no
-        // later than the shown model's fit (default $recomputeReconstructed) or made by another model than the shown one
-        null|DateTimeImmutable $recomputeShownBefore = null,
-        int $shownModelVersion = TimePredictionCalculator::MODEL_VERSION,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -248,13 +244,9 @@ readonly final class PuzzleSolvingTimeRepository
             }
         }
 
-        // Every reconstruction again - shown (of any model version) and the current model's side-by-side row; live
-        // ones are history
+        // The current model's reconstructed side-by-side rows again - never the shown prediction (frozen once written,
+        // prediction-history.md) and never a live row (history)
         if ($recomputeReconstructed !== null) {
-            $conditions[] = '(time.predictionSource = :reconstructed AND (time.predictionComputedAt <= :shownFittedAt OR time.predictionModelVersion IS NULL OR time.predictionModelVersion <> :shownModelVersion))';
-            $queryBuilder
-                ->setParameter('shownFittedAt', $recomputeShownBefore ?? $recomputeReconstructed)
-                ->setParameter('shownModelVersion', $shownModelVersion);
             $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' reconstructedRecord WHERE reconstructedRecord.time = time AND reconstructedRecord.predictor = :statistical AND reconstructedRecord.modelVersion = :modelVersion AND reconstructedRecord.source = :reconstructed AND reconstructedRecord.computedAt <= :fittedAt)';
             $queryBuilder
                 ->setParameter('reconstructed', TimePredictionSource::Reconstructed)

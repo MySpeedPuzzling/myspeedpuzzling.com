@@ -48,7 +48,8 @@ object ReportScrubber {
     private val UUID = Regex("""(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b""")
 
     // token=…, ticket=…, return=…, a push token, a password: the value goes, whatever it looks like
-    private val SECRET_PAIR = Regex("""(?i)\b([a-z0-9_\-]*(?:token|ticket|secret|pass|pwd|sig|otp|pin|code|key|auth|session|email|mail|return|verifier|nonce|challenge|state|hash)[a-z0-9_\-]*)=([^\s&"'<>,;]+)""")
+    // (except a short whole number: `errorCode=-6`, `Code=-1001` are error codes; a 6+ digit sign-in code still goes)
+    private val SECRET_PAIR = Regex("""(?i)\b([a-z0-9_\-]*(?:token|ticket|secret|pass|pwd|sig|otp|pin|code|key|auth|session|email|mail|return|verifier|nonce|challenge|state|hash)[a-z0-9_\-]*)=(?!-?[0-9]{1,5}(?![^\s&"'<>,;]))([^\s&"'<>,;]+)""")
 
     // A run of 20+ token characters with a digit in it (FCM push tokens `<11 chars>:<140 chars>`, tickets, hashes)
     private val LONG_TOKEN = Regex("""[A-Za-z0-9_\-:]{20,}""")

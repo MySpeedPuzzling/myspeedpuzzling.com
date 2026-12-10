@@ -25,6 +25,11 @@ readonly final class ReactableResult
         public bool $isPublic,
         public null|int $seconds,
         public \DateTimeImmutable $trackedAt,
+        // Comments (docs/features/home-feed/phase-4-comments.md "Who may comment"): the same rules as `reactable` - one
+        // gate for both features (D-unfinished)
+        public bool $commentable = false,
+        // Closed only because the time needs verification: its owners (and admins) still read the thread (rule 1)
+        public bool $closedForVerification = false,
     ) {
     }
 
@@ -56,9 +61,37 @@ readonly final class ReactableResult
         return array_values(array_unique(array_map('strtolower', $ids)));
     }
 
+    /**
+     * An owner's "Hide applause" does not close the result (Jan 2026-12-10, D-optout-reach): it only hides applause
+     * from that owner and stops their notifications - others applaud as on any result
+     */
     public function canBeReactedToBy(null|string $playerId): bool
     {
         return $this->reactable && $playerId !== null && $this->isOwnedBy($playerId) === false;
+    }
+
+    /**
+     * New comments and replies: owners comment on their own result too (answering is the point of a thread). An owner's
+     * "Hide comments" does not close the result (Jan 2026-12-10, D-optout-reach, D-pairs) - it only hides comments from
+     * that owner and stops their notifications
+     */
+    public function canBeCommentedOnBy(null|string $playerId): bool
+    {
+        return $this->commentable && $playerId !== null;
+    }
+
+    /**
+     * Thread rule 1 (docs/features/home-feed/phase-4-comments.md "What a viewer sees of a thread"): the result is
+     * commentable, or it is closed only because the time needs verification and the viewer is an owner or an admin.
+     * An owner's opt-out does not hide the thread from others (D-optout-reach).
+     */
+    public function threadShownTo(null|string $viewerId, bool $viewerIsAdmin): bool
+    {
+        if ($this->commentable) {
+            return true;
+        }
+
+        return $this->closedForVerification && ($viewerIsAdmin || $this->isOwnedBy($viewerId));
     }
 
     public function canBeSharedBy(null|string $playerId): bool

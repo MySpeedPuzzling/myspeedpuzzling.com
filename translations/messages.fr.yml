@@ -1276,6 +1276,10 @@ competition_referees:
   notify_reactions_help: "Applaudissements sur tes résultats"
   notify_faster: "Quelqu'un a été plus rapide que moi"
   notify_faster_feed_help: "Masque aussi la carte sur Accueil"
+  notify_comments: "Commentaires sur mes résultats"
+  notify_comments_help: "Quand d'autres puzzleurs commentent tes résultats"
+  notify_comment_replies: "Réponses à mes commentaires"
+  notify_comment_replies_help: "Quand quelqu'un répond sous un de tes commentaires"
 "puzzle_name_display":
   "matched": "Correspondance : %name%"
   "language_not_set": "langue non précisée"
@@ -1759,6 +1763,14 @@ competition_referees:
   faster:
       text: "%name% a été plus rapide que toi sur %puzzle%"
       vs_yours: "contre ton %yours%"
+  comments:
+    named_alone: "%name% a commenté ton résultat sur %puzzle%"
+    named: "%name% et 1 autre personne ont commenté ton résultat sur %puzzle%|%name% et %count% autres ont commenté ton résultat sur %puzzle%"
+    anonymous: "1 puzzleur a commenté ton résultat sur %puzzle%|%count% puzzleurs ont commenté ton résultat sur %puzzle%"
+  comment_replies:
+    named_alone: "%name% a répondu à ton commentaire sur un résultat de %puzzle%"
+    named: "%name% et 1 autre personne ont répondu à ton commentaire sur un résultat de %puzzle%|%name% et %count% autres ont répondu à ton commentaire sur un résultat de %puzzle%"
+    anonymous: "1 puzzleur a répondu à ton commentaire sur un résultat de %puzzle%|%count% puzzleurs ont répondu à ton commentaire sur un résultat de %puzzle%"
 
 "xp":
   "level_chip": "Niv. %level%"
@@ -2339,7 +2351,6 @@ competition_referees:
   "insights":
     "title": "Statistiques du puzzle"
     "difficulty": "Difficulté"
-    "predicted_range": "Fourchette prévue"
     "need_more_solvers": "Plus de joueurs sont nécessaires pour calculer la difficulté de ce puzzle."
 "added_tracking_recap":
   "meta":
@@ -2405,6 +2416,7 @@ competition_referees:
     "not_found": "Ce code de bon n'existe pas. Veuillez le vérifier et réessayer."
     "already_used": "Ce bon a déjà été utilisé sur un autre compte."
     "expired": "Ce bon a expiré."
+    "revoked": "Ce bon n'est plus valable car son paiement a été remboursé."
     "usage_limit_reached": "Ce bon a atteint sa limite d'utilisation."
     "lifetime_member": "Vous avez déjà une adhésion à vie, ce bon ne vous apporterait donc rien. Offrez-le à un autre puzzleur !"
   "claimed":
@@ -3184,6 +3196,16 @@ competition_referees:
         <li>Quand vous terminez un puzzle plus vite que le meilleur temps d'autres joueurs sur ce puzzle, jusqu'à dix d'entre eux peuvent recevoir une notification avec votre nom et votre temps – seulement si votre profil est public et que vous ne vous êtes pas retiré des classements. Ils peuvent désactiver ces notifications.</li>
         <li>L'image « story » d'un résultat est créée quand vous voulez la partager, seulement pour vos propres résultats publics, et vous seul pouvez la partager. Nous la gardons au plus 48 heures sur nos serveurs.</li>
     </ul>
+    <h3 class="h5">Commentaires sur les résultats</h3>
+    <ul>
+        <li>Quand vous commentez un résultat ou répondez à un commentaire, nous enregistrons votre commentaire : son texte, le résultat, votre compte, le moment où vous l'avez écrit et celui de sa dernière modification.</li>
+        <li>Les joueurs connectés qui peuvent voir un résultat peuvent lire ses commentaires ; les personnes sans compte en voient seulement le nombre. Votre nom n'apparaît avec votre commentaire que si votre profil est public ou si vous leur avez permis de vous voir – sinon il apparaît comme « Puzzleur masqué » – et vos commentaires ne sont jamais montrés à un joueur qui vous a bloqué.</li>
+        <li>Vous pouvez modifier un commentaire pendant 15 minutes après l'avoir écrit et le supprimer à tout moment. Le propriétaire du résultat peut supprimer n'importe quel commentaire sur son résultat, et les administrateurs de MySpeedPuzzling peuvent retirer les commentaires qui enfreignent les règles. Les joueurs connectés qui peuvent voir un commentaire peuvent le signaler.</li>
+        <li>Les autres cessent immédiatement de voir un commentaire supprimé. Nous gardons son texte 30 jours, uniquement pour pouvoir traiter les signalements d'abus, puis nous l'effaçons (notre intérêt légitime à une communauté sûre, article 6, paragraphe 1, point f) du RGPD).</li>
+        <li>Le propriétaire du résultat est informé des nouveaux commentaires, et l'auteur d'un commentaire ainsi que ceux qui y ont déjà répondu sont informés des nouvelles réponses – dans leurs notifications et, s'ils utilisent les notifications push, sur leur téléphone. Une notification peut montrer le début du commentaire et votre nom – votre nom seulement si votre profil est public ou si vous leur avez permis de vous voir. Les deux peuvent être désactivées dans les paramètres.</li>
+        <li>Dans les paramètres, vous pouvez masquer les commentaires : vous ne voyez alors plus aucun commentaire et ne recevez aucune notification à leur sujet. Les autres peuvent toujours commenter vos résultats ; quand vous réactivez les commentaires, vous revoyez tout. Les applaudissements ont leur propre interrupteur, qui fonctionne de la même façon. Aucun des deux ne supprime quoi que ce soit.</li>
+        <li>Vos commentaires font partie du téléchargement de vos données. Ils sont supprimés immédiatement avec votre compte ou avec le résultat.</li>
+    </ul>
     <h3 class="h5">Contrôle des résultats et classements</h3>
     <ul>
         <li>Un contrôle automatique compare chaque temps avec les autres temps du même joueur et avec la difficulté du puzzle. Lorsqu'un temps semble erroné, les modérateurs de MySpeedPuzzling – des joueurs expérimentés que nous avons nommés – l'examinent, et peuvent le voir même si le profil est privé. S'ils décident que le temps doit être vérifié, il n'est pas pris en compte dans les classements et les statistiques. La décision est toujours prise par une personne.</li>
@@ -3200,7 +3222,7 @@ competition_referees:
     <p>Lorsque vous devenez membre grâce au lien ou au code de parrainage d'un joueur, ce joueur reçoit une part de vos paiements d'adhésion, et vous figurez parmi ses « Soutiens » sur son profil – avec votre nom, sauf si votre profil est privé.</p>
     <p>La base juridique des données de cette section est l'exécution d'un contrat – la fourniture des fonctionnalités que vous utilisez, y compris les galeries, les liens de photos et l'envoi de photos aux événements (article 6, paragraphe 1, point b) du RGPD) ; pour le contrôle des résultats, les résumés des photos envoyées, l'ouverture d'une conversation par les administrateurs, les copies de sécurité des résultats supprimés, les copies des e-mails, les noms d'autres personnes et l'affichage des membres parrainés parmi les soutiens, notre intérêt légitime à des résultats équitables, à une communauté sûre et à un service fiable et sûr (article 6, paragraphe 1, point f) du RGPD). Vous pouvez vous y opposer (section 17).</p>
     <p>Si vous avez des questions sur la protection des données personnelles ou si vous n'êtes pas sûr que quelque chose soit suffisamment clair, veuillez nous contacter à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Dernière mise à jour : 9 décembre 2026</small></em></p>
+    <p><em><small>Dernière mise à jour : 10 décembre 2026</small></em></p>
 
 "support":
   "meta":
@@ -3242,6 +3264,7 @@ competition_referees:
     "listing": "Signaler l'annonce"
     "gallery": "Signaler la galerie"
     "event_photo": "Signaler la photo"
+    result_comment: "Signaler"
   "title":
     "player": "Signaler ce joueur"
     "result": "Signaler ce résultat"
@@ -3249,6 +3272,7 @@ competition_referees:
     "photo": "Signaler cette photo"
     "gallery": "Signaler cette galerie"
     "event_photo": "Signaler cette photo"
+    result_comment: "Signaler ce commentaire"
   "intro":
     "player": "Dites-nous ce qui ne va pas dans le profil de ce joueur - son nom, sa photo, sa description ou ses liens."
     "result": "Dites-nous ce qui ne va pas dans ce résultat ou son commentaire."
@@ -3256,6 +3280,7 @@ competition_referees:
     "photo": "Dites-nous ce qui ne va pas avec cette photo - nous verrons de quelle photo du résultat il s'agit."
     "gallery": "Dites-nous ce qui ne va pas dans cette galerie : son titre ou sa description. Pour signaler une de ses photos, utilisez « Signaler la photo » dans la visionneuse."
     "event_photo": "Dites-nous ce qui ne va pas avec cette photo d'un événement."
+    result_comment: "Dites-nous ce qui ne va pas avec ce commentaire."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -4647,11 +4672,6 @@ puzzle_intelligence:
         window:
             likely: "Probablement %range%"
             likely_half: "Probablement %range% · la moitié des résolutions tombent dans cette fourchette"
-            hit: "Dans votre fourchette probable – seule la moitié des résolutions y parviennent"
-            hit_uncalibrated: "Dans votre fourchette probable"
-            faster: "%margin% plus rapide que la fourchette probable"
-            slower: "%margin% plus lent que la fourchette probable"
-            first_try_faster: "Votre marge : %margin% plus rapide que la fourchette probable"
         explanation: "D'après votre rythme, la difficulté de ce puzzle (tant que peu l'ont résolu, son image aide aussi) et les puzzles qui vous conviennent."
         not_available: "Résolvez %count% puzzles de %pieces% pièces supplémentaires pour débloquer les prédictions"
         predicted_label: "Prédiction"
@@ -9365,6 +9385,7 @@ participants_sheet_people:
   source_self_joined: "Auto-inscrit(e)"
   source_imported: "Importé(e)"
   source_manual: "Ajouté(e) par un organisateur"
+  source_join_link: "Inscrit(e) via le lien"
   status_reserved: "Réservé"
   status_paid: "Payé"
   status_waitlisted: "Liste d'attente"
@@ -10666,6 +10687,11 @@ compete:
         meta_description: "La page personnelle d'un participant à une manche en ligne sur MySpeedPuzzling."
         no_script: "Cette page nécessite JavaScript. Activez-le dans votre navigateur, ou ouvrez le lien dans un autre navigateur."
         you_are: "Vous êtes %name%"
+        team_label: "Équipe"
+        your_team: "Votre équipe : %name%"
+        team_one_phone: "Votre équipe concourt avec un seul téléphone. Chacun de vous peut ouvrir son propre lien – c'est le dernier téléphone prêt qui chronomètre."
+        team_one_phone_only_link: "Votre équipe concourt avec un seul téléphone, et ce lien est le seul de votre équipe. Ouvrez-le sur le téléphone avec lequel vous ferez le puzzle."
+        consent_team: "Vous tenez le téléphone pour votre équipe : en acceptant, vous acceptez pour tous ceux de votre table – prévenez-les avant."
         not_you: "Ce n'est pas vous ?"
         not_you_text: "Ceci est le lien personnel de %name%. Si vous êtes quelqu'un d'autre, demandez votre propre lien à l'organisateur – chaque participant a le sien."
         time_limit: "Limite de temps : %count% minute|Limite de temps : %count% minutes"
@@ -10683,6 +10709,10 @@ compete:
         consent_minors: "Vous avez moins de 18 ans ? Demandez l'accord d'un parent ou d'un tuteur avant de participer."
         consent_agree: "J'ai compris"
         continue: "Continuer"
+        timer_title: "Comment ça marche"
+        timer_clock: "L'horloge démarre pour tout le monde au même moment – cette page fait le compte à rebours et affiche votre temps."
+        timer_finish: "Appuyez sur « Terminé » dès que votre puzzle est complet. Appui par erreur ? Vous pouvez l'annuler dans les 10 secondes."
+        timer_keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin – l'écran reste allumé tout seul."
         in_app_title: "Ouvrez cette page dans le navigateur de votre téléphone"
         in_app_text: "Le navigateur intégré à %app% risque d'empêcher cette page d'utiliser votre caméra ou de garder l'écran allumé pendant la manche."
         in_app_ios: "Touchez ⋯ (ou l'icône de boussole) et choisissez d'ouvrir la page dans votre navigateur – ou copiez le lien et collez-le dans Safari."
@@ -10715,6 +10745,7 @@ compete:
     checklist:
         title: "Préparez-vous"
         intro: "Placez votre téléphone sur un support, orienté vers votre espace de puzzle. Chaque ligne doit passer au vert."
+        timer_intro: "Gardez votre téléphone à côté de votre puzzle, à portée du bouton « Terminé ». Chaque ligne doit passer au vert."
         row_camera: "Caméra"
         row_clock: "Horloge"
         row_wake: "Écran toujours allumé"
@@ -10723,12 +10754,14 @@ compete:
         row_empty_mat: "Photo du tapis vide"
         row_charger: "Chargeur"
         charger_text: "Branchez le chargeur – la caméra fonctionne pendant toute la manche."
+        timer_charger_text: "Branchez le chargeur si la batterie est faible – l'écran reste allumé pendant toute la manche."
         camera_switch: "Changer de caméra"
         camera_try_again: "Réessayer"
         empty_mat_button: "Prendre la photo"
         empty_mat_hint: "Avant de déballer le puzzle : dirigez la caméra vers votre tapis vide."
         ready: "Je suis prêt(e)"
         ready_hint: "La caméra doit être allumée et l'horloge synchronisée."
+        timer_ready_hint: "L'horloge doit être synchronisée."
         setup_title: "Comment s'installer"
         setup_stand: "Téléphone sur un support, en mode paysage, à au moins 30 cm au-dessus de la table et à une distance de 1 à 1,2 m."
         setup_view: "Tout l'espace de puzzle, toutes les pièces et vos mains visibles en permanence – mains levées comprises."
@@ -10783,11 +10816,21 @@ compete:
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
         wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
+    puzzle:
+        secret: "Puzzle secret"
+        reveal_go: "Révélé au départ"
+        reveal_at: "Révélé à %time%"
+        reveal_later: "Révélé par l'organisateur"
+        picture_go: "Image révélée au départ"
+        picture_at: "Image révélée à %time%"
+        picture_later: "Image révélée par l'organisateur"
+        pieces: "%count% pièces"
     finish:
         button: "Terminé"
         button_hint: "Appuyez dès que votre puzzle est complet."
         recorded: "Arrivée enregistrée"
         verifying: "Votre temps est en cours de vérification."
+        time_recorded: "Votre temps est enregistré"
         undo: "J'ai appuyé par erreur (%seconds%)"
         keep_puzzling: "Pas encore complet ? Continuez"
         keep_puzzling_hint: "Appuyez à nouveau sur « Terminé » quand il le sera – c'est la première arrivée avec un puzzle complet qui compte."
@@ -10804,6 +10847,7 @@ compete:
         invalid_too_many: "Le puzzle compte %total% pièces."
         after_title: "Merci !"
         after_text: "Les résultats seront publiés une fois vérifiés par les organisateurs."
+        after_text_recorded: "Votre résultat est enregistré. Les organisateurs peuvent encore le corriger en cas de problème."
         your_time: "Votre temps enregistré"
         reported_left: "Pièces restantes : %count%"
         reported_placed: "Pièces posées : %count%"
@@ -10896,23 +10940,60 @@ compete:
         turned_on: "L'organisateur a activé la détection de l'arrivée – rechargez la page pour l'utiliser."
         turned_on_reload: "Recharger"
 online_rounds:
+    join_link:
+        title: "Lien d'inscription"
+        intro: "Un seul lien pour tout l'événement : qui l'a s'inscrit lui-même à une manche ouverte – son nom, ses partenaires – et reçoit aussitôt son lien personnel. Partagez-le dans votre groupe, votre newsletter ou votre stream."
+        switch: "Toute personne ayant le lien peut s'inscrire"
+        enable: "Activer"
+        disable: "Désactiver"
+        disable_confirm: "Désactiver le lien d'inscription ? Il cesse de fonctionner aussitôt – le réactiver crée un nouveau lien."
+        off_note: "Le désactiver arrête le lien aussitôt ; le réactiver crée un nouveau lien."
+        share: "Partager"
+        joined: "{0}Personne ne s'est encore inscrit via le lien.|{1}1 personne s'est inscrite via le lien.|]1,Inf[%count% personnes se sont inscrites via le lien."
+        round_open: "Proposer %round% sur le lien d'inscription"
+        closes: "Fin des inscriptions"
+        closes_at_start: "Au départ de la manche"
+        closes_round_end: "À la fin de la manche (retardataires bienvenus)"
+        save_round: "Enregistrer"
+        regenerate: "Nouveau lien"
+        regenerate_confirm: "Créer un nouveau lien d'inscription ? L'ancien cesse aussitôt de fonctionner – tous ceux déjà inscrits gardent leur lien personnel."
+        flash:
+            enable: "Le lien d'inscription est activé."
+            disable: "Le lien d'inscription est désactivé."
+            regenerate: "Un nouveau lien d'inscription est prêt. L'ancien ne fonctionne plus."
+            round: "Enregistré."
+            expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
+            unavailable: "Le lien d'inscription n'est pas disponible pour cet événement."
     settings:
         title: "Chronométrage en ligne"
         unavailable:
             in_person_event: "Le chronométrage en ligne est réservé aux événements en ligne – cet événement a lieu en personne."
-            not_solo: "Pour l'instant, le chronométrage en ligne fonctionne pour les manches en solo. Les duos et les équipes viendront plus tard."
             pick_format: "Le chronométrage en ligne fonctionne pour les manches avec un seul résultat par manche. Dans cette manche, chaque concurrent choisit certains de ses puzzles - modifiez d'abord cela dans les réglages de la manche."
             edit_event: "Modifier l'événement"
         off:
             title: "Cette manche n'utilise pas encore le chronométrage en ligne"
-            intro: "Avec le chronométrage en ligne, chacun participe depuis chez soi grâce à un lien personnel. Son téléphone fait le compte à rebours jusqu'au départ avec le chronomètre de la manche, mesure le temps, prend des photos comme preuves et enregistre le moment où il appuie sur « Terminé »."
+            intro: "Avec le chronométrage en ligne, chacun participe depuis chez soi sur son propre téléphone : le chronomètre de la manche lance une même horloge pour tous, et un appui sur « Terminé » enregistre son temps. Vous choisissez un chronomètre simple ou une caméra sur le puzzle."
             enable: "Activer le chronométrage en ligne"
-            links_note: "Chaque participant de l'événement reçoit un lien personnel. Vous les distribuez depuis la page « Liens personnels »."
+            links_note: "Chaque participant de l'événement reçoit un lien personnel : distribuez-les depuis la page « Liens personnels », ou laissez les gens s'inscrire eux-mêmes avec le lien d'inscription de l'événement."
         on:
             badge: "Activé"
             title: "Cette manche utilise le chronométrage en ligne"
             since: "Activé le %date%."
             since_by: "Activé le %date% par %name%."
+        camera_mode:
+            label: "Mode de participation"
+            "none": "Chronomètre simple"
+            none_line: "Une horloge pour tout le monde, un bouton « Terminé » sur chaque téléphone. Pas de caméra, rien à installer."
+            required: "Caméra sur le puzzle"
+            required_line: "Chaque téléphone filme le puzzle comme preuve – il faut un support de téléphone et un bon éclairage."
+            beta: "Bêta"
+            locked: "Verrouillé du début de la manche jusqu'à la réinitialisation du chronomètre – les téléphones l'utilisent déjà."
+            locked_refused: "La manche a commencé (ou son départ est fixé), le mode de participation ne peut donc plus changer. Réinitialisez le chronomètre de la manche pour le modifier – rien n'a été enregistré."
+        confirmation:
+            label: "Résultats"
+            help: "Vous pouvez corriger n'importe quel résultat lors de la vérification, à tout moment."
+            automatic: "Enregistrés automatiquement – un appui sur « Terminé » devient le résultat une fois passées les 10 secondes pour l'annuler"
+            review: "Confirmés par vous lors de la vérification"
         detection:
             label: "Arrivée"
             how: "Détection : les participants lèvent les deux mains quand leur puzzle est complet – leur téléphone enregistre le moment avec une photo et les secondes autour ; vous le confirmez lors de la vérification. Le bouton « Terminé » fonctionne toujours aussi. Une manche avec détection demande à chaque téléphone un court test pendant l'installation."
@@ -10923,7 +11004,8 @@ online_rounds:
             locked_refused: "La manche a commencé (ou son départ est fixé), la détection de l'arrivée ne peut donc plus changer. Réinitialisez le chronomètre de la manche pour la modifier – rien n'a été enregistré."
         unfinished:
             label: "Quand le temps est écoulé"
-            help: "Ce que déclarent les participants qui n'ont pas terminé, avec une photo de leur puzzle."
+            help: "Ce que déclarent sur leur téléphone les participants qui n'ont pas terminé."
+            camera_photo: "Avec la caméra, une photo de leur puzzle l'accompagne."
             left: "Pièces restantes"
             placed: "Pièces posées"
         missing_pieces:
@@ -10987,7 +11069,6 @@ online_rounds:
             "on": "Activé"
             "off": "Désactivé"
             in_person_event: "En personne"
-            not_solo: "Manches en solo uniquement"
             pick_format: "Un seul résultat par manche uniquement"
             set_up: "Configurer"
             settings: "Paramètres"
@@ -11022,6 +11103,7 @@ online_rounds:
         csv:
             name: "Nom"
             link: "Lien personnel"
+            team: "Équipe"
         qr_sheet:
             title: "Liens personnels – codes QR"
             back: "Retour aux liens personnels"
@@ -11158,6 +11240,7 @@ online_rounds:
         status:
             needs_look: "À examiner"
             confirmed: "Confirmé"
+            automatic: "Enregistré automatiquement"
             unfinished: "Non terminé"
             no_finish: "Sans arrivée"
         list:
@@ -16415,6 +16498,13 @@ event_wizard:
             solo: "Places par table - Solo"
             duo: "Places par table - Duos"
             team: "Places par table - Équipes"
+        online_timing: "Chronométrage en ligne"
+        online_timing_help: "Chacun participe depuis chez soi sur son téléphone : une horloge pour tous, et un appui sur « Terminé » enregistre le temps."
+        online_join_help: "Un seul lien à partager – chacun s'inscrit lui-même à une manche et reçoit aussitôt son lien personnel."
+        online_results: "Avec le chronomètre simple, les résultats sont enregistrés automatiquement ; avec la caméra, vous les confirmez lors de la vérification."
+        online_timing_refused: "Le chronométrage en ligne n'a pas pu être activé – une manche a changé entre-temps (son horloge a démarré, ou on y choisit désormais ses puzzles). Rien n'a été enregistré. Réessayez, ou activez-le sur la page « Chronométrage en ligne » de la manche."
+        online_timing_added: "{1}Chronométrage en ligne sur 1 manche|[0,Inf[Chronométrage en ligne sur %count% manches"
+        online_join_on: "lien d'inscription activé"
     structure:
         title: "Comment se déroule-t-elle ?"
         how_played: "Les concurrents se qualifient-ils pour des manches suivantes ?"
@@ -16586,6 +16676,9 @@ event_wizard:
         stopwatch_test: "Essai : démarrez le chronomètre sans cocher « Révéler les puzzles »"
         participant_links: "Aidez les gens à relier leur profil"
         participant_links_note: "{1}1 personne de votre liste n'a pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions.|[0,Inf[%count% personnes de votre liste n'ont pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions."
+        join_link: "Lien d'inscription – partagez-le"
+        online_test_run: "Faites un essai"
+        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s », appuyez sur « Terminé » – puis réinitialisez le chronomètre et retirez votre inscription de test dans la feuille des participants."
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:
@@ -17035,6 +17128,8 @@ participant_linking:
         import: "import"
         online_link: "lien personnel"
         approved: "approuvé"
+        join_link: "lien d'inscription"
+        join_invite: "a accepté une demande d'équipe"
     flash:
         requested: "Envoyé – l'organisateur va le confirmer."
         dispute_sent: "Ce nom est relié à un autre profil. Nous avons demandé à l'organisateur de vérifier."
@@ -17511,6 +17606,9 @@ native_app:
         scan:
             title: "Scannez vos boîtes de puzzle"
             text: "Connectez-vous pour scanner le code-barres d'une boîte de puzzle et garder une trace de vos puzzles."
+        continue:
+            title: "Connectez-vous pour continuer"
+            text: "Cette partie de MySpeedPuzzling nécessite un compte. Connectez-vous ou créez-en un gratuitement."
     menu:
         language: "Langue"
         # Menu sheet rows in sentence case (the web keeps its own labels)
@@ -17577,6 +17675,7 @@ native_app:
             followed: "Puzzleurs que vous suivez"
             reactions: "Applaudissements"
             faster: "Quelqu'un a été plus rapide que toi"
+            comments: "Commentaires"
         categories:
             messages:
                 label: "Messages"
@@ -17602,6 +17701,9 @@ native_app:
             faster:
                 label: "Quelqu'un a été plus rapide que toi"
                 help: "Un puzzleur a terminé un puzzle que tu as fait plus vite que ton record"
+            comments:
+                label: "Commentaires"
+                help: "Commentaires sur tes résultats et réponses à tes commentaires"
         settings:
             title: "Notifications push"
             intro: "Choisissez ce que votre téléphone vous signale. Tout reste de toute façon sur la page Notifications."
@@ -17642,6 +17744,8 @@ native_app:
                 text: "Autorisez les notifications pour savoir quand un puzzleur que vous suivez ajoute un temps. Vous pouvez le changer à tout moment dans Notifications push."
         faster_body: "%name% a terminé en %time% - devant ton record %yours%"
         faster_body_no_best: "%name% a terminé en %time%"
+        comment_body: "%name% : %text%"
+        comment_reply_body: "%name% a répondu : %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -18260,6 +18364,7 @@ league_roster:
         tickets: "export des billets"
         orders: "export des commandes"
         questionnaire: "réponses au questionnaire"
+        participant_list: "liste des participants"
     whitelist: "Nous ne lisons que le numéro de commande, le titre du billet, les noms, la question sur l'équipe, une colonne de partenaire et l'e-mail du questionnaire. Les numéros de téléphone, adresses, paiements et enregistrements ne sont jamais lus ni conservés."
     captain_only: "Équipes avec seulement leur capitaine pour l'instant : %count%. Les partenaires peuvent être ajoutés plus tard - dans la feuille des participants, ou avec une colonne de partenaire lors d'un prochain envoi."
     event:
@@ -18272,6 +18377,7 @@ league_roster:
         not_recognised: "Nous ne reconnaissons pas « %file% » comme un export de billets. Envoyez l'export des billets ou des commandes et les réponses au questionnaire."
         ambiguous: "« %file% » ressemble à deux sortes d'export à la fois - impossible de savoir laquelle."
         role_twice: "« %file% » et « %other% » sont la même sorte d'export. Envoyez-en un de chaque sorte."
+        list_alone: "« %file% » est une liste des participants - envoyez-la seule, sans autre export."
         unreadable: "Impossible de lire « %file% » : %reason%"
         no_orders: "Nous n'avons trouvé aucun numéro de commande dans ces fichiers."
         not_in_tickets: "Commandes du questionnaire absentes de l'export des billets (%count%) : %orders%. Elles n'ont pas de titre de billet - choisissez leur manche ci-dessous."
@@ -19479,3 +19585,306 @@ share_card:
 og:
     result_title: "%name% : %time% sur %puzzle%"
     result_title_relax: "%name% a terminé %puzzle%"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Pile dans le rythme"
+            ahead: "%margin% d'avance sur la fourchette"
+            past: "Juste au-delà de la fourchette"
+            past_far: "Un peu plus coriace cette fois"
+            back_then: "La fourchette d'alors"
+        detail:
+            inside: "%time% est dans la fourchette %range%."
+            ahead: "%time% a battu la fourchette %range%."
+            ahead_first_try: "Un premier essai plus rapide que prévu."
+            past: "%margin% au-delà de %end%."
+            back_then: "%time%, ajouté plus tard : pas de verdict, seulement la fourchette prévue."
+        bar_label: "Fourchette %range%, temps %time%"
+    eyebrow:
+        attempt: "Prédiction · essai n° %attempt%"
+        first_try: "Prédiction · premier essai"
+        plain: "Prédiction"
+    headline:
+        inside: "Pile à votre rythme"
+        ahead: "%margin% d’avance sur votre fourchette"
+        past: "Juste au-delà de votre fourchette"
+        past_far: "Un peu plus coriace cette fois"
+        back_then: "Votre fourchette à l’époque"
+    detail:
+        inside: "%time% tombe dans votre fourchette de %range%."
+        ahead: "%time% a battu votre fourchette de %range%. Beau progrès."
+        ahead_first_try: "Un premier essai plus rapide que prévu. Belle marge."
+        past: "%margin% au-delà de %end%. Chaque temps ajouté affine la prochaine prédiction."
+        back_then: "%time%, ajouté plus tard : pas de verdict, seulement la fourchette que vos temps précédents indiquaient."
+    bar_label: "Fourchette %range%, votre temps %time%"
+    basis:
+        personal: "D’après votre résolution précédente de ce puzzle|D’après vos %count% résolutions précédentes de ce puzzle"
+        solves: "Votre rythme en %pieces% pièces × les résultats de %count% personne|Votre rythme en %pieces% pièces × les résultats de %count% personnes"
+        solves_other_sizes: "Votre rythme d’autres tailles × les résultats de %count% personne|Votre rythme d’autres tailles × les résultats de %count% personnes"
+        shrunk: "Votre rythme × quelques résolutions et des puzzles semblables"
+        shrunk_other_sizes: "Votre rythme d’autres tailles × quelques résolutions et des puzzles semblables"
+        image: "Votre rythme × ce que suggère l’image"
+        image_other_sizes: "Votre rythme d’autres tailles × ce que suggère l’image"
+        general: "Votre rythme × la difficulté de ce puzzle"
+        tuned: "ajusté aux puzzles comme celui-ci"
+    why: "Pourquoi ?"
+    hide: "Masquer"
+    why_title: "Pourquoi cette fourchette"
+    methodology: "Comment fonctionnent les prédictions"
+    next_try:
+        label: "Votre prochain essai"
+        likely: "probablement %range%"
+    fact:
+        first_time: "Votre premier temps sur ce puzzle"
+        first_time_on: "Votre premier temps sur ce puzzle (%date%)"
+        last_time: "Votre dernier temps sur ce puzzle"
+        last_time_on: "Votre dernier temps sur ce puzzle (%date%)"
+        expected_gain: "Le gain de vitesse attendu par rapport à la dernière fois"
+        harder: "Plus difficile qu’un puzzle moyen de %pieces% pièces"
+        easier: "Plus facile qu’un puzzle moyen de %pieces% pièces"
+        average_value: "Moyenne"
+        average: "Difficulté pour un puzzle de %pieces% pièces"
+        from_players: "d’après 1 personne|d’après %count% personnes"
+        from_few: "d’après quelques résolutions et des puzzles semblables"
+        from_picture: "d’après ce que suggère l’image"
+        half_value: "1 sur 2"
+        half: "Les résolutions tombent dans la bande foncée"
+        half_and_80: "Les résolutions tombent dans la bande foncée · la claire en contient 8 sur 10"
+gift_voucher:
+    meta:
+        title: "Offrez l'adhésion MySpeedPuzzling"
+        description: "Un bon cadeau de 3, 6, 9 ou 12 mois d'adhésion MySpeedPuzzling : livré instantanément, imprimable en 4 couleurs, valable 3 ans."
+    hero:
+        title: "Le cadeau idéal pour un puzzleur"
+        lead: "Offrez des mois d'adhésion MySpeedPuzzling : toutes les statistiques, analyses et outils qui donnent du sens à chaque puzzle."
+    points:
+        instant: "Vous recevez les bons tout de suite, par e-mail et sur votre page d'adhésion."
+        colours: "Chaque bon existe en 4 couleurs : imprimez celle qui lui plaira ou envoyez-le en image."
+        validity: "Valable %years% ans : à utiliser quand bon lui semble."
+        status: "Votre page d'adhésion indique quand un bon a été utilisé."
+    choose: "Choisissez le cadeau"
+    months: "%count% mois|%count% mois"
+    per_month: "%price% par mois"
+    try_it: "Pour découvrir l'adhésion"
+    quantity: "Bons"
+    quantity_hint: "Un par puzzleur"
+    buy_button: "Acheter un bon cadeau"
+    sign_in_to_buy: "Connectez-vous pour acheter un bon"
+    sign_in_why: "Vos bons vous attendront sur votre page d'adhésion."
+    payment_note: "Paiement unique via Stripe, taxes comprises. Aucun abonnement."
+    download: "Image :"
+    buy_another: "Acheter un autre bon cadeau"
+    colour:
+        pink: "Rose"
+        purple: "Violet"
+        navy: "Bleu marine"
+        teal: "Turquoise"
+    status:
+        available: "Pas encore utilisé · valable jusqu'au %date%"
+        redeemed: "Utilisé le %date%"
+        expired: "Expiré"
+        revoked: "Annulé (remboursé)"
+    strip:
+        title: "Vous cherchez le cadeau idéal pour un puzzleur ?"
+        text: "Offrez-lui l'adhésion MySpeedPuzzling."
+        hide: "Masquer"
+    purchased:
+        title: "Les bons cadeaux que vous avez achetés"
+        note: "Nous indiquons seulement quand un bon a été utilisé, jamais par qui."
+    purchased_page:
+        title: "Vos bons cadeaux sont prêts"
+        lead: "Merci ! Voici votre bon. Nous vous l'avons aussi envoyé par e-mail.|Merci ! Voici vos %count% bons. Nous vous les avons aussi envoyés par e-mail."
+        how_to_redeem: "L'heureux puzzleur scanne le QR code du bon ou saisit le code sur myspeedpuzzling.com, dans Adhésion → Utiliser un bon."
+        to_membership: "Voir vos bons sur la page d'adhésion"
+    processing:
+        title: "Merci pour votre achat !"
+        text: "Votre paiement est encore en cours de traitement. Nous vous enverrons les bons par e-mail dès qu'il arrivera ; ils apparaîtront aussi sur votre page d'adhésion."
+    gone:
+        title: "Ce bon n'est plus disponible"
+        redeemed: "Ce bon a déjà été utilisé. Bonne adhésion !"
+        expired: "Ce bon a expiré."
+        revoked: "Ce bon a été annulé car son paiement a été remboursé."
+    flash:
+        try_again: "Un problème est survenu avec votre choix. Veuillez choisir le bon à nouveau."
+    faq:
+        gift:
+            question: "Puis-je offrir l'adhésion ?"
+            answer: "Oui ! Achetez un bon cadeau de 3, 6, 9 ou 12 mois. Vous le recevez tout de suite pour l'imprimer ou l'envoyer, et il est valable 3 ans."
+        redeem:
+            question: "Comment le destinataire utilise-t-il le bon ?"
+            answer: "Il scanne le QR code du bon, ou se connecte sur myspeedpuzzling.com et saisit le code dans Adhésion → Utiliser un bon. Un compte gratuit suffit."
+        member:
+            question: "Et s'il est déjà membre ?"
+            answer: "Aucun problème : les mois s'ajoutent après son adhésion actuelle. Un abonnement en cours n'est simplement pas facturé pendant ces mois."
+        validity:
+            question: "Combien de temps le bon est-il valable ?"
+            answer: "%years% ans à compter de l'achat. Une fois utilisé, les mois commencent aussitôt (ou après son adhésion actuelle)."
+        delivery:
+            question: "Quand vais-je recevoir le bon ?"
+            answer: "Juste après le paiement, par e-mail et sur votre page d'adhésion, en 4 couleurs au choix. Les virements bancaires comme SEPA peuvent prendre quelques jours."
+        refund:
+            question: "Puis-je être remboursé ?"
+            answer: "Un bon pas encore utilisé peut être remboursé : il suffit de nous écrire. Le bon cesse alors de fonctionner."
+result_comments:
+  heading: "Commentaires"
+  sign_in: "Connecte-toi pour lire et écrire des commentaires"
+  show_earlier: "Voir 1 commentaire plus ancien|Voir %count% commentaires plus anciens"
+  placeholder: "Ajouter un commentaire…"
+  field_label: "Commentaire"
+  post: "Publier"
+  reply: "Répondre"
+  replying_to: "Réponse à %name%"
+  cancel_reply: "Annuler la réponse"
+  cancel: "Annuler"
+  save: "Enregistrer"
+  edit: "Modifier"
+  delete: "Supprimer"
+  remove: "Retirer"
+  delete_confirm: "Supprimer ce commentaire ?"
+  remove_confirm: "Retirer ce commentaire ?"
+  edited: "modifié"
+  deleted_line: "Commentaire supprimé"
+  hidden_line: "Commentaire masqué"
+  private_note: "Les autres voient ton commentaire comme venant d'un Puzzleur masqué, sauf s'ils peuvent voir ton profil."
+  actions: "Actions du commentaire"
+  muted: "Tu ne peux pas commenter pour le moment."
+  too_many: "Tu commentes beaucoup - réessaie dans quelques minutes."
+  empty: "Écris d'abord quelque chose."
+  too_long: "Un commentaire peut faire au plus %max% caractères."
+  failed: "Ça n'a pas marché - réessaie"
+  posted: "Commentaire publié"
+  saved: "Commentaire enregistré"
+  deleted: "Commentaire supprimé"
+  removed: "Commentaire retiré"
+  entry_label: "Commentaires : %count%"
+  back_to_result: "Retour au résultat"
+  mine:
+    title: "Tes commentaires"
+    intro: "Tous les commentaires que tu as écrits sur les résultats des autres. Tu peux en supprimer n'importe lequel ici, même quand les commentaires sont masqués pour toi."
+    empty: "Tu n'as encore écrit aucun commentaire."
+    on_result: "Sur un résultat de %puzzle% (%date%)"
+    unavailable: "Sur un résultat que tu ne peux plus voir"
+    reply: "Ta réponse"
+    deleted: "Supprimé - gardé 30 jours pour la modération, puis effacé."
+    open: "Ouvrir"
+    more: "Voir plus"
+comments_opt_out:
+  label: "Masquer les commentaires"
+  help: "Vous ne verrez plus les commentaires et ne recevrez aucune notification à leur sujet. Rien n'est supprimé."
+reactions_opt_out:
+  label: "Masquer les applaudissements"
+  help: "Vous ne verrez plus les applaudissements et ne recevrez aucune notification à leur sujet. Rien n'est supprimé."
+online_join:
+    title: "S'inscrire : %event%"
+    eyebrow: "Compétition en ligne"
+    copy: "Copier"
+    copied: "Copié"
+    round:
+        choose: "Choisissez une manche"
+        solo: "Solo"
+        duo: "Duos"
+        team: "Équipes"
+        team_of: "[0,Inf[Équipes de %count%"
+    known:
+        line: "Ce navigateur s'est inscrit sous le nom %name%."
+        not_you: "Ce n'est pas vous ?"
+    form:
+        you_label: "Vous vous inscrivez en tant que"
+        you: "Vous (%name%)"
+        name: "Votre nom"
+        partners_pair: "Votre partenaire"
+        partners_team: "Vos coéquipiers"
+        partner_label: "Partenaire %number%"
+        partner_placeholder: "Nom"
+        partner_optional: "Nom (facultatif)"
+        pick_label: "Ou choisissez un puzzleur que vous connaissez"
+        pick_placeholder: "Choisissez parmi les personnes avec qui vous avez puzzlé"
+        pick_why: "Le puzzleur choisi reçoit une demande – son nom n'est relié qu'une fois qu'il l'accepte."
+        add_teammate: "Ajouter un coéquipier"
+        team_name_pair: "Nom du duo"
+        team_name_team: "Nom de l'équipe"
+        optional: "(facultatif)"
+        country: "Pays"
+        country_none: "Choisissez votre pays"
+        email: "E-mail"
+        email_why: "Uniquement pour vous envoyer votre lien personnel – pour ne jamais le perdre."
+        submit: "S'inscrire"
+        what_next: "Vous recevez tout de suite votre lien personnel vers la compétition."
+    error:
+        expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
+        check_failed: "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Veuillez réessayer."
+        check_unavailable: "La vérification n'est pas disponible pour le moment. Veuillez réessayer dans une minute."
+        check_not_loaded: "La vérification ne s'est pas chargée. Veuillez recharger la page."
+        too_many: "Trop de tentatives – veuillez patienter quelques minutes."
+    refusal:
+        name_missing: "Veuillez saisir votre nom."
+        name_too_long: "Ce nom est trop long."
+        too_few_members: "Veuillez ajouter vos partenaires."
+        too_many_members: "Il y a trop de personnes pour cette manche."
+        picked_twice: "Le même puzzleur est choisi deux fois."
+        pick_not_offered: "Ce puzzleur ne peut pas être choisi."
+        pick_already_in: "Ce puzzleur est déjà dans cette manche."
+        team_name_too_long: "Ce nom est trop long."
+        email_invalid: "Cette adresse e-mail ne semble pas correcte."
+    state:
+        link_off:
+            title: "Ce lien ne fonctionne pas"
+            line: "Le lien d'inscription a été désactivé ou remplacé. Demandez le lien actuel à l'organisateur."
+        not_online:
+            title: "Ce lien ne fonctionne pas"
+            line: "Le lien d'inscription a été désactivé ou remplacé. Demandez le lien actuel à l'organisateur."
+        round_not_open:
+            title: "Rien à rejoindre pour le moment"
+            line: "Aucune manche n'est ouverte sur ce lien pour le moment. Revenez plus tard ou demandez à l'organisateur."
+        joining_closed:
+            title: "Les inscriptions sont closes"
+            line: "La manche a commencé, les inscriptions sont donc closes. Si vous pensez devoir y être, demandez à l'organisateur."
+        registration_closed:
+            title: "L'inscription est close"
+            line: "L'événement est complet ou l'inscription est terminée. Demandez à l'organisateur."
+        already_joined:
+            title: "Vous êtes inscrit(e) à toutes les manches ouvertes"
+            line: "Vous êtes déjà inscrit(e) à toutes les manches ouvertes sur ce lien. Votre lien personnel est dans votre e-mail ou enregistré dans ce navigateur."
+    joined:
+        title: "Vous êtes inscrit(e) !"
+        waitlisted_title: "Vous êtes en liste d'attente"
+        waitlisted_line: "L'événement est complet pour le moment. L'organisateur vous préviendra quand une place se libérera – vous recevrez alors votre lien personnel."
+        link_intro: "Voici votre lien personnel vers la compétition. Ouvrez-le sur l'appareil avec lequel vous ferez le puzzle."
+        open: "Ouvrir ma page de compétition"
+        qr_hint: "Scannez-le avec le téléphone que vous utiliserez."
+        saved: "Enregistré dans ce navigateur – revenez sur cette page quand vous voulez."
+        mailed: "Nous vous l'avons aussi envoyé par e-mail."
+        partners: "Votre équipe"
+        claim_share: "Envoyer son lien"
+        claim_share_title: "Votre place à %event%"
+        claim_why: "Vos partenaires relient leur propre profil grâce à leur lien – leurs résultats deviennent les leurs. Personne n'y est obligé."
+        request_sent: "Demande envoyée à %name%"
+        linked: "Relié"
+        another: "S'inscrire à une autre manche"
+    invite:
+        line_pair: "%name% vous a choisi(e) comme partenaire."
+        line_team: "%name% vous a choisi(e) pour son équipe."
+        why: "Si vous acceptez, la place est reliée à votre profil – le résultat sera le vôtre. Si vous refusez, votre nom reste simplement tel quel."
+        accept: "Accepter"
+        decline: "Refuser"
+        open:
+            title: "Puzzler ensemble ?"
+        accepted:
+            title: "Vous êtes inscrit(e) !"
+            line: "La place est reliée à votre profil."
+        declined:
+            title: "Refusé"
+            line: "Rien n'a été relié à votre profil."
+        not_available:
+            title: "Cette demande n'est pas disponible"
+            line: "Elle a peut-être déjà reçu une réponse ou n'est plus ouverte."
+        already_in:
+            title: "Vous êtes déjà dans cette manche"
+            line: "Votre place reste telle quelle, cette demande ne peut donc pas être acceptée."
+    notification:
+        invited: "%name% vous a choisi(e) pour %event%."
+        invited_push: "%name% vous a choisi(e) pour %event% – acceptez ou refusez."
+        answer: "Répondre"

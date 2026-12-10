@@ -1,5 +1,23 @@
 {% extends 'base.html.twig' %}
 
+{% macro origin(voucher) %}
+    {% if voucher.purchase %}
+        {% set purchase = voucher.purchase %}
+        <span class="badge bg-success-subtle text-success-emphasis">Bought</span>
+        <small class="text-muted">
+            {{ purchase.pricePerVoucher }}
+            {% if purchase.buyerId %}
+                &bull; <a href="{{ path('player_profile', {playerId: purchase.buyerId}) }}">{{ player_display_name(purchase.buyerName, purchase.buyerCode) }}</a>
+            {% endif %}
+            &bull; {{ purchase.paidAt|date('d.m.Y') }}
+            {% if purchase.quantity > 1 %}&bull; 1 of {{ purchase.quantity }}{% endif %}
+            {% if purchase.refundedAt %}&bull; <span class="text-danger">refunded {{ purchase.refundedAt|date('d.m.Y') }}</span>{% endif %}
+        </small>
+    {% else %}
+        <span class="badge bg-secondary-subtle text-secondary-emphasis">Issued</span>
+    {% endif %}
+{% endmacro %}
+
 {% block title %}Vouchers{% endblock %}
 
 {% block content %}
@@ -8,7 +26,7 @@
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'available' ? 'active' : '' }}"
-               href="{{ path('admin_vouchers', {tab: 'available'}) }}">
+               href="{{ path('admin_vouchers', {tab: 'available', origin: origin.value}) }}">
                 Available
                 {% if counts.available > 0 %}
                     <span class="badge bg-success">{{ counts.available }}</span>
@@ -17,7 +35,7 @@
         </li>
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'used' ? 'active' : '' }}"
-               href="{{ path('admin_vouchers', {tab: 'used'}) }}">
+               href="{{ path('admin_vouchers', {tab: 'used', origin: origin.value}) }}">
                 Used
                 {% if counts.used > 0 %}
                     <span class="badge bg-secondary">{{ counts.used }}</span>
@@ -26,8 +44,8 @@
         </li>
         <li class="nav-item">
             <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'expired' ? 'active' : '' }}"
-               href="{{ path('admin_vouchers', {tab: 'expired'}) }}">
-                Expired
+               href="{{ path('admin_vouchers', {tab: 'expired', origin: origin.value}) }}">
+                Expired / revoked
                 {% if counts.expired > 0 %}
                     <span class="badge bg-danger">{{ counts.expired }}</span>
                 {% endif %}
@@ -35,9 +53,17 @@
         </li>
     </ul>
 
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Where the vouchers come from">
+        {% for choice in [{value: 'all', label: 'All'}, {value: 'bought', label: 'Bought'}, {value: 'issued', label: 'Issued'}] %}
+            <a class="btn btn-sm rounded-pill {{ origin.value == choice.value ? 'btn-dark' : 'btn-outline-secondary' }}"
+               href="{{ path('admin_vouchers', {tab: active_tab, origin: choice.value}) }}"
+               {% if origin.value == choice.value %}aria-current="true"{% endif %}>{{ choice.label }}</a>
+        {% endfor %}
+    </div>
+
     {% if vouchers is empty %}
         <div class="alert alert-info">
-            No {{ active_tab }} vouchers.
+            No {{ active_tab }}{% if origin.value != 'all' %} {{ origin.value }}{% endif %} vouchers.
         </div>
     {% else %}
         <div class="card shadow">
@@ -47,6 +73,7 @@
                         <tr class="d-none d-md-table-row">
                             <th>Code</th>
                             <th>Type</th>
+                            <th>Origin</th>
                             <th>Value</th>
                             <th>Usage</th>
                             <th>Valid Until</th>
@@ -74,6 +101,7 @@
                                             {% endif %}
                                             &bull; Valid until {{ voucher.validUntil|date('d.m.Y') }}
                                         </small>
+                                        <div>{{ _self.origin(voucher) }}</div>
                                     </div>
                                     {% if active_tab == 'used' and voucher.voucherType.singleUse %}
                                         <div class="d-md-none">
@@ -101,6 +129,9 @@
                                     {% endif %}
                                 </td>
                                 <td class="d-none d-md-table-cell">
+                                    {{ _self.origin(voucher) }}
+                                </td>
+                                <td class="d-none d-md-table-cell">
                                     {{ voucher.value }}
                                 </td>
                                 <td class="d-none d-md-table-cell">
@@ -112,6 +143,9 @@
                                 <td class="d-none d-md-table-cell">
                                     {% if voucher.isUsed %}
                                         <span class="badge bg-secondary">Used</span>
+                                    {% elseif voucher.isRevoked %}
+                                        <span class="badge bg-danger">Revoked</span>
+                                        <br><small class="text-muted">{{ voucher.revokedAt|date('d.m.Y') }}</small>
                                     {% elseif voucher.isExpired(now) %}
                                         <span class="badge bg-danger">Expired</span>
                                     {% else %}

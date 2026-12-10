@@ -4,6 +4,7 @@
     moment of the touch itself.
 #}
 <section class="compete-screen compete-screen--waiting" data-compete-screen="waiting" aria-labelledby="compete-waiting-line" hidden>
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
     <div class="compete-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
     <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="waitingLine">{{ 'compete.screen.waiting'|trans }}</p>
     {% if round is not null %}
@@ -22,6 +23,7 @@
 </section>
 
 <section class="compete-screen compete-screen--running" data-compete-screen="running" aria-labelledby="compete-running-clock" hidden>
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'row'}) }}
     <div class="compete-clock compete-clock--running" id="compete-running-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
     <p class="compete-clock-caption" data-compete-field="remaining"></p>
     {%~ if detection is defined and detection is not null %}
@@ -35,9 +37,11 @@
 </section>
 
 <section class="compete-screen compete-screen--finished" data-compete-screen="finished" aria-labelledby="compete-finished-title" hidden>
-    <p class="compete-finished-title" id="compete-finished-title"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ 'compete.finish.recorded'|trans }}</p>
+    {# Recorded automatically (join-link.md §3.2): once the undo window passed the title says the time is the result and
+       nothing is "being verified" (compete_flow.js finishCaption()) #}
+    <p class="compete-finished-title" id="compete-finished-title"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i><span data-compete-show="finishTitleTap">{{ 'compete.finish.recorded'|trans }}</span><span data-compete-show="finishTitleRecorded" hidden>{{ 'compete.finish.time_recorded'|trans }}</span></p>
     <div class="compete-clock compete-clock--result" data-compete-field="finishTime"></div>
-    <p class="compete-clock-caption">{{ 'compete.finish.verifying'|trans }}</p>
+    <p class="compete-clock-caption" data-compete-show="finishVerifying">{{ 'compete.finish.verifying'|trans }}</p>
 
     <button type="button" class="btn btn-outline-danger btn-lg compete-undo" data-compete-show="undo" data-action="compete#undoFinish" hidden>
         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-compete-field="undoLabel"></span>
@@ -82,7 +86,8 @@
     </div>
     <p class="compete-reported" data-compete-show="afterPieces" data-compete-field="piecesReported" hidden></p>
 
-    <p>{{ 'compete.timeup.after_text'|trans }}</p>
+    <p data-compete-show="afterVerifying">{{ 'compete.timeup.after_text'|trans }}</p>
+    <p data-compete-show="afterRecorded" hidden>{{ 'compete.timeup.after_text_recorded'|trans }}</p>
     <p class="compete-alert" data-compete-show="afterPending" role="status" hidden>{{ 'compete.timeup.keep_open'|trans }}</p>
 
     {% if results_url is not null %}

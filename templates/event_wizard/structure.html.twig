@@ -215,6 +215,10 @@
                     </div>
                 </div>
             {% endfor %}
+            {% if form.timezone is defined %}
+                {#- A country with several clocks (US, Canada, Australia…): the zone of the starts is asked, its zones first -#}
+                <div class="col-12 col-sm-8 mt-3" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
+            {% endif %}
 
             <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
                 {{ form_widget(form.create, {attr: {class: rounds is empty ? 'btn btn-primary' : 'btn btn-danger', 'data-event-wizard-create': ''}}) }}
@@ -306,6 +310,10 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add"><i class="ci-plus me-1"></i>{{ 'event_wizard.structure.add_round'|trans }}</button>
             </div>
             {% if rounds is empty %}<p class="form-text mt-2">{{ 'event_wizard.structure.empty_help'|trans }}</p>{% endif %}
+            {% if form.timezone is defined %}
+                {#- A country with several clocks: the zone of the starts - changed, every round keeps its wall time in it -#}
+                <div class="col-12 col-sm-8 mt-3" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
+            {% endif %}
 
             <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
                 <button type="submit" class="btn btn-primary" data-event-wizard-continue>{{ 'event_wizard.save_continue'|trans }} <i class="ci-arrow-right ms-1"></i></button>

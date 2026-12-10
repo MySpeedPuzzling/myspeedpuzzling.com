@@ -23,6 +23,9 @@
     csrfToken: connect.status != 'anonymous' ? csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Compete\\CompetePageController::CONNECT_CSRF_TOKEN_ID')) : null,
 }) %}
 {% set minutes_limit = round is not null ? round.minutesLimit : null %}
+{# The simple timer or the camera on the puzzle (join-link.md §3.1) - the script keeps it current (compete_flow.js
+   cameraModeOf()); compete.scss shows [data-camera-only] / [data-timer-only] by it #}
+{% set camera_mode = state.round.settings.camera ?? 'required' %}
 
 {% block title %}{{ participant.name }} - {{ competition.name }}{% endblock %}
 {% block meta_description %}{{ 'compete.page.meta_description'|trans }}{% endblock %}
@@ -45,6 +48,7 @@
          data-ptr-ignore
          data-screen="{{ initial_screen }}"
          data-camera="idle"
+         data-camera-mode="{{ camera_mode }}"
          data-connection="online"
          data-compete-participant-id-value="{{ participant.id }}"
          data-compete-urls-value="{{ urls|json_encode|e('html_attr') }}"
@@ -61,7 +65,16 @@
                 {% if round is not null %}<span class="compete-bar-round">{{ round.name }}</span>{% endif %}
             </div>
             <div class="compete-bar-side">
+                {%~ if state.team is not null %}
+                {# A pair/team competes on one entry (join-link.md §3.3): the bar names the team, the person stays in the title #}
+                <span class="compete-bar-person compete-bar-person--team" title="{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}">
+                    <i class="bi bi-people-fill" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{ 'compete.page.team_label'|trans }}:</span>
+                    {{ state.team.name }}
+                </span>
+                {%~ else %}
                 <span class="compete-bar-person">{{ participant.name }}</span>
+                {%~ endif %}
                 <span class="compete-status" aria-live="off">
                     <span class="compete-status-item compete-status-camera" data-compete-field="statusCamera"></span>
                     <span class="compete-status-item compete-status-connection" data-compete-field="statusConnection"></span>

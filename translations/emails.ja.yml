@@ -660,3 +660,44 @@ lifetime_store_billing:
     content_google_play: |
         <p>バウチャーにより、MySpeedPuzzlingの生涯メンバーになりました。コミュニティにご参加いただきありがとうございます！</p>
         <p>メンバーシップはGoogle Playで請求されており、そちらで解約するまで請求が続きます。こちらで停止することはできません。<a href="%manageUrl%">Google Playのサブスクリプション</a>から解約してください。生涯メンバーシップには影響しません。</p>
+gift_vouchers_purchased:
+    subject: "MySpeedPuzzlingギフト券（%count%枚）"
+    preheader: "ありがとうございます！ギフト券を印刷・送付できます。"
+    title: "ギフト券の準備ができました！"
+    intro: "MySpeedPuzzlingのメンバーシップを贈っていただきありがとうございます！メンバーシップ%monthsText%分のギフト券（%count%枚）をお届けします。"
+    forward: "このメールはそのまま贈る相手に転送できます。好きな色のギフト券を印刷して渡すこともできます。"
+    voucher: "MySpeedPuzzlingギフト券"
+    voucher_value: "メンバーシップ%monthsText%"
+    code: "ギフト券コード"
+    redeem: "ギフト券を利用する"
+    pictures: "印刷用ギフト券 - 色を選んでください："
+    colour:
+        pink: "ピンク"
+        purple: "パープル"
+        navy: "ネイビー"
+        teal: "ティール"
+    how_to_redeem: |
+        <p>受け取った方はギフト券のQRコードを読み取るか、<a href="%claimUrl%">myspeedpuzzling.com</a>にログインしてコードを入力します。すでにメンバーの場合は、今のメンバーシップの後に月数が追加されます。</p>
+        <p>ギフト券は<b>%validUntil%</b>まで利用できます。</p>
+    buyer_note: "購入された方へ：ギフト券と利用状況は<a href=\"%membershipUrl%\" style=\"color: #6b7488;\">メンバーシップページ</a>でいつでも確認できます。"
+    thanks: "MySpeedPuzzlingを応援し、パズルの楽しさを広めてくださりありがとうございます！"
+
+online_join_link:
+    subject: "%event% へのあなた専用のリンク"
+    preheader: "オンライン大会へのあなた専用のリンクです。このメールは保管しておいてください。"
+    title: "参加登録が完了しました：%event%"
+    greeting: "%name%さん、こんにちは"
+    intro: "%round%（開始：%time%）に参加登録しました。パズルを組むときに使う端末で、あなた専用のリンクを開いてください。"
+    button: "自分の大会ページを開く"
+    keep_private: "このリンクはあなただけのものです。リンクを持っている人は誰でもあなたとして出場できるため、他の人と共有しないでください。"
+    why: "%event% への参加登録の際にこのアドレスが入力されたため、このメールをお送りしています。"
+
+competition_join_invite:
+    subject: "%sender%さんが%event%のメンバーにあなたを選びました"
+    preheader: "MySpeedPuzzlingで承認または辞退してください。回答するまで何も連携されません。"
+    title: "%sender%さんが一緒にパズルを組む相手にあなたを選びました"
+    greeting: "%name%さん、こんにちは"
+    intro: "%sender%さんが%event%の%round%に参加登録し、あなたをパートナーに選びました。"
+    button: "承認または辞退する"
+    why: "承認すると、この枠があなたのプロフィールに連携され、結果はあなたのものになります。回答するまで何も起こりません。"
+    opt_out: "メール通知がオンになっているため、このメールをお送りしています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">このメールを停止する</a>"

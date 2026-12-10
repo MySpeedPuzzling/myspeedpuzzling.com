@@ -8,7 +8,8 @@
     item_label (optional): the item's words instead of the variant's
 #}
 {% set tid = time_id|lower %}
-{% set icon = is_ios() ? 'bi-box-arrow-up' : 'bi-share' %}
+{#- The box with the arrow up on every platform (Jan 2026-12-09) -#}
+{% set icon = 'bi-box-arrow-up' %}
 {% set label = item_label is defined and item_label is not null ? item_label : (variant in ['link', 'menu'] ? 'share_card.share_story'|trans : 'share_card.share'|trans) %}
 {% set classes = variant == 'menu' ? 'dropdown-item hf-menu-item' : (variant == 'button' ? 'btn btn-outline-primary btn-sm rx-share-button' : 'btn btn-link rx-share-link') %}
 {% if is_native_app() and native_bridge_component('share') %}

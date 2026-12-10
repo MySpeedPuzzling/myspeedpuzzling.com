@@ -29,8 +29,8 @@ final class VoucherImageController extends AbstractController
 
         $now = $this->clock->now();
 
-        // Check if voucher is expired
-        if ($voucher->isExpired($now)) {
+        // Check if voucher is expired, or a bought one whose payment came back
+        if ($voucher->isExpired($now) || $voucher->isRevoked()) {
             throw $this->createNotFoundException('Voucher has expired');
         }
 

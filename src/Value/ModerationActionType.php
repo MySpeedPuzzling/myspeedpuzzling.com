@@ -17,6 +17,8 @@ enum ModerationActionType: string
     case GalleryShownAgain = 'gallery_shown_again';
     // A photo uploaded to an event removed by the moderators (docs/features/galleries.md §4.2) - row and object go
     case EventPhotoRemoved = 'event_photo_removed';
+    // A comment on a result removed by an admin (docs/features/home-feed/phase-4-comments.md) - soft, kept 30 days
+    case ResultCommentRemoved = 'result_comment_removed';
     case MuteLifted = 'mute_lifted';
     case BanLifted = 'ban_lifted';
 }

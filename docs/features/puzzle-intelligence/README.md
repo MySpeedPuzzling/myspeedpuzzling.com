@@ -607,7 +607,7 @@ with no data migration. With `v7`:
 | The Picker's filters and gap order (pre-LIMIT) | `CandidateCentreSql` - the candidate's centre in SQL with the calculator's operations (README of the Picker §6.4); the pace table by piece count from PHP (`GetPlayerPredictions::candidatePaces()`, one statement more on such a draw); the pictures' taste projections stored by the candidate's jobs (`candidate_picture_projection`, read only while current) |
 | Personal estimates (Insights, hidden) | `GetPersonalEstimates` - the same rule, the candidate's numbers (estimates.md "Which number") |
 | Stored shown prediction of an added time | `SolvingTimePredictor`: the candidate's live prediction (`forDisplay()`), `prediction_model_version` 7; its candidate row is written whatever `PREDICTION_CANDIDATE_ROWS` says |
-| Reconstructed shown predictions | `BackfillSolvingTimePredictionsHandler`: the candidate's reconstruction; `--recompute-reconstructed` replaces every reconstructed shown prediction made by the other model or before the shown model's fit (prediction-history.md "The shown model switch") |
+| Reconstructed shown predictions | `BackfillSolvingTimePredictionsHandler` (and a back-dated add in its request): the candidate's reconstruction for a pending / re-evaluated time; once stored it is frozen - since 2026-12-09 `--recompute-reconstructed` replaces side rows only (prediction-history.md "A shown prediction is frozen") |
 | Calibration report | `GetPredictionCalibration`: the candidate's live rows (model 7; repeats are its `w|` buckets) |
 
 Kept as they are: **k = 0 prior-only predictions stay unshown** (a candidate first try without any index - its k - is

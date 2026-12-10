@@ -8,7 +8,6 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,9 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class DisplaysLinksTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
-    private const string ONLINE_FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
 
     private const string EVENT = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
@@ -29,13 +25,6 @@ final class DisplaysLinksTest extends WebTestCase
 
     private const string ONLINE_EVENT = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string CONTROL_ROOM = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control';
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testTheStopwatchPageLinksToTheDisplays(): void
     {
@@ -73,7 +62,6 @@ final class DisplaysLinksTest extends WebTestCase
 
     private function controlRoomTools(): string
     {
-        $this->overrideFeatureFlagEnv(self::ONLINE_FLAG, true);
         $browser = $this->browser(self::ORGANISER);
         $connection = self::getContainer()->get(Connection::class);
         $connection->executeStatement(

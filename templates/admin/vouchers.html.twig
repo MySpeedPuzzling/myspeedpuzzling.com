@@ -3,7 +3,7 @@
 {% macro origin(voucher) %}
     {% if voucher.purchase %}
         {% set purchase = voucher.purchase %}
-        <span class="badge bg-success-subtle text-success-emphasis">Bought</span>
+        <span class="badge bg-success">Bought</span>
         <small class="text-muted">
             {{ purchase.pricePerVoucher }}
             {% if purchase.buyerId %}
@@ -14,7 +14,7 @@
             {% if purchase.refundedAt %}&bull; <span class="text-danger">refunded {{ purchase.refundedAt|date('d.m.Y') }}</span>{% endif %}
         </small>
     {% else %}
-        <span class="badge bg-secondary-subtle text-secondary-emphasis">Issued</span>
+        <span class="badge bg-secondary">Issued</span>
     {% endif %}
 {% endmacro %}
 

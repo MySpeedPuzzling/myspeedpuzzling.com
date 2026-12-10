@@ -1,0 +1,28 @@
+{# The gift promo card (docs/features/gift-vouchers.md "Promo card"): Home, the player's own profile and the membership
+   page, web only, for whom GiftVoucherPromo lets in (gift_promo_shown(placement) - the caller asks). The Puzzled card's
+   lava lamp in the brand's own warm colours (coral, raspberry, a touch of gold), so the two never look alike; the whole
+   card opens the gift page (stretched link on the button, `?from=` tells which placement sold). × hides it on all
+   three placements for good (dismiss-hint, HintType::GiftVoucherPromo). `placement`: home | profile | membership. #}
+<div class="gift-promo {{ class|default('mb-3') }}"
+     data-testid="gift-promo-{{ placement }}"
+     {{ stimulus_controller('dismiss-hint', {
+         url: path('dismiss_hint'),
+         type: constant('SpeedPuzzling\\Web\\Value\\HintType::GiftVoucherPromo').value,
+     }) }}>
+    <span class="gift-promo__lava" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <div class="gift-promo__body">
+        <span class="gift-promo__icon" aria-hidden="true"><i class="ci-gift"></i></span>
+        <div class="gift-promo__main">
+            <p class="gift-promo__text mb-0">
+                <strong class="gift-promo__title">{{ 'gift_voucher.promo.title'|trans }}</strong>
+                <span class="gift-promo__line">{{ 'gift_voucher.promo.line'|trans }}</span>
+            </p>
+            <a href="{{ path('gift_membership', {from: placement}) }}" class="gift-promo__button stretched-link">{{ 'gift_voucher.promo.button'|trans }}</a>
+        </div>
+    </div>
+    <button type="button"
+            class="gift-promo__close"
+            aria-label="{{ 'gift_voucher.promo.hide'|trans }}"
+            title="{{ 'gift_voucher.promo.hide'|trans }}"
+            {{ stimulus_action('dismiss-hint', 'dismiss') }}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>

@@ -64,6 +64,25 @@ picture says "N months of membership" (not "free") for a bought voucher.
 
 **The buyer's list** never says who redeemed a voucher (private profiles, blocklist) - only when.
 
+## Promo card (Jan 2026-12-10)
+
+A lava-lamp card to sell gifts before Christmas: the Puzzled card's moving blobs in the brand's warm colours (coral
+`$primary`, raspberry, a touch of gold on deep raspberry), glass gift icon, white "Gift a voucher" pill (the whole card
+links to the gift page with `?from=home|profile|membership`), × top right.
+
+- **Where:** Home (the signed-in feed), the player's own profile, the membership page - **web only** (no purchase in the
+  apps). `templates/gift_voucher/_promo_card.html.twig`, styles `.gift-promo` in `_gift-voucher.scss`.
+- **When:** Home + profile 15 Nov - 24 Dec (`GiftVoucherSeason::isBeforeChristmas()`), the membership page the whole
+  season (15 Nov - 6 Jan).
+- **One lava card at a time:** on Home and the profile the gift card goes first and the Puzzled card waits; after 24 Dec
+  Puzzled takes the place.
+- **×** hides it on all three for good (`HintType::GiftVoucherPromo`), and the old strip does not come back.
+- **Gate:** `GIFT_PROMO` (`GiftVoucherPromo`, Twig `gift_promo_shown(placement)`): `admins` (default) | `everyone` | off.
+  Whom it is released to gets the card instead of the old strip on the membership page; everybody else keeps the strip
+  ("Gift a voucher" button, aligned with the text on phones) - docs/features/feature_flags.md "GIFT_PROMO".
+- **Text (6 locales):** "The perfect gift for a puzzler doesn't exist…" / "Oh wait, here it is: MySpeedPuzzling
+  membership." (`gift_voucher.promo.*`).
+
 ## Admin
 
 `/admin/vouchers` filters All / Bought / Issued (`?origin=`, `VoucherOrigin` - bought = `voucher.purchase_id` set). A

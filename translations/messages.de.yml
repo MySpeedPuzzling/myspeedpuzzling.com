@@ -19658,6 +19658,11 @@ recap_prediction:
         half: "Lösungen landen im dunklen Band"
         half_and_80: "Lösungen landen im dunklen Band · das helle Band fasst 8 von 10"
 gift_voucher:
+    promo:
+        title: "Das perfekte Geschenk für Puzzler gibt es nicht…"
+        line: "Moment, hier ist es: die MySpeedPuzzling-Mitgliedschaft."
+        button: "Gutschein verschenken"
+        hide: "Geschenktipp ausblenden"
     meta:
         title: "MySpeedPuzzling-Mitgliedschaft verschenken"
         description: "Ein Geschenkgutschein für 3, 6, 9 oder 12 Monate MySpeedPuzzling-Mitgliedschaft - sofort da, in 4 Farben druckbar, 3 Jahre gültig."

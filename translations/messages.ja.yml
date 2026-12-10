@@ -19622,6 +19622,11 @@ recap_prediction:
         half: "濃い帯に入る完成の割合"
         half_and_80: "濃い帯に入る完成の割合 · 薄い帯には10回に8回"
 gift_voucher:
+    promo:
+        title: "パズラーへの完璧なプレゼントなんて存在しない…"
+        line: "と思ったら、ありました：MySpeedPuzzlingのメンバーシップ。"
+        button: "ギフト券を贈る"
+        hide: "ギフトのお知らせを非表示"
     meta:
         title: "MySpeedPuzzlingメンバーシップをギフトに"
         description: "MySpeedPuzzlingメンバーシップ3・6・9・12か月分のギフト券。すぐに届き、4色から選んで印刷でき、3年間有効です。"

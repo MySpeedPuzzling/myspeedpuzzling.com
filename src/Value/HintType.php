@@ -33,6 +33,10 @@ enum HintType: string
     // (docs/features/gift-vouchers.md) - × hides it for good, the small "Buy a gift voucher" button stays
     case GiftVoucherStrip = 'gift_voucher_strip';
 
+    // The lava-lamp gift promo card on Home, the own profile and the membership page (docs/features/gift-vouchers.md
+    // "Promo card") - one × hides it on all three, for good
+    case GiftVoucherPromo = 'gift_voucher_promo';
+
     // Not banners: "the player opened this from the Getting started guide", stored the same
     // way so the guide can tick steps that leave no other trace (docs/features/getting-started-guide.md)
     case GuideStatisticsSeen = 'guide_statistics_seen';

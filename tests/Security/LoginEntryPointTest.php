@@ -72,6 +72,7 @@ final class LoginEntryPointTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('name="return"', (string) $browser->getResponse()->getContent());
     }
+
     /**
      * @return iterable<string, array{string}>
      */

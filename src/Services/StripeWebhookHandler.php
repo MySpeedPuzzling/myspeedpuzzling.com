@@ -8,11 +8,17 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\CancelMembershipSubscription;
 use SpeedPuzzling\Web\Message\CreateAffiliatePayout;
 use SpeedPuzzling\Web\Message\EnableSavingPaymentMethodOnSubscription;
+use SpeedPuzzling\Web\Message\FulfilGiftVoucherPurchase;
 use SpeedPuzzling\Web\Message\NotifyAboutFailedPayment;
+use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
 use SpeedPuzzling\Web\Message\TerminateMembershipDueToDispute;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
+use SpeedPuzzling\Web\Value\GiftVoucherOffer;
+use Stripe\Charge;
+use Stripe\Checkout\Session;
 use Stripe\Dispute;
 use Stripe\Invoice;
+use Stripe\PaymentIntent;
 use Stripe\Subscription;
 use Stripe\Webhook;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -106,12 +112,60 @@ readonly final class StripeWebhookHandler
                 }
                 break;
 
+            // Gift vouchers (docs/features/gift-vouchers.md): a card pays at once (`completed` with payment_status paid),
+            // SEPA and the like later (`async_payment_succeeded`). Subscription checkouts arrive here too - ignored by
+            // the session's metadata in FulfilGiftVoucherPurchaseHandler, so only gift sessions go there at all
+            case 'checkout.session.completed':
+            case 'checkout.session.async_payment_succeeded':
+                $session = $event->data->object ?? null;
+
+                if ($session instanceof Session && $this->isGiftVoucherSession($session)) {
+                    $this->messageBus->dispatch(new FulfilGiftVoucherPurchase($session->id));
+                }
+                break;
+
+            case 'checkout.session.async_payment_failed':
+                $session = $event->data->object ?? null;
+
+                if ($session instanceof Session && $this->isGiftVoucherSession($session)) {
+                    // Nothing was created yet - the buyer sees the failed payment from Stripe
+                    $this->logger->info('Gift voucher checkout payment failed', [
+                        'checkout_session_id' => $session->id,
+                    ]);
+                }
+                break;
+
+            // A refund from the Dashboard: a gift voucher payment's unused vouchers stop working
+            case 'charge.refunded':
+                $charge = $event->data->object ?? null;
+
+                if ($charge instanceof Charge) {
+                    $paymentIntent = $charge->payment_intent;
+                    $paymentIntentId = $paymentIntent instanceof PaymentIntent ? $paymentIntent->id : $paymentIntent;
+
+                    if (is_string($paymentIntentId)) {
+                        $this->messageBus->dispatch(new RevokeGiftVouchersOfPayment(
+                            paymentIntentId: $paymentIntentId,
+                            wholePayment: $charge->refunded === true,
+                            reason: 'refund',
+                        ));
+                    }
+                }
+                break;
+
             default:
                 $this->logger->error('Unsupported Stripe webhook event', [
                     'event_id' => $event->id,
                     'event_type' => $event->type,
                 ]);
         }
+    }
+
+    private function isGiftVoucherSession(Session $session): bool
+    {
+        $metadata = $session->metadata?->toArray() ?? [];
+
+        return ($metadata[GiftVoucherOffer::STRIPE_METADATA_KEY] ?? null) === GiftVoucherOffer::STRIPE_METADATA_VALUE;
     }
 
     private function handleSubscriptionCreated(Subscription $stripeSubscription): void

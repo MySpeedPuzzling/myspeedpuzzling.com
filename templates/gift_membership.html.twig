@@ -1,0 +1,111 @@
+{% extends 'base.html.twig' %}
+
+{# The gift page (docs/features/gift-vouchers.md "Flow" 1) - public, web only (#[NotInNativeApp]). Signed out, the button
+   leads to sign-in and back; signed in it POSTs to Stripe Checkout (no Turbo: a fetch can not follow the redirect). #}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'gift_voucher.meta.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'gift_voucher.meta.description'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="gift-page pb-5">
+        <section class="row gy-4 gx-lg-5 align-items-start">
+            <div class="col-lg-6">
+                <p class="membership-eyebrow">{{ 'gift_voucher.hero.eyebrow'|trans }}</p>
+                <h1 class="membership-title">{{ 'gift_voucher.hero.title'|trans }}</h1>
+                <p class="membership-lead">{{ 'gift_voucher.hero.lead'|trans }}</p>
+
+                <ul class="gift-points list-unstyled">
+                    <li><i class="bi bi-envelope-check" aria-hidden="true"></i>{{ 'gift_voucher.points.instant'|trans }}</li>
+                    <li><i class="bi bi-palette" aria-hidden="true"></i>{{ 'gift_voucher.points.colours'|trans }}</li>
+                    <li><i class="bi bi-calendar-check" aria-hidden="true"></i>{{ 'gift_voucher.points.validity'|trans({'%years%': validity_years}) }}</li>
+                    <li><i class="bi bi-eye" aria-hidden="true"></i>{{ 'gift_voucher.points.status'|trans }}</li>
+                </ul>
+
+                <div class="gift-previews" aria-hidden="true">
+                    {% for variant in 1..4 %}
+                        <img src="{{ asset('img/gift-voucher-preview-' ~ variant ~ '.webp') }}" alt="" width="700" height="302" loading="lazy">
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card membership-offer" id="gift-offer">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">{{ 'gift_voucher.choose'|trans }}</h2>
+
+                        <form method="post" action="{{ path('buy_gift_voucher') }}" data-turbo="false" data-testid="gift-voucher-form">
+                            <div class="gift-offers" role="radiogroup" aria-label="{{ 'gift_voucher.choose'|trans }}">
+                                {% for offer in offers %}
+                                    <label class="gift-offer" data-testid="gift-offer-{{ offer.months }}">
+                                        <input type="radio" name="months" value="{{ offer.months }}" class="gift-offer__input" {{ offer.months == selected_months ? 'checked' }}>
+                                        <span class="gift-offer__body">
+                                            <span class="gift-offer__months">{{ 'gift_voucher.months'|trans({'%count%': offer.months}) }}</span>
+                                            <span class="gift-offer__price">{{ offer.price }}</span>
+                                            <span class="gift-offer__note">
+                                                {% if offer.saves %}
+                                                    {{ 'gift_voucher.per_month'|trans({'%price%': offer.per_month}) }}
+                                                {% else %}
+                                                    {{ 'gift_voucher.try_it'|trans }}
+                                                {% endif %}
+                                            </span>
+                                        </span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2 mt-3">
+                                <label for="gift-quantity" class="form-label mb-0">{{ 'gift_voucher.quantity'|trans }}</label>
+                                <select id="gift-quantity" name="quantity" class="form-select form-select-sm w-auto">
+                                    {% for count in 1..max_quantity %}
+                                        <option value="{{ count }}">{{ count }}</option>
+                                    {% endfor %}
+                                </select>
+                                <span class="small text-muted">{{ 'gift_voucher.quantity_hint'|trans }}</span>
+                            </div>
+
+                            {% if logged_user.profile is not null %}
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\BuyGiftVoucherController::CSRF_TOKEN_ID')) }}">
+                                <button type="submit" class="btn btn-primary btn-shadow w-100 mt-3">{{ 'gift_voucher.buy_button'|trans }}</button>
+                            {% else %}
+                                <a href="{{ path('login', {return: path('gift_membership')}) }}" class="btn btn-primary btn-shadow w-100 mt-3" data-testid="gift-sign-in">{{ 'gift_voucher.sign_in_to_buy'|trans }}</a>
+                                <p class="small text-muted text-center mt-2 mb-0">{{ 'gift_voucher.sign_in_why'|trans }}</p>
+                            {% endif %}
+
+                            <p class="small text-muted text-center mt-3 mb-0">{{ 'gift_voucher.payment_note'|trans }}</p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="membership-section">
+            <header class="membership-section-head">
+                <h2>{{ 'membership.faq.title'|trans }}</h2>
+            </header>
+            <div class="membership-faq">
+                <details>
+                    <summary>{{ 'gift_voucher.faq.redeem.question'|trans }}</summary>
+                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.redeem.answer'|trans }}</p></div>
+                </details>
+                <details>
+                    <summary>{{ 'gift_voucher.faq.member.question'|trans }}</summary>
+                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.member.answer'|trans }}</p></div>
+                </details>
+                <details>
+                    <summary>{{ 'gift_voucher.faq.validity.question'|trans }}</summary>
+                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.validity.answer'|trans({'%years%': validity_years}) }}</p></div>
+                </details>
+                <details>
+                    <summary>{{ 'gift_voucher.faq.delivery.question'|trans }}</summary>
+                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.delivery.answer'|trans }}</p></div>
+                </details>
+                <details>
+                    <summary>{{ 'gift_voucher.faq.refund.question'|trans }}</summary>
+                    <div class="membership-faq-answer"><p>{{ 'gift_voucher.faq.refund.answer'|trans }}</p></div>
+                </details>
+            </div>
+        </section>
+    </div>
+{% endblock %}

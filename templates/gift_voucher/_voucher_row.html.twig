@@ -1,0 +1,30 @@
+{# One bought gift voucher: months, code, status, and the 4 colour pictures while it can be redeemed. Never who
+   redeemed it (docs/features/gift-vouchers.md). `voucher` = Results\PurchasedGiftVoucher #}
+{% set status = voucher.status(now) %}
+<li class="gift-voucher-row" data-testid="gift-voucher-{{ voucher.code }}">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+        <div>
+            <span class="fw-semibold">{{ 'gift_voucher.months'|trans({'%count%': voucher.months}) }}</span>
+            <code class="gift-voucher-code ms-2">{{ voucher.code }}</code>
+        </div>
+        <span class="gift-voucher-status gift-voucher-status--{{ status }}" data-testid="gift-voucher-status">
+            {% if status == 'redeemed' %}
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'gift_voucher.status.redeemed'|trans({'%date%': voucher.redeemedAt|date('d.m.Y')}) }}
+            {% elseif status == 'revoked' %}
+                {{ 'gift_voucher.status.revoked'|trans }}
+            {% elseif status == 'expired' %}
+                {{ 'gift_voucher.status.expired'|trans }}
+            {% else %}
+                {{ 'gift_voucher.status.available'|trans({'%date%': voucher.validUntil|date('d.m.Y')}) }}
+            {% endif %}
+        </span>
+    </div>
+    {% if status == 'available' %}
+        <div class="gift-voucher-images small mt-1">
+            <span class="text-muted me-1">{{ 'gift_voucher.download'|trans }}</span>
+            {% for colour, url in gift_voucher_images(voucher.voucherId) %}
+                <a href="{{ url }}" target="_blank" rel="noopener" data-turbo="false" class="gift-voucher-swatch gift-voucher-swatch--{{ colour }}">{{ ('gift_voucher.colour.' ~ colour)|trans }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</li>

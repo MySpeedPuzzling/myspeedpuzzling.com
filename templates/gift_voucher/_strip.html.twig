@@ -1,0 +1,20 @@
+{# Seasonal strip on the membership page (docs/features/gift-vouchers.md "Membership page"): × hides it for good on every
+   device (HintType::GiftVoucherStrip); the small "Buy a gift voucher" link in the offer card stays. #}
+<div class="gift-strip mb-4"
+     data-testid="gift-voucher-strip"
+     {{ stimulus_controller('dismiss-hint', {
+         url: path('dismiss_hint'),
+         type: constant('SpeedPuzzling\\Web\\Value\\HintType::GiftVoucherStrip').value,
+     }) }}>
+    <i class="ci-gift gift-strip__icon" aria-hidden="true"></i>
+    <p class="gift-strip__text mb-0">
+        <strong>{{ 'gift_voucher.strip.title'|trans }}</strong>
+        <span class="d-block d-md-inline">{{ 'gift_voucher.strip.text'|trans }}</span>
+    </p>
+    <a href="{{ path('gift_membership') }}" class="btn btn-sm btn-primary gift-strip__button">{{ 'gift_voucher.buy_button'|trans }}</a>
+    <button type="button"
+            class="gift-strip__close"
+            aria-label="{{ 'gift_voucher.strip.hide'|trans }}"
+            title="{{ 'gift_voucher.strip.hide'|trans }}"
+            {{ stimulus_action('dismiss-hint', 'dismiss') }}><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>

@@ -660,3 +660,21 @@ lifetime_store_billing:
     content_google_play: |
         <p>Díky voucheru máte doživotní členství v MySpeedPuzzling. Děkujeme, že jste součástí komunity!</p>
         <p>Vaše členství se platilo přes Google Play, který vám ho bude dál účtovat, dokud ho tam nezrušíte – za vás to zastavit nemůžeme. Zrušte ho prosím ve svých <a href="%manageUrl%">předplatných v Google Play</a>; doživotního členství se to nijak nedotkne.</p>
+gift_vouchers_purchased:
+    subject: "Váš dárkový poukaz MySpeedPuzzling|Vaše %count% dárkové poukazy MySpeedPuzzling|Vašich %count% dárkových poukazů MySpeedPuzzling"
+    preheader: "Děkujeme! Dárkový poukaz je připravený k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání.|Děkujeme! Dárkové poukazy jsou připravené k vytištění nebo poslání."
+    title: "Váš dárkový poukaz je připravený!|Vaše dárkové poukazy jsou připravené!|Vaše dárkové poukazy jsou připravené!"
+    intro: "Děkujeme, že darujete členství MySpeedPuzzling! Tady je váš poukaz na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady jsou vaše %count% poukazy, každý na %monthsText% členství.|Děkujeme, že darujete členství MySpeedPuzzling! Tady je vašich %count% poukazů, každý na %monthsText% členství."
+    colours: "Každý poukaz je ve 4 barvách - otevřete tu, která se vám líbí, a vytiskněte ji nebo pošlete jako obrázek."
+    voucher: "Dárkový poukaz na %monthsText% členství"
+    colour:
+        pink: "Růžová"
+        purple: "Fialová"
+        navy: "Tmavě modrá"
+        teal: "Tyrkysová"
+    how_to_redeem: |
+        <p>Obdarovaný naskenuje QR kód na poukazu, nebo se přihlásí na <a href="%claimUrl%">myspeedpuzzling.com</a> a zadá kód. Pokud už je členem, měsíce se přidají za jeho stávající členství.</p>
+        <p>Poukaz lze uplatnit do <b>%validUntil%</b>.</p>
+    status: "Na stránce svého členství kdykoli uvidíte své poukazy a to, zda už byly uplatněny."
+    button: "Moje dárkové poukazy"
+    thanks: "Děkujeme, že podporujete MySpeedPuzzling - a že šíříte radost ze skládání!"

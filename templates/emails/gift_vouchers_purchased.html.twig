@@ -1,0 +1,47 @@
+{% trans_default_domain 'emails' %}
+{# Gift vouchers the player bought (docs/features/gift-vouchers.md "Flow" 5): each code with its 4 colour pictures
+   (signed links - they open without signing in and can be forwarded to whoever prints them) and how to redeem it. #}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'))|email_document %}
+    <wrapper>
+        <container>
+            {{ include('emails/_header.html.twig', {preheader: 'gift_vouchers_purchased.preheader'|trans({'%count%': vouchers|length})}) }}
+
+            <row>
+                <columns>
+                    <spacer size-sm="24"></spacer>
+                    <h3>{{ 'gift_vouchers_purchased.title'|trans({'%count%': vouchers|length}) }}</h3>
+                    <spacer size-sm="8"></spacer>
+                    <p>{{ 'gift_vouchers_purchased.intro'|trans({'%count%': vouchers|length, '%monthsText%': monthsText}) }}</p>
+                    <p>{{ 'gift_vouchers_purchased.colours'|trans }}</p>
+                </columns>
+            </row>
+
+            {% for voucher in vouchers %}
+                <row>
+                    <columns>
+                        <callout class="secondary">
+                            <p style="margin-bottom: 4px;">{{ 'gift_vouchers_purchased.voucher'|trans({'%monthsText%': monthsText}) }}</p>
+                            <p style="font-family: 'Courier New', Courier, monospace; font-size: 20px; font-weight: bold; letter-spacing: 2px; margin-bottom: 8px;">{{ voucher.code }}</p>
+                            <p style="margin-bottom: 0;">
+                                {% for colour, url in voucher.images %}
+                                    <a href="{{ url }}">{{ ('gift_vouchers_purchased.colour.' ~ colour)|trans }}</a>{% if not loop.last %} &middot; {% endif %}
+                                {% endfor %}
+                            </p>
+                        </callout>
+                    </columns>
+                </row>
+            {% endfor %}
+
+            <row>
+                <columns>
+                    {{ 'gift_vouchers_purchased.how_to_redeem'|trans({'%claimUrl%': claimUrl|e('html_attr'), '%validUntil%': validUntil|e})|raw }}
+                    <p>{{ 'gift_vouchers_purchased.status'|trans }}</p>
+                    <button href="{{ membershipUrl }}">{{ 'gift_vouchers_purchased.button'|trans }}</button>
+                    <p>{{ 'gift_vouchers_purchased.thanks'|trans }}</p>
+                </columns>
+            </row>
+
+            {{ include('emails/_footer.html.twig') }}
+        </container>
+    </wrapper>
+{% endapply %}

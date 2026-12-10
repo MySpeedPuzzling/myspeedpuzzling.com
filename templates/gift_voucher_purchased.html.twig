@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% set hide_comparison_launcher = true %}
+
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block title %}{{ 'gift_voucher.purchased_page.title'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="gift-page pb-5">
+        <div class="row">
+            <div class="col-lg-8">
+                {% if vouchers is not empty %}
+                    <h1 class="h2">{{ 'gift_voucher.purchased_page.title'|trans }}</h1>
+                    <p>{{ 'gift_voucher.purchased_page.lead'|trans({'%count%': vouchers|length}) }}</p>
+
+                    <div class="card shadow-sm my-4">
+                        <div class="card-body">
+                            <ul class="list-unstyled gift-voucher-list mb-0">
+                                {% for voucher in vouchers %}
+                                    {{ include('gift_voucher/_voucher_row.html.twig', {voucher: voucher, now: now}) }}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <p class="text-muted small">{{ 'gift_voucher.purchased_page.how_to_redeem'|trans }}</p>
+                {% else %}
+                    <h1 class="h2">{{ 'gift_voucher.processing.title'|trans }}</h1>
+                    <p data-testid="gift-voucher-processing">{{ 'gift_voucher.processing.text'|trans }}</p>
+                {% endif %}
+
+                <p class="mt-4">
+                    <a href="{{ path('membership') }}#gift-vouchers" class="btn btn-outline-primary">{{ 'gift_voucher.purchased_page.to_membership'|trans }}</a>
+                </p>
+            </div>
+        </div>
+    </div>
+{% endblock %}

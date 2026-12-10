@@ -44,6 +44,14 @@ class Voucher
     #[Column(nullable: true)]
     public null|DateTimeImmutable $freePeriodEndsAt = null;
 
+    /**
+     * A bought gift voucher whose payment was refunded or lost in a dispute - it can not be redeemed anymore
+     * (docs/features/gift-vouchers.md "Refunds and disputes")
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|DateTimeImmutable $revokedAt = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -73,6 +81,11 @@ class Voucher
         #[Immutable]
         #[Column(options: ['default' => 1])]
         public int $maxUses = 1,
+        /** Set for a gift voucher somebody bought (docs/features/gift-vouchers.md), null for vouchers we hand out */
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true)]
+        public null|VoucherPurchase $purchase = null,
     ) {
     }
 
@@ -105,7 +118,31 @@ class Voucher
 
     public function isAvailable(DateTimeImmutable $now): bool
     {
-        return !$this->isUsed() && !$this->isExpired($now);
+        return !$this->isUsed() && !$this->isExpired($now) && !$this->isRevoked();
+    }
+
+    public function isRevoked(): bool
+    {
+        return $this->revokedAt !== null;
+    }
+
+    public function isBoughtGift(): bool
+    {
+        return $this->purchase !== null;
+    }
+
+    /**
+     * Only an unused voucher can be revoked - months already added to a membership stay (Jan decides case by case)
+     */
+    public function revoke(DateTimeImmutable $at): bool
+    {
+        if ($this->isUsed() || $this->isRevoked()) {
+            return false;
+        }
+
+        $this->revokedAt = $at;
+
+        return true;
     }
 
     public function isFreeMonths(): bool

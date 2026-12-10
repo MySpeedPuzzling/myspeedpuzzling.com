@@ -655,6 +655,7 @@
     "not_found": "このバウチャーコードは存在しません。コードを確認して、もう一度お試しください。"
     "already_used": "このバウチャーは既に別のアカウントで使用されています。"
     "expired": "このバウチャーは有効期限が切れています。"
+    "revoked": "お支払いが返金されたため、このバウチャーは無効になりました。"
     "usage_limit_reached": "このバウチャーは利用上限に達しています。"
     "lifetime_member": "既に永久メンバーシップをお持ちのため、このバウチャーを使っても特典は追加されません。他のパズラーに譲ってあげてください！"
   "claimed":
@@ -19467,6 +19468,82 @@ share_card:
 og:
     result_title: "%name%: %puzzle%を%time%で完成"
     result_title_relax: "%name%が%puzzle%を完成"
+gift_voucher:
+    meta:
+        title: "MySpeedPuzzlingメンバーシップをギフトに"
+        description: "MySpeedPuzzlingメンバーシップ3・6・9・12か月分のギフト券。すぐに届き、4色から選んで印刷でき、3年間有効です。"
+    hero:
+        eyebrow: "ギフト券"
+        title: "パズル好きへの最高のプレゼント"
+        lead: "MySpeedPuzzlingのメンバーシップを贈りましょう。すべての統計、分析、ツールで、ひとつひとつのパズルがもっと楽しくなります。"
+    points:
+        instant: "ギフト券はすぐに、メールとメンバーシップページに届きます。"
+        colours: "どのギフト券も4色から選べます。喜ばれる色を印刷するか、画像で送ってください。"
+        validity: "有効期間は%years%年。好きなときに利用できます。"
+        status: "ギフト券が利用されたかどうかは、メンバーシップページで確認できます。"
+    choose: "ギフトを選ぶ"
+    months: "%count%か月"
+    per_month: "月あたり%price%"
+    try_it: "メンバーシップのお試しに"
+    quantity: "枚数"
+    quantity_hint: "パズル仲間ひとりに1枚"
+    buy_button: "ギフト券を購入"
+    sign_in_to_buy: "ログインしてギフト券を購入"
+    sign_in_why: "購入したギフト券はメンバーシップページに保存されます。"
+    payment_note: "Stripeでの1回払い（税込）。定期購読ではありません。"
+    download: "画像:"
+    buy_another: "ギフト券をもう1枚購入"
+    colour:
+        pink: "ピンク"
+        purple: "パープル"
+        navy: "ネイビー"
+        teal: "ティール"
+    status:
+        available: "未使用 · %date%まで有効"
+        redeemed: "%date%に利用済み"
+        expired: "期限切れ"
+        revoked: "取り消し（返金済み）"
+    strip:
+        title: "パズル好きへのプレゼントをお探しですか？"
+        text: "MySpeedPuzzlingのメンバーシップを贈りましょう。"
+        hide: "非表示"
+    purchased:
+        title: "購入したギフト券"
+        note: "表示するのは利用された日付のみで、誰が利用したかは表示しません。"
+    purchased_page:
+        title: "ギフト券の準備ができました"
+        lead: "ありがとうございます！ギフト券は%count%枚です。メールでもお送りしました。"
+        how_to_redeem: "受け取った方はギフト券のQRコードを読み取るか、myspeedpuzzling.comの「メンバーシップ → バウチャーを利用する」でコードを入力します。"
+        to_membership: "メンバーシップページでギフト券を見る"
+    processing:
+        title: "ご購入ありがとうございます！"
+        text: "お支払いはまだ処理中です。完了しだいギフト券をメールでお送りします。メンバーシップページにも表示されます。"
+    gone:
+        title: "このギフト券は利用できません"
+        redeemed: "このギフト券はすでに利用されています。メンバーシップを楽しんでいただけますように！"
+        expired: "このギフト券は有効期限が切れています。"
+        revoked: "お支払いが返金されたため、このギフト券は取り消されました。"
+    flash:
+        try_again: "選択内容に問題がありました。もう一度ギフト券を選んでください。"
+    faq:
+        gift:
+            question: "メンバーシップを贈ることはできますか？"
+            answer: "はい！3・6・9・12か月分のギフト券を購入できます。すぐに届くので印刷や送付ができ、3年間有効です。"
+        redeem:
+            question: "受け取った人はどうやって使いますか？"
+            answer: "ギフト券のQRコードを読み取るか、myspeedpuzzling.comにログインして「メンバーシップ → バウチャーを利用する」でコードを入力します。無料アカウントがあれば大丈夫です。"
+        member:
+            question: "すでにメンバーの場合は？"
+            answer: "問題ありません。今のメンバーシップの後に月数が追加されます。継続中の定期購読は、その期間の請求が行われないだけです。"
+        validity:
+            question: "ギフト券の有効期間は？"
+            answer: "購入から%years%年です。利用するとすぐに（または現在のメンバーシップの後に）始まります。"
+        delivery:
+            question: "ギフト券はいつ届きますか？"
+            answer: "お支払い後すぐに、メールとメンバーシップページに4色で届きます。SEPAなどの銀行振込は数日かかる場合があります。"
+        refund:
+            question: "返金はできますか？"
+            answer: "未使用のギフト券は返金できます。お気軽にご連絡ください。返金後、そのギフト券は使えなくなります。"
 result_comments:
   heading: "コメント"
   sign_in: "ログインしてコメントを読む・書く"

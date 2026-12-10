@@ -660,3 +660,21 @@ lifetime_store_billing:
     content_google_play: |
         <p>バウチャーにより、MySpeedPuzzlingの生涯メンバーになりました。コミュニティにご参加いただきありがとうございます！</p>
         <p>メンバーシップはGoogle Playで請求されており、そちらで解約するまで請求が続きます。こちらで停止することはできません。<a href="%manageUrl%">Google Playのサブスクリプション</a>から解約してください。生涯メンバーシップには影響しません。</p>
+gift_vouchers_purchased:
+    subject: "MySpeedPuzzlingギフト券（%count%枚）"
+    preheader: "ありがとうございます！ギフト券を印刷・送付できます。"
+    title: "ギフト券の準備ができました！"
+    intro: "MySpeedPuzzlingのメンバーシップを贈っていただきありがとうございます！メンバーシップ%monthsText%分のギフト券（%count%枚）をお届けします。"
+    colours: "どのギフト券も4色から選べます。好きな色を開いて、印刷するか画像で送ってください。"
+    voucher: "ギフト券 · メンバーシップ%monthsText%"
+    colour:
+        pink: "ピンク"
+        purple: "パープル"
+        navy: "ネイビー"
+        teal: "ティール"
+    how_to_redeem: |
+        <p>受け取った方はギフト券のQRコードを読み取るか、<a href="%claimUrl%">myspeedpuzzling.com</a>にログインしてコードを入力します。すでにメンバーの場合は、今のメンバーシップの後に月数が追加されます。</p>
+        <p>ギフト券は<b>%validUntil%</b>まで利用できます。</p>
+    status: "メンバーシップページで、いつでもギフト券と利用状況を確認できます。"
+    button: "マイギフト券"
+    thanks: "MySpeedPuzzlingを応援し、パズルの楽しさを広めてくださりありがとうございます！"

@@ -314,12 +314,13 @@ a.rx-count-link {
 // docs/features/home-feed/phase-3-reactions-share.md "Everywhere" (Jan 2026-12-11): the footer's own parts
 // (_reactions.html.twig + _comments_entry.html.twig, unchanged - the react answer and the comment answers morph them as
 // anywhere) in a quieter, smaller wrapper on the line of a list row's pills: icons 1 rem, numbers in the facts' size,
-// grey; applauded = the primary fill as in the footer. One group that never splits across lines. Every target stays
-// 44 px (48 dp) from padding hanging around the 16 px line, never visible height: the hands' extra padding hangs to the
-// left (24 + 16 + 4 = 44), so the icon starts on the wrapper's edge; the bubble's target hangs 14 px into its neighbours.
+// grey; applauded = the primary fill as in the footer. One group that never splits across lines. In a dense list the
+// targets are 32 px (WCAG 2.5.8's minimum is 24) and hang only a few px around the 16 px line - never to the left over
+// the name or the pills, never far up or down into the next row: a near miss must not applaud and notify somebody
+// (design review 2026-12-11). The post footer keeps its 44 pt / 48 dp - it is a row of its own.
 .social-compact {
     --post-icon: 1rem;
-    --post-hang: calc((var(--post-icon) - 44px) / 2);
+    --post-hang: calc((var(--post-icon) - 32px) / 2);
     position: relative;
     z-index: 2;
     display: inline-flex;
@@ -344,10 +345,13 @@ a.rx-count-link {
         color: inherit;
     }
 
+    // The hands: the icon on the wrapper's edge, the target growing to the right only (16 + 4 + 8 = 28 px wide)
     .rx-glyph {
-        width: 44px;
-        margin: var(--post-hang) 0 var(--post-hang) -24px;
-        padding: 0 4px 0 24px;
+        width: 28px;
+        height: 32px;
+        margin: var(--post-hang) 0;
+        padding: 0 8px 0 0;
+        justify-content: flex-start;
         color: $gray-600;
     }
 
@@ -356,11 +360,13 @@ a.rx-count-link {
     }
 
     .rx-count {
+        height: 32px;
+        margin: var(--post-hang) 0;
         padding-right: 8px;
         color: $gray-600;
 
         &:empty {
-            width: 8px;
+            width: 6px;
             padding: 0;
         }
     }
@@ -375,16 +381,16 @@ a.rx-count-link {
 
     .post-action {
         gap: 3px;
-        min-width: 44px;
-        height: 44px;
-        margin: var(--post-hang) -14px var(--post-hang) -10px;
-        padding: 0 14px;
+        min-width: 32px;
+        height: 32px;
+        margin: var(--post-hang) -6px var(--post-hang) 0;
+        padding: 0 6px;
         color: $gray-600;
     }
 
     // Your own result's comments without applause shown: the bubble on the wrapper's edge
     .post-action:first-child {
-        margin-left: -14px;
+        margin-left: -6px;
     }
 
     .post-count {
@@ -401,32 +407,6 @@ a.rx-count-link {
         .post-action:hover {
             background: transparent;
             color: $primary;
-        }
-    }
-
-    // Android: 48 dp targets, the same visible spacing
-    &.is-android {
-        --post-hang: calc((var(--post-icon) - 48px) / 2);
-
-        .rx-glyph {
-            width: 48px;
-            margin: var(--post-hang) 0 var(--post-hang) -28px;
-            padding: 0 4px 0 28px;
-        }
-
-        .rx-count {
-            height: 48px;
-        }
-
-        .post-action {
-            min-width: 48px;
-            height: 48px;
-            margin: var(--post-hang) -16px var(--post-hang) -12px;
-            padding: 0 16px;
-        }
-
-        .post-action:first-child {
-            margin-left: -16px;
         }
     }
 }

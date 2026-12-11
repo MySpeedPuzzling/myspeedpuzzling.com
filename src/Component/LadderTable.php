@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use SpeedPuzzling\Web\Query\GetFastestGroups;
 use SpeedPuzzling\Web\Query\GetFastestPairs;
 use SpeedPuzzling\Web\Query\GetFastestPlayers;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LeaderboardSlice;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
@@ -15,6 +16,8 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
+use SpeedPuzzling\Web\Value\RecordsFilter;
+use SpeedPuzzling\Web\Value\TimesBoardFilter;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
@@ -24,12 +27,12 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 /**
  * A Times board (fastest solo / pair / team times of a piece count), "where am I" on every one
  * (docs/features/xp-levels/ux-polish/design-spec.md §4), loaded by one window statement:
- *  - the full board (`fullBoard`, /ladder/{type}/{pieces}): the top 25, a "⋯ N more" row revealing exactly the rows it
- *    counts, the viewer's row with 2 above and 2 below, "Show more" after the last row shown, the position line. The gap
- *    row and "Show more" are GET forms answered by LadderRowsController with the new rows only (Turbo Stream) - the
- *    board itself is rendered once;
- *  - the /ladder overview's top 10: the viewer's own row after a "⋯" when they are further down, and a link to the full
- *    board around them - in the same statement, so the table costs no extra query.
+ *  - the full board (`fullBoard`, Records: /ladder/{type}/{pieces} and /records): the top 25, a "⋯ N more" row
+ *    revealing exactly the rows it counts, the viewer's row with 2 above and 2 below, "Show more" after the last row
+ *    shown, the position line. The gap row and "Show more" are GET forms answered by LadderRowsController with the new
+ *    rows only (Turbo Stream) - the board itself is rendered once. Records' filters ride along (`filterParams`);
+ *  - without `fullBoard`: the top 10 with the viewer's own row after a "⋯" (the old /ladder overview's tables - no page
+ *    uses them since Records, docs/features/leaderboards.md).
  * On the pair and team boards the viewer's best pair/team is their row, like on the puzzle page.
  */
 #[AsLiveComponent]
@@ -62,6 +65,16 @@ final class LadderTable
     #[LiveProp]
     public bool $fullBoard = false;
 
+    /**
+     * Records' filters (RecordsFilter::filterParams(withCountry: false), already cleared of members' filters for anybody
+     * else by RecordsController): the period, first tries only, unboxed only. Read back by RecordsFilter for the
+     * statement, carried by the reveal forms to LadderRowsController.
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $filterParams = [];
+
     #[LiveProp]
     public int $belowOwnRow = LeaderboardWindow::NEIGHBOURS;
 
@@ -85,6 +98,7 @@ final class LadderTable
         readonly private GetFastestGroups $getFastestGroups,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -161,12 +175,6 @@ final class LadderTable
         $index = array_search($ownPosition, $this->getSlice()->positions, true);
 
         return is_int($index) ? $index : null;
-    }
-
-    // The overview: the viewer stands below its top rows, so the link to the full board goes to them
-    public function isOwnRowBeyondTop(): bool
-    {
-        return $this->getWindow()->ownRowBeyondLimit();
     }
 
     public function isOwnRowBelowFirstScreen(): bool
@@ -261,19 +269,6 @@ final class LadderTable
         return $this->getWindow()->showMoreCount();
     }
 
-    // The full board of this table - the overview's "Full board, around you"
-    public function getFullBoardRoute(): string
-    {
-        return self::fullBoardRouteOf($this->type, $this->piecesCount, $this->getCountry());
-    }
-
-    public static function fullBoardRouteOf(string $type, int $piecesCount, null|CountryCode $country): string
-    {
-        $type = in_array($type, ['pairs', 'groups'], true) ? $type : 'solo';
-
-        return 'ladder_' . $type . '_' . $piecesCount . '_pieces' . ($country !== null ? '_country' : '');
-    }
-
     /**
      * The window on screen for the gap row's and "Show more"'s forms (LadderRowsController reads them back)
      *
@@ -281,17 +276,18 @@ final class LadderTable
      */
     public function getRevealParams(): array
     {
-        return self::revealParamsOf($this->getWindow(), $this->getCountry());
+        return self::revealParamsOf($this->getWindow(), $this->getCountry(), $this->filterParams);
     }
 
     /**
      * The board's country goes with them, not into the form's action: a GET form replaces the action's query
      *
+     * @param array<string, string> $filterParams Records' filters (RecordsFilter::filterParams())
      * @return array<string, int|string>
      */
-    public static function revealParamsOf(LeaderboardWindow $window, null|CountryCode $country): array
+    public static function revealParamsOf(LeaderboardWindow $window, null|CountryCode $country, array $filterParams = []): array
     {
-        return [
+        return $filterParams + [
             'country' => $country->name ?? '',
             'limit' => $window->limit(),
             'below' => $window->belowOwnRow(),
@@ -301,14 +297,9 @@ final class LadderTable
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
-    public function getFullBoardRouteParameters(): array
+    public function getBoardFilter(): TimesBoardFilter
     {
-        $country = $this->getCountry();
-
-        return $country !== null ? ['countryCode' => $country->name] : [];
+        return RecordsFilter::boardFilterOfParams($this->filterParams, $this->clock->now());
     }
 
     public function getCountry(): null|CountryCode
@@ -393,7 +384,7 @@ final class LadderTable
             default => $this->getFastestPlayers,
         };
 
-        $this->slice = $query->window($this->piecesCount, $country, $this->limit, $asked->aboveOwnRow(), $this->belowOwnRow, $viewerPlayerId);
+        $this->slice = $query->window($this->piecesCount, $country, $this->limit, $asked->aboveOwnRow(), $this->belowOwnRow, $viewerPlayerId, filter: $this->getBoardFilter());
         $this->window = $this->windowOf($this->slice->total, $this->slice->ownPosition);
 
         return $this->slice;

@@ -275,12 +275,10 @@ homepage:
 ladder:
     board:
         msp_rating: "MSP Rating"
-        times: "Times"
+        records: "Records"
     title: "Leaderboards"
     country: "Country"
     meta:
-        title: "Speed Puzzling Leaderboards – Fastest Times"
-        description: "Global speed puzzling leaderboard: the fastest jigsaw puzzle solve times ranked by pieces, solo, pairs and groups. Where do you rank?"
         records:
             solo:
                 title: "Fastest %pieces%-Piece Puzzle Times – Solo Records"
@@ -297,7 +295,6 @@ ladder:
                 title_country: "Fastest %pieces%-Piece Puzzle Times – Team Records (%country%)"
                 description: "How fast can a team solve a %pieces%-piece jigsaw puzzle? See the top 100 team speed puzzling records and compare your team's time."
                 description_country: "%country%: the fastest %pieces%-piece jigsaw puzzle times by teams – the top 100 national records, updated with every new time."
-    overview: "Overview"
     recent_activity: "Recently Added Times"
     solo: "Solo"
     duo: "Pair"
@@ -305,7 +302,6 @@ ladder:
     most_solved_puzzle: "Most Assembled Puzzle"
     most_active_puzzlers: "Most Enthusiastic Puzzlers"
     puzzle_solved_count: "Puzzles Solved"
-    link_to_hub: "Looking for most solved puzzle or most active players? We moved it to&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">the new Hub</a>!"
 
 filters:
     button: "Filters"
@@ -3046,8 +3042,8 @@ membership:
                 text: "Collect them from Bronze to Diamond, show them on your profile and climb the Achievement Points leaderboard."
                 short: "From Bronze to Diamond"
             ladder_filters:
-                title: "Ladder filters"
-                text: "Rank by country and by first attempts only."
+                title: "Records filters"
+                text: "Records by country, first tries only, unboxed only and any dates you pick."
             compare:
                 title: "Compare up to 10 people"
                 text: "Instead of 2, with charts, more filters and suggestions of puzzlers at your speed."
@@ -12751,7 +12747,6 @@ msp_rating:
         place_tooltip: "#%place%"
         not_on_ladder: "Not on the ladder"
         formula_marker: "Formula update"
-        season_marker: "Season %season%"
     this_week:
         heading: "This week on the ladder"
         climber: "Climber"
@@ -12762,12 +12757,14 @@ msp_rating:
         most_active: "Most active"
         most_active_what: "1 rated 500-piece puzzle|%count% rated 500-piece puzzles"
         most_active_title: "500-piece puzzles solved this week that count for the MSP Rating"
-    season:
-        current: "Season %season%"
-        next_starts: "Season %season% starts on %date%"
     profile:
         heading: "MSP Rating over time"
         ladder_link: "See the ladder"
+    window_chip: "Last 24 months"
+    next_update: "Next update"
+    qualify:
+      picker: "Find puzzles that count"
+      fold: "Fold"
 
 rank_share:
     fastest: "fastest"
@@ -20163,3 +20160,35 @@ online_join:
         invited: "%name% picked you for %event%."
         invited_push: "%name% picked you for %event% - accept or decline."
         answer: "Answer"
+records:
+  heading:
+  subtitle: "Everyone's best time, fastest first. Pick a piece count and a period to find the record you are after."
+  filters:
+    type: "Solo, pairs or teams"
+    pieces: "Pieces"
+    period: "Period"
+    members: "Members' filters"
+  type:
+    solo: "Solo"
+    pairs: "Pairs"
+    groups: "Teams"
+  pieces_chip: "%pieces%"
+  other_pieces: "Other"
+  show: "Show"
+  period:
+    all: "All time"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "Last 12 months"
+    custom: "Dates"
+  custom:
+    from: "From"
+    to: "To"
+  first_try_only: "First tries"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "Country"
+    first_try: "First tries"
+    unboxed: "Unboxed"
+  locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."
+  locked_note_link: "About membership"

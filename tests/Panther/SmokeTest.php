@@ -20,7 +20,7 @@ final class SmokeTest extends AbstractPantherTestCase
     {
         $client = self::createBrowserClient();
 
-        $client->request('GET', '/en/ladder');
+        $client->request('GET', '/en/ladder/solo/500-pieces');
 
         self::assertSelectorExists('.table');
     }

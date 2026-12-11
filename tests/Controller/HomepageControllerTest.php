@@ -102,7 +102,7 @@ final class HomepageControllerTest extends WebTestCase
         $expected = [
             $router->generate('stopwatch'),
             $router->generate('puzzle_tracker_app'),
-            $router->generate('ladder'),
+            $router->generate('ladder_solo_500_pieces'),
             $router->generate('msp_rating_ladder'),
             $router->generate('events'),
             $router->generate('puzzles'),

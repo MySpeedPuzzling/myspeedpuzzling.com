@@ -248,8 +248,6 @@
   "title": "Bestenlisten"
   "country": "Land"
   "meta":
-    "title": "Speed Puzzle Bestenlisten – Schnellste Zeiten"
-    "description": "Die weltweite Speed Puzzle Bestenliste: die schnellsten Puzzle-Legezeiten nach Teilezahl, solo, zu zweit und in Gruppen. Wo stehen Sie?"
     "records":
       "solo":
         "title": "Schnellste Zeiten für %pieces%-Teile-Puzzles – Solo-Rekorde"
@@ -266,7 +264,6 @@
         "title_country": "Schnellste Zeiten für %pieces%-Teile-Puzzles – Team-Rekorde (%country%)"
         "description": "Wie schnell legt ein Team ein %pieces%-Teile-Puzzle? Die Top 100 Team-Rekorde im Speed Puzzling – vergleichen Sie die Zeit Ihres Teams."
         "description_country": "%country%: die schnellsten Team-Zeiten für %pieces%-Teile-Puzzles – die Top 100 nationalen Rekorde, bei jeder neuen Zeit aktualisiert."
-  "overview": "Übersicht"
   "recent_activity": "Kürzlich hinzugefügte Zeiten"
   "solo": "Solo"
   "duo": "Paar"
@@ -274,10 +271,9 @@
   "most_solved_puzzle": "Meist zusammengesetztes Puzzle"
   "most_active_puzzlers": "Enthusiastischste Puzzler"
   "puzzle_solved_count": "Gelöste Puzzles"
-  "link_to_hub": "Suchen Sie nach dem meist gelösten Puzzle oder den aktivsten Spielern? Wir haben es zum&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">neuen Hub</a> verschoben!"
   "board":
     "msp_rating": "MSP Rating"
-    "times": "Zeiten"
+    records: "Rekorde"
 "filters":
   "button": "Filter"
   "filter_by": "Filtern nach"
@@ -2485,8 +2481,8 @@ badges:
         "text": "Sammle sie von Bronze bis Diamant, zeige sie auf deinem Profil und steige in der Bestenliste der Erfolgspunkte auf."
         "short": "Von Bronze bis Diamant"
       "ladder_filters":
-        "title": "Ranglisten-Filter"
-        "text": "Rangliste nach Land und nur nach ersten Versuchen."
+        "title": "Rekord-Filter"
+        "text": "Rekorde nach Land, nur erste Versuche, nur Unboxed und für beliebige Zeiträume."
       "compare":
         "title": "Bis zu 10 Personen vergleichen"
         "text": "Statt 2, mit Diagrammen, mehr Filtern und Vorschlägen für Puzzler in deinem Tempo."
@@ -12504,7 +12500,6 @@ msp_rating:
         place_tooltip: "Platz %place%"
         not_on_ladder: "Nicht in der Rangliste"
         formula_marker: "Neue Formel"
-        season_marker: "Saison %season%"
     this_week:
         heading: "Diese Woche in der Rangliste"
         climber: "Aufsteiger"
@@ -12515,12 +12510,14 @@ msp_rating:
         most_active: "Am aktivsten"
         most_active_what: "1 gewertetes 500-Teile-Puzzle|%count% gewertete 500-Teile-Puzzles"
         most_active_title: "Diese Woche gelöste 500-Teile-Puzzles, die ins MSP Rating zählen"
-    season:
-        current: "Saison %season%"
-        next_starts: "Saison %season% beginnt am %date%"
     profile:
         heading: "MSP Rating im Verlauf"
         ladder_link: "Zur Rangliste"
+    window_chip: "Letzte 24 Monate"
+    next_update: "Nächste Aktualisierung"
+    qualify:
+      picker: "Puzzles finden, die zählen"
+      fold: "Einklappen"
 
 rank_share:
     fastest: "Bestzeit"
@@ -19907,3 +19904,35 @@ online_join:
         invited: "%name% hat Sie für %event% ausgewählt."
         invited_push: "%name% hat Sie für %event% ausgewählt – annehmen oder ablehnen."
         answer: "Antworten"
+records:
+  heading:
+  subtitle: "Die Bestzeit von allen, die schnellste zuerst. Wähle Teilezahl und Zeitraum und finde den Rekord, den du suchst."
+  filters:
+    type: "Einzel, Paare oder Teams"
+    pieces: "Teilezahl"
+    period: "Zeitraum"
+    members: "Filter für Mitglieder"
+  type:
+    solo: "Einzel"
+    pairs: "Paare"
+    groups: "Teams"
+  pieces_chip: "%pieces%"
+  other_pieces: "Andere"
+  show: "Anzeigen"
+  period:
+    all: "Gesamt"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "Letzte 12 Monate"
+    custom: "Datum"
+  custom:
+    from: "Von"
+    to: "Bis"
+  first_try_only: "Erste Versuche"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "Land"
+    first_try: "Erste Versuche"
+    unboxed: "Unboxed"
+  locked_note: "Land, erste Versuche, Unboxed und eigene Daten sind Filter für Mitglieder - hier ist die Rangliste ohne sie."
+  locked_note_link: "Über die Mitgliedschaft"

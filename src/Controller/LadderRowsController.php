@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Component\LadderTable;
 use SpeedPuzzling\Web\Query\GetFastestGroups;
 use SpeedPuzzling\Web\Query\GetFastestPairs;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
+use SpeedPuzzling\Web\Value\RecordsFilter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,27 +44,39 @@ final class LadderRowsController extends AbstractController
         readonly private GetFastestGroups $getFastestGroups,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private ClockInterface $clock,
     ) {
     }
 
     #[Route(
         path: '/{_locale}/ladder-rows/{type}/{piecesCount}',
         name: 'ladder_rows',
-        requirements: ['_locale' => 'en|cs|es|ja|fr|de', 'type' => 'solo|pairs|groups', 'piecesCount' => '500|1000'],
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de', 'type' => 'solo|pairs|groups', 'piecesCount' => '\d{1,6}'],
         methods: ['GET'],
     )]
     public function __invoke(Request $request, string $type, int $piecesCount): Response
     {
+        // The board's filters, read like its page reads them (RecordsFilter): members' filters only for members. A preset
+        // board's country is a path of its own, open to everybody - so is its country here
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+        $isMember = $viewer !== null && $viewer->activeMembership;
+        $presetCountry = in_array($piecesCount, RecordsFilter::PRESETS[$type] ?? [], true)
+            ? CountryCode::fromCode(strtolower($request->query->getString('country')))
+            : null;
         $countryCode = $request->query->getString('country');
-        $country = $countryCode !== '' ? CountryCode::fromCode($countryCode) : null;
 
-        if ($countryCode !== '' && $country === null) {
+        if ($countryCode !== '' && CountryCode::fromCode(strtolower($countryCode)) === null) {
             throw $this->createNotFoundException();
         }
 
+        $filter = RecordsFilter::fromRequest($request, $isMember, $type, $piecesCount, $presetCountry);
+        $country = $filter->country;
+
         // Without JavaScript (or opened as a page) the form leads back to the board
         if ($request->getPreferredFormat() !== TurboBundle::STREAM_FORMAT) {
-            return $this->redirectToRoute(LadderTable::fullBoardRouteOf($type, $piecesCount, $country), $country !== null ? ['countryCode' => $country->name] : []);
+            $link = $filter->link();
+
+            return $this->redirectToRoute($link['route'], $link['params']);
         }
 
         $step = $request->query->getString('step');
@@ -97,8 +111,7 @@ final class LadderRowsController extends AbstractController
             'groups' => $this->getFastestGroups,
             default => $this->getFastestPlayers,
         };
-        $viewer = $this->retrieveLoggedUserProfile->getProfile();
-        $slice = $query->window($piecesCount, $country, $asked->limit(), $asked->aboveOwnRow(), $asked->belowOwnRow(), $viewer?->playerId, range: $reveal);
+        $slice = $query->window($piecesCount, $country, $asked->limit(), $asked->aboveOwnRow(), $asked->belowOwnRow(), $viewer?->playerId, range: $reveal, filter: $filter->boardFilter($this->clock->now()));
 
         // The board as it is now, with the window the visitor asked for
         $window = LeaderboardWindow::board($slice->total, $slice->ownPosition, $asked->limit(), $asked->belowOwnRow(), aboveOwnRowAsked: $asked->aboveOwnRow());
@@ -137,7 +150,7 @@ final class LadderRowsController extends AbstractController
             'reveal' => $reveal,
             'window' => $window,
             'reveal_url' => $this->generateUrl('ladder_rows', ['type' => $type, 'piecesCount' => $piecesCount]),
-            'reveal_params' => LadderTable::revealParamsOf($window, $country),
+            'reveal_params' => LadderTable::revealParamsOf($window, $country, $filter->filterParams(withCountry: false)),
             'focus_id' => $rowIds[0] ?? null,
         ]);
         $response->headers->set('Content-Type', TurboBundle::STREAM_MEDIA_TYPE);

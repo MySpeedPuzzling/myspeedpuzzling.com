@@ -743,7 +743,6 @@ final class PrivateProfileCanaryTest extends WebTestCase
      */
     public static function provideTimesBoards(): iterable
     {
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
     }
 
@@ -752,8 +751,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
      */
     public static function provideGlobalRankings(): iterable
     {
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
+        // Records with a filter read the board live (no shared snapshot)
+        yield 'records solo 500, last 12 months' => ['/en/ladder/solo/500-pieces?period=last-12-months'];
         yield 'MSP rating' => ['/en/msp-rating'];
         yield 'players of a country' => ['/en/players-from-country/us'];
         yield 'puzzlers (most favourited)' => ['/en/puzzlers'];

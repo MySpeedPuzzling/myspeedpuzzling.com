@@ -38,7 +38,7 @@ final class PuzzleTrackerAppControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         // In the page body, not only in the menu or the footer
-        foreach (['/en/puzzle', '/en/ladder', '/en/guides', '/en/events', '/en/faq'] as $path) {
+        foreach (['/en/puzzle', '/en/msp-rating', '/en/guides', '/en/events', '/en/faq'] as $path) {
             self::assertCount(1, $crawler->filter(sprintf('#explore a[href="%s"]', $path)), $path);
         }
 

@@ -140,7 +140,7 @@ progress: `STATUS.md` there.
   `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
-  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press on a link: Open / Copy / Share + page actions; links = `html.native-link-menu` in `_native-app.scss`, URLs = path property `link_menu: false`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
+  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press on a link: Open / Copy / Share + page actions; links = `html.native-link-menu` in `_native-app.scss`, URLs = path property `link_menu: false`); Android `image-menu`: long press on a site picture - Share / Save / Copy image). `share` takes a site path only. `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
   message) and, Android only, `overlay` (system Back closes the page's open search bar / modal / dropdown first; the
   shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. `search`
   (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge
@@ -171,8 +171,8 @@ progress: `STATUS.md` there.
   `top-bar` + `nav-badges`; everything else, the web (byte-identical) and older shells `no-cache` - forgetting a page makes it fresh.
   A new A route needs a reason there and must stay out of `NEVER_INSTANT_ROUTES` and every form / sheet / live list
   (`NativeSnapshotPolicyTest`).
-  `assets/native_page_cache.js` (apps): wraps `Turbo.navigator.startVisit` (Hotwire iOS #276 - a visit carrying a
-  response never meets a copy; old copies dropped there), drops every WebView's copies on any form submit, Live
+  `assets/native_page_cache.js` (apps): wraps `Turbo.navigator.startVisit` (Hotwire iOS #276: a visit carrying a
+  response never meets a copy), drops every WebView's copies on any form submit, Live
   Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
   stamps), not kept after a redirect / with a modal, the search, a busy component, a flatpickr second input or a changed field
   open (TomSelect / flatpickr widgets are taken back to the plain field in the copy),
@@ -202,9 +202,8 @@ progress: `STATUS.md` there.
   variables. `native_menu`, `players_scope`: half height on iOS (native-chrome.md). Profile sub-tabs replace each
   other in the apps (`data-turbo-action="replace"` on sub-tab pages only, never from the profile - a replaced tab root
   blanks on Android). Pages are put in place at once (`html.native-app { scroll-behavior: auto }`); the shells'
-  loading state = white, the A-sweep logo only over a blank screen (never over Back's screenshot), after 0.8 s, fading
-  in 0.25 s, then at least 0.4 s on screen; the page fades in 0.15 s (native-chrome.md "Loading state and instant
-  scroll", point 4 F13).
+  loading state = white, the logo only over a blank screen, never over Back's screenshot (timings: native-chrome.md
+  "Loading state and instant scroll", point 4 F13).
 - **Slimmed web header** (only shells without `button`, e.g. TestFlight 1.0.0; README "Web chrome in the apps"): no
   topbar (its links end `native/_menu_items`; moderators keep it), no logo / sign-in / register / add / guest bell / My
   profile / Hub-Puzzles-Players items; no header on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no footer.

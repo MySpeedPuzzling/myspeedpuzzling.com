@@ -198,3 +198,11 @@ Current state [src]: `MENU_SHEET_ROUTES = ['native_menu']` → Android `$modal` 
 3. On pushed screens: no menu (Android convention, recommended), or keep a right-side ⋮ there too (familiar from the avatar pattern, but two menu entry points)?
 4. Menu content on Android: M3 single-column drawer list (recommended) or keep Variant 1's two columns inside the drawer?
 5. Screen transitions: Material shared axis X (recommended, Material's forward/back pattern) or the platform's default activity-style slide (Animator copy)?
+
+## Checked on the emulator afterwards (2026-12-11)
+
+- With the three animation scales at 0 (Settings → Accessibility → Remove animations), the app's WebView reports
+  `prefers-reduced-motion: reduce` - **but only after the app's process is restarted**: a running app (also after a
+  page reload) still answers `false`. A CSS reset therefore covers a fresh start; the shell can tell the page sooner
+  (it sees the scale itself - `ValueAnimator.areAnimatorsEnabled()`) if that matters.
+- The emulator's WebView answers `(hover: hover)` and `(any-hover: hover)` false.

@@ -2222,7 +2222,7 @@ link, so WebKit shows its own).
   (a FileProvider content URI on the clipboard, as Chrome's "Copy image"; Android 13+ confirms it itself, older ones get
   a toast). Downloads go through `SiteImages.kt` (shared with `ShareComponent`, `cache/shared`, the copied picture in a
   file of its own so a later share does not change it). The long-press haptic tick, one sheet at a time.
-- Walked on the emulator (Android 16, 2026-12-11): the sheet, Copy (the system's clipboard preview shows the picture),
+- Walked on the emulator (Android 16, 2026-12-11): a real long press (`adb shell input swipe` held 0.9 s) fires `contextmenu` on the picture, no drag shadow; the sheet, Copy (the system's clipboard preview shows the picture),
   Save (the file is in `Pictures/MySpeedPuzzling`), Share (the system sheet with the picture).
 
 **The same day, `share` with a full URL (server-side, live on deploy):** both shells take an image only as a path of
@@ -2230,7 +2230,7 @@ the site (`ShareUrls.isSitePath`, iOS `downloadImage(path:)`), but the story car
 absolute URLs (signed, fetched outside the page too) - their Share did nothing in both apps, without a word.
 `sendToNative()` (`assets/native_bridge.js`) now turns an `imageUrl` of this site into its path + query
 (`sitePathOf()`, `NativeBridgeShareScriptTest`); every installed build works with it. Confirmed on the emulator: the
-same message with the full URL shows nothing, with the path the share sheet.
+same message with the full URL shows nothing, with the path the share sheet - with a real signed story card (200 without a session).
 
 ## Sign in to continue (tester report 2026-12-09)
 

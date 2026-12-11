@@ -21,6 +21,9 @@ use SpeedPuzzling\Web\Value\Siglip2Embedding;
  * refuses it) leaves no row behind - the old vector would otherwise pass for the current one - and is logged as a
  * warning: the pipeline sent something we cannot read, a person should look.
  *
+ * A re-push with the same version, picture and vector writes nothing (a vector read back from halfvec equals the
+ * decoded one exactly - HalfvecDoctrineType).
+ *
  * The writer does not check the picture is still the puzzle's current one: the intake stores only analyses of the
  * current picture, the backfill asks only for those, and every reader compares the fingerprint anyway.
  */
@@ -43,10 +46,6 @@ readonly final class PuzzleEmbeddingWriter
             return $stored;
         }
 
-        if ($stored !== null && $stored->mirrors($analysis->analyzerVersion, $analysis->imageFingerprint)) {
-            return $stored;
-        }
-
         try {
             $vector = Siglip2Embedding::fromAnalysisResult($analysis->result)->vector;
         } catch (InvalidEmbeddingPayload $exception) {
@@ -62,6 +61,12 @@ readonly final class PuzzleEmbeddingWriter
             }
 
             return null;
+        }
+
+        // The same analysis pushed again: nothing to write. Compared with the vector too - a re-push of the same version
+        // for the same picture may carry another vector (e.g. a moved artwork crop)
+        if ($stored !== null && $stored->mirrors($analysis->analyzerVersion, $analysis->imageFingerprint) && $stored->embedding === $vector) {
+            return $stored;
         }
 
         $now = $this->clock->now();

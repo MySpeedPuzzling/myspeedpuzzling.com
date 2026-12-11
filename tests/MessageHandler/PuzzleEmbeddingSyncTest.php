@@ -66,6 +66,26 @@ final class PuzzleEmbeddingSyncTest extends KernelTestCase
         self::assertSame(Siglip2Payloads::vector([-1.0, 0.25]), $embedding->embedding);
     }
 
+    public function testARePushOfTheSameVersionAndPictureWithAnotherVectorReplacesIt(): void
+    {
+        $this->dispatch(new RecordPuzzleImageAnalysis(self::input(ImageAnalyzer::EmbedSiglip2, '1.0.0', [1.0])));
+        // e.g. the artwork crop moved: same analyzer version, same picture, another vector
+        $this->dispatch(new RecordPuzzleImageAnalysis(self::input(ImageAnalyzer::EmbedSiglip2, '1.0.0', [0.25, -1.0])));
+
+        self::assertSame(1, $this->rowsOf(PuzzleFixture::PUZZLE_500_01));
+        self::assertStringStartsWith('[0.25,-1,0,', $this->row(PuzzleFixture::PUZZLE_500_01, ImageAnalyzer::EmbedSiglip2)['embedding']);
+    }
+
+    public function testARePushOfTheSameVersionWithAnUnusableVectorDeletesTheRow(): void
+    {
+        $this->dispatch(new RecordPuzzleImageAnalysis(self::input(ImageAnalyzer::EmbedSiglip2, '1.0.0', [1.0])));
+        $this->captureLogs();
+
+        $this->dispatch(new RecordPuzzleImageAnalysis(new PuzzleImageAnalysisInput(PuzzleFixture::PUZZLE_500_01, ImageAnalyzer::EmbedSiglip2, '1.0.0', PuzzleImageFingerprint::of(self::IMAGE), null, Siglip2Payloads::result([], 1152))));
+
+        self::assertSame(0, $this->rowsOf(PuzzleFixture::PUZZLE_500_01));
+    }
+
     public function testTheFullPictureHasItsOwnRowAndOtherAnalyzersNone(): void
     {
         $this->dispatch(new RecordPuzzleImageAnalyses([
@@ -155,6 +175,18 @@ final class PuzzleEmbeddingSyncTest extends KernelTestCase
         self::assertSame(2, $this->backfill(batchSize: 1));
         self::assertSame(1, $this->rowsOf(PuzzleFixture::PUZZLE_500_01));
         self::assertSame(1, $this->rowsOf(PuzzleFixture::PUZZLE_500_02));
+    }
+
+    public function testTheBackfillLeavesAHiddenPuzzleAlone(): void
+    {
+        $this->dispatch(new RecordPuzzleImageAnalysis(self::input(ImageAnalyzer::EmbedSiglip2, '1.0.0', [1.0])));
+        $this->database->executeStatement('DELETE FROM puzzle_embedding');
+        // Hidden after its analysis was stored (the intake would refuse a new one now)
+        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2099-12-31' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_01]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        self::assertSame(0, $this->backfill());
+        self::assertSame(0, $this->rowsOf(PuzzleFixture::PUZZLE_500_01));
     }
 
     private function backfill(int $batchSize = BackfillPuzzleEmbeddings::DEFAULT_BATCH_SIZE): int

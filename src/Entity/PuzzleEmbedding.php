@@ -66,7 +66,8 @@ class PuzzleEmbedding
     }
 
     /**
-     * Whether it already holds the vector of this analysis (same version of the analyzer, same picture).
+     * Whether it was written from an analysis of the same analyzer version and picture (the backfill's test - a re-push
+     * of the same version may still carry another vector, PuzzleEmbeddingWriter compares that too).
      */
     public function mirrors(string $analyzerVersion, string $imageFingerprint): bool
     {

@@ -72,7 +72,8 @@ Storage and sync only - **no UI reads it yet**. Dev + CI moved to the image in #
 - **Sync, event-driven** (`PuzzleEmbeddingWriter`): both intake handlers (`RecordPuzzleImageAnalysis[es]Handler`) write
   the row in the analysis's own transaction - once per puzzle and analyzer per batch, from the analysis the batch ends
   with. The row mirrors `puzzle_image_analysis`, which keeps one row per puzzle and analyzer: a newer analyzer
-  version and a new picture are both just a newer analysis → the vector is replaced. A refused vector deletes the old
+  version and a new picture are both just a newer analysis → the vector is replaced. A re-push of the same version and
+  picture is compared by its vector too (a moved artwork crop changes it) and writes nothing when it is the same. A refused vector deletes the old
   row (it would pass for current otherwise).
 - **A new picture**: nothing reacts to `puzzle.image` changing (many writers: edits, approvals, `SecretPuzzleHides`),
   like every other reader of the analyses. The row keeps its fingerprint and reads as stale (every reader compares it
@@ -82,11 +83,13 @@ Storage and sync only - **no UI reads it yet**. Dev + CI moved to the image in #
   (outside a transaction) walks a raw work list (`GetPuzzleEmbeddingsOutOfSync`: current analysis without a matching
   row by version + fingerprint, or a row without a current analysis; keyset by puzzle id) and syncs each batch by
   `SyncPuzzleEmbeddings` - own transaction, entity manager cleared before each, writes through the entities (each
-  vector must be decoded and checked in PHP; no bulk SQL). Idempotent: compares version + fingerprint, never vectors.
+  vector must be decoded and checked in PHP; no bulk SQL). Idempotent: the work list compares version + fingerprint,
+  never vectors. A puzzle whose page or picture is hidden now is left alone (neither written nor deleted), like the
+  intake. A refused payload stays on the work list and logs its warning again on every run.
   Measured locally (M3 Max, Docker VM, scratch database): **40,000 analyses (20k puzzles × 2) in 3 min 23 s**, the
   rerun with nothing to do 1.7 s; table 168 MB with a 52 MB HNSW index for 20k crop vectors. Production (~99k rows,
-  ~49.5k in the index) should take about 8-10 min - the incremental HNSW inserts dominate; raising
-  `maintenance_work_mem` does not help inserts.
+  ~49.5k in the index) should take about 8-10 min (an extrapolation, not measured) - the incremental HNSW inserts
+  dominate.
 - **HNSW index** `custom_puzzle_embedding_siglip2_hnsw … USING hnsw (embedding halfvec_cosine_ops) WHERE analyzer =
   'embed_siglip2'` - only the crop: "puzzles like this", word search and the taste model all look at the artwork. No
   index for `embed_siglip2_full` until a query needs it (a box photo lookup could; it would cost another ~130 MB and

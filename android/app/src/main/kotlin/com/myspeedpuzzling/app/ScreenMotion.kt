@@ -26,7 +26,8 @@ import dev.hotwire.core.turbo.visit.VisitAction
  * - a full-screen modal (the search screen, a Puzzled story): shared axis Y - it rises like the sheets do;
  * - a replace (a visit with `replace`, the same URL again, `replace` / `replace_root` in the path configuration, the
  *   tab start-over's REPLACE): no motion, the page changes in place;
- * - sheets and the drawer are dialogs: Material animates their windows itself (scaled by the system as well);
+ * - sheets and the drawer are dialogs: their windows' enter / exit animations (scaled by the system as well); the
+ *   drawer's Back slide is a scroller no scale reaches - [MspSideSheetDialog] closes it at once with animators off;
  * - a tab switch stays instant; `clearAll` (a re-tap deeper in, a start-over) pops with the backward axis.
  *
  * Hotwire asks the screen being left for the navigation's options (`customNavigationOptions`), but a transition belongs to
@@ -117,7 +118,11 @@ object ScreenMotion {
                 fragment.exitTransition = sharedAxis(motion, forward = true)
                 fragment.reenterTransition = sharedAxis(motion, forward = false)
             }
-            // Replaced: it goes without motion (Hotwire pops it, then adds the new one)
+            // Replaced: it goes without motion. Hotwire 1.4.1 never refreshes a screen in place through here - every visit
+            // proposal goes through Navigator.route(), the only caller of customNavigationOptions besides a modal's
+            // result, and NavigatorRule turns a visit to the current URL into REPLACE (pop + a new fragment) or, on a
+            // tab's first screen, REPLACE_ROOT; the new screen sets its own Back transition (arriving). Left on, this
+            // screen's return transition would slide it out backwards under the replacement.
             Motion.NONE -> {
                 fragment.exitTransition = null
                 fragment.returnTransition = null

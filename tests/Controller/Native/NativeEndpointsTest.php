@@ -173,6 +173,13 @@ final class NativeEndpointsTest extends WebTestCase
             self::assertFalse($menu['pull_to_refresh_enabled'], $url);
         }
 
+        // A language switch inside the drawer carries the page under it on (`?under=`, NativeMoreController) - Hotwire
+        // matches the rules against path + query, so no rule may pick up the path inside the query
+        $bare = $this->propertiesFor($android, '/native/cs/menu');
+        foreach (['/en/events', '/en/sign-in', '/en/search', '/native/en/welcome', '/ja/%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88'] as $under) {
+            self::assertSame($bare, $this->propertiesFor($android, '/native/cs/menu?under=' . $under), $under);
+        }
+
         foreach (['/native/en/more', '/native/en/community/scope', '/login'] as $url) {
             self::assertArrayNotHasKey('fallback_uri', $this->propertiesFor($android, $url), $url);
             self::assertNotSame('hotwire://fragment/web/modal/drawer', $this->propertiesFor($android, $url)['uri'], $url);

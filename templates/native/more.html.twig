@@ -152,7 +152,7 @@
         <div class="native-menu-languages" data-controller="locale-preference" data-testid="native-more-language" role="group" aria-labelledby="native-menu-language">
             {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
                 <a class="native-menu-language{{ app.request.locale == locale ? ' is-current' }}"
-                   href="{{ path(is_sheet ? 'native_menu' : 'native_more', {'_locale': locale}) }}" data-turbo-action="replace"
+                   href="{{ path(is_sheet ? 'native_menu' : 'native_more', {'_locale': locale}|merge(is_sheet and is_android() and native_bridge_component('nav-drawer') and menu_current_path ? {under: menu_current_path} : {})) }}" data-turbo-action="replace"
                    {% if app.request.locale == locale %}aria-current="true"{% endif %} aria-label="{{ language[1] }}"
                    data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
                     <span class="fi fi-{{ language[0] }}" aria-hidden="true"></span>{{ locale|upper }}

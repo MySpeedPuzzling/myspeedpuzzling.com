@@ -1,11 +1,16 @@
 package com.myspeedpuzzling.app
 
+import android.animation.ValueAnimator
 import android.app.Dialog
+import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -408,9 +413,9 @@ class MspWebSideSheetFragment : MspWebBottomSheetFragment() {
         inflater.inflate(R.layout.msp_fragment_web_side_sheet, container, false)
 
     // BottomSheetDialogFragment only animates its dismissal for a BottomSheetDialog; any other dialog is dismissed as
-    // a plain one (SideSheetDialog.cancel() slides the sheet out first)
+    // a plain one - the window's exit animation (Animation.Material3.SideSheetDialog.Left) slides it out
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
-        SideSheetDialog(requireContext(), theme).apply {
+        MspSideSheetDialog(requireContext(), theme).apply {
             // The behavior builds the sheet; its edge can be set before the first layout only
             behavior
             setSheetEdge(Gravity.START)
@@ -451,6 +456,45 @@ class MspWebSideSheetFragment : MspWebBottomSheetFragment() {
             sheet.layoutParams = sheet.layoutParams.apply { this.width = width }
         }
     }
+}
+
+/**
+ * The drawer's dialog, honouring "Remove animations". Opening and a scrim tap or a link (a plain cancel / dismiss) use
+ * the window's animations, which the system scales; but Material 1.12 closes the sheet on Back by sliding it with
+ * ViewDragHelper's scroller (`SideSheetBehavior.setState(STATE_HIDDEN)` - on API 33, and on 34+ for a Back without a
+ * gesture: the 3-button bar), which no animation scale reaches. With animators off, Back cancels the dialog at once.
+ */
+class MspSideSheetDialog(context: Context, theme: Int) : SideSheetDialog(context, theme) {
+    private var closeAtOnce: OnBackInvokedCallback? = null
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (DrawerBack.closesAtOnce(ValueAnimator.areAnimatorsEnabled(), Build.VERSION.SDK_INT) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            val callback = OnBackInvokedCallback { cancel() }
+            // Above the sheet's own callback (MaterialBackOrchestrator, PRIORITY_DEFAULT)
+            window?.onBackInvokedDispatcher?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+            closeAtOnce = callback
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            closeAtOnce?.let { window?.onBackInvokedDispatcher?.unregisterOnBackInvokedCallback(it) }
+        }
+        closeAtOnce = null
+        super.onDetachedFromWindow()
+    }
+}
+
+/** Whether Back closes the drawer without the sheet's slide (see [MspSideSheetDialog]) */
+object DrawerBack {
+    /**
+     * With animators off ("Remove animations", animator duration scale 0) on API 33+, where the sheet's own Back would
+     * slide it out with a scroller. Below 33 Back is a plain cancel already (the window's scaled animation).
+     */
+    fun closesAtOnce(animatorsEnabled: Boolean, sdkInt: Int): Boolean = !animatorsEnabled && sdkInt >= 33
 }
 
 /** The drawer's width (Material's modal navigation drawer): the screen minus a 56 dp strip of the page, at most 360 dp */

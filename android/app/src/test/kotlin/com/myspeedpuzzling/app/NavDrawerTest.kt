@@ -85,4 +85,15 @@ class NavDrawerTest {
         assertEquals(360f, NavDrawerWidth.of(600f))
         assertFalse(NavDrawerWidth.of(30f) < 0f)
     }
+
+    @Test
+    fun withAnimationsRemovedBackClosesTheDrawerAtOnce() {
+        // "Remove animations" on API 33+: the sheet's own Back slide (a scroller, no scale) is skipped
+        assertTrue(DrawerBack.closesAtOnce(animatorsEnabled = false, sdkInt = 33))
+        assertTrue(DrawerBack.closesAtOnce(animatorsEnabled = false, sdkInt = 36))
+        // Animations on: the predictive shrink and the slide stay
+        assertFalse(DrawerBack.closesAtOnce(animatorsEnabled = true, sdkInt = 36))
+        // Below 33 Back is a plain cancel already - the window's own (scaled) animation
+        assertFalse(DrawerBack.closesAtOnce(animatorsEnabled = false, sdkInt = 32))
+    }
 }

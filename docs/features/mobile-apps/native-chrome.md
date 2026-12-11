@@ -2290,11 +2290,18 @@ leading ☰ or the drawer to a build that would draw it wrong.
   the search screen, Puzzled's story; the screen's view is one transition group). Durations are Material's and follow
   the system's animation scale, so "Remove animations" cuts them. Plan per visit (`ScreenMotion.plan`, unit-tested):
   pop / clear_all / refresh / none → the leaving screen's own pop transition only; replace / replace_root → no motion (a
-  sub-tab switch, a sign-out); a sheet or the drawer → the dialog's own window animation; leaving a full-screen modal →
+  sub-tab switch, a sign-out - and a visit to the current URL: Hotwire 1.4.1 has no in-place refresh there, it turns it
+  into REPLACE = pop + a new fragment, so the old screen's return transition is cleared or it would slide out backwards); a sheet or the drawer → the dialog's own window animation; leaving a full-screen modal →
   X; else X, or Y into a full-screen modal. `clearAll` (tab re-tap, `TabStartOver`, `AddFlow`) does not pass through
   `customNavigationOptions` at all - unchanged. A pushed screen has no predictive-back preview (the system's chevron,
   then the pop runs on release): Hotwire's activity Back callback (`HotwireActivityDelegate`) only calls
   `navigator.pop()` and takes no progress - a preview needs a Hotwire change.
+- The drawer's own motion: opening, a scrim tap and closing on a link (Hotwire pops the dialog entry → `dismiss()`) use
+  the window's animations (`Animation.Material3.SideSheetDialog.Left`), scaled by the system. Back is the exception:
+  Material 1.12 slides the sheet out with ViewDragHelper's scroller (`SideSheetBehavior.setState(STATE_HIDDEN)` - API 33,
+  and a Back without a gesture on 34+), which no animation scale reaches. `MspSideSheetDialog` therefore registers a
+  Back callback above the sheet's (`PRIORITY_OVERLAY`) when animators are off and cancels the dialog at once
+  (`DrawerBack.closesAtOnce`, unit-tested). Dragging the sheet closed follows the finger and stays.
 
 **Server:**
 
@@ -2308,8 +2315,10 @@ leading ☰ or the drawer to a build that would draw it wrong.
   other shell gets the right ☰ "More" as before (`NativeChromeTest::testTheNavigationDrawerOfShellsThatAdvertiseIt`).
 - `native/more.html.twig` on `/menu` for such a shell: `.native-menu-drawer` (M3-styled tiles: icon over label, two
   columns, a label may wrap to two balanced lines, a press ripple, section headings in title-small) and
-  `data-native-menu-current-value` = the page under the drawer from the visit's `Referer` - only a path of this host
-  (`NativeMoreController::pageUnderTheMenu()`); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
+  `data-native-menu-current-value` = the page under the drawer from the visit's `Referer` - only a path of this host,
+  in the menu's language through the router (`/en/events` → `/eventy` in Czech); a page of the menu itself or an unknown
+  path marks nothing (`NativeMoreController::pageUnderTheMenu()`). A language switch inside the drawer is a replace
+  visit whose `Referer` is the menu, so the drawer's language links carry the page on as `?under=` (same checks); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
   (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (the
   tiles are vertical); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
   block on top is the guest's sign-in card; a signed-in player's things stay on the Me tab.
@@ -2327,7 +2336,14 @@ de / fr / es / cs / ja at 304 dp - two columns, nothing cut, at most two lines; 
 page under it as `Referer` (dev server profiler: `/native/en/welcome`, `/en/events`); **an installed build without the
 destination** (main's shell with the new path configuration bundled, remote off) opens the bottom sheet through
 `fallback_uri` - every shipped build is Hotwire Native Android 1.4.1. Fast Search → Back → Back: the search fades out
-on Y and Home comes back clean (main's crossfade shows the search page ghosted over Home for a moment). Not checked on the emulator: RTL (the
+on Y and Home comes back clean (main's crossfade shows the search page ghosted over Home for a moment). Second walk
+after the review (same setup): with animations on and with "Remove animations", on the Welcome tab root and on pushed
+Events - the predictive Back gesture, the Back key (no progress, the 3-button path) and a scrim tap close the drawer
+first and leave the screen under it in place; with animations removed none of them slides (frame by frame); a drawer
+link slides the drawer out while the page pushes; no crash from the layout without `toolbar` / `app_bar` (Hotwire's
+`HotwireBottomSheetFragment` only looks them up nullably). Signed in was not walkable there: every signed-in page of
+the dev server failed on three pending migrations of main (`puzzle_qa_entry`, `result_comment_read`) - covered by
+`NativeChromeTest` / `NativeMorePageTest` as a player only. Not checked on the emulator: RTL (the
 forced-RTL developer setting did not take without a reboot - the drawer uses `Gravity.START` and the toolbar mirrors
 itself), sign-in / sign-out start-over and profile sub-tab replaces (need an account on the dev server; covered by
 `ScreenMotionTest` - replace and replace_root have no motion, clear_all is untouched). A stale-tile glitch on the Events

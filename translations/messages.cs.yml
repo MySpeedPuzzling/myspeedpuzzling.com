@@ -8457,7 +8457,7 @@ review_results:
     settled:
         title: "Už vyřešeno"
         intro: "Na tyto výsledky jsme se tě ptali a mezitím je vyřešil někdo jiný z dvojice nebo týmu."
-        row: "Jiný člověk z tohoto výsledku %date% smazal svou kopii. Na tvém profilu zůstává jednou."
+        row: "Druhá kopie, kterou uložil někdo jiný, byla %date% smazána. Na tvém profilu zůstává jednou."
         kept: "Zobrazit výsledek"
     banner:
         duplicates: "%count% výsledek se možná objevuje dvakrát.|%count% výsledky se možná objevují dvakrát.|%count% výsledků se možná objevuje dvakrát."

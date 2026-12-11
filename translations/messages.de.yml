@@ -8382,7 +8382,7 @@ review_results:
     settled:
         title: "Bereits geklärt"
         intro: "Zu diesen Ergebnissen haben wir Sie gefragt, und inzwischen hat jemand anderes aus dem Paar oder Team sie geklärt."
-        row: "Eine andere Person dieses Ergebnisses hat am %date% ihre Kopie gelöscht. In Ihrem Profil steht es jetzt einmal."
+        row: "Die andere Kopie, die jemand anderes eingetragen hatte, wurde am %date% gelöscht. In Ihrem Profil steht es jetzt einmal."
         kept: "Ergebnis ansehen"
     banner:
         duplicates: "%count% Ergebnis ist vielleicht doppelt vorhanden.|%count% Ergebnisse sind vielleicht doppelt vorhanden."

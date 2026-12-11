@@ -8903,7 +8903,7 @@ review_results:
     settled:
         title: "Already sorted out"
         intro: "We asked you about these results, and somebody else in the pair or team has sorted them out since."
-        row: "Another person in this result deleted their copy on %date%. It stays on your profile once."
+        row: "The other copy, saved by another person, was deleted on %date%. It stays on your profile once."
         kept: "Show the result"
     banner:
         duplicates: "%count% result may show up twice.|%count% results may show up twice."

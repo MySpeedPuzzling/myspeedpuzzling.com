@@ -8385,7 +8385,7 @@ review_results:
     settled:
         title: "Ya resuelto"
         intro: "Te preguntamos por estos resultados y desde entonces otra persona de la pareja o del equipo los ha resuelto."
-        row: "Otra persona de este resultado eliminó su copia el %date%. Queda una sola vez en tu perfil."
+        row: "La otra copia, guardada por otra persona, se eliminó el %date%. Queda una sola vez en tu perfil."
         kept: "Ver el resultado"
     banner:
         duplicates: "%count% resultado quizá aparece dos veces.|%count% resultados quizá aparecen dos veces."

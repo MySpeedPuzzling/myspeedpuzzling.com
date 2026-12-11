@@ -130,7 +130,7 @@ final class ReviewResultsControllerTest extends WebTestCase
 
         $settled = $crawler->filter('[data-testid="review-results-settled"]');
         self::assertCount(1, $settled);
-        self::assertStringContainsString('Another person in this result deleted their copy', $settled->text());
+        self::assertStringContainsString('The other copy, saved by another person, was deleted', $settled->text());
         self::assertCount(1, $settled->filter('a[href="/en/result/' . DuplicateResultsFixture::TIME_TEAMMATE_A . '"]'));
         self::assertStringNotContainsString('Tom', $settled->text(), 'Who deleted it is not named');
     }

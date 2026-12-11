@@ -8449,7 +8449,7 @@ review_results:
     settled:
         title: "Déjà réglé"
         intro: "Nous vous avons interrogé sur ces résultats, et quelqu’un d’autre du duo ou de l’équipe les a réglés depuis."
-        row: "Une autre personne de ce résultat a supprimé sa copie le %date%. Il reste une seule fois sur votre profil."
+        row: "L’autre copie, enregistrée par une autre personne, a été supprimée le %date%. Il reste une seule fois sur votre profil."
         kept: "Voir le résultat"
     banner:
         duplicates: "%count% résultat est peut-être en double.|%count% résultats sont peut-être en double."

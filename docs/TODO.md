@@ -1726,9 +1726,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Back / tap outside / drag, no ✕; ☰ on the left of tab-root screens), and native motion - Material shared-axis
       screen transitions instead of Hotwire's 500 ms tweens, 'Remove animations' honoured in the shell and in the pages
       (prefers-reduced-motion) - research 2026-12-11. Promised to Fredrik (MSP #618, follow-up F293).
-- [ ] Artists can have several names (aliases/other spellings, no language): one main name shown everywhere, the others
-      found by the artist picker, artist search, site search and admin tools. Promised to Vroni (MSP #623, follow-up
-      F296).
+- [x] Artists can have several names (aliases/other spellings, no language): one main name shown everywhere, the others
+      found by the artist picker, artist search, site search and admin tools. Shipped #758 (2026-12-11); Vroni's
+      reply is MSP #623 (F296 cancelled - the mail delivers it).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

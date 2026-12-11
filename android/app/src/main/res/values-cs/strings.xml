@@ -37,4 +37,11 @@
     <string name="link_menu_copy">Kopírovat odkaz</string>
     <string name="link_menu_share">Sdílet</string>
     <string name="link_menu_copied">Odkaz zkopírován</string>
+    <!-- The long-press image menu (ImageMenuComponent.kt) -->
+    <string name="image_menu_share">Sdílet obrázek</string>
+    <string name="image_menu_save">Uložit obrázek</string>
+    <string name="image_menu_copy">Kopírovat obrázek</string>
+    <string name="image_menu_copied">Obrázek zkopírován</string>
+    <string name="image_menu_saved">Obrázek uložen do Obrázků</string>
+    <string name="image_menu_failed">Obrázek se nepodařilo načíst</string>
 </resources>

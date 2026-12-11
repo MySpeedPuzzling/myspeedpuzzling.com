@@ -100,6 +100,9 @@ final class NativeContractTest extends WebTestCase
         // The shell says when its tab is shown again (event `msp:shown-again`, ShownAgain.kt): Android's WebViews stay
         // `visible` while their tab is hidden (native-chrome.md "Fresh when shown again")
         'shown-again',
+        // A long press on a picture of the site: Share, Save, Copy image (native-chrome.md "Image menu") - `show`
+        // {imageUrl (a path), title}, native_image_menu_controller.js. iOS needs none: WebKit has its own menu
+        'image-menu',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

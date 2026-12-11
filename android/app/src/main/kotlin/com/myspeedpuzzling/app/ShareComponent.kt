@@ -2,16 +2,10 @@ package com.myspeedpuzzling.app
 
 import android.app.Activity
 import android.content.Intent
-import android.util.Log
-import androidx.core.content.FileProvider
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
-import dev.hotwire.core.config.Hotwire
 import dev.hotwire.navigation.destinations.HotwireDestination
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -41,16 +35,9 @@ class ShareComponent(
 
         if (imagePath != null && ShareUrls.isSitePath(imagePath)) {
             Thread {
-                val file = download(activity.cacheDir, imagePath)
+                val file = SiteImages.download(activity.cacheDir, imagePath, SiteImages.SHARED_NAME)
                 activity.runOnUiThread {
-                    if (file != null) {
-                        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.share", file)
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType(if (file.name.endsWith(".png")) "image/png" else "image/jpeg")
-                            .putExtra(Intent.EXTRA_STREAM, uri)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        activity.startActivity(Intent.createChooser(send, title))
-                    }
+                    if (file != null) SiteImages.share(activity, file, title)
                 }
             }.start()
             return
@@ -59,26 +46,6 @@ class ShareComponent(
         if (link != null && ShareUrls.isWebLink(link)) {
             shareLink(activity, link, title)
         }
-    }
-
-    private fun download(cacheDir: File, path: String): File? = try {
-        val connection = URL(BuildConfig.BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection
-        connection.connectTimeout = 10_000
-        connection.readTimeout = 20_000
-        connection.setRequestProperty("User-Agent", Hotwire.config.userAgent)
-        val file = if (connection.responseCode == 200) {
-            val extension = if (connection.contentType?.startsWith("image/png") == true) "png" else "jpg"
-            File(cacheDir, "shared").apply { mkdirs() }.resolve("MySpeedPuzzling.$extension").also { target ->
-                connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
-            }
-        } else {
-            null
-        }
-        connection.disconnect()
-        file
-    } catch (e: Exception) {
-        Log.d("ShareComponent", "Image not downloaded", e)
-        null
     }
 }
 

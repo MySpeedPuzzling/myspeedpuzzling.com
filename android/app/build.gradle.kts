@@ -18,6 +18,10 @@ val releaseBaseUrl = (findProperty("msp.releaseBaseUrl") as String?) ?: "https:/
 // on its own base URL
 val releaseLinkHost: String = URI(releaseBaseUrl).host
 val debugLinkHost = (findProperty("msp.linkHost") as String?) ?: "myspeedpuzzling.com"
+// Where the site's pictures are served (puzzle pictures, thumbnails): the image menu downloads from here besides the site.
+// Debug: the local images-cache (IMAGES_CACHE_PORT) through `adb reverse tcp:19100 tcp:19100`
+val debugImagesUrl = (findProperty("msp.imagesUrl") as String?) ?: "http://localhost:19100"
+val releaseImagesUrl = (findProperty("msp.releaseImagesUrl") as String?) ?: "https://img.myspeedpuzzling.com"
 
 // Store billing: the `store-subscription` bridge component (docs/features/mobile-apps/store-billing-bridge.md).
 // -Pmsp.storeBilling=false builds the library-only bundle (V1-PLAN WP1): billing-ktx and its BILLING permission stay in,
@@ -100,6 +104,7 @@ android {
             buildConfigField("String", "BASE_URL", "\"$debugBaseUrl\"")
             buildConfigField("String", "SENTRY_DSN", "\"${sentryDsnOverride ?: ""}\"")
             buildConfigField("String", "LINK_HOST", "\"$debugLinkHost\"")
+            buildConfigField("String", "IMAGES_URL", "\"$debugImagesUrl\"")
             manifestPlaceholders["linkHost"] = debugLinkHost
         }
         release {
@@ -117,6 +122,7 @@ android {
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
             buildConfigField("String", "SENTRY_DSN", "\"${sentryDsnOverride ?: releaseSentryDsn}\"")
             buildConfigField("String", "LINK_HOST", "\"$releaseLinkHost\"")
+            buildConfigField("String", "IMAGES_URL", "\"$releaseImagesUrl\"")
             manifestPlaceholders["linkHost"] = releaseLinkHost
             if (signingValue("storeFile", "MSP_UPLOAD_KEYSTORE_PATH") != null) {
                 signingConfig = signingConfigs.getByName("release")

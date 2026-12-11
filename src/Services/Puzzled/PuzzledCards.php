@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Card\CardVersion;
 use SpeedPuzzling\Web\Value\CardKind;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * A player's "Puzzled" share images, kept on local disk like the gallery cards (CardCache, kind `puzzled`, 48 h):
@@ -121,8 +122,10 @@ readonly final class PuzzledCards
 
             try {
                 $covers[] = $this->filesystem->read($path);
-            } catch (FilesystemException | AsyncAwsException $exception) {
-                // A picture the database knows but storage does not have is a data problem worth a look
+            } catch (FilesystemException | AsyncAwsException | TransportExceptionInterface $exception) {
+                // A picture the database knows but storage does not have is a data problem worth a look. A body that
+                // stops arriving half-way throws the HTTP client's own timeout, not wrapped (Sentry WEB-J6, 2026-12-11):
+                // without it here the whole card answered 500 and the apps' Share did nothing
                 $this->logger->warning('A cover of a Puzzled card could not be read from storage', [
                     'playerId' => $facts->playerId,
                     'path' => $path,

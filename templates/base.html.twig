@@ -637,6 +637,11 @@
             {% if native_bridge_component('link-menu') and is_android() %}
                 <div hidden data-controller="native-link-menu"></div>
             {% endif %}
+            {# image-menu: a long press on a picture of the site opens the shell's menu - Share, Save, Copy image
+               (native-chrome.md "Image menu"). Android only: its WebView shows nothing there; WebKit has its own #}
+            {% if native_bridge_component('image-menu') and is_android() %}
+                <div hidden data-controller="native-image-menu"></div>
+            {% endif %}
             {# JS error beacon (docs/features/mobile-apps/native-chrome.md "JS error beacon"): no browser Sentry, so
                uncaught errors and unhandled rejections of the apps' pages go to POST /native/js-error
                (NativeJsErrorController). Inline, ES5, no dependency - it must work when a bundle does not. Turbo runs

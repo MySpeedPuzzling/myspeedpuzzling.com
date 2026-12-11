@@ -58,6 +58,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("tab-links", ::TabLinksCapability), // = TabLinksCapability.NAME
             // A long press on a link: Open, Copy link, Share (LinkMenuComponent.kt, native-chrome.md "Link menu")
             BridgeComponentFactory("link-menu", ::LinkMenuComponent), // = LinkMenuComponent.NAME
+            // A long press on a picture of the site: Share, Save, Copy image (ImageMenuComponent.kt, native-chrome.md "Image menu")
+            BridgeComponentFactory("image-menu", ::ImageMenuComponent), // = ImageMenuComponent.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them

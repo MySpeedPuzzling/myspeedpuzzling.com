@@ -27,6 +27,7 @@ paths:
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)
 - **Live Components** (`src/Component/`): Server-rendered dynamic components
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write
+- **`:hover` only where something hovers**: the build's PostCSS step `assets/build/postcss-hover-only.js` wraps every `:hover` rule in `@media (hover: hover)` (a tap left hover stuck on touch - polish.md "Hover on touch"); write hover as usual, pressed feedback on touch is `:active`; a rule that must keep hover on touch says `--hover-on-touch: 1;`. Inline `<style>` is not processed
 - **Twig Templates** (`templates/`): Server-side rendered views with reusable partials
 - **The homepage** (`templates/homepage.html.twig`, `_homepage.scss`) shares the apps' guest Home pieces - the cover wall and "Today in the community" partials with a `--web` look, the anonymous `CommunityShowcase` snapshot (in both privacy canaries); design and SEO notes in `docs/features/homepage.md`
 

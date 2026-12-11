@@ -12,9 +12,17 @@ use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCards;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
+use League\Flysystem\Filesystem;
+use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use Psr\Log\NullLogger;
+use SpeedPuzzling\Web\Services\Card\CardCache;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardRenderer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\Exception\TimeoutException;
 
 /**
  * A card's version is everything it draws (a new name = a new URL, never the old bytes under it), its name follows
@@ -99,6 +107,37 @@ final class PuzzledCardsTest extends KernelTestCase
         self::assertNull($signature->verify($otherOwner, 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
         self::assertNull($signature->verify(str_replace('0123456789abcdef', 'fedcba9876543210', $token), 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
         self::assertNull($signature->verify('nonsense', 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
+    }
+
+    public function testACoverWhoseDownloadTimesOutIsAColourTileNotAFailedCard(): void
+    {
+        // The storage client's own timeout, thrown while the body streams in - not wrapped by Flysystem (Sentry WEB-J6)
+        $storage = new class extends InMemoryFilesystemAdapter {
+            public function read(string $path): string
+            {
+                if ($path === 'slow.jpg') {
+                    throw new TimeoutException('Idle timeout reached for "https://storage.test/slow.jpg".');
+                }
+
+                return parent::read($path);
+            }
+        };
+        $filesystem = new Filesystem($storage);
+        $filesystem->write('fine.jpg', 'jpeg bytes');
+
+        $container = self::getContainer();
+        $cards = new PuzzledCards(
+            $container->get(PuzzledCardRenderer::class),
+            $container->get(CardCache::class),
+            $filesystem,
+            new MockClock(TestClock::now()),
+            new NullLogger(),
+        );
+
+        $facts = $this->facts(PlayerFixture::PLAYER_REGULAR);
+        $facts = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, ['fine.jpg', 'slow.jpg', null], $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
+
+        self::assertSame(['jpeg bytes', null, null], $cards->covers($facts));
     }
 
     private function facts(string $playerId): PuzzledCardFacts

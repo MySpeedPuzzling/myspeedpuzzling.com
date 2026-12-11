@@ -19641,7 +19641,6 @@ reactions:
 share_card:
     title: "Teile dein Ergebnis"
     share: "Teilen"
-    share_story: "In der Story teilen"
     story_image: "Story-Bild"
     share_link: "Link teilen"
     save: "Bild speichern"

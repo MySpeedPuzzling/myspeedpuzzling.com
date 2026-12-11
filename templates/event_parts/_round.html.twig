@@ -70,6 +70,6 @@
                 {% endif %}
             </p>
         {% endif %}
-        {{ include('official_results/_organiser_round_links.html.twig', {competition_id: event.id, round_id: round.id}) }}
+        {{ include('official_results/_organiser_round_links.html.twig', {competition_id: event.id, round_id: round.id, online: online, round_over: item.isPast}) }}
     </div>
 </li>

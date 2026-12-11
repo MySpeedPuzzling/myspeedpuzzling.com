@@ -135,7 +135,25 @@ final class CompetePageController extends AbstractController
             'language_urls' => $this->languageUrls($token),
             'video' => $this->videoConfig($token, $context),
             'detection' => $this->detectionConfig($context),
+            'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
         ]));
+    }
+
+    /**
+     * An organiser who competes too, or who opened a participant's link to try it: the waiting screen offers the round's
+     * stopwatch page, where they start it for everybody - null for anybody else. A guest costs no statement.
+     */
+    private function organiserStopwatchUrl(OnlineAccessContext $context): null|string
+    {
+        if ($context->round === null || $this->retrieveLoggedUserProfile->getProfile() === null) {
+            return null;
+        }
+
+        if ($this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $context->competition->id->toString()) === false) {
+            return null;
+        }
+
+        return $this->generateUrl('manage_round_stopwatch', ['roundId' => $context->round->id->toString()]);
     }
 
     /**

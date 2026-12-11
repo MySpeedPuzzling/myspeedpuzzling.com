@@ -57,8 +57,14 @@
                                 {% else %}
                                     <span class="badge text-bg-light border">{{ ('online_rounds.links.rounds.' ~ item.availability.value)|trans }}</span>
                                 {% endif %}
+                                {#- Starting the round is what an organiser comes here for on the day: the round's stopwatch page -#}
+                                {% if item.online %}
+                                    <a href="{{ path('manage_round_stopwatch', {roundId: item.round.id}) }}" class="btn btn-sm btn-primary ms-sm-auto" data-online-round-start-timer>
+                                        <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}
+                                    </a>
+                                {% endif %}
                                 {% if item.availability.isAvailable or item.online %}
-                                    <a href="{{ path('online_round_settings', {roundId: item.round.id, return: app.request.requestUri, return_title: 'online_rounds.links.title'|trans}) }}" class="btn btn-sm btn-outline-primary ms-sm-auto" data-online-round-settings-link>
+                                    <a href="{{ path('online_round_settings', {roundId: item.round.id, return: app.request.requestUri, return_title: 'online_rounds.links.title'|trans}) }}" class="btn btn-sm btn-outline-primary{{ item.online ? '' : ' ms-sm-auto' }}" data-online-round-settings-link>
                                         {{ (item.online ? 'online_rounds.links.rounds.settings' : 'online_rounds.links.rounds.set_up')|trans }}
                                     </a>
                                 {% endif %}

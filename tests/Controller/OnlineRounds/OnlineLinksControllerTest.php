@@ -65,6 +65,10 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         // The round uses online timing; the CSV and the QR sheet are one click away
         self::assertSame('on', $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"]')->attr('data-online'));
+        // ...and it is started from here: "Start timer" opens the round's stopwatch page
+        $start = $crawler->filter('[data-online-round="' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '"] [data-online-round-start-timer]');
+        self::assertSame('Start timer', $start->text());
+        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
         self::assertSame(self::LINKS . '.csv', $crawler->filter('[data-online-links-csv]')->attr('href'));
         self::assertSame(self::LINKS . '/qr-sheet', $crawler->filter('[data-online-links-qr-sheet]')->attr('href'));
 

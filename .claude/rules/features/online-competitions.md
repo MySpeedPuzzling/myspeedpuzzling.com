@@ -61,6 +61,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
+- **Starting the round** = the round stopwatch page `manage_round_stopwatch`; organisers reach it by **"Start timer"**
+  (`online_rounds.start_timer`) on the event page's round row (`_organiser_round_links.html.twig`, `online` events,
+  `online_round_tools()`), on the Online timing page per round, and on the compete page's waiting screen for a viewer
+  with `COMPETITION_EDIT` (join-link.md "As built: Start timer where organisers look").
 - **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip`.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Open source + self-hosted only** (Jan): live

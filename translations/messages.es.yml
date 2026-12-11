@@ -10875,6 +10875,7 @@ compete:
         wake_tap: "Toca aquí una vez: así oirás la salida y la pantalla no se apagará"
         wake_tap_running: "Toca aquí una vez: así oirás el final del tiempo y la pantalla no se apagará"
         keep_open: "Mantén esta página abierta y delante de ti hasta el final."
+        organiser_start: "Gestionas este evento: inicia la ronda para todos en su página del cronómetro y luego vuelve aquí."
     puzzle:
         secret: "Puzzle secreto"
         reveal_go: "Se revela al inicio"
@@ -10999,6 +11000,7 @@ compete:
         turned_on: "El organizador ha activado la detección del final: recarga la página para usarla."
         turned_on_reload: "Recargar"
 online_rounds:
+    start_timer: "Iniciar cronómetro"
     join_link:
         title: "Enlace de inscripción"
         intro: "Un enlace para todo el evento: quien lo tenga se inscribe por su cuenta en una ronda abierta (su nombre, sus compañeros) y recibe su enlace personal al instante. Compártelo en tu grupo, tu boletín o tu directo."

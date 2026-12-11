@@ -10873,6 +10873,7 @@ compete:
         wake_tap: "Klepněte sem jednou - uslyšíte start a obrazovka zůstane zapnutá"
         wake_tap_running: "Klepněte sem jednou - uslyšíte konec času a obrazovka zůstane zapnutá"
         keep_open: "Mějte tuto stránku až do konce otevřenou a na očích."
+        organiser_start: "Tuhle akci spravuješ: kolo pro všechny spustíš na stránce jeho stopek, pak se sem vrať."
     puzzle:
         secret: "Tajné puzzle"
         reveal_go: "Odhalí se při startu"
@@ -10997,6 +10998,7 @@ compete:
         turned_on: "Organizátor zapnul rozpoznávání dokončení - pro jeho použití stránku znovu načtěte."
         turned_on_reload: "Znovu načíst"
 online_rounds:
+    start_timer: "Spustit stopky"
     join_link:
         title: "Odkaz pro přihlášení"
         intro: "Jeden odkaz pro celou akci: kdo ho má, přihlásí se sám do otevřeného kola - své jméno, své parťáky - a hned dostane svůj osobní odkaz. Sdílejte ho ve své skupině, newsletteru nebo streamu."

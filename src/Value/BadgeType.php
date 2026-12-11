@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Results\BadgeResult;
+
 enum BadgeType: string
 {
     case Supporter = 'supporter';
@@ -28,10 +30,41 @@ enum BadgeType: string
     case NightOwl = 'night_owl';
     case Competitor = 'competitor';
     case OnlineCompetitor = 'online_competitor';
+    case SantaClaus = 'santa_claus';
 
     public function isTiered(): bool
     {
-        return $this !== self::Supporter;
+        return !in_array($this, [self::Supporter, self::SantaClaus], true);
+    }
+
+    /**
+     * The single-tier achievements, in the order they are shelved: a bonus to whoever holds one - it counts in their
+     * own total only (nobody is short of one they could not earn yet)
+     *
+     * @return list<self>
+     */
+    public static function singleTier(): array
+    {
+        return [self::Supporter, self::SantaClaus];
+    }
+
+    /**
+     * The single-tier achievements among a player's badge rows, in the order of singleTier()
+     *
+     * @param list<BadgeResult> $badges
+     * @return list<self>
+     */
+    public static function heldSingleTier(array $badges): array
+    {
+        $held = [];
+
+        foreach ($badges as $badge) {
+            if ($badge->type->isTiered() === false) {
+                $held[$badge->type->value] = true;
+            }
+        }
+
+        return array_values(array_filter(self::singleTier(), static fn (self $type): bool => isset($held[$type->value])));
     }
 
     public function translationKey(): string

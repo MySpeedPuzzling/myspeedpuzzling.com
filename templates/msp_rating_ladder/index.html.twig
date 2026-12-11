@@ -9,43 +9,35 @@
     {{ include('_leaderboards_nav.html.twig') }}
 
 
-    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-        <div>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <h1 class="h2 mb-0">{{ 'puzzle_intelligence.elo.heading_500'|trans }}</h1>
-                <span class="badge bg-info">{{ 'puzzle_intelligence.elo.beta_badge'|trans }}</span>
-            </div>
-            {# Seasons are coming (docs/features/msp-rating-history.md "Seasons") - a sneak peek, details in the newsletter #}
-            <p class="msp-season mb-1">
-                <span class="msp-season-current">{{ 'msp_rating.season.current'|trans({'%season%': current_season}) }}</span>
-                {%- if next_season_starts_on is not null %}
-                    <span class="msp-season-next">· {{ 'msp_rating.season.next_starts'|trans({'%season%': next_season, '%date%': next_season_starts_on|events_date('yMMMMd')}) }}</span>
-                {%- endif %}
-            </p>
-            <p class="text-muted mb-0 fs-sm">
-                {{ 'puzzle_intelligence.elo.subtitle_portfolio'|trans }}
-                <a href="{{ path('methodology') }}#msp-rating" class="ms-1">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
-            </p>
+    {# A title and three chips: what is ranked, over which window, and when it moves next (docs/features/leaderboards.md
+       "MSP Rating") - the explanation is one tap away (methodology). No season line: how seasons relate to the rating
+       is still open (same doc, "Deferred") #}
+    <div class="msp-head">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="h3 mb-0">{{ 'ladder.board.msp_rating'|trans }}</h1>
+            <span class="badge bg-info">{{ 'puzzle_intelligence.elo.beta_badge'|trans }}</span>
         </div>
+        <div class="msp-head-chips">
+            <span class="msp-head-chip">{{ 'pieces_count'|trans({'%count%': pieces_count})|raw }}</span>
+            <span class="msp-head-chip"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ 'msp_rating.window_chip'|trans }}</span>
+            <span class="msp-head-chip msp-head-chip-quiet" data-controller="next-quarter-countdown" title="{{ 'puzzle_intelligence.elo.recalculation_countdown'|trans }}">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                {{ 'msp_rating.next_update'|trans }} <span data-next-quarter-countdown-target="display">--:--</span>
+            </span>
+        </div>
+        <p class="text-muted mb-0 fs-sm">
+            {{ 'puzzle_intelligence.elo.subtitle_portfolio'|trans }}
+            <a href="{{ path('methodology') }}#msp-rating" class="ms-1 text-nowrap">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
+        </p>
 
         {% if ranking_opted_out %}
-            <div class="card shadow-custom flex-shrink-0">
-                <div class="card-body py-2 px-3">
-                    <small class="text-muted">
-                        <i class="bi bi-eye-slash me-1"></i>
-                        {{ 'puzzle_intelligence.elo.ranking_opted_out'|trans }}
-                        <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
-                    </small>
-                </div>
-            </div>
+            <p class="msp-head-note fs-sm mb-0">
+                <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
+                {{ 'puzzle_intelligence.elo.ranking_opted_out'|trans }}
+                <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+            </p>
         {% endif %}
     </div>
-
-    <p class="text-muted fs-sm text-center mb-3" data-controller="next-quarter-countdown">
-        <i class="bi bi-clock me-1"></i>
-        {{ 'puzzle_intelligence.elo.recalculation_countdown'|trans }}
-        <strong><span data-next-quarter-countdown-target="display">--:--</span></strong>
-    </p>
 
     {# Not on this board: say why and what to do (design-spec §8.4) - opted out is the card above, not rated yet the
        qualification banner below with what is still missing #}
@@ -64,52 +56,50 @@
         }) }}
     {% endif %}
 
-    {# Qualification banner — full width below header #}
+    {# Not rated yet: what is still missing - one line when folded, the bars when open. Folding is remembered like a
+       hint (collapsible_hint_controller.js: on the account when signed in, in the browser for guests) #}
     {% if not ranking_opted_out and not is_rated and logged_player is not null and not logged_player.isPrivateProfile and rating_progress is not null %}
-        {# Not yet qualified — show progress toward qualification #}
         {% set fa_done = rating_progress.first_attempts >= min_first_attempts %}
         {% set ts_done = rating_progress.total_solves >= min_total_solves %}
-        <div class="card mb-3 border-primary bg-primary bg-opacity-10 shadow-custom">
-            <div class="card-body py-3">
-                <div class="d-flex align-items-center gap-3 mb-2">
-                    <i class="bi bi-trophy text-primary flex-shrink-0" style="font-size: 1.5rem;"></i>
-                    <div>
-                        <h6 class="mb-0">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</h6>
-                        <small class="text-muted">{{ 'puzzle_intelligence.elo.qualification_desc'|trans }}</small>
+        <details class="msp-qualify" data-testid="rating-qualification"{% if not qualification_folded %} open{% endif %}
+                 {{ stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'msp_rating_qualification', signedIn: true}) }}
+                 data-action="toggle->collapsible-hint#toggled">
+            <summary class="msp-qualify-summary">
+                <i class="bi bi-trophy text-primary flex-shrink-0" aria-hidden="true"></i>
+                <span class="msp-qualify-title">{{ 'puzzle_intelligence.elo.qualification_title'|trans }}</span>
+                <span class="msp-qualify-counts">
+                    {{ min(rating_progress.first_attempts, min_first_attempts) }}/{{ min_first_attempts }} {{ 'puzzle_intelligence.elo.progress_first_attempts'|trans|lower }}
+                    · {{ min(rating_progress.total_solves, min_total_solves) }}/{{ min_total_solves }} {{ 'puzzle_intelligence.elo.progress_total_solves'|trans|lower }}
+                </span>
+                <i class="bi bi-chevron-down msp-qualify-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="msp-qualify-body">
+                <p class="text-muted fs-sm mb-2">{{ 'puzzle_intelligence.elo.qualification_desc'|trans }}</p>
+                {% for need in [
+                    {label: 'puzzle_intelligence.elo.progress_first_attempts', have: rating_progress.first_attempts, needed: min_first_attempts, done: fa_done},
+                    {label: 'puzzle_intelligence.elo.progress_total_solves', have: rating_progress.total_solves, needed: min_total_solves, done: ts_done},
+                ] %}
+                    <div class="msp-qualify-row">
+                        <span class="msp-qualify-label">
+                            <i class="bi bi-{{ need.done ? 'check-circle-fill text-success' : 'circle text-muted' }} me-1" aria-hidden="true"></i>
+                            {{ need.label|trans }}
+                        </span>
+                        <span class="msp-qualify-bar" aria-hidden="true"><span class="{{ need.done ? 'is-done' }}" style="width: {{ (min(need.have, need.needed) / need.needed * 100)|round }}%"></span></span>
+                        <span class="msp-qualify-value">{{ need.have }}/{{ need.needed }}</span>
                     </div>
-                </div>
-
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <small class="text-muted" style="min-width: 110px;">
-                        <i class="bi bi-{{ fa_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1"></i>
-                        {{ 'puzzle_intelligence.elo.progress_first_attempts'|trans }}
-                    </small>
-                    <div class="progress flex-grow-1" style="height: 6px; background-color: #fff;">
-                        {% set fa_pct = (rating_progress.first_attempts / min_first_attempts * 100) > 100 ? 100 : (rating_progress.first_attempts / min_first_attempts * 100) %}
-                        <div class="progress-bar {{ fa_done ? 'bg-success' : 'bg-primary' }}" style="width: {{ fa_pct }}%;"></div>
-                    </div>
-                    <small class="text-muted fw-medium" style="min-width: 45px;">{{ rating_progress.first_attempts }}/{{ min_first_attempts }}</small>
-                </div>
-                {% if rating_progress.first_attempts_not_counted_yet > 0 %}
-                    <small class="d-block text-muted mb-2" data-testid="rating-progress-not-counted-yet">
-                        {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': rating_progress.first_attempts_not_counted_yet}) }}
-                        &middot; {{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}
-                    </small>
-                {% endif %}
-
-                <div class="d-flex align-items-center gap-2">
-                    <small class="text-muted" style="min-width: 110px;">
-                        <i class="bi bi-{{ ts_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1"></i>
-                        {{ 'puzzle_intelligence.elo.progress_total_solves'|trans }}
-                    </small>
-                    <div class="progress flex-grow-1" style="height: 6px; background-color: #fff;">
-                        {% set ts_pct = (rating_progress.total_solves / min_total_solves * 100) > 100 ? 100 : (rating_progress.total_solves / min_total_solves * 100) %}
-                        <div class="progress-bar {{ ts_done ? 'bg-success' : 'bg-primary' }}" style="width: {{ ts_pct }}%;"></div>
-                    </div>
-                    <small class="text-muted fw-medium" style="min-width: 45px;">{{ rating_progress.total_solves }}/{{ min_total_solves }}</small>
+                    {% if loop.first and rating_progress.first_attempts_not_counted_yet > 0 %}
+                        <small class="d-block text-muted mb-2" data-testid="rating-progress-not-counted-yet">
+                            {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': rating_progress.first_attempts_not_counted_yet}) }}
+                            &middot; {{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}
+                        </small>
+                    {% endif %}
+                {% endfor %}
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    <a class="btn btn-outline-primary btn-sm" href="{{ path('puzzle_picker', enum('SpeedPuzzling\\Web\\Value\\PuzzlePickerPreset').RatingGrind.queryParams()) }}">{{ 'msp_rating.qualify.picker'|trans }}</a>
+                    <button type="button" class="btn btn-link btn-sm text-muted" {{ stimulus_action('collapsible-hint', 'hide') }}>{{ 'msp_rating.qualify.fold'|trans }}</button>
                 </div>
             </div>
-        </div>
+        </details>
     {% endif %}
 
     {# A tap on a person opens their rating card (MspRatingCardController) in the puzzler card's popover / sheet -

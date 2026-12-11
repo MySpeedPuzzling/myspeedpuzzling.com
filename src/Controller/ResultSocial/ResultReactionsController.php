@@ -49,11 +49,14 @@ final class ResultReactionsController extends AbstractController
 
         // An opted-out viewer sees no applause anywhere (docs/features/home-feed/phase-4-comments.md); an owner's opt-out
         // does not hide it from others
-        if ($viewer === null || $this->reactionsVisibility->forViewer() === false) {
+        // Anyone may see who applauded, guests too (Jan 2026-12-11: "anyone should be able to see"): a guest reveals no
+        // private player (PrivateProfileAccess) and hides nobody - the list then names exactly the public applauders
+        if ($this->reactionsVisibility->forViewer() === false) {
             throw $this->createNotFoundException();
         }
 
-        $result = $this->getReactableResult->forViewer([$timeId], $viewer->playerId)[strtolower($timeId)] ?? null;
+        $viewerId = $viewer?->playerId;
+        $result = $this->getReactableResult->forViewer([$timeId], $viewerId)[strtolower($timeId)] ?? null;
 
         if ($result === null || $result->reactable === false) {
             throw $this->createNotFoundException();
@@ -64,7 +67,7 @@ final class ResultReactionsController extends AbstractController
         $page = $this->getResultReactions->applauders(
             $result->timeId,
             $popover ? 0 : max(0, $request->query->getInt('offset')),
-            $viewer->playerId,
+            $viewerId,
             $popover ? self::POPOVER_ROWS : GetResultReactions::PAGE,
         );
 

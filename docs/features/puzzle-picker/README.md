@@ -191,6 +191,10 @@ rendered (Twig + Turbo Drive); the only JS is the filter sheet, chips and a tiny
 
 - **Where**: `puzzle_library.html.twig` (system collection) and `collections/detail.html.twig` —
   both render items through `_puzzle_library_item.html.twig`, so one partial change covers both.
+- **Since the Insights launch (Jan, 2026-12-10) the menu is Off / My times.** "+ predictions" is retired: the
+  personal estimate line on every row replaced its pill, so it looked exactly like "My times". A stored
+  `times_predictions` reads and saves as `times` (`CollectionDisplayMode::effective()`); the enum case stays only so
+  those rows load. The history below is how it was built.
 - **What is shown** (Jan, 2026-08-19): predictions only make sense next to *my own times*, so the
   display mode is a three-step choice — **Off** / **My times** / **My times + predictions**
   (members). "My times" per item: *not solved yet* or *solved N×* + **fastest** ⭐ and **latest**

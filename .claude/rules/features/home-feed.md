@@ -142,7 +142,9 @@ behaviour changes.
   (pill = `btn btn-primary btn-sm rounded-pill btn-shadow`, toggles = `btn-check` + `btn-outline-secondary`); cards =
   card border + `$box-shadow-sm`; a name is always the card's strongest text. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
-  (`FeedCard::byPuzzle()`, "×N" on the cover). Customize in the site modal: actions in the
+  (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
+  title bolds only the puzzle's name (sentence split around a marker, no `|raw`); under a full-width photo caption,
+  event and post footer start at the photo's edge. Customize in the site modal: actions in the
   fixed `.modal-footer`. Phone-web chips bar = `position: fixed` under `--header-height` in a `.hf-chips-slot` of its height (the puzzle page's compact-bar approach; sticky spiked on iOS - Jan 2026-12-09); the apps keep sticky.
 - **Platforms**: one template set (`templates/home_feed/`), branches by `is_web()` / `is_ios()` / `is_android()`. Apps:
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
@@ -167,7 +169,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   (`GetReactableResult`, checked again under the lock in `SetResultReactionHandler`).
 - **Blocks**: the owner blocked the reactor → accepted with the same answer, never notified, never named (the blocked
   side can't tell). Counts are unfiltered aggregates; names are filtered (`HiddenPlayers`), private reactors are one
-  closing line "and N private puzzlers" with no id. Guests: counts as text, a tap signs in, no who list.
+  closing line "and N private puzzlers" with no id. Guests: the hands sign in, the count opens who applauded.
 - **Counts**: one statement per page of finish cards (`result_reaction_feed_counts(cards)` in `_cards.html.twig`, never
   inside the guest row cache) or per result detail; `result_social_counts` refreshes a held block (apps, bfcache).
   Budgets in `ResultSocialQueryBudgetTest`.
@@ -185,8 +187,10 @@ the post's footer" - Jan's round 2, 2026-12-09).
   live row (same seconds and puzzle, not suspicious, no pending case, not raised by `SingleTimeSuspicionCheck`,
   finisher public) and asks `GetOvertakenPlayers::byFinish()` - phase 2's overtake rule from the finish (parity with
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
-  feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
-  24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
+  feed card), feed mutes, the flag per receiver, **only receivers who follow the finisher** (2026-12-10: all overtaken
+  players measured ~18,100 bell rows a week on production, followers only ~2,100 - strangers stay on Home's card), ≤ 10
+  per finish, 1 per puzzle and 3 per receiver per 24 h. Android has its own channels `reactions` / `faster` (silent) and
+  `comments` (sound, no heads-up) - before them these fell into `messages`. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
 - **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else no footer):
   one row of actions under the text, **the same 20 px between every icon** (a count 4 px after its icon only when
   there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):
@@ -200,7 +204,17 @@ the post's footer" - Jan's round 2, 2026-12-09).
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
-- **Who applauded**: "You" first, then followed (★), then newest; header count from the same statement; phones the site
+- **On the profile** (Jan 2026-12-10, doc "On the profile"): Recent activity (`RecentActivity` with `isOnProfile` only)
+  rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
+  guest return = the profile) for results `ReactionCounts::$reactable` says may be applauded
+  (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`); Solved puzzles shows
+  counts only (`.result-social-count` facts, > 0, summed over the row's attempts) from `result_applause_totals()` /
+  `result_comment_totals()` (no id cap). One statement per list for each: + 4 on the profile with both flags on, + 0
+  off (markup byte-identical). Nothing on the puzzle page or leaderboards. Guards `ProfileSocialTest` + the canaries.
+  The feed's group rows (puzzle group, busy, more) show the same counts-only group (`result_social/_count_group.html.twig`,
+  every time of a "×N" row summed): ids of the inline groups read once per page in `_cards.html.twig`, a lazily opened
+  group reads its own in `group_frame.html.twig` (Jan 2026-12-11) - `HomeFeedGroupCountsTest`.
+- **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.
 - **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
@@ -227,11 +241,12 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   player and stops their notifications - it never closes their results** (Jan 2026-12-10, D-optout-reach): others
   comment and applaud on them as on any result, also on a pair/team with an opted-out member (the other members are
   told as usual). Opted-out readers' rows leave list and badge in `socialRowsShown()`.
-- **`result_comment`**: one level (parent always top level), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
+- **`result_comment`**: one level (parent always top level; a reply to a reply keeps `reply_to_id` - shown as "▸ Anna"
+  read from that reply's own view, never a stored name, gone when the viewer isn't shown it), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
   delete (`deleted_at`, `deleted_by`), text kept 30 days then erased by `myspeedpuzzling:prune-deleted-comments`
   (daily on lily - crontab line with the deploy). FKs cascade with the result and the author; replies `SET NULL`.
 - **Gate** = `GetReactableResult` extended (`commentable`, `closedForVerification`); owners comment on their own
-  result too. Muted players refused; rate limits
+  result too. Muted players refused (a calm `.rc-notice` under the field, no toast - also for the rate limits); rate limits
   `comment_per_player` (10/10 min), `_day` (100), `comment_per_result_player` (20/day, owners 60).
 - **Thread rules 2-4 = `ResultCommentRules`** (one predicate for thread, counts and bell): not deleted, author not
   hidden for the viewer, not shadowed - a comment whose author any owner blocks is shown to its author only and notifies
@@ -239,7 +254,8 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   code, name, avatar or link in the DOM; report / block by comment id.
 - **Surfaces**: the result detail's thread after the attempt list (`result_comments/_thread.html.twig`, guests get the
   count + sign-in line), the 💬 + count in the post footer (phase 3's hook `result_social/_comments_entry.html.twig`:
-  the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>`, another attempt
+  the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>` (scrolled by `comments_jump_controller.js`, never followed: inside the
+  site modal Turbo would load the page under it into the frame and close the modal), another attempt
   opens its detail; no bubble for a viewer who hid comments; flag off = phase 3's bubble), "Your comments" (`/my-comments`, linked from Features
   options when the player wrote one). Every POST answers a stream that morphs the whole thread and every
   `.rc-entry-n-<time>` count on the page; without the stream header a 303. A refused **edit** answers only its
@@ -247,14 +263,25 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   earlier" answers the frame that asked (`rc-earlier-<time>` or the nested `…-<first id>`). Counts on a page shown
   again from a cache: `result_comments_refresh_controller.js` → `result_comments_counts`. The comment head is a `<div>`
   (never `<header>`: the fixed ⋯ dropdown).
-- **Bell**: `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
+- **Composer**: the field and a round send icon in one frame (`.rc-input`, like the chat), Reply with `bi-reply`;
+  focus on the footer's 💬 / applause = primary colour, no ring.
+- **Bell**: the comment row's whole text opens the result page at the thread (`stretched-link`, `_top`, never the
+  modal); the notifications page has a ⚙ to Edit profile `#notification-settings` (mute a type without hiding it).
+  `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
   owner row - only those who may still open the result, `PrivateProfileAccess::sqlResultOpenTo()`, at write time and in
   `socialRowsShown()`), one row per (receiver, result, type), reopened per comment, no actor; the newest comment and
   ITS author read live in one LATERAL (masked author = anonymous form, never another name with its words); push category
   `comments` (1 per result per 10 min, 20 a day). Switches `feed_settings.notify_comments` / `notify_comment_replies`.
+- **Unread mark** (2026-12-11, doc "Unread mark"): "💬 5 **2 new**" (`.rc-entry-unread-<time>`, primary, `:empty` hidden)
+  for a participant only (owner, or wrote a comment - live or deleted); new = shown (`ResultCommentRules`), not own,
+  after `GREATEST(result_comment_read.read_at, own newest comment)`. Counted in the same `summariesFor()` statement (mark
+  joined by its unique key, one LATERAL `COUNT … FILTER`) - no statement more on any page. Read by the detail thread's
+  beacon (in view 1 s → `result_comments_seen` → `MarkResultCommentsRead`, lock `result-social:<time>`; also reads the
+  two bell row types; sent once) and by writing; never by the feed. Counts endpoint returns `unread` + `labels` as ready
+  text. Guards also `ResultCommentsUnreadScriptTest` (jsdom).
 - **Guards**: `ResultCommentsTest`, `CommentNotificationsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`,
-  `ResultCommentsQueryBudgetTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4 per viewer kind, through
-  `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
+  `ResultCommentsQueryBudgetTest`, `ResultCommentsUnreadTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4
+  and unread per viewer kind, through `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
   `ResultCommentRateLimitsTest` / `CommentPushLimitsTest` (own in-memory limiters - never drain the shared ones), the
   canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
 

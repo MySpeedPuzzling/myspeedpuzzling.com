@@ -217,11 +217,6 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PUZZLED_2026_ANNOUNCEMENT)', '0');
     $parameters->set('puzzled2026Announcement', '%env(bool:PUZZLED_2026_ANNOUNCEMENT)%');
 
-    // The one-time gift voucher announcement modal (docs/features/feature_flags.md "GIFT_VOUCHER_ANNOUNCEMENT",
-    // GiftVoucherAnnouncementRule): off (default) | admins | everyone. No .env line.
-    $parameters->set('env(GIFT_VOUCHER_ANNOUNCEMENT)', 'off');
-    $parameters->set('giftVoucherAnnouncement', '%env(GIFT_VOUCHER_ANNOUNCEMENT)%');
-
     // Reactions on results, the story share card and their notifications (docs/features/feature_flags.md
     // "FEED_REACTIONS"): a switch of its own (Jan 2026-12-09) - ships dark, admins always
     // (ReactionsFeature). No .env line.
@@ -291,7 +286,6 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$pairsTeamsPickerPublic', '%pairsTeamsPickerPublic%')
         ->bind('$displayImagePreset', '%displayImagePreset%')
         ->bind('$puzzled2026', '%puzzled2026%')
-        ->bind('$giftVoucherAnnouncementMode', '%giftVoucherAnnouncement%')
         ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')

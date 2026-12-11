@@ -3,7 +3,17 @@
 {% block title %}{{ 'notifications.title'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'notifications.title'|trans }}</h1>
+    {# ⚙ = what reaches the bell and the phone, one tap away (Jan 2026-12-10: mute a type without hiding the feature):
+       the e-mail and bell switches in Edit profile; in the apps that section also links the push categories #}
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <h1 class="mb-0">{{ 'notifications.title'|trans }}</h1>
+        {% if logged_user.profile is not null %}
+            <a class="btn btn-icon btn-outline-secondary rounded-circle notifications-settings-link" href="{{ path('edit_profile') }}#notification-settings"
+               title="{{ 'notifications.settings'|trans }}" aria-label="{{ 'notifications.settings'|trans }}" data-testid="notifications-settings-link">
+                <i class="bi bi-gear" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+    </div>
 
     {# The meaningful moment to offer pushes: the player is looking at their notifications (apps only) #}
     {{ include('push/_card.html.twig') }}

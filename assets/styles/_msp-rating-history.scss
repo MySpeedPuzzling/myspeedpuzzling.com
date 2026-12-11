@@ -65,14 +65,144 @@ $msp-teal: #1d6f6b;
 }
 
 // The season sneak peek under the ladder's title
-.msp-season {
+// The rating page's header (msp_rating_ladder/index.html.twig): title, chips, one line of explanation
+.msp-head {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin-bottom: 1rem;
+
+    h1 {
+        color: #222;
+    }
+}
+
+.msp-head-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+.msp-head-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem .625rem;
+    border-radius: 999px;
+    background: #f0f2f5;
+    color: #373f50;
     font-size: .8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.msp-head-chip-quiet {
+    background: transparent;
+    color: $gray-600;
+    padding-inline: .25rem;
+}
+
+.msp-head-note {
     color: $gray-600;
 }
 
-.msp-season-current {
-    font-weight: 600;
-    letter-spacing: .02em;
+// "Get your MSP Rating": folds to one line, remembered (collapsible_hint_controller.js)
+.msp-qualify {
+    margin-bottom: 1rem;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06), 0 0 0 1px rgba(254, 105, 106, .18);
+
+    &[open] .msp-qualify-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.msp-qualify-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .625rem;
+    row-gap: .125rem;
+    min-height: 48px;
+    padding: .625rem .875rem;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    .bi-trophy {
+        font-size: 1.125rem;
+    }
+}
+
+.msp-qualify-title {
+    color: #222;
+    font-weight: 500;
+}
+
+.msp-qualify-counts {
+    flex: 1 1 auto;
+    color: $gray-600;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.msp-qualify-chevron {
+    margin-left: auto;
+    color: $gray-600;
+    transition: transform .15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.msp-qualify-body {
+    max-width: 46rem;
+    padding: 0 .875rem .875rem;
+}
+
+.msp-qualify-row {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    margin-bottom: .5rem;
+    font-size: .875rem;
+}
+
+.msp-qualify-label {
+    flex: 0 0 9rem;
+    color: #4b566b;
+}
+
+.msp-qualify-bar {
+    flex: 1 1 auto;
+    height: 6px;
+    border-radius: 3px;
+    background: #eef0f4;
+    overflow: hidden;
+
+    > span {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: $primary;
+
+        &.is-done {
+            background: $success;
+        }
+    }
+}
+
+.msp-qualify-value {
+    flex: 0 0 auto;
+    min-width: 3.25rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #373f50;
 }
 
 // "This week on the ladder"
@@ -204,6 +334,148 @@ $msp-teal: #1d6f6b;
     margin: 0;
     font-size: .75rem;
     color: $gray-600;
+}
+
+// "What counts" under the rating's story (msp_rating/_story.html.twig): folded to one line, a short list when open
+.msp-what-counts {
+    margin-top: .75rem;
+    border-top: 1px solid #eef0f4;
+
+    &[open] .msp-what-counts-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.msp-what-counts-summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.msp-what-counts-title {
+    color: #222;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.msp-what-counts-count {
+    color: $gray-600;
+    font-size: .8125rem;
+}
+
+.msp-what-counts-chevron {
+    margin-left: auto;
+    color: $gray-600;
+    transition: transform .15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.msp-what-counts-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.msp-what-counts-row {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    padding: .5rem 0;
+
+    & + & {
+        border-top: 1px solid #f3f4f7;
+    }
+}
+
+.msp-what-counts-puzzle {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    color: #222;
+    text-decoration: none;
+
+    &:hover .msp-what-counts-name {
+        text-decoration: underline;
+    }
+}
+
+.msp-what-counts-image {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+}
+
+.msp-what-counts-name {
+    flex: 1;
+    min-width: 0;
+    font-size: .875rem;
+    line-height: 1.25;
+
+    small {
+        display: block;
+        color: $gray-600;
+        font-size: .75rem;
+    }
+}
+
+.msp-what-counts-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    padding-left: calc(40px + .625rem);
+    color: #4b566b;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+// The dots only between the facts of one line - the difficulty pill may wrap and start a line on its own
+.msp-what-counts-fact + .msp-what-counts-fact::before {
+    content: '·';
+    margin-right: .5rem;
+    color: $gray-500;
+}
+
+.msp-what-counts-kind {
+    font-weight: 500;
+}
+
+.msp-what-counts-time {
+    color: #222;
+    font-weight: 500;
+}
+
+.msp-what-counts-bonus {
+    padding: 0 .4375rem;
+    border-radius: 999px;
+    background: #f3f5f9;
+    color: #4b566b;
+    white-space: nowrap;
+}
+
+.msp-what-counts-date {
+    flex-shrink: 0;
+    align-self: flex-start;
+    color: $gray-600;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+
+.msp-what-counts-foot {
+    margin: .25rem 0 0;
+    color: $gray-600;
+    font-size: .75rem;
 }
 
 .msp-card .players-card-meta {

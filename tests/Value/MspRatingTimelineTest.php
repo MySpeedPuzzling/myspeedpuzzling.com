@@ -56,20 +56,14 @@ final class MspRatingTimelineTest extends TestCase
         self::assertTrue(MspRatingTimeline::pointsComparable(new DateTimeImmutable('2026-10-18'), new DateTimeImmutable('2026-10-20')));
     }
 
-    public function testMarkersAreTheFormulaChangesAndTheNextSeasonInRange(): void
+    public function testMarkersAreTheFormulaChangesInRange(): void
     {
         $markers = MspRatingTimeline::markersBetween(new DateTimeImmutable('2026-03-30'), new DateTimeImmutable('2027-01-05'));
 
         self::assertSame(
-            [['2026-03-31', 'formula'], ['2026-10-18', 'formula'], [MspRatingTimeline::NEXT_SEASON_STARTS_ON, 'season']],
+            [['2026-03-31', 'formula'], ['2026-10-18', 'formula']],
             array_map(static fn (array $marker): array => [$marker['date']->format('Y-m-d'), $marker['kind']], $markers),
         );
         self::assertSame([], MspRatingTimeline::markersBetween(new DateTimeImmutable('2026-05-01'), new DateTimeImmutable('2026-06-01')));
-    }
-
-    public function testTheNextSeasonIsAnnouncedUntilItStarts(): void
-    {
-        self::assertTrue(MspRatingTimeline::nextSeasonAnnounced(new DateTimeImmutable('2026-12-31 23:00')));
-        self::assertFalse(MspRatingTimeline::nextSeasonAnnounced(new DateTimeImmutable(MspRatingTimeline::NEXT_SEASON_STARTS_ON . ' 00:00')));
     }
 }

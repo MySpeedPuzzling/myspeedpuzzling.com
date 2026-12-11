@@ -6,22 +6,32 @@
     Nothing else renders a comment entry in a footer. Carries the time id and a count only - never a player id
     (HomeFeedCanaryTest). The count's class rc-entry-n-<time id> is what a comment POST's stream answer updates, and
     what result_comments_refresh_controller.js refreshes in place when the page is shown again from a cache (the apps'
-    Back, a restoration visit, the bfcache).
+    Back, a restoration visit, the bfcache). After the count, for a participant of the thread (an owner or a commenter),
+    the comments new to them as a small primary "2 new" (docs/features/home-feed/phase-4-comments.md "Unread mark"):
+    rc-entry-unread-<time id>, always there and empty (= hidden) at 0, so the stream answers, the counts refresh and the
+    thread's seen beacon (result_comments_controller.js) change it in place - the beacon also puts the accessible name
+    back to data-rc-label (the name without the unread part).
 
     Inputs:
       - time_id (string)
       - url (null|string): where the bubble goes - null = no entry (comments hidden from the viewer, or nothing to open)
       - count (null|int): the comments the viewer is shown (null before phase 4's summaries / while the flag is off)
+      - unread (null|int): of those, the ones new to the viewer (0 for anybody who is no participant)
       - in_modal (bool): the link opens in the site modal (web)
 #}
 {%- if url|default(null) is not null -%}
     {%- set tid = time_id|lower -%}
     {%- set n = count|default(0) -%}
-    <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if in_modal|default(false) and not (url starts with '#') %} data-turbo-frame="modal-frame"{% endif %}
+    {%- set rc_label = n > 0 ? 'result_comments.entry_label'|trans({'%count%': n}) : 'reactions.comments'|trans -%}
+    {%- set rc_unread = n > 0 and unread|default(0) > 0 ? 'result_comments.unread'|trans({'%count%': unread}) : '' -%}
+    {#- An in-page "#comments-…" jumps by script - never followed: in the site modal Turbo would load the page under it -#}
+    <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if url starts with '#' %} data-turbo="false" data-action="comments-jump#jump"{% elseif in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
        data-rc-time="{{ tid }}"
-       {%- if count|default(null) is not null %} data-controller="result-comments-refresh" data-result-comments-refresh-url-value="{{ path('result_comments_counts') }}"{% endif %}
-       aria-label="{{ n > 0 ? 'result_comments.entry_label'|trans({'%count%': n}) : 'reactions.comments'|trans }}" title="{{ 'reactions.comments'|trans }}">
+       {%- if count|default(null) is not null %} data-controller="result-comments-refresh{{ url starts with '#' ? ' comments-jump' }}" data-result-comments-refresh-url-value="{{ path('result_comments_counts') }}"{% elseif url starts with '#' %} data-controller="comments-jump"{% endif %}
+       data-rc-label="{{ rc_label }}"
+       aria-label="{{ rc_unread != '' ? 'result_comments.entry_label_unread'|trans({'%label%': rc_label, '%unread%': rc_unread}) : rc_label }}" title="{{ 'reactions.comments'|trans }}">
         {{- include('_comment_icon.html.twig') -}}
         <span class="post-count rc-entry-n-{{ tid }}">{{ n > 0 ? n|format_number }}</span>
+        {%- if count|default(null) is not null %}<span class="post-unread rc-entry-unread-{{ tid }}">{{ rc_unread }}</span>{% endif %}
     </a>
 {%- endif -%}

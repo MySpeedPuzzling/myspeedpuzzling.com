@@ -74,6 +74,8 @@ BADGES = (
     Badge("competitor",           "competitor",      D.competitor,        TIERED,  "Competitor"),
     Badge("online_competitor",    "online-competitor", D.online_competitor, TIERED, "Online Competitor"),
     Badge("supporter",            "supporter",       D.supporter,         SINGLE,  "Supporter", set_colour="coral"),
+    Badge("santa_claus",          "santa-hat",       D.santa_hat,         SINGLE,  "Santa Claus", set_colour="sky",
+          accent="coral"),
 )
 
 

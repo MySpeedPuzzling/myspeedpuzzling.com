@@ -99,8 +99,17 @@ final class ResultCommentsQueryBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // account, profile, gate, mute check, the handler's gate and author under the lock, insert, the shadow check,
         // the receivers' blocks, player and settings, the bell row's find and write, the answer's gate, summary and
-        // thread - plus transaction control
+        // thread, the author's read mark (find + write: 22 → 24 with the unread mark, phase-4-comments.md "Unread mark")
+        // - plus transaction control
         $this->assertQueryCountAtMost($browser, 24, 'the comment POST');
+
+        $this->startCountingQueries($browser);
+        $browser->request('POST', '/en/result/' . self::TIME . '/comments/seen', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseStatusCodeSame(204);
+        // account, profile, the gate, the participant check (a commenter), player, result, the mark's find and write, the
+        // two bell rows - plus transaction control
+        // (pages: the unread mark rides in the summaries statement - every page budget above is unchanged)
+        $this->assertQueryCountAtMost($browser, 11, 'the seen beacon');
 
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/result-comments/counts?ids=' . self::TIME . ',' . PuzzleSolvingTimeFixture::TIME_24);

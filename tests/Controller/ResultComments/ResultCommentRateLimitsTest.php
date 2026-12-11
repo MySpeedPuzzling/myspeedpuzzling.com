@@ -61,8 +61,12 @@ final class ResultCommentRateLimitsTest extends WebTestCase
         $this->comment('One too many');
         self::assertResponseStatusCodeSame(429);
         $answer = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('commenting a lot', $answer);
+        self::assertStringContainsString('a lot of comments in a short time', $answer);
         self::assertStringContainsString('One too many', $answer, 'the composer keeps the typed text');
+        // A calm notice under the field (Jan 2026-12-10): no red field, no toast covering the composer
+        self::assertStringContainsString('class="rc-notice"', $answer);
+        self::assertStringNotContainsString('is-invalid', $answer);
+        self::assertStringNotContainsString('target="toast-container"', $answer);
         self::assertSame(10, $this->comments(PlayerFixture::PLAYER_REGULAR));
     }
 
@@ -124,7 +128,8 @@ final class ResultCommentRateLimitsTest extends WebTestCase
         $this->edit($id, 'Fixed three times');
         self::assertResponseStatusCodeSame(429);
         $answer = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('commenting a lot', $answer);
+        self::assertStringContainsString('a lot of comments in a short time', $answer);
+        self::assertStringContainsString('class="rc-notice"', $answer);
         self::assertStringContainsString('Fixed three times', $answer, 'the edit form keeps the typed text');
         self::assertSame('Fixed twice', self::getContainer()->get(Connection::class)->fetchOne('SELECT content FROM result_comment WHERE id = :id', ['id' => $id]));
     }

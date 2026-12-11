@@ -50,9 +50,12 @@
         </li>
         {% if can_delete %}
             <li>
-                <a class="dropdown-item text-danger" href="{{ path('delete_time', {timeId: time_id}) }}">
-                    <i class="ci-trash me-2"></i> {{ 'delete'|trans }}
-                </a>
+                {# A POST that asks first - one stray tap in the menu must never delete a result #}
+                <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                    <button type="submit" class="dropdown-item text-danger" data-testid="time-actions-delete">
+                        <i class="ci-trash me-2"></i> {{ 'delete'|trans }}
+                    </button>
+                </form>
             </li>
         {% endif %}
         {% endif %}

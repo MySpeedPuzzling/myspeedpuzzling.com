@@ -250,8 +250,6 @@
   "title": "リーダーボード"
   "country": "国"
   "meta":
-    "title": "スピードパズルのリーダーボード – 最速タイム"
-    "description": "世界のスピードパズルランキング：ピース数別・ソロ・ペア・グループのジグソーパズル最速タイム。あなたは何位？"
     "records":
       "solo":
         "title": "%pieces%ピースパズル最速タイム – ソロ記録"
@@ -268,7 +266,6 @@
         "title_country": "%pieces%ピースパズル最速タイム – チーム記録（%country%）"
         "description": "チームで%pieces%ピースのジグソーパズルを完成させる最速タイムは？スピードパズルのチーム記録トップ100をチェックして、あなたのチームのタイムと比べてみましょう。"
         "description_country": "%country%：%pieces%ピースパズルのチーム最速タイム。国内記録トップ100を、新しいタイムが登録されるたびに更新しています。"
-  "overview": "概要"
   "recent_activity": "最近追加されたタイム"
   "solo": "ソロ"
   "duo": "ペア"
@@ -276,10 +273,9 @@
   "most_solved_puzzle": "最多組立パズル"
   "most_active_puzzlers": "最も熱心なパズラー"
   "puzzle_solved_count": "解いたパズル数"
-  "link_to_hub": "最多解決パズルや最もアクティブなプレイヤーをお探しですか？<a class=\"text-decoration-underline\" href=\"%link%\">新しいハブ</a>に移動しました！"
   "board":
     "msp_rating": "MSP Rating"
-    "times": "タイム"
+    records: "記録"
 "filters":
   "button": "フィルター"
   "filter_by": "フィルター条件"
@@ -590,6 +586,7 @@
   "share_mention_myspeedpuzzling": "タグ付け: <code>@MySpeedPuzzling</code>"
   "wjpc_connection": "競技会アカウント接続"
 "notifications":
+  "settings": "通知設定"
   "title": "通知"
   "mark_as_read": "既読にする"
   "mark_all_as_read": "すべて既読にする"
@@ -806,8 +803,8 @@
         "text": "ブロンズからダイヤモンドまで集めて、プロフィールで見せ、実績ポイントのランキングを駆け上がりましょう。"
         "short": "ブロンズからダイヤモンドまで"
       "ladder_filters":
-        "title": "ランキングのフィルター"
-        "text": "国別、そして初挑戦のみでのランキング。"
+        "title": "記録のフィルター"
+        "text": "国別、初挑戦のみ、Unboxedのみ、好きな期間での記録。"
       "compare":
         "title": "最大10人と比較"
         "text": "2人ではなく最大10人と、グラフやさらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
@@ -2079,6 +2076,12 @@ xp:
                 value: "%value%"
                 empty: "まだ誰もいません。"
         level: "レベル%level%"
+        period:
+          label: "期間"
+          all: "全期間"
+          month: "今月"
+        month_since: "%date%以降に獲得したXP"
+        month_empty: "今月はまだ誰もXPを獲得していません。パズルを記録して一番乗りしましょう。"
     history:
         meta_title: "マイXP履歴"
         title: "マイXP履歴"
@@ -2278,6 +2281,7 @@ badges:
         showing_player: "%name%のティアを表示中"
         held_at_launch: "リリース時から保持"
         no_longer_earnable: "現在は獲得できません"
+        secret: "シークレット"
         serial_of: "%total%人中%serial%番目"
         share: "%count%人のパズラーが獲得（%percent%）"
         share_below: "%count%人のパズラーが獲得（%percent%未満）"
@@ -2316,6 +2320,7 @@ badges:
         earned: "獲得済み"
         next_tier: "次: %tier%"
         single_tier_note: "現在は獲得できません。持っている方への感謝のしるしです。"
+        secret_note: "秘密の実績です。獲得方法はサンタだけの秘密です。"
         you_hold: "あなたは%tier%を保持しています。"
     tier:
         bronze: "ブロンズ"
@@ -2325,6 +2330,7 @@ badges:
         diamond: "ダイヤモンド"
     badge:
         supporter: "アーリーアダプター"
+        santa_claus: "サンタクロース"
         puzzles_solved: "パズルエクスプローラー"
         pieces_solved: "ピースクランチャー"
         speed_500_pieces: "スピードデーモン（500ピース）"
@@ -2348,6 +2354,7 @@ badges:
         online_competitor: "オンラインコンペティター"
     description:
         supporter: "早くからMySpeedPuzzlingを信じ、成長を支えてくれたパズラーに贈られます。"
+        santa_claus: "今年とてもいい子だったパズラーがいました。サンタがそれをちゃんと伝えてくれました。"
         puzzles_solved: "いろいろなパズルを完成させて、このラダーを登りましょう。"
         pieces_solved: "ピースは多いほど良し — これまでにはめたすべてのピースがカウントされます。"
         speed_500_pieces: "500ピースのソロ最速タイムでティアが決まります。"
@@ -3315,7 +3322,6 @@ badges:
     "mode":
       "off": "オフ"
       "times": "自分のタイム"
-      "times_predictions": "自分のタイム + 予測"
     "not_solved_yet": "まだ未完成"
     "solved_times": "%count%回完成"
     "fastest": "最速 %time%"
@@ -3425,6 +3431,8 @@ badges:
   "change_to_public_hint": "共有するには公開に変更"
   "remove": "削除"
   "remove_from": "%collection%から削除"
+  remove_confirm: "%collection%から削除しますか？そこでのコメント、所有数、あなたのパズルの写真も一緒に削除されます。"
+  remove_confirm_button: "削除"
   "remove_puzzle": "コレクションから削除"
   "select_collection_help": "コレクションを選択するか、空のままでデフォルトのパズルコレクションに追加します"
   "system_name": "パズルコレクション"
@@ -3591,6 +3599,8 @@ badges:
   "name": "売買・交換リスト"
   "remove":
     "button": "売買・交換リストから削除"
+    confirm: "売買・交換リストから削除しますか？価格、状態、写真も一緒に削除されます。"
+    confirm_button: "削除"
     "success": "パズルが売買・交換リストから削除されました。"
   "settings":
     "contact_info": "連絡先情報"
@@ -3971,6 +3981,7 @@ badges:
     "sold_swapped": "売却/交換済み"
     "to_someone_else": "他の人へ"
     "to_this_puzzler": "このパズラーへ"
+    "to_this_puzzler_confirm": "このパズラーに売却済みにしますか？売買・交換リストから外れます。"
   "back_to_messages": "メッセージ"
   "cancel": "キャンセル"
   "cannot_contact_yourself": "自分自身には連絡できません。"
@@ -10684,6 +10695,7 @@ leaderboards:
         settings: "プロフィール設定"
         membership: "メンバーシップ"
         sign_in: "サインイン"
+        xp_month: "今月パズルを記録すると、このリストに載ります。"
     gap:
         hidden: "⋯ あと%number%件"
         reveal: "%from%〜%to%位を表示（全%total%）"
@@ -12505,7 +12517,6 @@ msp_rating:
         place_tooltip: "%place%位"
         not_on_ladder: "ランキング外"
         formula_marker: "計算式の更新"
-        season_marker: "シーズン%season%"
     this_week:
         heading: "今週のランキング"
         climber: "急上昇"
@@ -12516,12 +12527,22 @@ msp_rating:
         most_active: "最も活発"
         most_active_what: "評価対象の500ピースパズル%count%個"
         most_active_title: "今週完成した、MSP Ratingに数えられる500ピースのパズル"
-    season:
-        current: "シーズン%season%"
-        next_starts: "シーズン%season%は%date%に開始"
     profile:
         heading: "MSP Ratingの推移"
         ladder_link: "ランキングを見る"
+    window_chip: "過去24か月"
+    next_update: "次の更新"
+    qualify:
+      picker: "カウントされるパズルを探す"
+      fold: "折りたたむ"
+    what_counts:
+      title: "カウントされる結果"
+      count: "%count%件の結果"
+      first_attempt: "初挑戦"
+      best_time: "ベストタイム"
+      faster_than: "%percent%%より速い"
+      difficulty: "難易度で%percent%%"
+      more: "ほか%count%件"
 
 rank_share:
     fastest: "最速"
@@ -13039,6 +13060,8 @@ listing_request:
         reserved_for_somebody_else: "他の人のために予約済みです。OKするには先にその予約を解除してください。"
         not_reserved_any_more: "予約は解除されています"
         mark_sold: "%name%さんに売却済みにする"
+        mark_sold_confirm: "%name%さんに売却済みにしますか？売買・交換リストから外れます。"
+        mark_sold_confirm_button: "売却済みにする"
         withdraw_one: "取り下げ"
         withdraw_all: "リクエストを取り下げ"
         offers_seller: "%name%さんからの交換提案"
@@ -14450,6 +14473,8 @@ data_import:
         with_you: "[0,Inf[%player% さんが表計算ファイルから、あなたとの記録を %count% 件追加しました。"
         with_you_open: "ペアとチーム"
         leave: "自分の記録ではありません - 外してください"
+        leave_confirm: "%player%さんがあなたと一緒に追加したすべての記録からあなたを外しますか？今後その方のインポートにあなたは追加されません。"
+        leave_button: "外す"
         left: "[0,Inf[%count% 件の記録からあなたを外しました。このプレイヤーのインポートであなたが追加されることはもうありません。"
     in_place:
         close: "閉じる"
@@ -17688,7 +17713,7 @@ native_app:
                 help: "あなたの結果への拍手"
             faster:
                 label: "あなたより速いパズラー"
-                help: "あなたが完成したパズルを、あなたのベストより速く完成したパズラーがいたとき"
+                help: "フォロー中のパズラーが、あなたが完成したパズルをあなたのベストより速く完成したとき"
             comments:
                 label: "コメント"
                 help: "あなたの結果へのコメントと、あなたのコメントへの返信"
@@ -19756,7 +19781,7 @@ result_comments:
   private_note: "あなたのプロフィールを見られない人には、コメントは秘密のパズラーからとして表示されます。"
   actions: "コメントの操作"
   muted: "現在コメントできません。"
-  too_many: "コメントが多すぎます。数分後にもう一度お試しください。"
+  too_many: "短時間にたくさんコメントしています。入力した文章はそのまま残るので、数分後に送信できます。"
   empty: "先に何か書いてください。"
   too_long: "コメントは%max%文字までです。"
   failed: "うまくいきませんでした。もう一度お試しください"
@@ -19765,6 +19790,8 @@ result_comments:
   deleted: "コメントを削除しました"
   removed: "コメントを削除しました"
   entry_label: "コメント %count%件"
+  unread: "新着%count%件"
+  entry_label_unread: "%label%、%unread%"
   back_to_result: "結果に戻る"
   mine:
     title: "あなたのコメント"
@@ -19985,3 +20012,36 @@ puzzle_qa:
         saved: "保存しました。"
         deleted: "削除しました。"
         removed: "取り下げました。"
+
+records:
+  heading:
+  subtitle: "全員のベストタイムを速い順に表示します。ピース数と期間を選んで、探している記録を見つけましょう。"
+  filters:
+    type: "個人・ペア・チーム"
+    pieces: "ピース数"
+    period: "期間"
+    members: "メンバー向けフィルター"
+  type:
+    solo: "個人"
+    pairs: "ペア"
+    groups: "チーム"
+  pieces_chip: "%pieces%"
+  other_pieces: "その他"
+  show: "表示"
+  period:
+    all: "全期間"
+    this-year: "%year%年"
+    last-year: "%last_year%年"
+    last-12-months: "過去12か月"
+    custom: "日付"
+  custom:
+    from: "開始"
+    to: "終了"
+  first_try_only: "初挑戦のみ"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "国"
+    first_try: "初挑戦のみ"
+    unboxed: "Unboxed"
+  locked_note: "国・初挑戦・Unboxed・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
+  locked_note_link: "メンバーシップについて"

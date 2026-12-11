@@ -29,7 +29,7 @@
         </div>
     </div>
 
-    {{ include('msp_rating/_story.html.twig', {story: story, chart_id: 'msp-card-' ~ player.playerId}) }}
+    {{ include('msp_rating/_story.html.twig', {story: story, chart_id: 'msp-card-' ~ player.playerId, what_counts: what_counts, shows_difficulty: shows_difficulty}) }}
 
     {% if app.request.hasPreviousSession %}
         {% set comparison_added_flash = constant('SpeedPuzzling\\Web\\Controller\\AddComparisonSubjectController::ADDED_FLASH') %}

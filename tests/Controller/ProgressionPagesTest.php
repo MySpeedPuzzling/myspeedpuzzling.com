@@ -199,18 +199,16 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertSelectorTextContains('.achievement-hero', 'You hold Silver');
     }
 
-    public function testLadderHasNoPromoBannersAndTheTimesDropdownOnlyHoldsTimeLadders(): void
+    public function testRecordsHaveNoPromoBannersAndNoDropdown(): void
     {
         $browser = self::createClient();
 
-        $crawler = $browser->request('GET', '/en/ladder');
+        $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Leaderboards');
         self::assertCount(0, $crawler->filter('.alert-primary'));
-        // The boards are the pill row; the dropdown is the sub-choice inside "Times" only
-        self::assertCount(0, $crawler->filter('.dropdown-menu a[href="/en/msp-rating"]'));
-        self::assertCount(0, $crawler->filter('.dropdown-menu a[href^="/en/ladder/level"]'));
+        // The boards are the tab row, the board's own choices the chips under it - no menus
+        self::assertCount(0, $crawler->filter('nav.leaderboards-nav .dropdown-menu, [data-testid="records-filters"] .dropdown-menu'));
     }
 
     /**
@@ -219,8 +217,8 @@ final class ProgressionPagesTest extends WebTestCase
     public static function provideLeaderboardPages(): array
     {
         return [
-            'times overview' => ['/en/ladder', 'Times'],
-            'times per pieces' => ['/en/ladder/solo/500-pieces', 'Times'],
+            'records' => ['/en/ladder/solo/500-pieces', 'Records'],
+            'records with filters' => ['/en/records?type=solo&pieces=1200', 'Records'],
             'msp rating' => ['/en/msp-rating', 'MSP Rating'],
             'level' => ['/en/ladder/level', 'Level (XP)'],
             'achievement points' => ['/en/ladder/achievement-points', 'Achievement Points'],
@@ -229,7 +227,7 @@ final class ProgressionPagesTest extends WebTestCase
     }
 
     #[DataProvider('provideLeaderboardPages')]
-    public function testEveryLeaderboardHasThePillRowWithItsBoardActive(string $url, string $active): void
+    public function testEveryLeaderboardHasTheTabRowWithItsBoardActive(string $url, string $active): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -237,9 +235,9 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
 
         self::assertResponseIsSuccessful();
-        $pills = $crawler->filter('nav.leaderboards-nav a.leaderboards-nav-pill');
+        $pills = $crawler->filter('nav.leaderboards-nav a.player-tab');
         self::assertSame(
-            ['Times', 'MSP Rating', 'Level (XP)', 'Achievement Points', 'Karma'],
+            ['MSP Rating', 'Records', 'Level (XP)', 'Achievement Points', 'Karma'],
             $pills->each(static fn ($pill): string => trim($pill->text())),
         );
         $current = $crawler->filter('nav.leaderboards-nav a[aria-current="page"]');
@@ -248,17 +246,17 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertStringContainsString('active', (string) $current->attr('class'));
     }
 
-    public function testBeforeLaunchNonAdminsSeeOnlyTimesAndMspRatingPills(): void
+    public function testBeforeLaunchNonAdminsSeeOnlyTheRatingAndRecordsTabs(): void
     {
         FixedXpLaunchReadiness::$ready = false;
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $crawler = $browser->request('GET', '/en/ladder');
+        $crawler = $browser->request('GET', '/en/msp-rating');
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            ['Times', 'MSP Rating'],
+            ['MSP Rating', 'Records'],
             $crawler->filter('nav.leaderboards-nav a')->each(static fn ($pill): string => trim($pill->text())),
         );
     }
@@ -282,7 +280,8 @@ final class ProgressionPagesTest extends WebTestCase
         $browser->request('GET', '/en/msp-rating');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', '500 pieces');
+        self::assertSelectorTextContains('h1', 'MSP Rating');
+        self::assertSelectorTextContains('.msp-head-chips', '500');
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('head-to-head', $content);
         self::assertStringContainsString('harder puzzles count more', $content);

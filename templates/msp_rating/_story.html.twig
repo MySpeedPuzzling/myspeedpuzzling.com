@@ -1,9 +1,9 @@
 {#-
     A player's MSP Rating story (docs/features/msp-rating-history.md) - the rating card and the profile's rating block:
     place, rating and best place with the movement the ladder shows, then the rating and the place day by day.
-      {{ include('msp_rating/_story.html.twig', {story: RatingStory, chart_id: 'unique-prefix'}) }}
+      {{ include('msp_rating/_story.html.twig', {story: RatingStory, chart_id: 'unique-prefix', what_counts: RatingWhatCounts|null, shows_difficulty: bool}) }}
     The charts are Chart.js (RatingHistoryChartFactory): comparison-chart writes the server's tooltips and ticks,
-    leaderboard-chart draws the dashed formula / season lines. Both controllers are eager.
+    leaderboard-chart draws the dashed day lines (none for now). Both controllers are eager.
 -#}
 {%- set history = story.history -%}
 <dl class="msp-story-stats">
@@ -60,4 +60,45 @@
     </p>
 {% else %}
     <p class="msp-story-note">{{ 'msp_rating.card.no_history'|trans }}</p>
+{% endif %}
+
+{#- What counts: the strongest puzzles the rating averages, for everybody - how fast on each, against everybody's times
+    of the same kind. The difficulty bonus only for members (difficulty is theirs everywhere); a secret puzzle counts
+    but is not listed (GetRatingWhatCounts) -#}
+{% if what_counts is defined and what_counts is not null and what_counts.entries is not empty %}
+    <details class="msp-what-counts" data-testid="msp-what-counts">
+        <summary class="msp-what-counts-summary">
+            <span class="msp-what-counts-title">{{ 'msp_rating.what_counts.title'|trans }}</span>
+            <span class="msp-what-counts-count">{{ 'msp_rating.what_counts.count'|trans({'%count%': what_counts.totalCounting}) }}</span>
+            <i class="bi bi-chevron-down msp-what-counts-chevron" aria-hidden="true"></i>
+        </summary>
+        <ol class="msp-what-counts-list">
+            {% for entry in what_counts.entries %}
+                <li class="msp-what-counts-row">
+                    <a class="msp-what-counts-puzzle" href="{{ path('puzzle_detail', {puzzleId: entry.puzzleId}) }}" data-turbo-frame="_top">
+                        {{ lazy_puzzle_image(entry.puzzleImage, 'puzzle_small', entry.puzzleName, 999, 40, 'rounded-2 msp-what-counts-image', 40) }}
+                        <span class="msp-what-counts-name">
+                            {{ entry.puzzleName }}
+                            {%- if entry.brandName %} <small>{{ entry.brandName }}</small>{% endif %}
+                        </span>
+                        <span class="msp-what-counts-date">{{ entry.solvedAt|events_date('yMMMd') }}</span>
+                    </a>
+                    <span class="msp-what-counts-facts">
+                        <span class="msp-what-counts-fact msp-what-counts-kind">{{ ('msp_rating.what_counts.' ~ entry.portfolio.value)|trans }}</span>
+                        <span class="msp-what-counts-fact msp-what-counts-time">{{ entry.seconds|puzzlingTime }}</span>
+                        <span class="msp-what-counts-fact">{{ 'msp_rating.what_counts.faster_than'|trans({'%percent%': entry.fasterThanPercent}) }}</span>
+                        {%- if shows_difficulty and entry.difficultyBonusPercent != 0 %}
+                            <span class="msp-what-counts-bonus">{{ 'msp_rating.what_counts.difficulty'|trans({'%percent%': (entry.difficultyBonusPercent > 0 ? '+' : '−') ~ entry.difficultyBonusPercent|abs}) }}</span>
+                        {%- endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ol>
+        <p class="msp-what-counts-foot">
+            {%- if what_counts.moreCounting > 0 -%}
+                {{ 'msp_rating.what_counts.more'|trans({'%count%': what_counts.moreCounting}) }} ·
+            {% endif -%}
+            <a href="{{ path('methodology') }}#msp-rating" data-turbo-frame="_top">{{ 'puzzle_intelligence.elo.how_it_works'|trans }}</a>
+        </p>
+    </details>
 {% endif %}

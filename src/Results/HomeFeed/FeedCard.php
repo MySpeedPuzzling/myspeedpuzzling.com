@@ -163,6 +163,20 @@ readonly final class FeedCard
     }
 
     /**
+     * A puzzle group's rows as a ranking when it opens (Jan 2026-12-10): the fastest first, a relax finish (no time)
+     * last, equal times by the earlier finish
+     *
+     * @return list<FeedRow>
+     */
+    public function rowsFastestFirst(): array
+    {
+        $rows = $this->rows;
+        usort($rows, static fn (FeedRow $a, FeedRow $b): int => [$a->seconds === null, $a->seconds, $a->occurredAt] <=> [$b->seconds === null, $b->seconds, $b->occurredAt]);
+
+        return $rows;
+    }
+
+    /**
      * The fastest timed finish of a group - relax solves are never "fastest"
      */
     public function fastest(): null|FeedRow

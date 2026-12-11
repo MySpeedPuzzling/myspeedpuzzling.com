@@ -104,6 +104,22 @@
             </article>
         {% endfor %}
 
+        {# Santa Claus: one tier, a secret - the card only hints at how it is earned (Jan 2026-12-10) #}
+        {% set santas = holders['santa_claus'][0] ?? 0 %}
+        <article class="achievement-ref" id="santa_claus" aria-labelledby="ref-santa_claus-title">
+            <header class="achievement-ref-head">
+                {{ badge_art('santa_claus', null, 72, attrs = {alt: ''}) }}
+                <div class="achievement-ref-text">
+                    <h2 class="achievement-ref-title" id="ref-santa_claus-title">{{ 'badges.badge.santa_claus'|trans }}</h2>
+                    <p class="achievement-ref-description">{{ 'badges.description.santa_claus'|trans }}</p>
+                    <p class="achievement-ref-description mb-0">
+                        {{ 'badges.info.secret_note'|trans }}
+                        {% if santas > 0 %}· {{ 'badges.detail.holders_count'|trans({'%count%': santas}) }}{% endif %}
+                    </p>
+                </div>
+            </header>
+        </article>
+
         {# Early Adopter: one tier, can no longer be earned #}
         {% set supporters = holders['supporter'][0] ?? 0 %}
         <article class="achievement-ref" id="supporter" aria-labelledby="ref-supporter-title">

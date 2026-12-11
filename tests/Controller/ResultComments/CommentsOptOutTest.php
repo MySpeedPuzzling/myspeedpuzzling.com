@@ -120,6 +120,37 @@ final class CommentsOptOutTest extends WebTestCase
         self::assertSame(0, $this->notifications(PlayerFixture::PLAYER_PRIVATE), 'the opted-out member is not');
     }
 
+    /**
+     * The pair talks on its own result (Jan 2026-12-11: "when team/pair result was commented so all of them are notified
+     * / in a feedback loop"): a member's comment tells the other member, never the writer; the answer tells the first
+     */
+    public function testPairMembersTellEachOtherOnTheirOwnResult(): void
+    {
+        // TIME_12: a pair of PLAYER_REGULAR and PLAYER_PRIVATE - the fixtures' block between them lifted for this test
+        // (a block either way rightly stops every notification between the two)
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'DELETE FROM user_block WHERE blocker_id = :regular AND blocked_id = :private',
+            ['regular' => PlayerFixture::PLAYER_REGULAR, 'private' => PlayerFixture::PLAYER_PRIVATE],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->post(PuzzleSolvingTimeFixture::TIME_12, 'We did it!');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_PRIVATE), 'the other member is told');
+        self::assertSame(0, $this->notifications(PlayerFixture::PLAYER_REGULAR), 'the writer is not');
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        $this->post(PuzzleSolvingTimeFixture::TIME_12, 'Next time faster');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_REGULAR), 'the answer tells the first member');
+
+        // Somebody else comments: both members are told (their one row per result reopened)
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post(PuzzleSolvingTimeFixture::TIME_12, 'Great pair');
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_PRIVATE));
+    }
+
     public function testRowsDisappearWhileOptedOutAndComeBackReadAfterwards(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);

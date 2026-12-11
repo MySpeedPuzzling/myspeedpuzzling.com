@@ -141,6 +141,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 |---|---|---|
 | Read side | `.claude/rules/queries.md` | rules every query/listing must keep (blocklist, private profiles, suspicious and tracker-less times, series picks, drafts, custom values, text search) and their guard tests |
 | Results | `.claude/rules/features/results.md` | add/edit results, pairs & teams, first tries, duplicates, time verification, photo uploads, result detail, leaderboard chart, placing |
+| Leaderboards | `.claude/rules/features/leaderboards.md` | the leaderboards' tabs, the MSP Rating page, Records (Times boards with filters, presets, noindex rules) |
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |

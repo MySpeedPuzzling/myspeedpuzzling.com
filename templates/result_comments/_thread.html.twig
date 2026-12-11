@@ -12,6 +12,8 @@
       - focus (null|string): 'comments' or a comment id - scrolled into view once rendered (a 💬 tap, a notification)
       - error / text / parent_id: a refused POST's message and the kept text
     Masked authors ("Hidden Puzzler") carry no player id, code, name, avatar or link anywhere in this markup.
+    With comments new to the viewer (summary.unread, "Unread mark") the section carries the seen beacon's URL: once it was
+    in view for a second, result_comments_controller.js marks the thread read and clears every "N new" of it on the page.
 #}
 {%- set tid = time_id|lower -%}
 {%- set viewer = logged_user.profile -%}
@@ -20,6 +22,7 @@
          data-controller="result-comments"
          data-result-comments-focus-value="{{ focus|default('') }}"
          data-result-comments-time-value="{{ tid }}"
+         {%- if thread is not null and summary.unread > 0 %} data-result-comments-seen-url-value="{{ path('result_comments_seen', {timeId: tid}) }}" data-result-comments-token-value="{{ csrf_token('result_comments') }}"{% endif %}
          data-rc-time="{{ tid }}">
     <h3 class="rc-heading" id="rc-h-{{ tid }}">
         {{- 'result_comments.heading'|trans -}}

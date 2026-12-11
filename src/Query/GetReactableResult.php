@@ -35,6 +35,22 @@ readonly final class GetReactableResult
     }
 
     /**
+     * "May be applauded" as a SQL condition, for a batch read that cannot ask forViewer() row by row (the profile's
+     * lists - docs/features/home-feed/phase-3-reactions-share.md "On the profile"): a tracker, not needing verification,
+     * finished, no relay leg, no secret puzzle, a puzzle with a brand - exactly what read() calls reactable among the
+     * rows it returns (GetReactableResultAgreementTest). Who may open the result is the caller's page's rule. Uses the
+     * `:now` parameter.
+     */
+    public static function sqlReactable(string $pstAlias, string $puzzleAlias): string
+    {
+        $notRelay = IsRelayResult::notRelay($pstAlias);
+        $secret = PuzzleSecrecy::sqlSecret($puzzleAlias);
+
+        return "({$pstAlias}.player_id IS NOT NULL AND {$pstAlias}.suspicious = false AND {$pstAlias}.pieces_placed IS NULL"
+            . " AND {$notRelay} AND {$puzzleAlias}.manufacturer_id IS NOT NULL AND NOT {$secret})";
+    }
+
+    /**
      * @param list<string> $timeIds
      * @return array<string, ReactableResult> keyed by the time id (lower case)
      */

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Message\ChangeCollectionDisplayMode;
-use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use SpeedPuzzling\Web\Value\ReturnUrl;
@@ -17,13 +16,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The "Display" control of collection pages: Off / My times / My times +
- * predictions. Persists the viewer's choice (a player column, so it survives
- * logout and follows them across devices) and sends them back to the page they
- * came from. Predictions are members-only and respect the time-predictions
- * opt-out, so an ineligible player asking for them is downgraded to "My times"
- * here rather than trusted - the form only offers what the player may use, but
- * the request body is theirs to edit.
+ * The "Display" control of collection pages: Off / My times. Persists the
+ * viewer's choice (a player column, so it survives logout and follows them
+ * across devices) and sends them back to the page they came from. The retired
+ * "times_predictions" (an old form, a stale tab) is stored as "times".
  */
 final class ChangeCollectionDisplayModeController extends AbstractController
 {
@@ -68,13 +64,9 @@ final class ChangeCollectionDisplayModeController extends AbstractController
             return new Response('', Response::HTTP_BAD_REQUEST);
         }
 
-        if ($mode->showsPredictions() && ResolveCollectionDisplay::predictionsAllowed($profile) === false) {
-            $mode = CollectionDisplayMode::Times;
-        }
-
         $this->messageBus->dispatch(new ChangeCollectionDisplayMode(
             playerId: $profile->playerId,
-            mode: $mode,
+            mode: $mode->effective(),
         ));
 
         return $redirect;

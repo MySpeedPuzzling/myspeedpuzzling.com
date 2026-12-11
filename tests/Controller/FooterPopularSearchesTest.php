@@ -54,7 +54,7 @@ final class FooterPopularSearchesTest extends WebTestCase
         ], $links->extract(['href']));
 
         $footerColumns = $crawler->filter('footer .footer-columns a')->extract(['href']);
-        foreach (['ladder', 'players', 'recent_activity'] as $route) {
+        foreach (['msp_rating_ladder', 'players', 'recent_activity'] as $route) {
             self::assertContains($urlGenerator->generate($route, ['_locale' => 'en']), $footerColumns);
         }
 

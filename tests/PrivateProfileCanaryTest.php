@@ -265,6 +265,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The Level board's "This month" list (XpBoardPeriod) reads the XP ledger in a branch of its own: a global ranking,
+     * so a private player is on it for nobody - not a guest, not a stranger, not a friend on her allow list
+     */
+    public function testTheLevelBoardThisMonthIsClosedToAPrivatePlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $playerIds = [self::OWNER, PlayerFixture::PLAYER_REGULAR];
+        foreach ($playerIds as $playerId) {
+            $database->executeStatement('UPDATE player SET xp_total = 500, experience_system_opted_out = false WHERE id = :id', ['id' => $playerId]);
+            $database->executeStatement(
+                "INSERT INTO xp_entry (id, player_id, amount, reason, in_weekly_delta, earned_at, created_at) VALUES (:id, :player, 120, 'solve_base', true, '2026-10-05 18:00', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId],
+            );
+        }
+        $url = '/en/ladder/level?period=month';
+
+        // Public for a moment: then she is on the list - else this is no canary
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url), 'Public, she must be on this month\'s list.');
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
+            if ($viewerId === null) {
+                $browser->getCookieJar()->clear();
+            } else {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $page = $this->get($browser, $url);
+            $who = $viewerId ?? 'guest';
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page, "This month's list must list the others for {$who}.");
+            self::assertStringNotContainsString(self::OWNER_NAME, $page, "A private player is on this month's Level list for {$who}.");
+            self::assertStringNotContainsString(self::OWNER, $page, "A private player's id is on this month's Level list for {$who}.");
+        }
+    }
+
     private function makeHerAnArtist(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -743,7 +781,6 @@ final class PrivateProfileCanaryTest extends WebTestCase
      */
     public static function provideTimesBoards(): iterable
     {
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
     }
 
@@ -752,8 +789,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
      */
     public static function provideGlobalRankings(): iterable
     {
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
+        // Records with a filter read the board live (no shared snapshot)
+        yield 'records solo 500, last 12 months' => ['/en/ladder/solo/500-pieces?period=last-12-months'];
         yield 'MSP rating' => ['/en/msp-rating'];
         yield 'players of a country' => ['/en/players-from-country/us'];
         yield 'puzzlers (most favourited)' => ['/en/puzzlers'];
@@ -2665,5 +2703,60 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertIsString($value);
 
         return $value;
+    }
+
+    /**
+     * Applause and comments on the profile (phase-3-reactions-share.md / phase-4-comments.md "On the profile"): her
+     * applause and her comment on her friend's result are counted on the friend's profile for a stranger - numbers only:
+     * neither the Recent activity footer nor the Solved puzzles counts carry her name, code or id
+     */
+    public function testTheProfileCountsNameNobody(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement(
+                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (:id, :time, :player, 'applause', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::OWNER],
+            );
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::OWNER, 'content' => 'A word from her'],
+            );
+
+            TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+            $crawler = new Crawler($this->get($browser, '/en/player-profile/' . self::FRIEND));
+            $footer = $crawler->filter('#ra-social-' . $friendsTime);
+            self::assertCount(1, $footer, 'No footer on the friend\'s result - it is no canary.');
+            self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()), 'Her applause is not counted - it is no canary.');
+            self::assertSame('1', trim($footer->filter('.rc-entry-n-' . $friendsTime)->text()), 'Her comment is not counted - it is no canary.');
+            self::assertGreaterThan(0, $crawler->filter('.result-social-count')->count(), 'No Solved puzzles counts - it is no canary.');
+
+            $crawler->filter('.ra-post-footer, .result-social-count')->each(static function (Crawler $node): void {
+                self::assertStringNotContainsString(self::OWNER_NAME, $node->outerHtml(), 'The profile counts name her.');
+                self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), 'The profile counts carry her id.');
+                self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), 'The profile counts carry her code.');
+            });
+
+            // The unread mark (phase-4-comments.md "Unread mark"): the stranger commented before her, so her comment is
+            // "1 new" to him - a number only, still nothing of her
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour')",
+                ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::STRANGERS['member'], 'content' => 'An earlier word'],
+            );
+            $crawler = new Crawler($this->get($browser, '/en/player-profile/' . self::FRIEND));
+            $footer = $crawler->filter('#ra-social-' . $friendsTime);
+            self::assertSame('1 new', trim($footer->filter('.rc-entry-unread-' . $friendsTime)->text()), 'Her comment is not new to the stranger - it is no canary.');
+            $entry = $footer->filter('a.post-comments')->outerHtml();
+            self::assertStringNotContainsString(self::OWNER_NAME, $entry, 'The unread mark names her.');
+            self::assertStringNotContainsString(self::OWNER, $entry, 'The unread mark carries her id.');
+            self::assertStringNotContainsStringIgnoringCase('player2', $entry, 'The unread mark carries her code.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

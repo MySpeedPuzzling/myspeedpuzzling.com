@@ -31,7 +31,7 @@
                 <div class="alert alert-info mb-3">
                     <i class="bi bi-shop me-2"></i>{{ 'sell_swap_list.already_in_list'|trans }}
                 </div>
-                <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}"
+                <form action="{{ path('sellswap_remove', {puzzleId: puzzle.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                       method="post"
                       class="d-inline">
                     <button type="submit" class="btn btn-danger">

@@ -81,6 +81,35 @@ final class GetResultCommentsTest extends KernelTestCase
         $this->assertCountMatches($thread, null, false);
     }
 
+    public function testAReplyToAReplyNamesItsReplyOnlyAsTheViewerSeesIt(): void
+    {
+        $this->ids['REPLY_BY_PRIVATE'] = $this->seed(PlayerFixture::PLAYER_PRIVATE, 'Private reply', 44, parentId: $this->ids['PUBLIC']);
+        $this->ids['REPLY_TO_REPLY'] = $this->seed(PlayerFixture::PLAYER_WITH_STRIPE, 'Answer to the private reply', 43, parentId: $this->ids['PUBLIC'], replyToId: $this->ids['REPLY_BY_PRIVATE']);
+
+        // A guest: the private author is "Hidden Puzzler" there too - no id, name or code through the label
+        TestingViewer::signOut(self::getContainer());
+        $thread = $this->query->thread(self::TIME, null);
+        $replyTo = $this->comment($thread, 'REPLY_TO_REPLY')->replyTo;
+        self::assertNotNull($replyTo);
+        self::assertSame($this->ids['REPLY_BY_PRIVATE'], $replyTo->id);
+        self::assertTrue($replyTo->authorMasked);
+        self::assertNull($replyTo->authorDisplayName());
+        $this->assertNothingIdentifiesThePrivateAuthor($thread);
+        self::assertNull($this->comment($thread, 'REPLY')->replyTo, 'a reply to the top-level comment names nobody');
+
+        // The owner on her allow list sees her name
+        TestingViewer::signIn(self::getContainer(), self::OWNER);
+        $replyTo = $this->comment($this->query->thread(self::TIME, self::OWNER), 'REPLY_TO_REPLY')->replyTo;
+        self::assertNotNull($replyTo);
+        self::assertSame(PlayerFixture::PLAYER_PRIVATE, $replyTo->authorId);
+
+        // Her blocker is not shown her reply - so the label is gone, nothing hints at it
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
+        $thread = $this->query->thread(self::TIME, PlayerFixture::PLAYER_REGULAR);
+        self::assertNull($this->comment($thread, 'REPLY_TO_REPLY')->replyTo);
+        $this->assertNothingIdentifiesThePrivateAuthor($thread);
+    }
+
     public function testTheOwnerOnTheAllowListSeesThePrivateAuthorAndNeverTheShadowedComment(): void
     {
         TestingViewer::signIn(self::getContainer(), self::OWNER);
@@ -170,6 +199,73 @@ final class GetResultCommentsTest extends KernelTestCase
         self::assertTrue($this->query->summariesFor([self::TIME], PlayerFixture::PLAYER_ADMIN, true)[self::TIME]->threadShown);
     }
 
+    /**
+     * The unread mark ("N new", phase-4-comments.md "Unread mark") per viewer kind: of the comments counted, those by
+     * others after the viewer's read mark - only for a participant (an owner, or a commenter, deleted comments too);
+     * a commenter without a mark has read up to their own newest comment; never one the viewer isn't shown
+     */
+    public function testUnreadIsWhatAParticipantIsShownByOthersAfterTheirMark(): void
+    {
+        // A new comment by PLAYER_PRIVATE - PLAYER_REGULAR blocks her, the owner sees her (allow list)
+        $this->seed(PlayerFixture::PLAYER_PRIVATE, 'Newest words', 10);
+
+        // The owner without a mark: everything counted is new (PUBLIC, REPLY, PRIVATE, REPLY_TO_PRIVATE, the newest)
+        self::assertSame([5, 5], $this->unread(self::OWNER));
+
+        // ... with a mark: only what came after it
+        $this->mark(self::OWNER, 42);
+        self::assertSame([5, 3], $this->unread(self::OWNER), 'PRIVATE, REPLY_TO_PRIVATE and the newest');
+        $this->mark(self::OWNER, 0);
+        self::assertSame([5, 0], $this->unread(self::OWNER), 'read up to now');
+
+        // A commenter without a mark has read up to their own newest comment - their deleted one (30 min ago) too
+        self::assertSame([5, 1], $this->unread(PlayerFixture::PLAYER_WITH_STRIPE), 'the newest only');
+
+        // A commenter who blocks its author: neither counted nor new - only REPLY_TO_PRIVATE after their reply
+        self::assertSame([3, 1], $this->unread(PlayerFixture::PLAYER_REGULAR));
+
+        // The shadowed commenter: their own comment never new, the newest after it is
+        self::assertSame([6, 1], $this->unread(PlayerFixture::PLAYER_ADMIN, true));
+
+        // The newest comment's author: nothing after it
+        self::assertSame([5, 0], $this->unread(PlayerFixture::PLAYER_PRIVATE));
+
+        // A mark later than the own comment wins (GREATEST) - and the earlier one never moves it back
+        $this->mark(PlayerFixture::PLAYER_WITH_STRIPE, 0);
+        self::assertSame([5, 0], $this->unread(PlayerFixture::PLAYER_WITH_STRIPE));
+
+        // A guest: never
+        TestingViewer::signOut(self::getContainer());
+        $summary = $this->query->summariesFor([self::TIME], null, false)[self::TIME];
+        self::assertSame(0, $summary->unread);
+        self::assertSame(5, $summary->count);
+    }
+
+    public function testNobodyButAParticipantGetsAnUnreadMark(): void
+    {
+        // PLAYER_WITH_STRIPE's own result: one comment by PLAYER_REGULAR - the owner (PLAYER_WITH_FAVORITES here) of the
+        // other thread is no participant of this one
+        $time = PuzzleSolvingTimeFixture::TIME_24;
+        $this->database->executeStatement(
+            'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '5 minutes')",
+            ['id' => Uuid::uuid7()->toString(), 'time' => $time, 'player' => PlayerFixture::PLAYER_REGULAR, 'content' => 'Nice one'],
+        );
+        // Even a read mark of a non-participant (none is ever written for one) makes no unread mark
+        $this->database->executeStatement(
+            'INSERT INTO result_comment_read (id, player_id, solving_time_id, read_at) VALUES (:id, :player, :time, ' . TestClock::SQL_NOW . " - INTERVAL '1 day')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::OWNER, 'time' => $time],
+        );
+
+        TestingViewer::signIn(self::getContainer(), self::OWNER);
+        $summary = $this->query->summariesFor([$time, self::TIME], self::OWNER, false);
+        self::assertSame(1, $summary[$time]->count);
+        self::assertSame(0, $summary[$time]->unread, 'not an owner, never wrote a comment there');
+        self::assertSame(4, $summary[self::TIME]->unread, 'the same statement still answers for the own result');
+
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSame(1, $this->query->summariesFor([$time], PlayerFixture::PLAYER_WITH_STRIPE, false)[$time]->unread, 'the owner');
+    }
+
     public function testYourCommentsListOnlyTheAuthorsOwnRows(): void
     {
         $mine = $this->query->mine(PlayerFixture::PLAYER_WITH_STRIPE);
@@ -233,6 +329,30 @@ final class GetResultCommentsTest extends KernelTestCase
         self::assertSame($thread->count, $this->query->summariesFor([self::TIME], $viewerId, $viewerIsAdmin)[self::TIME]->count, 'the summaries count what the thread shows');
     }
 
+    /**
+     * [count, unread] of the thread for a signed-in viewer
+     *
+     * @return array{int, int}
+     */
+    private function unread(string $viewerId, bool $viewerIsAdmin = false): array
+    {
+        TestingViewer::signIn(self::getContainer(), $viewerId);
+        $summary = $this->query->summariesFor([self::TIME], $viewerId, $viewerIsAdmin)[self::TIME];
+        self::assertLessThanOrEqual($summary->count, $summary->unread);
+
+        return [$summary->count, $summary->unread];
+    }
+
+    private function mark(string $playerId, int $minutesAgo): void
+    {
+        $this->database->executeStatement(
+            'INSERT INTO result_comment_read (id, player_id, solving_time_id, read_at) VALUES (:id, :player, :time, '
+            . TestClock::SQL_NOW . ' - make_interval(mins => CAST(:minutes AS INT))) '
+            . 'ON CONFLICT (player_id, solving_time_id) DO UPDATE SET read_at = EXCLUDED.read_at',
+            ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'time' => self::TIME, 'minutes' => $minutesAgo],
+        );
+    }
+
     private function assertNothingIdentifiesThePrivateAuthor(CommentThread $thread): void
     {
         $code = $this->database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
@@ -243,14 +363,14 @@ final class GetResultCommentsTest extends KernelTestCase
         self::assertStringNotContainsStringIgnoringCase($code, $dump);
     }
 
-    private function seed(string $authorId, string $text, int $minutesAgo, null|string $parentId = null, bool $deleted = false): string
+    private function seed(string $authorId, string $text, int $minutesAgo, null|string $parentId = null, bool $deleted = false, null|string $replyToId = null): string
     {
         $id = Uuid::uuid7()->toString();
         $this->database->executeStatement(
-            'INSERT INTO result_comment (id, solving_time_id, player_id, parent_id, content, created_at, deleted_at, deleted_by) VALUES (:id, :time, :player, :parent, :content, '
+            'INSERT INTO result_comment (id, solving_time_id, player_id, parent_id, reply_to_id, content, created_at, deleted_at, deleted_by) VALUES (:id, :time, :player, :parent, :replyTo, :content, '
             . TestClock::SQL_NOW . ' - make_interval(mins => CAST(:minutes AS INT)), '
             . 'CASE WHEN CAST(:deleted AS BOOLEAN) THEN ' . TestClock::SQL_NOW . " END, CASE WHEN CAST(:deleted AS BOOLEAN) THEN 'author' END)",
-            ['id' => $id, 'time' => self::TIME, 'player' => $authorId, 'parent' => $parentId, 'content' => $text, 'minutes' => $minutesAgo, 'deleted' => $deleted ? 'true' : 'false'],
+            ['id' => $id, 'time' => self::TIME, 'player' => $authorId, 'parent' => $parentId, 'replyTo' => $replyToId, 'content' => $text, 'minutes' => $minutesAgo, 'deleted' => $deleted ? 'true' : 'false'],
         );
 
         return $id;

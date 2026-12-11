@@ -7,7 +7,7 @@
             <ul class="footer-links">
                 <li><a href="{{ path('puzzles') }}">{{ 'footer.puzzle_database'|trans }}</a></li>
                 <li><a href="{{ path('artists') }}">{{ 'artists.footer.artists'|trans }}</a></li>
-                <li><a href="{{ path('ladder') }}">{{ 'menu.ladder'|trans }}</a></li>
+                <li><a href="{{ path('msp_rating_ladder') }}">{{ 'menu.ladder'|trans }}</a></li>
                 {% if xp_system_visible() %}
                     <li><a href="{{ path('badges_overview') }}">{{ 'badges.overview_title'|trans }}</a></li>
                 {% endif %}

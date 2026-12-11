@@ -242,13 +242,48 @@ final class BadgesOverviewControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         // Early Adopter can no longer be earned: one more achievement for its holders, in the earned count and the total
-        self::assertSelectorTextContains('.achievements-own-line', '2 of ' . AchievementCounts::all() . ' achievements');
+        self::assertSelectorTextContains('.achievements-own-line', '2 of ' . AchievementCounts::totalHolding(1) . ' achievements');
         self::assertSelectorTextContains('.achievements-own-line', '1 of ' . AchievementCounts::tiers() . ' tiers');
         // Its card says what it means and that it can no longer be earned, with how many hold it
         $card = $crawler->filter('article#supporter');
         self::assertStringContainsString('believed in MySpeedPuzzling early', $card->text());
         self::assertStringContainsString('can no longer be earned', $card->text());
         self::assertStringContainsString('1 puzzler', $card->text());
+    }
+
+    public function testSantaClausIsPublicButOnlyHintsAtHowItIsEarned(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_REGULAR, 'santa_claus', null, revealed: true);
+
+        $crawler = $browser->request('GET', '/en/achievements');
+
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('article#santa_claus');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('Santa Claus', $card->text());
+        self::assertStringContainsString('Someone was a very good puzzler this year.', $card->text());
+        self::assertStringContainsString("stays Santa's secret", $card->text());
+        self::assertStringContainsString('1 puzzler', $card->text());
+        // The secret stays a secret: nothing names the way to it
+        self::assertStringNotContainsStringIgnoringCase('voucher', $card->text());
+        self::assertStringNotContainsStringIgnoringCase('december', $card->text());
+        self::assertStringNotContainsStringIgnoringCase('buy', $card->text());
+    }
+
+    public function testAHeldSantaClausCountsLikeEarlyAdopter(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'puzzles_solved', 1, revealed: true);
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'supporter', null, revealed: true);
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'santa_claus', null, revealed: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('GET', '/en/achievements');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.achievements-own-line', '3 of ' . AchievementCounts::totalHolding(2) . ' achievements');
+        self::assertSelectorTextContains('.achievements-own-line', '1 of ' . AchievementCounts::tiers() . ' tiers');
     }
 
     public function testWithoutEarlyAdopterTheTotalIsTheAchievementsThatCanBeEarned(): void

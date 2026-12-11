@@ -265,14 +265,78 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         // Early Adopter can no longer be earned: one more achievement for its holders, in the earned count and the total
-        self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::all() . ' achievements');
+        self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::totalHolding(1) . ' achievements');
         self::assertSelectorTextContains('.achievements-summary', '1 of ' . AchievementCounts::tiers() . ' tiers');
         self::assertCount(1, $crawler->filter('.achievement-shelf a[href^="/en/achievements/supporter/info"]'));
         // What it means to its holder, not our word for it ("One-off")
         self::assertStringContainsString('believed in MySpeedPuzzling early', $crawler->filter('.achievement-shelf a[href^="/en/achievements/supporter/info"]')->text());
         $filters = $crawler->filter('.achievements-filter a')->each(static fn ($node): string => trim($node->text()));
-        self::assertSame('All · ' . AchievementCounts::all(), $filters[0]);
+        self::assertSame('All · ' . AchievementCounts::totalHolding(1), $filters[0]);
         self::assertSame('Earned · 2', $filters[1]);
+    }
+
+    public function testAHeldSantaClausIsShelvedWithItsHintAndCounts(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'puzzles_solved', 1, revealed: true);
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'supporter', null, revealed: true);
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'santa_claus', null, revealed: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', self::MEMBER_PAGE);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.achievements-summary', '3 of ' . AchievementCounts::totalHolding(2) . ' achievements');
+        $santa = $crawler->filter('.achievement-shelf a[href^="/en/achievements/santa_claus/info"]');
+        self::assertCount(1, $santa);
+        self::assertStringContainsString('Someone was a very good puzzler this year.', $santa->text());
+        self::assertCount(1, $crawler->filter('.achievement-shelf a[href^="/en/achievements/supporter/info"]'));
+        $filters = $crawler->filter('.achievements-filter a')->each(static fn ($node): string => trim($node->text()));
+        self::assertSame('All · ' . AchievementCounts::totalHolding(2), $filters[0]);
+        self::assertSame('Earned · 3', $filters[1]);
+    }
+
+    public function testTheOwnersUnrevealedSantaClausIsTheRevealCellNeverTheBadge(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'santa_claus', null, revealed: false);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', self::MEMBER_PAGE);
+
+        self::assertResponseIsSuccessful();
+        $cell = $crawler->filter('.achievement-shelf .achievement-cell.is-unrevealed a[href="/en/my/achievement-reveals"]');
+        self::assertCount(1, $cell);
+        self::assertStringContainsString('Santa Claus', $cell->text());
+        self::assertCount(0, $crawler->filter('.achievement-shelf img[src*="santa_claus-single"]'), 'Not spoiled before the reveal');
+        self::assertCount(0, $crawler->filter('.achievement-shelf a[href^="/en/achievements/santa_claus/info"]'));
+    }
+
+    public function testAVisitorSeesTheFinishedSantaClausEvenBeforeItsOwnerRevealedIt(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'santa_claus', null, revealed: false);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::MEMBER_PAGE);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.achievement-shelf a[href^="/en/achievements/santa_claus/info"]'));
+        self::assertCount(0, $crawler->filter('.achievement-shelf .is-unrevealed'));
+    }
+
+    public function testASantaClausSheetSaysSecretNotNoLongerEarnable(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'santa_claus', null, revealed: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('GET', '/en/achievements/santa_claus/info', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.medal-chip-tier', 'Secret');
+        self::assertSelectorTextNotContains('.medal-facts', 'no longer');
+        self::assertSelectorTextContains('.achievement-sheet-description', 'Someone was a very good puzzler this year.');
     }
 
     public function testWithoutEarlyAdopterTheTotalIsTheAchievementsThatCanBeEarned(): void
@@ -333,7 +397,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertStringStartsWith('/en/achievements/puzzles_solved/info', $links[1]);
         self::assertStringStartsWith('/en/achievements/first_try/info', $links[2]);
         self::assertStringStartsWith('/en/achievements/streak/info', $links[3]);
-        self::assertCount(AchievementCounts::all(), $links);
+        self::assertCount(AchievementCounts::totalHolding(1), $links);
     }
 
     public function testTheProfileShowcaseHasTheSameOrderEarlyAdopterThenTheHighestTier(): void

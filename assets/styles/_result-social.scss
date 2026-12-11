@@ -65,9 +65,15 @@
         line-height: 1;
     }
 
+    // Focus (also the focus given back after writing a comment): the icon and its count turn primary - no ring hugging
+    // the icon (Jan 2026-12-10: "the border is way too close")
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -6px;
+        outline: none;
+        color: $primary;
+
+        .post-count {
+            color: $primary;
+        }
     }
 }
 
@@ -83,6 +89,25 @@
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
     color: $gray-700;
+
+    &:empty {
+        display: none;
+    }
+}
+
+// "2 new" after the comments count (docs/features/home-feed/phase-4-comments.md "Unread mark"): the site's primary only,
+// smaller than the count, on its line - the slot stays in the markup and is gone while empty
+// "2 new": a small tinted pill, so "💬 3 (3 new)" never reads as one number
+.post-unread {
+    margin-left: 2px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: rgba($primary, .12);
+    color: $primary;
+    font-size: .6875rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1;
+    white-space: nowrap;
 
     &:empty {
         display: none;
@@ -146,8 +171,8 @@
     }
 
     &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -6px;
+        outline: none;
+        color: $primary;
     }
 }
 
@@ -277,6 +302,40 @@ a.rx-count-link {
 // The result detail: the attempt's footer sits under its pills
 .pr-attempt .post-footer {
     margin-top: .375rem;
+}
+
+// The profile's Recent activity (Jan 2026-12-10): the footer under the row's pills, its hands on the text's edge - the
+// hands' padding hangs into the cell's padding and the picture's cell, never past the row
+.ra-post-footer .post-footer {
+    margin-top: .375rem;
+}
+
+// The row's applause + comments as one group (never split across lines), a fact's gap from what is before it
+.result-social-counts {
+    display: inline-flex;
+    gap: .5rem;
+    margin-left: .3125rem;
+    white-space: nowrap;
+}
+
+// The profile's Solved puzzles: a row's applause and comments as quiet facts (icon + number) after its pills - counts
+// only, no controls (the row opens the result detail, where they are)
+.result-social-count {
+    position: relative;
+    // The size of the facts beside it ("#3 of 5")
+    font-size: .8125rem;
+
+    > [aria-hidden] {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .rx-clap-icon,
+    .post-icon {
+        font-size: 1em;
+        color: $gray-600;
+    }
 }
 
 // --- Who applauded ----------------------------------------------------------------------------------------------------

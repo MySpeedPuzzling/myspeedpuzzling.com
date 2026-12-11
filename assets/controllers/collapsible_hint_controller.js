@@ -11,6 +11,8 @@ import { Controller } from '@hotwired/stimulus';
  *            data-collapsible-hint-signed-in-value="true|false">
  *     <summary>…</summary> … <button data-action="collapsible-hint#hide">…</button>
  *   </details>
+ *
+ * With `data-action="toggle->collapsible-hint#toggled"` closing it by its summary line is remembered too.
  */
 export default class extends Controller {
     static values = {
@@ -28,6 +30,22 @@ export default class extends Controller {
     hide() {
         this.element.open = false;
         this.element.querySelector('summary')?.focus();
+        this.remember();
+    }
+
+    // The <details> was opened or closed by its summary line: a close is remembered like hide()
+    toggled() {
+        if (!this.element.open) {
+            this.remember();
+        }
+    }
+
+    remember() {
+        if (this.remembered) {
+            return;
+        }
+
+        this.remembered = true;
 
         if (this.signedInValue) {
             fetch(this.urlValue, {

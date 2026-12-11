@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetRatingWhatCounts;
 use SpeedPuzzling\Web\Services\MspRating\RatingStoryBuilder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
@@ -17,8 +18,9 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * A player's MSP Rating card (docs/features/msp-rating-history.md): tapped on a ladder row, it opens in the puzzler
  * card's popover / bottom sheet (players_card_controller.js, <turbo-frame id="player-card">); opened directly it is a
- * minimal noindex page; the profile loads the same story lazily into its own frame (PROFILE_FRAME_ID). Three
- * statements: the profile (place + the compared day's place), the rating, the stored days.
+ * minimal noindex page; the profile loads the same story lazily into its own frame (PROFILE_FRAME_ID). Four
+ * statements: the profile (place + the compared day's place), the rating, the stored days, "What counts"
+ * (GetRatingWhatCounts - for everybody; the difficulty bonus of each puzzle only for members, like every difficulty).
  *
  * The ladder is a global ranking - closed to private players for everybody, the allow list included - so the card
  * exists only for a player on it; anybody else gets the neutral "not available" (blocked, private, opted out, unrated).
@@ -33,6 +35,7 @@ final class MspRatingCardController extends AbstractController
     public function __construct(
         readonly private GetPlayerProfile $getPlayerProfile,
         readonly private RatingStoryBuilder $ratingStoryBuilder,
+        readonly private GetRatingWhatCounts $getRatingWhatCounts,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -97,6 +100,8 @@ final class MspRatingCardController extends AbstractController
         $response = $this->render($template, [
             'player' => $player,
             'story' => $story,
+            'what_counts' => $this->getRatingWhatCounts->forPlayer($player->playerId, RatingStoryBuilder::PIECES_COUNT),
+            'shows_difficulty' => $viewer !== null && $viewer->activeMembership,
             'compare' => $compare,
             'comparison_ref' => $comparisonRef->toString(),
         ]);

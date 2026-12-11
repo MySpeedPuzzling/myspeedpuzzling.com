@@ -13,7 +13,9 @@
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
         </span>
         <div class="hf-group-text">
-            <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.puzzle_group_finishes'|trans({'%count%': card.rows|length, '%puzzle%': row.puzzleName}) }}</p>
+            {#- Only the puzzle's name bold (Jan 2026-12-10): the sentence split around a marker - every part auto-escaped, no |raw -#}
+            {%- set title_parts = 'home_feed.card.puzzle_group_finishes'|trans({'%count%': card.rows|length, '%puzzle%': '@@PUZZLE@@'})|split('@@PUZZLE@@', 2) -%}
+            <p class="hf-group-title hf-group-title-puzzle" id="{{ card.domId }}-head">{{ title_parts[0] }}<strong>{{ row.puzzleName }}</strong>{{ title_parts[1]|default('') }}</p>
             {% set group_items = [{icon: 'bi-clock', text: include('home_feed/_hour_span.html.twig', {card: card, zone: zone})}] %}
             {% if fastest is not null %}{% set group_items = group_items|merge([{icon: 'bi-stopwatch', text: 'home_feed.card.fastest'|trans({'%time%': home_feed_delta(fastest.seconds)})}]) %}{% endif %}
             {{ include('home_feed/_meta.html.twig', {pieces: row.piecesCount, brand: row.brandName, items: group_items}) }}

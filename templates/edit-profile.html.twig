@@ -65,7 +65,7 @@
             </div>
 
             <div class="card card-body shadow-lg my-3">
-                <h3 class="h5">{{ 'edit_profile.messaging_notifications'|trans }}</h3>
+                <h3 class="h5" id="notification-settings">{{ 'edit_profile.messaging_notifications'|trans }}</h3>
                 {% if is_native_app() %}
                     <p class="fs-sm"><a class="text-decoration-underline" href="{{ path('push_notification_settings') }}" data-testid="edit-profile-push-link"><i class="bi bi-bell me-1"></i>{{ 'native_app.push.settings_link'|trans }}</a></p>
                 {% endif %}

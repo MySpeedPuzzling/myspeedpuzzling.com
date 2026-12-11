@@ -269,8 +269,6 @@ live_refresh:
   "title": "Žebříčky"
   "country": "Země"
   "meta":
-    "title": "Speed puzzling žebříčky – Nejrychlejší časy"
-    "description": "Světový speed puzzling žebříček: nejrychlejší časy skládání puzzle podle počtu dílků, sólo, ve dvojicích i týmech. Kde se umístíš ty?"
     "records":
       "solo":
         "title": "Nejrychlejší časy puzzle %pieces% dílků – rekordy jednotlivců"
@@ -287,7 +285,6 @@ live_refresh:
         "title_country": "Nejrychlejší časy puzzle %pieces% dílků – rekordy týmů (%country%)"
         "description": "Jak rychle zvládne tým složit puzzle o %pieces% dílcích? Top 100 týmových rekordů ve speed puzzlingu – porovnej s nimi čas svého týmu."
         "description_country": "%country%: nejrychlejší časy týmů v puzzle o %pieces% dílcích – top 100 národních rekordů, aktualizovaných s každým novým časem."
-  "overview": "Přehled"
   "recent_activity": "Poslední přidané časy"
   "solo": "Solo"
   "duo": "Dvojice"
@@ -295,10 +292,9 @@ live_refresh:
   "most_solved_puzzle": "Nejskládanější puzzle"
   "most_active_puzzlers": "Nejzapálenější puzzleři"
   "puzzle_solved_count": "Složených puzzlí"
-  "link_to_hub": "Hledáte nejskládanější puzzle nebo nejaktivnější hráče? Přesunuli jsme je&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">do nového Hubu</a>!"
   "board":
     "msp_rating": "MSP Rating"
-    "times": "Časy"
+    records: "Rekordy"
 "filters":
   "button": "Filtry"
   "filter_by": "Filtrovat podle"
@@ -1726,6 +1722,7 @@ competition_referees:
   "send": "Odeslat"
   "thank_you": "Děkujeme za vaši zpětnou vazbu!"
 "notifications":
+  "settings": "Nastavení notifikací"
   "title": "Notifikace"
   "solved_puzzle_with_time": "za"
   "solved_puzzle": "{0,1} poskládal puzzle|[2,Inf] poskládali puzzle"
@@ -1851,6 +1848,12 @@ xp:
                 value: "%value%"
                 empty: "Zatím tu nikdo není."
         level: "Úroveň %level%"
+        period:
+          label: "Období"
+          all: "Celkově"
+          month: "Tento měsíc"
+        month_since: "XP získané od %date%"
+        month_empty: "Tento měsíc zatím nikdo nezískal XP. Zapiš skládání a buď první."
     history:
         meta_title: "Moje XP historie"
         title: "Moje XP historie"
@@ -2050,6 +2053,7 @@ badges:
         showing_player: "Stupně, které má %name%"
         held_at_launch: "Už při spuštění"
         no_longer_earnable: "Už ho nelze získat"
+        secret: "Tajný"
         serial_of: "Č. %serial% z %total%"
         share: "Má ho 1 puzzler (%percent%)|Mají ho %count% puzzleři (%percent%)|Má ho %count% puzzlerů (%percent%)"
         share_below: "Má ho 1 puzzler (< %percent%)|Mají ho %count% puzzleři (< %percent%)|Má ho %count% puzzlerů (< %percent%)"
@@ -2088,6 +2092,7 @@ badges:
         earned: "Získáno"
         next_tier: "Další: %tier%"
         single_tier_note: "Už ho nelze získat – zůstává jako poděkování těm, kdo ho mají."
+        secret_note: "Tajný úspěch – jak se získává, zůstává Santovým tajemstvím."
         you_hold: "Máš stupeň %tier%."
     tier:
         bronze: "Bronz"
@@ -2097,6 +2102,7 @@ badges:
         diamond: "Diamant"
     badge:
         supporter: "Průkopník"
+        santa_claus: "Santa Claus"
         puzzles_solved: "Puzzle průzkumník"
         pieces_solved: "Požírač dílků"
         speed_500_pieces: "Démon rychlosti (500 dílků)"
@@ -2120,6 +2126,7 @@ badges:
         online_competitor: "Online závodník"
     description:
         supporter: "Pro puzzlery, kteří MySpeedPuzzling věřili od začátku a pomohli mu růst."
+        santa_claus: "Někdo byl letos moc hodný puzzler. Santa se postaral, aby to poznal."
         puzzles_solved: "Skládej různá puzzle a šplhej po tomto žebříčku."
         pieces_solved: "Čím víc dílků, tím líp — počítá se každý dílek, který kdy zapadl na své místo."
         speed_500_pieces: "Tvůj stupeň určuje tvoje nejrychlejší sólo složení puzzle s 500 dílky."
@@ -2579,8 +2586,8 @@ recap_progress:
         "text": "Sbírej je od bronzu po diamant, ukaž je na profilu a stoupej v žebříčku bodů za úspěchy."
         "short": "Od bronzu po diamant"
       "ladder_filters":
-        "title": "Filtry žebříčku"
-        "text": "Pořadí podle země a jen podle prvních pokusů."
+        "title": "Filtry rekordů"
+        "text": "Rekordy podle země, jen první pokusy, jen unboxed a za libovolné období."
       "compare":
         "title": "Porovnání až 10 lidí"
         "text": "Místo 2, s grafy, dalšími filtry a tipy na skládače tvé rychlosti."
@@ -3400,7 +3407,6 @@ recap_progress:
     "mode":
       "off": "Vypnuto"
       "times": "Moje časy"
-      "times_predictions": "Moje časy + predikce"
     "not_solved_yet": "Zatím nesloženo"
     "solved_times": "Složeno %count%×"
     "fastest": "nejrychleji %time%"
@@ -3485,6 +3491,8 @@ recap_progress:
   "add_puzzle_here":
     "button": "Přidat puzzle"
   "remove_from": "Odebrat z %collection%"
+  remove_confirm: "Odebrat z %collection%? Tvůj komentář, počet kusů i fotky tvého kusu tam zmizí s ním."
+  remove_confirm_button: "Odebrat"
   "remove": "Odebrat"
   "confirm_remove": "Opravdu chcete odebrat toto puzzle ze sbírky?"
   "items_count": "%count% puzzlí"
@@ -3719,6 +3727,8 @@ recap_progress:
     "success": "Puzzle bylo přidáno na váš seznam k prodeji/výměně."
   "remove":
     "button": "Odebrat ze seznamu k prodeji/výměně"
+    confirm: "Odebrat ze seznamu k prodeji/výměně? Cena, stav i fotky nabídky zmizí s ní."
+    confirm_button: "Odebrat"
     "success": "Puzzle bylo odebráno z vašeho seznamu k prodeji/výměně."
   "already_in_list": "Toto puzzle je již ve vašem seznamu k prodeji/výměně."
   "not_in_collection": "Nejdříve přidejte do sbírky"
@@ -4056,6 +4066,7 @@ recap_progress:
     "sold_swapped": "Prodáno/vyměněno"
     "to_someone_else": "Někomu jinému"
     "to_this_puzzler": "Tomuto puzzlerovi"
+    "to_this_puzzler_confirm": "Označit jako prodané tomuto puzzlerovi? Zmizí z vašeho seznamu k prodeji/výměně."
   "back_to_messages": "Zprávy"
   "cancel": "Zrušit"
   "cannot_contact_yourself": "Nemůžete kontaktovat sami sebe."
@@ -10691,6 +10702,7 @@ leaderboards:
         settings: "Nastavení profilu"
         membership: "Členství"
         sign_in: "Přihlásit se"
+        xp_month: "Zapiš skládání tento měsíc a objevíš se v tomto seznamu."
     gap:
         hidden: "⋯ další %number%|⋯ další %number%|⋯ dalších %number%"
         reveal: "Zobrazit místa %from%–%to% z %total%"
@@ -12512,7 +12524,6 @@ msp_rating:
         place_tooltip: "%place%. místo"
         not_on_ladder: "Mimo žebříček"
         formula_marker: "Nový výpočet"
-        season_marker: "Sezóna %season%"
     this_week:
         heading: "Tento týden v žebříčku"
         climber: "Skokan"
@@ -12523,12 +12534,22 @@ msp_rating:
         most_active: "Nejaktivnější"
         most_active_what: "1 hodnocené puzzle na 500 dílků|%count% hodnocená puzzle na 500 dílků|%count% hodnocených puzzlí na 500 dílků"
         most_active_title: "Puzzle na 500 dílků složená tento týden, která se počítají do MSP Rating"
-    season:
-        current: "Sezóna %season%"
-        next_starts: "Sezóna %season% začíná %date%"
     profile:
         heading: "MSP Rating v čase"
         ladder_link: "Zobrazit žebříček"
+    window_chip: "Posledních 24 měsíců"
+    next_update: "Další přepočet"
+    qualify:
+      picker: "Najít puzzle, které se počítají"
+      fold: "Sbalit"
+    what_counts:
+      title: "Co se počítá"
+      count: "1 výsledek|%count% výsledky|%count% výsledků"
+      first_attempt: "První pokus"
+      best_time: "Nejlepší čas"
+      faster_than: "rychlejší než %percent% %"
+      difficulty: "%percent% % za obtížnost"
+      more: "a 1 další|a %count% další|a %count% dalších"
 
 rank_share:
     fastest: "nejrychlejší"
@@ -13046,6 +13067,8 @@ listing_request:
         reserved_for_somebody_else: "Rezervováno pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci."
         not_reserved_any_more: "už není rezervováno"
         mark_sold: "Označit jako prodané – %name%"
+        mark_sold_confirm: "Označit jako prodané – %name%? Zmizí z vašeho seznamu k prodeji/výměně."
+        mark_sold_confirm_button: "Označit jako prodané"
         withdraw_one: "Stáhnout"
         withdraw_all: "Stáhnout žádost"
         offers_seller: "%name% nabízí výměnou"
@@ -14457,6 +14480,8 @@ data_import:
         with_you: "{1}%player% přidal(a) z tabulky výsledek s vámi.|[2,4]%player% přidal(a) z tabulky %count% výsledky s vámi.|[0,Inf[%player% přidal(a) z tabulky %count% výsledků s vámi."
         with_you_open: "Dvojice a týmy"
         leave: "Tyto výsledky nejsou moje - odeberte mě z nich"
+        leave_confirm: "Odebrat vás ze všech výsledků, kde vás uvádí %player%? Importy tohoto hráče vás už nepřidají."
+        leave_button: "Odebrat mě"
         left: "{0}Na žádném z těch výsledků už jste nebyli. Importy tohoto hráče vás už nepřidají.|{1}Byli jste odebráni z 1 výsledku. Importy tohoto hráče vás už nepřidají.|[2,4]Byli jste odebráni ze %count% výsledků. Importy tohoto hráče vás už nepřidají.|[0,Inf[Byli jste odebráni z %count% výsledků. Importy tohoto hráče vás už nepřidají."
     in_place:
         close: "Zavřít"
@@ -17722,7 +17747,7 @@ native_app:
                 help: "Potlesk u tvých výsledků"
             faster:
                 label: "Někdo byl rychlejší než ty"
-                help: "Skládač složil puzzle, které máš složené, rychleji než tvůj rekord"
+                help: "Skládač, kterého sleduješ, složil puzzle, které máš složené, rychleji než tvůj rekord"
             comments:
                 label: "Komentáře"
                 help: "Komentáře k tvým výsledkům a odpovědi na tvoje komentáře"
@@ -19790,7 +19815,7 @@ result_comments:
   private_note: "Ostatní uvidí tvůj komentář jako od Utajeného Puzzlera, pokud nesmí vidět tvůj profil."
   actions: "Akce komentáře"
   muted: "Teď nemůžeš komentovat."
-  too_many: "Komentuješ hodně - zkus to znovu za pár minut."
+  too_many: "To je hodně komentářů za krátkou chvíli. Text ti tu zůstane a odeslat ho můžeš za pár minut."
   empty: "Nejdřív něco napiš."
   too_long: "Komentář může mít nejvýš %max% znaků."
   failed: "Nepovedlo se - zkus to znovu"
@@ -19799,6 +19824,8 @@ result_comments:
   deleted: "Komentář smazán"
   removed: "Komentář odstraněn"
   entry_label: "Komentáře: %count%"
+  unread: "%count% nový|%count% nové|%count% nových"
+  entry_label_unread: "%label%, %unread%"
   back_to_result: "Zpět na výsledek"
   mine:
     title: "Tvoje komentáře"
@@ -20019,3 +20046,36 @@ puzzle_qa:
         saved: "Uloženo."
         deleted: "Smazáno."
         removed: "Odstraněno."
+
+records:
+  heading:
+  subtitle: "Nejlepší čas každého, od nejrychlejšího. Vyber počet dílků a období a najdi rekord, který tě zajímá."
+  filters:
+    type: "Jednotlivci, páry nebo týmy"
+    pieces: "Počet dílků"
+    period: "Období"
+    members: "Filtry pro členy"
+  type:
+    solo: "Jednotlivci"
+    pairs: "Páry"
+    groups: "Týmy"
+  pieces_chip: "%pieces%"
+  other_pieces: "Jiný"
+  show: "Zobrazit"
+  period:
+    all: "Celkově"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "Posledních 12 měsíců"
+    custom: "Datum"
+  custom:
+    from: "Od"
+    to: "Do"
+  first_try_only: "První pokusy"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "Země"
+    first_try: "První pokusy"
+    unboxed: "Unboxed"
+  locked_note: "Země, první pokusy, unboxed a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
+  locked_note_link: "O členství"

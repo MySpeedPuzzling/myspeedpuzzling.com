@@ -307,6 +307,36 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * The Level board's "This month" list (XpBoardPeriod) is a ranked list of its own, read from the XP ledger - not
+     * the all-time branch: a bystander sees the blocked player on it, the blocker does not
+     */
+    public function testTheLevelBoardThisMonthLeavesOutTheBlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $playerIds = [self::BLOCKED, self::BYSTANDER];
+        foreach ($playerIds as $playerId) {
+            $database->executeStatement('UPDATE player SET xp_total = 500, experience_system_opted_out = false WHERE id = :id', ['id' => $playerId]);
+            $database->executeStatement(
+                "INSERT INTO xp_entry (id, player_id, amount, reason, in_weekly_delta, earned_at, created_at) VALUES (:id, :player, 120, 'solve_base', true, '2026-10-05 18:00', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId],
+            );
+        }
+        $this->block();
+        $url = '/en/ladder/level?period=month';
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        self::assertStringContainsString(self::BLOCKED_NAME, $page, 'The blocked player must be on this month\'s list - else it is no canary.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        self::assertStringContainsString('board-row-' . self::BYSTANDER, $page, 'The blocker\'s list must show the others.');
+        self::assertStringNotContainsString(self::BLOCKED, $page, 'The blocker is shown a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $page, 'The blocker is shown a player they blocked.');
+    }
+
     private function block(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -320,7 +350,6 @@ final class BlocklistCanaryTest extends WebTestCase
      */
     public static function provideBoardPages(): iterable
     {
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
     }
 
@@ -2209,8 +2238,9 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         yield 'hub' => ['/en/hub'];
         yield 'puzzle detail' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02];
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
+        // Records with a filter read the board live (no shared snapshot)
+        yield 'records solo 500, last 12 months' => ['/en/ladder/solo/500-pieces?period=last-12-months'];
         yield 'recent activity' => ['/en/recent-activity'];
         yield 'puzzlers search' => ['/en/puzzlers?search=Sarah'];
         yield 'player search' => ['/en/player-search-autocomplete/?query=Sarah'];
@@ -2494,6 +2524,99 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The notifications name a player the viewer blocked.');
             self::assertStringNotContainsString(self::BLOCKED, $content, 'The notifications carry the id of a player the viewer blocked.');
             self::assertStringNotContainsStringIgnoringCase('#' . $blockedCode, $content, 'The notifications carry the code of a player the viewer blocked.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Applause and comments on the profile (phase-4-comments.md "On the profile"): the comment count of a third player's
+     * result - in its Recent activity footer and its Solved puzzles row - leaves out the blocked player's comment for the
+     * blocker, and neither carries the blocked player's name or id (the applause count is an unfiltered aggregate, like
+     * on the feed)
+     */
+    public function testTheProfileCountsLeaveOutABlockedPlayersComment(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            // PLAYER_REGULAR's own solo time: on his profile, in Recent activity and in Solved puzzles
+            $thirdTime = PuzzleSolvingTimeFixture::TIME_06;
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED, 'content' => 'Words of the blocked one'],
+            );
+            $connection->executeStatement(
+                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (:id, :time, :player, 'applause', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED],
+            );
+            $url = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $crawler = $browser->request('GET', $url);
+            self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer does not count the comment before the block - it is no canary.');
+            self::assertCount(1, $crawler->filter('[data-testid="row-comments"]'), 'Solved puzzles does not count the comment before the block - it is no canary.');
+
+            $this->block();
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer counts a comment of a player the viewer blocked.');
+            self::assertCount(0, $crawler->filter('[data-testid="row-comments"]'), 'Solved puzzles counts a comment of a player the viewer blocked.');
+
+            $crawler->filter('.ra-post-footer, .result-social-count')->each(static function (Crawler $node): void {
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $node->outerHtml());
+                self::assertStringNotContainsString(self::BLOCKED, $node->outerHtml());
+            });
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * The unread mark ("N new", phase-4-comments.md "Unread mark"): the blocker commented on a third player's result,
+     * the blocked player answered after it - "1 new" before the block, nothing after it (counted from the same shown
+     * set as the count, so a blocked author's comment is never new either)
+     */
+    public function testTheUnreadMarkLeavesOutABlockedPlayersComment(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $thirdTime = PuzzleSolvingTimeFixture::TIME_06;
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour')",
+                ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKER, 'content' => 'Words of the blocker'],
+            );
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED, 'content' => 'Words of the blocked one'],
+            );
+            $url = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $crawler = $browser->request('GET', $url);
+            self::assertSame('1 new', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'No "1 new" before the block - it is no canary.');
+
+            $this->block();
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The count still has the blocked player\'s comment.');
+            self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'A comment of a player the viewer blocked is "new".');
+            $entry = $crawler->filter('#ra-social-' . $thirdTime . ' a.post-comments');
+            self::assertStringNotContainsString(self::BLOCKED, $entry->outerHtml());
+            self::assertSame('Comments, 1', $entry->attr('aria-label'));
         } finally {
             $this->restoreFeatureFlagEnv();
         }

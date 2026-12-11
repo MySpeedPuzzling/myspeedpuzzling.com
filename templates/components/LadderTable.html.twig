@@ -90,13 +90,4 @@
         {# Filled by the answer to a tap on the gap row or "Show more": focus the first new row, announce the rows #}
         <div id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ANNOUNCER_ID') }}"></div>
     {% endif %}
-
-    {# Overview: the viewer stands below the top rows - the full board opens around them #}
-    {% if not full_board and this.ownRowBeyondTop %}
-        <p class="mb-2 fs-sm">
-            <a href="{{ path(this.fullBoardRoute, this.fullBoardRouteParameters) }}#{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::OWN_ROW_ANCHOR') }}" class="text-primary lb-around-you" data-testid="ladder-around-me">
-                {{- 'leaderboards.times.around_you'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i>
-            </a>
-        </p>
-    {% endif %}
 </div>

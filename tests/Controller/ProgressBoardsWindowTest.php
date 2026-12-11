@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -253,6 +254,57 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#board-row-' . self::VIEWER));
     }
 
+    public function testTheLevelBoardThisMonthRanksTheXpEarnedSinceTheFirst(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $database = $browser->getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET xp_total = 0');
+        $database->executeStatement('DELETE FROM xp_entry');
+
+        foreach ([self::VIEWER => 50, PlayerFixture::PLAYER_REGULAR => 5000, PlayerFixture::PLAYER_ADMIN => 100] as $playerId => $xpTotal) {
+            $database->executeStatement('UPDATE player SET xp_total = :xp WHERE id = :id', ['xp' => $xpTotal, 'id' => $playerId]);
+        }
+
+        // The clock stands on 14 October: September's solves and the settlements (not in_weekly_delta) do not count
+        foreach (
+            [
+            [self::VIEWER, 40, true, '2026-10-05 18:00'],
+            [PlayerFixture::PLAYER_REGULAR, 10, true, '2026-10-02 09:00'],
+            [PlayerFixture::PLAYER_REGULAR, 3000, true, '2026-09-20 09:00'],
+            [PlayerFixture::PLAYER_REGULAR, 500, false, '2026-10-10 09:00'],
+            [PlayerFixture::PLAYER_ADMIN, 100, true, '2026-09-30 23:00'],
+            ] as [$playerId, $amount, $inWeeklyDelta, $earnedAt]
+        ) {
+            $database->executeStatement(
+                'INSERT INTO xp_entry (id, player_id, amount, reason, in_weekly_delta, earned_at, created_at) VALUES (:id, :player, :amount, :reason, :weekly, :earned, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'amount' => $amount, 'reason' => 'solve_base', 'weekly' => $inWeeklyDelta, 'earned' => $earnedAt],
+                ['weekly' => ParameterType::BOOLEAN],
+            );
+        }
+
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', '/en/ladder/level?period=month');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([self::VIEWER, PlayerFixture::PLAYER_REGULAR], $this->rowIds($crawler));
+        self::assertStringContainsString('40 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
+        self::assertStringContainsString('since 1 October', $crawler->filter('[data-testid="xp-month-since"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="xp-period"] option[value="month"][selected]'));
+        self::assertCount(1, $this->boardStatements($browser));
+
+        // All time stays the XP in total
+        $crawler = $browser->request('GET', '/en/ladder/level');
+        self::assertSame([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, self::VIEWER], $this->rowIds($crawler));
+        self::assertCount(0, $crawler->filter('[data-testid="xp-month-since"]'));
+
+        // Nothing this month: told how to get on the list
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/ladder/level?period=month');
+        self::assertStringContainsString('Log a solve this month', $crawler->filter('[data-testid="lb-not-on-board"]')->text());
+    }
+
     public function testGuestsGetTheBoardsWithoutTheirOwnRowInAFewStatements(): void
     {
         $browser = self::createClient();
@@ -313,7 +365,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('return_title=', (string) $link->attr('href'));
     }
 
-    public function testThePillsCarryTheFiltersEachBoardAccepts(): void
+    public function testTheTabsCarryTheFiltersEachBoardAccepts(): void
     {
         $browser = self::createClient();
 
@@ -321,19 +373,19 @@ final class ProgressBoardsWindowTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::VIEWER);
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz&favorites=1');
         $pills = $this->pillHrefs($crawler);
-        self::assertSame('/en/ladder/country/cz', $pills['Times']);
+        self::assertSame('/en/ladder/solo/500-pieces/country/cz', $pills['Records']);
         self::assertSame('/en/msp-rating?country=cz&onlyFavorites=1', $pills['MSP Rating']);
         self::assertSame('/en/ladder/karma?country=cz&favorites=1', $pills['Karma']);
 
-        // Not a member: the Times countries and the MSP Rating filters are members-only
+        // Not a member: the Records countries and the MSP Rating filters are members-only
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz');
         $pills = $this->pillHrefs($crawler);
-        self::assertSame('/en/ladder', $pills['Times']);
+        self::assertSame('/en/ladder/solo/500-pieces', $pills['Records']);
         self::assertSame('/en/msp-rating', $pills['MSP Rating']);
         self::assertSame('/en/ladder/achievement-points?country=cz', $pills['Achievement Points']);
 
-        // From a Times country page to the progress boards
+        // From a Records country page to the progress boards
         TestingLogin::asPlayer($browser, self::VIEWER);
         $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces/country/de');
         self::assertSame('/en/ladder/level?country=de', $this->pillHrefs($crawler)['Level (XP)']);
@@ -398,7 +450,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
     {
         $hrefs = [];
 
-        $crawler->filter('nav.leaderboards-nav a.leaderboards-nav-pill')->each(static function (Crawler $pill) use (&$hrefs): void {
+        $crawler->filter('nav.leaderboards-nav a.player-tab')->each(static function (Crawler $pill) use (&$hrefs): void {
             $hrefs[trim($pill->text())] = (string) $pill->attr('href');
         });
 

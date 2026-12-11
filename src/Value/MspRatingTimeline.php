@@ -9,8 +9,9 @@ use DateTimeZone;
 
 /**
  * The days that matter on the MSP Rating's history (docs/features/msp-rating-history.md): the days the rating formula
- * changed - everybody's rating moved that day, places did not - and the start of the next season. A points change
- * never spans a formula change ("–" instead of a drop nobody caused), the charts mark both kinds of day.
+ * changed - everybody's rating moved that day, places did not. A points change never spans a formula change ("–"
+ * instead of a drop nobody caused), the charts mark those days. Seasons leave no mark here until their design is
+ * decided (docs/features/leaderboards.md "Deferred").
  *
  * A new formula version adds a line here, dated by the first snapshot day it produced.
  */
@@ -24,21 +25,6 @@ final class MspRatingTimeline
         '2026-03-31',
         '2026-10-18',
     ];
-
-    /** Today's ladder is "Season 0"; the line under the ladder's title announces the next one until it starts */
-    public const string NEXT_SEASON_STARTS_ON = '2027-01-01';
-    public const int NEXT_SEASON = 1;
-    public const int CURRENT_SEASON = 0;
-
-    public static function nextSeasonStartsOn(): DateTimeImmutable
-    {
-        return new DateTimeImmutable(self::NEXT_SEASON_STARTS_ON);
-    }
-
-    public static function nextSeasonAnnounced(DateTimeImmutable $now): bool
-    {
-        return $now < self::nextSeasonStartsOn();
-    }
 
     /**
      * The stored day a movement compares today's ladder with: $days before today (UTC days, like the snapshots), but
@@ -97,7 +83,7 @@ final class MspRatingTimeline
     /**
      * The marked days from $from to $to (both included), oldest first
      *
-     * @return list<array{date: DateTimeImmutable, kind: 'formula'|'season', key: string}>
+     * @return list<array{date: DateTimeImmutable, kind: 'formula', key: string}>
      */
     public static function markersBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
     {
@@ -110,12 +96,6 @@ final class MspRatingTimeline
                 $markers[] = ['date' => new DateTimeImmutable($day), 'kind' => 'formula', 'key' => $day];
             }
         }
-
-        if (self::NEXT_SEASON_STARTS_ON >= $fromDay && self::NEXT_SEASON_STARTS_ON <= $toDay) {
-            $markers[] = ['date' => self::nextSeasonStartsOn(), 'kind' => 'season', 'key' => (string) self::NEXT_SEASON];
-        }
-
-        usort($markers, static fn (array $a, array $b): int => $a['date'] <=> $b['date']);
 
         return $markers;
     }

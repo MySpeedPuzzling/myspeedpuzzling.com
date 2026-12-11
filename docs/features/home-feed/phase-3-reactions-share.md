@@ -322,7 +322,7 @@ heart; the reaction is what the owner hears about.
 **Counts** are aggregates: unfiltered, like every count on the site (rules table, README). A count includes reactors
 the viewer blocks and private reactors; the "who" list does not show the first and masks the second.
 
-**"Who applauded"** (👏 only, signed in): newest first, 50 a page with "Show more"; players the **viewer** blocks
+**"Who applauded"** (👏 only; **anyone, guests too** since 2026-12-11 - Jan: "anyone should be able to see"; a guest reveals no private player and hides nobody): newest first, 50 a page with "Show more"; players the **viewer** blocks
 (`HiddenPlayers` only - one-way: listing who blocked the viewer would need a new query, and a gap between the count and
 the names would be a hint) left out; private players not revealed by `PrivateProfileAccess` are **not listed one by
 one** - one closing line "and 3 private puzzlers" on the last page, no name, code, avatar, link or id in the DOM
@@ -1216,3 +1216,33 @@ rewrite in `ApprovePuzzleMergeRequestHandler` and its `PuzzleMergeForeignKeyCove
 **Measured** (preview on the fixtures + 12 synthetic posts, 2026-12-09, after Jan's feedback): see the delivery
 report's screenshots - the feed post as tall as before the footer existed plus the 24 px row (the time back in the name
 line), the 20 px between every pair of icons, every target 44 px (48 dp).
+
+### "Faster than you" only from players you follow (2026-12-10)
+
+Measured read-only on production over 7 days (5,966 finishes) before the switch-on: a finish overtakes 7 players at the
+median, 150 at p90 and 579 at p99; with the caps (10 per finish, 1 per puzzle and 3 per receiver per 24 h) that is about
+18,100 bell rows a week to 3,500 people, 16 a week for the top 10 %. Jan worried about being overwhelmed, so
+`GetOvertakenPlayers::byFinish()` now tells only receivers who follow the finisher: about 2,100 rows a week to 676 people
+(p90 7). The overtake rule itself (`receiversOf()`, Home's "Beat your time" card) is unchanged - strangers who pass you
+are still on Home. Android got its own channels `reactions`, `faster` (silent) and `comments` (sound, no heads-up);
+before them these pushes fell into the manifest's default `messages` channel.
+
+### On the profile (2026-12-10)
+
+Jan, looking at a player's profile: "on player profile i would add comments and applause here too". **Recent activity**
+(the profile's `RecentActivity` Live Component, `isOnProfile` only - the global Recent activity page is unchanged) gives
+each row THE footer (`result_social/_recent_activity_footer.html.twig` → `_post_footer.html.twig`, the feed post's
+inputs: applause + count, 💬 + count to the result detail at `?focus=comments`, no edit - the row's ⋯ has it), under the row's pills, only while `reactions_visible()`, never empty (a viewer who hid both
+features gets none on somebody else's result) and only for a result that may be applauded at all: `ReactionCounts::$reactable`, read in the counts statement by `GetReactableResult::sqlReactable()` -
+the gate's rule as SQL, pinned to `forViewer()` by `GetReactableResultAgreementTest` (the list cannot ask the gate per
+row). The wrapper is `data-live-ignore` (a Live re-render neither undoes an applause the stream answer morphed in nor
+keeps a node it added twice) and `data-row-link-ignore`; a guest's sign-in returns to the profile, never to the
+component's endpoint. **Solved puzzles** (`_player_solvings.html.twig`) shows counts only: the applause and comment icons
+with a number as quiet `.result-fact` items after the row's pills, only above 0, summed over the row's attempts (the
+ones its result detail lists), no controls. Statements: Recent activity `result_reaction_counts()` +
+`result_comment_summaries()`, Solved puzzles `result_applause_totals()` (`GetResultReactions::applauseTotals()`,
+reactable results only) + `result_comment_totals()` (`GetResultComments::shownTotals()`) - one each per list and no id
+cap ("Show more" grows the list by 50): the profile costs + 4 with both flags on (guest 14 → 18, signed-in other 19 →
+23), + 1 for a viewer who hid both, + 0 with the flags off (the markup byte-identical). Nothing on the puzzle page or the
+leaderboards. Guards: `ProfileSocialTest` (per viewer kind, opt-outs, flags off, Live re-render and "Show more", no
+player id in the new markup, the budget), `BlocklistCanaryTest` / `PrivateProfileCanaryTest` (the profile counts).

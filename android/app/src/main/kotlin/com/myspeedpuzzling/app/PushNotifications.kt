@@ -22,7 +22,7 @@ import java.util.UUID
  */
 object PushNotifications {
     /** The categories the server sends (PushCategory), each its own channel the player can silence in the OS too */
-    val categories = listOf("messages", "marketplace", "together", "events", "catalogue", "followed")
+    val categories = listOf("messages", "marketplace", "together", "events", "catalogue", "followed", "reactions", "comments", "faster")
 
 
     const val EXTRA_PATH = "path"
@@ -73,11 +73,12 @@ object PushNotifications {
     /**
      * How loud each category is (R2-11, Night 2026-12-04, push-notifications.md "Channels"): a heads-up with sound only
      * for what a person sends the player directly (chat, partner / pair / team requests); marketplace and events sound
-     * without popping up; catalogue news and followed players' times arrive silently.
+     * without popping up, and so do comments on your results; catalogue news, followed players' times, applause and
+     * "faster than you" arrive silently.
      */
     fun importance(category: String): Int = when (category) {
         "messages", "together" -> NotificationManager.IMPORTANCE_HIGH
-        "marketplace", "events" -> NotificationManager.IMPORTANCE_DEFAULT
+        "marketplace", "events", "comments" -> NotificationManager.IMPORTANCE_DEFAULT
         else -> NotificationManager.IMPORTANCE_LOW
     }
 
@@ -97,6 +98,11 @@ object PushNotifications {
             "events" to (R.string.push_channel_events to R.string.push_channel_events_description),
             "catalogue" to (R.string.push_channel_catalogue to R.string.push_channel_catalogue_description),
             "followed" to (R.string.push_channel_followed to R.string.push_channel_followed_description),
+            // Applause, comments and "faster" (Home feed phases 3-4): without their own channels they fell into the
+            // manifest's default "messages" channel - heads-up and silenced only together with chat
+            "reactions" to (R.string.push_channel_reactions to R.string.push_channel_reactions_description),
+            "comments" to (R.string.push_channel_comments to R.string.push_channel_comments_description),
+            "faster" to (R.string.push_channel_faster to R.string.push_channel_faster_description),
         )
         manager.createNotificationChannels(categories.map { category ->
             val (name, description) = names.getValue(category)

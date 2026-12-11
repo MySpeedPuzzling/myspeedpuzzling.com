@@ -166,7 +166,8 @@ may look, logged-in only). Deliberately NOT merged — chasing XP and chasing AP
 different games and a player may play either or both. **XP is always shown, including past
 Level 50**, where it keeps accruing even though the level stops moving. The weekly-delta
 tab is gone (a 7-day slice was noise next to two all-time boards); `xp_entry.in_weekly_delta`
-stays because the weekly digest still reads it.
+stays because the weekly digest still reads it, and so does the Level board's "This month" period
+(a filter of the same board since 2026-12-11, docs/features/leaderboards.md "Level this month").
 
 Discovery: both boards are linked from `/ladder` (CTA banner + two entries in the ladder
 switcher dropdown) and the footer leaderboards list; the achievements catalog links the AP

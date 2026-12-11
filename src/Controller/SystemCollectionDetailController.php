@@ -61,7 +61,7 @@ final class SystemCollectionDetailController extends AbstractController
             $player = $this->getPlayerProfile->byId($playerId);
         } catch (PlayerNotFound) {
             $this->addFlash('primary', $this->translator->trans('flashes.player_not_found'));
-            return $this->redirectToRoute('ladder');
+            return $this->redirectToRoute('msp_rating_ladder');
         }
 
         $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
@@ -80,7 +80,7 @@ final class SystemCollectionDetailController extends AbstractController
 
         $items = $this->getCollectionItems->byCollectionAndPlayer(null, $player->playerId);
 
-        // The viewer's own times (+ predictions) next to each item - always the
+        // The viewer's own times next to each item - always the
         // viewer's, also on somebody else's public collection
         // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
         $estimates = $this->resolvePersonalEstimates->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'));
@@ -88,7 +88,6 @@ final class SystemCollectionDetailController extends AbstractController
         $display = $this->resolveCollectionDisplay->forViewer(
             $loggedPlayerProfile,
             array_map(static fn (CollectionItemOverview $item): string => $item->puzzleId, $items),
-            estimatesShowTimes: $estimates?->showsTimes() === true,
         );
 
         $collectionOverview = new CollectionOverview(

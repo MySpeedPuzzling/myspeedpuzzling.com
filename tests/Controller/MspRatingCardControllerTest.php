@@ -137,7 +137,7 @@ final class MspRatingCardControllerTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE_NAME, (string) $browser->getResponse()->getContent());
     }
 
-    public function testTheCardCostsThreeStatementsForAGuest(): void
+    public function testTheCardCostsFourStatementsForAGuest(): void
     {
         $browser = $this->browser();
         $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR);
@@ -146,8 +146,8 @@ final class MspRatingCardControllerTest extends WebTestCase
         $this->card($browser, PlayerFixture::PLAYER_REGULAR);
 
         self::assertResponseIsSuccessful();
-        // The profile (place + the compared day's place), the rating + ladder size, the stored days
-        $this->assertQueryCountAtMost($browser, 3, 'MSP Rating card for a guest');
+        // The profile (place + the compared day's place), the rating + ladder size, the stored days, "What counts"
+        $this->assertQueryCountAtMost($browser, 4, 'MSP Rating card for a guest');
     }
 
     private function browser(null|string $viewerId = null): KernelBrowser

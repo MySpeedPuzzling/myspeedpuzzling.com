@@ -93,6 +93,18 @@
                 {{ include('karma/_leaderboard_filters.html.twig') }}
             {% endif %}
 
+            {% if tab.showsLevel() %}
+                {# Level: all time or this month (XpBoardPeriod) #}
+                <div class="d-flex align-items-center gap-2">
+                    <label for="xp-period" class="form-label fs-sm mb-0 text-nowrap">{{ 'xp.leaderboard.period.label'|trans }}</label>
+                    <select id="xp-period" name="period" class="form-select" data-testid="xp-period">
+                        {% for option in ['all', 'month'] %}
+                            <option value="{{ option }}" {{ xp_period.value == option ? 'selected' }}>{{ ('xp.leaderboard.period.' ~ option)|trans }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+
             <div class="d-flex align-items-center gap-2">
                 <label for="board-country" class="form-label fs-sm mb-0 text-nowrap">{{ 'badges.detail.country_filter'|trans }}</label>
                 {# Type to find a country - the site's country picker (country_select_controller.js, TomSelect with flags) #}
@@ -116,19 +128,25 @@
             <button type="submit" class="btn btn-outline-secondary" data-auto-submit-target="fallback">{{ 'badges.detail.apply_filter'|trans }}</button>
         </form>
 
+        {% if xp_period.value == 'month' %}
+            <p class="text-body-secondary fs-sm mb-3" data-testid="xp-month-since">{{ 'xp.leaderboard.month_since'|trans({'%date%': xp_period.since(now())|events_date('MMMMd')}) }}</p>
+        {% endif %}
+
         {% set selected_country_name = null %}
         {% for country in countries %}
             {% if country.code == selected_country %}{% set selected_country_name = country.name %}{% endif %}
         {% endfor %}
 
         {% if entries is empty %}
-            {% if not_on_board is not null and not_on_board not in [tab.value, 'other_country', 'karma_filtered'] %}
+            {% if not_on_board is not null and not_on_board not in [tab.value, 'other_country', 'karma_filtered', 'xp_month'] %}
                 {{ _self.not_on_board(not_on_board, tab, selected_country_name) }}
             {% endif %}
             <div class="xp-teaser">
                 <i class="ci-star" aria-hidden="true"></i>
                 <span>
-                    {%- if selected_country_name is not null and not favorites_only -%}
+                    {%- if xp_period.value == 'month' and selected_country_name is null and not favorites_only -%}
+                        {{ 'xp.leaderboard.month_empty'|trans }}
+                    {%- elseif selected_country_name is not null and not favorites_only -%}
                         {{ 'leaderboards.empty_country'|trans({'%country%': selected_country_name}) }}
                     {%- else -%}
                         {{ (board ~ '.empty')|trans }}

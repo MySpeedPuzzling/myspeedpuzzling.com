@@ -11,6 +11,16 @@
 {% set show_puzzle = show_puzzle is defined ? show_puzzle : true %}
 {% set show_person = show_person is defined ? show_person : true %}
 {% set same = rows is defined and rows|length > 1 ? rows : [] %}
+{#- Applause + comments of this row's result(s) - every time of a "×N" row summed (group_applause / group_comments come
+    from the page, _cards.html.twig or group_frame.html.twig) -#}
+{% set row_applause = 0 %}
+{% set row_comments = 0 %}
+{% for item in (same is not empty ? same : [row]) %}
+    {% if item.timeId is not null %}
+        {% set row_applause = row_applause + (group_applause|default({}))[item.timeId|lower]|default(0) %}
+        {% set row_comments = row_comments + (group_comments|default({}))[item.timeId|lower]|default(0) %}
+    {% endif %}
+{% endfor %}
 <li class="hf-compact{{ show_puzzle ? ' hf-compact-with-thumb' }}">
     {% if show_puzzle %}
         <a class="hf-compact-thumb" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
@@ -43,6 +53,7 @@
                         <span class="hf-compact-pieces">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
                     {%- endif -%}
                 {%- endif -%}
+                {{- include('result_social/_count_group.html.twig', {applause: row_applause, comments: row_comments}) -}}
             </span>
         </span>
     {% else %}
@@ -52,6 +63,7 @@
             {%- elseif row.actor is not null -%}
                 {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs'}) -}}
             {%- endif -%}
+            {{- include('result_social/_count_group.html.twig', {applause: row_applause, comments: row_comments}) -}}
         </span>
     {% endif %}
     {% if same is empty %}

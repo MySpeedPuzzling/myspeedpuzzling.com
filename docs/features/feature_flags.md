@@ -52,6 +52,15 @@ signed-in viewer one statement per online event (before: none while the flag was
 `OnlineRoundsVoterTest`, `ScheduledStartAccessTest` (was `ScheduledStartFeatureFlagTest`). A box `.env` that still sets
 the flag is harmless - nothing reads it.
 
+## Retired: `GIFT_VOUCHER_ANNOUNCEMENT` (removed 2026-12-10)
+
+Removed 2026-12-10, Jan: the gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal")
+was released to everyone on production the same day, so the switch (`off` | `admins` | `everyone`) went:
+`GiftVoucherAnnouncementRule` now asks only the season (15 Nov - 24 Dec, `GiftVoucherSeason::isBeforeChristmas()`);
+the `giftVoucherAnnouncement` parameter and the `$giftVoucherAnnouncementMode` binding are gone. The env var left in
+lily's compose files does nothing. It replaced `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the
+membership page, #730), removed earlier that day together with the card.
+
 ## Retired: `INSIGHTS_PUBLIC` (removed 2026-12-10)
 
 Removed 2026-12-10, Jan: Insights launched for everybody (`docs/features/insights/implementation-plan.md` §8 step 4,
@@ -64,7 +73,7 @@ queried). The "while hidden" branches went with it: the puzzle page Insights pan
 `PuzzleDetailController`'s `GetPlayerPrediction` call, the Picker card's old prediction row and its
 `GetPlayerPredictions` call, `PersonalEstimates::predictions()`. The membership benefits list Insights for everybody.
 Not gated by the flag and unchanged: `ImageEstimateGate` (picture-only estimates only where it passed) and
-`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (still `true` - flipped once `describe` is complete). A box `.env` that
+`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (`false` since 2026-12-11 - image traits count like every other group). A box `.env` that
 still sets the flag is harmless - nothing reads it.
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
@@ -366,8 +375,8 @@ still sets the flag is harmless - nothing reads it.
   reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
   category keeps its stored value when the page is saved
 - **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
-- **Switch on (Jan):** on the sandbox since 2026-12-10; on production after trying it as admin there (web, iOS,
-  Android) - the privacy policy lines are live since 2026-12-10 - and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
+- **On for everybody on production since 2026-12-11** (Jan: "publish it to everyone on prod", lily `0c1fdf1`, both
+  flags in every service of `apps/myspeedpuzzling/compose.yaml`); the sandbox since 2026-12-10. Kill switch: `0`
   (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
 - **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
   and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay
@@ -413,6 +422,7 @@ still sets the flag is harmless - nothing reads it.
   `isOn()`. Twig function `reactions_visible()` (`ResultSocialTwigExtension`)
 - **The only switch left:** the feed itself is always on (`HOME_FEED` retired 2026-12-09). With reactions off the feed
   shows no row, no Share and sends no new notification
+- **On for everybody on production since 2026-12-11**, together with `FEED_COMMENTS` (lily `0c1fdf1`)
 - **Default:** off. Every `result_social_*` route answers **404** to everybody but an admin (`ResultSocialGateTest`
   reads the routes from the router); no reactions row, no Share, no og tags, no recap link, no new notification, no new
   setting - a hidden push category keeps its stored value when the page is saved
@@ -435,23 +445,6 @@ still sets the flag is harmless - nothing reads it.
   - all four pick their rows with `GetNotifications::socialRowsShown()` (`ResultSocialGateTest`); no data write needed
 - **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
   branches go, and this section moves to "Retired"
-
-## Gift voucher announcement modal (`GIFT_VOUCHER_ANNOUNCEMENT`)
-
-- **Feature:** the one-time lava-lamp modal announcing gift vouchers before Christmas (docs/features/gift-vouchers.md
-  "Announcement modal"), an announcement modal (docs/features/announcement-modals.md) - so web only, once per player
-- **Flag:** env var `GIFT_VOUCHER_ANNOUNCEMENT` → parameter `giftVoucherAnnouncement` (`config/services.php`, default
-  `off` as an `env(...)` parameter - **no `.env` line**), bound as `$giftVoucherAnnouncementMode` →
-  `GiftVoucherAnnouncementRule` (`src/Services/AnnouncementModals/`), the single decision point
-- **Values:** `off` (default) = nobody; `admins` = admins only (a preview on production - it uses up the admin's one
-  impression); `everyone` = every signed-in player; anything else = nobody. Only 15 Nov - 24 Dec in any case.
-  While nobody is let in nothing is claimed
-- **Release:** production `everyone` since 2026-12-10 (lily.srv `apps/myspeedpuzzling/compose.yaml`), the sandbox `admins`.
-  Retire the switch after the season: the rule keeps only the season check
-- **Gated files:** `GiftVoucherAnnouncementRule` only
-- **Tests:** `GiftVoucherAnnouncementTest` (default off, admins, everyone, the season, never in the apps, once)
-- **Replaced:** `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the membership page, #730) - removed
-  2026-12-10 together with the card; an env var still set on a server does nothing
 
 ## Puzzled 2026 (`PUZZLED_2026`)
 

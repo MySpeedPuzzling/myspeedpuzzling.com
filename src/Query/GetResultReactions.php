@@ -49,6 +49,7 @@ readonly final class GetResultReactions
 
         $viewer = $viewerId !== null && Uuid::isValid($viewerId) ? strtolower($viewerId) : null;
         $secret = PuzzleSecrecy::sqlSecret('p');
+        $reactable = GetReactableResult::sqlReactable('pst', 'p');
 
         $sql = <<<SQL
 SELECT
@@ -58,13 +59,14 @@ SELECT
         SELECT 1 FROM result_reaction r WHERE r.solving_time_id = pst.id AND r.kind = 'applause' AND r.player_id = CAST(:viewerId AS UUID)
     )) AS applauded,
     {$secret} AS secret,
-    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS image_held
+    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS image_held,
+    {$reactable} AS reactable
 FROM puzzle_solving_time pst
     INNER JOIN puzzle p ON p.id = pst.puzzle_id
 WHERE pst.id IN (:ids)
 SQL;
 
-        /** @var list<array{time_id: string, applause: int, applauded: bool, secret: bool, image_held: bool}> $rows */
+        /** @var list<array{time_id: string, applause: int, applauded: bool, secret: bool, image_held: bool, reactable: bool}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
             'viewerId' => $viewer,
@@ -82,10 +84,58 @@ SQL;
                 applauded: $row['applauded'],
                 secret: $row['secret'],
                 imageHeld: $row['image_held'],
+                reactable: $row['reactable'],
             );
         }
 
         return $counts;
+    }
+
+    /**
+     * The applause of many results as plain numbers - the profile's Solved puzzles list, which shows counts only
+     * (docs/features/home-feed/phase-3-reactions-share.md "On the profile"): ONE grouped statement however many rows
+     * are shown (no id cap - "Show more" grows the list by 50), applause on results that may be applauded only
+     * (GetReactableResult::sqlReactable()), results without any left out. Unfiltered aggregates like countsFor().
+     *
+     * @param list<string> $timeIds
+     * @return array<string, int> keyed by the time id (lower case); only counts above 0
+     */
+    public function applauseTotals(array $timeIds): array
+    {
+        $ids = array_values(array_unique(array_map('strtolower', array_filter($timeIds, static fn (string $id): bool => Uuid::isValid($id)))));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $reactable = GetReactableResult::sqlReactable('pst', 'p');
+
+        $sql = <<<SQL
+SELECT r.solving_time_id AS time_id, COUNT(r.id) AS applause
+FROM result_reaction r
+    INNER JOIN puzzle_solving_time pst ON pst.id = r.solving_time_id
+    INNER JOIN puzzle p ON p.id = pst.puzzle_id
+WHERE r.solving_time_id IN (:ids)
+    AND r.kind = 'applause'
+    AND {$reactable}
+GROUP BY r.solving_time_id
+SQL;
+
+        /** @var list<array{time_id: string, applause: int}> $rows */
+        $rows = $this->database->executeQuery($sql, [
+            'ids' => $ids,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ], [
+            'ids' => ArrayParameterType::STRING,
+        ])->fetchAllAssociative();
+
+        $totals = [];
+
+        foreach ($rows as $row) {
+            $totals[strtolower($row['time_id'])] = (int) $row['applause'];
+        }
+
+        return $totals;
     }
 
     /**

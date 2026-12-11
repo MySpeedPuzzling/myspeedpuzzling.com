@@ -12,8 +12,9 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Admin: `/admin/vouchers` filters All / Bought / Issued, a bought row shows price per voucher, buyer, date, refund; revoked ones sit under "Expired / revoked" (2026-12-10)
 - [ ] Note which invoice events a gift purchase emits (CZK subscriber paying EUR verified on production 2026-12-10)
 - [x] Announcement modal released: `GIFT_VOUCHER_ANNOUNCEMENT=everyone` on production (Jan 2026-12-10, after the sandbox check with the Christmas header)
-- [ ] Drop the switch after the season (the rule keeps only the season check)
+- [x] Switch `GIFT_VOUCHER_ANNOUNCEMENT` removed (2026-12-10): the rule asks only the season
 - [ ] Maybe: a gift announcement for Mother's/Father's day (a new `AnnouncementModal` case - each case is once per player ever)
+- [x] Santa Claus achievement backfill on production (2026-12-10, after the #736 deploy): 3 purchases → 3 badges, unrevealed, dated at the payment
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in
@@ -76,6 +77,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Replies under answers (D-follow-ups), photos in questions (D-question-photos), community moderators removing Q&A (D-moderators) - later, with the numbers
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
+- [ ] Live bell (Jan 2026-12-10: "would be awesome to see it in realtime"): a comment/applause row today shows only
+  after a reload (and the apps' badge poll). Publish the unread count on a per-player Mercure topic when a bell row is
+  written or reopened - the messages' `MercureNotifier::notifyUnreadCountChanged()` pattern - and let the bell badge
+  subscribe
 
 - [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
   notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
@@ -84,7 +89,7 @@ that would otherwise be forgotten. Newest section on top.
   result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
 - [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
   "Comments on results" (phase doc "Follow-ups after the merge")
-- [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
+- [x] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily at 03:37 (lily f602683, installed 2026-12-10)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
   Jan's phones) - not run in the build
 - [x] Build step 0 before the switch-on: production `EXPLAIN`s of every new read (2026-12-10, phase doc "Production
@@ -102,7 +107,12 @@ that would otherwise be forgotten. Newest section on top.
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
   the opt-outs, the `push_comments_*` limiters and the comment rate limits at their limit - written 2026-12-10
-- [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
+- [x] Switch on: `FEED_COMMENTS=1` on production for everybody 2026-12-11 (Jan; lily `0c1fdf1`)
+- [ ] Unread mark (phase doc "Unread mark (2026-12-11)"): after the deploy, EXPLAIN `summariesFor()` on production
+  for a signed-in owner of a busy page (the mark joined by `result_comment_read_unique`, the own-comment `MAX … FILTER`
+  by `solving_time_id`) - only checked on synthetic rows in a test database; walk "2 new" in the apps
+  (looked at in a render at 320 px 2026-12-11, 6 locales, the beacon clearing the feed card under the modal); the mark is "now", so a comment arriving
+  between the render and the beacon (or behind "Show earlier") counts as read - revisit if people miss replies
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
@@ -113,20 +123,23 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Remove ♡ "Want it", release 2 (2026-12-09): production and the sandbox held no want rows, so no delete; the
   migration `Version20261209211239` drops `result_reaction.puzzle_id` (+ FK and index), with the entity field, the merge
   handler's rewrite and the FK coverage entry
-- [ ] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments): the post footer's comment bubble only
+- [x] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments) - 2026-12-11: the post footer's comment bubble only
   opens the result detail until the thread exists there (`result_social/_comments_entry.html.twig`)
-- [ ] The post footer on the other result lists (Jan 2026-12-09: "on the puzzle detail and/or results"): the profile's
-  results, the puzzle page's leaderboard rows and Recent activity show no applause yet, so they keep their layout; the
-  footer partial `result_social/_post_footer.html.twig` is the one to reuse
-- [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
+- [x] The post footer on the profile (Jan 2026-12-10: "on player profile i would add comments and applause here
+  too"): the footer on the profile's Recent activity rows, counts only on Solved puzzles (phase doc "On the profile");
+  the puzzle page and its leaderboards get nothing (Jan's call)
+- [ ] The global Recent activity page (`/recent-activity`, `RecentActivity` without `isOnProfile`) still shows no
+  applause - ask Jan whether it should get the footer too (its 100 rows auto-refresh every minute; the comment
+  summaries read 60 ids at most - `GetResultComments::MAX_IDS` - so that list would need its own read)
+- [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan) - was: after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [x] `EXPLAIN` of the counts statement (25 ids) and the two notification branches with the heaviest reader -
   2026-12-10, phase-4-comments.md "Production EXPLAINs and the tests left out"
-- [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per
-  finish median/p90/p99/max, followers, per player per day before/after the caps, classifier stops, share with the
-  app); `GetOvertakenPlayers::byFinish()` on London Postcard and the most-solved puzzle - into the phase doc's "As built"
-- [ ] Batched app build (not this phase - no Swift/Kotlin change): Android channels `reactions` and `faster` in
-  `PushNotifications.kt`; the `share` bridge component sending the image **and** the link
+- [x] Step 0 measured 2026-12-10 (read-only, 7 days, 5,966 finishes): receivers per finish p50 7 / p90 150 / p99 579;
+  with the caps ~18,100 bell rows a week to 3,500 people (p90 16 each) → "faster" now goes only to followers of the
+  finisher (~2,100 a week to 676, p90 7)
+- [x] Android channels `reactions`, `comments` and `faster` in `PushNotifications.kt` (2026-12-10, next tester build)
+- [ ] Batched app build: the `share` bridge component sending the image **and** the link
 - [ ] Record cards (country record, piece-count record) as their own feed item; the new-puzzler card ships with the
   smart ranking (D-q1)
 - [ ] Reference images for the drawn card (`tests/fixtures/result-story/`: photo, small box image, Japanese, long German
@@ -2243,12 +2256,12 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
 - [x] Personal estimates at the launch (§8): the "while hidden" branches removed with `INSIGHTS_PUBLIC` (#728) -
       the Insights panel's prediction block, the Picker card's prediction row and the `GetPlayerPrediction(s)` calls
       they needed
-- [ ] Jan: the collections "+ predictions" display mode (`collection_display_mode = times_predictions`) - its pill is
-      never drawn since the launch (the estimate line stands in for it); keep the mode as "my times" + estimate lines,
-      or fold it into "my times" (a stored player setting - a migration of the value)
+- [x] The collections "+ predictions" display mode is retired (Jan 2026-12-10): the menu is Off / My times; a stored
+      `times_predictions` reads as `times` (`CollectionDisplayMode::effective()`, no migration). Optional later: a
+      data migration of the stored value, then drop the enum case
 - [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
-- [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
-      collage grid come from it; 88.7 % on 2026-12-10, 4,768 missing at ~2/h - the run looks stalled)
+- [x] `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` flipped to `false` on 2026-12-11 (Jan; `describe` at 98.1 %, the
+      rest lands within hours): image traits can now be strengths / weak spots
 - [ ] `_insights.scss` into its own Encore entry now that the page is public (see above)
 - [ ] Jan: an announcement modal for the Insights launch? (`docs/features/announcement-modals.md`, plan §8.4)
 
@@ -2369,10 +2382,12 @@ First delivery = store + backfill; the UI comes after it.
 
 ## Image estimates in the predictions (Insights 5d, `features/insights/image-estimate-gates.md`)
 
-- [ ] lily.srv: a daily cron row for `myspeedpuzzling:evaluate-image-estimates` (after the 4×-daily prediction backfill,
-      e.g. `5 8 * * *`) once Phase 6c shows estimates - until then run it by hand
-- [ ] Before the launch decision: final derive → `backfill-solving-time-predictions --recompute-image` (detached, ~1 h)
-      → `evaluate-image-estimates` (prediction-history.md "Production run for the image rows")
+- [x] lily.srv: a daily cron row for `myspeedpuzzling:evaluate-image-estimates` (`23 8 * * *` in
+      `/etc/cron.d/myspeedpuzzling`, after the 4×-daily prediction backfill)
+- [x] Before the launch decision: final derive → `backfill-solving-time-predictions --recompute-image` (detached, ~1 h)
+      → `evaluate-image-estimates` (prediction-history.md "Production run for the image rows") - done 2026-12-10:
+      gate v3 record, every group closed (500 box / 500 flat / ≤ 300 flat miss only the honesty rule's ± 3 points on
+      the interval; point hits ≈ 0.49 / 0.81). Jan: keep the gate as it is, groups open as data grows
 - [ ] The image predictor's window = the estimate's interval as the puzzle term with the statistical k = 0 quantiles; if
       the window gate fails on the real backfill, fit a calibration table of the image rows' own (like
       `PredictionModelFitter`'s first-try buckets) rather than loosening the gate

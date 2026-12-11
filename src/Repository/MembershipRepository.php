@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\NoResultException;
@@ -123,5 +124,27 @@ readonly class MembershipRepository
     public function save(Membership $membership): void
     {
         $this->entityManager->persist($membership);
+    }
+
+    /**
+     * Every membership that made its player a member at some moment of [$from, $to) - the rule of activeMembership
+     * (GREATEST(COALESCE(ends_at, billing_period_ends_at), granted_until) > now) asked for a period instead of a moment
+     *
+     * @return list<Membership>
+     */
+    public function activeDuring(DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        /** @var list<Membership> $memberships */
+        $memberships = $this->entityManager->createQueryBuilder()
+            ->select('membership')
+            ->from(Membership::class, 'membership')
+            ->where('membership.createdAt < :to')
+            ->andWhere('membership.endsAt > :from OR (membership.endsAt IS NULL AND membership.billingPeriodEndsAt > :from) OR membership.grantedUntil > :from')
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
+            ->getQuery()
+            ->getResult();
+
+        return $memberships;
     }
 }

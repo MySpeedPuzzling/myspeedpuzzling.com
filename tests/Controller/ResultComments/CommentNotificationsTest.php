@@ -50,6 +50,22 @@ final class CommentNotificationsTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testTheBellRowOpensTheResultPageAtTheThread(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->comment(self::TIME, 'Lovely picture');
+        self::assertResponseIsSuccessful();
+
+        // Jan 2026-12-10: the row could not be opened - the whole text is now a link to the page (not the modal)
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $crawler = $this->browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $link = $crawler->filter('[data-notification-kind="comments"] a.stretched-link');
+        self::assertCount(1, $link);
+        self::assertSame('/en/result/' . self::TIME . '?focus=comments', $link->attr('href'));
+        self::assertSame('_top', $link->attr('data-turbo-frame'));
+    }
+
     public function testTheOwnersSwitchOffWritesNoCommentRow(): void
     {
         $this->switches(self::OWNER, comments: false, replies: true);

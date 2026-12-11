@@ -124,6 +124,24 @@ final class FeedAssemblerTest extends TestCase
         self::assertSame(3, $card->puzzlerCount());
     }
 
+    public function testAPuzzleGroupOpensFastestFirstWithRelaxFinishesLast(): void
+    {
+        // Newest first, as the assembler hands them over
+        $card = new FeedCard(type: FeedCard::PUZZLE_GROUP, domId: 'feed-group', at: new DateTimeImmutable('2026-10-14 11:00:00'), rows: [
+            self::row(50, 'pia', seconds: 4795),
+            self::row(45, 'ciara', seconds: null),
+            self::row(40, 'vane', seconds: 2154),
+            self::row(35, 'kristy', seconds: 4200),
+            self::row(30, 'ann', seconds: 2154),
+        ]);
+
+        self::assertSame(
+            ['ann', 'vane', 'kristy', 'pia', 'ciara'],
+            array_map(static fn (FeedRow $row): null|string => $row->actorId, $card->rowsFastestFirst()),
+            'fastest first, an equal time by the earlier finish, relax last',
+        );
+    }
+
     /**
      * @param list<string> $photos
      */

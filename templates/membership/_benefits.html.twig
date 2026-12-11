@@ -16,7 +16,7 @@
         {key: 'insights', url: path('insights'), shortcut: true, new: true},
         {key: 'difficulty', url: path('puzzles')},
         {key: 'predictions', url: path('my_profile')},
-        {key: 'statistics', url: path('player_statistics', {playerId: player_id}), rel: 'nofollow', shortcut: true},
+        {key: 'statistics', url: path('player_statistics', {playerId: player_id}), rel: 'nofollow', shortcut: true, new: statistics_page_is_new()},
         {key: 'leaderboard_chart'},
         {key: 'streaks'},
     ]},

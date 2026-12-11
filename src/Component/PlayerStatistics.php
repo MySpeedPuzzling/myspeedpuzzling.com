@@ -5,235 +5,536 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use DateTimeImmutable;
-use SpeedPuzzling\Web\Services\ComputeStatistics;
-use SpeedPuzzling\Web\Value\Statistics\OverallStatistics;
-use SpeedPuzzling\Web\Value\Statistics\PerCategoryStatistics;
-use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
-use Symfony\UX\Chartjs\Model\Chart;
+use IntlDateFormatter;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\Statistics\PlayerStatisticsReportBuilder;
+use SpeedPuzzling\Web\Value\RoundedDownCount;
+use SpeedPuzzling\Web\Value\Statistics\PlayerStatisticsReport;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsActivityBucket;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsFilters;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsPeriod;
+use SpeedPuzzling\Web\Value\Statistics\StatisticsScope;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\LiveComponent\Metadata\UrlMapping;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
+/**
+ * The statistics page (docs/features/player-statistics.md): the player's raw numbers for a period, a scope and the
+ * members' filters. Every choice is a prop in the URL (the Insights pattern - no page visit, so the apps push no new
+ * screen); members-only values are stripped for everybody else and never reach the report.
+ */
 #[AsLiveComponent]
 final class PlayerStatistics
 {
     use DefaultActionTrait;
 
+    /** Earliest year a period may start in - older dates are data-entry typos (PlayerStatisticsController) */
+    public const int MINIMUM_YEAR = 2000;
+
     #[LiveProp]
     public null|string $playerId = null;
 
     #[LiveProp]
-    public null|DateTimeImmutable $dateFrom = null;
-
-    #[LiveProp]
-    public null|DateTimeImmutable $dateTo = null;
-
-    #[LiveProp(writable: true)]
-    public bool $onlyFirstTries = false;
-
-    #[LiveProp]
     public bool $streakOptedOut = false;
 
-    /** The player has results in some other period: the empty period's button adds a time, not "your first puzzle" */
-    #[LiveProp]
-    public bool $hasAnyResults = false;
+    #[LiveProp(writable: true, url: true)]
+    public null|int $year = null;
 
-    public null|Chart $teamPuzzlingTimeChart = null;
-    public null|Chart $duoPuzzlingTimeChart = null;
-    public null|Chart $soloPuzzlingTimeChart = null;
-    public null|Chart $overallPuzzlingTimeChart = null;
-    public null|Chart $teamPiecesChart = null;
-    public null|Chart $duoPiecesChart = null;
-    public null|Chart $soloPiecesChart = null;
-    public null|Chart $overallPiecesChart = null;
-    public null|Chart $overallManufacturersChart = null;
-    public null|Chart $teamManufacturersChart = null;
-    public null|Chart $duoManufacturersChart = null;
-    public null|Chart $soloManufacturersChart = null;
-    public null|OverallStatistics $overallStatistics = null;
-    public null|PerCategoryStatistics $teamStatistics = null;
-    public null|PerCategoryStatistics $duoStatistics = null;
-    public null|PerCategoryStatistics $soloStatistics = null;
+    #[LiveProp(writable: true, url: true)]
+    public null|int $month = null;
+
+    /** null, never false: the URL keeps only what is on (http_build_query drops a null) */
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'show-all'))]
+    public null|bool $showAll = null;
+
+    /** A member's own dates, Y-m-d - both set = the period is that range */
+    #[LiveProp(writable: true, url: true)]
+    public null|string $from = null;
+
+    #[LiveProp(writable: true, url: true)]
+    public null|string $to = null;
+
+    #[LiveProp(writable: true, url: true)]
+    public null|string $scope = null;
+
+    /** @var list<string> */
+    #[LiveProp(writable: true, url: true)]
+    public array $pieces = [];
+
+    /** @var list<string> */
+    #[LiveProp(writable: true, url: true)]
+    public array $brands = [];
+
+    #[LiveProp(writable: true, url: true)]
+    public null|string $firstTries = null;
+
+    #[LiveProp(writable: true, url: true)]
+    public null|string $unboxed = null;
+
+    #[LiveProp(writable: true, url: true)]
+    public null|string $where = null;
+
+    #[LiveProp(writable: true, url: true)]
+    public null|string $timing = null;
+
+    // --- Computed per request, read by the template ------------------------------------------------------------------
+
+    public bool $isMember = false;
+
+    public bool $isOwner = false;
+
+    public null|PlayerStatisticsReport $report = null;
+
+    /** @var array<string, int> 'Y-m' => solves, newest first */
+    public array $solvesPerMonth = [];
+
+    public null|DateTimeImmutable $firstResultDate = null;
+
+    /** A short key of the state - the chart container carries it, so a change rebuilds the chart, never morphs it */
+    public string $stateKey = '';
+
+    private bool $loaded = false;
+
+    private bool $contextLoaded = false;
 
     public function __construct(
-        readonly private ChartBuilderInterface $chartBuilder,
-        readonly private ComputeStatistics $computeStatistics,
+        readonly private PlayerStatisticsReportBuilder $reportBuilder,
+        readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private ClockInterface $clock,
+        readonly private TranslatorInterface $translator,
     ) {
     }
 
     #[PostMount]
+    public function initialize(): void
+    {
+        $this->load();
+    }
+
     #[PreReRender]
-    public function populate(): void
+    public function prepare(): void
     {
+        if ($this->loaded === false) {
+            $this->load();
+        }
+    }
+
+    /**
+     * The Month · Year · All time switch: the month or year of what is shown now
+     */
+    #[LiveAction]
+    public function showPeriod(#[LiveArg] string $kind): void
+    {
+        $this->loadContext();
+        $period = $this->period();
+        $now = $this->clock->now();
+        $this->clearRange();
+
+        if ($kind === StatisticsPeriod::ALL) {
+            $this->showAll = true;
+            $this->year = null;
+            $this->month = null;
+        } elseif ($kind === StatisticsPeriod::YEAR) {
+            $this->showAll = null;
+            $this->year = (int) ($period->kind === StatisticsPeriod::ALL ? $now : $period->to)->format('Y');
+            $this->month = null;
+        } else {
+            $this->showAll = null;
+            $year = (int) ($period->kind === StatisticsPeriod::ALL ? $now : $period->to)->format('Y');
+            $this->year = $year;
+            $this->month = $this->newestMonthWithSolves($year) ?? ($year === (int) $now->format('Y') ? (int) $now->format('n') : 12);
+        }
+
+        $this->loaded = false;
+    }
+
+    /**
+     * ‹ › next to the period: the month or year before or after, never past today or before the first result
+     */
+    #[LiveAction]
+    public function step(#[LiveArg] int $direction): void
+    {
+        $this->loadContext();
+        $period = $this->period();
+        $direction = $direction < 0 ? -1 : 1;
+
+        if ($period->kind === StatisticsPeriod::MONTH) {
+            $target = $period->from->modify(sprintf('%+d month', $direction));
+            $this->selectMonth((int) $target->format('Y'), (int) $target->format('n'));
+        } elseif ($period->kind === StatisticsPeriod::YEAR) {
+            $this->selectYear((int) $period->from->format('Y') + $direction);
+        }
+    }
+
+    #[LiveAction]
+    public function selectMonth(#[LiveArg] int $year, #[LiveArg] int $month): void
+    {
+        $this->clearRange();
+        $this->showAll = null;
+        $this->year = $year;
+        $this->month = $month;
+        $this->loaded = false;
+    }
+
+    #[LiveAction]
+    public function selectYear(#[LiveArg] int $year): void
+    {
+        $this->clearRange();
+        $this->showAll = null;
+        $this->year = $year;
+        $this->month = null;
+        $this->loaded = false;
+    }
+
+    /**
+     * "Clear filters": every members' filter off - the period and the scope stay
+     */
+    #[LiveAction]
+    public function clearFilters(): void
+    {
+        $this->pieces = [];
+        $this->brands = [];
+        $this->firstTries = null;
+        $this->unboxed = null;
+        $this->where = null;
+        $this->timing = null;
+        $this->loaded = false;
+    }
+
+    /**
+     * All · Solo · Pair · Team - buttons, not Live radios: a radio's "" never equals the prop's null, so "All" would
+     * never show as chosen
+     */
+    #[LiveAction]
+    public function selectScope(#[LiveArg] string $scope): void
+    {
+        $this->scope = StatisticsScope::fromQuery($scope)->queryValue();
+        $this->loaded = false;
+    }
+
+    /**
+     * The sheet's one-of choices (where, timing), buttons for the same reason as selectScope()
+     */
+    #[LiveAction]
+    public function choose(#[LiveArg] string $filter, #[LiveArg] string $value): void
+    {
+        $value = $value === '' ? null : $value;
+
+        if ($filter === 'where') {
+            $this->where = $value;
+        } elseif ($filter === 'timing') {
+            $this->timing = $value;
+        }
+
+        $this->loaded = false;
+    }
+
+    /**
+     * "How you puzzled" rows filter the page by themselves (members): a second tap takes the filter off
+     */
+    #[LiveAction]
+    public function filterBy(#[LiveArg] string $filter): void
+    {
+        match ($filter) {
+            'first_tries' => $this->firstTries = $this->firstTries === '1' ? null : '1',
+            'unboxed' => $this->unboxed = $this->unboxed === '1' ? null : '1',
+            'at_events' => $this->where = $this->where === StatisticsFilters::WHERE_EVENTS ? null : StatisticsFilters::WHERE_EVENTS,
+            'relax' => $this->timing = $this->timing === StatisticsFilters::TIMING_RELAX ? null : StatisticsFilters::TIMING_RELAX,
+            default => null,
+        };
+
+        $this->loaded = false;
+    }
+
+    public function canStepBack(): bool
+    {
+        $period = $this->report?->period;
+
+        if ($period === null || $this->firstResultDate === null || !in_array($period->kind, [StatisticsPeriod::MONTH, StatisticsPeriod::YEAR], true)) {
+            return false;
+        }
+
+        $first = $period->kind === StatisticsPeriod::MONTH
+            ? $this->firstResultDate->modify('first day of this month')->setTime(0, 0)
+            : $this->firstResultDate->setDate((int) $this->firstResultDate->format('Y'), 1, 1)->setTime(0, 0);
+
+        return $period->from > $first;
+    }
+
+    public function canStepForward(): bool
+    {
+        $period = $this->report?->period;
+
+        if ($period === null || !in_array($period->kind, [StatisticsPeriod::MONTH, StatisticsPeriod::YEAR], true)) {
+            return false;
+        }
+
+        return $period->to < $this->clock->now();
+    }
+
+    /**
+     * The picker's years, newest first: from the first result's year to this year
+     *
+     * @return list<int>
+     */
+    public function pickerYears(): array
+    {
+        $current = (int) $this->clock->now()->format('Y');
+        $first = $this->firstResultDate !== null ? (int) $this->firstResultDate->format('Y') : $current;
+
+        return range($current, min($first, $current));
+    }
+
+    /**
+     * The year the picker opens on: the shown one
+     */
+    public function pickerYear(): int
+    {
+        $period = $this->report?->period;
+
+        return (int) ($period === null || $period->kind === StatisticsPeriod::ALL ? $this->clock->now() : $period->to)->format('Y');
+    }
+
+    public function solvesInYear(int $year): int
+    {
+        $sum = 0;
+
+        foreach ($this->solvesPerMonth as $month => $solves) {
+            if (str_starts_with((string) $month, $year . '-')) {
+                $sum += $solves;
+            }
+        }
+
+        return $sum;
+    }
+
+    public function solvesInMonth(int $year, int $month): int
+    {
+        return $this->solvesPerMonth[sprintf('%04d-%02d', $year, $month)] ?? 0;
+    }
+
+    public function isFutureMonth(int $year, int $month): bool
+    {
+        return sprintf('%04d-%02d', $year, $month) > $this->clock->now()->format('Y-m');
+    }
+
+    public function now(): DateTimeImmutable
+    {
+        return $this->clock->now();
+    }
+
+    /**
+     * The chart's data for the Stimulus controller: labels, the three series and the bars that open a month
+     *
+     * @return array{granularity: string, labels: list<string>, keys: list<string>, puzzles: list<int>, time: list<int>, pieces: list<int>}
+     */
+    public function chartData(): array
+    {
+        $activity = $this->report->activity ?? [];
+
+        return [
+            'granularity' => $this->report?->period->granularity() ?? 'day',
+            'labels' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->formatBucket($bucket, ['day' => 'd', 'month' => 'LLL', 'year' => 'y']), $activity),
+            'keys' => array_map(static fn (StatisticsActivityBucket $bucket): string => $bucket->key(), $activity),
+            'puzzles' => array_map(static fn (StatisticsActivityBucket $bucket): int => $bucket->solves, $activity),
+            'time' => array_map(static fn (StatisticsActivityBucket $bucket): int => $bucket->seconds, $activity),
+            'pieces' => array_map(static fn (StatisticsActivityBucket $bucket): int => $bucket->pieces, $activity),
+        ];
+    }
+
+    /**
+     * The chart's tooltips, in the page's language: a title per bar and each metric's value in words
+     *
+     * @return array{titles: list<string>, puzzles: list<string>, time: list<string>, pieces: list<string>}
+     */
+    public function chartTips(): array
+    {
+        $activity = $this->report->activity ?? [];
+        $patterns = ['day' => 'EEE d MMM', 'month' => 'LLLL y', 'year' => 'y'];
+
+        return [
+            'titles' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->formatBucket($bucket, $patterns), $activity),
+            'puzzles' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.puzzles_count', ['%count%' => $bucket->solves, '%number%' => RoundedDownCount::inLocale($bucket->solves)]), $activity),
+            'time' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->duration($bucket->seconds), $activity),
+            'pieces' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.pieces_count', ['%count%' => $bucket->pieces, '%number%' => RoundedDownCount::inLocale($bucket->pieces)]), $activity),
+        ];
+    }
+
+    /**
+     * A bar's date in the page's language, in the bucket's own zone (the day it starts on, never moved by a conversion)
+     *
+     * @param array{day: string, month: string, year: string} $patterns
+     */
+    private function formatBucket(StatisticsActivityBucket $bucket, array $patterns): string
+    {
+        $formatter = new IntlDateFormatter(\Locale::getDefault(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $bucket->start->getTimezone()->getName(), null, $patterns[$bucket->granularity]);
+        $formatted = $formatter->format($bucket->start);
+
+        return is_string($formatted) ? trim($formatted, '.') : $bucket->key();
+    }
+
+    private function duration(int $seconds): string
+    {
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+
+        return $hours > 0
+            ? $this->translator->trans('statistics.page.hours_minutes', ['%hours%' => RoundedDownCount::inLocale($hours), '%minutes%' => $minutes])
+            : $this->translator->trans('statistics.page.minutes', ['%minutes%' => $minutes]);
+    }
+
+    private function load(): void
+    {
+        if ($this->loaded) {
+            return;
+        }
+
+        $this->loaded = true;
+        $this->loadContext();
         assert($this->playerId !== null);
-        assert($this->dateFrom !== null);
-        assert($this->dateTo !== null);
 
-        [$overallStatistics, $soloStatistics, $duoStatistics, $teamStatistics] = $this->computeStatistics->forPlayer(
-            playerId: $this->playerId,
-            dateFrom: $this->dateFrom,
-            dateTo: $this->dateTo,
-            onlyFirstTries: $this->onlyFirstTries,
-        );
+        $period = $this->period();
+        $scope = StatisticsScope::fromQuery($this->scope);
 
-        $this->soloStatistics = $soloStatistics;
-        $this->duoStatistics = $duoStatistics;
-        $this->teamStatistics = $teamStatistics;
-        $this->overallStatistics = $overallStatistics;
-        $this->soloManufacturersChart = $this->getManufacturersChart($soloStatistics);
-        $this->duoManufacturersChart = $this->getManufacturersChart($duoStatistics);
-        $this->teamManufacturersChart = $this->getManufacturersChart($teamStatistics);
-        $this->overallManufacturersChart = $this->getManufacturersChart($overallStatistics);
-        $this->overallPiecesChart = $this->getPiecesChart($overallStatistics);
-        $this->soloPiecesChart = $this->getPiecesChart($soloStatistics);
-        $this->duoPiecesChart = $this->getPiecesChart($duoStatistics);
-        $this->teamPiecesChart = $this->getPiecesChart($teamStatistics);
-        $this->overallPuzzlingTimeChart = $this->getPuzzlingTimeChart($overallStatistics, $this->dateFrom, $this->dateTo);
-        $this->soloPuzzlingTimeChart = $this->getPuzzlingTimeChart($soloStatistics, $this->dateFrom, $this->dateTo);
-        $this->duoPuzzlingTimeChart = $this->getPuzzlingTimeChart($duoStatistics, $this->dateFrom, $this->dateTo);
-        $this->teamPuzzlingTimeChart = $this->getPuzzlingTimeChart($teamStatistics, $this->dateFrom, $this->dateTo);
+        // Free viewers: the period and the scope only (docs/features/player-statistics.md D5)
+        $filters = $this->isMember
+            ? StatisticsFilters::fromQuery($this->pieces, $this->brands, $this->firstTries, $this->unboxed, $this->where, $this->timing)
+            : StatisticsFilters::none();
+
+        $this->report = $this->reportBuilder->build($this->playerId, $period, $scope, $filters, withHistory: $this->isMember);
+        $this->reflect($period, $scope, $filters);
+
+        $this->stateKey = substr(md5(serialize([
+            $period->kind,
+            $period->from->format('Y-m-d'),
+            $period->to->format('Y-m-d'),
+            $scope->value,
+            $filters,
+        ])), 0, 8);
     }
 
-    private function getManufacturersChart(OverallStatistics|PerCategoryStatistics $statistics): Chart
+    /**
+     * Who looks and the player's months - what the period needs, before any report
+     */
+    private function loadContext(): void
     {
-        $labels = [];
-        $chartData = [];
-
-        foreach ($statistics->solvedPuzzle->countPerManufacturer as $manufacturerName => $count) {
-            $chartData[] = $count;
-            $labels[] = sprintf('%s (%dx)', $manufacturerName, $count);
+        if ($this->contextLoaded) {
+            return;
         }
 
-        $chart = $this->chartBuilder->createChart(Chart::TYPE_DOUGHNUT);
-        $chart->setData([
-            'labels' => $labels,
-            'datasets' => [
-                [
-                    'borderWidth' => 0,
-                    'data' => $chartData,
-                ],
-            ],
-        ]);
+        $this->contextLoaded = true;
+        assert($this->playerId !== null);
 
-        $chart->setOptions([
-            'responsive' => true,
-            'maintainAspectRatio' => false,
-        ]);
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $this->isMember = $profile !== null && $profile->activeMembership;
+        $this->isOwner = $profile !== null && $profile->playerId === $this->playerId;
 
-        return $chart;
+        $this->solvesPerMonth = $this->getPlayerSolvedPuzzles->countSolvesPerMonth($this->playerId);
+        $this->firstResultDate = $this->getPlayerSolvedPuzzles->getOldestResultDate($this->playerId);
+
+        $minimum = new DateTimeImmutable(sprintf('%04d-01-01', self::MINIMUM_YEAR));
+        if ($this->firstResultDate !== null && $this->firstResultDate < $minimum) {
+            $this->firstResultDate = $minimum;
+        }
     }
 
-    private function getPiecesChart(OverallStatistics|PerCategoryStatistics $statistics): Chart
+    private function period(): StatisticsPeriod
     {
-        $labels = [];
-        $chartData = [];
+        $now = $this->clock->now();
+        $currentYear = (int) $now->format('Y');
 
-        if ($statistics instanceof PerCategoryStatistics) {
-            foreach ($statistics->perPieces as $piecesStatistics) {
-                $chartData[] = $piecesStatistics->count;
-                $labels[] = sprintf('%d: %dx', $piecesStatistics->pieces, $piecesStatistics->count);
-            }
-        }
+        if ($this->isMember && $this->from !== null && $this->to !== null) {
+            $from = self::date($this->from);
+            $to = self::date($this->to);
+            $minimum = new DateTimeImmutable(sprintf('%04d-01-01', self::MINIMUM_YEAR));
 
-        if ($statistics instanceof OverallStatistics) {
-            foreach ($statistics->perPiecesCount as $pieces => $count) {
-                $chartData[] = $count;
-                $labels[] = sprintf('%d: %dx', $pieces, $count);
-            }
-        }
-
-
-        $chart = $this->chartBuilder->createChart(Chart::TYPE_DOUGHNUT);
-        $chart->setData([
-            'labels' => $labels,
-            'datasets' => [
-                [
-                    'borderWidth' => 0,
-                    'data' => $chartData,
-                ],
-            ],
-        ]);
-
-        $chart->setOptions([
-            'responsive' => true,
-            'maintainAspectRatio' => false,
-        ]);
-
-        return $chart;
-    }
-
-    private function getPuzzlingTimeChart(
-        OverallStatistics|PerCategoryStatistics $statistics,
-        DateTimeImmutable $dateFrom,
-        DateTimeImmutable $dateTo,
-    ): Chart {
-        $labels = [];
-        $chartData = [];
-        $intervalDays = $dateTo->diff($dateFrom)->days;
-
-        // Group by month if the interval is greater than 31 days
-        if ($intervalDays > 31) {
-            $monthIterator = $dateFrom->modify('first day of this month');
-
-            while ($monthIterator <= $dateTo) {
-                $monthKey = $monthIterator->format('m/y');
-                $monthStart = $monthIterator->modify('first day of this month');
-                $monthEnd = $monthIterator->modify('last day of this month');
-
-                $monthSum = 0;
-                for ($day = $monthStart; $day <= $monthEnd && $day <= $dateTo; $day = $day->modify('+1 day')) {
-                    $dayKey = $day->format('Y-m-d');
-                    $monthSum += $statistics->timeSpentSolving->perDay[$dayKey] ?? 0;
+            if ($from !== null && $to !== null) {
+                if ($from > $to) {
+                    [$from, $to] = [$to, $from];
                 }
 
-                $labels[] = $monthKey;
-                $chartData[] = $monthSum;
+                if ($from < $minimum) {
+                    $from = $minimum;
+                }
 
-                $monthIterator = $monthIterator->modify('+1 month');
-            }
-        } else {
-            // Daily grouping for intervals of 31 days or fewer
-            for ($day = $dateFrom; $day <= $dateTo; $day = $day->modify('+1 day')) {
-                $dayKey = $day->format('Y-m-d');
-                $labels[] = $day->format('d.m.');
-                $chartData[] = $statistics->timeSpentSolving->perDay[$dayKey] ?? 0;
+                if ($to > $now) {
+                    $to = $now;
+                }
+
+                if ($from <= $to) {
+                    return StatisticsPeriod::range($from, $to);
+                }
             }
         }
 
-        $chart = $this->chartBuilder->createChart(Chart::TYPE_BAR);
-        $chart->setData([
-            'labels' => $labels,
-            'datasets' => [
-                [
-                    'data' => $chartData,
-                    'borderColor' => '#fe4042',
-                    'borderWidth' => 1,
-                    'backgroundColor' => 'rgba(254, 64, 66, 0.2)',
-                    'fill' => true,
-                    'cubicInterpolationMode' => 'monotone',
-                    'tension' => 0.4,
-                ],
-            ],
-        ]);
+        if ($this->showAll === true) {
+            return StatisticsPeriod::allTime($this->firstResultDate ?? $now, $now);
+        }
 
-        $chart->setOptions([
-            'responsive' => true,
-            'scales' => [
-                'x' => [
-                    'grid' => [
-                        'display' => false,
-                    ],
-                ],
-            ],
-            'plugins' => [
-                'legend' => [
-                    'display' => false,
-                ],
-            ],
-        ]);
+        $yearValid = $this->year !== null && $this->year >= self::MINIMUM_YEAR && $this->year <= $currentYear;
 
-        return $chart;
+        if ($yearValid && $this->month !== null && $this->month >= 1 && $this->month <= 12) {
+            if (sprintf('%04d-%02d', $this->year, $this->month) <= $now->format('Y-m')) {
+                return StatisticsPeriod::month($this->year, $this->month);
+            }
+        }
+
+        if ($yearValid && ($this->month === null || $this->month === 0)) {
+            return StatisticsPeriod::year($this->year);
+        }
+
+        return StatisticsPeriod::month($currentYear, (int) $now->format('n'));
+    }
+
+    /**
+     * What is shown back into the props, so the URL says exactly what the page shows
+     */
+    private function reflect(StatisticsPeriod $period, StatisticsScope $scope, StatisticsFilters $filters): void
+    {
+        $this->showAll = $period->kind === StatisticsPeriod::ALL ? true : null;
+        $this->year = in_array($period->kind, [StatisticsPeriod::MONTH, StatisticsPeriod::YEAR], true) ? (int) $period->from->format('Y') : null;
+        $this->month = $period->kind === StatisticsPeriod::MONTH ? (int) $period->from->format('n') : null;
+        $this->from = $period->kind === StatisticsPeriod::RANGE ? $period->from->format('Y-m-d') : null;
+        $this->to = $period->kind === StatisticsPeriod::RANGE ? $period->to->format('Y-m-d') : null;
+        $this->scope = $scope->queryValue();
+        $this->pieces = array_map(static fn (int $pieces): string => (string) $pieces, $filters->pieces);
+        $this->brands = $filters->brands;
+        $this->firstTries = $filters->onlyFirstTries ? '1' : null;
+        $this->unboxed = $filters->onlyUnboxed ? '1' : null;
+        $this->where = $filters->where;
+        $this->timing = $filters->timing;
+    }
+
+    private function clearRange(): void
+    {
+        $this->from = null;
+        $this->to = null;
+    }
+
+    private function newestMonthWithSolves(int $year): null|int
+    {
+        foreach (array_keys($this->solvesPerMonth) as $month) {
+            if (str_starts_with((string) $month, $year . '-')) {
+                return (int) substr((string) $month, 5, 2);
+            }
+        }
+
+        return null;
+    }
+
+    private static function date(string $value): null|DateTimeImmutable
+    {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
     }
 }

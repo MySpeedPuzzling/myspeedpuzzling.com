@@ -1,0 +1,62 @@
+{# The statistics page for a viewer without membership (components/PlayerStatistics.html.twig): the top three sizes and
+   brands with their counts, one lock line per members' section with its real count, and "More with membership" - its
+   picture (_member_preview) is made up and the same for everybody: none of the player's data is behind the blur. #}
+<div class="pstats-columns">
+    <section class="pstats-card" aria-labelledby="pstats-sizes-title">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-sizes-title">{{ 'statistics.page.sizes.title'|trans }}</h2>
+        </div>
+        <ul class="pstats-plain" role="list" data-testid="free-sizes">
+            {% for row in report.sizes|slice(0, 3) %}
+                <li class="pstats-plain__row">
+                    <span>{{ 'statistics.page.pieces_short'|trans({'%pieces%': row.pieces|locale_number}) }}</span>
+                    <span class="pstats-plain__count">{{ row.solves|locale_number }}×</span>
+                </li>
+            {% endfor %}
+        </ul>
+        <button type="button" class="pstats-lock-line" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+            <i class="ci-locked" aria-hidden="true"></i>
+            <span>{{ 'statistics.page.locks.sizes'|trans({'%count%': report.sizes|length, '%number%': report.sizes|length|locale_number}) }}</span>
+        </button>
+    </section>
+
+    <section class="pstats-card" aria-labelledby="pstats-brands-title">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-brands-title">{{ 'statistics.page.brands.title'|trans }}</h2>
+        </div>
+        <ul class="pstats-plain" role="list" data-testid="free-brands">
+            {% for brand in report.brands|slice(0, 3) %}
+                <li class="pstats-plain__row">
+                    <span>{{ brand.name }}</span>
+                    <span class="pstats-plain__count">{{ brand.solves|locale_number }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if report.brands|length > 3 %}
+            <button type="button" class="pstats-lock-line" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                <i class="ci-locked" aria-hidden="true"></i>
+                <span>{{ 'statistics.page.locks.brands'|trans({'%count%': report.brands|length, '%number%': report.brands|length|locale_number}) }}</span>
+            </button>
+        {% endif %}
+    </section>
+</div>
+
+<section class="pstats-card pstats-upsell" aria-labelledby="pstats-upsell-title" data-testid="statistics-upsell">
+    <div class="pstats-upsell__preview" aria-hidden="true">
+        {{ include('player_statistics/_member_preview.html.twig') }}
+        <span class="pstats-upsell__example">{{ 'statistics.page.upsell.example'|trans }}</span>
+    </div>
+    <h2 class="pstats-card__title" id="pstats-upsell-title">{{ 'statistics.page.upsell.title'|trans }}</h2>
+    {% set buckets = report.activity|length %}
+    <ul class="pstats-upsell__list" role="list">
+        <li><i class="ci-locked" aria-hidden="true"></i> <strong>{{ 'statistics.page.upsell.activity'|trans }}</strong> · {{ ('statistics.page.upsell.activity_' ~ report.period.granularity)|trans({'%count%': buckets, '%number%': buckets|locale_number}) }}</li>
+        <li><i class="ci-locked" aria-hidden="true"></i> <strong>{{ 'statistics.page.upsell.changes'|trans }}</strong> · {{ 'statistics.page.upsell.changes_sub'|trans }}</li>
+        <li><i class="ci-locked" aria-hidden="true"></i> <strong>{{ 'statistics.page.upsell.bests'|trans }}</strong> · {{ 'statistics.page.upsell.bests_sub'|trans }}</li>
+        <li><i class="ci-locked" aria-hidden="true"></i> <strong>{{ 'statistics.page.upsell.mix'|trans }}</strong> · {{ 'statistics.page.upsell.mix_sub'|trans }}</li>
+        <li><i class="ci-locked" aria-hidden="true"></i> <strong>{{ 'statistics.page.upsell.records'|trans }}</strong> · {{ 'statistics.page.upsell.records_sub'|trans }}</li>
+        <li><i class="ci-locked" aria-hidden="true"></i> <strong>{{ 'statistics.page.upsell.filters'|trans }}</strong> · {{ 'statistics.page.upsell.filters_sub'|trans }}</li>
+    </ul>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+        {{ (sells_membership() ? 'statistics.page.upsell.button' : 'statistics.page.upsell.button_app')|trans }}
+    </button>
+</section>

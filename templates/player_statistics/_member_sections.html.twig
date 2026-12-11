@@ -1,0 +1,199 @@
+{# The members' sections of the statistics page (components/PlayerStatistics.html.twig): activity chart, sizes, brands,
+   personal bests, how the period was puzzled, records #}
+{% import 'player_statistics/_macros.html.twig' as stats %}
+{% set chart = this.chartData %}
+{% set granularity = chart.granularity %}
+
+{# --- Activity --------------------------------------------------------------------------------------------------- #}
+{# The chart stays one Chart.js instance across Live re-renders: new data arrives in the values, the metric stays the
+   visitor's pick (statistics_activity_controller.js) #}
+<section class="pstats-card"
+         aria-labelledby="pstats-activity-title"
+         data-controller="statistics-activity"
+         data-statistics-activity-data-value="{{ chart|json_encode }}"
+         data-statistics-activity-tips-value="{{ this.chartTips|json_encode }}"
+         data-statistics-activity-hours-unit-value="{{ 'statistics.page.hours_unit'|trans }}"
+>
+    <div class="pstats-card__head">
+        <h2 class="pstats-card__title" id="pstats-activity-title">{{ 'statistics.page.activity.title'|trans }}</h2>
+        <div class="pstats-metric" role="group" aria-label="{{ 'statistics.page.activity.metric'|trans }}" data-live-ignore>
+            {% for metric in ['puzzles', 'time', 'pieces'] %}
+                <button type="button" class="pstats-metric__option" data-statistics-activity-target="metric" data-action="statistics-activity#choose" data-metric="{{ metric }}" aria-pressed="{{ metric == 'puzzles' ? 'true' : 'false' }}">
+                    {{- ('statistics.page.activity.metric_' ~ metric)|trans -}}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="pstats-chart" data-live-ignore>
+        <canvas data-statistics-activity-target="canvas" role="img" aria-label="{{ 'statistics.page.activity.aria'|trans }}"></canvas>
+    </div>
+    {% if granularity != 'day' %}
+        <p class="pstats-card__hint">{{ ('statistics.page.activity.tap_' ~ granularity)|trans }}</p>
+    {% endif %}
+
+    <table class="visually-hidden">
+        <caption>{{ 'statistics.page.activity.title'|trans }}</caption>
+        <thead><tr><th scope="col">{{ 'statistics.page.period'|trans }}</th><th scope="col">{{ 'statistics.page.activity.metric_puzzles'|trans }}</th><th scope="col">{{ 'statistics.page.activity.metric_time'|trans }}</th><th scope="col">{{ 'statistics.page.activity.metric_pieces'|trans }}</th></tr></thead>
+        <tbody>
+            {% for bucket in report.activity|filter(bucket => bucket.solves > 0 or bucket.pieces > 0) %}
+                <tr><th scope="row">{{ this.chartTips.titles[loop.index0] ?? bucket.key }}</th><td>{{ bucket.solves }}</td><td>{{ stats.duration(bucket.seconds) }}</td><td>{{ bucket.pieces }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<div class="pstats-columns">
+    {# --- Puzzle sizes ------------------------------------------------------------------------------------------- #}
+    <section class="pstats-card" aria-labelledby="pstats-sizes-title">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-sizes-title">{{ 'statistics.page.sizes.title'|trans }}</h2>
+            <span class="pstats-card__meta">{{ report.timesAreSoloOnly ? 'statistics.page.sizes.times_solo'|trans : 'statistics.page.sizes.times'|trans }}</span>
+        </div>
+        {% set max = report.maxSizeSolves %}
+        {% set rows = report.sizes %}
+        <div class="pstats-sizes" role="table" aria-labelledby="pstats-sizes-title">
+            <div class="pstats-size pstats-size--head" role="row">
+                <span role="columnheader">{{ 'statistics.page.sizes.size'|trans }}</span>
+                <span role="columnheader">{{ 'statistics.page.sizes.solves'|trans }}</span>
+                <span role="columnheader" class="pstats-size__wide">{{ 'statistics.page.sizes.relax'|trans }}</span>
+                <span role="columnheader">{{ 'statistics.page.sizes.best'|trans }}</span>
+                <span role="columnheader">{{ 'statistics.page.sizes.average'|trans }}</span>
+                <span role="columnheader" class="pstats-size__wide">{{ 'statistics.page.sizes.pieces'|trans }}</span>
+            </div>
+            {% for row in rows|slice(0, 5) %}
+                {{ stats.size_row(row, max) }}
+            {% endfor %}
+            {% if rows|length > 5 %}
+                <details class="pstats-more">
+                    <summary>{{ 'statistics.page.sizes.show_all'|trans({'%count%': rows|length}) }}</summary>
+                    {% for row in rows|slice(5) %}
+                        {{ stats.size_row(row, max) }}
+                    {% endfor %}
+                </details>
+            {% endif %}
+        </div>
+    </section>
+
+    {# --- Brands -------------------------------------------------------------------------------------------------- #}
+    <section class="pstats-card" aria-labelledby="pstats-brands-title">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-brands-title">{{ 'statistics.page.brands.title'|trans }}</h2>
+            <span class="pstats-card__meta">
+                {{- 'statistics.page.brands.count'|trans({'%count%': report.brands|length, '%number%': report.brands|length|locale_number}) -}}
+                {%- if report.newBrandsCount > 0 %} · {{ 'statistics.page.brands.new_count'|trans({'%count%': report.newBrandsCount, '%number%': report.newBrandsCount|locale_number}) }}{% endif -%}
+            </span>
+        </div>
+        {% set max = report.maxBrandSolves %}
+        <ol class="pstats-bars" role="list">
+            {% for brand in report.brands|slice(0, 6) %}
+                {{ stats.brand_row(brand, max) }}
+            {% endfor %}
+        </ol>
+        {% if report.brands|length > 6 %}
+            <details class="pstats-more">
+                <summary>{{ 'statistics.page.brands.show_all'|trans({'%count%': report.brands|length}) }}</summary>
+                <ol class="pstats-bars" role="list" start="7">
+                    {% for brand in report.brands|slice(6) %}
+                        {{ stats.brand_row(brand, max) }}
+                    {% endfor %}
+                </ol>
+            </details>
+        {% endif %}
+    </section>
+</div>
+
+<div class="pstats-columns">
+    {# --- Personal bests set in the period ---------------------------------------------------------------------- #}
+    {% if report.personalBests is not empty %}
+        <section class="pstats-card" aria-labelledby="pstats-bests-title">
+            <div class="pstats-card__head">
+                <h2 class="pstats-card__title" id="pstats-bests-title">{{ 'statistics.page.bests.title'|trans({'%period%': period_words}) }}</h2>
+                <span class="pstats-card__meta">{{ report.personalBests|length }}</span>
+            </div>
+            <ul class="pstats-bests" role="list">
+                {% for best in report.personalBests|slice(0, 8) %}
+                    <li class="pstats-best">
+                        <a class="pstats-best__link" href="{{ path('puzzle_detail', {puzzleId: best.puzzleId}) }}">
+                            <span class="pstats-best__name">{{ best.puzzleName }}</span>
+                            <span class="pstats-best__meta">
+                                {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|locale_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
+                                {%- if best.previousBest is not null %} · {{ 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) }}{% else %} · {{ 'statistics.page.bests.first'|trans }}{% endif -%}
+                            </span>
+                        </a>
+                        <span class="pstats-best__time">{{ best.time|shortTime }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    {# --- How the period was puzzled ----------------------------------------------------------------------------- #}
+    {% set mix = report.mix %}
+    <section class="pstats-card" aria-labelledby="pstats-mix-title">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-mix-title">{{ 'statistics.page.mix.title'|trans }}</h2>
+        </div>
+        <ul class="pstats-mix" role="list">
+            {% for item in [
+                {key: 'first_tries', count: mix.firstTries, on: filters.onlyFirstTries},
+                {key: 'unboxed', count: mix.unboxed, on: filters.onlyUnboxed},
+                {key: 'at_events', count: mix.atEvents, on: filters.where == 'events'},
+                {key: 'relax', count: mix.relax, on: filters.timing == 'relax'},
+                {key: 'with_photo', count: mix.withPhoto, on: false},
+            ] %}
+                {% set percent = mix.percentOf(item.count) %}
+                <li class="pstats-mix__row">
+                    {% if item.key != 'with_photo' %}
+                        <button type="button" class="pstats-mix__button{{ item.on ? ' is-on' }}" data-action="live#action" data-live-action-param="filterBy" data-live-filter-param="{{ item.key }}" aria-pressed="{{ item.on ? 'true' : 'false' }}">
+                    {% else %}
+                        <div class="pstats-mix__button is-static">
+                    {% endif %}
+                        <span class="pstats-mix__label">{{ ('statistics.page.mix.' ~ item.key)|trans }}</span>
+                        <span class="pstats-mix__value">{{ item.count|locale_number }} · {{ percent }} %</span>
+                        <span class="pstats-mix__track" aria-hidden="true">{% if item.count > 0 %}<span class="pstats-mix__fill" style="width: {{ percent }}%"></span>{% endif %}</span>
+                    {% if item.key != 'with_photo' %}</button>{% else %}</div>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="pstats-card__hint">{{ 'statistics.page.mix.hint'|trans }}</p>
+    </section>
+</div>
+
+{# --- Records --------------------------------------------------------------------------------------------------- #}
+{% set records = report.records %}
+{% if records is not null %}
+    <section class="pstats-card" aria-labelledby="pstats-records-title">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-records-title">{{ 'statistics.page.records.title'|trans }}</h2>
+        </div>
+        <ul class="pstats-records" role="list">
+            <li class="pstats-record">
+                <span class="pstats-record__label">{{ 'statistics.page.records.biggest'|trans }}</span>
+                <span class="pstats-record__value">{{ 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|locale_number}) }}</span>
+                <span class="pstats-record__sub">{{ records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans }} · {{ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'medium') }}</span>
+            </li>
+            {% if records.busiestDay is not null %}
+                <li class="pstats-record">
+                    <span class="pstats-record__label">{{ 'statistics.page.records.busiest_day'|trans }}</span>
+                    <span class="pstats-record__value">{{ 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|locale_number}) }}</span>
+                    <span class="pstats-record__sub">{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}</span>
+                </li>
+            {% endif %}
+            {% if records.mostSolvedPuzzleId is not null %}
+                <li class="pstats-record">
+                    <span class="pstats-record__label">{{ 'statistics.page.records.most_solved'|trans }}</span>
+                    <span class="pstats-record__value">{{ records.mostSolvedCount }}×</span>
+                    <a class="pstats-record__sub" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}">{{ records.mostSolvedPuzzleName }}</a>
+                </li>
+            {% endif %}
+            <li class="pstats-record">
+                <span class="pstats-record__label">{{ 'statistics.page.records.different'|trans }}</span>
+                <span class="pstats-record__value">{{ records.distinctPuzzles|locale_number }}</span>
+                {% if period.kind != 'all' and records.solvedAgain > 0 %}
+                    <span class="pstats-record__sub">{{ 'statistics.page.records.solved_again'|trans({'%count%': records.solvedAgain, '%number%': records.solvedAgain|locale_number}) }}</span>
+                {% endif %}
+            </li>
+        </ul>
+    </section>
+{% endif %}

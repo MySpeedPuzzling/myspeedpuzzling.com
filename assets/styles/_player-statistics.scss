@@ -1,0 +1,1070 @@
+//
+// Statistics page (docs/features/player-statistics.md) - mobile first, 320 px without sideways page scroll. One coral
+// series and neutral ink: the numbers are the player's own, never compared with anybody (that is Insights). White
+// cards on the white page always carry the soft shadow; nothing is stretched to equal heights.
+//
+
+$pstats-ink: $gray-900;
+$pstats-ink-2: $gray-700;
+$pstats-muted: #6b7488;
+$pstats-line: #e3e9ef;
+$pstats-track: #f1f4f8;
+$pstats-soft: #fff0f0;
+
+.pstats {
+    margin-top: .75rem;
+    color: $pstats-ink-2;
+}
+
+// --- Period -------------------------------------------------------------------------------------------------------
+
+.pstats-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: .75rem;
+}
+
+.pstats-segmented {
+    display: inline-flex;
+    padding: .1875rem;
+    border-radius: 999px;
+    background: $pstats-track;
+}
+
+.pstats-segmented__option {
+    min-height: 32px;
+    padding: 0 .875rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: $pstats-ink-2;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    white-space: nowrap;
+
+    &.is-active {
+        background: $white;
+        box-shadow: $box-shadow-sm;
+        color: $pstats-ink;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 1px;
+    }
+}
+
+.pstats-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+.pstats-stepper__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid $pstats-line;
+    border-radius: 50%;
+    background: $white;
+    color: $pstats-ink;
+
+    &:disabled {
+        opacity: .4;
+    }
+}
+
+.pstats-picker__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 36px;
+    padding: 0 .875rem;
+    border: 1px solid $pstats-line;
+    border-radius: 999px;
+    background: $white;
+    color: $pstats-ink;
+    font-weight: $font-weight-medium;
+    font-size: .9375rem;
+
+    .ci-calendar {
+        color: $primary;
+    }
+}
+
+.pstats-picker__caret {
+    font-size: .75rem;
+    color: $pstats-muted;
+}
+
+.pstats-picker__menu {
+    width: min(20rem, calc(100vw - 2rem));
+    padding: .75rem;
+    border: 0;
+    box-shadow: $box-shadow-lg;
+}
+
+.pstats-picker__years {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .375rem;
+    margin-bottom: .625rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pstats-picker__year {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 0 .75rem;
+    border: 1px solid $pstats-line;
+    border-radius: 999px;
+    background: $white;
+    color: $pstats-ink-2;
+    font-size: .8125rem;
+
+    &.active {
+        border-color: $primary;
+        background: $pstats-soft;
+        color: $pstats-ink;
+        font-weight: $font-weight-medium;
+    }
+}
+
+.pstats-picker__whole-year {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: .5rem;
+    padding: .4375rem .625rem;
+    border: 0;
+    border-radius: .375rem;
+    background: $pstats-track;
+    color: $pstats-ink;
+    font-size: .875rem;
+
+    &.is-active {
+        box-shadow: inset 0 0 0 2px $primary;
+    }
+}
+
+.pstats-picker__count {
+    color: $pstats-muted;
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-picker__months {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .375rem;
+}
+
+.pstats-picker__month {
+    position: relative;
+    min-height: 40px;
+    border: 0;
+    border-radius: .375rem;
+    background: transparent;
+    color: $pstats-muted;
+    font-size: .8125rem;
+    text-transform: capitalize;
+
+    &.has-solves {
+        color: $pstats-ink;
+        font-weight: $font-weight-medium;
+
+        // A dot under a month with results
+        &::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            margin-left: -2px;
+            border-radius: 50%;
+            background: $primary;
+        }
+    }
+
+    &.is-active {
+        background: $primary;
+        color: $white;
+
+        &::after {
+            background: $white;
+        }
+    }
+
+    &:disabled {
+        opacity: .35;
+    }
+}
+
+.pstats-picker__own {
+    margin-top: .625rem;
+    padding-top: .5rem;
+    border-top: 1px solid $pstats-line;
+}
+
+// --- Scope chips and filters --------------------------------------------------------------------------------------
+
+.pstats-scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .75rem;
+}
+
+.pstats-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .375rem;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pstats-chip {
+    position: relative;
+    flex: 0 0 auto;
+    margin: 0;
+    cursor: pointer;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: .3125rem;
+        min-height: 32px;
+        padding: 0 .75rem;
+        border: 1px solid $pstats-line;
+        border-radius: 999px;
+        background: $white;
+        color: $pstats-ink-2;
+        font-size: .8125rem;
+        white-space: nowrap;
+    }
+
+    input:checked + span,
+    &[aria-pressed="true"] > span {
+        border-color: $primary;
+        background: $pstats-soft;
+        color: $pstats-ink;
+        font-weight: $font-weight-medium;
+    }
+
+    input:focus-visible + span,
+    &:focus-visible > span {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+}
+
+// The one-of chips are buttons (scope, where, timing)
+button.pstats-chip {
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    &:focus-visible {
+        outline: 0;
+    }
+}
+
+.pstats-chip__count {
+    color: $pstats-muted;
+    font-weight: $font-weight-normal;
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-filters-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 32px;
+    margin-left: auto;
+    padding: 0 .75rem;
+    border: 1px solid $pstats-line;
+    border-radius: 999px;
+    background: $white;
+    color: $pstats-ink;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+
+    &.is-on {
+        border-color: $primary;
+        background: $pstats-soft;
+    }
+
+    &.is-locked {
+        color: $pstats-muted;
+    }
+
+    .bi-sliders,
+    .ci-locked {
+        color: $primary;
+    }
+}
+
+.pstats-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+    margin: -.25rem 0 .75rem;
+}
+
+.pstats-pill {
+    padding: .125rem .5rem;
+    border-radius: 999px;
+    background: $pstats-soft;
+    color: $pstats-ink;
+    font-size: .75rem;
+}
+
+// --- The four numbers ---------------------------------------------------------------------------------------------
+
+.pstats-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .625rem;
+    margin: 0 0 .75rem;
+    padding: 0;
+    list-style: none;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: .875rem;
+    }
+}
+
+.pstats-tile {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    padding: .75rem .875rem;
+    border-radius: $card-border-radius;
+    background: $white;
+    box-shadow: $box-shadow-sm;
+
+    @include media-breakpoint-up(md) {
+        padding: 1rem 1.125rem;
+    }
+}
+
+.pstats-tile__label {
+    color: $pstats-muted;
+    font-size: .8125rem;
+}
+
+.pstats-tile__value {
+    color: $pstats-ink;
+    font-size: 1.375rem;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+
+    @include media-breakpoint-up(md) {
+        font-size: 1.625rem;
+    }
+}
+
+.pstats-tile__sub {
+    color: $pstats-muted;
+    font-size: .75rem;
+}
+
+.pstats-delta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .25rem;
+    margin-top: .25rem;
+    font-size: .75rem;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+
+    .bi {
+        margin: 0 -.125rem 0 -.25rem;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    // The Community fact cards' colours (>= 4.5:1 on white)
+    &.is-up {
+        color: #16714b;
+    }
+
+    &.is-down {
+        color: #9a4622;
+    }
+
+    &.is-same {
+        color: $pstats-ink-2;
+    }
+}
+
+.pstats-delta__vs {
+    color: $pstats-muted;
+    font-weight: $font-weight-normal;
+}
+
+.pstats-streak {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+    margin: 0 0 1rem;
+    font-size: .875rem;
+
+    .bi-fire {
+        color: $primary;
+    }
+
+    strong {
+        color: $pstats-ink;
+    }
+
+    a {
+        margin-left: auto;
+        font-size: .8125rem;
+    }
+}
+
+// --- Cards --------------------------------------------------------------------------------------------------------
+
+.pstats-columns {
+    @include media-breakpoint-up(lg) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 0 1rem;
+    }
+}
+
+.pstats-card {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: $card-border-radius;
+    background: $white;
+    box-shadow: $box-shadow-sm;
+
+    @include media-breakpoint-up(md) {
+        padding: 1.25rem;
+    }
+}
+
+.pstats-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    margin-bottom: .75rem;
+}
+
+.pstats-card__title {
+    margin: 0;
+    color: $pstats-ink;
+    font-size: 1rem;
+    font-weight: $font-weight-semibold;
+}
+
+.pstats-card__meta {
+    color: $pstats-muted;
+    font-size: .8125rem;
+}
+
+.pstats-card__hint {
+    margin: .5rem 0 0;
+    color: $pstats-muted;
+    font-size: .75rem;
+}
+
+.pstats-more {
+    > summary {
+        margin-top: .5rem;
+        color: $primary;
+        font-size: .8125rem;
+        font-weight: $font-weight-medium;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] > summary {
+        display: none;
+    }
+}
+
+// --- Activity -----------------------------------------------------------------------------------------------------
+
+.pstats-metric {
+    display: inline-flex;
+    padding: .125rem;
+    border-radius: 999px;
+    background: $pstats-track;
+}
+
+.pstats-metric__option {
+    min-height: 28px;
+    padding: 0 .625rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: $pstats-ink-2;
+    font-size: .75rem;
+
+    &[aria-pressed="true"] {
+        background: $white;
+        box-shadow: $box-shadow-sm;
+        color: $pstats-ink;
+        font-weight: $font-weight-medium;
+    }
+}
+
+.pstats-chart {
+    position: relative;
+    height: 180px;
+
+    @include media-breakpoint-up(md) {
+        height: 220px;
+    }
+}
+
+// --- Sizes: a list on a phone, a table from md up -------------------------------------------------------------------
+
+.pstats-size {
+    display: grid;
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    grid-template-areas:
+        "pieces solves"
+        ". times";
+    column-gap: .75rem;
+    padding: .5rem 0;
+    border-top: 1px solid $pstats-line;
+    font-size: .875rem;
+
+    &:first-of-type,
+    .pstats-more > & {
+        border-top: 0;
+    }
+
+    .pstats-more > & {
+        border-top: 1px solid $pstats-line;
+    }
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: 5rem minmax(6rem, 1.6fr) 3.5rem 1fr 1fr 5.5rem;
+        grid-template-areas: none;
+        align-items: center;
+    }
+}
+
+.pstats-size--head {
+    display: none;
+
+    @include media-breakpoint-up(md) {
+        display: grid;
+        padding-top: 0;
+        border-top: 0;
+        color: $pstats-muted;
+        font-size: .75rem;
+
+        > span:nth-child(n + 3) {
+            text-align: right;
+        }
+    }
+}
+
+.pstats-size__pieces {
+    grid-area: pieces;
+    color: $pstats-ink;
+    font-weight: $font-weight-medium;
+    white-space: nowrap;
+
+    @include media-breakpoint-up(md) {
+        grid-area: auto;
+    }
+}
+
+.pstats-size__solves {
+    grid-area: solves;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+
+    @include media-breakpoint-up(md) {
+        grid-area: auto;
+    }
+}
+
+.pstats-size__count {
+    flex: 0 0 2.75rem;
+    color: $pstats-ink;
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-size__track,
+.pstats-bar__track,
+.pstats-mix__track {
+    position: relative;
+    flex: 1 1 auto;
+    height: 6px;
+    border-radius: 3px;
+    background: $pstats-track;
+    overflow: hidden;
+}
+
+.pstats-size__fill,
+.pstats-bar__fill,
+.pstats-mix__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    min-width: 3px;
+    border-radius: 3px;
+    background: $primary;
+}
+
+// On a phone best · average sit on the second line, under the bar
+.pstats-size__best,
+.pstats-size__average {
+    grid-area: times;
+    color: $pstats-muted;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+
+    @include media-breakpoint-up(md) {
+        grid-area: auto;
+        color: $pstats-ink-2;
+        font-size: .875rem;
+        text-align: right;
+    }
+}
+
+.pstats-size__average {
+    @include media-breakpoint-down(md) {
+        grid-column: 2;
+        grid-row: 2;
+        margin-left: 6.5rem;
+    }
+}
+
+.pstats-size__best {
+    @include media-breakpoint-down(md) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+}
+
+.pstats-size__phone-label {
+    @include media-breakpoint-up(md) {
+        display: none;
+    }
+}
+
+.pstats-size__phone-note {
+    @include media-breakpoint-up(md) {
+        display: none;
+    }
+}
+
+.pstats-size__no-time {
+    font-style: italic;
+}
+
+.pstats-size__wide {
+    display: none;
+
+    @include media-breakpoint-up(md) {
+        display: block;
+        color: $pstats-muted;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+}
+
+// --- Brands: ranked bars ------------------------------------------------------------------------------------------
+
+.pstats-bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pstats-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "name count"
+        "track track";
+    gap: .25rem .75rem;
+    padding: .375rem 0;
+    font-size: .875rem;
+}
+
+.pstats-bar__name {
+    grid-area: name;
+    overflow: hidden;
+    color: $pstats-ink;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pstats-bar__count {
+    grid-area: count;
+    color: $pstats-ink;
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-bar__track {
+    grid-area: track;
+}
+
+.pstats-new {
+    display: inline-block;
+    margin-left: .25rem;
+    padding: 0 .375rem;
+    border-radius: 999px;
+    background: $pstats-soft;
+    color: $pstats-ink;
+    font-size: .625rem;
+    font-weight: $font-weight-semibold;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    vertical-align: .125em;
+}
+
+// --- Personal bests -----------------------------------------------------------------------------------------------
+
+.pstats-bests {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pstats-best {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .5rem 0;
+    border-top: 1px solid $pstats-line;
+
+    &:first-child {
+        border-top: 0;
+    }
+}
+
+.pstats-best__link {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.pstats-best__name {
+    overflow: hidden;
+    color: $pstats-ink;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pstats-best__meta {
+    color: $pstats-muted;
+    font-size: .75rem;
+}
+
+.pstats-best__time {
+    color: $pstats-ink;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+}
+
+// --- How the period was puzzled -----------------------------------------------------------------------------------
+
+.pstats-mix {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pstats-mix__button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "label value"
+        "track track";
+    gap: .25rem .75rem;
+    width: 100%;
+    padding: .4375rem .5rem;
+    border: 0;
+    border-radius: .375rem;
+    background: transparent;
+    color: inherit;
+    font-size: .875rem;
+    text-align: left;
+
+    &.is-on {
+        background: $pstats-soft;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+    }
+}
+
+.pstats-mix__label {
+    grid-area: label;
+    color: $pstats-ink;
+}
+
+.pstats-mix__value {
+    grid-area: value;
+    color: $pstats-ink-2;
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-mix__track {
+    grid-area: track;
+}
+
+// --- Records ------------------------------------------------------------------------------------------------------
+
+.pstats-records {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.pstats-record {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: .625rem .75rem;
+    border-radius: .375rem;
+    background: $pstats-track;
+}
+
+.pstats-record__label {
+    color: $pstats-muted;
+    font-size: .75rem;
+}
+
+.pstats-record__value {
+    color: $pstats-ink;
+    font-size: 1.125rem;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-record__sub {
+    overflow: hidden;
+    color: $pstats-ink-2;
+    font-size: .75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// --- Free view: top three, lock lines, "More with membership" --------------------------------------------------------
+
+.pstats-plain {
+    margin: 0 0 .5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.pstats-plain__row {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .375rem 0;
+    border-top: 1px solid $pstats-line;
+    color: $pstats-ink;
+    font-size: .875rem;
+
+    &:first-child {
+        border-top: 0;
+    }
+}
+
+.pstats-plain__count {
+    font-variant-numeric: tabular-nums;
+}
+
+.pstats-lock-line {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    padding: .5rem .625rem;
+    border: 1px dashed $pstats-line;
+    border-radius: .375rem;
+    background: transparent;
+    color: $pstats-ink-2;
+    font-size: .8125rem;
+    text-align: left;
+
+    .ci-locked {
+        color: $primary;
+    }
+}
+
+.pstats-upsell__preview {
+    position: relative;
+    margin: -.25rem 0 1rem;
+    overflow: hidden;
+    border-radius: .375rem;
+    background: $pstats-track;
+}
+
+.pstats-upsell__example {
+    position: absolute;
+    top: .5rem;
+    right: .5rem;
+    padding: .125rem .5rem;
+    border-radius: 999px;
+    background: rgba($white, .9);
+    color: $pstats-muted;
+    font-size: .6875rem;
+}
+
+// Made-up shapes (_member_preview), blurred: a picture of what members see, never data
+.pstats-preview {
+    padding: 1rem;
+    filter: blur(4px);
+    user-select: none;
+}
+
+.pstats-preview__chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 84px;
+    margin-bottom: .875rem;
+
+    span {
+        flex: 1 1 0;
+        border-radius: 3px 3px 0 0;
+        background: $primary;
+    }
+}
+
+.pstats-preview__row {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    margin-bottom: .375rem;
+    font-size: .8125rem;
+}
+
+.pstats-preview__label {
+    flex: 0 0 2.5rem;
+    color: $pstats-ink;
+}
+
+.pstats-preview__track {
+    position: relative;
+    flex: 1 1 auto;
+    height: 6px;
+    border-radius: 3px;
+    background: $white;
+
+    span {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 3px;
+        background: $primary;
+    }
+}
+
+.pstats-preview__value {
+    flex: 0 0 3.5rem;
+    color: $pstats-ink-2;
+    text-align: right;
+}
+
+.pstats-upsell__list {
+    margin: .5rem 0 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: .875rem;
+
+    li {
+        padding: .25rem 0;
+    }
+
+    strong {
+        color: $pstats-ink;
+        font-weight: $font-weight-medium;
+    }
+
+    .ci-locked {
+        color: $primary;
+    }
+}
+
+// --- Filters sheet ------------------------------------------------------------------------------------------------
+
+.pstats-sheet__group {
+    margin-bottom: 1.25rem;
+}
+
+.pstats-sheet__title {
+    margin-bottom: .5rem;
+    color: $pstats-ink;
+    font-size: .875rem;
+    font-weight: $font-weight-semibold;
+}
+
+.pstats-sheet__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+.pstats-sheet__dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+.pstats-sheet__help {
+    margin: .375rem 0 0;
+    color: $pstats-muted;
+    font-size: .75rem;
+}
+
+// --- Empty and the Insights link ----------------------------------------------------------------------------------
+
+.pstats-empty {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: $card-border-radius;
+    background: $white;
+    box-shadow: $box-shadow-sm;
+}
+
+.pstats-cross-link {
+    margin: .25rem 0 1rem;
+    color: $pstats-muted;
+    font-size: .8125rem;
+}

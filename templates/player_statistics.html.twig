@@ -3,53 +3,23 @@
 {% block title %}{{ player_display_name(player.playerName, player.code) }} - {{ 'menu.statistics'|trans }}{% endblock %}
 {# The apps' top bar (NativeTitlesTest): the own page by its section, another player's by the name #}
 {% block native_title %}{% if logged_user.profile is not null and logged_user.profile.playerId == player.playerId %}{{ 'menu.statistics'|trans }}{% else %}{{ player_display_name(player.playerName, player.code) }}{% endif %}{% endblock %}
-{# Stats sub-page: no unique crawlable content (Live Component renders client-side), date-filter
-   params create endless near-duplicates of the canonical player profile → keep out of the index.
-   nofollow + robots.txt disallow + rel="nofollow" on every link to this page: the period links
-   below were a crawl trap (~100k noindexed ?month=&year= URLs in Search Console). #}
+{# Stats sub-page: no unique crawlable content, date-filter params create endless near-duplicates of the
+   canonical player profile → keep out of the index. nofollow + robots.txt disallow + rel="nofollow" on
+   every link to this page: the old period links were a crawl trap (~100k noindexed ?month=&year= URLs in
+   Search Console) - the period is now a Live switch, no links. #}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
 
     <twig:PlayerHeader player="{{ player }}" tab="statistics" :heading="true" />
 
-    {% set currentRoute = app.request.attributes.get('_route') %}
-    {% set routeParams = app.request.attributes.get('_route_params')|default({}) %}
-
-    <div class="mb-2">
-        <div class="dropdown d-inline-block">
-            <button type="button" class="btn btn-sm btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                <i class="me-1 ci-calendar"></i>
-                {% if active_show_all %}
-                    {{ 'dates.all_time'|trans }}
-                {% elseif active_year and active_month.month <= 0 %}
-                    {{ 'dates.year'|trans }} {{ active_month.year }}
-                {% else %}
-                    {{ ('dates.months.' ~ active_month.month)|trans }} {{ active_month.year }}
-                {% endif %}
-            </button>
-            <div class="dropdown-menu">
-                <a rel="nofollow" href="{{ path(currentRoute, routeParams|merge({'month': null, 'year': null, 'show-all': true})) }}" class="dropdown-item {{ active_show_all ? 'active' }}">
-                    {{ 'dates.all_time'|trans }}
-                </a>
-
-                {% for year in available_years %}
-                    <a rel="nofollow" href="{{ path(currentRoute, routeParams|merge({'month': null, 'year': year, 'show-all': null})) }}" class="dropdown-item {{ not active_show_all and active_year == year and active_month.month <= 0 ? 'active' }}">
-                        {{ 'dates.year'|trans }} {{ year }}
-                    </a>
-                {% endfor %}
-
-                <div class="dropdown-divider"></div>
-
-                {% for month in available_months %}
-                <a rel="nofollow" href="{{ path(currentRoute, routeParams|merge({'month': month.month, 'year': month.year, 'show-all': null})) }}" class="dropdown-item {{ not active_show_all and active_year == month.year and active_month.month == month.month ? 'active' }}">
-                    {{ ('dates.months.' ~ month.month)|trans }} {{ month.year }}
-                </a>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-
-    <twig:PlayerStatistics playerId="{{ player.playerId }}" dateFrom="{{ date_from }}" dateTo="{{ date_to }}" :streakOptedOut="player.streakOptedOut" :hasAnyResults="available_months is not empty" />
+    {# The period, the scope and the members' filters live in the component and its URL (docs/features/player-statistics.md) #}
+    <twig:PlayerStatistics
+        playerId="{{ player.playerId }}"
+        :streakOptedOut="player.streakOptedOut"
+        :year="year"
+        :month="month"
+        :showAll="show_all ? true : null"
+    />
 
 {% endblock %}

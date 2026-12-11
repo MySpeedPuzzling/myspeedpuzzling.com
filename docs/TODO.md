@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
+
+- [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)
+- [ ] Remove `statistics_page_is_new()` and its three uses after 2027-01-11
+
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
 
 - [ ] Walk the drawer on a device with a dev server on this branch: the real `.native-menu-drawer` markup, the current page marked, the ripple, the tile still marked after a language switch (`?under=`), a signed-in player (the emulator walks used main's server: injected CSS, and signed-in pages failed on main's pending dev migrations)
@@ -1593,10 +1598,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       pairs/teams and "Slowest PPM"; under first tries / unboxed the row's attempt decides), told in MSP #360.
 - [ ] A player setting to hide other puzzlers' skill tiers / rating shields across the site (ladder, leaderboards,
       profiles) - today ranking opt-out hides only your own. Promised to Martine (MSP #125, follow-up F66).
-- [ ] Brand doughnut chart on player statistics: with 7+ brands the legend overflows and the last line is cut off
-      (Android Chromium) - give the chart container a height that fits the legend
-      (PlayerStatistics::getManufacturersChart, _player_statistics_category.html.twig). Promised to Fredrik (MSP #216,
-      follow-up F77).
+- [x] Brand doughnut chart on player statistics: with 7+ brands the legend overflows and the last line is cut off.
+      Promised to Fredrik (MSP #216, follow-up F77). Fixed by the statistics redesign 2026-12-11: brands are bars now,
+      no doughnut (docs/features/player-statistics.md) - tell Fredrik.
 - [ ] Add-time/edit-time event picker: make it clear that picking a series (e.g. Euro Jigsaw Jam) is enough - one entry
       covers every edition and both LIVE and FLEX runs, and MySpeedPuzzling matches the right edition by puzzle/date
       automatically, also when the edition is added later (a player saved a FLEX jam time without any event because the

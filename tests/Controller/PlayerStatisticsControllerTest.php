@@ -47,9 +47,9 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
 
-        // The period dropdown (all time, years, months) and the player header
+        // The player header's tab (the period is a Live switch now - buttons, no links to crawl)
         $links = $crawler->filter('a[href^="/en/player-statistics/"]');
-        self::assertGreaterThan(3, $links->count());
+        self::assertGreaterThanOrEqual(1, $links->count());
         self::assertSame(array_fill(0, $links->count(), 'nofollow'), $links->each(static fn (Crawler $link): null|string => $link->attr('rel')));
     }
 
@@ -113,7 +113,7 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS);
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('September 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+        self::assertStringContainsString('September 2026', $crawler->filter('[data-testid="period-picker"]')->text());
     }
 
     public function testPageWithoutPeriodSkipsAMonthWithOnlySuspiciousResults(): void
@@ -131,7 +131,7 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS);
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('August 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+        self::assertStringContainsString('August 2026', $crawler->filter('[data-testid="period-picker"]')->text());
         self::assertStringNotContainsString('Zilch', $crawler->text());
     }
 
@@ -142,7 +142,7 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR);
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('October 2026', $crawler->filter('.dropdown-toggle .ci-calendar')->ancestors()->first()->text());
+        self::assertStringContainsString('October 2026', $crawler->filter('[data-testid="period-picker"]')->text());
     }
 
     public function testExplicitEmptyMonthOffersAddingATimeToAPlayerWithResults(): void

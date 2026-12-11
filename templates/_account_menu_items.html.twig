@@ -19,7 +19,7 @@
                                         </a>
                                     </li>
                                     {% endif %}
-                                    {{ account_menu.item(account_menu_mode, {href: path('player_statistics', {'playerId': logged_user.profile.playerId}), icon: 'bi-bar-chart-line', label: 'menu.statistics'|trans, rel_first: true, active: currentRoute == 'player_statistics' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('player_statistics', {'playerId': logged_user.profile.playerId}), icon: 'bi-bar-chart-line', label: 'menu.statistics'|trans, rel_first: true, new: statistics_page_is_new(), active: currentRoute == 'player_statistics' and routeParams.playerId == logged_user.profile.playerId}) }}
                                     {# Insights (docs/features/insights/page.md): the player's own #}
                                     {{ account_menu.item(account_menu_mode, {href: path('insights'), icon: 'bi-lightbulb', label: 'menu.insights'|trans, testid: 'menu-insights', nested: true, spacer: true, active: currentRoute == 'insights'}) }}
                                     {% if puzzled_visible() %}{# Puzzled 2026, the year-in-review story (docs/features/puzzled-2026.md): every signed-in player with a solve of the year #}{{ account_menu.item(account_menu_mode, {href: path('puzzled_story'), icon: 'bi-calendar-heart', label: 'Puzzled 2026', testid: 'menu-puzzled', no_turbo: is_web()}) }}

@@ -79,6 +79,7 @@
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
 @import 'popular-puzzles';
 @import 'players';
+@import 'player-statistics';
 
 // The player's own Insights (docs/features/insights/page.md)
 @import 'insights';
@@ -2120,59 +2121,14 @@ div[data-countdown-target] {
         repeating-linear-gradient(to top, rgba(75, 86, 107, 0.07) 0, rgba(75, 86, 107, 0.07) 1px, transparent 1px, transparent 24px) bottom left / 100% 100% no-repeat;
 }
 
-.statistics-brands-chart-placeholder {
-    height: 300px;
-    background: url('../img/statistics-brands-chart-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-time-spent-chart-placeholder {
-    height: 200px;
-    background: url('../img/statistics-time-spent-chart-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-puzzle-solved-placeholder {
-    height: 370px;
-    background: url('../img/statistics-puzzle-solved-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-time-spent-placeholder {
-    height: 270px;
-    background: url('../img/statistics-time-spent-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-total-pieces-placeholder {
-    height: 370px;
-    background: url('../img/statistics-total-pieces-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-pieces-1-placeholder {
-    height: 85px;
-    background: url('../img/statistics-pieces-1-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-pieces-2-placeholder {
-    height: 85px;
-    background: url('../img/statistics-pieces-2-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-pieces-3-placeholder {
-    height: 85px;
-    background: url('../img/statistics-pieces-3-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
-.statistics-pieces-4-placeholder {
-    height: 85px;
-    background: url('../img/statistics-pieces-4-placeholder.png') center center no-repeat;
-    background-size: contain;
-}
 
 // The site header only: on any other <header> the filter makes a stacking context that traps its dropdowns under
 // later content (the events page "My organizations" menu went under the sticky toolbar and the cards)

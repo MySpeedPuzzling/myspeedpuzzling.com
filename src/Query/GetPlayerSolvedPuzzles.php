@@ -94,6 +94,60 @@ SQL;
     }
 
     /**
+     * The statistics page's period picker: how many solves each month has ('Y-m' => count), newest first - exactly the
+     * rows getNewestResultDate() reads (a finished_at, never suspicious, never unfinished, the hidden-player filters).
+     * A result known only to its year is on no month (docs/features/data-import/date-precision.md).
+     *
+     * @return array<string, int>
+     * @throws PlayerNotFound
+     */
+    public function countSolvesPerMonth(string $playerId): array
+    {
+        if (Uuid::isValid($playerId) === false) {
+            throw new PlayerNotFound();
+        }
+
+        $countsAsSolve = CountsAsSolve::condition('pst');
+        $notHiddenSolo = $this->hiddenPlayers->sqlExclude('pst.player_id');
+        $notHiddenTeam = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
+
+        $query = <<<SQL
+SELECT to_char(own.finished_at, 'YYYY-MM') AS month, COUNT(*) AS solves
+FROM (
+    SELECT pst.finished_at
+    FROM puzzle_solving_time pst
+    WHERE pst.player_id = :playerId
+        AND pst.puzzling_type = 'solo'
+        AND pst.finished_at IS NOT NULL
+        AND pst.finished_at_precision IS DISTINCT FROM 'year'
+        AND pst.suspicious = false
+        AND {$countsAsSolve}
+        {$notHiddenSolo}
+    UNION ALL
+    SELECT pst.finished_at
+    FROM puzzle_solving_time pst
+    WHERE pst.team IS NOT NULL
+        AND (pst.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
+        AND pst.puzzling_type IN ('duo', 'team')
+        AND pst.finished_at IS NOT NULL
+        AND pst.finished_at_precision IS DISTINCT FROM 'year'
+        AND pst.suspicious = false
+        AND {$countsAsSolve}
+        {$notHiddenTeam}
+) own
+GROUP BY month
+ORDER BY month DESC
+SQL;
+
+        /** @var array<string, int|string> $rows */
+        $rows = $this->database->executeQuery($query, [
+            'playerId' => $playerId,
+        ])->fetchAllKeyValue();
+
+        return array_map(static fn (int|string $count): int => (int) $count, $rows);
+    }
+
+    /**
      * The newest result's date that the statistics page counts - the page opens on its month when the current one has
      * nothing yet (PlayerStatisticsController). Exactly the rows soloByPlayerId() / groupByPlayerId() give the page
      * with a period (a finished_at, the hidden-player filters) and PerCategoryStatistics then counts: never a

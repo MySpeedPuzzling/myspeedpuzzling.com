@@ -1,0 +1,46 @@
+---
+paths:
+  - "src/**/*HiddenResult*"
+  - "src/**/*HiddenUntil*"
+  - "src/**/*HiddenReleaseMoment*"
+  - "templates/hidden_results/**"
+  - "assets/controllers/hidden_until_controller.js"
+  - "tests/HiddenResults/**"
+  - "docs/features/hidden-results.md"
+---
+
+# Hidden results ("Don't show this result yet")
+
+Design of record: `docs/features/hidden-results.md` (§15 = as built). P1 (web) built 2026-12-11; P2 API v1, P3 secret
+puzzles, P4 "My attempts" not yet.
+
+- **The model:** a hidden result is **no result** until its moment - a `hidden_result` row (versioned JSON payload
+  `Value\HiddenResultPayload`, `v: 1`; id = the add form's `time_id` = the future result's id), its photos in
+  `private/hidden-results/<playerId>/<id>/<n>`. Every read path stays untouched. **Only the files listed in
+  `HiddenResultCoverageTest` may read the table** (owner block, export, due ids, profile EXISTS, notifications,
+  deletion count, `IsPuzzleInUse`); `HiddenResultCanaryTest` renders the public surfaces - a new surface listing results
+  goes there.
+- **Never touch the add path for it:** `AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime` / `AddPuzzleTracking`,
+  their handlers and `PuzzleAddFormType` are unchanged; the release dispatches them as they are. A new field of an add
+  message must go into the payload (`HiddenResultPayloadParityTest` fails until it does - think about `VERSION`).
+- **Save (form):** plain `hidden_until[…]` inputs (`_add_form_field.html.twig` + `hidden_until_controller.js`), checked
+  by `AddFormHiddenUntil::check()` **before any dispatch** (moment ≤ 90 days and ≥ 1 min ahead, a pickable round via
+  `GetHiddenUntilRounds`, ≤ 20 waiting rows, one waiting first try per puzzle, PPM < 100) - refusal = 422, nothing saved,
+  no new puzzle. **Fails closed** (`could_not_check`). Collection mode ignores it. `SaveHiddenResultHandler` checks it
+  all again, copies photos, finishes a stopwatch now, queues the release.
+- **Release:** `ReleaseHiddenResultWhenDue` (async + `DelayStamp`, queued on save / Change time / not-first-try) = the
+  precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every
+  15 min (lily `9-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):
+  the normal add with the stored id, `SolvingTimeAlreadySaved` = success, extras replayed (custom values, photos 2-5,
+  "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting; first try taken →
+  `needs_attention` + `HiddenResultNeedsAttention` (one tap "Show it as not a first try"); other domain refusals →
+  `needs_attention`; anything else → waits (warning).
+- **Owner:** "Hidden for now" on the own profile (`#hidden-results`, loaded only when `PlayerProfile::$hasHiddenResults`),
+  badge "Hidden until …" (`hidden_until_moment()`), Show now / Change time / Delete (tracker only, POST + stateless
+  CSRF `hidden_results`, 303 back; others 404); registered co-puzzlers read-only. Own stats count from the release.
+- **Words:** "Don't show this result yet", "Hidden until …" - never "delayed", never "suspicious". All 6 locales
+  (`hidden_results.*`).
+- **Lifecycle:** player deletion cascades + `DeletePlayerStoredFilesHandler` lists the prefix; data download section
+  `hidden_results`; puzzle merge moves rows (`hiddenResults` in the audit, revert moves back).
+- **Kill switch** `HIDDEN_RESULTS` (feature_flags.md): 0 = no field; the block, actions and both release paths keep
+  working.

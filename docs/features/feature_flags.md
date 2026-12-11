@@ -472,6 +472,21 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   the same SQL takes them off.
 - **Remove when:** phase 2 has been live a few weeks without trouble - then drop the flag, keep the fail-open step.
 
+## "Don't show this result yet" in the add form (`HIDDEN_RESULTS`)
+
+- **Feature:** hidden results - a result saved hidden until a set time or the start of an event round, then added as a
+  normal result (`docs/features/hidden-results.md` §15 "As built (P1)")
+- **Flag:** env var `HIDDEN_RESULTS` → parameter `hiddenResults` (`config/services.php`), read only by
+  `AddFormHiddenUntil::isEnabled()`.
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the add form has no field (its bytes as before: the partial
+  is included only while `forForm()` gives a state) and a posted `hidden_until[…]` is ignored - the result is saved at
+  once.
+- **Not gated on purpose:** the owner's "Hidden for now" block and its actions, the notifications, the delayed release
+  message and the safety-net command `myspeedpuzzling:release-hidden-results` - nothing already waiting may get stuck.
+- **Gated files:** `src/Services/HiddenResults/AddFormHiddenUntil.php` (`isRequested()`, `forForm()`), used by
+  `PuzzleAddController`.
+- **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.
+
 ## Photos of the player's own copy (`COPY_PHOTOS`)
 
 - **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a

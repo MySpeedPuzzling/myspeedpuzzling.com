@@ -105,6 +105,29 @@ final class PuzzledMosaicRendererTest extends TestCase
     }
 
     /**
+     * 11 covers fill the piece without a leftover or a sliver: with every cover readable nothing is drawn flat, and an
+     * empty ImagickDraw must never reach Imagick::drawImage() ("Unable to draw image")
+     */
+    public function testEveryCoverReadableWithoutAnyFlatTileDraws(): void
+    {
+        $renderer = new PuzzledMosaicRenderer(new JigsawGeometry());
+        self::assertSame([], $renderer->layout(11)['edges']);
+
+        $tiles = [];
+
+        foreach (range(0, 10) as $index) {
+            $cover = new Imagick();
+            $cover->newImage(40, 40, new ImagickPixel(sprintf('#%02x7bf6', $index * 20)));
+            $cover->setImageFormat('png');
+            $tiles[] = ['bytes' => $cover->getImageBlob(), 'hex' => null];
+        }
+
+        $image = new Imagick();
+        $image->readImageBlob($renderer->draw($tiles));
+        self::assertSame('WEBP', $image->getImageFormat());
+    }
+
+    /**
      * A print file (CMYK) or a HEIC rendition (YCbCr) is turned into sRGB first - pasted as it is, orange turns blue
      */
     public function testACoverInAnotherColourspaceKeepsItsColours(): void

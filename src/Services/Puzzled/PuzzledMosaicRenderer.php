@@ -107,6 +107,9 @@ readonly final class PuzzledMosaicRenderer
         $layer->newImage(self::SIZE, self::SIZE, new ImagickPixel('transparent'));
         $layer->setImageFormat('png');
         $flat = new ImagickDraw();
+        // ImageMagick refuses to draw an empty ImagickDraw ("Unable to draw image") - a count whose layout has no
+        // leftovers and no slivers (11 covers) with every cover readable has no flat tile at all
+        $flatTiles = 0;
         $hexByCell = [];
 
         foreach ($assigned as [$cell, $tile]) {
@@ -116,6 +119,7 @@ readonly final class PuzzledMosaicRenderer
             if ($tile['image'] === null) {
                 $flat->setFillColor(new ImagickPixel($tile['hex'] ?? self::NO_COLOUR));
                 $flat->rectangle($x, $y, $x + $width - 1, $y + $height - 1);
+                $flatTiles++;
 
                 continue;
             }
@@ -137,9 +141,12 @@ readonly final class PuzzledMosaicRenderer
             [$x, $y, $width, $height] = self::rectangle($layout, $gap, $cell['column'], $cell['row']);
             $flat->setFillColor(new ImagickPixel(self::shaded(self::neighbourOf($hexByCell, $cell['column'], $cell['row']))));
             $flat->rectangle($x, $y, $x + $width - 1, $y + $height - 1);
+            $flatTiles++;
         }
 
-        $layer->drawImage($flat);
+        if ($flatTiles > 0) {
+            $layer->drawImage($flat);
+        }
 
         // The piece's own smooth edge cuts the grid
         $mask = new Imagick();

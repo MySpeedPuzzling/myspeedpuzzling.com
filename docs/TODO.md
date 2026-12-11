@@ -9,6 +9,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk the drawer on a device with a dev server on this branch: the real `.native-menu-drawer` markup, the current page marked, the ripple, a signed-in player (the emulator walk used injected CSS against main's server)
 - [ ] Sign-in / sign-out start-over and profile sub-tab replaces with the new motion (unit-tested only: replace has no motion, clear_all is untouched)
 - [ ] RTL on a device (the forced-RTL developer setting needs a reboot)
+- [ ] TalkBack: the drawer is announced by the page's title, ☰ as "Open navigation menu" (the emulator image has no TalkBack)
 - [ ] Predictive back preview for pushed screens: Hotwire's activity Back callback takes no progress - needs a Hotwire Native Android change (or our own callback driving the fragment transition)
 
 ## Gift vouchers (`docs/features/gift-vouchers.md`, 2026-12-09)

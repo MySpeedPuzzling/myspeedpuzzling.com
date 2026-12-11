@@ -212,7 +212,7 @@ progress: `STATUS.md` there.
 - **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
   the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
   decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
-  `native_menu` (Variant 1, native-chrome.md "Menu sheet"; `.native-menu*` in `_native-app.scss`; Android `nav-drawer`: ☰ left + side sheet, shared axis - "Navigation drawer") - **about the site only** since 2026-12-05: the
+  `native_menu` (Variant 1, native-chrome.md "Menu sheet"; `.native-menu*` in `_native-app.scss`; Android `nav-drawer`: ☰ left, drawer - "Navigation drawer") - **about the site only** since 2026-12-05: the
   player's own things are on the Me tab's **"You" page** (`native_you`, native-chrome.md "You page" - the tab's
   start URL and its gate send top-bar shells there, `NativeTabController::startsOnTheYouPage()`; an ordinary page,
   never a modal; older shells keep the profile + full `/more`). The tab is labelled **"Me"** since F9 (Já, Ich, Yo,
@@ -250,7 +250,7 @@ progress: `STATUS.md` there.
   three times - actions are POSTs (form, `data-turbo-method="post"` link, fetch). `StateChangingGetRoutesTest` lists
   the reviewed exceptions (idempotent mark-read, callbacks).
 - **Store review pieces on the website** (2026-12-02): the Help and support page `contact` (`/en/contact` = the
-  stores' support URL, the one public address `Value\SupportContact::EMAIL`, used by
+  stores' support URL, the one public address `Value\SupportContact::EMAIL` = support@myspeedpuzzling.com, used by
   every page, e-mail, legal text and store listing - never a personal address in public, `ContactControllerTest` guards it); `_legal_links.html.twig` (support, privacy, terms, data
   deletion) at the end of the app menu (`native/_menu_items.html.twig`) and in Edit profile (apps only) - the footer
   is hidden in the apps; **no Google Analytics in the apps** (`load_analytics … and is_web()` in `base.html.twig`;

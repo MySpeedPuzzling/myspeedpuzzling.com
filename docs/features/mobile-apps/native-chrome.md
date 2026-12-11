@@ -2276,7 +2276,7 @@ leading ☰ or the drawer to a build that would draw it wrong.
   drag; no ✕ and no toolbar (`msp_fragment_web_side_sheet.xml`). Width = screen − 56 dp, at most 360 dp
   (`NavDrawerWidth`, M3's modal drawer; 304 dp on a 360 dp phone). It runs top to bottom under the status and
   navigation bars (the sheet's frames stop fitting system windows, the page gets the bars as padding, dark status icons).
-  TalkBack announces it by the page's title (pane title + dialog title). It is a `MspWebBottomSheetFragment` underneath,
+  For TalkBack it carries the page's title (pane title + dialog title - set in code, not yet heard with TalkBack). It is a `MspWebBottomSheetFragment` underneath,
   so the error screen and the tap-a-link-closes-the-sheet behaviour are the bottom sheet's. No custom edge swipe to open
   it (Jan, point 2 - the edge is the system's Back).
 - **Leading ☰** (`NavButtons.leading()`, `LeadingBar.kt`): a `button` with `style: "drawer"` on the left is never an
@@ -2320,10 +2320,14 @@ leading ☰ or the drawer to a build that would draw it wrong.
 **Checked on the emulator** (Android 16, 2026-12-11, debug build, the drawer rule from the bundled path configuration
 because the dev server ran main; the leading ☰ and the drawer CSS injected over DevTools): the drawer opens from the
 start edge with the page visible beside it (the screenshot under the scrim, not white); closes with Back (gesture with
-the predictive shrink, and the 3-button bar), a scrim tap; a tile opens the page with the shared axis X; the leading ☰
+the predictive shrink, and a tap on the 3-button bar's Back), a scrim tap; a tile opens the page with the shared axis X; the leading ☰
 on a tab root (☰ then logo) and on a pushed screen (← then ☰), 48 dp, TalkBack labels; "Remove animations" = instant
 cuts; tab re-tap back to the root without a blank frame; search and the sign-in sheet open and close cleanly; tiles in
-de / fr / es / cs / ja at 304 dp - two columns, nothing cut, at most two lines. Not checked on the emulator: RTL (the
+de / fr / es / cs / ja at 304 dp - two columns, nothing cut, at most two lines; the shell's visits to `/menu` carry the
+page under it as `Referer` (dev server profiler: `/native/en/welcome`, `/en/events`); **an installed build without the
+destination** (main's shell with the new path configuration bundled, remote off) opens the bottom sheet through
+`fallback_uri` - every shipped build is Hotwire Native Android 1.4.1. Fast Search → Back → Back: the search fades out
+on Y and Home comes back clean (main's crossfade shows the search page ghosted over Home for a moment). Not checked on the emulator: RTL (the
 forced-RTL developer setting did not take without a reboot - the drawer uses `Gravity.START` and the toolbar mirrors
 itself), sign-in / sign-out start-over and profile sub-tab replaces (need an account on the dev server; covered by
 `ScreenMotionTest` - replace and replace_root have no motion, clear_all is untouched). A stale-tile glitch on the Events

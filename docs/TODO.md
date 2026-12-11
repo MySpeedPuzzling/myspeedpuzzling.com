@@ -94,6 +94,11 @@ that would otherwise be forgotten. Newest section on top.
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
   the opt-outs, the `push_comments_*` limiters and the comment rate limits at their limit - written 2026-12-10
 - [x] Switch on: `FEED_COMMENTS=1` on production for everybody 2026-12-11 (Jan; lily `0c1fdf1`)
+- [ ] Unread mark (phase doc "Unread mark (2026-12-11)"): after the deploy, EXPLAIN `summariesFor()` on production
+  for a signed-in owner of a busy page (the mark joined by `result_comment_read_unique`, the own-comment `MAX … FILTER`
+  by `solving_time_id`) - only checked on synthetic rows in a test database; walk "2 new" in the apps
+  (looked at in a render at 320 px 2026-12-11, 6 locales, the beacon clearing the feed card under the modal); the mark is "now", so a comment arriving
+  between the render and the beacon (or behind "Show earlier") counts as read - revisit if people miss replies
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 

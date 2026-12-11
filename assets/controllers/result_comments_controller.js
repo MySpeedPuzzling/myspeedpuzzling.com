@@ -111,6 +111,12 @@ export default class extends Controller {
 
             if (response.ok) {
                 clearUnread(timeId);
+
+                // Once: a copy of this page kept for Back (the apps) must never send it again - also when the modal
+                // closed while the answer was on its way (the attribute is written on the element either way)
+                if (this.timeValue === timeId) {
+                    this.seenUrlValue = '';
+                }
             }
         } catch {
             // Stays unread - the next visit tries again

@@ -265,7 +265,8 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   after `GREATEST(result_comment_read.read_at, own newest comment)`. Counted in the same `summariesFor()` statement (mark
   joined by its unique key, one LATERAL `COUNT … FILTER`) - no statement more on any page. Read by the detail thread's
   beacon (in view 1 s → `result_comments_seen` → `MarkResultCommentsRead`, lock `result-social:<time>`; also reads the
-  two bell row types) and by writing; never by the feed. Counts endpoint returns `unread` + `labels` as ready text.
+  two bell row types; sent once) and by writing; never by the feed. Counts endpoint returns `unread` + `labels` as ready
+  text. Guards also `ResultCommentsUnreadScriptTest` (jsdom).
 - **Guards**: `ResultCommentsTest`, `CommentNotificationsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`,
   `ResultCommentsQueryBudgetTest`, `ResultCommentsUnreadTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4
   and unread per viewer kind, through `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),

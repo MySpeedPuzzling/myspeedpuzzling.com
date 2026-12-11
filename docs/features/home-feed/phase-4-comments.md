@@ -1274,7 +1274,8 @@ Jan: "it would be great to have like '(icon) 5 (2 unread)' when i commented some
   → the mark to now + the viewer's `ResultComments` / `ResultCommentReplies` bell rows of that result read
   (`Notification::readBy()`, a read row keeps its read time) - the bell and the mark agree. On the 204 the script
   empties every `.rc-entry-unread-<time>` on the page (the feed card under the modal too) and puts the entries' names
-  back. A tab in the background waits until it is shown again. The feed never marks anything read.
+  back, and the thread drops its beacon (sent once - a copy of the page kept for Back never sends again). A tab in the
+  background waits until it is shown again. The feed never marks anything read.
 - **Writing** (`AddResultCommentHandler`) moves the author's mark to now; the comment POST's stream answer updates every
   `.rc-entry-unread-<time>` too (comment POST 22 → 24 statements: the mark's find + write). A thread rendered without
   anything new clears stale marks on the page by itself (`seenUrlValueChanged('')`).
@@ -1288,7 +1289,11 @@ Jan: "it would be great to have like '(icon) 5 (2 unread)' when i commented some
   the newest author, a non-participant with a stray mark, guest), `ResultCommentsGateTest` (the route listed),
   `ResultCommentsQueryBudgetTest` (beacon ≤ 11), `ProfileSocialTest`, `CommentPluralsTest`, `BlocklistCanaryTest` (a
   blocked author's later comment is not new to the blocker), `PrivateProfileCanaryTest` (a private author's comment is
-  "1 new" as a number only).
+  "1 new" as a number only), `ResultCommentsUnreadScriptTest` (jsdom, the real Stimulus: sent once after a second in
+  view, only threads in view, cleared page-wide with the names put back on a 2xx, kept on a failure, a reconnected copy
+  sends nothing, a thread without the beacon clears its marks).
+- **Open** (docs/TODO.md): production EXPLAIN after the deploy; a browser / apps walk (320 px, 6 locales); the mark is
+  "now", so a comment arriving between the render and the beacon, or behind "Show earlier", is read unseen (the spec).
 
 ### Privacy policy lines (drafted 2026-12-09 - superseded by the live text, see Follow-ups)
 

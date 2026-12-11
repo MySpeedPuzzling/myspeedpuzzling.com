@@ -97,6 +97,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
                 webView = WebViewHandOver.holder(this, session.webView).name.lowercase(),
                 sessionReady = session.isReady,
                 lastProposal = ShellTrail.lastProposal(navigator.configuration.name),
+                pageStage = ShellTrail.lastPageStage(navigator.configuration.name),
             )
         },
     )

@@ -40,7 +40,7 @@ readonly final class GetPuzzleListInsights
         $difficultyJoin = $withDifficulty ? 'LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = p.id' : '';
 
         $hidden = PuzzleArtists::sqlHidden('p');
-        $artists = PuzzleArtists::sql('p.id');
+        $artists = PuzzleArtists::sql('p.id', withOtherNames: true);
 
         $query = <<<SQL
 SELECT

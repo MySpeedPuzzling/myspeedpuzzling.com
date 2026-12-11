@@ -48,6 +48,7 @@ final class MergeArtistController extends AbstractController
                 $intoArtistId,
                 $player->playerId,
                 puzzleIds: $this->getArtists->puzzleIdsOf($artistId),
+                keepNames: $request->request->getBoolean('keepNames'),
             ));
             $this->addFlash('success', 'Merged - its puzzles have the other artist now, and its old address redirects there.');
 

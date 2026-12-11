@@ -84,7 +84,8 @@
         "url": {{ (is_first_page ? artist_url : url('artist_detail_page', {slug: artist.slug, page: pagination.page}))|json_ld }},
         "about": {
             "@type": "Person",
-            "name": {{ artist.name|json_ld }},
+            "name": {{ artist.name|json_ld }},{% if artist.otherNames is not empty %}
+            "alternateName": {{ artist.otherNames|json_ld }},{% endif %}
             "url": {{ artist_url|json_ld }}{% if artist.photo is not null %},
             "image": {{ artist.photo|thumbnail('avatar')|json_ld }}{% endif %}
 
@@ -120,6 +121,9 @@
         <div style="min-width: 0;">
             <p class="text-muted small mb-0">{{ 'artists.detail.kicker'|trans }}</p>
             <h1 class="mb-1 text-break">{{ is_first_page ? artist.name : artist_title }}</h1>
+            {% if is_first_page and artist.otherNames is not empty %}
+                <p class="mb-1 small text-muted text-break" data-artist-other-names>{{ 'puzzle_detail.summary.facts.also_known_as'|trans }}: {{ artist.otherNames|join(', ') }}</p>
+            {% endif %}
             {% if artist.country is not null %}
                 <p class="mb-1 small" data-artist-country>
                     <span class="fi fi-{{ artist.country.name }} me-1" aria-hidden="true"></span>{{ artist.country.localizedName(app.request.locale) }}

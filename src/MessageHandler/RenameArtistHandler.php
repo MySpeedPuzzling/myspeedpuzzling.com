@@ -22,7 +22,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * A moderator corrects an artist's name (docs/features/artists/README.md "Moderator tools"). The key follows the name;
- * a name another artist has already is refused - that is a merge. The slug follows too: the old one becomes a redirect
+ * a name another artist has already (main or other name) is refused - that is a merge. A rename to one of the
+ * artist's own other names swaps the two ("Make main", docs/features/artists/other-names.md). The slug follows too: the old one becomes a redirect
  * (never handed out again), an old slug of the same artist comes back to it. Records an artist_renamed decision.
  */
 #[AsMessageHandler]
@@ -63,10 +64,20 @@ readonly final class RenameArtistHandler
             return;
         }
 
-        $other = $this->artistRepository->findByNameKey($key);
+        // Another artist's name or other name - the same person, a merge
+        $other = $this->artistRepository->findOtherHavingAnyNameKey([$key], $artist);
 
-        if ($other !== null && $other->id->equals($artist->id) === false) {
-            throw new InvalidArtistChange(sprintf('"%s" is another artist already - merge into it instead.', $other->name));
+        if ($other !== null) {
+            throw new InvalidArtistChange(sprintf('"%s" is the artist %s already - merge into it instead.', $name, $other->name));
+        }
+
+        // One of its own other names becomes the main name ("Make main") - the old main name takes its place
+        $otherNames = $artist->otherNames;
+        $promotedOtherName = in_array($key, array_map(ArtistName::key(...), $otherNames), true);
+
+        if ($promotedOtherName) {
+            $otherNames = array_values(array_filter($otherNames, static fn (string $otherName): bool => ArtistName::key($otherName) !== $key));
+            array_unshift($otherNames, $artist->name);
         }
 
         $oldName = $artist->name;
@@ -85,6 +96,7 @@ readonly final class RenameArtistHandler
         }
 
         $artist->rename($name, $key, $slug, $this->clock->now());
+        $artist->changeOtherNames($otherNames, $this->clock->now());
 
         $this->puzzleModerationDecisionRecorder->record(
             action: PuzzleModerationAction::ArtistRenamed,
@@ -95,6 +107,7 @@ readonly final class RenameArtistHandler
                 'name' => $name,
                 'previousSlug' => $oldSlug,
                 'slug' => $slug,
+                'previousNameKeptAsOther' => $promotedOtherName,
             ],
         );
     }

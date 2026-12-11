@@ -95,3 +95,12 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   (`PuzzleTextSearch::artistTest()`, `= ANY(ARRAY(…))` to keep the trigram BitmapOr, gated by `codesPublic()`, score
   0 = lowest tier). Header search: "Artists" group ≤ 5. API v1: `artists` last on the cards (batch; detail reuses its
   overview), `artist` filter. The A-Z list is noindex + out of the sitemap while nobody is listed (`anyListed()`)
+- **Other names (2026-12-11, Vroni)**: `docs/features/artists/other-names.md` - `artist.other_names` (jsonb list, ≤ 20,
+  no language) + `other_name_keys` (`"\nkey\n…"`, `''` none); changed only via `Artist::changeOtherNames()` (also
+  `rename()` callers). One person per key across artists: checked under `LOCK_KEY` (`findOtherHavingAnyNameKey()`), a
+  typed name is looked up by `findByAnyNameKey()` (main first, then oldest - never throws). **Every artist "contains"
+  search uses `ArtistName::sqlMatches()`** (picker, admin list, filters, header/site search, A-Z, `PuzzleTextSearch`),
+  lists' `searchLines()` include them (`sql(withOtherNames: true)` / `ofPuzzles()`); a hit by an other name says
+  "Matched: …" (`ArtistOption::$matchedOtherName`). Moderators edit them on `/admin/artists/{id}` ("Make main" = rename
+  to it = swap); merges keep the merged names (`keepNames`, untick for a typo); artist page "Also known as" +
+  `alternateName`. Picker scores every server option (`score: () => () => 1`) and never offers "Add" for a known name

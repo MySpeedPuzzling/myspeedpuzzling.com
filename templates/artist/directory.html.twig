@@ -89,7 +89,7 @@
             <h2 class="h5 border-bottom pb-1">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</h2>
             <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-1 mb-0">
                 {% for artist in artists %}
-                    <li class="col" data-artist-entry data-directory-search-target="entry" data-search="{{ artist.name|search_fold }}"{{ matching[artist.slug] is defined ? '' : ' hidden' }}>
+                    <li class="col" data-artist-entry data-directory-search-target="entry" data-search="{{ artist.allNames|map(name => name|search_fold)|join("\n") }}"{{ matching[artist.slug] is defined ? '' : ' hidden' }}>
                         <a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ artist.name }}</a>
                         <small class="text-muted">({{ 'brand_directory.puzzles_count'|trans({'%count%': artist.puzzlesCount, '%formatted_count%': artist.puzzlesCount|plain_number}) }})</small>
                     </li>

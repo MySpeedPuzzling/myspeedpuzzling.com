@@ -5,6 +5,8 @@ Design of record for the artist/designer of a puzzle's picture - feature request
 (61 votes), GitHub issue #513. "The artist/designer name should be another information to be added to the puzzle data.
 I would like to be able to filter by or search for puzzles designed by a specific artist."
 
+**Other names** (aliases, other spellings - added 2026-12-11): [other-names.md](other-names.md).
+
 Built in six phases, each its own PR, merged and deployed before the next that depends on it. What is built is in
 [STATUS.md](STATUS.md); the as-built summary for every session is `.claude/rules/features/artists.md`.
 

@@ -22,6 +22,28 @@ readonly final class ArtistDirectoryEntry
         public string $slug,
         public string $letter,
         public int $puzzlesCount,
+        /** @var list<string> The artist's other names - the search finds it by them too */
+        public array $otherNames = [],
     ) {
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function otherNamesFromJson(mixed $json): array
+    {
+        $decoded = is_string($json) ? json_decode($json, true) : null;
+
+        return is_array($decoded) ? array_values(array_filter($decoded, is_string(...))) : [];
+    }
+
+    /**
+     * Every name, main first - what the list's search looks in.
+     *
+     * @return list<string>
+     */
+    public function allNames(): array
+    {
+        return [$this->name, ...$this->otherNames];
     }
 }

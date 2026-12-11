@@ -173,15 +173,26 @@ SQL;
         }
 
         $rows = $this->database->executeQuery(
-            'SELECT artist.name, artist.slug, artist.name_key, (SELECT COUNT(*) FROM puzzle_artist WHERE puzzle_artist.artist_id = artist.id) AS puzzles_count FROM artist WHERE artist.name_key IN (:keys)',
-            ['keys' => array_values(array_unique($keys))],
-            ['keys' => ArrayParameterType::STRING],
+            // The proposed name may be an artist's other name ("Tom Shifter Wood" of Tom Wood) - that artist exists too
+            'SELECT artist.name, artist.slug, artist.name_key, artist.other_name_keys, (SELECT COUNT(*) FROM puzzle_artist WHERE puzzle_artist.artist_id = artist.id) AS puzzles_count FROM artist WHERE artist.name_key IN (:keys) OR artist.other_name_keys LIKE ANY (ARRAY[:lines]) ORDER BY artist.created_at DESC',
+            [
+                'keys' => array_values(array_unique($keys)),
+                'lines' => array_values(array_map(static fn (string $key): string => '%' . addcslashes("\n" . $key . "\n", '%_\\') . '%', array_unique($keys))),
+            ],
+            ['keys' => ArrayParameterType::STRING, 'lines' => ArrayParameterType::STRING],
         )->fetchAllAssociative();
 
+        /** @var list<array{name: string, slug: string, name_key: string, other_name_keys: string, puzzles_count: int|string}> $rows */
         $byKey = [];
 
         foreach ($rows as $row) {
-            /** @var array{name: string, slug: string, name_key: string, puzzles_count: int|string} $row */
+            // Oldest last, so it wins a key two artists share; a main name always beats an other name
+            foreach (array_filter(explode("\n", $row['other_name_keys'])) as $otherKey) {
+                $byKey[$otherKey] = $row;
+            }
+        }
+
+        foreach ($rows as $row) {
             $byKey[$row['name_key']] = $row;
         }
 

@@ -166,6 +166,10 @@
                         <span class="ss-thumb ss-thumb-round" aria-hidden="true"><i class="bi-palette"></i></span>
                         <span class="ss-row-text">
                             <span class="ss-row-title">{{ highlight(artist.name, q) }}</span>
+                            {#- Found by one of the artist's other names (docs/features/artists/other-names.md); highlight() escapes it -#}
+                            {% if artist.matchedOtherName is not null %}
+                                <span class="ss-row-meta">{{ 'puzzle_name_display.matched'|trans({'%name%': '<b>' ~ highlight(artist.matchedOtherName, q) ~ '</b>'})|raw }}</span>
+                            {% endif %}
                             <span class="ss-row-meta">{{ 'site_search.brand_puzzles'|trans({'%count%': artist.puzzlesCount}) }}</span>
                         </span>
                     </a>

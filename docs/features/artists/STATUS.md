@@ -288,6 +288,10 @@ The living record of what is built (design of record: [README.md](README.md)).
   the header's #CODE line wraps inside the viewport. (A player profile page scrolls 8 px sideways at 375 px on main
   too - its results table, not the header.)
 
+## Other names (2026-12-11)
+
+Built - [other-names.md](other-names.md) "As built" (promised to Vroni, MSP #623, F296).
+
 ## Open
 
 - Nothing from P2 / P6.

@@ -55,7 +55,7 @@ final class ArtistDirectoryController extends AbstractController
         foreach ($artists as $artist) {
             $artistsByLetter[$artist->letter][] = $artist;
 
-            if ($foldedQuery === '' || SearchText::foldedContains(SearchText::fold($artist->name), $foldedQuery)) {
+            if ($foldedQuery === '' || array_any($artist->allNames(), static fn (string $name): bool => SearchText::foldedContains(SearchText::fold($name), $foldedQuery))) {
                 $matching[$artist->slug] = true;
                 $matchingLetters[$artist->letter] = true;
             }

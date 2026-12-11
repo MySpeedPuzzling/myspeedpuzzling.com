@@ -70,6 +70,10 @@
                             <a data-turbo-frame="_top" href="{{ path('artist_detail', {slug: artist.slug}) }}">
                                 {{ highlight(artist.name, this.query) }}
                                 <small class="text-muted">({{ artist.puzzlesCount }})</small>
+                                {#- Found by an other name of the artist; highlight() escapes it -#}
+                                {% if artist.matchedOtherName is not null %}
+                                    <small class="text-muted">· {{ highlight(artist.matchedOtherName, this.query) }}</small>
+                                {% endif %}
                             </a>
                         </span>
                     {% endfor %}

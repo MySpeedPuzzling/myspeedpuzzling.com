@@ -12,7 +12,8 @@ namespace SpeedPuzzling\Web\Value;
 readonly final class PuzzleArtists
 {
     /**
-     * @param list<array{id: string, name: string, slug?: string}> $artists `slug` only from sql(withSlugs: true)
+     * @param list<array{id: string, name: string, slug?: string, otherNames?: list<string>}> $artists `slug` only from
+     *        sql(withSlugs: true), `otherNames` only from sql(withOtherNames: true) and GetArtists::ofPuzzles()
      */
     public function __construct(
         public array $artists = [],
@@ -23,9 +24,11 @@ readonly final class PuzzleArtists
      * The artists of the puzzle `$puzzleIdColumn` names, as a json list - '[]' for none. `$withSlugs` adds each one's
      * slug (the puzzle page links the artist pages) - the record queries and the internal API keep {id, name}.
      */
-    public static function sql(string $puzzleIdColumn, bool $withSlugs = false): string
+    public static function sql(string $puzzleIdColumn, bool $withSlugs = false, bool $withOtherNames = false): string
     {
         $slug = $withSlugs ? ", 'slug', artist.slug" : '';
+        // The lists' text filter finds a puzzle by its artist's other names too (searchLines())
+        $slug .= $withOtherNames ? ", 'otherNames', artist.other_names" : '';
 
         return <<<SQL
 (SELECT COALESCE(json_agg(json_build_object('id', artist.id, 'name', artist.name{$slug}) ORDER BY puzzle_artist.position, puzzle_artist.artist_id), '[]'::json)
@@ -47,6 +50,28 @@ SQL;
             . " OR ({$puzzleAlias}.hide_image_until IS NOT NULL AND {$puzzleAlias}.hide_image_until > :now::timestamp))";
     }
 
+    /**
+     * @return array{id: string, name: string, slug?: string, otherNames?: list<string>}
+     */
+    public static function entry(string $id, string $name, mixed $slug = null, mixed $otherNames = null): array
+    {
+        $entry = ['id' => $id, 'name' => $name];
+
+        if (is_string($slug)) {
+            $entry['slug'] = $slug;
+        }
+
+        if (is_string($otherNames)) {
+            $otherNames = json_decode($otherNames, true);
+        }
+
+        if (is_array($otherNames)) {
+            $entry['otherNames'] = array_values(array_filter($otherNames, is_string(...)));
+        }
+
+        return $entry;
+    }
+
     public static function fromJson(mixed $json): self
     {
         $decoded = is_string($json) ? json_decode($json, true) : $json;
@@ -59,9 +84,7 @@ SQL;
 
         foreach ($decoded as $artist) {
             if (is_array($artist) && is_string($artist['id'] ?? null) && is_string($artist['name'] ?? null)) {
-                $artists[] = is_string($artist['slug'] ?? null)
-                    ? ['id' => strtolower($artist['id']), 'name' => $artist['name'], 'slug' => $artist['slug']]
-                    : ['id' => strtolower($artist['id']), 'name' => $artist['name']];
+                $artists[] = self::entry(strtolower($artist['id']), $artist['name'], $artist['slug'] ?? null, $artist['otherNames'] ?? null);
             }
         }
 
@@ -91,13 +114,16 @@ SQL;
 
     /**
      * The names folded like the search keys (SearchText::fold()), one line each - appended to a list item's
-     * `data-search`, so the lists' text filter finds a puzzle by its artist too. '' without artists.
+     * `data-search`, so the lists' text filter finds a puzzle by its artist too - by an other name as well when the
+     * query read them. '' without artists.
      */
     public function searchLines(): string
     {
         $lines = '';
 
-        foreach ($this->names() as $name) {
+        $names = array_merge(...array_map(static fn (array $artist): array => [$artist['name'], ...($artist['otherNames'] ?? [])], $this->artists));
+
+        foreach ($names as $name) {
             $folded = SearchText::fold($name);
 
             if ($folded !== '') {

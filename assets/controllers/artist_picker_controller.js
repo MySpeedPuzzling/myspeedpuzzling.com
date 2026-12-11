@@ -67,6 +67,9 @@ export default class extends Controller {
             valueField: 'value',
             labelField: 'text',
             searchField: ['text'],
+            // The server matched every option it sent - by the main name or one of the artist's other names
+            // (docs/features/artists/other-names.md): never filter them out again here by the main name alone
+            score: () => () => 1,
             // Most puzzles first, like the server orders them; what the visitor typed decides among the loaded ones
             sortField: [{ field: '$score', direction: 'desc' }, { field: 'count', direction: 'desc' }, { field: 'text', direction: 'asc' }],
             mode: 'multi',
@@ -94,7 +97,7 @@ export default class extends Controller {
 
                 const folded = this.fold(name);
 
-                return !Object.values(this.tomSelect?.options || {}).some((option) => this.fold(option.text) === folded);
+                return !Object.values(this.tomSelect?.options || {}).some((option) => [option.text, ...(option.otherNames || [])].some((known) => this.fold(known) === folded));
             },
             // Every query goes to the server (an empty one too: the most common artists)
             shouldLoad: () => true,
@@ -104,11 +107,18 @@ export default class extends Controller {
 
                 fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
                     .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-                    .then((data) => callback((data.artists || []).map((artist) => ({ value: artist.id, text: artist.name, count: artist.count }))))
+                    .then((data) => callback((data.artists || []).map((artist) => ({
+                        value: artist.id,
+                        text: artist.name,
+                        count: artist.count,
+                        otherNames: artist.otherNames || [],
+                        matched: artist.matched || null,
+                    }))))
                     .catch(() => callback());
             },
             render: {
-                option: (artist) => `<div>${escapeHtml(artist.text)}${artist.isNew ? '' : ` <span class="text-muted">(${Number(artist.count) || 0})</span>`}</div>`,
+                // "Tom Wood (12) · Tom Shifter Wood" when the query matched another name of the artist
+                option: (artist) => `<div>${escapeHtml(artist.text)}${artist.isNew ? '' : ` <span class="text-muted">(${Number(artist.count) || 0})</span>`}${artist.matched ? ` <span class="text-muted small">· ${escapeHtml(artist.matched)}</span>` : ''}</div>`,
                 item: (artist) => `<div>${escapeHtml(artist.text)}</div>`,
                 option_create: (data) => `<div class="create">${escapeHtml(texts.create || 'Add').replace('%name%', `<strong>${escapeHtml(data.input)}</strong>`)}</div>`,
                 no_results: () => `<div class="no-results">${escapeHtml(texts.noResults || '')}</div>`,

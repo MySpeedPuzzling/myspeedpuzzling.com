@@ -151,7 +151,8 @@ readonly final class SiteSearch
             SiteSearchResults::ORGANIZERS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchOrganizer $organizer): string => $organizer->name, array_slice($organizers, 0, self::ORGANIZERS_LIMIT))),
             SiteSearchResults::BRANDS => $this->bestTier($query, $textQuery, array_map(static fn ($brand): string => $brand->name, $mixedViewBrands)),
             SiteSearchResults::EVENTS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchEvent $event): string => $event->name, array_slice($events, 0, self::EVENTS_LIMIT))),
-            SiteSearchResults::ARTISTS => $this->bestTier($query, $textQuery, array_map(static fn ($artist): string => $artist->name, array_slice($artists, 0, self::ARTISTS_LIMIT))),
+            // Every name of an artist counts - "Tom Shifter Wood" typed is an exact match of Tom Wood
+            SiteSearchResults::ARTISTS => $this->bestTier($query, $textQuery, array_merge(...array_map(static fn ($artist): array => [$artist->name, ...$artist->otherNames], array_slice($artists, 0, self::ARTISTS_LIMIT)))),
         ];
 
         // A scanned or typed code of a shown puzzle is the best match there is

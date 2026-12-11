@@ -90,6 +90,30 @@ final class ModeratorAccessTest extends WebTestCase
         self::assertSame('Clara Brushwood-Lee', $artist->name);
     }
 
+    public function testModeratorGivesAnArtistOtherNamesAndThePagesFindIt(): void
+    {
+        $browser = $this->signedInModerator();
+
+        $crawler = $browser->request('GET', '/admin/artists/' . ArtistFixture::ARTIST_CLARA);
+        $token = $crawler->filter('[data-artist-other-names-card] input[name="_token"]')->attr('value');
+        $browser->request('POST', '/admin/artists/' . ArtistFixture::ARTIST_CLARA . '/other-names', [
+            '_token' => $token,
+            'otherNames' => ['Tom Shifter Wood', ''],
+        ]);
+
+        self::assertResponseRedirects('/admin/artists/' . ArtistFixture::ARTIST_CLARA);
+        $crawler = $browser->followRedirect();
+        self::assertSame('Tom Shifter Wood', $crawler->filter('[data-artist-other-names-card] input[name="otherNames[]"]')->attr('value'));
+
+        // The public page says so, the list's search finds it by that name
+        $crawler = $browser->request('GET', '/en/puzzle/artist/' . ArtistFixture::ARTIST_CLARA_SLUG);
+        self::assertStringContainsString('Tom Shifter Wood', $crawler->filter('[data-artist-other-names]')->text());
+        self::assertStringContainsString('"alternateName"', (string) $browser->getResponse()->getContent());
+
+        $crawler = $browser->request('GET', '/en/puzzle/artists?q=shifter');
+        self::assertSame(['/en/puzzle/artist/' . ArtistFixture::ARTIST_CLARA_SLUG], $crawler->filter('[data-artist-entry]:not([hidden]) a')->extract(['href']));
+    }
+
     public function testAPlayerIsForbiddenTheArtistTools(): void
     {
         $browser = self::createClient();

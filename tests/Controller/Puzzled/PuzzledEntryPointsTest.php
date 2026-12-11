@@ -14,12 +14,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The entry points of Puzzled 2026 (docs/features/feature_flags.md "PUZZLED_2026" + "PUZZLED_2026_ANNOUNCEMENT"): the
+ * The entry points of Puzzled 2026 (docs/features/puzzled-2026.md + feature_flags.md "PUZZLED_2026_ANNOUNCEMENT"): the
  * menu row (web avatar dropdown, the apps' "You" page and an older shell's More page - one list,
  * _account_menu_items.html.twig), the card on the Hub (the signed-in Home of the web and the apps), the banner on the
- * player's OWN profile and the web-only announcement modal. All of them ask puzzled_visible(): while dark only an admin
- * gets them; once the flag is on every signed-in player; a guest never. Whoever the gate keeps out gets no trace in the
- * HTML - not a hidden element, not the story's URL, not the name.
+ * player's OWN profile and the web-only announcement modal. All of them ask puzzled_visible(): every signed-in player
+ * with a solve of the year, a guest never. Whoever the gate keeps out gets no trace in the HTML - not a hidden element,
+ * not the story's URL, not the name.
  */
 final class PuzzledEntryPointsTest extends WebTestCase
 {
@@ -48,24 +48,19 @@ final class PuzzledEntryPointsTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{bool, string, bool}>
+     * @return iterable<string, array{string, bool}>
      */
     public static function viewers(): iterable
     {
-        foreach ([false, true] as $flag) {
-            foreach (array_keys(self::VIEWERS) as $viewer) {
-                // While dark only an admin; once on, every signed-in player - a guest never
-                $expected = $viewer === self::ADMIN || ($flag && $viewer === self::PLAYER);
-
-                yield sprintf('flag %s, %s', $flag ? 'on' : 'off', $viewer) => [$flag, $viewer, $expected];
-            }
+        foreach (array_keys(self::VIEWERS) as $viewer) {
+            // Every signed-in player - a guest never
+            yield $viewer => [$viewer, $viewer !== self::ANONYMOUS];
         }
     }
 
     #[DataProvider('viewers')]
-    public function testTheEntryPointsFollowTheGate(bool $flag, string $viewer, bool $expected): void
+    public function testTheEntryPointsFollowTheGate(string $viewer, bool $expected): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', $flag);
         $browser = self::createClient();
         $player = self::VIEWERS[$viewer];
 
@@ -118,7 +113,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
 
     public function testOnTheWebTheLinksLeaveTurboOutInTheAppsTheyAreVisits(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
@@ -144,7 +138,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
 
     public function testHiddenCardStaysHiddenAndTheMenuKeepsTheStory(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
@@ -166,22 +159,18 @@ final class PuzzledEntryPointsTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{bool, string, string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function someoneElsesProfile(): iterable
     {
-        foreach ([false, true] as $flag) {
-            yield sprintf('flag %s, an admin on a player\'s profile', $flag ? 'on' : 'off') => [$flag, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR];
-        }
-
-        yield 'flag on, a player on an admin\'s profile' => [true, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN];
-        yield 'flag on, a player on another player\'s profile' => [true, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
+        yield 'an admin on a player\'s profile' => [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR];
+        yield 'a player on an admin\'s profile' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN];
+        yield 'a player on another player\'s profile' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
     }
 
     #[DataProvider('someoneElsesProfile')]
-    public function testTheBannerIsOnlyOnTheOwnProfile(bool $flag, string $viewer, string $profile): void
+    public function testTheBannerIsOnlyOnTheOwnProfile(string $viewer, string $profile): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', $flag);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $viewer);
 
@@ -195,26 +184,24 @@ final class PuzzledEntryPointsTest extends WebTestCase
     /**
      * The announcement modal: its own switch (PUZZLED_2026_ANNOUNCEMENT), off by default, AND the gate.
      *
-     * @return iterable<string, array{bool, bool, string, string|null, bool}>
+     * @return iterable<string, array{bool, string, string|null, bool}>
      */
     public static function announcementCases(): iterable
     {
         $ios = NativeChromeTest::ios('button', 'auth-state', 'top-bar');
 
         // Members (no free trial offer in the way); the XP launch modal they saw long ago (XpLaunchRevealSeenFixture)
-        yield 'switch off, flag on' => [false, true, PlayerFixture::PLAYER_WITH_STRIPE, null, false];
-        yield 'switch off, flag off, admin' => [false, false, PlayerFixture::PLAYER_ADMIN, null, false];
-        yield 'switch on, flag off: dark for a player' => [true, false, PlayerFixture::PLAYER_WITH_STRIPE, null, false];
-        yield 'switch on, flag off: an admin sees what the gate shows them' => [true, false, PlayerFixture::PLAYER_ADMIN, null, true];
-        yield 'switch on, flag on' => [true, true, PlayerFixture::PLAYER_WITH_STRIPE, null, true];
-        yield 'switch on, flag on, the iOS app: never' => [true, true, PlayerFixture::PLAYER_WITH_STRIPE, $ios, false];
-        yield 'switch on, flag on, the Android app: never' => [true, true, PlayerFixture::PLAYER_WITH_STRIPE, NativeChromeTest::android('button', 'auth-state', 'top-bar'), false];
+        yield 'switch off' => [false, PlayerFixture::PLAYER_WITH_STRIPE, null, false];
+        yield 'switch off, admin' => [false, PlayerFixture::PLAYER_ADMIN, null, false];
+        yield 'switch on' => [true, PlayerFixture::PLAYER_WITH_STRIPE, null, true];
+        yield 'switch on, admin' => [true, PlayerFixture::PLAYER_ADMIN, null, true];
+        yield 'switch on, the iOS app: never' => [true, PlayerFixture::PLAYER_WITH_STRIPE, $ios, false];
+        yield 'switch on, the Android app: never' => [true, PlayerFixture::PLAYER_WITH_STRIPE, NativeChromeTest::android('button', 'auth-state', 'top-bar'), false];
     }
 
     #[DataProvider('announcementCases')]
-    public function testTheAnnouncementModal(bool $switch, bool $flag, string $player, null|string $userAgent, bool $expected): void
+    public function testTheAnnouncementModal(bool $switch, string $player, null|string $userAgent, bool $expected): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', $flag);
         $this->overrideFeatureFlagEnv('PUZZLED_2026_ANNOUNCEMENT', $switch);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $player);
@@ -242,7 +229,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
 
     public function testNoAnnouncementForAGuest(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
         $this->overrideFeatureFlagEnv('PUZZLED_2026_ANNOUNCEMENT', true);
         $browser = self::createClient();
 

@@ -11,7 +11,7 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Whether the viewer gets their own Puzzled 2026 story (docs/features/puzzled-2026.md "Who gets a story"): the gate
- * (PuzzledFeature::isVisibleTo() - asked first, so while dark nobody but an admin costs a query) AND a year with at
+ * (PuzzledFeature::isVisibleTo() - asked first, so a guest costs no query) AND a year with at
  * least one solve (HasYearInPuzzles). A year without a solve has no story at all (Jan 2026-12-09): no menu row, no
  * entry card, no announcement, and the story URL sends them to the Hub. The menu row asks on every page - the answer
  * is kept per request and player (FrankenPHP worker: reset between requests).

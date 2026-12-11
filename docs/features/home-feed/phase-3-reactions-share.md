@@ -98,7 +98,7 @@ One decision point per flag. `HomeFeedFeature` (existing) and a new `ReactionsFe
 | Method | Answers | Used by |
 |---|---|---|
 | `ReactionsFeature::isVisible()` | the session: `FEED_REACTIONS` on (guests included), or `ADMIN_ACCESS` | every page and route a person opens; Twig `reactions_visible()` |
-| `ReactionsFeature::isOnFor(string $playerId, bool $isAdmin)` | a given player, no session: the flag on, or that player is an admin | the notification writers (the **receiver**), the story card image (its **owner** - the apps download it without cookies, the `PuzzledFeature::isOwnCardServed()` precedent), the settings forms |
+| `ReactionsFeature::isOnFor(string $playerId, bool $isAdmin)` | a given player, no session: the flag on, or that player is an admin | the notification writers (the **receiver**), the story card image (its **owner** - the apps download it without cookies, like the Puzzled 2026 cards), the settings forms |
 
 What each combination shows (for a viewer who is not an admin; admins always get the `on` column of both):
 

@@ -147,7 +147,7 @@ final class MyActivityControllerTest extends WebTestCase
         // Measured 2026-10-10 for a member: the signed-in overhead + player row, results, places, achievements, rating
         // snapshots + ladder place, streak, favourites, most solved, next achievement tiers. Higher = a bug to explain
         // (23 since the navbar ring reads the viewer's profile row; 24 since 2026-10-19: the period before's totals; 25
-        // since 2026-12-09: + an admin's Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability, while dark admins only))
+        // since 2026-12-09: + the Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability - every signed-in player since 2026-12-11))
         self::assertSame(25, $withThree, 'The page budget');
     }
 

@@ -29,8 +29,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CustomValuesPrivacyCanaryTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string A = PlayerFixture::PLAYER_REGULAR;
     private const string A_USER = PlayerFixture::PLAYER_REGULAR_USER_ID;
     private const string B = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -423,43 +421,37 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
      */
     public function testThePuzzledStoryCarriesNothingOfThem(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        $browser = self::createClient();
+        [, $secrets] = $this->pairResultWithValuesOfA();
 
-        try {
-            $browser = self::createClient();
-            [, $secrets] = $this->pairResultWithValuesOfA();
+        foreach ([self::B => '/en/puzzled/2026', PlayerFixture::PLAYER_ADMIN => '/en/puzzled/2026?as=player3', self::C => '/en/puzzled/2026'] as $viewer => $url) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $content = (string) $browser->getResponse()->getContent();
 
-            foreach ([self::B => '/en/puzzled/2026', PlayerFixture::PLAYER_ADMIN => '/en/puzzled/2026?as=player3', self::C => '/en/puzzled/2026'] as $viewer => $url) {
+            if ($viewer !== self::C) {
+                self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'The story does not tell the shared result - it is no canary.');
+            }
+
+            $this->assertCarriesNothingOfA($content, $secrets, $url);
+        }
+
+        // B's opt-in public page (docs/features/puzzled-2026.md "The public page"): to C and to a guest
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::B]);
+
+        foreach ([self::C, null] as $viewer) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
                 TestingLogin::asPlayer($browser, $viewer);
-                $browser->request('GET', $url);
-                self::assertResponseIsSuccessful($url);
-                $content = (string) $browser->getResponse()->getContent();
-
-                if ($viewer !== self::C) {
-                    self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'The story does not tell the shared result - it is no canary.');
-                }
-
-                $this->assertCarriesNothingOfA($content, $secrets, $url);
             }
 
-            // B's opt-in public page (docs/features/puzzled-2026.md "The public page"): to C and to a guest
-            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::B]);
-
-            foreach ([self::C, null] as $viewer) {
-                $browser->getCookieJar()->clear();
-
-                if ($viewer !== null) {
-                    TestingLogin::asPlayer($browser, $viewer);
-                }
-
-                $browser->request('GET', '/en/puzzled/2026/player3');
-                self::assertResponseIsSuccessful();
-                $content = (string) $browser->getResponse()->getContent();
-                self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'The public page does not tell the shared result - it is no canary.');
-                $this->assertCarriesNothingOfA($content, $secrets, 'the public page');
-            }
-        } finally {
-            $this->restoreFeatureFlagEnv();
+            $browser->request('GET', '/en/puzzled/2026/player3');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'The public page does not tell the shared result - it is no canary.');
+            $this->assertCarriesNothingOfA($content, $secrets, 'the public page');
         }
     }
 }

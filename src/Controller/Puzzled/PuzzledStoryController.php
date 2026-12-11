@@ -18,16 +18,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Puzzled 2026, the player's own year-in-review story (docs/features/feature_flags.md "PUZZLED_2026"): always the
- * signed-in player's own year - the URL carries no player. PuzzledFeature decides who gets it: while the flag is off
- * everybody but an admin gets a 404 - a guest too, so no sign-in redirect hints at the page (that is why there is no
- * #[IsGranted] here). Once the flag is on, a guest goes through the sign-in and back (LoginEntryPoint).
+ * Puzzled 2026, the player's own year-in-review story (docs/features/puzzled-2026.md, live for everybody since
+ * 2026-12-11): always the signed-in player's own year - the URL carries no player. PuzzledFeature decides who gets it:
+ * a guest goes through the sign-in and back (LoginEntryPoint).
  *
  * A year without a solve has no story (PuzzledStoryAvailability, Jan 2026-12-09): after the gate, the player is sent to
  * the Hub - so is an admin's preview of such a player, which shows what the player gets.
  *
- * `?as={code}`: an admin's read-only preview of another player's story (any tier while the feature is dark) - a 404
- * for everybody else, even with the flag on, before the code is even looked up. The page shows the "Admin preview"
+ * `?as={code}`: an admin's read-only preview of another player's story - a 404 for everybody else, before the code is
+ * even looked up. The page shows the "Admin preview"
  * bar and must offer no share and no public-page toggle (`isAdminPreview`).
  *
  * PuzzledStoryPage tells it (shared with the opt-in public page, PuzzledPublicPageController): the recap made fresh
@@ -70,10 +69,8 @@ final class PuzzledStoryController extends AbstractController
         }
 
         if ($this->puzzledFeature->isVisibleTo($viewer) === false) {
-            // Only once the story is out does a guest learn it exists: the sign-in, then back here
-            if ($this->puzzledFeature->isOn() && $viewer === null) {
-                $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
-            }
+            // A guest: the sign-in, then back here
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
 
             throw new NotFoundHttpException();
         }

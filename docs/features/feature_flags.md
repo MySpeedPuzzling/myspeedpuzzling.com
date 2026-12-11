@@ -84,6 +84,19 @@ Removed 2026-12-11, Jan: applause, the post's footer, "who applauded", the story
 
 Removed 2026-12-11, Jan: comments on results, "Your comments" and the `ResultComments` / `ResultCommentReplies` notifications are on for everybody (docs/features/home-feed/phase-4-comments.md); `CommentsFeature`, the `feedComments` parameter and binding and the Twig function `comments_visible()` are gone; only the player's "Hide comments" opt-out stays (`CommentsVisibility`, Twig `comments_shown()`; `ResultCommentsGateTest` now pins it per route). A box `.env` that still sets the flag is harmless - nothing reads it.
 
+## Retired: `PUZZLED_2026` (removed 2026-12-11)
+
+Removed 2026-12-11, Jan ("launch the Puzzled 2026 for everyone - remove the feature flag need"), a week before the
+planned 18 Dec. The year-in-review story (docs/features/puzzled-2026.md) is live: every signed-in player with a solve
+of 2026 gets the story, the menu row and the Hub / own-profile card; a guest opening the story goes through the
+sign-in and back; the opt-in public pages `/puzzled/2026/{code}` open for anybody, guests too; every owner's signed
+card is served (`public, max-age=3600`). `PuzzledFeature` stays the single decision point (`isVisibleTo()` = signed
+in, `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isAdmin()` for the `?as=` preview); `isOn()`, `isOwnCardServed()`,
+`isCardServedTo()`, `isPublicPageVisible()`, the `puzzled2026` parameter and binding are gone, and so are the flag-off
+cases of `PuzzledGateTest` / `PuzzledEntryPointsTest`. The menu row's solve check (`PuzzledStoryAvailability`) now costs
+every signed-in page view one indexed `EXISTS` (memoized per request). A box `.env` that still sets the flag is harmless
+- nothing reads it. The announcement modal keeps its own switch (next section).
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -390,54 +403,6 @@ Removed 2026-12-11, Jan: comments on results, "Your comments" and the `ResultCom
   `0`: the section, the card and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
-## Puzzled 2026 (`PUZZLED_2026`)
-
-- **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story
-  page and its share images (Story + og cards). Ships dark; the entry points (menu row, Hub card, own-profile card)
-  come with it, and the opt-in public pages (`/puzzled/2026/{code}`, docs "The public page")
-- **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
-  parameter - **no `.env` line**), bound as `$puzzled2026` → `PuzzledFeature` (`src/Services/Puzzled/`), the single
-  decision point: `isVisibleTo(?PlayerProfile)` = `ADMIN_ACCESS`, or the flag on and signed in;
-  `isOwnCardServed(PlayerProfile $owner)` = the flag on, or the card's OWNER is an admin (decided by the owner, never
-  the session - the apps' share bridge downloads cards without cookies); `isOn()`. `isPublicPageVisible()` (the flag
-  on - guests too - or an admin) gates the public page; `isPublicPageOpenTo()` adds the owner's opt-in and blocks. Twig function `puzzled_visible()`
-  (`PuzzledTwigExtension`) for every link. Every controller, menu row, card and card URL asks `PuzzledFeature` -
-  nothing else decides
-- **Default:** off. Admins always see everything (and may preview any player's story read-only: `?as={code}`);
-  everybody else, signed in or not, gets a **404** on every surface (`NotFoundHttpException` - never a 403, never a
-  sign-in redirect). With the flag on, a guest opening the story is sent through the sign-in and back
-- **Gated files:**
-  - `src/Services/Puzzled/PuzzledFeature.php` - the decision
-  - `src/Twig/PuzzledTwigExtension.php` - `puzzled_visible()`
-  - `src/Controller/Puzzled/PuzzledStoryController.php` - `puzzled_story` (`/{_locale}/puzzled/2026`), 404 while hidden
-  - `src/Controller/Puzzled/PuzzledCardController.php` - `puzzled_card`
-    (`/{_locale}/puzzled/2026/card/{variant}/{version}.{ext}`, signed URLs, `PuzzledCardSignature`): while the flag
-    is off only an admin's own card is served (a non-admin's card is a 404 even with a valid signature), with
-    `private, no-store`; with the flag on every owner's card, `public, max-age=3600`
-  - `src/Controller/Puzzled/PuzzledPublicPageController.php` - `puzzled_public` (`/{_locale}/puzzled/2026/{code}`):
-    while dark an admin only (and only an opted-in page), with the flag on anybody incl. guests - always only an
-    opted-in owner with a solve of the year and no block either way; every other case the same 404
-  - `src/Controller/Puzzled/PuzzledPublicPageSwitchController.php` - `puzzled_public_switch` (the owner's switch)
-  - Entry points, each behind `puzzled_visible()` - whoever the gate keeps out gets nothing, not even the URL:
-    - `templates/_account_menu_items.html.twig` - the menu row "Puzzled 2026 - your year in puzzles" (`bi-stars`): the
-      web avatar dropdown, the apps' "You" page and an older shell's More page (tile label "Puzzled 2026")
-    - `templates/home_feed/feed.html.twig` - the card on the Hub, the signed-in Home of the web (the domain root sends a signed-in
-      player there) and of the apps (`templates/puzzled/_entry_card.html.twig`). The marketing homepage has none
-    - `templates/player_profile.html.twig` - the same card on the player's OWN profile only
-    - On the web the links carry `data-turbo="false"` (the story is a standalone page with its own assets - a Turbo
-      visit would load it twice); in the apps they are Turbo visits, opened as the full-screen story modal by the path
-      configuration (`NativePathConfiguration::FULL_SCREEN_STORY_ROUTES`)
-  - The announcement modal - its own switch, next section
-- **Tests:** `tests/Controller/Puzzled/PuzzledGateTest.php` reads every `puzzled_*` route from the router and asks each
-  as a guest, a player and an admin with the flag off and on (`overrideFeatureFlagEnv('PUZZLED_2026', …)`); a new
-  route fails it until it has its entry in `ROUTES`. `tests/Controller/Puzzled/PuzzledEntryPointsTest.php`: every entry
-  point per flag state and viewer, no `/puzzled/` URL nor the name in the HTML of a viewer kept out (homepage, Hub, own
-  profile, menu), the banner never on someone else's profile. `tests/Services/Puzzled/PuzzledCardsTest.php`: only a
-  URL this server signed opens a card. Never switch the flag on anywhere but inside a test
-- **Switch on:** Jan, at the launch (Fri 18 Dec 2026): `PUZZLED_2026=1` on production - nothing else is needed (no
-  migration, no cron, no app build)
-- **Remove when:** after January, when the story becomes a permanent part of the profile: the flag check goes (the
-  parameter, the binding, this section to "Retired"), `PuzzledFeature` stays as the place that says who gets the page
 
 ## Puzzled 2026 announcement (`PUZZLED_2026_ANNOUNCEMENT`)
 
@@ -446,9 +411,8 @@ Removed 2026-12-11, Jan: comments on results, "Your comments" and the `ResultCom
 - **Flag:** env var `PUZZLED_2026_ANNOUNCEMENT` → parameter `puzzled2026Announcement` (`config/services.php`, default `0`
   as an `env(...)` parameter - **no `.env` line**), bound as `$puzzled2026Announcement` →
   `Puzzled2026AnnouncementRule` (`src/Services/AnnouncementModals/`): eligible only when the switch is on **and**
-  `PuzzledFeature::isVisibleTo()` lets the viewer in (the flag `PUZZLED_2026` above; an admin always). Independent of
-  the flag on purpose: the story can go live without the modal. A player without a solve in 2026 has no story, so no
-  modal either (`PuzzledStoryAvailability::isStoryFor()`, since #696)
+  the viewer has a story (`PuzzledStoryAvailability::isStoryFor()`: signed in - `PuzzledFeature::isVisibleTo()` - and a
+  solve in 2026, since #696). The story itself is live for everybody since 2026-12-11 (`PUZZLED_2026` retired)
 - **Default:** off. While off nothing is claimed - no player uses up the impression
 - **Gated files:**
   - `src/Value/AnnouncementModal.php` - case `Puzzled2026` (`puzzled_2026`), before the free trial offer (the window is a
@@ -456,11 +420,11 @@ Removed 2026-12-11, Jan: comments on results, "Your comments" and the `ResultCom
     the free trial offer in the 14 days before the switch goes on gets it only after that pause
   - `src/Services/AnnouncementModals/Puzzled2026AnnouncementRule.php` - the rule
   - `templates/modals/announcements/_puzzled_2026.html.twig` - the modal
-- **Tests:** `tests/Controller/Puzzled/PuzzledEntryPointsTest.php::testTheAnnouncementModal` (switch off / on × flag off /
-  on, an admin, both app user agents) - the only place the switch is ever on
-- **Switch on:** Jan, at the launch, together with `PUZZLED_2026` (with the flag off it would reach admins only)
-- **Remove when:** the switch goes when the recap window ends (off again on 1 Jan or when the flag goes); the enum case
-  and template stay, like every announcement modal's
+- **Tests:** `tests/Controller/Puzzled/PuzzledEntryPointsTest.php::testTheAnnouncementModal` (switch off / on, a player
+  and an admin, both app user agents) - the only place the switch is ever on
+- **Switch on:** Jan, whenever the modal should go out (`PUZZLED_2026_ANNOUNCEMENT=1` on production)
+- **Remove when:** the switch goes when the recap window ends (off again on 1 Jan); the enum case and template stay, like
+  every announcement modal's
 
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 

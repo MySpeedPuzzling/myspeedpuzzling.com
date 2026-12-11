@@ -29,8 +29,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CopyPhotosPrivacyCanaryTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string OTHER = PlayerFixture::PLAYER_REGULAR;
 
@@ -306,30 +304,24 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
      */
     public function testThePuzzledStoryCarriesNothingOfThem(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        $browser = self::createClient();
+        $secrets = $this->ownerWithPhotos();
+        $connection = self::getContainer()->get(Connection::class);
+        YearRecapSeeding::result($connection, self::OWNER, PuzzleFixture::PUZZLE_500_01, '2026-02-02 10:00:00');
+        YearRecapSeeding::result($connection, self::OWNER, PuzzleFixture::PUZZLE_500_03, '2026-03-03 10:00:00');
 
-        try {
-            $browser = self::createClient();
-            $secrets = $this->ownerWithPhotos();
-            $connection = self::getContainer()->get(Connection::class);
-            YearRecapSeeding::result($connection, self::OWNER, PuzzleFixture::PUZZLE_500_01, '2026-02-02 10:00:00');
-            YearRecapSeeding::result($connection, self::OWNER, PuzzleFixture::PUZZLE_500_03, '2026-03-03 10:00:00');
-
-            foreach ([self::OWNER => '/en/puzzled/2026', PlayerFixture::PLAYER_ADMIN => '/en/puzzled/2026?as=player4', self::OTHER => '/en/puzzled/2026'] as $viewer => $url) {
-                TestingLogin::asPlayer($browser, $viewer);
-                $browser->request('GET', $url);
-                self::assertResponseIsSuccessful($url);
-                $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, $url);
-            }
-
-            // The owner's opt-in public page (docs/features/puzzled-2026.md "The public page"), watched by a guest
-            $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::OWNER]);
-            $browser->getCookieJar()->clear();
-            $browser->request('GET', '/en/puzzled/2026/player4');
-            self::assertResponseIsSuccessful();
-            $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, 'the public page');
-        } finally {
-            $this->restoreFeatureFlagEnv();
+        foreach ([self::OWNER => '/en/puzzled/2026', PlayerFixture::PLAYER_ADMIN => '/en/puzzled/2026?as=player4', self::OTHER => '/en/puzzled/2026'] as $viewer => $url) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, $url);
         }
+
+        // The owner's opt-in public page (docs/features/puzzled-2026.md "The public page"), watched by a guest
+        $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::OWNER]);
+        $browser->getCookieJar()->clear();
+        $browser->request('GET', '/en/puzzled/2026/player4');
+        self::assertResponseIsSuccessful();
+        $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, 'the public page');
     }
 }

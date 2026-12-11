@@ -152,8 +152,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 
-- [ ] Switch on at the launch (Jan): `PUZZLED_2026=1` on production; optionally `PUZZLED_2026_ANNOUNCEMENT=1` for the
-  web announcement modal - and off again when the recap window ends (`docs/features/feature_flags.md`)
+- [x] Launched for everybody 2026-12-11: the flag `PUZZLED_2026` removed (feature_flags.md "Retired")
+- [ ] Optionally `PUZZLED_2026_ANNOUNCEMENT=1` on production for the web announcement modal - and off again when the
+  recap window ends (`docs/features/feature_flags.md`)
 - [ ] Real-phone tests before the launch: Instagram (Stories) as a share target of the Story card from the system share
   sheet on iOS 26 and Android; the native `share` bridge in both apps (the shell downloads the signed card URL without
   cookies); the story as the full-screen modal (close / system Back, no white flash)
@@ -192,8 +193,8 @@ that would otherwise be forgotten. Newest section on top.
   point them at sections of the feature doc
 - [ ] `GetYearRecap` decodes the whole community snapshot (with its habit distributions) on every story and card
   request - watch the traces after the launch; split the distributions out if it shows
-- [ ] After January: retire the flag (`feature_flags.md` "Remove when"); a Puzzled 2027 reuses the code - the year is
-  `YEAR = 2026` in `PuzzledStoryController` / `PuzzledCardController` and in both route paths
+- [ ] A Puzzled 2027 reuses the code - the year is `YEAR = 2026` in `PuzzledStoryController` / `PuzzledCardController`
+  and in the route paths
 
 ## Worktrees and the Docker VM (`docs/worktrees.md`, 2026-12-09)
 

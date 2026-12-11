@@ -68,7 +68,8 @@
         {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: false}, with_context = false) -}}
         <div class="est-card__lines">
             <div>{{ 'puzzle_intelligence.prediction.window.likely_half'|trans({'%range%': range_texts[0]}) }}</div>
-            <div class="est-card__note">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null %} · {{ certainty.translationKey|trans }}{% endif %}</div>
+            {#- A rough one says so on its own line below - not twice -#}
+            <div class="est-card__note">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null and not estimate.rough %} · {{ certainty.translationKey|trans }}{% endif %}</div>
             {%- if estimate.rough -%}
                 <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough">{{ 'insights.line_up.rough'|trans }}</div>
             {%- else -%}

@@ -326,11 +326,10 @@ $est-grid: #e3e9ef;
 .est-tabs {
     margin-bottom: .625rem;
 
+    // Icon over label like the add form's switch: "Team" with three heads fits a 300 px card in every locale
     .est-tabs__option {
-        min-height: 44px;
+        min-height: 48px;
         padding: .25rem;
-        flex-direction: row;
-        gap: .375rem;
         text-decoration: none;
 
         &[aria-current="true"] {
@@ -342,6 +341,10 @@ $est-grid: #e3e9ef;
 
     .copuzzler-switch__icons {
         font-size: .875rem;
+    }
+
+    .copuzzler-switch__label {
+        font-size: .8125rem;
     }
 }
 
@@ -742,11 +745,19 @@ $est-grid: #e3e9ef;
 }
 
 // "Estimates for" control on list pages
+// A long team name or French / German label ends in "…" at 320 px instead of pushing past the page's edge
+.lu-estimates-for__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .lu-estimates-for {
     display: inline-flex;
     align-items: center;
     gap: .375rem;
     max-width: 100%;
+    min-width: 0;
     padding: .25rem .625rem;
     border: 1px solid $est-grid;
     border-radius: 999px;

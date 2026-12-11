@@ -125,3 +125,48 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   those out) and returns only the aggregate estimate. `rough` = the prediction's expected error > 0.15 (or none);
   `basis` = `own_time` / `together` (results in the last daily fit) / `members`; `resultsTogether` = the line-up's
   results the last daily fit counted (puzzle-intelligence README "the forward path" - what lags and by how long).
+
+## As built: steps 4-5 (UI, PR #760 - waits for the forward path)
+
+Built against the contract above with a stand-in source; nothing shows a number until step 2 replaces the stand-in.
+
+- **The seam**: `LineUpEstimateSource` (interface, one statement per call) - `NullLineUpEstimateSource` is wired in
+  `config/services.php` (every card says "No estimate for this line-up yet"), the tests run on
+  `tests/TestDouble/FakeLineUpEstimateSource` (realistic numbers, one marker statement per call so the budgets count
+  it). Step 2 points the alias at its own source; `ResolveLineUpEstimates` (guest / locked / opted out) stays.
+  `LineUpEstimates` also carries its `lineUp` (the lists name it); `LineUp` / `LineUpMember` / `LineUpKind` live in
+  `src/Value`.
+- **Line-ups** (`ViewerLineUps::forViewer()`, memoised per request, `ResetInterface`; one statement
+  `GetViewerLineUps`): the viewer's pairs and teams from `puzzling_team_member`, D2 order (latest of the last 30 days
+  first, then how often, then latest), D3 default tab, a team with a member who blocked the viewer or whom the viewer
+  blocked left out, a private member shown as `#CODE` without a player id (friends on the allow list see the name -
+  the `GetCoPuzzlers` precedent), guests counted. Asked only when `PlayerProfile::$hasLineUps` (a column of the
+  profile's own row) - a player without line-ups pays nothing.
+- **"Estimates for"**: `player.estimates_line_up_team_id` (FK `ON DELETE SET NULL`, `Version20261211195023`), message
+  `ChangeEstimatesLineUp` (null = Solo, else a team the viewer is in - `NotAMemberOfPuzzlingTeam` /
+  `PuzzlingTeamNotFound`), POST `change_estimates_line_up` (`/{_locale}/estimates-for`, CSRF `estimates_line_up`;
+  the apps' sheet → 303 `/refresh_historical_location`, a web frame → a morph refresh stream, else 303 to `return`).
+  Read with the profile's row (`PlayerProfile::$estimatesLineUp`, JSON column) - +0 statements.
+- **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
+  `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (links into the frame, `puzzle_estimate_card`,
+  `no-store`), the line-up chip opens the chooser, "N together · measured" or the D5 rough state ("A rough estimate ·
+  not enough data together yet", never "measured"), "Alone ≈ X" under a line-up's number, an empty tab says how to
+  get one. Budget: +1 statement for the line-ups (only with line-ups), +1 for a shown line-up's estimate.
+- **Chooser** (`puzzle_line_up_chooser`): the apps open it as a native sheet (`NativePathConfiguration::
+  PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
+  `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
+  below. Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
+  current one; "Choose people…" last (people you puzzled with or follow who have a pace; up to 8 rows, one estimate
+  statement per row). A built line-up is shown, never stored (the setting holds a team id).
+- **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
+  Solo when null) on collections, wishlist, unsolved, marketplace, the shelf and the Picker; the line shows a
+  two-people icon and fits one line at 320 px; the estimate sheet lists the line-ups to switch
+  (`estimate-sheet-choices` frame). The control: an item of the collection's Display menu, a pill on wishlist /
+  unsolved / marketplace, the Picker's "Who's solving?" (`PuzzlePickerCriteria::$solving`, +1 statement for
+  `ViewerLineUps`). **The Picker's time budget stays solo** until step 2 fills the hook
+  `GetPuzzlePickerSuggestions::budgetPredictionSql()` (a note under the control says so).
+- **Texts**: `insights.line_up.*`, `puzzle_picker.solving.*` in all 6 locales; the membership benefit
+  `membership.benefits.items.predictions.text` now says "alone or with your pair or team".
+- **Tests**: `LineUpEstimatesDisplayTest` (card states, chooser web + apps, lists, budgets), `ViewerLineUpsTest`,
+  `ChangeEstimatesLineUpHandlerTest`, `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the line-up surfaces),
+  `SecretPuzzleRoutesTest` (three routes).

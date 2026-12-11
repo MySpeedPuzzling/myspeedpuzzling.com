@@ -1684,6 +1684,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
       strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's
       screenshot. Promised to Allison (MSP #602, follow-up F278).
+- [ ] Puzzle database 'At events this week' cards: show a puzzle only with at least 3 players at that event this week
+      (GetPopularPuzzles::eventsThisWeek, today any 1-result puzzle fills the 3 covers) and count the card's 'N puzzlers
+      this week' over the shown puzzles only; an event that passes its 5-player bar must never end up with zero covers.
+      Promised to Allison (MSP #616, follow-up F291).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -1,0 +1,16 @@
+{#- An answer as a guest reads it (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): "A puzzler
+    who solved it" where a signed-in reader sees "Solved it", else "A puzzler"; the text, the Helpful count as plain text,
+    the asker's mark as "Helped the asker" (never a name), "edited", the language code. No time, id, form or menu.
+    `entry`: PuzzleQaGuestEntry -#}
+<li class="qa-item qa-answer">
+    <p class="qa-anon-label">{{ (entry.solvedIt ? 'puzzle_qa.guest.puzzler_solved' : 'puzzle_qa.guest.puzzler')|trans }}</p>
+    <p class="qa-text"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content|nl2br }}</p>
+    <div class="qa-foot">
+        {{- include('puzzle_qa/_guest_helpful.html.twig', {entry: entry}) -}}
+        {%- if entry.markedByAsker -%}
+            <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.helped_masked'|trans }}</span></span>
+        {%- endif -%}
+        {%- if entry.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+        {{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}
+    </div>
+</li>

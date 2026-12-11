@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Query\GetPuzzleIdsForSitemap;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -15,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class GetPuzzleIdsForSitemapTest extends KernelTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private GetPuzzleIdsForSitemap $query;
 
     private Connection $database;
@@ -138,6 +142,52 @@ final class GetPuzzleIdsForSitemapTest extends KernelTestCase
         self::assertCount(1, $rows);
         self::assertSame('2032-03-04', $rows[0]['lastmod']);
         self::assertSame('box.jpg', $rows[0]['image']);
+    }
+
+    /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): while it is on, the newest
+     * write or edit of an entry a guest is shown moves lastmod - a private author's tip or an unanswered question never;
+     * while dark nothing does
+     */
+    public function testLastmodTakesWhatGuestsReadOfQaOnlyWhileQaIsOn(): void
+    {
+        $puzzle = PuzzleFixture::PUZZLE_500_01;
+        $this->setDates($puzzle, addedAt: '2031-01-01 10:00:00', approvedAt: '2031-06-01 10:00:00', solvesTrackedAt: '2032-03-04 10:00:00');
+        $insert = function (string $kind, string $player, string $createdAt, null|string $questionId = null) use ($puzzle): string {
+            $id = $this->database->fetchOne(
+                "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), :kind, :puzzle, :player, :question, 'en', 'Text', :createdAt) RETURNING id::text",
+                ['kind' => $kind, 'puzzle' => $puzzle, 'player' => $player, 'question' => $questionId, 'createdAt' => $createdAt],
+            );
+            self::assertIsString($id);
+
+            return $id;
+        };
+        $tip = $insert('tip', PlayerFixture::PLAYER_REGULAR, '2033-01-02 10:00:00');
+        $insert('tip', PlayerFixture::PLAYER_PRIVATE, '2034-01-01 10:00:00');
+        $question = $insert('question', PlayerFixture::PLAYER_REGULAR, '2033-07-01 10:00:00');
+
+        self::assertSame('2032-03-04', $this->lastmodOf($puzzle), 'dark: Q&A moves nothing');
+
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+
+        try {
+            self::ensureKernelShutdown();
+            self::bootKernel();
+            $this->query = self::getContainer()->get(GetPuzzleIdsForSitemap::class);
+            $this->database = self::getContainer()->get(Connection::class);
+
+            self::assertSame('2033-01-02', $this->lastmodOf($puzzle), 'the public tip, never the private one nor the unanswered question');
+
+            $this->database->executeStatement("UPDATE puzzle_qa_entry SET edited_at = '2033-05-06 10:00:00' WHERE id = :id", ['id' => $tip]);
+            self::assertSame('2033-05-06', $this->lastmodOf($puzzle), 'an edit');
+
+            $insert('answer', PlayerFixture::PLAYER_WITH_STRIPE, '2033-08-09 10:00:00', $question);
+            self::assertSame('2033-08-09', $this->lastmodOf($puzzle), 'the answer that opened the question to guests');
+            $this->database->executeStatement("UPDATE puzzle SET image = 'box.jpg' WHERE id = :id", ['id' => $puzzle]);
+            self::assertSame('2033-08-09', $this->imageLastmodOf($puzzle), 'the image sitemap too');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     public function testPagingKeepsTheIdOrderAndEveryPuzzleOnce(): void

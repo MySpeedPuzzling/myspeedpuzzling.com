@@ -85,6 +85,18 @@ readonly final class PuzzleQaResponder
         return str_contains((string) $request->headers->get('Accept'), 'text/vnd.turbo-stream.html');
     }
 
+    /**
+     * A guest's read page (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): the same for every
+     * guest, so it keeps the shared edge cache's default (AnonymousCacheHeadersSubscriber, 60 s) - no Cache-Control of
+     * its own; noindex like every Q&A page (the puzzle page is the indexable place)
+     */
+    public static function guest(Response $response): Response
+    {
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
+    }
+
     public static function private(Response $response): Response
     {
         $response->headers->set('Cache-Control', 'private, no-store');

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\PuzzleQa;
 
 use SpeedPuzzling\Web\Query\CountsAsSolve;
 use SpeedPuzzling\Web\Query\IsRelayResult;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
@@ -54,6 +55,63 @@ final class PuzzleQaRules
         AND shadow_block.blocked_id = {$entryAlias}.player_id
 ))
 SQL;
+    }
+
+    /**
+     * What a guest (no session) reads (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view") - for an
+     * entry `$entryAlias` whose puzzle the caller already checked with sqlPuzzleOpen(). Rules 2 and 4 with no author
+     * exception, and on top: the author is a live account public by their OWN setting (a private player's words are
+     * never shown to people without an account - nobody is revealed to a guest), and
+     * - a tip: nothing more;
+     * - an answer: its question passes the same author rule and is not deleted (a tombstone is never shown to a guest);
+     * - a question: it has at least one answer a guest is shown (an unanswered question stays for signed-in players).
+     * Used by the section, its counts, the Q&A page, the question page and the sitemap's lastmod - one predicate.
+     */
+    public static function sqlGuestShown(string $entryAlias): string
+    {
+        $live = self::sqlGuestAuthorLive($entryAlias);
+        $answerShown = self::sqlGuestAnswerShown('guest_answer', "{$entryAlias}.id");
+        $ownQuestionLive = self::sqlGuestAuthorLive('guest_question');
+        $notShadowed = self::sqlNotShadowed($entryAlias);
+
+        return <<<SQL
+({$live} AND (
+    {$entryAlias}.kind = 'tip'
+    OR ({$entryAlias}.kind = 'question' AND EXISTS (
+        SELECT 1 FROM puzzle_qa_entry guest_answer
+        WHERE guest_answer.question_id = {$entryAlias}.id
+            AND {$answerShown}
+    ))
+    OR ({$entryAlias}.kind = 'answer' AND {$notShadowed} AND EXISTS (
+        SELECT 1 FROM puzzle_qa_entry guest_question
+        WHERE guest_question.id = {$entryAlias}.question_id
+            AND {$ownQuestionLive}
+    ))
+))
+SQL;
+    }
+
+    /**
+     * An answer `$answerAlias` of the question `$questionIdSql` as a guest is shown it - the question's own rule is the
+     * caller's (sqlGuestShown() on the question, or the guest question page's statement)
+     */
+    public static function sqlGuestAnswerShown(string $answerAlias, string $questionIdSql): string
+    {
+        $live = self::sqlGuestAuthorLive($answerAlias);
+        $notShadowed = self::sqlNotShadowed($answerAlias);
+
+        return "({$answerAlias}.question_id = {$questionIdSql} AND {$answerAlias}.kind = 'answer' AND {$live} AND {$notShadowed})";
+    }
+
+    /**
+     * Not deleted, and written by a live account that is public by its own setting
+     */
+    private static function sqlGuestAuthorLive(string $entryAlias): string
+    {
+        $author = "{$entryAlias}_author";
+        $public = PrivateProfileAccess::sqlPublicByOwnSetting($author);
+
+        return "({$entryAlias}.deleted_at IS NULL AND EXISTS (SELECT 1 FROM player {$author} WHERE {$author}.id = {$entryAlias}.player_id AND {$public}))";
     }
 
     /**

@@ -206,6 +206,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $browser->request('GET', '/en/puzzle/' . $puzzleId . '/questions/' . $questionId);
             $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the question page');
 
+            // A guest reads the answered question, the tip and the answer anonymously ("As built: the guest view") - with
+            // a plain puzzle name meanwhile, since the box picture's alt prints the name inside an <img> (escaped, but the
+            // pattern below would read it as a stored XSS)
+            $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Plain puzzle', 'id' => $puzzleId]);
+            $browser->restart();
+            foreach (
+                [
+                'the guest puzzle page' => '/en/puzzle/' . $puzzleId,
+                'the guest tips pane' => '/en/puzzle/' . $puzzleId . '/tips-and-questions?kind=tips',
+                'the guest questions pane' => '/en/puzzle/' . $puzzleId . '/tips-and-questions?kind=questions',
+                'the guest question page' => '/en/puzzle/' . $puzzleId . '/questions/' . $questionId,
+                ] as $where => $url
+            ) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($where);
+                $this->assertEscaped((string) $browser->getResponse()->getContent(), $where);
+            }
+
+            $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => $puzzleId]);
+
             // The asker's "answered" row names the answerer and quotes the answer
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
             $browser->request('GET', '/en/notifications');

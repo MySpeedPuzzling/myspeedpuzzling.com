@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleQa;
 use SpeedPuzzling\Web\Query\GetPuzzleQaWriteContext;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaEntryView;
+use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaGuestEntry;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaResponder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -22,8 +23,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * "Tips and questions" of one puzzle (docs/features/home-feed/phase-5-puzzle-qa.md "The Q&A page"): one list at a time
- * with a switch (`?kind=tips|questions` - each its own URL), 20 a page with "Show more" (`?offset=`, a frame). Signed in
- * only; the apps push it from the puzzle page's entry line.
+ * with a switch (`?kind=tips|questions` - each its own URL), 20 a page with "Show more" (`?offset=`, a frame); the apps
+ * push it from the puzzle page's entry line. A guest reads tips and answered questions anonymously ("As built: the guest
+ * view") - the same page for every guest, left to the shared edge cache.
  */
 final class PuzzleQaListController extends AbstractController
 {
@@ -50,10 +52,6 @@ final class PuzzleQaListController extends AbstractController
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null) {
-            return $this->redirectToRoute('login');
-        }
-
         if ($this->context->puzzleOpen($puzzleId) === false) {
             throw $this->createNotFoundException();
         }
@@ -65,7 +63,7 @@ final class PuzzleQaListController extends AbstractController
         }
 
         $language = PuzzleQaLanguage::ofLocale($request->getLocale());
-        $section = $this->getPuzzleQa->sectionOf($puzzle->puzzleId, $viewer->playerId, $language);
+        $section = $this->getPuzzleQa->sectionOf($puzzle->puzzleId, $viewer?->playerId, $language);
         $asked = $request->query->getString('kind');
         $kind = match ($asked) {
             'tips' => PuzzleQaKind::Tip,
@@ -73,20 +71,26 @@ final class PuzzleQaListController extends AbstractController
             default => $section->tipsCount > 0 ? PuzzleQaKind::Tip : PuzzleQaKind::Question,
         };
         $offset = max(0, $request->query->getInt('offset'));
-        $entries = $this->getPuzzleQa->list($puzzle->puzzleId, $kind, $viewer->playerId, $language, $offset);
+        $entries = $viewer === null
+            ? $this->getPuzzleQa->guestList($puzzle->puzzleId, $kind, $language, $offset)
+            : $this->getPuzzleQa->list($puzzle->puzzleId, $kind, $viewer->playerId, $language, $offset);
         $hasMore = count($entries) > GetPuzzleQa::LIST_PAGE;
-        /** @var list<PuzzleQaEntryView> $entries */
+        /** @var list<PuzzleQaEntryView>|list<PuzzleQaGuestEntry> $entries */
         $entries = array_slice($entries, 0, GetPuzzleQa::LIST_PAGE);
 
         $template = $request->headers->get('Turbo-Frame') === 'qa-list-more' ? 'puzzle_qa/_list_more.html.twig' : 'puzzle_qa/list.html.twig';
-
-        return PuzzleQaResponder::private($this->render($template, [
+        $response = $this->render($template, [
             'puzzle' => $puzzle,
             'section' => $section,
             'kind' => $kind === PuzzleQaKind::Tip ? 'tips' : 'questions',
             'entries' => $entries,
             'next_offset' => $hasMore ? $offset + GetPuzzleQa::LIST_PAGE : null,
-            'viewer_solved' => $this->context->hasSolved($viewer->playerId, $puzzle->puzzleId),
-        ]));
+            'guest' => $viewer === null,
+            'viewer_solved' => $viewer !== null && $this->context->hasSolved($viewer->playerId, $puzzle->puzzleId),
+        ]);
+        // The page and its "Show more" frame share the URL (a guest's page is publicly cacheable)
+        $response->setVary('Turbo-Frame', false);
+
+        return $viewer === null ? PuzzleQaResponder::guest($response) : PuzzleQaResponder::private($response);
     }
 }

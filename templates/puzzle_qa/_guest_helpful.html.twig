@@ -1,0 +1,4 @@
+{#- The Helpful count for a guest: plain text, no button (marking needs an account) - nothing when there is none -#}
+{%- if entry.helpfulCount > 0 -%}
+    <span class="qa-helpful-static"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
+{%- endif -%}

@@ -5,7 +5,8 @@ Part 3 "Ask the people who actually solved it" and the content type "Puzzle ques
 `.claude/worktrees/home-feed-p5`, branch `home-feed-p5-puzzle-qa`, test databases `sp_hf5_test*`, preview on port 18101.
 
 Status: **built 2026-12-10, dark behind `FEED_QA`** ([As built](#as-built) - what differs from the plan, the step 0
-numbers and what is left). The plan, decided 2026-12-10 - business, design and platform reviews folded in; every open question answered
+numbers and what is left); the anonymous guest view and the data download's sections built 2026-12-11
+([As built: the guest view](#as-built-the-guest-view) - D-guests reversed by Jan). The plan, decided 2026-12-10 - business, design and platform reviews folded in; every open question answered
 in [Decisions](#decisions) (the planner's Q1-Q15 keep their numbers, the reviewers' questions are named). Written from
 Jan's decisions (README, phase 2-4 Decisions, memory `project_home_feed_and_community`, his visual rules in
 `feedback_white_cards_need_shadow`, the photo decision of 2026-12-07 in `project_result_photos_public`) and the code on
@@ -294,7 +295,8 @@ Tips and questions                                         (h2.puzzle-section-ti
 - **Not shown on**: secret (`hide_until`) or competition-secret puzzles (the page 404s anyway), **unapproved puzzles**
   ([D-unapproved](#decisions)), and nowhere while `puzzle_qa_visible()` is false.
 
-**Guests** ([D-guests](#decisions), **For Jan**): **no Q&A text, names or rows**. When the puzzle has tips or questions a
+**Guests** - superseded 2026-12-11 by [As built: the guest view](#as-built-the-guest-view) (guests read tips and answered
+questions anonymously). The v1 plan was ([D-guests](#decisions)): **no Q&A text, names or rows**. When the puzzle has tips or questions a
 guest sees the heading and one line "5 tips and 3 questions from puzzlers - sign in to read them" (`rel="nofollow"`
 sign-in link, ICU plurals); with nothing to show, **nothing at all** (no boilerplate on every puzzle page). The line is
 identical for every guest, so the shared edge cache (`AnonymousCacheHeadersSubscriber`, 60 s) may keep it; it carries no
@@ -1008,7 +1010,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 
 | Id | Question | Decision | Why |
 |---|---|---|---|
-| D-guests (Q1) | May guests and search engines read tips and answered questions? | **Not in v1: guests get one count line + "sign in to read them" (`nofollow`), nothing when empty.** The anonymous guest FAQ is designed and parked under [Later, with Jan's yes](#later-with-jans-yes). **For Jan** | Indexed text cannot be called back, and it needs a privacy-policy line about search engines (legal). The count line is the comments' shape. It also removes the stronger block tell, the private writers' unconsented indexing, the guest avatar variant, the sitemap change and the boilerplate empty state |
+| D-guests (Q1) | May guests and search engines read tips and answered questions? | **Reversed by Jan 2026-12-11: yes, anonymous - built, see [As built: the guest view](#as-built-the-guest-view).** Was: **Not in v1: guests get one count line + "sign in to read them" (`nofollow`), nothing when empty.** The anonymous guest FAQ is designed and parked under [Later, with Jan's yes](#later-with-jans-yes). **For Jan** | Indexed text cannot be called back, and it needs a privacy-policy line about search engines (legal). The count line is the comments' shape. It also removes the stronger block tell, the private writers' unconsented indexing, the guest avatar variant, the sitemap change and the boilerplate empty state |
 | D-photos (Q2) | Photos in the section | **None**: the existing "N player photos" link stays, now one item of the entry line; no strip | Jan's explicit 2026-12-07 rule ("never put a gallery back onto the puzzle page without asking"); the link already meets the proposal's "every photo of one puzzle" - every photo is one tap from the page |
 | D-placement (Q3 + reviewers) | Where on the page; above or after the leaderboard on phones | Phones and apps: **after the leaderboard** (guests: before "More … puzzles"); desktop: left column under the aside via explicit grid lines and `grid-template-rows: auto 1fr`; DOM after `.puzzle-main`, the entry line is the skip link at both widths | Jan: "the top belongs to the puzzle and its leaderboard"; the photo strip lesson; the explicit rows stop the gap; one DOM order with a skip link is the honest a11y fix (moving the DOM would only move the mismatch to phones) |
 | D-entry-line (reviewer) | Merge the entry line with the photos link; desktop too? | **Yes, by appending**: the photos link stays exactly as Jan set it (flag off = today's markup), the Q&A items follow on the same wrapping line as nowrap icon items, at most one extra line at 320 px; empty Q&A = "Ask a question" (signed in only); guests get items only with counts > 0; desktop gets it in the aside; Q&A items scroll on the web, push the Q&A page in the apps | Keeps the head short in de/fr/es without restyling Jan's photo link; desktop's section starts below the fold, so it needs the entry too |
@@ -1070,7 +1072,8 @@ safest reversible default and asked in the PR; everything else is decided. The p
 
 ## Later, with Jan's yes
 
-**The anonymous guest FAQ** (D-guests' alternative, designed, not built): guests read tips and **answered** questions
+**The anonymous guest FAQ** - Jan said yes on 2026-12-11 and it is built: [As built: the guest view](#as-built-the-guest-view)
+wins where it differs from this design (D-guests' alternative, as designed): guests read tips and **answered** questions
 with their answers, anonymous - no names, avatars, codes, times, ids or links ("A puzzler who solved it" / "A puzzler"),
 the Helpful count as text, no avatar column (rows aligned the same way as signed-in rows with the avatar space removed
 by one class), **private players' entries left out entirely** (they did not opt into searchable text), one
@@ -1125,7 +1128,7 @@ plans (`EXPLAIN`) are in `docs/TODO.md`. Production's `MESSENGER_TRANSPORT_DSN` 
 - **An old link** with a merged-away puzzle answers **302**, private and no-store (a merge is reversible).
 
 **Not built in this branch** (`docs/TODO.md`): "Your questions and tips" (`/my-questions`), the data download's
-`puzzle_qa` section, the `private_profile_help` variant, the Android `questions` channel (batched app build). Not run:
+`puzzle_qa` section (built 2026-12-11 with the guest view), the `private_profile_help` variant, the Android `questions` channel (batched app build). Not run:
 the device walk (step 5) and the sandbox routing walk.
 
 **Planned tests not built** (`docs/TODO.md`; the guards named in "Read-side rules and canary tests" above that rely on
@@ -1147,6 +1150,81 @@ the coverage lists, `PushComposerTest`; after the review: `PuzzleQaQueryBudgetTe
 a day, 10 answers in 10 minutes - in-memory limiters of production's shape), `PrunePuzzleQaEntriesTest` (tombstone,
 removal, the cascade), the secret puzzle on every surface (`PuzzleQaGateTest`), and in `PuzzleQaTest` the answer's
 15-minute window, the tombstones, the card's limits and "Add your tip" with the gate's "solved".
+
+## As built: the guest view
+
+Built 2026-12-11 on branch `hf5-guest-faq` after Jan's "yes even unsigned people could read tips and answers" (D-guests
+reversed), to match the privacy policy section "Questions and tips about puzzles" that went live first (commit
+4db1c20fe). Behind `FEED_QA` like everything else: a guest has no admin flag, so while dark a guest gets exactly the page
+of before (`PuzzleQaTest::testTheGuestViewIsDarkWhileTheFlagIsOff`).
+
+**What a guest is shown** - one predicate, `PuzzleQaRules::sqlGuestShown()`, for the section, its counts and entry-line
+items, the Q&A page, the question page and the sitemap: rule 1 (puzzle approved, not secret), rule 2 (not deleted) and
+rule 4 (the shadow rule, no author exception), and on top the author is a live account **public by their own setting**
+(`PrivateProfileAccess::sqlPublicByOwnSetting()` - nobody is revealed to a guest). Then per kind: a tip as is; an answer
+only under a question that passes the same author rule and is not deleted; a question only with at least one answer a
+guest is shown (`sqlGuestAnswerShown()`). Left out entirely, never masked: unanswered questions, tombstones ("Question
+deleted" / "Hidden question"), every entry of a private author, a public answer under a private asker's question, a
+shadowed answer. An answered question whose answers are all left out counts as unanswered. Known and accepted: a
+shadowed author signed out does not see their answer (the plan's "Cost").
+
+**What a guest reads** - anonymous by construction: `PuzzleQaGuestEntry` has no field for an author, code, avatar,
+player id, link or time (`GetPuzzleQa::guestColumns()` selects none of them; `created_at` only orders), and the guest
+partials (`_guest_tip`, `_guest_question_row`, `_guest_answer`, `_guest_question_body`, `_guest_helpful`,
+`_guest_sign_in`) never include `_author`, `_menu`, `_helpful` or `_composer`. Labels: **"A puzzler"** (tips),
+**"A puzzler asks"** (questions), **"A puzzler who solved it"** where a signed-in reader sees "Solved it" (answers),
+otherwise "A puzzler" - each locale's word taken from its policy line (skládač, Puzzler, puzzlero, puzzleur, パズラー).
+Helpful = "N found it helpful" as text, no button; the asker's mark = "Helped the asker" (never a name); "edited" and the
+language code stay (no time). No `id` on tips and answers (uuid7 carries the write time); a question's id only in its
+link. The rows keep the signed-in layout with the avatar column taken out by one class (`.qa-anon`).
+
+**Per surface**
+| Surface | Guest | Statements |
+|---|---|---|
+| Puzzle page section | up to 3 tips (page language, Helpful, newest) + up to 3 answered questions (page language, newest activity), "All N …" links, one `rel="nofollow"` sign-in line "Sign in to ask a question, answer or add your tip" (back to the page); nothing at all when a guest is shown nothing | + 1 (`guestSectionOf()`, as before) |
+| Entry line | "N questions" / "N tips" = what a guest is shown; web scrolls to `#puzzle-qa`, **the apps push `puzzle_qa_list` - for guests too now** (before: scrolled); no "Ask a question" | 0 |
+| `puzzle_qa_list` | 200 for guests (was a sign-in redirect): the switch, the rows, the sign-in line in the buttons' place, "Show more" frames | 4 (`PuzzleQaQueryBudgetTest`) |
+| `puzzle_qa_question` | an answered question a guest is shown: the page (or the modal frame if asked) with the answers, the sign-in line, no composer; **every other id** (unknown, unanswered, deleted, private, closed puzzle) keeps the sign-in redirect - it tells nothing | 2 |
+| Ask / tip forms | sign-in redirect (unchanged) | - |
+| Answer / edit / delete / Helpful | 404 (unchanged) | - |
+| `/my-questions` | not built | - |
+
+`PuzzleQaGateTest::testWhatAGuestMayOpenWhileOn` pins the guest rule of every route (a new route fails until listed).
+
+**Same answer for every guest**: the guest responses go through `PuzzleQaResponder::guest()` (noindex only, no
+`private, no-store`), so `AnonymousCacheHeadersSubscriber` makes them `public, s-maxage=60` - the policy's "up to a
+minute". No CSRF token, no session, no viewer-specific markup (`testTwoGuestsGetTheSameCacheableAnswer` compares two
+guests byte for byte and checks the header and no cookie). Guest question rows are **plain links** (no
+`puzzle_qa_link_controller` modal): one page variant, cacheable; a desktop guest opens the full page.
+
+**SEO**: no structured data (no FAQPage / QAPage JSON-LD). The puzzle page carries the guest text and is indexable; the
+Q&A page and the question page **stay `noindex, follow`** (meta + `X-Robots-Tag`) - they repeat what the puzzle page
+shows, and a page per question invites thin pages; reversible, `docs/TODO.md` asks Jan. **Sitemap**:
+`GetPuzzleIdsForSitemap` already took the puzzle's last change (`MAX(tracked_at)`), so `lastmod` now also takes
+`MAX(COALESCE(edited_at, created_at))` of the entries a guest is shown (`qaChange()`, a correlated subquery per puzzle
+of the page, the puzzle-open rule too) **only while `PuzzleQaFeature::isOn()`** - dark, the SQL is what it was and an
+admin's test entries never move it (`GetPuzzleIdsForSitemapTest`).
+
+**The composer line** (D-public-line, changed): a public writer reads "Shown on the puzzle page to everyone - people
+without an account see it without your name." (a question: "… to signed-in puzzlers and, once it has an answer, also to
+people without an account - without your name."); a private writer keeps "Shown on the puzzle page to signed-in
+puzzlers." + the Hidden Puzzler line - never the "everyone" one, because their words are never shown to guests. 6
+locales. The v1 guest count line (`guest_line_*`) is gone.
+
+**Platforms**: web phone and desktop - the section in its place, rows open the question page (no modal for guests); iOS
+and Android - the entry line pushes the Q&A page and a question row pushes the question page (HIG hierarchical
+navigation / Material 3 new screen), the sign-in line opens the apps' sign-in like every guest sign-in link; nothing is
+cached in the shells for guests beyond what class B does already (`puzzle_qa_list` is a REFRESH route).
+
+**Data download** (the policy's promise, same branch): `puzzle_qa` + `puzzle_qa_helpful` sections of the library export
+(`GetExportablePuzzleQa`, docs/features/data-export.md).
+
+**Tests**: `PuzzleQaTest` (guests read tips and answered questions anonymously - unanswered, private author, private-only
+answers, private asker all absent; the shadowed answer; two guests identical and cacheable; dark), `PuzzleQaGateTest`
+(guest rule per route), `PuzzleQaQueryBudgetTest` (guest list 4, guest question 2, the section + 1), the canaries
+(`PrivateProfileCanaryTest`: her tip and her answered question absent for guests, no id/code/name, no "Hidden Puzzler";
+`BlocklistCanaryTest`: the blocked side's answer shadowed for guests; `HtmlEscapingCanaryTest`: the guest puzzle page,
+both panes and the question page), `GetPuzzleIdsForSitemapTest`, `PuzzleLibraryExportBuilderTest`.
 
 ### Privacy policy lines - the five other locales (drafted, NOT added; Jan approves)
 

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
 use SpeedPuzzling\Web\Query\GetExportableEventPhotos;
 use SpeedPuzzling\Web\Query\GetExportableComments;
+use SpeedPuzzling\Web\Query\GetExportablePuzzleQa;
 use SpeedPuzzling\Web\Query\GetExportableReactions;
 use SpeedPuzzling\Web\Query\GetExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleSolveSummary;
@@ -28,6 +29,8 @@ use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
 use SpeedPuzzling\Web\Results\Export\ExportableLentPuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportableEventPhoto;
 use SpeedPuzzling\Web\Results\Export\ExportableComment;
+use SpeedPuzzling\Web\Results\Export\ExportablePuzzleQaEntry;
+use SpeedPuzzling\Web\Results\Export\ExportablePuzzleQaHelpful;
 use SpeedPuzzling\Web\Results\Export\ExportableReaction;
 use SpeedPuzzling\Web\Results\Export\ExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
@@ -95,6 +98,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportableEventPhotos $getExportableEventPhotos,
         private GetExportableReactions $getExportableReactions,
         private GetExportableComments $getExportableComments,
+        private GetExportablePuzzleQa $getExportablePuzzleQa,
         private GetExportablePuzzleSolveSummary $getExportablePuzzleSolveSummary,
         private GetCollectionDisplayMode $getCollectionDisplayMode,
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
@@ -134,6 +138,8 @@ readonly final class PuzzleLibraryExportBuilder
         $eventPhotos = $this->getExportableEventPhotos->byPlayerId($playerId);
         $reactions = $this->getExportableReactions->byPlayerId($playerId);
         $comments = $this->getExportableComments->byPlayerId($playerId);
+        $puzzleQa = $this->getExportablePuzzleQa->entriesOf($playerId);
+        $puzzleQaHelpful = $this->getExportablePuzzleQa->helpfulOf($playerId);
 
         $puzzleIds = [];
         foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
@@ -270,6 +276,24 @@ readonly final class PuzzleLibraryExportBuilder
                 rows: array_map(
                     static fn (ExportableComment $comment): array => $comment->toColumns(),
                     $comments,
+                ),
+            ),
+            new ExportSection(
+                name: 'puzzle_qa',
+                description: 'Your questions, answers and tips about puzzles (docs/features/home-feed/phase-5-puzzle-qa.md): your own words only. A deleted one is listed too; text is null once it was erased (30 days after a delete).',
+                columns: ExportablePuzzleQaEntry::COLUMNS,
+                rows: array_map(
+                    static fn (ExportablePuzzleQaEntry $entry): array => $entry->toColumns(),
+                    $puzzleQa,
+                ),
+            ),
+            new ExportSection(
+                name: 'puzzle_qa_helpful',
+                description: 'The answers and tips you marked as helpful: the entry, its kind and puzzle, when - never who wrote it.',
+                columns: ExportablePuzzleQaHelpful::COLUMNS,
+                rows: array_map(
+                    static fn (ExportablePuzzleQaHelpful $mark): array => $mark->toColumns(),
+                    $puzzleQaHelpful,
                 ),
             ),
         ];

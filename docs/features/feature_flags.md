@@ -405,13 +405,15 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   today's (no section, no entry-line items, no card, the three types dropped from list and badge); **only admins are
   routed to** - an admin's question on production reaches only admins who solved the puzzle. A hidden push category
   keeps its stored value when the page is saved
+- **Guests:** the flag also opens the anonymous guest view (2026-12-11, phase doc "As built: the guest view"): tips and
+  answered questions with their answers, no names, private authors left out, on the puzzle page, the Q&A page and the
+  question page, edge-cached 60 s; the sitemap's `lastmod` takes those entries' changes (`GetPuzzleIdsForSitemap::qaChange()`)
+  only while the flag is on. A guest has no admin flag - while dark a guest sees exactly the page of before
 - **Switch on (Jan):** the sandbox first (`FEED_QA=1` for the sandbox only - the routing loop is walked there, the
   8-step checklist in docs/features/home-feed/phase-5-puzzle-qa.md "Rollout"); production after his walk (web, iOS,
-  Android), after the privacy policy lines are approved and live, after the data download's `puzzle_qa` section (and the
-  "Your questions and tips" page `/my-questions`, if the drafts keep naming it) has shipped - or the drafts were changed
-  to stop promising them (both are not built yet, docs/TODO.md) - after the mobile-apps UGC checklist names Q&A, and not
-  while an iOS App Review runs. Kill switch
-  `0`: the section, the card and the rows disappear at once; routing stops; data stays
+  Android) - the privacy policy section and the data download's `puzzle_qa` section are live (2026-12-11) - after the
+  mobile-apps UGC checklist names Q&A, and not while an iOS App Review runs. Kill switch
+  `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
 

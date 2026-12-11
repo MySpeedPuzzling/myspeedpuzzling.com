@@ -5,7 +5,8 @@
 {# "Tips and questions" of one puzzle (docs/features/home-feed/phase-5-puzzle-qa.md "The Q&A page"): one list at a time,
    a switch per platform look - the site's btn-check toggle on the web, a segmented control on iOS (HIG), Material 3
    segmented buttons on Android; each pane its own URL (replace), so Back, the class B refresh and deep links stay
-   right. Signed in only, noindex. #}
+   right. noindex (the puzzle page is the indexable place). A guest (`guest`) reads the anonymous view: tips and answered
+   questions, no names, no buttons, one sign-in line - the same page for every guest ("As built: the guest view"). #}
 {% block title %}{{ 'puzzle_qa.title'|trans }}{% endblock %}
 {% block title_suffix %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
@@ -31,9 +32,13 @@
             {% endfor %}
         </nav>
 
-        <div class="qa-card mt-3">
+        <div class="qa-card mt-3{{ guest ? ' qa-anon' }}">
             <div class="qa-actions qa-actions-top">
-                {{ include('puzzle_qa/_buttons.html.twig', {puzzle_id: puzzle.puzzleId, has_own_tip: section.ownTipId is not null, solved: viewer_solved}) }}
+                {% if guest %}
+                    {{ include('puzzle_qa/_guest_sign_in.html.twig', {return: path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: kind})}) }}
+                {% else %}
+                    {{ include('puzzle_qa/_buttons.html.twig', {puzzle_id: puzzle.puzzleId, has_own_tip: section.ownTipId is not null, solved: viewer_solved}) }}
+                {% endif %}
             </div>
             {% if entries is empty %}
                 <p class="qa-empty">{{ (kind == 'tips' ? 'puzzle_qa.no_tips' : 'puzzle_qa.no_questions')|trans }}</p>

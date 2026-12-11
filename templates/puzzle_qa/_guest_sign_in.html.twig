@@ -1,0 +1,3 @@
+{#- The guest's one sign-in line for asking, answering and tips (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the
+    guest view"): nofollow, back to `return` (a path of the page - the same for every guest of it) -#}
+<p class="qa-guest-line"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i><a href="{{ path('login', {return: return}) }}" rel="nofollow" data-turbo-frame="_top">{{ 'puzzle_qa.guest.sign_in'|trans }}</a></p>

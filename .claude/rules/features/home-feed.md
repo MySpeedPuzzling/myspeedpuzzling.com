@@ -304,7 +304,16 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   15 min, a tip any time; one unanswered question per puzzle and asker; a tip needs a solve (checked when written).
 - **One predicate** `PuzzleQaRules` (puzzle approved + not secret, not deleted, author not hidden, the shadow rule: an
   answer whose author the ASKER blocks is shown to its author only and notifies nobody) for section, list, question,
-  card and bell; private authors "Hidden Puzzler" with no id (`PrivateProfileAccess`); guests get counts only.
+  card and bell; private authors "Hidden Puzzler" with no id (`PrivateProfileAccess`).
+- **Guests read anonymously** (Jan 2026-12-11, doc "As built: the guest view"): `PuzzleQaRules::sqlGuestShown()` =
+  rules 1, 2, 4 (no author exception) + a live author public by own setting; tips, and questions with ≥ 1 such answer
+  (answers only under such a question) - everything else left out, never masked. `PuzzleQaGuestEntry` has no author,
+  id-of-a-person or time field; guest partials `_guest_*` ("A puzzler", "A puzzler asks", "A puzzler who solved it",
+  Helpful as text, one nofollow sign-in line), never `_author` / `_menu` / `_helpful`. Section, `puzzle_qa_list` and
+  `puzzle_qa_question` (answered only; any other id = the sign-in redirect) answer guests via
+  `PuzzleQaResponder::guest()` → edge cache 60 s, identical for every guest (no CSRF, plain links, no modal); noindex
+  on the Q&A pages, no JSON-LD; sitemap `lastmod` takes these entries only while `isOn()`. A private writer's composer
+  line never says "everyone". Data download: `puzzle_qa` + `puzzle_qa_helpful` (`GetExportablePuzzleQa`).
 - **Routing** `PuzzleQaRouting` (one ordered statement): solved (`CountsAsSolve`, not relay, not suspicious, tracker or
   registered member), active 60 days (newsworthy sources), switch on, no block either way, not muted, caps 2/week,
   1/day, never twice per question, once per puzzle per 30 days, fatigue 3 ignored (an ask settled by somebody else -
@@ -330,8 +339,9 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
 - **"Add your tip"** uses the tip gate's own "solved" (`GetPuzzleQaWriteContext::hasSolved()`, one statement only for a
   viewer whose statuses say solved), never `puzzle_statuses` alone (a relay leg or a time waiting for verification).
 - **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
-  `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 6, list 9,
-  Home + 1, bell + 0), `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping, PrivateProfile, Blocklist, HomeFeed),
-  `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy section "Questions and tips about puzzles" LIVE since 2026-12-11 (Jan: before
-  the reveal; guests may read tips and answered questions, anonymous - the parked guest FAQ is being built to match it).
+  `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 7, list 10,
+  guest list 4, guest question 2, Home + 1, bell + 0), `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping,
+  PrivateProfile, Blocklist - each with a guest case - and HomeFeed), `GetPuzzleIdsForSitemapTest`,
+  `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy section "Questions and tips about puzzles" LIVE
+  since 2026-12-11 (Jan: before the reveal); the guest view matches it.
 

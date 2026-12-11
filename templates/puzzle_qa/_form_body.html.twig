@@ -37,8 +37,15 @@
     </div>
     <div id="qa-form-lines">
         {% if kind == 'question' and not is_edit %}<p class="qa-muted mb-1">{{ 'puzzle_qa.routing_line'|trans }}</p>{% endif %}
-        <p class="qa-muted mb-1">{{ 'puzzle_qa.public_line'|trans }}</p>
-        {% if is_private %}<p class="qa-muted mb-1">{{ 'puzzle_qa.private_line'|trans }}</p>{% endif %}
+        {#- Who reads it (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): a public writer's words
+            also reach people without an account (without the name; a question once it has an answer), a private
+            writer's never - their own two lines -#}
+        {% if is_private %}
+            <p class="qa-muted mb-1">{{ 'puzzle_qa.public_line'|trans }}</p>
+            <p class="qa-muted mb-1">{{ 'puzzle_qa.private_line'|trans }}</p>
+        {% else %}
+            <p class="qa-muted mb-1">{{ (kind == 'question' ? 'puzzle_qa.public_line_everyone_question' : 'puzzle_qa.public_line_everyone')|trans }}</p>
+        {% endif %}
     </div>
     {% if kind == 'question' and not is_edit and section is not null and section.questions is not empty %}
         <div class="qa-already">

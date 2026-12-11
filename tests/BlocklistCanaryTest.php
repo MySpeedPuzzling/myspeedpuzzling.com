@@ -713,6 +713,27 @@ final class BlocklistCanaryTest extends WebTestCase
 
             $asked = $connection->fetchFirstColumn('SELECT player_id::text FROM puzzle_question_ask');
             self::assertNotContains(self::BLOCKER, $asked);
+
+            // A guest ("As built: the guest view"): the blocked side's answer to the blocker's question is shadowed for
+            // guests too (no author exception), a bystander's answer is shown
+            $browser->request('POST', '/en/puzzle/' . $puzzle . '/questions/ask', ['_token' => 'csrf-token', 'text' => 'Question of the blocker', 'language' => 'en'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $question = $connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question' AND player_id = :p", ['p' => self::BLOCKER]);
+            self::assertIsString($question);
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('POST', '/en/puzzle-qa/' . $question . '/answer', ['_token' => 'csrf-token', 'text' => 'Answer of the blocked player'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('POST', '/en/puzzle-qa/' . $question . '/answer', ['_token' => 'csrf-token', 'text' => 'Answer of the bystander'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $browser->restart();
+
+            $browser->request('GET', '/en/puzzle/' . $puzzle . '/questions/' . $question);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Answer of the bystander', $content, 'A guest does not read the question - it is no canary.');
+            self::assertStringNotContainsString('Answer of the blocked player', $content);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
         } finally {
             $this->restoreFeatureFlagEnv();
         }

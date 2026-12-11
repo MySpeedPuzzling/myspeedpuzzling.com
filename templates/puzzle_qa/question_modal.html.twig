@@ -8,7 +8,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
         </div>
         <div class="modal-body qa-modal-body">
-            {{ include('puzzle_qa/_question_body.html.twig', {page: page}) }}
+            {{ include(guest|default(false) ? 'puzzle_qa/_guest_question_body.html.twig' : 'puzzle_qa/_question_body.html.twig', {page: page}) }}
         </div>
     </div>
 </turbo-frame>

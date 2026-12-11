@@ -18,7 +18,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 /**
  * One question, its answers and the answer composer (docs/features/home-feed/phase-5-puzzle-qa.md "The question"): the
  * site modal on a wide screen (opened from the section, the list and the feed card), a page everywhere else - a phone,
- * the apps (pushed), a bell row, a push, a shared link. A guest is sent to sign in (a shared link should lead somewhere).
+ * the apps (pushed), a bell row, a push, a shared link. A guest reads an answered question anonymously, anything else
+ * sends a guest to sign in (a shared link should lead somewhere).
  * The entry is found by its id; when the URL names another puzzle (a merged-away one in an old push) it answers a 302 (a merge is reversible) to
  * the question's current URL.
  */
@@ -46,7 +47,7 @@ final class PuzzleQuestionController extends AbstractController
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($viewer === null) {
-            return $this->redirectToRoute('login', ['return' => (string) (ReturnUrl::tryFrom($request->getRequestUri()) ?? '')]);
+            return $this->guest($request, $puzzleId, $questionId);
         }
 
         $page = $this->getPuzzleQa->question($questionId, $viewer->playerId);
@@ -68,5 +69,32 @@ final class PuzzleQuestionController extends AbstractController
         $response->setVary('Turbo-Frame', false);
 
         return PuzzleQaResponder::private($response);
+    }
+
+    /**
+     * A guest reads an answered question anonymously ("As built: the guest view") - the same page for every guest. Any
+     * other id (unknown, unanswered, deleted, a private asker, a closed puzzle) is the sign-in redirect it always was: it
+     * tells a guest nothing about the question
+     */
+    private function guest(Request $request, string $puzzleId, string $questionId): Response
+    {
+        $page = $this->getPuzzleQa->guestQuestion($questionId);
+
+        if ($page === null) {
+            return $this->redirectToRoute('login', ['return' => (string) (ReturnUrl::tryFrom($request->getRequestUri()) ?? '')]);
+        }
+
+        if (strtolower($puzzleId) !== $page->question->puzzleId) {
+            return PuzzleQaResponder::private($this->redirectToRoute('puzzle_qa_question', ['puzzleId' => $page->question->puzzleId, 'questionId' => $page->question->id], Response::HTTP_FOUND));
+        }
+
+        $inModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
+        $response = $this->render($inModal ? 'puzzle_qa/question_modal.html.twig' : 'puzzle_qa/question.html.twig', [
+            'page' => $page,
+            'guest' => true,
+        ]);
+        $response->setVary('Turbo-Frame', false);
+
+        return PuzzleQaResponder::guest($response);
     }
 }

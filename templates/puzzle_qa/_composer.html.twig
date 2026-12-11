@@ -20,5 +20,7 @@
         <span class="qa-counter" id="qa-counter-{{ qid }}" data-puzzle-qa-form-target="counter" aria-live="polite"></span>
         <button type="submit" class="btn btn-primary">{{ 'puzzle_qa.answer'|trans }}</button>
     </div>
-    <p class="qa-muted mb-0" id="qa-public-{{ qid }}">{{ 'puzzle_qa.public_line'|trans }}{% if logged_user.profile and logged_user.profile.isPrivateProfile %} {{ 'puzzle_qa.private_line'|trans }}{% endif %}</p>
+    {#- A private player's words are never shown to people without an account: their own line, never the "everyone" one -#}
+    {%- set is_private = logged_user.profile and logged_user.profile.isPrivateProfile -%}
+    <p class="qa-muted mb-0" id="qa-public-{{ qid }}">{% if is_private %}{{ 'puzzle_qa.public_line'|trans }} {{ 'puzzle_qa.private_line'|trans }}{% else %}{{ 'puzzle_qa.public_line_everyone'|trans }}{% endif %}</p>
 </form>

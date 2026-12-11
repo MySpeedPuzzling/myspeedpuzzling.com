@@ -44,7 +44,7 @@ final class NativeImageMenuScriptTest extends TestCase
     }
 
     /**
-     * @return array{prevented: array<string, bool>, sent: list<array{component: string, event: string, data: array<string, string>}>, sentAfterRepeat: int}
+     * @return array{prevented: array<string, bool>, sent: list<array{component: string, event: string, data: array<string, string>}>, sentAfterRepeat: int, crashed?: string}
      */
     private function facts(): array
     {

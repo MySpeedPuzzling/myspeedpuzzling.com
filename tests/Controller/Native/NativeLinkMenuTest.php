@@ -128,12 +128,14 @@ final class NativeLinkMenuTest extends WebTestCase
 
         self::assertStringContainsString($element, $this->page($page, str_replace('link-menu]', 'link-menu image-menu]', self::ANDROID_WITH_MENU)));
 
-        foreach ([
+        foreach (
+            [
             str_replace('link-menu]', 'link-menu image-menu]', self::IOS_WITH_MENU),
             self::ANDROID_WITH_MENU,
             self::ANDROID_WITHOUT_MENU,
             'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-        ] as $userAgent) {
+            ] as $userAgent
+        ) {
             self::assertStringNotContainsString('native-image-menu', $this->page($page, $userAgent));
         }
     }

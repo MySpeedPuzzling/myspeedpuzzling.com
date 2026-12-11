@@ -83,8 +83,8 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'move in the collections' => ['/en/collections/{id}/move', true];
         // Pair/team estimates (docs/features/pair-team-predictions/README.md) - the chooser and "Estimates for" are for
         // members only, so a free organiser gets 404 there anyway
-        yield 'estimate card frame' => ['/en/puzzle/{id}/estimate-card?tab=pair', true];
-        yield 'line-up chooser' => ['/en/puzzle/{id}/line-ups?kind=pair', false];
+        yield 'estimate card frame' => ['/en/puzzle/{id}/estimate-card', true];
+        yield 'line-up chooser' => ['/en/puzzle/{id}/line-ups', false];
         yield 'estimates for a puzzle' => ['/en/estimates-for?puzzle={id}', false];
     }
 

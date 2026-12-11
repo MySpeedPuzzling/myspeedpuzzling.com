@@ -15,6 +15,11 @@
     own list (_account_menu_items.html.twig - NativeAccountMenuParityTest). No prices, no checkout (D5): membership is
     the status page for a member, and for everyone a binary that sells in the app (sells_membership()) leads to the
     store paywall. Delete account, privacy and terms stay one tap away (Apple 5.1.1). Styles: _native-app.scss.
+
+    Android's navigation drawer (Jan 2026-12-11, shells advertising `nav-drawer` - native-chrome.md "Navigation
+    drawer"): the same content in a side sheet, restyled as Material tiles (`.native-menu-drawer`: icon over the label,
+    two columns, a ripple, the page under the drawer marked - `menu_current_path` from NativeMoreController). Only by
+    inline expressions, so the other shells' bytes stay as they were.
 #}
 
 {% import '_account_menu_macros.html.twig' as menu %}
@@ -28,7 +33,7 @@
     {% set is_sheet = app.request.attributes.get('_route') == 'native_menu' %}
     {# The ☰ sheet of a shell whose Profile tab starts on the "You" page (NativeTabController::startsOnTheYouPage) #}
     {% set slim = is_sheet and native_bridge_component('top-bar') %}
-    <div class="native-menu{{ slim and profile is not null ? ' native-menu-slim' }}" data-controller="native-menu" data-testid="native-more">
+    <div class="native-menu{{ slim and profile is not null ? ' native-menu-slim' }}{{ is_sheet and is_android() and native_bridge_component('nav-drawer') ? ' native-menu-drawer' }}" data-controller="native-menu"{% if is_sheet and is_android() and native_bridge_component('nav-drawer') and menu_current_path %} data-native-menu-current-value="{{ menu_current_path }}"{% endif %} data-testid="native-more">
         {# The sheet has no bar title and starts with the player; the pushed More page of a top-bar shell names itself #}
         <h1 class="{{ is_sheet or not native_bridge_component('top-bar') ? 'visually-hidden' : 'h3 mb-3' }}">{{ 'native_chrome.more.title'|trans }}</h1>
 

@@ -18085,6 +18085,8 @@ native_chrome:
         app_version: "app version %version%"
     buttons:
         messages: "Messages"
+        # TalkBack: the Android top bar's ☰ that opens the navigation drawer (shells with `nav-drawer`)
+        open_menu: "Open navigation menu"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "Messages, unread: %count%"
         notifications_unread: "Notifications, unread: %count%"

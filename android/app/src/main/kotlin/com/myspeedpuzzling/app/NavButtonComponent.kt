@@ -156,11 +156,20 @@ class NavButtonComponent(
 
         (toolbar as? MaterialToolbar)?.isTitleCentered = layout == "standard" && buttons.isNotEmpty()
 
-        val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
+        // A drawer shell's ☰ on the left (LeadingBar): the navigation icon on a tab's first screen (the logo after it),
+        // after Hotwire's Back on a pushed one
+        val leading = NavButtons.leading(buttons, atTabRoot)
+        if (leading != null) {
+            LeadingBar.apply(toolbar, leading) { tap(it) }
+        } else {
+            LeadingBar.clear(toolbar)
+        }
+
+        val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }.takeIf { leading == null }
         val avatar = buttons.firstOrNull { it.style == "avatar" }
         // A tab's first screen whose page no longer brings a logo or avatar (replaced by another page): clear what an
         // earlier page set there - a pushed screen keeps Hotwire's Up, which this never touches
-        if (atTabRoot && listOfNotNull(logo, avatar).none { NavButtons.takesNavigationIcon(it, atTabRoot) }) {
+        if (atTabRoot && leading == null && listOfNotNull(logo, avatar).none { NavButtons.takesNavigationIcon(it, atTabRoot) }) {
             toolbar.navigationIcon = null
             toolbar.navigationContentDescription = null
             toolbar.setNavigationOnClickListener(null)
@@ -221,7 +230,7 @@ class NavButtonComponent(
         showBadges()
 
         // Tapped before the page connected: now the page can answer
-        prefill?.pendingTap?.let { id -> actions.firstOrNull { it.id == id }?.let { tap(it) } }
+        prefill?.pendingTap?.let { id -> buttons.firstOrNull { it.id == id }?.let { tap(it) } }
     }
 
     /** The counts changed (this page, another tab, a live update): redraw this toolbar's badges in place */
@@ -423,13 +432,33 @@ object NavButtons {
 
     fun iconFor(name: String?): Int? = name?.let { icons[it] }
 
+    /**
+     * The menu ☰ of shells advertising `nav-drawer` (NavDrawerCapability, Jan 2026-12-11): a leading button, never an
+     * action - on a tab's first screen the navigation icon with the logo right after it, on a pushed screen right after
+     * Back (Material's bar has one navigation slot, so the second leading button is ours: LeadingBar).
+     */
+    const val DRAWER_STYLE = "drawer"
+
+    /** The leading part of a drawer shell's bar: [navigation] replaces the navigation icon (null = Hotwire's Back stays), [after] sits right after it */
+    data class Leading(val navigation: Button?, val after: Button?)
+
+    /** Null when the page sends no leading ☰ (an older layout, a sheet): the left stays as before */
+    fun leading(buttons: List<Button>, atTabRoot: Boolean): Leading? {
+        val drawer = buttons.firstOrNull { it.style == DRAWER_STYLE && it.side == "left" } ?: return null
+        val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
+        return if (atTabRoot) Leading(navigation = drawer, after = logo) else Leading(navigation = null, after = drawer)
+    }
+
     /** Left ones first, then the right ones; the toolbar lays them out from the left of its action area. */
     fun ordered(buttons: List<Button>): List<Button> =
         buttons.filter { it.side == "left" } + buttons.filter { it.side != "left" }
 
-    /** The buttons that become toolbar actions (not the left avatar or logo - the navigation icon - nor the search field) */
+    /**
+     * The buttons that become toolbar actions (not the left avatar or logo - the navigation icon -, not the leading ☰,
+     * nor the search field)
+     */
     fun actions(buttons: List<Button>): List<Button> =
-        ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo") })
+        ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo" && it.style != DRAWER_STYLE) })
 
     const val MENU_ID_BASE = 0x4d5000
 
@@ -449,8 +478,11 @@ object NavButtons {
     fun sameActions(a: List<Button>, b: List<Button>): Boolean =
         a.map { it.copy(badge = it.badge?.let { 0 }) } == b.map { it.copy(badge = it.badge?.let { 0 }) }
 
-    /** What a new screen pre-fills from its tab's last bar (NavBarPrefill): the actions, and the logo on a tab's first screen */
-    data class Prefill(val logo: Button?, val actions: List<Button>)
+    /**
+     * What a new screen pre-fills from its tab's last bar (NavBarPrefill): the actions, the logo on a tab's first screen
+     * and, for a drawer shell, the leading ☰ ([leading]; its logo then sits after the ☰, not in [logo])
+     */
+    data class Prefill(val logo: Button?, val actions: List<Button>, val leading: Leading? = null)
 
     /**
      * Only the top bar's own kind of buttons: icons and text (no picture to load, no search field), the logo only where
@@ -458,8 +490,14 @@ object NavButtons {
      */
     fun prefill(last: List<Button>, atTabRoot: Boolean): Prefill? {
         if (last.any { it.side == "center" || it.style == "avatar" }) return null
-        val logo = last.firstOrNull { it.style == "logo" && takesNavigationIcon(it, atTabRoot) && it.tab != null }
         val actions = actions(last)
+        // A drawer shell's bar: the ☰ (and the logo after it on a tab's first screen) come from the leading plan. A
+        // pushed screen's bar is remembered too: it holds the ☰ but no logo - a tab root pre-fills only what it had
+        leading(last, atTabRoot)?.let { leading ->
+            val after = leading.after?.takeIf { it.style != "logo" || it.tab != null }
+            return Prefill(logo = null, actions = actions, leading = leading.copy(after = after))
+        }
+        val logo = last.firstOrNull { it.style == "logo" && takesNavigationIcon(it, atTabRoot) && it.tab != null }
         if (actions.isEmpty() && logo == null) return null
         return Prefill(logo, actions)
     }

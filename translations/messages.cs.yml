@@ -17829,6 +17829,8 @@ native_chrome:
         app_version: "verze aplikace %version%"
     buttons:
         messages: "Zprávy"
+        # TalkBack: the Android top bar's ☰ that opens the navigation drawer (shells with `nav-drawer`)
+        open_menu: "Otevřít navigační menu"
         # The spoken label of Messages / Notifications with an unread badge (%count% = 1-9 or 9+)
         messages_unread: "Zprávy, nepřečtené: %count%"
         notifications_unread: "Notifikace, nepřečtené: %count%"

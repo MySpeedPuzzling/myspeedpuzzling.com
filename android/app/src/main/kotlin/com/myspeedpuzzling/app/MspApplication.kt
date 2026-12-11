@@ -45,6 +45,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("top-bar", ::TopBarCapability), // = TopBarCapability.NAME
             BridgeComponentFactory("top-bar-lift", ::TopBarLiftCapability), // = TopBarLiftCapability.NAME
             BridgeComponentFactory("nav-badges", ::NavBadgesCapability), // = NavBadgesCapability.NAME
+            // ☰ on the left and the menu as a side sheet from the start edge (TopBar.kt, native-chrome.md "Navigation drawer")
+            BridgeComponentFactory("nav-drawer", ::NavDrawerCapability), // = NavDrawerCapability.NAME
             BridgeComponentFactory("system-browser", ::SystemBrowserComponent),
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
@@ -95,7 +97,12 @@ class MspApplication : Application() {
 
         // Hotwire's web screens with our error screen (MspWebFragments.kt), for the URIs the path configuration serves
         Hotwire.defaultFragmentDestination = MspWebFragment::class
-        Hotwire.registerFragmentDestinations(MspWebFragment::class, MspWebBottomSheetFragment::class, MspSearchFragment::class)
+        Hotwire.registerFragmentDestinations(
+            MspWebFragment::class,
+            MspWebBottomSheetFragment::class,
+            MspWebSideSheetFragment::class,
+            MspSearchFragment::class
+        )
 
         // Per-URL behaviour (push/modal/refresh) comes from the server, so it changes without a release.
         // The bundled copy is only the first-launch fallback. It is a copy of what the server serves, pinned by

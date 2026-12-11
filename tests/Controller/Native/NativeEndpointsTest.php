@@ -60,9 +60,11 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertSame('hotwire://fragment/web', $android['rules'][0]['properties']['uri']);
         self::assertSame('hotwire://fragment/web/modal/sheet', $this->propertiesFor($android, '/login')['uri']);
 
-        // Same rules apart from the Android destinations and Android's own `replace_root` of the sign-in link's landing
-        // (testTheAndroidSignInLinkLandingStartsTheMeTabOver)
-        $androidOnly = [['^/native/signed-in(?:\?.*)?$']];
+        // Same rules apart from the Android destinations, Android's own `replace_root` of the sign-in link's landing
+        // (testTheAndroidSignInLinkLandingStartsTheMeTabOver) and the menu's drawer (testTheMenuOpensAsADrawerOnAndroid)
+        $drawerRules = array_values(array_filter($android['rules'], static fn (array $rule): bool => ($rule['properties']['uri'] ?? null) === NativePathConfiguration::ANDROID_DRAWER_URI));
+        self::assertCount(1, $drawerRules);
+        $androidOnly = [['^/native/signed-in(?:\?.*)?$'], $drawerRules[0]['patterns']];
         self::assertSame(array_column($ios['rules'], 'patterns'), array_values(array_filter(
             array_column($android['rules'], 'patterns'),
             static fn (array $patterns): bool => !in_array($patterns, $androidOnly, true),
@@ -151,6 +153,34 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertArrayNotHasKey('modal_style', $this->propertiesFor($this->pathConfiguration($browser, 'android'), '/native/en/menu'));
         // The sign-in sheet stays full height (the keyboard)
         self::assertArrayNotHasKey('modal_style', $this->propertiesFor($this->pathConfiguration($browser, 'ios'), '/login'));
+    }
+
+    /**
+     * The navigation drawer (Jan 2026-12-11, native-chrome.md "Navigation drawer"): Android opens the menu as a side sheet
+     * from the start edge; a build without that destination falls back to the bottom sheet. Every other sheet stays a
+     * bottom sheet, and iOS keeps its half-height sheet.
+     */
+    public function testTheMenuOpensAsADrawerOnAndroid(): void
+    {
+        $browser = self::createClient();
+        $android = $this->pathConfiguration($browser, 'android');
+
+        foreach (['/native/en/menu', '/native/ja/menu'] as $url) {
+            $menu = $this->propertiesFor($android, $url);
+            self::assertSame('modal', $menu['context'], $url);
+            self::assertSame('hotwire://fragment/web/modal/drawer', $menu['uri'], $url);
+            self::assertSame('hotwire://fragment/web/modal/sheet', $menu['fallback_uri'], $url);
+            self::assertFalse($menu['pull_to_refresh_enabled'], $url);
+        }
+
+        foreach (['/native/en/more', '/native/en/community/scope', '/login'] as $url) {
+            self::assertArrayNotHasKey('fallback_uri', $this->propertiesFor($android, $url), $url);
+            self::assertNotSame('hotwire://fragment/web/modal/drawer', $this->propertiesFor($android, $url)['uri'], $url);
+        }
+
+        $ios = $this->propertiesFor($this->pathConfiguration($browser, 'ios'), '/native/en/menu');
+        self::assertArrayNotHasKey('uri', $ios);
+        self::assertSame('medium', $ios['modal_style'] ?? null);
     }
 
     /**

@@ -557,6 +557,15 @@
         },
         {
             "patterns": [
+                "^/native/[^/?]+/menu(?:\\?.*)?$"
+            ],
+            "properties": {
+                "uri": "hotwire://fragment/web/modal/drawer",
+                "fallback_uri": "hotwire://fragment/web/modal/sheet"
+            }
+        },
+        {
+            "patterns": [
                 "^/[^/?]+/result/[^/?]+/share(?:\\?.*)?$"
             ],
             "properties": {

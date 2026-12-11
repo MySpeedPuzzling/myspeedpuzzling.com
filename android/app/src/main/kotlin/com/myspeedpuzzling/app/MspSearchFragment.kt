@@ -18,7 +18,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
+import androidx.navigation.NavOptions
+import dev.hotwire.core.turbo.config.PathConfigurationProperties
 import dev.hotwire.core.turbo.errors.VisitError
+import dev.hotwire.core.turbo.visit.VisitAction
 import dev.hotwire.core.turbo.webview.HotwireWebView
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebFragment
@@ -43,8 +46,21 @@ class MspSearchFragment : HotwireWebFragment() {
 
     override fun shouldObserveTitleChanges() = false
 
+    // A full-screen modal: it rises along the vertical shared axis and goes back down (ScreenMotion), not Hotwire's tweens
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ScreenMotion.arriving(this, navigator.configuration.name, location, modal = true, restored = savedInstanceState != null)
+    }
+
+    override fun customNavigationOptions(
+        newLocation: String,
+        newPathProperties: PathConfigurationProperties,
+        action: VisitAction
+    ): NavOptions = ScreenMotion.leaving(this, navigator.configuration.name, location, pathProperties, newLocation, newPathProperties, action)
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        ScreenMotion.asOneGroup(view)
         val toolbar = toolbarForNavigation() ?: return
         val context = toolbar.context
         toolbar.title = ""

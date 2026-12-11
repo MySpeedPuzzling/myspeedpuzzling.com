@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
+
+- [ ] Walk the drawer on a device with a dev server on this branch: the real `.native-menu-drawer` markup, the current page marked, the ripple, a signed-in player (the emulator walk used injected CSS against main's server)
+- [ ] Sign-in / sign-out start-over and profile sub-tab replaces with the new motion (unit-tested only: replace has no motion, clear_all is untouched)
+- [ ] RTL on a device (the forced-RTL developer setting needs a reboot)
+- [ ] Predictive back preview for pushed screens: Hotwire's activity Back callback takes no progress - needs a Hotwire Native Android change (or our own callback driving the fragment transition)
+
 ## Gift vouchers (`docs/features/gift-vouchers.md`, 2026-12-09)
 
 - [ ] Sandbox: run `myspeedpuzzling:stripe:sync-gift-voucher-prices`, add the 4 events to the sandbox webhook, buy (card + SEPA), refund, dispute

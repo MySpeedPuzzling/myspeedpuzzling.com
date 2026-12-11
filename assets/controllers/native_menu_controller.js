@@ -20,12 +20,27 @@ const MAX_LAYOUT_TRIES = 10;
  * animation frame, at most MAX_LAYOUT_TRIES times. And again whenever the menu's width changes: on iOS a tab's first
  * page is laid out narrower before the tab takes its full width - measured only then, the "You" page kept one column
  * for good (simulator walk 2026-12-05, 3 of 3 cold launches; fine after a pull-to-refresh).
+ *
+ * Android's navigation drawer (`.native-menu-drawer`, native-chrome.md "Navigation drawer", Jan 2026-12-11) keeps two
+ * columns whatever the words: its tiles put the icon over the label, which wraps to two lines - only the text scale
+ * gives one column there. It also marks the page under the drawer (`current` value: its path, from the Referer) and
+ * draws Material's ripple from the touch point.
  */
 export default class extends Controller {
     static LARGE_TEXT_SCALE = 1.25;
 
+    static values = { current: String };
+
     connect() {
         this.layoutTries = 0;
+        this.drawer = this.element.classList.contains('native-menu-drawer');
+
+        if (this.drawer) {
+            this.markCurrent();
+            this.ripple = (event) => this.startRipple(event);
+            this.element.addEventListener('pointerdown', this.ripple, { passive: true });
+        }
+
         this.update();
         // A web font that arrives after the first layout changes the widths
         document.fonts?.ready.then(() => this.element.isConnected && this.update());
@@ -48,6 +63,51 @@ export default class extends Controller {
     disconnect() {
         cancelAnimationFrame(this.retry);
         this.resizeObserver?.disconnect();
+
+        if (this.ripple) {
+            this.element.removeEventListener('pointerdown', this.ripple);
+        }
+    }
+
+    /** The tile or chip of the page under the drawer: the same path, else the longest one the page sits under */
+    markCurrent() {
+        if (!this.currentValue) {
+            return;
+        }
+
+        const current = this.currentValue.replace(/\/+$/, '');
+        let best = null;
+        let bestLength = 0;
+
+        this.element.querySelectorAll('a.native-menu-tile, a.native-menu-chip').forEach((link) => {
+            const path = new URL(link.href, window.location.href).pathname.replace(/\/+$/, '');
+
+            if (path !== '' && (current === path || current.startsWith(`${path}/`)) && path.length > bestLength) {
+                best = link;
+                bestLength = path.length;
+            }
+        });
+
+        best?.setAttribute('aria-current', 'page');
+    }
+
+    /** Material's ripple: a circle growing from the touch point (CSS `.is-rippling`, none with reduced motion) */
+    startRipple(event) {
+        const target = event.target.closest('.native-menu-tile, .native-menu-language');
+
+        if (!target || !this.element.contains(target)) {
+            return;
+        }
+
+        const box = target.getBoundingClientRect();
+        target.style.setProperty('--msp-ripple-x', `${event.clientX - box.left}px`);
+        target.style.setProperty('--msp-ripple-y', `${event.clientY - box.top}px`);
+        target.style.setProperty('--msp-ripple-size', `${2 * Math.hypot(box.width, box.height)}px`);
+        target.classList.remove('is-rippling');
+        // Restarts the animation on a second tap
+        void target.offsetWidth;
+        target.classList.add('is-rippling');
+        target.addEventListener('animationend', () => target.classList.remove('is-rippling'), { once: true });
     }
 
     update() {
@@ -65,7 +125,8 @@ export default class extends Controller {
         }
 
         this.element.classList.remove('is-large-text');
-        this.element.classList.toggle('is-large-text', largeText || this.aWordDoesNotFit());
+        // The drawer's labels wrap under their icons: only the text scale decides there
+        this.element.classList.toggle('is-large-text', largeText || (!this.drawer && this.aWordDoesNotFit()));
     }
 
     isLaidOut() {

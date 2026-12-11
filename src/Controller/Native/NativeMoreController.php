@@ -38,9 +38,33 @@ final class NativeMoreController extends AbstractController
         $response = $this->render('native/more.html.twig', [
             // "1.0.0 (1116)" - the build number lets testers tell builds of one version apart
             'app_version' => PlatformDetector::appVersionWithBuild((string) $request->headers->get('User-Agent', '')),
+            'menu_current_path' => self::pageUnderTheMenu($request),
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    /**
+     * The page the menu was opened from - Turbo's visit sends it as the Referer: Android's drawer marks its tile
+     * (native-chrome.md "Navigation drawer"). Only a path of this site; null without one.
+     */
+    public static function pageUnderTheMenu(Request $request): null|string
+    {
+        $referer = $request->headers->get('Referer');
+
+        if ($referer === null || $referer === '') {
+            return null;
+        }
+
+        $parts = parse_url($referer);
+
+        if ($parts === false || ($parts['host'] ?? null) !== $request->getHost() || !isset($parts['path'])) {
+            return null;
+        }
+
+        $path = $parts['path'];
+
+        return preg_match('~^/[A-Za-z0-9/_\-.%]*$~', $path) === 1 ? $path : null;
     }
 }

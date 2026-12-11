@@ -3410,6 +3410,8 @@ badges:
   "change_to_public_hint": "共有するには公開に変更"
   "remove": "削除"
   "remove_from": "%collection%から削除"
+  remove_confirm: "%collection%から削除しますか？そこでのコメント、所有数、あなたのパズルの写真も一緒に削除されます。"
+  remove_confirm_button: "削除"
   "remove_puzzle": "コレクションから削除"
   "select_collection_help": "コレクションを選択するか、空のままでデフォルトのパズルコレクションに追加します"
   "system_name": "パズルコレクション"
@@ -3576,6 +3578,8 @@ badges:
   "name": "売買・交換リスト"
   "remove":
     "button": "売買・交換リストから削除"
+    confirm: "売買・交換リストから削除しますか？価格、状態、写真も一緒に削除されます。"
+    confirm_button: "削除"
     "success": "パズルが売買・交換リストから削除されました。"
   "settings":
     "contact_info": "連絡先情報"
@@ -3956,6 +3960,7 @@ badges:
     "sold_swapped": "売却/交換済み"
     "to_someone_else": "他の人へ"
     "to_this_puzzler": "このパズラーへ"
+    "to_this_puzzler_confirm": "このパズラーに売却済みにしますか？売買・交換リストから外れます。"
   "back_to_messages": "メッセージ"
   "cancel": "キャンセル"
   "cannot_contact_yourself": "自分自身には連絡できません。"
@@ -13024,6 +13029,8 @@ listing_request:
         reserved_for_somebody_else: "他の人のために予約済みです。OKするには先にその予約を解除してください。"
         not_reserved_any_more: "予約は解除されています"
         mark_sold: "%name%さんに売却済みにする"
+        mark_sold_confirm: "%name%さんに売却済みにしますか？売買・交換リストから外れます。"
+        mark_sold_confirm_button: "売却済みにする"
         withdraw_one: "取り下げ"
         withdraw_all: "リクエストを取り下げ"
         offers_seller: "%name%さんからの交換提案"
@@ -14435,6 +14442,8 @@ data_import:
         with_you: "[0,Inf[%player% さんが表計算ファイルから、あなたとの記録を %count% 件追加しました。"
         with_you_open: "ペアとチーム"
         leave: "自分の記録ではありません - 外してください"
+        leave_confirm: "%player%さんがあなたと一緒に追加したすべての記録からあなたを外しますか？今後その方のインポートにあなたは追加されません。"
+        leave_button: "外す"
         left: "[0,Inf[%count% 件の記録からあなたを外しました。このプレイヤーのインポートであなたが追加されることはもうありません。"
     in_place:
         close: "閉じる"

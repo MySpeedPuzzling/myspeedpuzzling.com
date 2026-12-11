@@ -3421,6 +3421,8 @@ badges:
   "public": "Pública"
   "remove": "Eliminar"
   "remove_from": "Eliminar de %collection%"
+  remove_confirm: "¿Eliminar de %collection%? Tu comentario, las copias y las fotos de tu ejemplar allí se eliminan también."
+  remove_confirm_button: "Eliminar"
   "remove_puzzle": "Eliminar de la colección"
   "select_collection_help": "Elige una colección o deja vacío para añadir a tu Colección de Puzzles predeterminada"
   "system_name": "Colección de Puzzles"
@@ -3588,6 +3590,8 @@ badges:
     "success": "El puzzle fue añadido a tu lista de venta/intercambio."
   "remove":
     "button": "Eliminar de Lista de Venta/Intercambio"
+    confirm: "¿Eliminar de tu lista de venta/intercambio? Su precio, estado y fotos se eliminan también."
+    confirm_button: "Eliminar"
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
   "membership_required":
@@ -3967,6 +3971,7 @@ badges:
     "sold_swapped": "Vendido/intercambiado"
     "to_someone_else": "A otra persona"
     "to_this_puzzler": "A este puzzler"
+    "to_this_puzzler_confirm": "¿Marcar como vendido a este puzzler? Saldrá de tu lista de venta/intercambio."
   "back_to_messages": "Mensajes"
   "cancel": "Cancelar"
   "cannot_contact_yourself": "No puedes contactarte a ti mismo."
@@ -13033,6 +13038,8 @@ listing_request:
         reserved_for_somebody_else: "Reservado para otra persona: quita primero esa reserva para decir que sí."
         not_reserved_any_more: "ya no está reservado"
         mark_sold: "Marcar como vendido a %name%"
+        mark_sold_confirm: "¿Marcar como vendido a %name%? Saldrá de tu lista de venta/intercambio."
+        mark_sold_confirm_button: "Marcar como vendido"
         withdraw_one: "Retirar"
         withdraw_all: "Retirar solicitud"
         offers_seller: "%name% ofrece a cambio"
@@ -14444,6 +14451,8 @@ data_import:
         with_you: "{1}%player% añadió un resultado contigo desde una hoja de cálculo.|[0,Inf[%player% añadió %count% resultados contigo desde una hoja de cálculo."
         with_you_open: "Parejas y equipos"
         leave: "Estos no son míos - quítame de ellos"
+        leave_confirm: "¿Quitarte de todos los resultados que %player% añadió contigo? Sus importaciones ya no te añadirán."
+        leave_button: "Quítame"
         left: "{0}Ya no estabas en ninguno de esos resultados. Las importaciones de este jugador ya no te añadirán.|{1}Se te quitó de 1 resultado. Las importaciones de este jugador ya no te añadirán.|[0,Inf[Se te quitó de %count% resultados. Las importaciones de este jugador ya no te añadirán."
     in_place:
         close: "Cerrar"

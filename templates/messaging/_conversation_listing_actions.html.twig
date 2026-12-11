@@ -47,7 +47,7 @@
     </button>
     <ul class="dropdown-menu dropdown-menu-end">
         <li>
-            <form action="{{ path('sellswap_mark_sold_to_player', {itemId: puzzle_context.itemId, buyerPlayerId: other_player.id}) }}" method="post">
+            <form action="{{ path('sellswap_mark_sold_to_player', {itemId: puzzle_context.itemId, buyerPlayerId: other_player.id}) }}" data-turbo-confirm="{{ 'messaging.actions.to_this_puzzler_confirm'|trans }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" method="post">
                 <button type="submit" class="dropdown-item">
                     <i class="bi bi-person-check me-1"></i> {{ 'messaging.actions.to_this_puzzler'|trans }}
                 </button>

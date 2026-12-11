@@ -3470,6 +3470,8 @@ recap_progress:
   "add_puzzle_here":
     "button": "Přidat puzzle"
   "remove_from": "Odebrat z %collection%"
+  remove_confirm: "Odebrat z %collection%? Tvůj komentář, počet kusů i fotky tvého kusu tam zmizí s ním."
+  remove_confirm_button: "Odebrat"
   "remove": "Odebrat"
   "confirm_remove": "Opravdu chcete odebrat toto puzzle ze sbírky?"
   "items_count": "%count% puzzlí"
@@ -3704,6 +3706,8 @@ recap_progress:
     "success": "Puzzle bylo přidáno na váš seznam k prodeji/výměně."
   "remove":
     "button": "Odebrat ze seznamu k prodeji/výměně"
+    confirm: "Odebrat ze seznamu k prodeji/výměně? Cena, stav i fotky nabídky zmizí s ní."
+    confirm_button: "Odebrat"
     "success": "Puzzle bylo odebráno z vašeho seznamu k prodeji/výměně."
   "already_in_list": "Toto puzzle je již ve vašem seznamu k prodeji/výměně."
   "not_in_collection": "Nejdříve přidejte do sbírky"
@@ -4041,6 +4045,7 @@ recap_progress:
     "sold_swapped": "Prodáno/vyměněno"
     "to_someone_else": "Někomu jinému"
     "to_this_puzzler": "Tomuto puzzlerovi"
+    "to_this_puzzler_confirm": "Označit jako prodané tomuto puzzlerovi? Zmizí z vašeho seznamu k prodeji/výměně."
   "back_to_messages": "Zprávy"
   "cancel": "Zrušit"
   "cannot_contact_yourself": "Nemůžete kontaktovat sami sebe."
@@ -13031,6 +13036,8 @@ listing_request:
         reserved_for_somebody_else: "Rezervováno pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci."
         not_reserved_any_more: "už není rezervováno"
         mark_sold: "Označit jako prodané – %name%"
+        mark_sold_confirm: "Označit jako prodané – %name%? Zmizí z vašeho seznamu k prodeji/výměně."
+        mark_sold_confirm_button: "Označit jako prodané"
         withdraw_one: "Stáhnout"
         withdraw_all: "Stáhnout žádost"
         offers_seller: "%name% nabízí výměnou"
@@ -14442,6 +14449,8 @@ data_import:
         with_you: "{1}%player% přidal(a) z tabulky výsledek s vámi.|[2,4]%player% přidal(a) z tabulky %count% výsledky s vámi.|[0,Inf[%player% přidal(a) z tabulky %count% výsledků s vámi."
         with_you_open: "Dvojice a týmy"
         leave: "Tyto výsledky nejsou moje - odeberte mě z nich"
+        leave_confirm: "Odebrat vás ze všech výsledků, kde vás uvádí %player%? Importy tohoto hráče vás už nepřidají."
+        leave_button: "Odebrat mě"
         left: "{0}Na žádném z těch výsledků už jste nebyli. Importy tohoto hráče vás už nepřidají.|{1}Byli jste odebráni z 1 výsledku. Importy tohoto hráče vás už nepřidají.|[2,4]Byli jste odebráni ze %count% výsledků. Importy tohoto hráče vás už nepřidají.|[0,Inf[Byli jste odebráni z %count% výsledků. Importy tohoto hráče vás už nepřidají."
     in_place:
         close: "Zavřít"

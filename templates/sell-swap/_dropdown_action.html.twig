@@ -45,7 +45,7 @@
             </a>
         </li>
         <li>
-            <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}"
+            <form action="{{ path('sellswap_remove', {puzzleId: puzzle_id}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                   method="post"
                   class="d-inline"
                   data-turbo="true">

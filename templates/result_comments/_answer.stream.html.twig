@@ -23,6 +23,10 @@
     <turbo-stream action="update" targets=".rc-entry-n-{{ tid }}">
         <template>{{ page.summary.count > 0 ? page.summary.count|format_number }}</template>
     </turbo-stream>
+    {#- The "N new" of this result (phase-4-comments.md "Unread mark") - after writing, the author has read the thread -#}
+    <turbo-stream action="update" targets=".rc-entry-unread-{{ tid }}">
+        <template>{{ page.summary.count > 0 and page.summary.unread > 0 ? 'result_comments.unread'|trans({'%count%': page.summary.unread}) }}</template>
+    </turbo-stream>
 {% endif %}
 {# The composer carries the message right under the field; the site's toast only when there is no thread to show it in #}
 {% if error is not null and page is null %}

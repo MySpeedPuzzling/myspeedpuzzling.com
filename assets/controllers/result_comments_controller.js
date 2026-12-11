@@ -6,9 +6,30 @@ import { Controller } from '@hotwired/stimulus';
  * time; Reply sets the "Replying to …" chip and focuses the field in the same tap (so the keyboard comes up); an arrival
  * with ?focus=comments / ?comment=<id> scrolls to the thread / the comment and tints it 1.5 s (none under reduced
  * motion). Posting is a plain Turbo form submit - the stream answer re-renders the whole thread.
+ *
+ * The seen beacon ("Unread mark"): while the server says the thread holds comments new to the viewer (`seenUrl` set),
+ * the thread is watched; once it has been in view for a second it POSTs once, and on the 204 every "N new" of this
+ * result on the page goes (`.rc-entry-unread-<time>` - the feed card under the site modal too) and the entries' names
+ * lose their unread part. A thread rendered without new comments (a stream answer after writing) clears them as well.
  */
 const COUNTER_FROM = 900;
 const MAX_LINES = 5;
+const SEEN_AFTER_MS = 1000;
+
+export function clearUnread(timeId, root = document) {
+    if (!timeId) {
+        return;
+    }
+
+    root.querySelectorAll(`.rc-entry-unread-${CSS.escape(timeId)}`).forEach((slot) => {
+        slot.textContent = '';
+        const entry = slot.closest('[data-rc-label]');
+
+        if (entry !== null) {
+            entry.setAttribute('aria-label', entry.dataset.rcLabel);
+        }
+    });
+}
 
 export default class extends Controller {
     static targets = ['form', 'field', 'submit', 'counter', 'parent', 'replying', 'replyingName'];
@@ -16,9 +37,98 @@ export default class extends Controller {
     static values = {
         focus: String,
         time: String,
+        seenUrl: String,
+        token: String,
     };
 
+    disconnect() {
+        this.stopWatching();
+    }
+
+    seenUrlValueChanged(url) {
+        this.stopWatching();
+
+        if (url === '') {
+            // Nothing new to the viewer in this thread: whatever the page still says is stale
+            clearUnread(this.timeValue);
+
+            return;
+        }
+
+        if (typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        // Threshold 0: a tall thread never reaches a high ratio on a phone
+        this.observer = new IntersectionObserver((entries) => {
+            const visible = entries.some((entry) => entry.isIntersecting);
+
+            if (visible && this.seenTimer === undefined) {
+                this.seenTimer = window.setTimeout(() => this.sendSeen(), SEEN_AFTER_MS);
+            } else if (!visible && this.seenTimer !== undefined) {
+                window.clearTimeout(this.seenTimer);
+                this.seenTimer = undefined;
+            }
+        });
+        this.observer.observe(this.element);
+    }
+
+    stopWatching() {
+        this.observer?.disconnect();
+        this.observer = undefined;
+
+        if (this.seenTimer !== undefined) {
+            window.clearTimeout(this.seenTimer);
+            this.seenTimer = undefined;
+        }
+    }
+
+    async sendSeen() {
+        const url = this.seenUrlValue;
+        const timeId = this.timeValue;
+        this.stopWatching();
+
+        if (url === '') {
+            return;
+        }
+
+        if (document.visibilityState === 'hidden') {
+            // A tab in the background has not read anything: watch again once it is back
+            document.addEventListener('visibilitychange', () => {
+                if (this.element.isConnected) {
+                    this.seenUrlValueChanged(this.seenUrlValue);
+                }
+            }, { once: true });
+
+            return;
+        }
+
+        const data = new FormData();
+        data.append('_token', this.tokenValue);
+
+        try {
+            const response = await fetch(url, { method: 'POST', body: data, credentials: 'same-origin' });
+
+            if (response.ok) {
+                clearUnread(timeId);
+
+                // Once: a copy of this page kept for Back (the apps) must never send it again - also when the modal
+                // closed while the answer was on its way (the attribute is written on the element either way)
+                if (this.timeValue === timeId) {
+                    this.seenUrlValue = '';
+                }
+            }
+        } catch {
+            // Stays unread - the next visit tries again
+        }
+    }
+
     connect() {
+        // Connected again (a morph, a restored page): watch again if the change callback did not
+        if (this.seenUrlValue !== '' && this.observer === undefined) {
+            this.seenUrlValueChanged(this.seenUrlValue);
+        }
+
         if (this.hasFieldTarget) {
             this.grow();
             this.update();

@@ -69,6 +69,7 @@ final class ProfileSocialTest extends WebTestCase
         self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()));
         self::assertSame('1', trim($footer->filter('.rc-entry-n-' . self::TIME)->text()));
         self::assertStringContainsString('focus=comments', (string) $footer->filter('a.post-comments')->attr('href'));
+        self::assertSame('', trim($footer->filter('.rc-entry-unread-' . self::TIME)->text()), 'Neither owner nor commenter: never "new"');
         self::assertCount(0, $footer->filter('.post-edit'), 'Edit on somebody else\'s result');
         self::assertGreaterThan(1, $crawler->filter('.ra-post-footer')->count(), 'Only one footer - the statement budget would not catch one statement per row');
 
@@ -90,6 +91,9 @@ final class ProfileSocialTest extends WebTestCase
         self::assertCount(0, $footer->filter('button.rx-clap'), 'An applause toggle on the owner\'s own result');
         self::assertCount(1, $footer->filter('.rx-clap.is-static'));
         self::assertCount(0, $footer->filter('.post-edit'), 'Edit stays in the row\'s ⋯ only');
+        // The owner has not read the comment yet: "1 new" beside the count (phase-4-comments.md "Unread mark")
+        self::assertSame('1 new', trim($footer->filter('.rc-entry-unread-' . self::TIME)->text()));
+        self::assertSame('Comments, 1, 1 new', $footer->filter('a.post-comments')->attr('aria-label'));
 
         self::ensureKernelShutdown();
         $this->browser = self::createClient();

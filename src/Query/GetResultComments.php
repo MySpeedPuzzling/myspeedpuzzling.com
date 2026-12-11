@@ -223,7 +223,13 @@ SQL;
 
     /**
      * The count of what the viewer is shown per result (rules 1-4) - one grouped statement per page of finish cards or
-     * per result detail; ids that do not exist are left out.
+     * per result detail; ids that do not exist are left out. In the same statement the unread mark ("N new",
+     * docs/features/home-feed/phase-4-comments.md "Unread mark"): of the comments counted, those by others written after
+     * the viewer's read mark (`result_comment_read`, joined by its unique key) - only for a participant of the thread (a
+     * registered owner, or a player who wrote a comment on it, live or deleted). Without a mark an owner has read
+     * nothing yet; a commenter has read up to their own newest comment (writing is reading - also for comments written
+     * before the marks existed). A subset of the counted comments by construction, so it never tells of a comment the
+     * viewer is not shown. A guest's statement is the count alone.
      *
      * @param list<string> $timeIds
      * @return array<string, CommentSummary> keyed by the time id (lower case)
@@ -237,11 +243,14 @@ SQL;
             return [];
         }
 
+        $viewer = self::uuidOrNull($viewerId);
         $viewerSql = 'CAST(:viewer AS UUID)';
         $shown = ResultCommentRules::sqlShown('c', 'pst', $viewerSql, $this->hiddenPlayers->sqlExclude('c.player_id'));
         $threadShown = $this->sqlThreadShown($viewerSql, $viewerIsAdmin);
 
-        $sql = <<<SQL
+        if ($viewer === null) {
+            // A guest: no read mark, nobody's participant - the count alone
+            $sql = <<<SQL
 SELECT
     summary.time_id,
     summary.thread_shown,
@@ -251,7 +260,8 @@ SELECT
             INNER JOIN puzzle_solving_time pst ON pst.id = c.solving_time_id
         WHERE c.solving_time_id = summary.time_id
             AND {$shown}
-    ) ELSE 0 END AS shown_count
+    ) ELSE 0 END AS shown_count,
+    0 AS unread_count
 FROM (
     SELECT
         pst.id AS time_id,
@@ -262,11 +272,56 @@ FROM (
     WHERE pst.id IN (:ids)
 ) summary
 SQL;
+        } else {
+            $isOwner = ResultCommentRules::sqlIsOwner('pst', $viewerSql);
+            $sql = <<<SQL
+SELECT
+    summary.time_id,
+    summary.thread_shown,
+    COALESCE(counted.shown_count, 0) AS shown_count,
+    COALESCE(counted.unread_count, 0) AS unread_count
+FROM (
+    SELECT
+        pst.id AS time_id,
+        -- Rule 1: displayable, or closed only because the time needs verification and the viewer is an owner / admin
+        {$threadShown} AS thread_shown,
+        -- A participant of the thread: a registered owner, or wrote a comment on it (live or deleted)
+        ({$isOwner} OR own.last_at IS NOT NULL) AS participant,
+        -- Read up to: the mark, or the viewer's own newest comment when later (writing is reading)
+        GREATEST(mark.read_at, own.last_at) AS read_mark
+    FROM puzzle_solving_time pst
+        INNER JOIN puzzle p ON p.id = pst.puzzle_id
+        LEFT JOIN result_comment_read mark ON mark.player_id = {$viewerSql} AND mark.solving_time_id = pst.id
+        -- The viewer's own newest comment on the result: read from the result's few comments (FILTER, not WHERE - else
+        -- Postgres turns MAX into a backward walk over all of the viewer's comments by result_comment_player_created)
+        LEFT JOIN LATERAL (
+            SELECT MAX(own_comment.created_at) FILTER (WHERE own_comment.player_id = {$viewerSql}) AS last_at
+            FROM result_comment own_comment
+            WHERE own_comment.solving_time_id = pst.id
+        ) own ON TRUE
+    WHERE pst.id IN (:ids)
+) summary
+    -- One pass over the result's comments: the shown ones counted, and those new to a participant among them
+    LEFT JOIN LATERAL (
+        SELECT
+            COUNT(c.id) AS shown_count,
+            COUNT(c.id) FILTER (
+                WHERE summary.participant
+                    AND c.player_id <> {$viewerSql}
+                    AND (summary.read_mark IS NULL OR c.created_at > summary.read_mark)
+            ) AS unread_count
+        FROM result_comment c
+            INNER JOIN puzzle_solving_time pst ON pst.id = c.solving_time_id
+        WHERE c.solving_time_id = summary.time_id
+            AND {$shown}
+    ) counted ON summary.thread_shown
+SQL;
+        }
 
-        /** @var list<array{time_id: string, thread_shown: bool, shown_count: int}> $rows */
+        /** @var list<array{time_id: string, thread_shown: bool, shown_count: int, unread_count: int}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
-            'viewer' => self::uuidOrNull($viewerId),
+            'viewer' => $viewer,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ], [
             'ids' => ArrayParameterType::STRING,
@@ -279,6 +334,7 @@ SQL;
                 timeId: $row['time_id'],
                 count: (int) $row['shown_count'],
                 threadShown: $row['thread_shown'],
+                unread: (int) $row['unread_count'],
             );
         }
 
@@ -441,6 +497,21 @@ SQL, [
         ])->fetchAssociative();
 
         return $row === false ? null : $row;
+    }
+
+    /**
+     * The player wrote a comment on the result - live or deleted: a participant of its thread (the unread mark)
+     */
+    public function hasCommentedOn(string $timeId, string $playerId): bool
+    {
+        if (Uuid::isValid($timeId) === false || Uuid::isValid($playerId) === false) {
+            return false;
+        }
+
+        return (bool) $this->database->executeQuery(
+            'SELECT EXISTS (SELECT 1 FROM result_comment WHERE solving_time_id = :timeId AND player_id = :playerId)',
+            ['timeId' => $timeId, 'playerId' => $playerId],
+        )->fetchOne();
     }
 
     public function hasAnyOf(string $playerId): bool

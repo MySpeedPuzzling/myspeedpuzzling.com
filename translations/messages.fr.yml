@@ -3488,6 +3488,8 @@ competition_referees:
   "public": "Publique"
   "remove": "Retirer"
   "remove_from": "Retirer de %collection%"
+  remove_confirm: "Retirer de %collection% ? Votre commentaire, le nombre d'exemplaires et les photos de votre exemplaire y disparaissent aussi."
+  remove_confirm_button: "Retirer"
   "remove_puzzle": "Retirer de la collection"
   "select_collection_help": "Choisissez une collection ou laissez vide pour ajouter à votre Collection de Puzzles par défaut"
   "system_name": "Collection de Puzzles"
@@ -3655,6 +3657,8 @@ competition_referees:
     "success": "Le puzzle a été ajouté à votre liste vente/échange."
   "remove":
     "button": "Retirer de la liste vente/échange"
+    confirm: "Retirer de votre liste vente/échange ? Son prix, son état et ses photos disparaissent aussi."
+    confirm_button: "Retirer"
     "success": "Le puzzle a été retiré de votre liste vente/échange."
   "already_in_list": "Ce puzzle est déjà dans votre liste vente/échange."
   "membership_required":
@@ -4034,6 +4038,7 @@ competition_referees:
     "sold_swapped": "Vendu/échangé"
     "to_someone_else": "À quelqu'un d'autre"
     "to_this_puzzler": "À ce puzzler"
+    "to_this_puzzler_confirm": "Marquer comme vendu à ce puzzler ? Il quitte votre liste vente/échange."
   "back_to_messages": "Messages"
   "cancel": "Annuler"
   "cannot_contact_yourself": "Vous ne pouvez pas vous contacter vous-même."
@@ -13032,6 +13037,8 @@ listing_request:
         reserved_for_somebody_else: "Réservé pour quelqu’un d’autre : retire d’abord cette réservation pour dire oui."
         not_reserved_any_more: "n’est plus réservé"
         mark_sold: "Marquer comme vendu à %name%"
+        mark_sold_confirm: "Marquer comme vendu à %name% ? Il quitte votre liste vente/échange."
+        mark_sold_confirm_button: "Marquer comme vendu"
         withdraw_one: "Retirer"
         withdraw_all: "Retirer la demande"
         offers_seller: "%name% propose en échange"
@@ -14443,6 +14450,8 @@ data_import:
         with_you: "{1}%player% a ajouté un résultat avec vous depuis un tableur.|[0,Inf[%player% a ajouté %count% résultats avec vous depuis un tableur."
         with_you_open: "Duos et équipes"
         leave: "Ce ne sont pas les miens - retirez-moi"
+        leave_confirm: "Vous retirer de tous les résultats que %player% a ajoutés avec vous ? Ses imports ne vous ajouteront plus."
+        leave_button: "Retirez-moi"
         left: "{0}Vous n'étiez plus sur aucun de ces résultats. Les imports de ce joueur ne vous ajouteront plus.|{1}Vous avez été retiré de 1 résultat. Les imports de ce joueur ne vous ajouteront plus.|[0,Inf[Vous avez été retiré de %count% résultats. Les imports de ce joueur ne vous ajouteront plus."
     in_place:
         close: "Fermer"
@@ -19768,6 +19777,8 @@ result_comments:
   deleted: "Commentaire supprimé"
   removed: "Commentaire retiré"
   entry_label: "Commentaires : %count%"
+  unread: "%count% nouveau|%count% nouveaux"
+  entry_label_unread: "%label%, %unread%"
   back_to_result: "Retour au résultat"
   mine:
     title: "Tes commentaires"

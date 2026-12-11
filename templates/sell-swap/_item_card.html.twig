@@ -71,7 +71,7 @@
                     </a>
                 </li>
                 <li>
-                    <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" method="post" data-turbo="true">
+                    <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}" method="post" data-turbo="true">
                         <input type="hidden" name="context" value="list">
                         <button type="submit" class="dropdown-item text-danger">
                             <i class="bi bi-trash me-1"></i> {{ 'sell_swap_list.remove.button'|trans }}

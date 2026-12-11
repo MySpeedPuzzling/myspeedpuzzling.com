@@ -42,10 +42,9 @@ final class SkillMapBuilderTest extends TestCase
         self::assertNotContains(InsightsSkillGroup::Pieces, $groups, 'one piece count only');
         self::assertContains(InsightsSkillGroup::ImageTraits, $groups);
 
-        // The dark pictures are the same fast results - but image traits are a preview, never a strength
-        foreach ($map->strengths as $strength) {
-            self::assertNotSame(InsightsSkillGroup::ImageTraits, $strength->group);
-        }
+        // The dark pictures are the same fast results - image traits count like every other group
+        $strengthGroups = array_map(static fn ($strength) => $strength->group, $map->strengths);
+        self::assertContains(InsightsSkillGroup::ImageTraits, $strengthGroups);
     }
 
     public function testSegmentsNeedFiveResultsAndThePieceGroupTwoClasses(): void

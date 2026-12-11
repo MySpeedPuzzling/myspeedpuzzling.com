@@ -162,6 +162,7 @@
                         label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
                         comments_url: rc_url,
                         comments_count: rc_attempt is not null ? rc_attempt.count : null,
+                        comments_unread: rc_attempt is not null ? rc_attempt.unread : null,
                         share: is_focus and rx_reactable,
                         story: is_focus and rx_reactable and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld,
                         puzzle_name: result.puzzleName,
@@ -175,8 +176,12 @@
                     never two threads on one page -#}
                 {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
                 {% if not bar_layout and not is_focus and rc_attempt is not null and rc_attempt.threadShown and rc_attempt.count > 0 %}
+                    {#- Its "2 new" as on the footer's entry (phase-4-comments.md "Unread mark") -#}
+                    {% set rc_label = 'result_comments.entry_label'|trans({'%count%': rc_attempt.count}) %}
+                    {% set rc_unread = rc_attempt.unread > 0 ? 'result_comments.unread'|trans({'%count%': rc_attempt.unread}) : '' %}
                     <a class="pr-attempt-comments" href="{{ path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) }}" rel="nofollow"{% if result_in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
-                       aria-label="{{ 'result_comments.entry_label'|trans({'%count%': rc_attempt.count}) }}"><i class="bi bi-chat" aria-hidden="true"></i><span class="rc-entry-n-{{ attempt.timeId|lower }}">{{ rc_attempt.count|format_number }}</span></a>
+                       data-rc-label="{{ rc_label }}"
+                       aria-label="{{ rc_unread != '' ? 'result_comments.entry_label_unread'|trans({'%label%': rc_label, '%unread%': rc_unread}) : rc_label }}"><i class="bi bi-chat" aria-hidden="true"></i><span class="rc-entry-n-{{ attempt.timeId|lower }}">{{ rc_attempt.count|format_number }}</span><span class="post-unread rc-entry-unread-{{ attempt.timeId|lower }}">{{ rc_unread }}</span></a>
                 {% endif %}
 
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}

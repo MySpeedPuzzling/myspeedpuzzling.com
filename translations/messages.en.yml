@@ -4024,6 +4024,8 @@ collections:
     add_puzzle_here:
         button: "Add Puzzle"
     remove_from: "Remove from %collection%"
+    remove_confirm: "Remove it from %collection%? Your comment, copies and photos of your copy there go with it."
+    remove_confirm_button: "Remove"
     remove: "Remove"
     confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
     items_count: "%count% puzzles"
@@ -4255,6 +4257,8 @@ sell_swap_list:
         success: "Puzzle was added to your sell/swap list."
     remove:
         button: "Remove from Sell/Swap List"
+        confirm: "Remove it from your sell/swap list? Its price, condition and photos go with it."
+        confirm_button: "Remove"
         success: "Puzzle was removed from your sell/swap list."
     already_in_list: "This puzzle is already in your sell/swap list."
     not_in_collection: "Add to collection first"
@@ -4666,6 +4670,7 @@ messaging:
     typing: "typing..."
     actions:
         to_this_puzzler: "To this puzzler"
+        to_this_puzzler_confirm: "Mark it as sold to this puzzler? It leaves your sell/swap list."
         to_someone_else: "To someone else"
         reserved: "Reserved"
         sold_swapped: "Sold/swapped"
@@ -13284,6 +13289,8 @@ listing_request:
         reserved_for_somebody_else: "Reserved for somebody else - remove that reservation first to say yes."
         not_reserved_any_more: "not reserved any more"
         mark_sold: "Mark as sold to %name%"
+        mark_sold_confirm: "Mark it as sold to %name%? It leaves your sell/swap list."
+        mark_sold_confirm_button: "Mark as sold"
         withdraw_one: "Withdraw"
         withdraw_all: "Withdraw request"
         offers_seller: "%name% offers in exchange"
@@ -14695,6 +14702,8 @@ data_import:
         with_you: "{1}%player% added a result with you from a spreadsheet.|[0,Inf[%player% added %count% results with you from a spreadsheet."
         with_you_open: "Pairs & teams"
         leave: "These are not mine - take me off them"
+        leave_confirm: "Take you off every result %player% added with you? Their imports will no longer add you."
+        leave_button: "Take me off"
         left: "{0}You were on none of those results any more. This player's imports will no longer add you.|{1}You were taken off 1 result. This player's imports will no longer add you.|[0,Inf[You were taken off %count% results. This player's imports will no longer add you."
     in_place:
         close: "Close"
@@ -20028,6 +20037,8 @@ result_comments:
     deleted: "Comment deleted"
     removed: "Comment removed"
     entry_label: "Comments, %count%"
+    unread: "%count% new|%count% new"
+    entry_label_unread: "%label%, %unread%"
     back_to_result: "Back to the result"
     mine:
         title: "Your comments"

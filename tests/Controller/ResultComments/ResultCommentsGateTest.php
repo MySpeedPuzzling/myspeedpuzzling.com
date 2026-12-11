@@ -50,6 +50,8 @@ final class ResultCommentsGateTest extends WebTestCase
             // The author's own delete works while opted out - an unknown id is a 404 anyway
             'result_comments_delete' => ['POST', "/en/result-comment/{$comment}/delete", false],
             'result_comments_counts' => ['GET', "/en/result-comments/counts?ids={$time}", false],
+            // The unread mark's seen beacon - signed in, comments shown
+            'result_comments_seen' => ['POST', "/en/result/{$time}/comments/seen", false],
             'result_comments_mine' => ['GET', '/en/my-comments', true],
         ];
     }

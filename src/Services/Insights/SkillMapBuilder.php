@@ -26,10 +26,11 @@ readonly final class SkillMapBuilder
     public const int MAX_BRANDS = 9;
 
     /**
-     * Image traits come from the picture backfill: shown as a preview group, never a strength / weak spot / finding
-     * until every picture is analysed (the launch, README §1.4).
+     * Image traits come from the picture backfill. While it ran they were a preview group, never a strength / weak spot /
+     * finding (README §1.4); since 2026-12-11 (describe at 98 %) they count like every other group. Set back to true to
+     * hide them again.
      */
-    public const bool IMAGE_TRAITS_ARE_PREVIEW = true;
+    public const bool IMAGE_TRAITS_ARE_PREVIEW = false;
 
     /**
      * @param list<InsightsRow> $rows the selection

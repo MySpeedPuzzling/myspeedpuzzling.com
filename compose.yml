@@ -61,10 +61,11 @@ services:
         healthcheck:
             disable: true
 
-    # The same version as CI (.github/workflows/test.yml). The service name, the port and the network are what other
-    # tools reach it by (`postgres:5432` on `<project>_default`) - keep them.
+    # The same image as CI (.github/workflows/test.yml) and production (lily.srv D119): Postgres 18.7 + pgvector, from
+    # MySpeedPuzzling/Docker `postgres-pgvector` (public, amd64 + arm64). The service name, the port and the network
+    # are what other tools reach it by (`postgres:5432` on `<project>_default`) - keep them.
     postgres:
-        image: postgres:18.7
+        image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
         # Parallel query workers exchange data through dynamic shared memory in /dev/shm. Docker's default 64 MB is
         # what Postgres 18 alone fills, after which any parallel plan fails with "could not resize shared memory
         # segment ... No space left on device" (500s on the home page, ladder, puzzle list). Production has 1 GB too

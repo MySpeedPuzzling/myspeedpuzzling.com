@@ -36,7 +36,7 @@ jobs:
         shard: [1, 2, 3]
     services:
       postgres:
-          image: postgres:18.7
+          image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
           env:
               POSTGRES_PASSWORD: postgres
           options: --shm-size=1g --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-          image: postgres:18.7
+          image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
           env:
               POSTGRES_PASSWORD: postgres
               POSTGRES_DB: speedpuzzling
@@ -218,7 +218,7 @@ jobs:
       container: ghcr.io/myspeedpuzzling/web-base-php85:main
       services:
           postgres:
-              image: postgres:18.7
+              image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
               env:
                   POSTGRES_PASSWORD: postgres
                   POSTGRES_DB: speedpuzzling_test

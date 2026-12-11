@@ -112,6 +112,9 @@ export default class extends Controller {
                         const lastQuery = this.tomSelect?.lastQuery;
 
                         if (lastQuery !== undefined && lastQuery !== null && lastQuery !== query) {
+                            // TomSelect marked this query loaded before fetching it - forget that, or typing it again
+                            // (or clearing back to the empty preload) never fetches it
+                            delete this.tomSelect.loadedSearches[query];
                             callback();
 
                             return;

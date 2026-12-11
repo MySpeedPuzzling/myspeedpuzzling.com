@@ -40,6 +40,8 @@ final class DeleteTimeController extends AbstractController
             'de' => '/de/zeit-loeschen/{timeId}',
         ],
         name: 'delete_time',
+        // Never a GET: a link, a prefetch or a crawler must not delete a result - every Delete is a form that asks first
+        methods: ['POST'],
     )]
     public function __invoke(Request $request, #[CurrentUser] UserInterface $user, string $timeId): Response
     {
@@ -49,10 +51,7 @@ final class DeleteTimeController extends AbstractController
             return $this->redirectToRoute('event_result_release', ['timeId' => $timeId]);
         }
 
-        $contextValue = $request->isMethod('POST')
-            ? $request->request->getString('context')
-            : $request->query->getString('context');
-        $context = EditTimeReturnContext::tryFrom($contextValue) ?? EditTimeReturnContext::Profile;
+        $context = EditTimeReturnContext::tryFrom($request->request->getString('context')) ?? EditTimeReturnContext::Profile;
 
         // Capture the puzzleId for the puzzle-detail context before the solving time is deleted.
         $solvedPuzzle = $context === EditTimeReturnContext::PuzzleDetail

@@ -28,10 +28,46 @@ use SpeedPuzzling\Web\Value\GroupModelParameters;
  *
  * The reference (`group_baseline`): GroupExpectation's coordination rule alone, as of the solve - every member a
  * registered player with a pace before it, a rated puzzle (5+ indices), c per size × first try / repeat, no drift.
+ *
+ * Version 2 (docs/features/pair-team-predictions/README.md "Model v2", evaluation.md) - each part switchable
+ * (GroupModelParameters::V2_PARTS), version 1 = every one of them off:
+ * - H1 `sizes`: c per actual size 2, 3, 4, 5, 6+ (a thin bucket from ln c = a + b ln size of its kind);
+ * - H2 `knowers`: c and the window's kind by who of the members had solved the puzzle before (GroupResultSetLoader::
+ *   knowers()) - a repeat by none / some / all of them, a first try by nobody / somebody (the README's "replace the
+ *   flag" was neutral on first tries and 6-7 % worse on those somebody knew: evaluation.md "H2");
+ * - H3 `puzzle`: a per-puzzle "splits well" offset - the puzzle's earlier non-event residuals after the synergy and the
+ *   centre offsets, fading with the synergy's half-life, shrunk toward 0 with a κ fitted like the synergy's; only results
+ *   strictly before (by the as-of tuple) feed it;
+ * - H5 `window_levels`: the window's kind × experience level and size 5+; `calibration`: the window scale's
+ *   out-of-period factor per slice level (50 % and 80 % apart) from a fit 91 days before the cut replayed on those 91
+ *   days - and the "rough" flag: the prediction's expected error (mean |scaled residual| of its kind × its scale) above
+ *   ROUGH_ERROR.
  */
 final class GroupPredictionModel
 {
-    public const int MODEL_VERSION = 1;
+    public const int MODEL_VERSION = 2;
+    /** The versions the daily job fits and writes side by side (v1 until a later step switches) */
+    public const array VERSIONS = [1, 2];
+    /**
+     * The fingerprint's own format, never the model version: both versions share group_prediction_input (one row per
+     * time) and v1's stored fingerprints (made with version 1 in the hash) must stay valid - a changed one rewrites the
+     * time's rows as reconstructed, live ones included
+     */
+    public const int FINGERPRINT_FORMAT = 1;
+    /** Model v2's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md) - off in the daily v2 fit */
+    public const array KILLED_PARTS = [GroupModelParameters::PART_KNOWERS, GroupModelParameters::PART_PUZZLE, GroupModelParameters::PART_CALIBRATION];
+    /** H1: sizes from this on share a coordination bucket ("6+") */
+    public const int LARGEST_SIZE = 6;
+    /** H3 */
+    public const array PUZZLE_KAPPA_GRID = [0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 40.0, 80.0, 160.0];
+    /** H5: a calibration level needs this many out-of-period residuals; its log factor is shrunk n ÷ (n + CALIBRATION_SHRINK) */
+    public const int MINIMUM_CALIBRATION_LEVEL = 100;
+    public const float CALIBRATION_SHRINK = 100.0;
+    public const int CALIBRATION_ROUNDS = 6;
+    private const string FLAG_FIRST_KNOWN = '1k';
+
+    /** The "rough" flag: a prediction whose expected error (mean |ln actual ÷ predicted|) is above this */
+    public const float ROUGH_ERROR = 0.15;
 
     /** Results a coordination bucket needs, else the bucket without unknown members, else the seed */
     public const int MINIMUM_BUCKET = GroupCoordination::MINIMUM_SAMPLES;
@@ -40,7 +76,8 @@ final class GroupPredictionModel
     public const int MINIMUM_SCALE_LEVEL = 100;
     public const int SCALE_ROUNDS = 8;
     /**
-     * The window's factors: kind, the difficulty's source, unknown members, experience, size. Not "at an event": its
+     * The window's factors (v1): kind, the difficulty's source, unknown members, experience, size - v2's window levels
+     * add kind × experience (scaleLevels()). Not "at an event": its
      * scale (0.94) narrowed windows that are too narrow at events out of period already (80 % hits 76.8 → 74.1 / 78.1 →
      * 75.4 on the two splits) - the event keeps its centre offset only
      */
@@ -66,7 +103,7 @@ final class GroupPredictionModel
      */
     public static function fingerprint(string $teamId, string $puzzleId, int $pieces, float $solved, bool $first, bool $unboxed, bool $secret): string
     {
-        return md5(implode('|', [self::MODEL_VERSION, $teamId, $puzzleId, $pieces, sprintf('%.0f', $solved), (int) $first, (int) $unboxed, (int) $secret]));
+        return md5(implode('|', [self::FINGERPRINT_FORMAT, $teamId, $puzzleId, $pieces, sprintf('%.0f', $solved), (int) $first, (int) $unboxed, (int) $secret]));
     }
 
     public static function experienceBucket(int $earlier): string
@@ -85,8 +122,22 @@ final class GroupPredictionModel
     }
 
     /**
+     * Version 2's bucket: the kind (none / some / all members knew the puzzle, or own), the actual size (6+) and whether
+     * the prediction is rough.
+     */
+    public static function windowBucketV2(string $kind, int $earlier, int $unknown, string $source, int $members, bool $rough): string
+    {
+        return sprintf('%s|e%s|u%d|%s|%s|%s', $kind, self::experienceBucket($earlier), min($unknown, 2), $source, self::sizeLabel($members), $rough ? 'rough' : 'firm');
+    }
+
+    public static function sizeLabel(int $members): string
+    {
+        return $members >= self::LARGEST_SIZE ? self::LARGEST_SIZE . '+' : (string) $members;
+    }
+
+    /**
      * The gate's slices of a stored group row (its window bucket): size, the pair/team's experience, unknown members, and
-     * whether a repeat came after the pair/team's own earlier time.
+     * whether a repeat came after the pair/team's own earlier time; version 2 also who knew the puzzle and "rough".
      *
      * @return list<string>
      */
@@ -94,7 +145,7 @@ final class GroupPredictionModel
     {
         $parts = explode('|', $bucket);
 
-        if (count($parts) !== 5) {
+        if (count($parts) !== 5 && count($parts) !== 6) {
             return [];
         }
 
@@ -105,7 +156,31 @@ final class GroupPredictionModel
             $slices[] = 'own earlier time';
         }
 
+        if (in_array($kind, [GroupReplay::KIND_NONE, GroupReplay::KIND_SOME, GroupReplay::KIND_ALL], true)) {
+            $slices[] = 'knowers ' . $kind;
+        }
+
+        if ($kind === GroupReplay::KIND_FIRST_KNOWN) {
+            $slices[] = 'first try somebody knew';
+        }
+
+        if (($parts[5] ?? null) === 'rough') {
+            $slices[] = 'rough';
+        }
+
         return $slices;
+    }
+
+    /**
+     * H2: who of the members had solved the puzzle before the result - none, some, all (a guest never counts as one).
+     */
+    public static function knowersKind(GroupResultSet $set, int $i): string
+    {
+        return match (true) {
+            $set->knowers[$i] <= 0 => GroupReplay::KIND_NONE,
+            $set->knowers[$i] >= $set->members[$i] => GroupReplay::KIND_ALL,
+            default => GroupReplay::KIND_SOME,
+        };
     }
 
     /**
@@ -131,11 +206,12 @@ final class GroupPredictionModel
      * predicted as of its moment by replay() - nothing of it was seen.
      *
      * @param list<string> $off parts switched off (GroupModelParameters::PARTS)
+     * @param int $modelVersion 1 = every v2 part off (GroupModelParameters::isOn())
      */
-    public function fit(GroupResultSet $set, float $cut, float $tau, array $off = []): GroupModelParameters
+    public function fit(GroupResultSet $set, float $cut, float $tau, array $off = [], int $modelVersion = self::MODEL_VERSION): GroupModelParameters
     {
         $count = $set->count();
-        $parameters = new GroupModelParameters(GroupPredictionModel::MODEL_VERSION, $tau, $off, [], self::DEFAULT_KAPPA_KNOWN, self::DEFAULT_KAPPA_UNKNOWN, null, self::MEMBER_KAPPA, [], [], [], log(TimePredictionCalculator::DEFAULT_IMPROVEMENT_RATIO), [], [], [], []);
+        $parameters = new GroupModelParameters($modelVersion, $tau, $off, [], self::DEFAULT_KAPPA_KNOWN, self::DEFAULT_KAPPA_UNKNOWN, null, self::MEMBER_KAPPA, [], [], [], log(TimePredictionCalculator::DEFAULT_IMPROVEMENT_RATIO), [], [], [], []);
         $inFit = [];
 
         for ($i = 0; $i < $count; $i++) {
@@ -144,6 +220,7 @@ final class GroupPredictionModel
 
         // 1. The coordination constants and the reference's
         $coordination = [];
+        $sizes = [];
         $baseline = [];
 
         foreach ($inFit as $i => $fitted) {
@@ -153,15 +230,23 @@ final class GroupPredictionModel
 
             [$logDifficulty] = self::logDifficulty($set, $i, $tau);
             $y = log($set->seconds[$i]);
-            $size = GroupCoordination::sizeGroup($set->members[$i]);
-            $coordination[self::coordinationKey($size, $set->first[$i], $set->unknown[$i])][] = $y - $logDifficulty - $this->pacePart($set, $i, $parameters);
+            $key = self::coordinationKey(self::sizeOf($set, $i, $parameters), self::flagOf($set, $i, $parameters), $set->unknown[$i]);
+            $coordination[$key][] = $y - $logDifficulty - $this->pacePart($set, $i, $parameters);
+            $sizes[$key][] = $set->members[$i];
 
             if (self::hasBaseline($set, $i)) {
-                $baseline[$size . '|' . (int) $set->first[$i]][] = $y - log((float) $set->score[$i]) + log($set->rateWithoutDrift[$i]);
+                $baseline[GroupCoordination::sizeGroup($set->members[$i]) . '|' . (int) $set->first[$i]][] = $y - log((float) $set->score[$i]) + log($set->rateWithoutDrift[$i]);
             }
         }
 
-        $parameters = self::with($parameters, coordination: self::medians($coordination, self::MINIMUM_BUCKET), baselineCoordination: self::medians($baseline, self::MINIMUM_BUCKET));
+        $coordinationMedians = self::medians($coordination, self::MINIMUM_BUCKET);
+        $parameters = self::with(
+            $parameters,
+            coordination: $coordinationMedians,
+            baselineCoordination: self::medians($baseline, self::MINIMUM_BUCKET),
+            coordinationCurve: $parameters->isOn(GroupModelParameters::PART_SIZES) ? self::coordinationCurve($coordinationMedians, $coordination) : [],
+        );
+        unset($coordination, $sizes);
         $residuals = self::residualsOf($set, $this->bases($set, $parameters));
 
         // 2. κ on the fit window's last 91 days (first tries), the synergy with it
@@ -242,6 +327,32 @@ final class GroupPredictionModel
         }
 
         $eventOffsets = $parameters->isOn(GroupModelParameters::PART_EVENT) ? self::shrunkMedians($byEvent) : [];
+        $parameters = self::with($parameters, experienceOffsets: $experienceOffsets, sourceOffsets: $sourceOffsets, eventOffsets: $eventOffsets);
+
+        // 3b. H3: the "splits well" puzzle offset's κ on the same validation first tries
+        $puzzleKappa = $parameters->puzzleKappa;
+        $puzzleValidationError = null;
+
+        if ($parameters->isOn(GroupModelParameters::PART_PUZZLE) && $validation !== []) {
+            [$puzzleWeights, $puzzleSums, $netResiduals] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
+            $best = null;
+
+            foreach (self::PUZZLE_KAPPA_GRID as $candidate) {
+                $error = 0.0;
+
+                foreach ($validation as $i) {
+                    $error += abs((float) $netResiduals[$i] - $puzzleSums[$i] / ($puzzleWeights[$i] + $candidate));
+                }
+
+                if ($best === null || $error < $best - 1e-12) {
+                    $best = $error;
+                    $puzzleKappa = $candidate;
+                }
+            }
+
+            $puzzleValidationError = (float) $best / count($validation);
+            unset($puzzleWeights, $puzzleSums, $netResiduals);
+        }
 
         // 4. A repeat after the pair/team's own time on the puzzle
         $ratios = [];
@@ -254,15 +365,22 @@ final class GroupPredictionModel
 
         $parameters = self::with(
             $parameters,
-            experienceOffsets: $experienceOffsets,
-            sourceOffsets: $sourceOffsets,
-            eventOffsets: $eventOffsets,
             repeatLogRatio: $ratios !== [] ? self::median($ratios) : log(TimePredictionCalculator::DEFAULT_IMPROVEMENT_RATIO),
+            puzzleKappa: $puzzleKappa,
         );
 
         // 5. The windows on the fit window's residuals (the centre without a window first)
         $replay = $this->replay($set, $parameters, withWindows: false);
         $parameters = $this->fitWindows($set, $replay, $inFit, $parameters);
+        unset($replay);
+
+        // 6. H5: the window's out-of-period calibration - the same model fitted 91 days earlier, replayed on those days
+        $calibrationRows = 0;
+
+        if ($parameters->isOn(GroupModelParameters::PART_CALIBRATION)) {
+            [$calibration, $calibrationRows] = $this->calibrate($set, $cut, $tau, $off, $modelVersion, $parameters);
+            $parameters = self::with($parameters, calibration: $calibration);
+        }
 
         $fitRows = count(array_filter($inFit));
 
@@ -276,7 +394,12 @@ final class GroupPredictionModel
             'repeat_ratio' => round(exp($parameters->repeatLogRatio), 4),
             'repeat_ratio_samples' => count($ratios),
             'coordination_buckets' => count($parameters->coordination),
-        ]);
+        ] + ($modelVersion >= 2 ? [
+            'puzzle_kappa' => $parameters->isOn(GroupModelParameters::PART_PUZZLE) ? $puzzleKappa : '-',
+            'puzzle_validation_error' => $puzzleValidationError !== null ? round($puzzleValidationError, 5) : '-',
+            'calibration_rows' => $calibrationRows,
+            'calibration_levels' => count($parameters->calibration),
+        ] : []));
     }
 
     /**
@@ -288,13 +411,18 @@ final class GroupPredictionModel
         $bases = $this->bases($set, $parameters);
         $residuals = self::residualsOf($set, $bases);
         [$synergy, $experience] = $this->synergy($set, $residuals, $parameters);
+        $puzzle = $this->puzzleOffsets($set, $residuals, $synergy, $experience, $parameters);
         $ownEarlier = $this->ownEarlier($set, $parameters);
         $count = $set->count();
+        $version2 = $parameters->modelVersion >= 2;
 
         for ($i = 0; $i < $count; $i++) {
             $replay->experience[$i] = $experience[$i];
             $replay->baselineCentre[$i] = null;
             $replay->baselineWindow[$i] = null;
+            $replay->puzzleOffset[$i] = null;
+            $replay->expectedError[$i] = null;
+            $replay->rough[$i] = null;
 
             if (!$set->isPredictable($i)) {
                 $replay->centre[$i] = null;
@@ -317,24 +445,50 @@ final class GroupPredictionModel
                 $kind = GroupReplay::KIND_OWN;
                 $centre = $earlier + $parameters->repeatLogRatio;
             } else {
-                $kind = $set->first[$i] ? GroupReplay::KIND_FIRST : GroupReplay::KIND_REPEAT;
+                $kind = self::kindOf($set, $i, $parameters);
+                // The order of v1's additions (its replay stays bit for bit the same)
                 $centre = $base + $synergy[$i]
                     + ($parameters->experienceOffsets[self::experienceBucket($experience[$i])] ?? 0.0)
                     + ($parameters->sourceOffsets[$source] ?? 0.0)
                     + ($parameters->eventOffsets[self::eventKey($set->competition[$i])] ?? 0.0);
+
+                if ($parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
+                    $centre += $puzzle[$i];
+                }
+
+                $replay->puzzleOffset[$i] = $puzzle[$i];
             }
 
-            $size = GroupCoordination::sizeGroup($set->members[$i]);
             $replay->centre[$i] = $centre;
             $replay->kind[$i] = $kind;
             $replay->logDifficulty[$i] = $logDifficulty;
             $replay->source[$i] = $source;
             $replay->base[$i] = $base;
             $replay->synergy[$i] = $synergy[$i];
-            $replay->bucket[$i] = self::windowBucket($kind, $experience[$i], $set->unknown[$i], $source, $size);
-            $replay->window[$i] = $withWindows ? self::window($centre, $parameters->quantiles[$kind] ?? $parameters->quantiles['all'] ?? null, self::scaleOf($parameters->scaleFactors, self::scaleLevels($kind, $source, $set->unknown[$i], $experience[$i], $size))) : null;
+
+            if ($withWindows) {
+                $scale = self::scaleOf($parameters->scaleFactors, self::scaleLevels($set, $i, $kind, $source, $experience[$i], $parameters));
+                $levels = self::calibrationLevels($set, $i, $kind, $source, $experience[$i]);
+                $calibration50 = self::scaleOf($parameters->calibration, self::prefixed('50|', $levels));
+                $calibration80 = self::scaleOf($parameters->calibration, self::prefixed('80|', $levels));
+                $banded = $parameters->scaleBands !== [] ? $kind . '|' . self::band($scale, $parameters->scaleBands) : null;
+                $replay->window[$i] = self::window($centre, ($banded !== null ? $parameters->quantiles[$banded] ?? null : null) ?? $parameters->quantiles[$kind] ?? $parameters->quantiles['all'] ?? null, $scale, $calibration50, $calibration80);
+                $meanAbsoluteZ = ($banded !== null ? $parameters->meanAbsoluteZ[$banded] ?? null : null) ?? $parameters->meanAbsoluteZ[$kind] ?? $parameters->meanAbsoluteZ['all'] ?? null;
+
+                if ($meanAbsoluteZ !== null) {
+                    $replay->expectedError[$i] = $meanAbsoluteZ * $scale * sqrt($calibration50 * $calibration80);
+                    $replay->rough[$i] = $replay->expectedError[$i] > self::ROUGH_ERROR;
+                }
+            } else {
+                $replay->window[$i] = null;
+            }
+
+            $replay->bucket[$i] = $version2
+                ? self::windowBucketV2($kind, $experience[$i], $set->unknown[$i], $source, $set->members[$i], $replay->rough[$i] === true)
+                : self::windowBucket($kind, $experience[$i], $set->unknown[$i], $source, GroupCoordination::sizeGroup($set->members[$i]));
 
             if (self::hasBaseline($set, $i)) {
+                $size = GroupCoordination::sizeGroup($set->members[$i]);
                 $baselineCentre = ($parameters->baselineCoordination[$size . '|' . (int) $set->first[$i]] ?? log(GroupCoordination::seed($set->members[$i], $set->first[$i])))
                     + log((float) $set->score[$i]) - log($set->rateWithoutDrift[$i]);
                 $replay->baselineCentre[$i] = $baselineCentre;
@@ -351,6 +505,23 @@ final class GroupPredictionModel
     public static function hasBaseline(GroupResultSet $set, int $i): bool
     {
         return $set->isPredictable($i) && $set->unknown[$i] === 0 && $set->score[$i] !== null && $set->score[$i] > 0 && $set->rateWithoutDrift[$i] > 0;
+    }
+
+    /**
+     * The result's kind for the window (and the gate): own earlier time aside, first try / repeat - with H2 a first try
+     * that nobody / somebody of the members had solved before, a repeat by who of them knew the puzzle (none / some / all).
+     */
+    public static function kindOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): string
+    {
+        if ($parameters->isOn(GroupModelParameters::PART_KNOWERS)) {
+            if ($set->first[$i]) {
+                return $set->knowers[$i] > 0 ? GroupReplay::KIND_FIRST_KNOWN : GroupReplay::KIND_FIRST;
+            }
+
+            return self::knowersKind($set, $i);
+        }
+
+        return $set->first[$i] ? GroupReplay::KIND_FIRST : GroupReplay::KIND_REPEAT;
     }
 
     /**
@@ -372,14 +543,125 @@ final class GroupPredictionModel
             }
 
             [$logDifficulty] = self::logDifficulty($set, $i, $parameters->tau);
-            $size = GroupCoordination::sizeGroup($set->members[$i]);
-            $coordination = $parameters->coordination[self::coordinationKey($size, $set->first[$i], $set->unknown[$i])]
-                ?? $parameters->coordination[self::coordinationKey($size, $set->first[$i], 0)]
-                ?? log(GroupCoordination::seed($set->members[$i], $set->first[$i]));
-            $bases[] = $coordination + $logDifficulty + $this->pacePart($set, $i, $parameters);
+            $bases[] = self::coordinationOf($set, $i, $parameters) + $logDifficulty + $this->pacePart($set, $i, $parameters);
         }
 
         return $bases;
+    }
+
+    /**
+     * ln c of the result: its bucket, else the bucket without unknown members, else (H1) the size curve of its kind with
+     * and without unknown members, else the seed.
+     */
+    private static function coordinationOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): float
+    {
+        $size = self::sizeOf($set, $i, $parameters);
+        $flag = self::flagOf($set, $i, $parameters);
+        $unknown = min($set->unknown[$i], 2);
+        // A first try somebody knew (H2, rare) falls back to the first tries' buckets
+        $flags = $flag === self::FLAG_FIRST_KNOWN ? [$flag, '1'] : [$flag];
+
+        foreach ($flags as $tried) {
+            $coordination = $parameters->coordination[self::coordinationKey($size, $tried, $unknown)]
+                ?? $parameters->coordination[self::coordinationKey($size, $tried, 0)]
+                ?? null;
+
+            if ($coordination !== null) {
+                return $coordination;
+            }
+        }
+
+        foreach ($flags as $tried) {
+            foreach ([$tried . '|' . $unknown, $tried . '|0'] as $curveKey) {
+                $curve = $parameters->coordinationCurve[$curveKey] ?? null;
+
+                if ($curve !== null) {
+                    return $curve[0] + $curve[1] * log($size);
+                }
+            }
+        }
+
+        return log(GroupCoordination::seed($set->members[$i], $set->first[$i]));
+    }
+
+    /**
+     * H1: the coordination bucket's size - actual 2 … 6+ (else GroupExpectation's 2 / 3 / 4+)
+     */
+    private static function sizeOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): int
+    {
+        return $parameters->isOn(GroupModelParameters::PART_SIZES) ? min($set->members[$i], self::LARGEST_SIZE) : GroupCoordination::sizeGroup($set->members[$i]);
+    }
+
+    /**
+     * The coordination bucket's kind: 1 / 0 (first try / repeat); with H2 a first try 1 / 1k (nobody / somebody of the
+     * members had solved the puzzle before) and a repeat n / s / a (none / some / all of them had)
+     */
+    private static function flagOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): string
+    {
+        if (!$parameters->isOn(GroupModelParameters::PART_KNOWERS)) {
+            return (string) (int) $set->first[$i];
+        }
+
+        if ($set->first[$i]) {
+            return $set->knowers[$i] > 0 ? self::FLAG_FIRST_KNOWN : '1';
+        }
+
+        return substr(self::knowersKind($set, $i), 0, 1);
+    }
+
+    /**
+     * H1: per "kind|unknown", ln c = a + b ln size - weighted least squares over the sizes whose bucket has enough results
+     * (weights = their results), for the buckets that have too few. Two sizes at least.
+     *
+     * @param array<int|string, float> $medians
+     * @param array<int|string, list<float>> $values
+     * @return array<string, list<float>>
+     */
+    private static function coordinationCurve(array $medians, array $values): array
+    {
+        $points = [];
+
+        foreach ($medians as $key => $median) {
+            [$size, $flag, $unknown] = explode('|', (string) $key);
+            $points[$flag . '|' . $unknown][] = [log((float) $size), $median, (float) count($values[$key] ?? [])];
+        }
+
+        $curves = [];
+
+        foreach ($points as $curveKey => $list) {
+            if (count($list) < 2) {
+                continue;
+            }
+
+            $weights = array_sum(array_column($list, 2));
+            $meanX = array_sum(array_map(static fn (array $point): float => $point[0] * $point[2], $list)) / $weights;
+            $meanY = array_sum(array_map(static fn (array $point): float => $point[1] * $point[2], $list)) / $weights;
+            $sxx = 0.0;
+            $sxy = 0.0;
+
+            foreach ($list as [$x, $y, $w]) {
+                $sxx += $w * ($x - $meanX) ** 2;
+                $sxy += $w * ($x - $meanX) * ($y - $meanY);
+            }
+
+            if ($sxx <= 0.0) {
+                continue;
+            }
+
+            $slope = $sxy / $sxx;
+            $curves[(string) $curveKey] = [round($meanY - $slope * $meanX, 6), round($slope, 6)];
+        }
+
+        ksort($curves);
+
+        return $curves;
+    }
+
+    private static function centreOffset(GroupModelParameters $parameters, int $experience, string $source, bool $competition): float
+    {
+        return ($parameters->experienceOffsets[self::experienceBucket($experience)] ?? 0.0)
+            + ($parameters->sourceOffsets[$source] ?? 0.0)
+            + ($parameters->eventOffsets[self::eventKey($competition)] ?? 0.0);
     }
 
     /**
@@ -523,7 +805,7 @@ final class GroupPredictionModel
             if ($fitted && $centre !== null && $kind !== null && $source !== null) {
                 $rows[] = [
                     'error' => log($set->seconds[$i]) - $centre,
-                    'levels' => self::scaleLevels($kind, $source, $set->unknown[$i], $replay->experience[$i], GroupCoordination::sizeGroup($set->members[$i])),
+                    'levels' => self::scaleLevels($set, $i, $kind, $source, $replay->experience[$i], $parameters),
                     'kind' => $kind,
                 ];
             }
@@ -532,9 +814,10 @@ final class GroupPredictionModel
         // Raking: each factor's level scale = median |error| ÷ the rest of the scale (the kind's absolute, the others
         // relative to the overall median), a few rounds
         $factors = [];
+        $levelCount = $rows !== [] ? count($rows[0]['levels']) : 0;
 
         for ($round = 0; $round < self::SCALE_ROUNDS; $round++) {
-            for ($factor = 0; $factor < self::SCALE_FACTORS; $factor++) {
+            for ($factor = 0; $factor < $levelCount; $factor++) {
                 $byLevel = [];
                 $all = [];
 
@@ -543,10 +826,6 @@ final class GroupPredictionModel
                     $scaled = abs($row['error']) / self::scaleOf($factors, $row['levels']);
                     $byLevel[$level][] = $scaled;
                     $all[] = $scaled;
-                }
-
-                if ($all === []) {
-                    continue;
                 }
 
                 $overall = $factor === 0 ? 1.0 : self::median($all);
@@ -559,19 +838,35 @@ final class GroupPredictionModel
             }
         }
 
+        // H5: the tails by how uncertain the prediction is - quantiles per kind and tercile of the scale
+        $bands = [];
+
+        if ($parameters->isOn(GroupModelParameters::PART_WINDOW_LEVELS) && count($rows) >= 3 * self::MINIMUM_QUANTILE_ROWS) {
+            $scales = array_map(static fn (array $row): float => self::scaleOf($factors, $row['levels']), $rows);
+            $bands = [round(self::percentile($scales, 1 / 3), 6), round(self::percentile($scales, 2 / 3), 6)];
+        }
+
         $byKind = [];
 
         foreach ($rows as $row) {
-            $scaled = $row['error'] / self::scaleOf($factors, $row['levels']);
+            $scale = self::scaleOf($factors, $row['levels']);
+            $scaled = $row['error'] / $scale;
             $byKind[$row['kind']][] = $scaled;
             $byKind['all'][] = $scaled;
+
+            if ($bands !== []) {
+                $byKind[$row['kind'] . '|' . self::band($scale, $bands)][] = $scaled;
+            }
         }
 
         $quantiles = [];
+        $meanAbsoluteZ = [];
 
         foreach ($byKind as $kind => $values) {
-            if (count($values) >= self::MINIMUM_QUANTILE_ROWS) {
+            // A kind's band needs as many as a scale level
+            if (count($values) >= (str_contains((string) $kind, '|') ? self::MINIMUM_SCALE_LEVEL : self::MINIMUM_QUANTILE_ROWS)) {
                 $quantiles[$kind] = self::quantiles($values);
+                $meanAbsoluteZ[$kind] = round(array_sum(array_map(abs(...), $values)) / count($values), 6);
             }
         }
 
@@ -596,23 +891,279 @@ final class GroupPredictionModel
             }
         }
 
-        return self::with($parameters, scaleFactors: array_map(static fn (float $factor): float => round($factor, 6), $factors), quantiles: $quantiles, baselineQuantiles: $baselineQuantiles);
+        return self::with(
+            $parameters,
+            scaleFactors: array_map(static fn (float $factor): float => round($factor, 6), $factors),
+            quantiles: $quantiles,
+            baselineQuantiles: $baselineQuantiles,
+            meanAbsoluteZ: $parameters->modelVersion >= 2 ? $meanAbsoluteZ : [],
+            scaleBands: $bands,
+        );
     }
 
     /**
-     * @return array{0: string, 1: string, 2: string, 3: string, 4: string} the result's level of each window factor (SCALE_FACTORS)
+     * @param list<float> $edges
      */
-    private static function scaleLevels(string $kind, string $source, int $unknown, int $experience, int $size): array
+    private static function band(float $scale, array $edges): string
+    {
+        return match (true) {
+            $scale < $edges[0] => 'low',
+            $scale < $edges[1] => 'mid',
+            default => 'high',
+        };
+    }
+
+    /**
+     * H5: the window scale's out-of-period factors. The same model (without its own calibration) fitted on what was
+     * solved 91 days before the cut predicts those 91 days; per result the factor its 50 % and its 80 % window would
+     * need to hold it (t = residual ÷ the window's half on its side); raking over the slice levels
+     * (calibrationLevels()): a level's factor = the median of its 50 % factors (the 80th percentile of its 80 % ones)
+     * after the other levels' factors, its log shrunk n ÷ (n + CALIBRATION_SHRINK). Only what was solved before the cut.
+     * A result is used only when the earlier fit scaled it with the same levels as this one.
+     *
+     * @param list<string> $off
+     * @return array{0: array<string, float>, 1: int} factors ("50|level", "80|level"), out-of-period rows
+     */
+    private function calibrate(GroupResultSet $set, float $cut, float $tau, array $off, int $modelVersion, GroupModelParameters $main): array
+    {
+        $from = $cut - self::VALIDATION_DAYS * self::DAY;
+        $before = 0;
+        $count = $set->count();
+
+        for ($i = 0; $i < $count; $i++) {
+            if ($set->isPredictable($i) && $set->solved[$i] < $from) {
+                $before++;
+            }
+        }
+
+        if ($before < self::MINIMUM_CALIBRATION_LEVEL) {
+            return [[], 0];
+        }
+
+        $earlier = $this->fit($set, $from, $tau, array_values(array_unique([...$off, GroupModelParameters::PART_CALIBRATION])), $modelVersion);
+        $replay = $this->replay($set, $earlier);
+        $rows = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $centre = $replay->centre[$i];
+            $window = $replay->window[$i];
+            $kind = $replay->kind[$i];
+            $source = $replay->source[$i];
+
+            if ($centre === null || $window === null || $kind === null || $source === null || $set->solved[$i] < $from || $set->solved[$i] >= $cut) {
+                continue;
+            }
+
+            $error = log($set->seconds[$i]) - $centre;
+            $half50 = $error >= 0 ? $window[2] - $centre : $centre - $window[1];
+            $half80 = $error >= 0 ? $window[3] - $centre : $centre - $window[0];
+
+            if ($half50 <= 0.0 || $half80 <= 0.0) {
+                continue;
+            }
+
+            // Only a result the earlier fit scaled with the same levels as this fit: a level the earlier fit had too few
+            // results for (a team's experience grows) left its window at the overall scale - its miss would not transfer
+            foreach (self::scaleLevels($set, $i, $kind, $source, $replay->experience[$i], $earlier) as $level) {
+                if (isset($earlier->scaleFactors[$level]) !== isset($main->scaleFactors[$level])) {
+                    continue 2;
+                }
+            }
+
+            $rows[] = [abs($error) / $half50, abs($error) / $half80, self::calibrationLevels($set, $i, $kind, $source, $replay->experience[$i])];
+        }
+
+        unset($replay);
+        $factors = [];
+
+        foreach (['50' => [0, 0.5], '80' => [1, 0.8]] as $window => [$column, $target]) {
+            $levelCount = $rows !== [] ? count($rows[0][2]) : 0;
+
+            for ($round = 0; $round < self::CALIBRATION_ROUNDS; $round++) {
+                for ($dimension = 0; $dimension < $levelCount; $dimension++) {
+                    $byLevel = [];
+
+                    foreach ($rows as $row) {
+                        $others = 1.0;
+
+                        foreach ($row[2] as $d => $level) {
+                            if ($d !== $dimension) {
+                                $others *= $factors[$window . '|' . $level] ?? 1.0;
+                            }
+                        }
+
+                        $byLevel[$row[2][$dimension]][] = $row[$column] / $others;
+                    }
+
+                    foreach ($byLevel as $level => $needed) {
+                        $n = count($needed);
+
+                        if ($n < self::MINIMUM_CALIBRATION_LEVEL) {
+                            continue;
+                        }
+
+                        $factor = self::percentile($needed, $target);
+
+                        if ($factor > 0.0) {
+                            $factors[$window . '|' . $level] = exp(log($factor) * $n / ($n + self::CALIBRATION_SHRINK));
+                        }
+                    }
+                }
+            }
+        }
+
+        $factors = array_map(static fn (float $factor): float => round($factor, 6), $factors);
+        ksort($factors);
+
+        return [$factors, count($rows)];
+    }
+
+    /**
+     * The slices the window must hold on (docs/features/pair-team-predictions/README.md "Pass criteria"): kind, the
+     * pair/team's experience, unknown members, the difficulty's source, size (5+), at an event - and kind × experience.
+     *
+     * @return list<string>
+     */
+    private static function calibrationLevels(GroupResultSet $set, int $i, string $kind, string $source, int $experience): array
     {
         return [
             'kind:' . $kind,
-            // A puzzle without any difficulty (no index, no estimate - ~1.5 % of first tries, too few for a level of
-            // their own) is scaled like one known from its picture alone, the nearest kind of uncertainty
-            'source:' . ($source === 'none' ? 'image' : $source),
-            'unknown:' . min($unknown, 2),
             'experience:' . self::experienceBucket($experience),
-            'size:' . $size,
+            'unknown:' . min($set->unknown[$i], 2),
+            'source:' . $source,
+            'size:' . min($set->members[$i], 5),
+            'event:' . (int) $set->competition[$i],
+            'kxe:' . $kind . '|' . self::experienceBucket($experience),
         ];
+    }
+
+    /**
+     * @param list<string> $levels
+     * @return list<string>
+     */
+    private static function prefixed(string $prefix, array $levels): array
+    {
+        return array_map(static fn (string $level): string => $prefix . $level, $levels);
+    }
+
+    /**
+     * percentile_cont($quantile)
+     *
+     * @param list<float> $values
+     */
+    private static function percentile(array $values, float $quantile): float
+    {
+        sort($values);
+        $last = count($values) - 1;
+        $position = $quantile * $last;
+        $low = (int) floor($position);
+        $high = min($low + 1, $last);
+
+        return $values[$low] + ($values[$high] - $values[$low]) * ($position - $low);
+    }
+
+    /**
+     * H3: per predictable result, its puzzle's "splits well" evidence strictly before it (by the as-of tuple - never a
+     * result of the same moment, like at an event's import): the faded weight and the faded sum of the earlier non-event
+     * residuals net of the synergy and the centre offsets - and the result's own net residual.
+     *
+     * @param list<null|float> $residuals
+     * @param list<float> $synergy
+     * @param list<int> $experience
+     * @return array{0: list<float>, 1: list<float>, 2: list<null|float>}
+     */
+    private function puzzleEvidence(GroupResultSet $set, array $residuals, array $synergy, array $experience, GroupModelParameters $parameters): array
+    {
+        /** @var array<int, array{0: float, 1: float, 2: float}> $puzzles weight, sum, last update */
+        $puzzles = [];
+        $weights = [];
+        $sums = [];
+        $net = [];
+        $halfLife = $parameters->halfLifeDays;
+        $count = $set->count();
+        $applied = 0;
+
+        for ($i = 0; $i < $count; $i++) {
+            // Feed every earlier result solved strictly before this one
+            while ($applied < $i && ($set->solved[$applied] < $set->solved[$i] || ($set->solved[$applied] === $set->solved[$i] && $set->tracked[$applied] < $set->tracked[$i]))) {
+                $j = $applied++;
+                $residual = $residuals[$j];
+
+                if ($residual === null || $set->competition[$j]) {
+                    continue;
+                }
+
+                [$weight, $sum, $last] = $puzzles[$set->puzzle[$j]] ?? [0.0, 0.0, $set->solved[$j]];
+                $fade = $halfLife !== null ? 0.5 ** (($set->solved[$j] - $last) / self::DAY / $halfLife) : 1.0;
+                $netResidual = $residual - $synergy[$j] - self::centreOffset($parameters, $experience[$j], self::logDifficulty($set, $j, $parameters->tau)[1], false);
+                $puzzles[$set->puzzle[$j]] = [$weight * $fade + 1.0, $sum * $fade + $netResidual, $set->solved[$j]];
+            }
+
+            $residual = $residuals[$i];
+            [$weight, $sum, $last] = $puzzles[$set->puzzle[$i]] ?? [0.0, 0.0, $set->solved[$i]];
+            $fade = $halfLife !== null && $weight > 0.0 ? 0.5 ** (($set->solved[$i] - $last) / self::DAY / $halfLife) : 1.0;
+            $weights[] = $weight * $fade;
+            $sums[] = $sum * $fade;
+            $net[] = $residual !== null ? $residual - $synergy[$i] - self::centreOffset($parameters, $experience[$i], self::logDifficulty($set, $i, $parameters->tau)[1], $set->competition[$i]) : null;
+        }
+
+        return [$weights, $sums, $net];
+    }
+
+    /**
+     * H3: every result's "splits well" offset as of it (0 with the part off).
+     *
+     * @param list<null|float> $residuals
+     * @param list<float> $synergy
+     * @param list<int> $experience
+     * @return list<float>
+     */
+    private function puzzleOffsets(GroupResultSet $set, array $residuals, array $synergy, array $experience, GroupModelParameters $parameters): array
+    {
+        if (!$parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
+            return array_fill(0, $set->count(), 0.0);
+        }
+
+        [$weights, $sums] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
+        $offsets = [];
+
+        foreach ($weights as $i => $weight) {
+            $offsets[] = $weight > 0.0 ? $sums[$i] / ($weight + $parameters->puzzleKappa) : 0.0;
+        }
+
+        return $offsets;
+    }
+
+    /**
+     * The result's level of each window factor: kind, the difficulty's source, unknown members, experience, size (v1:
+     * GroupExpectation's 2 / 3 / 4+) - with H5's window levels size 2 / 3 / 4 / 5+ and kind × experience.
+     *
+     * @return list<string>
+     */
+    private static function scaleLevels(GroupResultSet $set, int $i, string $kind, string $source, int $experience, GroupModelParameters $parameters): array
+    {
+        $levels = [
+            'kind:' . $kind,
+            // A puzzle without any difficulty (no index, no estimate) is scaled like one known from its picture alone,
+            // the nearest kind of uncertainty. (A level of its own, tried in v2: fitted narrower than the picture's on
+            // the earlier puzzles without one, while out of period - new puzzles without an estimate yet, 16 % of the
+            // first tries of Nov-Dec 2026 - they are the hardest: 31-37 % / 53-61 % hits, evaluation.md "H5")
+            'source:' . ($source === 'none' ? 'image' : $source),
+            'unknown:' . min($set->unknown[$i], 2),
+            'experience:' . self::experienceBucket($experience),
+        ];
+
+        if (!$parameters->isOn(GroupModelParameters::PART_WINDOW_LEVELS)) {
+            $levels[] = 'size:' . GroupCoordination::sizeGroup($set->members[$i]);
+
+            return $levels;
+        }
+
+        // Size 5+ together: 6+ alone had too few results for a level before 2026-10 (a pair's scale then - 37 % / 63 %)
+        $levels[] = 'size:' . min($set->members[$i], 5);
+        $levels[] = 'kxe:' . $kind . '|' . self::experienceBucket($experience);
+
+        return $levels;
     }
 
     /**
@@ -634,13 +1185,17 @@ final class GroupPredictionModel
      * @param null|list<float> $quantiles
      * @return null|array{0: float, 1: float, 2: float, 3: float}
      */
-    private static function window(float $centre, null|array $quantiles, float $scale): null|array
+    private static function window(float $centre, null|array $quantiles, float $scale, float $calibration50 = 1.0, float $calibration80 = 1.0): null|array
     {
         if ($quantiles === null || count($quantiles) !== 4) {
             return null;
         }
 
-        return [$centre + $quantiles[0] * $scale, $centre + $quantiles[1] * $scale, $centre + $quantiles[2] * $scale, $centre + $quantiles[3] * $scale];
+        $low50 = $centre + $quantiles[1] * $scale * $calibration50;
+        $high50 = $centre + $quantiles[2] * $scale * $calibration50;
+
+        // The 80 % window never inside the 50 % one
+        return [min($centre + $quantiles[0] * $scale * $calibration80, $low50), $low50, $high50, max($centre + $quantiles[3] * $scale * $calibration80, $high50)];
     }
 
     private static function eventKey(bool $event): string
@@ -648,9 +1203,12 @@ final class GroupPredictionModel
         return $event ? 'event' : 'elsewhere';
     }
 
-    private static function coordinationKey(int $size, bool $first, int $unknown): string
+    /**
+     * "size|kind|unknown" - kind 1 / 0 (first try / repeat; v1's keys) or H2's n / s / a
+     */
+    private static function coordinationKey(int $size, string $flag, int $unknown): string
     {
-        return sprintf('%d|%d|%d', $size, (int) $first, min($unknown, 2));
+        return sprintf('%d|%s|%d', $size, $flag, min($unknown, 2));
     }
 
     /**
@@ -747,6 +1305,10 @@ final class GroupPredictionModel
      * @param null|array<int|string, list<float>> $quantiles
      * @param null|array<int|string, list<float>> $baselineQuantiles
      * @param null|array<string, int|float|string> $summary
+     * @param null|array<int|string, list<float>> $coordinationCurve
+     * @param null|array<int|string, float> $calibration
+     * @param null|array<int|string, float> $meanAbsoluteZ
+     * @param null|list<float> $scaleBands
      */
     private static function with(
         GroupModelParameters $parameters,
@@ -763,6 +1325,11 @@ final class GroupPredictionModel
         null|array $quantiles = null,
         null|array $baselineQuantiles = null,
         null|array $summary = null,
+        null|float $puzzleKappa = null,
+        null|array $coordinationCurve = null,
+        null|array $calibration = null,
+        null|array $meanAbsoluteZ = null,
+        null|array $scaleBands = null,
     ): GroupModelParameters {
         return new GroupModelParameters(
             modelVersion: $parameters->modelVersion,
@@ -782,6 +1349,11 @@ final class GroupPredictionModel
             baselineCoordination: $baselineCoordination ?? $parameters->baselineCoordination,
             baselineQuantiles: $baselineQuantiles ?? $parameters->baselineQuantiles,
             summary: $summary ?? $parameters->summary,
+            puzzleKappa: $puzzleKappa ?? $parameters->puzzleKappa,
+            coordinationCurve: $coordinationCurve ?? $parameters->coordinationCurve,
+            calibration: $calibration ?? $parameters->calibration,
+            meanAbsoluteZ: $meanAbsoluteZ ?? $parameters->meanAbsoluteZ,
+            scaleBands: $scaleBands ?? $parameters->scaleBands,
         );
     }
 }

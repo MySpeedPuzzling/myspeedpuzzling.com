@@ -99,7 +99,6 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetFinishedPhotosForAnalysis.php' => self::PHOTOS,
         'Query/GetFirstTryTimes.php' => self::OWN,
         'Query/GetGettingStartedProgress.php' => self::OWN,
-        'Query/GetGroupPredictionResults.php' => self::MEMBERS,
         'Query/GetGroupPuzzleFirstAttempts.php' => 'Reads PlayerBaselineCalculator::qualifyingFirstAttemptsQuery() - which leaves a time without a tracker out at the source (`pst.player_id IS NOT NULL`).',
         'Query/GetGuestLinkRequests.php' => self::OWN,
         'Query/GetImageEstimateEvaluationRows.php' => self::PREDICTIONS,

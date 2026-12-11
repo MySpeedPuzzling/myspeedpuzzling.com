@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\Group;
 
-use SpeedPuzzling\Web\Value\GroupCoordination;
+use InvalidArgumentException;
 use SpeedPuzzling\Web\Value\GroupModelParameters;
 
 /**
@@ -16,21 +16,23 @@ use SpeedPuzzling\Web\Value\GroupModelParameters;
  * GroupExpectation's rule as of the solve, on the results it can predict (every member known, a rated puzzle) with the
  * model's error on the same results. And the synergy's reliability: the split-half correlation of the pairs'/teams'
  * mean residual against the as-of coordination rule. Pure.
+ *
+ * The groups (slices) rest only on the result itself - its first-try flag, size, the pair/team's earlier results,
+ * unknown members, who knew the puzzle, the difficulty's source, event, an own earlier time on the puzzle - never on a
+ * fit, so every variant (v1, v2, v2 without a part) is measured on exactly the same results. Only "rough" / "firm"
+ * (v2's flag) depends on the variant.
+ *
+ * Variants: `v1`, `v2` (every v2 part on), `shipped` (v2 without GroupPredictionModel::KILLED_PARTS), each optionally
+ * followed by `-<part>` for every part switched off (`v2-puzzle-sizes`).
  */
 final class GroupPredictionEvaluator
 {
     public const int RELIABILITY_MINIMUM_RESULTS = 8;
 
-    /** The groups in the order they are printed */
-    public const array ORDER = [
-        'first tries',
-        'first: pairs', 'first: teams of 3', 'first: teams of 4+',
-        'first: experience 0', 'first: experience 1-2', 'first: experience 3-9', 'first: experience 10+',
-        'first: unknown members 0', 'first: unknown members 1', 'first: unknown members 2+',
-        'first: difficulty solves', 'first: difficulty shrunk', 'first: difficulty image', 'first: difficulty none',
-        'first: at an event',
-        'repeats', 'repeats: own earlier time', 'repeats: model',
-    ];
+    public const string SHIPPED = 'shipped';
+
+    /** The slices' dimensions in the order they are printed */
+    private const array DIMENSIONS = ['size', 'experience', 'unknown members', 'knowers', 'difficulty', 'event', 'own earlier time', 'rough'];
 
     public function __construct(
         private readonly GroupPredictionModel $model = new GroupPredictionModel(),
@@ -38,66 +40,165 @@ final class GroupPredictionEvaluator
     }
 
     /**
-     * @param list<string> $off
-     * @return array{parameters: GroupModelParameters, groups: array<string, array<string, null|int|float>>, reliability: array<string, array<string, null|int|float>>}
+     * @param list<string> $extraOff switched off in every variant but v1
+     * @return array{version: int, off: list<string>}
      */
-    public function evaluate(GroupResultSet $set, float $cut, null|float $until, float $tau, array $off = []): array
+    public static function variant(string $spec, array $extraOff = []): array
     {
-        $parameters = $this->model->fit($set, $cut, $tau, $off);
+        $parts = explode('-', $spec);
+        $base = array_shift($parts);
+        $unknown = array_diff($parts, GroupModelParameters::PARTS);
+
+        if ($unknown !== []) {
+            throw new InvalidArgumentException(sprintf('Unknown part(s) %s in variant %s', implode(', ', $unknown), $spec));
+        }
+
+        return match ($base) {
+            'v1' => ['version' => 1, 'off' => array_values(array_unique([...$parts, ...$extraOff]))],
+            'v2' => ['version' => 2, 'off' => array_values(array_unique([...$parts, ...$extraOff]))],
+            self::SHIPPED => ['version' => GroupPredictionModel::MODEL_VERSION, 'off' => array_values(array_unique([...GroupPredictionModel::KILLED_PARTS, ...$parts, ...$extraOff]))],
+            default => throw new InvalidArgumentException(sprintf('Unknown variant %s - v1, v2 or %s, then -<part>…', $spec, self::SHIPPED)),
+        };
+    }
+
+    /**
+     * @param list<string> $off
+     * @param null|array<string, array{0: int, 1: int, 2: int, 3: int, 4: int}> $live time id => stored live prediction (seconds: centre, 50 % low, 50 % high, 80 % low, 80 % high)
+     * @return array{parameters: GroupModelParameters, groups: array<string, array<string, null|int|float>>, reliability: array<string, array<string, null|int|float>>, live: array<string, array<string, null|int|float>>}
+     */
+    public function evaluate(GroupResultSet $set, float $cut, null|float $until, float $tau, array $off = [], int $modelVersion = GroupPredictionModel::MODEL_VERSION, null|array $live = null, bool $reliability = true): array
+    {
+        $parameters = $this->model->fit($set, $cut, $tau, $off, $modelVersion);
         $replay = $this->model->replay($set, $parameters);
+        $ownEarlier = self::ownEarlier($set);
 
         /** @var array<string, list<int>> $groups */
         $groups = [];
+        /** @var array<string, list<int>> $liveGroups */
+        $liveGroups = [];
 
         for ($i = 0, $count = $set->count(); $i < $count; $i++) {
             if ($replay->centre[$i] === null || $set->solved[$i] < $cut || ($until !== null && $set->solved[$i] >= $until)) {
                 continue;
             }
 
-            foreach (self::groupsOf($set, $replay, $i) as $group) {
+            $slices = self::groupsOf($set, $replay, $ownEarlier, $i);
+
+            foreach ($slices as $group) {
                 $groups[$group][] = $i;
+            }
+
+            if ($live !== null && isset($live[$set->id[$i]])) {
+                foreach ($slices as $group) {
+                    $liveGroups[$group][] = $i;
+                }
             }
         }
 
         $metrics = [];
 
-        foreach (self::ORDER as $group) {
-            if (isset($groups[$group])) {
-                $metrics[$group] = self::metrics($set, $replay, $groups[$group]);
+        foreach (self::order(array_keys($groups)) as $group) {
+            $metrics[$group] = self::metrics($set, $replay, $groups[$group]);
+        }
+
+        $liveMetrics = [];
+
+        if ($live !== null) {
+            foreach (self::order(array_keys($liveGroups)) as $group) {
+                $liveMetrics[$group] = self::liveMetrics($set, $replay, $live, $liveGroups[$group]);
             }
         }
 
         return [
             'parameters' => $parameters,
             'groups' => $metrics,
-            'reliability' => self::reliability($set, $this->model->replay($set, $parameters, withWindows: false)),
+            'reliability' => $reliability ? self::reliability($set, $this->model->replay($set, $parameters, withWindows: false)) : [],
+            'live' => $liveMetrics,
         ];
     }
 
     /**
+     * Per result: whether the same pair/team had a predictable result on the puzzle before (a repeat that can start from
+     * its own earlier time) - whatever a variant does with it.
+     *
+     * @return list<bool>
+     */
+    private static function ownEarlier(GroupResultSet $set): array
+    {
+        $own = [];
+        $seen = [];
+
+        for ($i = 0, $count = $set->count(); $i < $count; $i++) {
+            $key = $set->team[$i] . '|' . $set->puzzle[$i];
+            $own[] = $set->first[$i] === false && isset($seen[$key]);
+
+            if ($set->isPredictable($i)) {
+                $seen[$key] = true;
+            }
+        }
+
+        return $own;
+    }
+
+    /**
+     * @param list<bool> $ownEarlier
      * @return list<string>
      */
-    private static function groupsOf(GroupResultSet $set, GroupReplay $replay, int $i): array
+    private static function groupsOf(GroupResultSet $set, GroupReplay $replay, array $ownEarlier, int $i): array
     {
-        if ($replay->kind[$i] !== GroupReplay::KIND_FIRST) {
-            return ['repeats', $replay->kind[$i] === GroupReplay::KIND_OWN ? 'repeats: own earlier time' : 'repeats: model'];
-        }
-
-        $groups = [
-            'first tries',
-            match (GroupCoordination::sizeGroup($set->members[$i])) {
-                2 => 'first: pairs',
-                3 => 'first: teams of 3',
-                default => 'first: teams of 4+',
-            },
-            'first: experience ' . GroupPredictionModel::experienceBucket($replay->experience[$i]),
-            'first: unknown members ' . ($set->unknown[$i] >= 2 ? '2+' : (string) $set->unknown[$i]),
-            'first: difficulty ' . $replay->source[$i],
+        $prefix = $set->first[$i] ? 'first' : 'repeats';
+        $slices = [
+            'all',
+            $set->first[$i] ? 'first tries' : 'repeats',
+            $prefix . ': size ' . GroupPredictionModel::sizeLabel($set->members[$i]),
+            $prefix . ': experience ' . GroupPredictionModel::experienceBucket($replay->experience[$i]),
+            $prefix . ': unknown members ' . ($set->unknown[$i] >= 2 ? '2+' : (string) $set->unknown[$i]),
+            $prefix . ': knowers ' . GroupPredictionModel::knowersKind($set, $i),
+            $prefix . ': difficulty ' . $replay->source[$i],
+            $prefix . ': event ' . ($set->competition[$i] ? 'yes' : 'no'),
         ];
 
-        if ($set->competition[$i]) {
-            $groups[] = 'first: at an event';
+        if (!$set->first[$i]) {
+            $slices[] = 'repeats: own earlier time ' . ($ownEarlier[$i] ? 'yes' : 'no');
         }
+
+        if ($replay->rough[$i] !== null) {
+            $slices[] = $prefix . ': rough ' . ($replay->rough[$i] ? 'yes' : 'no');
+        }
+
+        return $slices;
+    }
+
+    /**
+     * @param list<string> $groups
+     * @return list<string>
+     */
+    private static function order(array $groups): array
+    {
+        $rank = static function (string $group): array {
+            if ($group === 'all') {
+                return [0, 0, $group];
+            }
+
+            if ($group === 'first tries' || $group === 'repeats') {
+                return [$group === 'first tries' ? 1 : 3, 0, $group];
+            }
+
+            [$prefix, $slice] = explode(': ', $group, 2);
+            $dimension = 99;
+
+            foreach (self::DIMENSIONS as $position => $name) {
+                if (str_starts_with($slice, $name . ' ')) {
+                    $dimension = $position;
+
+                    break;
+                }
+            }
+
+            return [$prefix === 'first' ? 2 : 4, $dimension, $slice];
+        };
+
+        usort($groups, static fn (string $a, string $b): int => $rank($a) <=> $rank($b));
 
         return $groups;
     }
@@ -115,11 +216,14 @@ final class GroupPredictionEvaluator
         $hit80 = 0;
         $windows = 0;
         $widths = [];
+        $widths80 = [];
         $reference = 0.0;
         $modelOnReference = 0.0;
         $referenceRows = 0;
         $referenceHit50 = 0;
         $referenceHit80 = 0;
+        $expected = 0.0;
+        $expectedRows = 0;
 
         foreach ($rows as $i) {
             $y = log($set->seconds[$i]);
@@ -134,6 +238,12 @@ final class GroupPredictionEvaluator
                 $hit50 += $y >= $window[1] && $y <= $window[2] ? 1 : 0;
                 $hit80 += $y >= $window[0] && $y <= $window[3] ? 1 : 0;
                 $widths[] = exp($window[2] - $window[1]) - 1.0;
+                $widths80[] = exp($window[3] - $window[0]) - 1.0;
+            }
+
+            if ($replay->expectedError[$i] !== null) {
+                $expected += $replay->expectedError[$i];
+                $expectedRows++;
             }
 
             $baselineCentre = $replay->baselineCentre[$i];
@@ -161,11 +271,64 @@ final class GroupPredictionEvaluator
             'window50Hit' => $windows > 0 ? round($hit50 / $windows, 4) : null,
             'window80Hit' => $windows > 0 ? round($hit80 / $windows, 4) : null,
             'window50Width' => $widths !== [] ? round(GroupPredictionModel::median($widths), 4) : null,
+            'window80Width' => $widths80 !== [] ? round(GroupPredictionModel::median($widths80), 4) : null,
+            'expectedError' => $expectedRows > 0 ? round($expected / $expectedRows, 4) : null,
             'referenceRows' => $referenceRows,
             'referenceError' => $referenceRows > 0 ? round($reference / $referenceRows, 4) : null,
             'errorOnReferenceRows' => $referenceRows > 0 ? round($modelOnReference / $referenceRows, 4) : null,
             'referenceWindow50Hit' => $referenceRows > 0 ? round($referenceHit50 / $referenceRows, 4) : null,
             'referenceWindow80Hit' => $referenceRows > 0 ? round($referenceHit80 / $referenceRows, 4) : null,
+        ];
+    }
+
+    /**
+     * The variant's replay next to the stored live predictions on the same results.
+     *
+     * @param array<string, array{0: int, 1: int, 2: int, 3: int, 4: int}> $live
+     * @param list<int> $rows
+     * @return array<string, null|int|float>
+     */
+    private static function liveMetrics(GroupResultSet $set, GroupReplay $replay, array $live, array $rows): array
+    {
+        $stored = ['errors' => [], 'absolute' => 0.0, 'hit50' => 0, 'hit80' => 0, 'widths' => []];
+        $replayed = ['errors' => [], 'absolute' => 0.0, 'hit50' => 0, 'hit80' => 0, 'widths' => []];
+
+        foreach ($rows as $i) {
+            $y = log($set->seconds[$i]);
+            [$centre, $low50, $high50, $low80, $high80] = $live[$set->id[$i]];
+            $error = $y - log($centre);
+            $stored['errors'][] = $error;
+            $stored['absolute'] += abs($error);
+            $stored['hit50'] += $set->seconds[$i] >= $low50 && $set->seconds[$i] <= $high50 ? 1 : 0;
+            $stored['hit80'] += $set->seconds[$i] >= $low80 && $set->seconds[$i] <= $high80 ? 1 : 0;
+            $stored['widths'][] = $low50 > 0 ? $high50 / $low50 - 1.0 : 0.0;
+
+            $error = $y - (float) $replay->centre[$i];
+            $window = $replay->window[$i];
+            $replayed['errors'][] = $error;
+            $replayed['absolute'] += abs($error);
+
+            if ($window !== null) {
+                $replayed['hit50'] += $y >= $window[1] && $y <= $window[2] ? 1 : 0;
+                $replayed['hit80'] += $y >= $window[0] && $y <= $window[3] ? 1 : 0;
+                $replayed['widths'][] = exp($window[2] - $window[1]) - 1.0;
+            }
+        }
+
+        $n = count($rows);
+
+        return [
+            'rows' => $n,
+            'liveError' => round($stored['absolute'] / $n, 4),
+            'liveBias' => round(GroupPredictionModel::median($stored['errors']), 4),
+            'liveWindow50Hit' => round($stored['hit50'] / $n, 4),
+            'liveWindow80Hit' => round($stored['hit80'] / $n, 4),
+            'liveWindow50Width' => round(GroupPredictionModel::median($stored['widths']), 4),
+            'error' => round($replayed['absolute'] / $n, 4),
+            'bias' => round(GroupPredictionModel::median($replayed['errors']), 4),
+            'window50Hit' => round($replayed['hit50'] / $n, 4),
+            'window80Hit' => round($replayed['hit80'] / $n, 4),
+            'window50Width' => $replayed['widths'] !== [] ? round(GroupPredictionModel::median($replayed['widths']), 4) : null,
         ];
     }
 

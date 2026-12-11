@@ -17,6 +17,16 @@ namespace SpeedPuzzling\Web\Value;
  * - scaleFactors / quantiles: the window - the residual's scale per factor level (kind, difficulty source, unknown
  *   members, experience, size) and the quantiles (10, 25, 75, 90 %) of the scaled residual per kind
  * - baselineCoordination / baselineQuantiles: the reference (the coordination rule, "size|first"; quantiles per size)
+ *
+ * Model v2 (docs/features/pair-team-predictions/README.md "Model v2"), each part switchable like v1's:
+ * - coordination keys "size|knowers|unknown" (H1 size 2-6 = six or more, H2 knowers n / s / a = none / some / all
+ *   members solved the puzzle before) and coordinationCurve: ln c = a + b ln size per "knowers|unknown" for a thin bucket
+ * - puzzleKappa: the "splits well" puzzle offset's pseudo-count (H3)
+ * - calibration: the window scale's out-of-period factor per slice level (H5, killed - evaluation.md);
+ *   scaleBands: the edges of the scale's terciles - with H5's window levels the quantiles (and meanAbsoluteZ) are per
+ *   "kind|band" (low / mid / high); meanAbsoluteZ: the mean |scaled residual| per kind (and band) - the expected error
+ *   of a prediction = it × its scale (the "rough" flag)
+ * A fit of version 1 has every v2 part off whatever its `off` says (isOn()).
  */
 readonly final class GroupModelParameters
 {
@@ -29,7 +39,21 @@ readonly final class GroupModelParameters
     public const string PART_OWN_REPEAT = 'own_repeat';
     public const string PART_EVENT = 'event';
 
-    public const array PARTS = [self::PART_SYNERGY, self::PART_DRIFT, self::PART_MEMBER, self::PART_DECAY, self::PART_OFFSETS, self::PART_OWN_REPEAT, self::PART_EVENT];
+    /** Model v2: H1 c per actual size 2, 3, 4, 5, 6+ */
+    public const string PART_SIZES = 'sizes';
+    /** Model v2: H2 the share of members who solved the puzzle before, instead of the first-try flag */
+    public const string PART_KNOWERS = 'knowers';
+    /** Model v2: H3 the per-puzzle "splits well" offset */
+    public const string PART_PUZZLE = 'puzzle';
+    /** Model v2: H5 the window's kind × experience level and size 5+ */
+    public const string PART_WINDOW_LEVELS = 'window_levels';
+    /** Model v2: H5 the window scale's out-of-period calibration per slice */
+    public const string PART_CALIBRATION = 'calibration';
+
+    /** The parts version 2 added - always off in a version 1 fit */
+    public const array V2_PARTS = [self::PART_SIZES, self::PART_KNOWERS, self::PART_PUZZLE, self::PART_WINDOW_LEVELS, self::PART_CALIBRATION];
+
+    public const array PARTS = [self::PART_SYNERGY, self::PART_DRIFT, self::PART_MEMBER, self::PART_DECAY, self::PART_OFFSETS, self::PART_OWN_REPEAT, self::PART_EVENT, ...self::V2_PARTS];
 
     /**
      * @param list<string> $off
@@ -42,6 +66,10 @@ readonly final class GroupModelParameters
      * @param array<int|string, float> $baselineCoordination
      * @param array<int|string, list<float>> $baselineQuantiles
      * @param array<string, int|float|string> $summary
+     * @param array<int|string, list<float>> $coordinationCurve "knowers|unknown" => [a, b]
+     * @param array<int|string, float> $calibration
+     * @param array<int|string, float> $meanAbsoluteZ
+     * @param list<float> $scaleBands
      */
     public function __construct(
         public int $modelVersion,
@@ -61,11 +89,20 @@ readonly final class GroupModelParameters
         public array $baselineCoordination,
         public array $baselineQuantiles,
         public array $summary = [],
+        public float $puzzleKappa = 20.0,
+        public array $coordinationCurve = [],
+        public array $calibration = [],
+        public array $meanAbsoluteZ = [],
+        public array $scaleBands = [],
     ) {
     }
 
     public function isOn(string $part): bool
     {
+        if ($this->modelVersion < 2 && in_array($part, self::V2_PARTS, true)) {
+            return false;
+        }
+
         return !in_array($part, $this->off, true);
     }
 
@@ -92,6 +129,11 @@ readonly final class GroupModelParameters
             'baseline_coordination' => $this->baselineCoordination,
             'baseline_quantiles' => $this->baselineQuantiles,
             'summary' => $this->summary,
+            'puzzle_kappa' => $this->puzzleKappa,
+            'coordination_curve' => $this->coordinationCurve,
+            'calibration' => $this->calibration,
+            'mean_absolute_z' => $this->meanAbsoluteZ,
+            'scale_bands' => $this->scaleBands,
         ];
     }
 
@@ -120,6 +162,11 @@ readonly final class GroupModelParameters
             baselineCoordination: self::floats($data['baseline_coordination'] ?? []),
             baselineQuantiles: self::quantileLists($data['baseline_quantiles'] ?? []),
             summary: self::summaryOf($data['summary'] ?? []),
+            puzzleKappa: self::float($data['puzzle_kappa'] ?? 20.0),
+            coordinationCurve: self::pairs($data['coordination_curve'] ?? []),
+            calibration: self::floats($data['calibration'] ?? []),
+            meanAbsoluteZ: self::floats($data['mean_absolute_z'] ?? []),
+            scaleBands: array_values(self::floats($data['scale_bands'] ?? [])),
         );
     }
 
@@ -161,6 +208,24 @@ readonly final class GroupModelParameters
         if (is_array($values)) {
             foreach ($values as $key => $list) {
                 if (is_array($list) && count($list) === 4) {
+                    $lists[$key] = array_values(array_map(static fn (mixed $value): float => self::float($value), $list));
+                }
+            }
+        }
+
+        return $lists;
+    }
+
+    /**
+     * @return array<int|string, list<float>>
+     */
+    private static function pairs(mixed $values): array
+    {
+        $lists = [];
+
+        if (is_array($values)) {
+            foreach ($values as $key => $list) {
+                if (is_array($list) && count($list) === 2) {
                     $lists[$key] = array_values(array_map(static fn (mixed $value): float => self::float($value), $list));
                 }
             }

@@ -73,6 +73,9 @@ readonly final class GroupResultSetLoader
             $set->first[] = $first;
             $set->competition[] = self::bool($row['competition']);
             $set->members[] = count($members);
+            /** @var list<null|array{0: float|int|string, 1: float|int|string}> $memberFirst */
+            $memberFirst = json_decode($row['member_first'], true, flags: JSON_THROW_ON_ERROR);
+            $set->knowers[] = self::knowers($memberFirst, $solved, $tracked);
             $set->unknown[] = count($members) - $known;
             $set->rate[] = $rate;
             $set->rateWithoutDrift[] = $rateWithoutDrift;
@@ -90,6 +93,32 @@ readonly final class GroupResultSetLoader
         }
 
         return $set;
+    }
+
+    /**
+     * How many members had solved the puzzle before the result (model v2, H2 "who knows the puzzle"): their earliest
+     * solve of it strictly before the result by the as-of tuple (solved, tracked) - never the result itself (the same
+     * tuple) or a later one.
+     *
+     * @param list<null|array{0: float|int|string, 1: float|int|string}> $memberFirst per member its earliest solve of the puzzle [solved, tracked], null = none / a guest
+     */
+    public static function knowers(array $memberFirst, float $solved, float $tracked): int
+    {
+        $knowers = 0;
+
+        foreach ($memberFirst as $first) {
+            if ($first === null) {
+                continue;
+            }
+
+            $firstSolved = (float) $first[0];
+
+            if ($firstSolved < $solved || ($firstSolved === $solved && (float) $first[1] < $tracked)) {
+                $knowers++;
+            }
+        }
+
+        return $knowers;
     }
 
     /**

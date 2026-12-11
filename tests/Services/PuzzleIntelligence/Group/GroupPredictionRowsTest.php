@@ -23,8 +23,9 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * The pair/team model's daily job (FitGroupPredictionModel - docs/features/puzzle-intelligence/README.md "Pair and team
  * predictions") writes only its own fit and its own predictors' rows: the shown predictions, every other predictor's
- * rows, the coordination constants and the shown fit stay exactly as they were. The fixtures' two pair results
- * (TIME_12, TIME_41).
+ * rows, the coordination constants and the shown fit stay exactly as they were. Every model version side by side
+ * (GroupPredictionModel::VERSIONS), one fit and one row per predictor each. The fixtures' two pair results (TIME_12,
+ * TIME_41).
  */
 final class GroupPredictionRowsTest extends KernelTestCase
 {
@@ -58,35 +59,37 @@ final class GroupPredictionRowsTest extends KernelTestCase
         self::assertSame($before, $this->everythingShown());
         $groupResults = $this->groupResults();
         self::assertGreaterThanOrEqual(2, $groupResults);
-        self::assertSame($groupResults, $summary['times_written'], 'Every pair/team result, on the first fill');
-        self::assertSame(1, $this->number('SELECT COUNT(*) FROM group_prediction_fit WHERE model_version = :version', ['version' => GroupPredictionModel::MODEL_VERSION]));
+        $versions = count(GroupPredictionModel::VERSIONS);
+        self::assertSame($versions * $groupResults, $summary['times_written'], 'Every pair/team result of every version, on the first fill');
+        self::assertSame(GroupPredictionModel::VERSIONS, array_map(static fn (mixed $version): int => is_numeric($version) ? (int) $version : -1, $this->database->fetchFirstColumn('SELECT model_version FROM group_prediction_fit ORDER BY model_version')));
 
         /** @var list<array{time_id: string, predictor: string, model_version: int, source: string, puzzling_type: string}> $rows */
         $rows = $this->database->fetchAllAssociative("
             SELECT r.time_id, r.predictor, r.model_version, r.source, pst.puzzling_type
             FROM solving_time_prediction r JOIN puzzle_solving_time pst ON pst.id = r.time_id
-            WHERE r.predictor IN ('group', 'group_baseline') ORDER BY r.time_id, r.predictor
+            WHERE r.predictor IN ('group', 'group_baseline') ORDER BY r.time_id, r.predictor, r.model_version
         ");
-        self::assertCount(2 * $groupResults, $rows, 'Both predictors of every pair/team result');
+        self::assertCount(2 * $versions * $groupResults, $rows, 'Both predictors of every pair/team result, in every version');
         $pairs = array_map(static fn (array $row): string => $row['time_id'] . ' ' . $row['predictor'], $rows);
         self::assertContains(PuzzleSolvingTimeFixture::TIME_12 . ' group', $pairs);
         self::assertContains(PuzzleSolvingTimeFixture::TIME_12 . ' group_baseline', $pairs);
         self::assertContains(PuzzleSolvingTimeFixture::TIME_41 . ' group', $pairs);
 
         foreach ($rows as $row) {
-            self::assertSame(GroupPredictionModel::MODEL_VERSION, (int) $row['model_version']);
+            self::assertContains((int) $row['model_version'], GroupPredictionModel::VERSIONS);
             self::assertSame('reconstructed', $row['source'], 'The first fill: the fit has seen them');
             self::assertNotSame('solo', $row['puzzling_type']);
         }
 
-        self::assertSame($groupResults, $this->number('SELECT COUNT(*) FROM group_prediction_input'));
+        self::assertSame($groupResults, $this->number('SELECT COUNT(*) FROM group_prediction_input'), 'One fingerprint per time, shared by the versions');
 
         // The next day: nothing changed, nothing written
         self::assertSame(0, $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);
 
-        // Another day for one of them: only that one is predicted again
+        // Another day for one of them: only that one is predicted again, in every version
         $this->database->executeStatement("UPDATE puzzle_solving_time SET finished_at = COALESCE(finished_at, tracked_at) - INTERVAL '3 days' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
-        self::assertSame(1, $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);
+        self::assertSame($versions, $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);
+        self::assertSame(['reconstructed'], $this->sources(PuzzleSolvingTimeFixture::TIME_12), 'Changed: the fits have seen it');
 
         // A time that is no pair result any more loses its rows
         $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_41]);
@@ -94,12 +97,33 @@ final class GroupPredictionRowsTest extends KernelTestCase
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM solving_time_prediction WHERE time_id = :id AND predictor IN (\'group\', \'group_baseline\')', ['id' => PuzzleSolvingTimeFixture::TIME_41]));
     }
 
+    /**
+     * A result tracked after yesterday's fits is a live (out-of-sample) row in every version - the shared fingerprint
+     * row is written by the first version, the second still sees the time as new.
+     */
+    public function testANewResultIsLiveInEveryVersion(): void
+    {
+        $this->runJob(new FitGroupPredictionModel(writeRows: true));
+        // As if TIME_12 were tracked after the fits: no rows, no fingerprint yet
+        $this->database->executeStatement("UPDATE puzzle_solving_time SET tracked_at = NOW() + INTERVAL '1 hour' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        $this->database->executeStatement("DELETE FROM solving_time_prediction WHERE time_id = :id AND predictor IN ('group', 'group_baseline')", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        $this->database->executeStatement('DELETE FROM group_prediction_input WHERE time_id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+
+        self::assertSame(count(GroupPredictionModel::VERSIONS), $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);
+        self::assertSame(['live'], $this->sources(PuzzleSolvingTimeFixture::TIME_12));
+        self::assertSame(2 * count(GroupPredictionModel::VERSIONS), $this->number("SELECT COUNT(*) FROM solving_time_prediction WHERE time_id = :id AND predictor IN ('group', 'group_baseline')", ['id' => PuzzleSolvingTimeFixture::TIME_12]));
+
+        // A live row stays live: the next days do not rewrite it
+        self::assertSame(0, $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);
+        self::assertSame(['live'], $this->sources(PuzzleSolvingTimeFixture::TIME_12));
+    }
+
     public function testWithTheSwitchOffOnlyTheFitIsStored(): void
     {
         $summary = $this->runJob(new FitGroupPredictionModel());
 
         self::assertSame(0, $summary['times_written']);
-        self::assertSame(1, $this->number('SELECT COUNT(*) FROM group_prediction_fit'));
+        self::assertSame(count(GroupPredictionModel::VERSIONS), $this->number('SELECT COUNT(*) FROM group_prediction_fit'));
         self::assertSame(0, $this->number("SELECT COUNT(*) FROM solving_time_prediction WHERE predictor IN ('group', 'group_baseline')"));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM group_prediction_input'));
     }
@@ -125,7 +149,7 @@ final class GroupPredictionRowsTest extends KernelTestCase
         self::assertInstanceOf(ImageEstimateEvaluation::class, $evaluation);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
 
-        self::assertSame('group@1 vs group_baseline@1', $evaluation->subject);
+        self::assertSame(sprintf('group@%1$d vs group_baseline@%1$d', GroupPredictionModel::MODEL_VERSION), $evaluation->subject);
         self::assertSame($this->groupResults(), $evaluation->overall['rows'], 'Every pair/team result - and no solo result');
         $groups = array_column($evaluation->groups, null, 'sizeGroup');
         self::assertArrayHasKey(PiecesGroup::Thousand->value, $groups);
@@ -142,6 +166,17 @@ final class GroupPredictionRowsTest extends KernelTestCase
         self::assertTrue(is_int($value) || is_string($value));
 
         return (int) $value;
+    }
+
+    /**
+     * @return list<string> the distinct sources of a time's pair/team rows, every version and predictor
+     */
+    private function sources(string $timeId): array
+    {
+        /** @var list<string> $sources */
+        $sources = $this->database->fetchFirstColumn("SELECT DISTINCT source FROM solving_time_prediction WHERE time_id = :id AND predictor IN ('group', 'group_baseline') ORDER BY 1", ['id' => $timeId]);
+
+        return $sources;
     }
 
     private function groupResults(): int

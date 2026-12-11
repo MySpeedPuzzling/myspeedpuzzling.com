@@ -41,6 +41,8 @@ final class GroupResultSet
     public array $competition = [];
     /** @var list<int> people in the pair/team */
     public array $members = [];
+    /** @var list<int> members who had solved the puzzle before the solve, any way (model v2, H2 - GroupResultSetLoader::knowers()) */
+    public array $knowers = [];
     /** @var list<int> members without a pace before the solve (guests included) */
     public array $unknown = [];
     /** @var list<float> Σ 1 / (paceᵢ × e^driftᵢ) of the known members (0 = none) */

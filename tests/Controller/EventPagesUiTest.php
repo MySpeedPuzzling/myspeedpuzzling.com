@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventDetailFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
@@ -393,6 +394,34 @@ final class EventPagesUiTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.ev-detail-actions .ev-manage'));
         self::assertCount(3, $crawler->filter('li.ev-round [data-organiser-round-links]'));
+    }
+
+    public function testAnOnlineRoundsOrganiserIsOfferedTheStartOnTheEventPage(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_ADMIN set up the Online Test Cup, its round uses online timing (OnlineRoundsFixture)
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', '/en/events/online-test-cup');
+
+        $this->assertResponseIsSuccessful();
+        $start = $crawler->filter('li#round-' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . ' [data-organiser-round-links] [data-round-tool="start-timer"]');
+        self::assertCount(1, $start);
+        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
+
+        // An in-person event's rounds have no online clock to start
+        $crawler = $browser->request('GET', self::HILLTOP_URL);
+        self::assertCount(0, $crawler->filter('[data-round-tool="start-timer"]'));
+
+        // Nobody else gets it (the fixture's event is a draft - published here, so others see its page at all)
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET is_draft = false WHERE id = :id',
+            ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $browser->request('GET', '/en/events/online-test-cup');
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-round-tool="start-timer"]'));
     }
 
     public function testAPlayerGetsNeitherTheMenuNorTheRoundTools(): void

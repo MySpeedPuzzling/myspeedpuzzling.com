@@ -225,6 +225,24 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame(CompetePageController::CONNECT_ORGANISER, self::connectStatus($browser, OnlineRoundsFixture::TOKEN_ANONYMOUS));
         // The page shows the preview banner with its "This is me" (sending nothing until then)
         self::assertCount(1, $browser->getCrawler()->filter('.compete-banner--preview [data-action="compete#confirmConnect"]'));
+        // ...and, as the event's organiser, the way to start the round on its waiting screen
+        $start = $browser->getCrawler()->filter('[data-compete-screen="waiting"] [data-compete-organiser-start] a');
+        self::assertSame('Start timer', $start->text());
+        self::assertSame('/en/manage-round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, $start->attr('href'));
+    }
+
+    public function testOnlyTheEventsOrganisersAreOfferedTheStart(): void
+    {
+        $browser = self::createClient();
+
+        // A guest and a participant (Olivia on her own link) get no organiser's start
+        $browser->request('GET', self::PAGE . OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertCount(0, $browser->getCrawler()->filter('[data-compete-organiser-start]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', self::PAGE . OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $browser->getCrawler()->filter('[data-compete-organiser-start]'));
     }
 
     public function testAParticipantNotEnteredInTheRound(): void

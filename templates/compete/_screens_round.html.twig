@@ -11,6 +11,13 @@
         <p class="compete-limit" data-compete-field="timeLimit">{{ 'compete.page.time_limit'|trans({'%count%': minutes_limit}) }}</p>
     {% endif %}
     <p class="compete-keep-open small">{{ 'compete.screen.keep_open'|trans }}</p>
+    {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
+    {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}
+    <p class="compete-organiser-start small" data-compete-organiser-start>
+        <span class="d-block mb-2">{{ 'compete.screen.organiser_start'|trans }}</span>
+        <a href="{{ organiser_stopwatch_url }}" class="btn btn-sm btn-primary"><i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'online_rounds.start_timer'|trans }}</a>
+    </p>
+    {%~ endif %}
     {%~ if detection is defined and detection is not null %}
     {{ include('compete/_detection_waiting.html.twig') }}
     {%~ endif %}

@@ -1,11 +1,29 @@
-{# On the public round page: the event's organisers get a small way back to the round's results tools. Renders nothing
-   for anybody else (CompetitionEditVoter, checked only for signed-in visitors). Included by the public round page.
-   Expects: competition_id, round_id #}
+{# On the public round page and the event page's rounds: the event's organisers get a small way back to the round's
+   results tools. Renders nothing for anybody else (CompetitionEditVoter, checked only for signed-in visitors).
+   Expects: competition_id, round_id; optional: online (false - the event is online: a round that uses online timing
+   also gets "Start timer", its stopwatch page where its organisers start it - online_round_tools(), no statement
+   unless online), round_over (false - the round has ended: the button says "Round Stopwatch" instead).
+   Without online timing the output is byte for byte what it always was (OfficialRoundResultsGoldenTest). #}
 {%- if app.user is not null and is_granted('COMPETITION_EDIT', competition_id) -%}
+{%- if online|default(false) and online_round_tools(round_id) is not null -%}
+    <p class="small mb-2 d-print-none d-flex flex-wrap align-items-center gap-2" data-organiser-round-links>
+        {#- Online timing has one clock for the whole round - its organisers start it here (it used to be five steps away) -#}
+        <a href="{{ path('manage_round_stopwatch', {roundId: round_id}) }}" class="btn btn-sm btn-primary" data-round-tool="start-timer">
+            <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ (round_over|default(false) ? 'competition.stopwatch.title' : 'online_rounds.start_timer')|trans }}
+        </a>
+        <span>
+            <i class="bi bi-shield-lock me-1 text-body-secondary" aria-hidden="true"></i>
+            <a href="{{ path('results_desk', {roundId: round_id}) }}" data-round-tool="desk">{{ 'results_desk.tools.results'|trans }}</a>
+            <span class="text-body-secondary mx-1">&middot;</span>
+            <a href="{{ path('live_results', {roundId: round_id}) }}" data-round-tool="live" data-turbo="false">{{ 'results_desk.tools.live_entry'|trans }}</a>
+        </span>
+    </p>
+{%- else -%}
     <p class="small mb-2 d-print-none" data-organiser-round-links>
         <i class="bi bi-shield-lock me-1 text-body-secondary" aria-hidden="true"></i>
         <a href="{{ path('results_desk', {roundId: round_id}) }}" data-round-tool="desk">{{ 'results_desk.tools.results'|trans }}</a>
         <span class="text-body-secondary mx-1">&middot;</span>
         <a href="{{ path('live_results', {roundId: round_id}) }}" data-round-tool="live" data-turbo="false">{{ 'results_desk.tools.live_entry'|trans }}</a>
     </p>
+{%- endif -%}
 {%- endif -%}

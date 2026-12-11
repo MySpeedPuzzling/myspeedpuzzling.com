@@ -461,3 +461,23 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   for a join-link team where only the captain has one, "this is your team's only link" (`team_one_phone_only_link`).
 - **"When time is up" on the Online timing page** names no photo for the simple timer: the help is neutral, the camera's
   photo line (`unfinished.camera_photo`) is a camera-only row.
+
+## As built: "Start timer" where organisers look (2026-12-11)
+
+The first real organiser to try the join link (a national association, 2026-12-11) set up the event and had two phones
+joined, then could not find how to start the clock: the stopwatch page was five steps away (⋯ → Online timing → its
+"Personal links" page → the round's Settings → Round Stopwatch) and "Start" was written nowhere on the way. Now:
+
+- **Event page** (`official_results/_organiser_round_links.html.twig`, organisers only): a round that uses online timing
+  gets a primary **"Start timer"** button (`online_rounds.start_timer`) to `manage_round_stopwatch`, before Results desk
+  · Live entry; a round that is over calls it "Round Stopwatch". Asked only on online events (`online` from the
+  timeline) through `online_round_tools()` - no statement for guests or offline events, one per event for an organiser.
+- **Online timing page** (`online_links`, the ⋯ menu's "Online timing"): each round with online timing has
+  **"Start timer"** next to Settings.
+- **The participant's page** (`compete_page`), waiting screen: a signed-in visitor who manages the event
+  (`COMPETITION_EDIT`, `CompetePageController::organiserStopwatchUrl()`; guests cost no statement) gets
+  "You manage this event…" + **"Start timer"** - for an organiser who competes too, or tries their own link.
+
+Same day, not online-specific: the web header's account menu (`.navbar-avatar-toggle + .dropdown-menu`) now scrolls inside itself when it is
+taller than the screen - it hangs from the sticky header, so its last item, Log out, could not be reached on phones and
+small laptops.

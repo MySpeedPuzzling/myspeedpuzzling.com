@@ -11121,6 +11121,7 @@ compete:
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
+        organiser_start: "You manage this event: start the round for everybody on its stopwatch page, then come back here."
     puzzle:
         secret: "Secret puzzle"
         reveal_go: "Revealed at GO"
@@ -11245,6 +11246,7 @@ compete:
 
 # Online competitions: the organiser's pages (docs/features/online-competitions/)
 online_rounds:
+    start_timer: "Start timer"
     join_link:
         title: "Join link"
         intro: "One link for the whole event: whoever has it joins an open round by themselves - their name, their partners, and they get their personal link at once. Share it in your group, newsletter or stream."

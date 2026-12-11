@@ -10870,6 +10870,7 @@ compete:
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
         wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
+        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde sur sa page du chrono, puis revenez ici."
     puzzle:
         secret: "Puzzle secret"
         reveal_go: "Révélé au départ"
@@ -10994,6 +10995,7 @@ compete:
         turned_on: "L'organisateur a activé la détection de l'arrivée – rechargez la page pour l'utiliser."
         turned_on_reload: "Recharger"
 online_rounds:
+    start_timer: "Lancer le chrono"
     join_link:
         title: "Lien d'inscription"
         intro: "Un seul lien pour tout l'événement : qui l'a s'inscrit lui-même à une manche ouverte – son nom, ses partenaires – et reçoit aussitôt son lien personnel. Partagez-le dans votre groupe, votre newsletter ou votre stream."

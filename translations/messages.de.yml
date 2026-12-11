@@ -10875,6 +10875,7 @@ compete:
         wake_tap: "Tippen Sie einmal hier – damit Sie den Start hören und der Bildschirm an bleibt"
         wake_tap_running: "Tippen Sie einmal hier – damit Sie hören, wenn die Zeit abgelaufen ist, und der Bildschirm an bleibt"
         keep_open: "Lassen Sie diese Seite bis zum Ende geöffnet und im Vordergrund."
+        organiser_start: "Sie verwalten diese Veranstaltung: Starten Sie die Runde für alle auf ihrer Stoppuhr-Seite und kehren Sie dann hierher zurück."
     puzzle:
         secret: "Geheimes Puzzle"
         reveal_go: "Wird beim Start enthüllt"
@@ -10999,6 +11000,7 @@ compete:
         turned_on: "Der Veranstalter hat die Zielerkennung eingeschaltet – laden Sie die Seite neu, um sie zu nutzen."
         turned_on_reload: "Neu laden"
 online_rounds:
+    start_timer: "Timer starten"
     join_link:
         title: "Anmeldelink"
         intro: "Ein Link für die ganze Veranstaltung: Wer ihn hat, meldet sich selbst für eine offene Runde an – mit Namen und Partnern – und bekommt sofort den persönlichen Link. Teilen Sie ihn in Ihrer Gruppe, Ihrem Newsletter oder Stream."

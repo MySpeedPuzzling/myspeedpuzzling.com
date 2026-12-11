@@ -126,8 +126,17 @@ object DeadScroll {
     }
 
     /** The touch counter of PROBE_SCRIPT since the first dead drag */
-    data class Probe(val start: Int, val move: Int, val prevented: Int, val cancel: Int, val end: Int, val scroll: Int) {
-        override fun toString() = "start $start, move $move, prevented $prevented, cancel $cancel, end $end, scroll $scroll"
+    data class Probe(
+        val start: Int,
+        val move: Int,
+        val prevented: Int,
+        val cancel: Int,
+        val end: Int,
+        val scroll: Int,
+        /** Touches that started on a fixed layer, a canvas or under touch-action without vertical panning */
+        val held: Int = 0,
+    ) {
+        override fun toString() = "start $start, move $move, prevented $prevented, cancel $cancel, end $end, scroll $scroll, held $held"
     }
 
     /** evaluateJavascript's answer: a JSON string holding the facts' JSON. Null when the page said nothing usable */
@@ -146,7 +155,7 @@ object DeadScroll {
                 scrollY = json.optInt("scroll_y"),
                 overlays = json.optString("overlays"),
                 probe = json.optJSONObject("probe")?.let { p ->
-                    Probe(p.optInt("start"), p.optInt("move"), p.optInt("prevented"), p.optInt("cancel"), p.optInt("end"), p.optInt("scroll"))
+                    Probe(p.optInt("start"), p.optInt("move"), p.optInt("prevented"), p.optInt("cancel"), p.optInt("end"), p.optInt("scroll"), p.optInt("held"))
                 },
             )
         }
@@ -158,8 +167,9 @@ object DeadScroll {
     fun worthReport(facts: PageFacts): Boolean =
         facts.roomToScroll &&
             facts.overlays.isEmpty() &&
-            // An inner scroller (a list in a box) moved: the drags were its, not the page's
-            (facts.probe == null || facts.probe.scroll == 0)
+            // An inner scroller (a list in a box) moved: the drags were its, not the page's. A drag that started on a
+            // sheet, a chart or a drag handle is that widget's by design
+            (facts.probe == null || (facts.probe.scroll == 0 && facts.probe.held == 0))
 
     /** Where the touches ended up, for the tag: the page never saw them, it stopped them, or it saw them and did not move */
     fun touchVerdict(probe: Probe?): String = when {
@@ -221,10 +231,15 @@ object DeadScroll {
 
     // Counts what the page sees of the finger from now on: capture listeners see every touch first, the bubble one on
     // window whether the page's own handlers prevented the move; scroll in the capture phase = any element scrolling.
+    // `held`: touches that started on something that keeps the drag by design - inside a fixed layer (a sheet, an
+    // overlay), a canvas (charts pan and zoom) or under `touch-action` without vertical panning (drag handles, editors).
     // Passive: it never changes how the page scrolls. Installed once per document, zeroed per screen.
     const val PROBE_SCRIPT = """(function(){var p=window.__mspDeadScroll;if(p){for(var k in p)p[k]=0;return 'zeroed';}
-p=window.__mspDeadScroll={start:0,move:0,prevented:0,cancel:0,end:0,scroll:0};var o={capture:true,passive:true};
-addEventListener('touchstart',function(){p.start++},o);addEventListener('touchmove',function(){p.move++},o);
+p=window.__mspDeadScroll={start:0,move:0,prevented:0,cancel:0,end:0,scroll:0,held:0};var o={capture:true,passive:true};
+function holds(e){for(;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){if(e.tagName==='CANVAS')return true;
+var s=getComputedStyle(e);if(s.position==='fixed')return true;var t=s.touchAction;
+if(t==='none'||(t!=='auto'&&t!=='manipulation'&&t.indexOf('pan-y')<0))return true;}return false;}
+addEventListener('touchstart',function(e){p.start++;try{if(holds(e.target))p.held++;}catch(x){}},o);addEventListener('touchmove',function(){p.move++},o);
 addEventListener('touchmove',function(e){if(e.defaultPrevented)p.prevented++},{passive:true});
 addEventListener('touchcancel',function(){p.cancel++},o);addEventListener('touchend',function(){p.end++},o);
 document.addEventListener('scroll',function(){p.scroll++},o);return 'installed';})()"""
@@ -234,7 +249,8 @@ document.addEventListener('scroll',function(){p.scroll++},o);return 'installed';
     const val FACTS_SCRIPT = """(function(){var h=document.documentElement,b=document.body;
 function cut(s){s=String(s||'').replace(/url\([^)]*\)/g,'url()');return s.length>200?s.slice(0,200)+'...':s;}
 function cs(e){if(!e)return '';var s=getComputedStyle(e);return s.overflowY+'/'+s.touchAction+'/'+s.position;}
-var open=[];if(document.querySelector('.modal.show'))open.push('modal');if(document.querySelector('.offcanvas.show'))open.push('offcanvas');
+var open=[];if(document.querySelector('.modal.show'))open.push('modal');if(document.querySelector('.offcanvas.show,.offcanvas.showing'))open.push('offcanvas');
+if(h.classList.contains('ev-sheet-open'))open.push('sheet');
 if(document.querySelector('dialog[open]'))open.push('dialog');if(document.querySelector('.lg-container.lg-show'))open.push('viewer');
 if(b&&b.classList.contains('global-search-shown'))open.push('search');
 return JSON.stringify({html_class:cut(h.className),body_class:cut(b&&b.className),html_style:cut(h.getAttribute('style')),
@@ -289,7 +305,7 @@ overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
                         // Every vertical drag, either way, is the next one's "before"
                         if (kotlin.math.abs(dy) >= minPx && kotlin.math.abs(dy) >= 2 * kotlin.math.abs(dx)) lastDragStart = dragStart
                         val step = watch.drag(kind, clock())
-                        if (kind != Drag.NONE) Log.d(TAG, "drag ${kind.name.lowercase()} -> ${step.name.lowercase()}")
+                        if (BuildConfig.DEBUG && kind != Drag.NONE) Log.d(TAG, "drag ${kind.name.lowercase()} -> ${step.name.lowercase()}")
                         when (step) {
                             Step.NOTHING -> Unit
                             Step.PROBE -> view.evaluateJavascript(PROBE_SCRIPT, null)
@@ -309,7 +325,7 @@ overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
                 val worth = facts != null && worthReport(facts) && !reportedThisRun
                 watch.checked(worth)
                 if (!worth || facts == null) {
-                    Log.d(TAG, "checked, not reported: ${facts?.let { "room ${it.roomToScroll}, open '${it.overlays}', ${it.probe}" } ?: "no answer"}")
+                    if (BuildConfig.DEBUG) Log.d(TAG, "checked, not reported: ${facts?.let { "room ${it.roomToScroll}, open '${it.overlays}', ${it.probe}" } ?: "no answer"}")
                     return
                 }
                 reportedThisRun = true

@@ -2379,8 +2379,9 @@ Two Samsung testers: a page that no longer moved under the finger, its buttons s
 closed. Cause: a picture viewer (lightGallery of a page's `.gallery`, e.g. the puzzle's picture on its page) left open
 when the page went (top bar ←, a tapped push, the drawer, a tab starting over) kept `html.lg-on` (overflow hidden) on
 the tab's document - Turbo replaces `<body>`, never `<html>`. Fixed in the web code (iOS has the same paths by reading; the web practically never - a browser Back loads in full):
-`gallery_controller.js` closes its viewers when its page goes and answers `msp:close-viewer` (Android Back closes the
-puzzle picture first, as it does the result photos' viewer), `assets/viewer_lock.js` takes off a lock no shown viewer
+`gallery_controller.js` closes its viewers when its page goes and answers `msp:close-viewer` (Android Back did nothing
+while the puzzle's picture was open - now it closes it, as it does the result photos' viewer; the event is cancelable
+and a viewer nobody answers for releases Back), `assets/viewer_lock.js` takes off a lock no shown viewer
 owns on every render, and the `overlay` component no longer holds Back for such a lock. The Android shell reports the
 next lock of any kind as `Page does not scroll` (`DeadScroll.kt`). Evidence, trigger matrix and the signal's rules:
 [crash-reporting.md](crash-reporting.md) "Page does not scroll".

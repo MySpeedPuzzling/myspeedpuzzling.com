@@ -53,6 +53,19 @@ export default function lightGallery(element, options) {
     return gallery;
 }`);
 const emptyStub = 'data:text/javascript,export default {}';
+// The bridge library as far as the overlay component uses it: every send() recorded, its reply callback kept (the shell
+// replies on system Back)
+const bridgeStub = 'data:text/javascript,' + encodeURIComponent(`
+import { Controller } from ${JSON.stringify(stimulusUrl)};
+export class BridgeComponent extends Controller {
+    send(event, data, reply) { globalThis.sent.push({ event, data }); globalThis.reply = reply; }
+}`);
+// Bootstrap's hide() as the overlay component calls it: the modal is no longer shown
+const bootstrapStub = 'data:text/javascript,' + encodeURIComponent(`
+const instance = (element) => ({ hide() { element.classList.remove('show'); } });
+export const Modal = { getOrCreateInstance: instance };
+export const Offcanvas = { getOrCreateInstance: instance };
+export const Dropdown = { getOrCreateInstance: instance };`);
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -62,6 +75,14 @@ registerHooks({
 
         if (specifier === 'lightgallery') {
             return { url: lightGalleryStub, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === '@hotwired/hotwire-native-bridge') {
+            return { url: bridgeStub, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === 'bootstrap') {
+            return { url: bootstrapStub, format: 'module', shortCircuit: true };
         }
 
         if (specifier.startsWith('lightgallery/plugins/') || specifier.endsWith('.css')) {
@@ -82,21 +103,27 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
 const { Application } = await import(stimulusUrl);
 const { default: GalleryController } = await import('../assets/controllers/gallery_controller.js');
 const { installViewerLockRelease, releaseStaleViewerLock } = await import('../assets/viewer_lock.js');
+const { default: OverlayController } = await import('../assets/controllers/native_overlay_controller.js');
 
 const application = Application.start(document.documentElement);
 application.register('gallery', GalleryController);
+application.register('overlay', OverlayController);
+globalThis.sent = [];
 installViewerLockRelease(document);
 
 const settle = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 const locked = () => document.documentElement.classList.contains('lg-on');
 const PUZZLE_PAGE = '<main><div class="gallery"><a id="picture" class="gallery-item" href="/p/1.jpg">picture</a></div></main>';
 
-// A fresh document per scenario: the puzzle page with its picture, the gallery controller on <body> (base.html.twig)
-async function puzzlePage() {
+// A fresh document per scenario: the puzzle page with its picture, the gallery controller on <body> (base.html.twig),
+// the Android `overlay` bridge element when asked
+async function puzzlePage(extra = '') {
     document.documentElement.className = '';
+    globalThis.sent = [];
+    globalThis.reply = null;
     const body = document.createElement('body');
     body.setAttribute('data-controller', 'gallery');
-    body.innerHTML = PUZZLE_PAGE;
+    body.innerHTML = PUZZLE_PAGE + extra;
     document.body.replaceWith(body);
     await settle();
 }
@@ -117,6 +144,13 @@ async function visit(html = '<main><p>Puzzles</p></main>') {
     document.dispatchEvent(new Event('turbo:load'));
     await settle();
 }
+
+const OVERLAY = '<div data-controller="overlay"></div>';
+const lastOpen = () => {
+    const changes = globalThis.sent.filter((message) => message.event === 'change');
+
+    return changes.length ? changes[changes.length - 1].data.open : null;
+};
 
 const scenarios = {
     // The tester's path: the picture open, the page left (top bar ←, a tapped push, the tab starting over)
@@ -175,6 +209,52 @@ const scenarios = {
         document.dispatchEvent(new Event('turbo:render'));
 
         return { releasedAlone, lockedAfterRelease, releasedWhileOpen, lockedWhileOpen, lockedAfterRender: locked() };
+    },
+
+    // Android Back (overlay bridge component): a lock left with no shown viewer is no open overlay - Back is not held
+    async overlayStaleLock() {
+        document.documentElement.classList.add('lg-on');
+        await puzzlePage(OVERLAY);
+        document.documentElement.classList.add('lg-on');
+        await settle();
+
+        return { lastOpen: lastOpen(), locked: locked() };
+    },
+
+    // The puzzle's picture open: Back is held, closes it and is released
+    async overlayAnsweredViewer() {
+        await puzzlePage(OVERLAY);
+        await openViewer();
+        await settle(0);
+        const openBefore = lastOpen();
+        globalThis.reply();
+        await settle();
+
+        return { openBefore, lockedAfter: locked(), lastOpen: lastOpen() };
+    },
+
+    // A viewer nobody answers for (no controller listening): Back is passed on, never dead
+    async overlayUnansweredViewer() {
+        await puzzlePage(OVERLAY + '<div class="lg-container lg-show lg-show-in"></div>');
+        document.documentElement.classList.add('lg-on');
+        await settle(0);
+        const openBefore = lastOpen();
+        globalThis.reply();
+
+        return { openBefore, lastOpen: lastOpen() };
+    },
+
+    // The viewer over the result detail's modal: the first Back closes the viewer only, the next one the modal
+    async overlayViewerOverModal() {
+        await puzzlePage(OVERLAY + '<div id="detail" class="modal show"></div>');
+        await openViewer();
+        await settle(0);
+        globalThis.reply();
+        const afterFirst = { locked: locked(), modal: document.getElementById('detail').classList.contains('show'), open: lastOpen() };
+        globalThis.reply();
+        const afterSecond = { modal: document.getElementById('detail').classList.contains('show'), open: lastOpen() };
+
+        return { afterFirst, afterSecond };
     },
 
     // The page goes while the viewer's code still loads: nothing is built for the gone page

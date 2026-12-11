@@ -88,14 +88,13 @@ export default class extends BridgeComponent {
         // The photo viewer stands above everything, the result detail's modal too
         // A lock no shown viewer owns (its page went while it was open) is taken off, never held as open (viewer_lock.js)
         releaseStaleViewerLock(document);
+        // The viewer's controller answers by preventDefault() (gallery_controller.js, photo_viewer_controller.js): one
+        // nobody answers for is no reason to hold Back - the next overlay or the page's own Back (the puzzle's picture
+        // had no answer until 2026-12-11: Back did nothing while it was open)
         const viewer = [...document.querySelectorAll('.lg-container.lg-show-in')].pop();
-        if (viewer && document.documentElement.classList.contains(VIEWER_OPEN_CLASS)) {
-            viewer.dispatchEvent(new CustomEvent('msp:close-viewer'));
-            // Its controller closes it at once (the lock goes when the close starts); a viewer nobody answers for is no
-            // reason to hold Back - the next overlay or the page's own Back
-            if (!document.documentElement.classList.contains(VIEWER_OPEN_CLASS)) {
-                return true;
-            }
+        if (viewer && document.documentElement.classList.contains(VIEWER_OPEN_CLASS)
+            && !viewer.dispatchEvent(new CustomEvent('msp:close-viewer', { cancelable: true }))) {
+            return true;
         }
 
         const toggle = [...this.openDropdowns].pop();

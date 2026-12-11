@@ -13,7 +13,8 @@ use Symfony\Component\Process\Process;
  * `overflow: hidden` - on the next page: Turbo replaces <body>, never <html>, and the apps keep one document per tab, so
  * every later page of that tab stayed put under the finger while its buttons worked (Android tester reports
  * 2026-12-09/10, docs/features/mobile-apps/crash-reporting.md "Page does not scroll"). Runs
- * assets/controllers/gallery_controller.js and assets/viewer_lock.js in jsdom (tests/viewer-lock-harness.mjs).
+ * assets/controllers/gallery_controller.js, assets/viewer_lock.js and the Android `overlay` bridge component
+ * (assets/controllers/native_overlay_controller.js, bridge library stubbed) in jsdom (tests/viewer-lock-harness.mjs).
  */
 final class ViewerLockScriptTest extends TestCase
 {
@@ -51,6 +52,36 @@ final class ViewerLockScriptTest extends TestCase
         self::assertFalse($facts['releasedWhileOpen']);
         self::assertTrue($facts['lockedWhileOpen']);
         self::assertFalse($facts['lockedAfterRender']);
+    }
+
+    public function testAndroidBackIsNeverHeldForALockWithoutAViewer(): void
+    {
+        self::assertFalse($this->scenario('overlayStaleLock')['lastOpen']);
+    }
+
+    public function testAndroidBackClosesTheOpenPictureAndIsReleased(): void
+    {
+        $facts = $this->scenario('overlayAnsweredViewer');
+
+        self::assertTrue($facts['openBefore']);
+        self::assertFalse($facts['lockedAfter']);
+        self::assertFalse($facts['lastOpen']);
+    }
+
+    public function testAViewerNobodyAnswersForNeverMakesBackDead(): void
+    {
+        $facts = $this->scenario('overlayUnansweredViewer');
+
+        self::assertTrue($facts['openBefore']);
+        self::assertFalse($facts['lastOpen']);
+    }
+
+    public function testTheViewerOverAModalClosesFirst(): void
+    {
+        $facts = $this->scenario('overlayViewerOverModal');
+
+        self::assertSame(['locked' => false, 'modal' => true, 'open' => true], $facts['afterFirst']);
+        self::assertSame(['modal' => false, 'open' => false], $facts['afterSecond']);
     }
 
     public function testNothingIsBuiltForAPageThatWentWhileTheViewerLoaded(): void

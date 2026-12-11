@@ -98,6 +98,7 @@ class DeadScrollTest {
         scrollY: Int = 0,
         overlays: String = "",
         probeScroll: Int? = 0,
+        held: Int = 0,
         htmlStyle: String = "",
     ): String {
         val facts = JSONObject()
@@ -111,7 +112,7 @@ class DeadScrollTest {
             .put("inner_height", innerHeight)
             .put("scroll_y", scrollY)
             .put("overlays", overlays)
-            .put("probe", probeScroll?.let { JSONObject().put("start", 2).put("move", 17).put("prevented", 0).put("cancel", 0).put("end", 2).put("scroll", it) } ?: JSONObject.NULL)
+            .put("probe", probeScroll?.let { JSONObject().put("start", 2).put("move", 17).put("prevented", 0).put("cancel", 0).put("end", 2).put("scroll", it).put("held", held) } ?: JSONObject.NULL)
         // evaluateJavascript answers a JSON-encoded string
         return JSONObject.quote(facts.toString())
     }
@@ -132,6 +133,9 @@ class DeadScrollTest {
         assertFalse(DeadScroll.worthReport(DeadScroll.parse(answer(overlays = "modal"))!!))
         assertFalse(DeadScroll.worthReport(DeadScroll.parse(answer(overlays = "viewer"))!!))
         assertFalse(DeadScroll.worthReport(DeadScroll.parse(answer(probeScroll = 4))!!))
+        // The Events country sheet (its own deliberate lock), a chart, a drag handle
+        assertFalse(DeadScroll.worthReport(DeadScroll.parse(answer(overlays = "sheet"))!!))
+        assertFalse(DeadScroll.worthReport(DeadScroll.parse(answer(held = 1))!!))
         // No probe answer (a new document since): still a page that did not move
         assertTrue(DeadScroll.worthReport(DeadScroll.parse(answer(probeScroll = null))!!))
     }
@@ -176,7 +180,7 @@ class DeadScrollTest {
         val context = event.contexts["dead_scroll"] as Map<String, Any?>
         assertEquals("native-app platform-android lg-on", context["html_class"])
         assertEquals(2186, context["scroll_height"])
-        assertEquals("start 2, move 17, prevented 0, cancel 0, end 2, scroll 0", context["touches"])
+        assertEquals("start 2, move 17, prevented 0, cancel 0, end 2, scroll 0, held 0", context["touches"])
         assertEquals("page finished 40 s ago", context["page_stage"])
         // The page script cuts url(...); a URL that still comes is cut in beforeSend (CrashReporting: contexts' maps)
         assertFalse(ReportScrubber.scrubValue(context).toString().contains("myspeedpuzzling.com"))

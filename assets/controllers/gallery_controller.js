@@ -14,7 +14,8 @@ export default class extends Controller {
         this.galleries = [];
         this.containers = [];
         this.onBeforeCache = () => this.destroy();
-        this.onCloseRequest = () => this.close();
+        // Answered (preventDefault) so the overlay component knows the viewer heard Back
+        this.onCloseRequest = (event) => { event.preventDefault(); this.close(); };
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
         this.building = this.build();
     }

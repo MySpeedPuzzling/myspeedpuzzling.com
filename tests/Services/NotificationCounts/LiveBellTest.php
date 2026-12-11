@@ -19,7 +19,6 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\TransactionMiddleware;
 use SpeedPuzzling\Web\Services\NotificationCounts\NotificationCountChanges;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -42,8 +41,6 @@ use Symfony\Component\Mercure\Update;
  */
 final class LiveBellTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     // PLAYER_WITH_FAVORITES's solo result - public owner. The owner holds unread fixture rows, among them times of
     // PLAYER_REGULAR and PLAYER_WITH_STRIPE (NotificationFixture)
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
@@ -56,8 +53,6 @@ final class LiveBellTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $this->browser = self::createClient();
         self::getContainer()->get('limiter.reaction_notify_per_reactor')->create(strtolower(PlayerFixture::PLAYER_REGULAR) . '|' . self::TIME)->reset();
         $this->before = $this->badgeAs(self::OWNER);
@@ -68,7 +63,6 @@ final class LiveBellTest extends WebTestCase
     protected function tearDown(): void
     {
         self::hub()->failWith(null);
-        $this->restoreFeatureFlagEnv();
 
         parent::tearDown();
     }

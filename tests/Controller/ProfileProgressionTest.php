@@ -175,11 +175,12 @@ final class ProfileProgressionTest extends WebTestCase
         // since the XP launch, the member's achievements showcase (page content, one statement), since 2026-12 the artists
         // of the results' puzzles (one batch - the results' artist filter), since 2026-12-07 the photo row (its first
         // photos and the count in one statement - docs/features/result-photos.md "As built: phase 3")
-        self::assertSame(11, $this->measure($browser, null, PlayerFixture::PLAYER_WITH_STRIPE));
+        // 15 since 2026-12-11: applause + comments are on for everybody - the Recent activity footer and the Solved
+        // puzzles controls read their counts (one statement each per list - ProfileSocialTest)
+        self::assertSame(15, $this->measure($browser, null, PlayerFixture::PLAYER_WITH_STRIPE));
         // A member viewer: + the signed-in overhead, the achievements showcase and the skill / rating cards; the
         // header's tier and the rings cost nothing; 23 since 2026-12-09: + an admin's Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability, while dark admins only)
-        // 27 since 2026-12-11: an admin always sees applause + comments, so the profile's Recent activity and Solved
-        // puzzles read their counts (one statement each per list - ProfileSocialTest)
+        // 27 since 2026-12-11: + the same four applause/comment statements
         self::assertSame(27, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
     }
 

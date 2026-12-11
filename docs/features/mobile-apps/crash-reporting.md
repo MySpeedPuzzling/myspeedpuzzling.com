@@ -103,12 +103,14 @@ component's `msp:close-viewer` (Back closes the picture), and builds nothing for
 and the bridge library stubbed - stale lock, answered / unanswered viewer, viewer over a modal; the lock scenarios fail
 on the old controller).
 
-**Signal** (`DeadScroll.kt`), so the next lock of any kind - page-made or a screenshot left over the page - is seen:
+**Signal** (`DeadScroll.kt`), so the next page lock of any kind is seen:
 `MainActivity.dispatchTouchEvent` hands every touch to the `MspWebFragment` in front (it only looks). A vertical drag
 up of at least 48 dp over its WebView is *dead* when the WebView's scrollY at its start equals the one at the previous
 drag's start (the WebView's scrollY at the finger's lift is useless: on the locked page it read 142-576 px there and 0
 again at the next touch). A drag down is never dead (the pull-to-refresh at the top) but a page that moved between two
-drags resets the count. The first dead drag installs a passive touch counter in the page (`window.__mspDeadScroll`:
+drags resets the count; a page's first drag has nothing to compare with and is never dead, so no page gets the probe
+just for being touched. Drags while Hotwire's Back screenshot or the loading view covers the WebView count for nothing
+and are never reported (the shared WebView may still hold the previous document). The first dead drag installs a passive touch counter in the page (`window.__mspDeadScroll`:
 touchstart / touchmove / touchmove prevented / touchcancel / touchend / scroll of any element / `held` = touches that
 started in a fixed layer, on a canvas or under `touch-action` without vertical panning); at 3 dead drags within
 30 s the page is asked once (`FACTS_SCRIPT`). Reported only when the page has room to scroll (taller than the window by

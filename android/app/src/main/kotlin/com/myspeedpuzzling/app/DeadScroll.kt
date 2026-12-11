@@ -16,14 +16,16 @@ import org.json.JSONTokener
  * the screen up and down, nothing moves, the page's buttons still work. Two Samsung testers saw it on builds 1304-1370
  * and Sentry had nothing: no crash, no error, the shell busy with nothing. The cause found on the emulator was a photo
  * viewer's scroll lock (`html.lg-on`, overflow hidden) left on the tab's document by a page left with the viewer open
- * (assets/viewer_lock.js) - this signal tells the next lock of any kind, page-made or shell-made (a screenshot left over
- * the page), with what the page and the shell looked like.
+ * (assets/viewer_lock.js) - this signal tells the next lock the page makes, of any kind, with what the page and the shell
+ * looked like. Never while Hotwire's Back screenshot or the loading view covers the WebView (the shared WebView may
+ * still hold the previous document then).
  *
  * MainActivity hands every touch of the window to the screen in front (MspWebFragment): a vertical drag of
  * [MIN_DRAG_DP] up over its WebView (the page should go down) is dead when the page stood where it stood at the start
  * of the drag before - the WebView's own scrollY cannot say it at the end of a drag: on the locked page of the
  * emulator it read 142-576 px at the finger's lift and 0 again at the next touch, the page itself never moving. A drag
- * down is never dead (the pull-to-refresh at the top) but shows a page that moves. The first dead drag puts a small
+ * down is never dead (the pull-to-refresh at the top) but shows a page that moves; the first drag of a page has nothing
+ * to compare with and is never dead either. The first dead drag puts a small
  * touch counter into the page; at [DEAD_DRAGS] dead drags within [WINDOW_MS] the page is asked once what it looks
  * like. Only a page with room to scroll
  * that is not at its end, nothing open over it (a modal, a viewer, the search), and that saw the finger (or nothing at
@@ -43,19 +45,24 @@ object DeadScroll {
     // A page asked this many times without a report (short, an overlay open, an inner scroller) is left alone
     const val MAX_CHECKS = 3
 
-    enum class Drag { NONE, LIVE, DEAD }
+    /**
+     * NONE: no vertical drag (a tap, a sideways swipe). Every other kind is a vertical drag and the next one's "before".
+     * FIRST: nothing to compare with yet (the first drag of a page - never suspicious, so no page gets the probe just
+     * for being touched). DOWN: a drag down on a page that stood still (the pull-to-refresh at the top: nothing to tell).
+     */
+    enum class Drag { NONE, FIRST, DOWN, LIVE, DEAD }
 
     /**
      * One finished gesture: [dy]/[dx] how far the finger went (down = positive); the WebView's scrollY at the start of
-     * the previous vertical drag ([lastDragStart], null for the first) and of this one ([dragStart])
+     * the previous vertical drag ([lastDragStart], null for none yet) and of this one ([dragStart])
      */
     fun classify(dx: Float, dy: Float, minPx: Float, lastDragStart: Int?, dragStart: Int): Drag = when {
         kotlin.math.abs(dy) < minPx -> Drag.NONE
         kotlin.math.abs(dy) < 2 * kotlin.math.abs(dx) -> Drag.NONE
+        lastDragStart == null -> Drag.FIRST
         // The page moved since the last drag: it scrolls
-        lastDragStart != null && lastDragStart != dragStart -> Drag.LIVE
-        // A drag down: the pull-to-refresh at the top, or nothing to tell
-        dy > 0 -> Drag.NONE
+        lastDragStart != dragStart -> Drag.LIVE
+        dy > 0 -> Drag.DOWN
         else -> Drag.DEAD
     }
 
@@ -73,7 +80,7 @@ object DeadScroll {
         private var checking = false
 
         fun drag(kind: Drag, now: Long): Step {
-            if (settled || checking || kind == Drag.NONE) return Step.NOTHING
+            if (settled || checking || (kind != Drag.LIVE && kind != Drag.DEAD)) return Step.NOTHING
             if (kind == Drag.LIVE) {
                 // The page scrolls: whatever was dead before was its end or a moment
                 dead.clear()
@@ -163,9 +170,14 @@ object DeadScroll {
         null
     }
 
-    /** Whether what the page says is a page that should have scrolled */
-    fun worthReport(facts: PageFacts): Boolean =
-        facts.roomToScroll &&
+    /**
+     * Whether what the page says is a page that should have scrolled. Never while Hotwire's Back screenshot or the
+     * loading view covers the WebView: the player sees another page than the one the shared WebView holds
+     */
+    fun worthReport(facts: PageFacts, screenshotShown: Boolean = false, progressShown: Boolean = false): Boolean =
+        !screenshotShown &&
+            !progressShown &&
+            facts.roomToScroll &&
             facts.overlays.isEmpty() &&
             // An inner scroller (a list in a box) moved: the drags were its, not the page's. A drag that started on a
             // sheet, a chart or a drag handle is that widget's by design
@@ -263,10 +275,12 @@ overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
 
     /**
      * One screen's detector on the main thread: MainActivity hands it the window's touches while the screen is in
-     * front ([onTouch]); [webView] is the screen's WebView while attached, [report] adds the shell's facts at the end.
+     * front ([onTouch]); [webView] is the screen's WebView while attached, [covered] whether Hotwire's screenshot or
+     * the loading view is over it (drags then tell nothing about the page), [report] adds the shell's facts at the end.
      */
     class Tracker(
         private val webView: () -> WebView?,
+        private val covered: () -> Boolean,
         private val report: (PageFacts) -> Report,
         private val clock: () -> Long = SystemClock::elapsedRealtime,
     ) {
@@ -298,12 +312,15 @@ overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
                     MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> tracking = false
                     MotionEvent.ACTION_UP -> if (tracking) {
                         tracking = false
+                        // A screenshot or the loading view over the WebView: the drags start afresh on the page
+                        if (covered()) {
+                            lastDragStart = null
+                            return
+                        }
                         val minPx = MIN_DRAG_DP * view.resources.displayMetrics.density
-                        val dx = event.rawX - downX
-                        val dy = event.rawY - downY
-                        val kind = classify(dx, dy, minPx, lastDragStart, dragStart)
+                        val kind = classify(event.rawX - downX, event.rawY - downY, minPx, lastDragStart, dragStart)
                         // Every vertical drag, either way, is the next one's "before"
-                        if (kotlin.math.abs(dy) >= minPx && kotlin.math.abs(dy) >= 2 * kotlin.math.abs(dx)) lastDragStart = dragStart
+                        if (kind != Drag.NONE) lastDragStart = dragStart
                         val step = watch.drag(kind, clock())
                         if (BuildConfig.DEBUG && kind != Drag.NONE) Log.d(TAG, "drag ${kind.name.lowercase()} -> ${step.name.lowercase()}")
                         when (step) {
@@ -322,16 +339,17 @@ overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
         private fun checked(answer: String?) {
             try {
                 val facts = parse(answer)
-                val worth = facts != null && worthReport(facts) && !reportedThisRun
+                val shell = facts?.let(report)
+                val worth = facts != null && shell != null && !reportedThisRun &&
+                    worthReport(facts, shell.screenshotShown, shell.progressShown)
                 watch.checked(worth)
-                if (!worth || facts == null) {
-                    if (BuildConfig.DEBUG) Log.d(TAG, "checked, not reported: ${facts?.let { "room ${it.roomToScroll}, open '${it.overlays}', ${it.probe}" } ?: "no answer"}")
+                if (!worth || shell == null) {
+                    if (BuildConfig.DEBUG) Log.d(TAG, "checked, not reported: ${facts?.let { "room ${it.roomToScroll}, open '${it.overlays}', ${it.probe}, covered ${shell?.screenshotShown}/${shell?.progressShown}" } ?: "no answer"}")
                     return
                 }
                 reportedThisRun = true
-                val facts2 = report(facts)
-                Log.w(TAG, "fired: ${facts2.path} in ${facts2.tab}, ${facts.htmlComputed} / ${facts.bodyComputed}, ${facts.probe}")
-                Sentry.captureEvent(event(facts2))
+                Log.w(TAG, "fired: ${shell.path} in ${shell.tab}, ${facts.htmlComputed} / ${facts.bodyComputed}, ${facts.probe}")
+                Sentry.captureEvent(event(shell))
             } catch (e: Exception) {
                 Log.w(TAG, "dead-scroll report failed", e)
             }

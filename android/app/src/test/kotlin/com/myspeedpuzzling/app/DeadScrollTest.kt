@@ -16,9 +16,9 @@ class DeadScrollTest {
 
     @Test
     fun aDragUpOnAPageThatStoodStillIsDead() {
-        // The first drag of a screen, and one after a drag that left the page where it was - "can't scroll down"
-        assertEquals(Drag.DEAD, DeadScroll.classify(dx = 10f, dy = -400f, minPx = min, lastDragStart = null, dragStart = 0))
-        assertEquals(Drag.DEAD, DeadScroll.classify(dx = 0f, dy = -400f, minPx = min, lastDragStart = 0, dragStart = 0))
+        // A drag up after a drag that left the page where it was - "can't scroll down"
+        assertEquals(Drag.DEAD, DeadScroll.classify(dx = 10f, dy = -400f, minPx = min, lastDragStart = 0, dragStart = 0))
+        assertEquals(Drag.DEAD, DeadScroll.classify(dx = 0f, dy = -400f, minPx = min, lastDragStart = 900, dragStart = 900))
         // The page moved since the last drag, either way: it scrolls
         assertEquals(Drag.LIVE, DeadScroll.classify(dx = 0f, dy = -400f, minPx = min, lastDragStart = 0, dragStart = 380))
         assertEquals(Drag.LIVE, DeadScroll.classify(dx = 0f, dy = 400f, minPx = min, lastDragStart = 900, dragStart = 500))
@@ -29,9 +29,28 @@ class DeadScrollTest {
         assertEquals(Drag.NONE, DeadScroll.classify(dx = 0f, dy = -30f, minPx = min, lastDragStart = 0, dragStart = 0))
         // A strip swiped sideways that drifts up a little
         assertEquals(Drag.NONE, DeadScroll.classify(dx = 500f, dy = -150f, minPx = min, lastDragStart = 0, dragStart = 0))
-        // Pull-to-refresh at the top
-        assertEquals(Drag.NONE, DeadScroll.classify(dx = 0f, dy = 400f, minPx = min, lastDragStart = null, dragStart = 0))
-        assertEquals(Drag.NONE, DeadScroll.classify(dx = 0f, dy = 400f, minPx = min, lastDragStart = 0, dragStart = 0))
+        // Pull-to-refresh at the top: a vertical drag (the next one's "before") that tells nothing
+        assertEquals(Drag.DOWN, DeadScroll.classify(dx = 0f, dy = 400f, minPx = min, lastDragStart = 0, dragStart = 0))
+        val watch = Watch()
+        assertEquals(Step.NOTHING, watch.drag(Drag.DOWN, 0))
+        assertEquals(Step.NOTHING, watch.drag(Drag.NONE, 1))
+        assertFalse(watch.probed)
+    }
+
+    @Test
+    fun theFirstDragOfAPageNeverProbes() {
+        // Every page's first drag, up or down: nothing to compare with - no script goes into a page just for being touched
+        assertEquals(Drag.FIRST, DeadScroll.classify(dx = 10f, dy = -400f, minPx = min, lastDragStart = null, dragStart = 0))
+        assertEquals(Drag.FIRST, DeadScroll.classify(dx = 0f, dy = 400f, minPx = min, lastDragStart = null, dragStart = 0))
+        val watch = Watch()
+        assertEquals(Step.NOTHING, watch.drag(Drag.FIRST, 0))
+        assertFalse(watch.probed)
+        // Only a second drag that found the page where the first left it
+        assertEquals(Step.PROBE, watch.drag(Drag.DEAD, 1_000))
+        // A new page: its first drag is FIRST again (the Tracker forgets the last drag's start)
+        watch.newPage()
+        assertEquals(Step.NOTHING, watch.drag(Drag.FIRST, 2_000))
+        assertFalse(watch.probed)
     }
 
     @Test
@@ -138,6 +157,15 @@ class DeadScrollTest {
         assertFalse(DeadScroll.worthReport(DeadScroll.parse(answer(held = 1))!!))
         // No probe answer (a new document since): still a page that did not move
         assertTrue(DeadScroll.worthReport(DeadScroll.parse(answer(probeScroll = null))!!))
+    }
+
+    @Test
+    fun neverUnderTheBackScreenshotOrTheLoadingView() {
+        // The shared WebView may still hold the previous page: the player sees another one
+        val facts = DeadScroll.parse(answer())!!
+        assertTrue(DeadScroll.worthReport(facts, screenshotShown = false, progressShown = false))
+        assertFalse(DeadScroll.worthReport(facts, screenshotShown = true, progressShown = false))
+        assertFalse(DeadScroll.worthReport(facts, screenshotShown = false, progressShown = true))
     }
 
     @Test

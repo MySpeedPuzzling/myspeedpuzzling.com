@@ -1203,15 +1203,14 @@ What each export decides:
 - Unapproved puzzles (`puzzle.approved = false`, added by a player and not yet reviewed) are included - only their id
   leaves.
 
-**Open decisions for Jan** (exported as they are until decided - change `GetAiExportRows` and this list):
+**Decided by Jan (2026-12-11):**
 
-1. **Private players** (`player.is_private`) are **included** in every export. MSP shows their data only to the people
+1. **Private players** (`player.is_private`) are **included** in training. MSP shows their data only to the people
    they chose; the exports carry ids only and the models' results come back into MSP, where every page applies
-   `PrivateProfileAccess` as before. The alternative: leave private players out of training entirely (or only out of
-   anything that could surface them to others, e.g. "players like you").
-2. **Blocklists** (`user_block`) are **not applied** (an export has no viewer). A model's suggestion shown to a player
-   must still filter `HiddenPlayers` in MSP when it names another player (swap matches).
-3. **Unapproved puzzles** are included (see above) - leave them out if training should see the reviewed catalogue only.
+   `PrivateProfileAccess` as before.
+2. **Blocklists** (`user_block`) are **not applied** in exports (an export has no viewer). A model's suggestion shown to
+   a player must still filter `HiddenPlayers` in MSP when it names another player (swap matches).
+3. **Unapproved puzzles** are **included** - real puzzles people own and solve, only not yet reviewed.
 
 ### Competitions and events
 

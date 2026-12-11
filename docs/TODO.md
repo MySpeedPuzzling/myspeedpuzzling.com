@@ -1684,12 +1684,22 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
       strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's
       screenshot. Promised to Allison (MSP #602, follow-up F278).
-- [ ] Puzzle database 'At events this week' cards: show a puzzle under an event only when the event used it this week -
-      most of its results at that event (same event/series key as GetPopularPuzzles::eventsThisWeek) are from this week's
-      window, not earlier weeks (2026-12-11: The EJJ Experience 1 this week vs 110 before, The Kitchen Buffet at CJPA 1 vs
-      15; real puzzles 0-3 before) - and with at least 3 players there this week; count the card's 'N puzzlers this week'
-      over the shown puzzles only; an event must never end up with zero covers. Promised to Allison (MSP #616, follow-up
-      F291).
+- [ ] Puzzle database 'At events this week' (Jan 2026-12-11, decided on prod data): a puzzle shows under an event only
+      when the event used it this week - most of its results at that event (same event/series key as
+      GetPopularPuzzles::eventsThisWeek, counted the same way) are from this week's window, not from earlier weeks - and
+      with at least 2 players there this week; the card's 'N puzzlers this week' and the event's 5-player bar count only
+      those puzzles, so an event left with no puzzles drops off. Event dates/rounds are NOT the rule (CJPA is one undated
+      listing, this week's EJJ results are series-level). Prod check 2026-12-11, last 12 weeks: 12 pairs with 3-12 players
+      showed under events that didn't use them that week (WJPC 2026 puzzles the week after it, old EJJ puzzles, OJPC
+      Goldrake), this week The EJJ Experience 1 vs 110 before and The Kitchen Buffet at CJPA 1 vs 15; real puzzles have
+      0-3 before. Promised to Allison (MSP #616, follow-up F291).
+- [ ] Add form: when the player picks an event (competition or series) and that puzzle's results at that event are from
+      an earlier day, offer the day ("Others solved this at CJPA on 24 Oct - was yours that day? [Use 24 Oct]") so a late
+      entry keeps its real date (today it becomes today's solve: leaderboards, event pages and the events strip). Time
+      zone decided automatically: a round's start converted to the player's zone (player.timezone, else the country's
+      main zone, else the browser's), without a round the day most results at that event carry; never shift a day through
+      UTC. Never blocks or changes the save (feedback: the add form must never break) - browser-test on all platforms.
+      Ships with the events-strip fix above (Jan 2026-12-11). Promised to Allison (MSP #616, follow-up F291).
 - [ ] Share a result with more options (recap, result detail, feed ⋯): offer the square result card besides the 9:16
       story card, Copy image / Save image where the platform allows, done natively per platform - proposal in the
       2026-12-11 share-options research (corner Share button hidden behind the card since #338: remove or replace).

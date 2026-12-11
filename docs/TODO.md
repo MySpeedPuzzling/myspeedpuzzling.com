@@ -1688,6 +1688,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       (GetPopularPuzzles::eventsThisWeek, today any 1-result puzzle fills the 3 covers) and count the card's 'N puzzlers
       this week' over the shown puzzles only; an event that passes its 5-player bar must never end up with zero covers.
       Promised to Allison (MSP #616, follow-up F291).
+- [ ] Share a result with more options (recap, result detail, feed ⋯): offer the square result card besides the 9:16
+      story card, Copy image / Save image where the platform allows, done natively per platform - proposal in the
+      2026-12-11 share-options research (corner Share button hidden behind the card since #338: remove or replace).
+      Promised to Feifei (MSP #617, follow-up F292).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

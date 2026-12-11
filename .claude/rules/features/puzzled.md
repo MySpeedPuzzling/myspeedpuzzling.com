@@ -4,7 +4,6 @@ paths:
   - "src/**/Puzzled/**"
   - "src/**/*YearRecap*"
   - "templates/puzzled/**"
-  - "templates/modals/announcements/_puzzled_2026.html.twig"
   - "assets/puzzled/**"
   - "assets/puzzled_story.js"
   - "assets/styles/puzzled_story.scss"
@@ -19,7 +18,7 @@ paths:
 
 Loaded automatically when you read or edit files of this area. Design of record (as built):
 `docs/features/puzzled-2026.md`; live for everybody since 2026-12-11 (`docs/features/feature_flags.md` "Retired:
-`PUZZLED_2026`"); the announcement modal's switch: feature_flags.md "PUZZLED_2026_ANNOUNCEMENT";
+`PUZZLED_2026`"); no announcement modal - the Hub card announces it (`PUZZLED_2026_ANNOUNCEMENT` retired);
 loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The icon copy script is `tools/puzzled-art/personality_icons.py`. Update
 the doc and this file when behaviour changes.
 
@@ -31,9 +30,6 @@ the doc and this file when behaviour changes.
   through the sign-in and back; a viewer kept out (a guest, a player without a solve of the year) gets no trace in the
   HTML (no URL, no name). A new `puzzled_*` route fails `PuzzledGateTest` until it has its entry in `ROUTES` (guest /
   player / admin).
-- **Never turn `PUZZLED_2026_ANNOUNCEMENT` on** - not in `.env`, `.env.test`, CI or any environment. It defaults to `0`
-  as an `env(...)` parameter in `config/services.php` (no `.env` line); tests switch it per test only
-  (`overrideFeatureFlagEnv`). Jan switches it on.
 - **Privacy is resolved at read time.** `player_year_recap.payload` / `year_recap_community.payload` hold ids and
   numbers only (raw co-puzzler ids, blocked and private ones included). Only `GetYearRecap` reads a payload - it
   applies `HiddenPlayers`, `PrivateProfileAccess` (masked rows carry no id, code, name, link or avatar anywhere in the
@@ -93,7 +89,7 @@ the doc and this file when behaviour changes.
 - `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
   (`PuzzledCardController`), `noindex`; the style is signed.
 - **No solve of the year = no story** (`PuzzledStoryAvailability::isStoryFor()` = the gate AND `HasYearInPuzzles`,
-  memoized per request): `puzzled_visible()`, the announcement rule and the story controller (after the gate's 404,
+  memoized per request): `puzzled_visible()` and the story controller (after the gate's 404,
   own story and `?as=` → Hub) ask it. The community tier is reached by nobody (TODO: remove).
 - `puzzled_mosaic` `GET /{_locale}/puzzled/2026/mosaic/{playerId}/{version}.webp` (`PuzzledMosaicController`): the
   colour slide's picture; version = `PuzzledMosaic::versionOf()` (an old one is a 404 even when kept), `private,
@@ -103,8 +99,6 @@ the doc and this file when behaviour changes.
   and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
   asks `puzzled_entry_shown()` (the gate AND not hidden): × hides it for good per player (`HintType::Puzzled2026Entry`,
   dismiss-hint); the menu row (icon `bi-calendar-heart`, never sparkles) always stays.
-- Announcement modal `AnnouncementModal::Puzzled2026` (web only): `Puzzled2026AnnouncementRule` = its own switch
-  `PUZZLED_2026_ANNOUNCEMENT` AND `PuzzledStoryAvailability::isStoryFor()`.
 
 ## Data
 

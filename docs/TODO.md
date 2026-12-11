@@ -153,8 +153,6 @@ that would otherwise be forgotten. Newest section on top.
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 
 - [x] Launched for everybody 2026-12-11: the flag `PUZZLED_2026` removed (feature_flags.md "Retired")
-- [ ] Optionally `PUZZLED_2026_ANNOUNCEMENT=1` on production for the web announcement modal - and off again when the
-  recap window ends (`docs/features/feature_flags.md`)
 - [ ] Real-phone tests before the launch: Instagram (Stories) as a share target of the Story card from the system share
   sheet on iOS 26 and Android; the native `share` bridge in both apps (the shell downloads the signed card URL without
   cookies); the story as the full-screen modal (close / system Back, no white flash)

@@ -19387,12 +19387,6 @@ puzzled:
     entry:
         card: "Tvůj puzzle rok v jednom krátkém příběhu."
         hide: "Skrýt - %name% najdeš v menu"
-    announcement:
-        title: "Tvůj %name% je připravený"
-        text: "Tvůj puzzle rok jako krátký příběh. Udělej si pár minut a ohlédni se."
-        watch: "Pustit můj rok"
-        later: "Možná později"
-        find_it_later: "Kdykoli ho najdeš ve svém menu."
 participant_names:
     title: "Jména ve veřejných výsledcích"
     button: "Jména ve veřejných výsledcích"

@@ -6,8 +6,8 @@ The name **"Puzzled 2026"** is the brand and is never translated.
 
 Status (2026-12-11): **live for everybody** - built dark behind `PUZZLED_2026` (2026-12-08), launched by removing the
 flag on 2026-12-11 (`docs/features/feature_flags.md` "Retired: `PUZZLED_2026`"). Loose ends and cuts: `docs/TODO.md`
-"Puzzled 2026". The announcement modal keeps its own switch: feature_flags.md "PUZZLED_2026_ANNOUNCEMENT". Rule file
-for sessions: `.claude/rules/features/puzzled.md`.
+"Puzzled 2026". No announcement modal: the Hub card announces it (feature_flags.md "Retired:
+`PUZZLED_2026_ANNOUNCEMENT`"). Rule file for sessions: `.claude/rules/features/puzzled.md`.
 
 ## The gate
 
@@ -522,7 +522,7 @@ no announcement; the story URL (after the gate's 404) and an admin's `?as=` prev
 Unfinished, suspicious and secret-puzzle results are no solve. The answer is kept per request (`ResetInterface`): the
 menu row asks on every page.
 
-## Entry points and the announcement modal
+## Entry points
 
 All behind `puzzled_visible()` (the gate AND a year with a solve):
 
@@ -535,12 +535,10 @@ All behind `puzzled_visible()` (the gate AND a year with a solve):
   read as "AI"). The title is a stretched link. **×** hides the card for good for this player, on both places and every
   device (`HintType::Puzzled2026Entry` through `dismiss-hint`; `puzzled_entry_shown()` = gate AND not hidden); its
   label says where the story stays: the account menu.
-- **Announcement modal** "Your Puzzled 2026 is ready" (`AnnouncementModal::Puzzled2026`,
-  `templates/modals/announcements/_puzzled_2026.html.twig`, `docs/features/announcement-modals.md`), **web only**.
-  `Puzzled2026AnnouncementRule`: only when its own switch `PUZZLED_2026_ANNOUNCEMENT` is on **and**
-  `PuzzledStoryAvailability::isStoryFor()` (the gate and a solve of the year); while off nothing is claimed.
+- **No announcement modal** (Jan 2026-12-11): the Hub card announces the story. One was built behind
+  `PUZZLED_2026_ANNOUNCEMENT` and removed before it was ever switched on (feature_flags.md "Retired").
 
-`PuzzledEntryPointsTest`: every entry point per viewer and the modal per switch state and viewer.
+`PuzzledEntryPointsTest`: every entry point per viewer.
 
 ## Translations
 
@@ -672,8 +670,8 @@ stale; a failing player is logged and skipped, the run then fails. **Not schedul
 
 ## Launch
 
-Launched 2026-12-11 by removing the flag `PUZZLED_2026` (no migration, no cron, no app build). Optional:
-`PUZZLED_2026_ANNOUNCEMENT=1` on production for the web announcement modal.
+Launched 2026-12-11 by removing the flag `PUZZLED_2026` (no migration, no cron, no app build); the recaps of
+everybody with a 2026 solve were warmed up the same day with `myspeedpuzzling:puzzled:compute`. No announcement modal.
 
 ## Not built
 

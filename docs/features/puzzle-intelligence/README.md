@@ -1596,11 +1596,12 @@ has none of them, so v1 = v2 with every part off - reproduced bit for bit). Part
   knew"). Neutral on first tries; helps repeats 1-2 %.
 - **puzzle (H3, killed by the bar - Jan's call):** a per-puzzle "splits well" offset from earlier non-event pair/team
   residuals after synergy and offsets, strictly earlier by (solved, tracked), fading with the synergy's half-life, shrunk
-  with κp fitted on the validation window. −2.7 … −4.2 % on first tries, but one slice of 70 results +1.9 %.
+  with κp fitted on the validation window. −2.7 … −4.2 % on first tries, but one slice of 70 results +1.9 % (and
+  repeats +1.0 % at 10-27).
 - **calibration (H5, killed):** the scale's out-of-period factor per slice level from the same model fitted 91 days
   earlier - noise, worse windows on every split.
-- **H4** (base from the members' shown v7 predictions as of the solve) **not evaluated**: no as-of v7 prediction exists
-  outside `CandidateModelFitter`'s fit.
+- **H4** (base from the members' shown v7 predictions as of the solve) **killed on cost**: the only as-of path,
+  `PredictionReconstructor::reconstructUnsaved()`, costs 300 ms per member and result (~95 s a day, the limit 18 s).
 
 Measured (fit before 2026-04-01 / 06-01 / 10-27, first tries): v1 0.1295 / 0.1318 / 0.1488 → v2 **0.1280 / 0.1301 /
 0.1424**; windows: slices with n ≥ 200 outside 47-53 % / 77-83 %: v1 8 / 12 / 14 → v2 5 / 6 / 8 (the bar - none - is
@@ -1612,8 +1613,8 @@ writes what changed with that version's previous fit, refits (`GroupModelRecalcu
 first fit writes all its rows as reconstructed. One `group_prediction_fit` row per version; one
 `group_prediction_input` row per time (the fingerprint carries `FINGERPRINT_FORMAT`, not the model version, so v1's
 stored fingerprints stay valid); live or reconstructed per version is read from that version's own rows
-(`GetGroupPredictionInputs`). Cost (prod settings, a dev copy): the daily job 8.5-8.9 s / 364-514 MB (v1 alone) →
-19 s / 394 MB (both; the first run 28 s / 567 MB with 84,083 v2 rows).
+(`GetGroupPredictionInputs`). Cost (prod settings, a dev copy, warm cache): the daily job 8.5-8.9 s / 364 MB (v1
+alone) → 19 s / 394 MB (both; the first run 28-46 s / 397 MB with 84,083 v2 rows) - in `messenger-consumer`'s 512 MB.
 
 `evaluate-group-predictions`: `--fit-before` takes several dates (one load), `--variant` (`v1`, `v2`, `shipped`, each
 with `-part` suffixes), `--ablation` (v1, v2 and v2 without each v2 part), `--live` (the same times' stored v1 live

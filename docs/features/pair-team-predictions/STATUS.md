@@ -5,7 +5,7 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
 | Step | What | State | PR | Evidence |
 |---|---|---|---|---|
 | 0 | Decisions + design doc | done 2026-12-11 | direct to main | - |
-| 1 | Model v2 + its proof (H1-H5, three time splits) | in review: v2 = v1 + H1 + H5 window levels; H2, H3, H5 recalibration killed, H4 not evaluated | #759 (draft) | [evaluation.md](./evaluation.md) |
+| 1 | Model v2 + its proof (H1-H5, three time splits) | in review: v2 = v1 + H1 + H5 window levels; H2, H3, H5 recalibration killed, H4 killed on cost | #759 (draft) | [evaluation.md](./evaluation.md) |
 | 2 | Forward path (state sums, one-statement list query, parity) - no caller | waiting for 1 | - | - |
 | 3 | Write on add (frozen) + recap card "next try together" - first visible | waiting for 2 | - | - |
 | 4 | Puzzle page card, chooser (web / iOS / Android), estimate sheet | in progress (built against the contract, merges after 2) | - | - |

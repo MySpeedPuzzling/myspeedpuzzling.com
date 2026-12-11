@@ -10,11 +10,11 @@ The code: `GroupPredictionModel` (`MODEL_VERSION` 2, `KILLED_PARTS`), `GroupMode
 | Part | Verdict | First-try error with the part (joint test: full v2 against full v2 without it), 04-01 / 06-01 / 10-27 | Why |
 |---|---|---|---|
 | H1 per-size coordination | **kept** | −0.96 % / −1.43 % / −4.61 % (against the shipped set: −1.16 % / −1.29 % / −4.30 %) | better on all three splits, no first-try slice worse by more than 1.5 %. Size 6+ first tries: bias +0.209 / +0.181 / +0.194 (v1) → +0.130 / +0.096 / +0.016, 50 % hits 25-29 % → 51 % |
-| H2 who knows the puzzle | **killed** | as pre-registered (H2a): +0.00 % / +0.00 % / −0.14 %; redesigned (H2b): +0.24 % / −0.08 % / +0.00 % | first-try error not better on all splits. H2a also made "first: knowers some" 5.9 % / 7.5 % worse (n 173 / 122). It does help repeats: −1.1 % / −1.9 % / −1.2 % (0.1042 → 0.1031, 0.1043 → 0.1023, 0.1111 → 0.1098) - not the bar |
-| H3 "splits well" puzzle offset | **killed by the bar as written - Jan's call** | −3.67 % / −4.23 % / −2.74 % | "first: size 5" at 10-27 (n = 70) 0.1886 → 0.1922 (+1.9 %); the bar has no n floor, so it fails. The largest error gain of all parts; one constant (`KILLED_PARTS`) to keep it - see "Decisions for Jan" |
-| H4 base = shown solo predictions | **not evaluated** (time box) | - | no honest as-of v7 prediction at a group solve's moment without opening the candidate fitter; cost numbers below say it would not be killed on cost alone |
+| H2 who knows the puzzle | **killed** | as pre-registered (H2a): +0.00 % / +0.00 % / −0.14 %; redesigned (H2b): +0.24 % / −0.08 % / +0.00 % | first-try error not better on all splits. H2a also made "first: knowers some" 5.9 % / 7.5 % worse (n 173 / 122). It does help repeats: −1.1 % / −1.9 % / −1.2 % in the full v2, −2.1 % / −2.2 % / −1.6 % on top of the shipped set (0.1056 → 0.1034, 0.1058 → 0.1035, 0.1105 → 0.1087) - not the bar |
+| H3 "splits well" puzzle offset | **killed by the bar as written - Jan's call** | −3.67 % / −4.23 % / −2.74 % | "first: size 5" at 10-27 (n = 70) 0.1886 → 0.1922 (+1.9 %); the bar has no n floor, so it fails. At 10-27 it also makes repeats worse: 0.1087 → 0.1098 overall, "experience 10+" (n 1,125) +2.3 %, "unknown members 0" (n 1,063) +1.7 % (repeats are not in the bar as read here). The largest first-try gain of all parts; one constant (`KILLED_PARTS`) to keep it - see "Decisions for Jan" |
+| H4 base = shown solo predictions | **killed on cost** (accuracy not measured) | - | the only as-of path to a member's v7 prediction at a group solve (`PredictionReconstructor::reconstructUnsaved()`) costs 300 ms per member and result: ~95 s a day for the new results alone (317 a day), ~13 h for the 156,157 existing ones - the limit is 2 × v1 ≈ 18 s. Its fit is also today's, not before the cut |
 | H5 window levels (kind × experience, size 5+, tails per scale band) | **kept** | no effect on error (windows only) | slices n ≥ 200 outside the window bar, shipped set without → with: 10 → 5, 9 → 6, 13 → 8; mean miss 4.28 → 3.40, 4.29 → 3.30, 5.31 → 4.27 points (judging a window-only part by the window bar is this evaluation's reading) |
-| H5 daily recalibration | **killed** | no effect on error | it made windows worse on all three splits (full v2 without → with: outside the bar 8 → 11, 7 → 13, 13 → 19; mean miss 3.33 → 4.08, 3.43 → 4.63, 5.49 → 5.88). Its factors are ±5-10 % noise: last quarter's miss does not predict the next one's |
+| H5 daily recalibration | **killed** | no effect on error | it made windows worse on all three splits - in the full v2 (outside the bar 8 → 11, 7 → 13, 13 → 19; mean miss 3.33 → 4.08, 3.43 → 4.63, 5.49 → 5.88) and on top of the shipped set (5 → 13, 6 → 14, 8 → 13; 3.40 → 5.19, 3.30 → 4.59, 4.27 → 4.75). Its factors are ±5-10 % noise: last quarter's miss does not predict the next one's |
 | **Window bar** (every slice n ≥ 200 within 47-53 % / 77-83 % on every split) | **not met** by any variant | - | shipped v2 misses it on 5 / 6 / 8 slices (v1: 8 / 12 / 14) - listed below with their intervals. The worst by far: first tries of a puzzle without any difficulty (35-39 % / 61-64 %) |
 
 **Shipped v2 = v1 + H1 + H5's window levels** (`KILLED_PARTS` = knowers, puzzle, calibration). First-try error
@@ -24,11 +24,13 @@ The code: `GroupPredictionModel` (`MODEL_VERSION` 2, `KILLED_PARTS`), `GroupMode
 ### Decisions for Jan
 
 1. **H3** (puzzle offset): the bar kills it on one slice of 70 first tries by 1.9 % (0.0036 of error) while it improves
-   all first tries by 2.7-4.2 % on every split - the single largest gain. Keeping it means removing `PART_PUZZLE` from
+   all first tries by 2.7-4.2 % on every split - the single largest gain. The cost on the other side: on the newest
+   split it makes repeats 1.0 % worse (experienced pairs' repeats +2.3 %, n 1,125) - the offset learned from first
+   tries and repeats alike over-corrects puzzles a line-up already knows. Keeping it means removing `PART_PUZZLE` from
    `KILLED_PARTS` (then first-try error 0.1231 / 0.1246 / 0.1385 - the "shipped + puzzle" column; windows outside the
    bar 6 / 6 / 13, mean miss 3.30 / 3.31 / 5.37). I did not keep it: adding an n floor after seeing the result is loosening the bar.
-2. **H4**: kill it now ("Alone" from the members' paces, as decided), or a dedicated step that exposes as-of v7
-   predictions at arbitrary moments from `CandidateModelFitter` (see "H4").
+2. **H4**: killed on cost by the pre-registered limit, so "Alone" comes from the members' paces, as decided. A later
+   retry would need a batch as-of path inside `CandidateModelFitter` (see "H4").
 3. **Puzzles without any difficulty** (16 % of the recent first tries): no window design here fixes them; the fix is
    upstream - a picture estimate for a new puzzle soon after it is added (see "The window bar").
 
@@ -200,14 +202,20 @@ harder test. Each cell: error (bias) 50 · 80 % hits, 50 % width.
 | repeats: own earlier time no | 1662 | 0.1155 (+0.020) 51.3 · 80.3 w 0.18 | 0.1132 (+0.021) 50.8 · 80.3 w 0.18 | 0.1126 (+0.020) 49.9 · 78.3 w 0.17 | 0.1137 (+0.021) 50.4 · 80.6 w 0.17 |
 | repeats: own earlier time yes | 364 | 0.0953 (+0.014) 44.5 · 74.2 w 0.14 | 0.0956 (+0.014) 44.5 · 73.4 w 0.14 | 0.0956 (+0.014) 48.9 · 75.8 w 0.15 | 0.0956 (+0.014) 44.8 · 75.3 w 0.14 |
 
-## H4 - why it was not evaluated
+## H4 - killed on cost
 
 The base would be R = Σ 1/T̂ᵢ with T̂ᵢ the member's **shown** solo prediction (production `PREDICTION_SHOWN_MODEL` =
 v7, the candidate model) as of the group solve. v7's as-of state exists only inside `CandidateModelFitter` while it
-fits (`unboxedInputs()`, `withPaceInputs()`, the adjusted pace and taste replays) - there is no call that returns
-"player P's v7 prediction for puzzle X at moment t" for a moment that is not one of P's own solo solves. An honest time
-split also needs the candidate model refitted before each cut. Both mean opening the 1,559-line fitter; faking it with
-today's predictions (they have seen the future) was ruled out. So: not evaluated within the time box.
+fits (`unboxedInputs()`, `withPaceInputs()`, the adjusted pace and taste replays) as a batch. The one call that gives "player
+P's prediction for puzzle X at moment t" is `PredictionReconstructor::reconstructUnsaved()` (the back-dated add's path:
+P's stored solves with one unsaved solve put in their place; `withCandidate` = the candidate, v7 on production). It
+reads P's history and the puzzle's first attempts each time. Measured on the copy with a throw-away probe (300 random
+registered member × pair/team result pairs, prod settings): **300 ms per call**, every call with a candidate
+prediction, 188 MB peak. With 156,157 such pairs (317 new a day over the last 30 days) that is ~13 h for a fill and
+~95 s a day for the new results alone, if each were stored once - against the limit of 2 × v1 ≈ 18 s. And the fit it
+uses is today's (it has seen the results after any cut), so an honest time split would also need the candidate model
+refitted before each cut. Faking it with today's predictions was ruled out. So: **killed on cost**, accuracy not
+measured.
 
 Cost, measured on the same copy (`APP_DEBUG=0`, `memory_limit=1G`, `SENTRY_DSN=`, after `ANALYZE`):
 
@@ -217,13 +225,12 @@ Cost, measured on the same copy (`APP_DEBUG=0`, `memory_limit=1G`, `SENTRY_DSN=`
 | `fit-candidate-prediction-model` (v7's daily fit) | 70.2 s | 374 MB |
 | `refresh-candidate-prediction-evidence` (v7's replay of every solve) | 5.7 s | 335 MB |
 
-The kill limit is 2 × v1 ≈ 17-18 s and 1 GB. The candidate fit already runs daily for the solo predictions, so H4's
-extra daily cost is at least a replay (≈ 5.7 s) plus one as-of prediction per member of 84,083 group results - about
-14.4 s + the predictions: neither clearly under nor over the limit. Not killed on cost; not evaluated.
-
-Options: (a) kill H4 now and keep "Alone" consistent by computing it from the same members' paces the group base uses
-(the decision recorded in the README); (b) a step of its own that gives `CandidateModelFitter` an as-of query
-"prediction of P for X at t" (sharing its replay), refits it per cut for the evaluation, and only then measures H4.
+The kill limit is 2 × v1 ≈ 17-18 s and 1 GB. The candidate fit already runs daily for the solo predictions (lily
+cron `44 4 * * *`), so a batch path could share its replay: at least ≈ 5.7 s (the evidence replay) on top of v1's
+8.7 s plus the predictions themselves - possibly under the limit, but it does not exist. "Alone" stays consistent by
+computing it from the same members' paces the group base uses (the decision recorded in the README). A retry = a step
+of its own: an as-of batch query in `CandidateModelFitter` ("prediction of P for X at t", sharing its replay), a
+candidate refit per cut for the evaluation, then H4 measured.
 
 ## Method
 
@@ -270,12 +277,17 @@ Options: (a) kill H4 now and keep "Alone" consistent by computing it from the sa
 |---|---|---|
 | evaluation, 3 splits × 7 variants, one load | load 10.1 s + 118.3 s | 523 MB |
 | daily job, v1 only (main) | 8.5-8.9 s | 364-514 MB |
-| daily job, v1 + v2, first run (writes 84,083 v2 rows, reconstructed) | 28.1 s | 567 MB |
+| daily job, v1 + v2, first run (writes 84,083 v2 rows, reconstructed), warm cache | 28.1-46.3 s | 397 MB |
 | daily job, v1 + v2, next days (nothing changed) | 18.9-19.0 s | 394 MB |
+
+Resident peaks are with a warm Symfony cache (production's image ships it warm); a run that compiles the cache first
+peaks ~150 MB higher (514 MB for v1 alone, 567 MB for the v2 first fill). The cron runs in `messenger-consumer`
+(`mem_limit: 512m` on lily): v2 leaves ~115 MB of it (v1 alone ~150 MB).
 
 The load got 5 s slower (6 → 11 s): it reads every member's earliest solve of each puzzle (H2's knowers) although the
 daily fit no longer uses them - a follow-up can skip it while `knowers` is killed. The second and third run wrote
-nothing; v1's stored rows (6,263 live, 77,820 reconstructed) were byte-identical before and after.
+nothing; v1's stored rows (6,263 live, 77,820 reconstructed) were byte-identical before and after, and a second
+first fill (v2's rows and fit deleted) wrote byte-identical v2 rows.
 
 ## Raw tables
 

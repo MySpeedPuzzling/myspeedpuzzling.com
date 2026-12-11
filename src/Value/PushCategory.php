@@ -101,6 +101,10 @@ enum PushCategory: string
             NotificationType::EventResultClaimRemoved,
             NotificationType::ImportRowsAdded,
             NotificationType::ImportRowsTakenBack,
+            // Hidden results (docs/features/hidden-results.md): the player's own result is shown / needs a look - the same
+            // home as "rows of your import were added"
+            NotificationType::HiddenResultShown,
+            NotificationType::HiddenResultNeedsAttention,
             NotificationType::UnlistedPuzzlesFound,
             NotificationType::ParticipantLinkRequested,
             NotificationType::ParticipantLinkApproved,

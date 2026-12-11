@@ -49,6 +49,11 @@
 
     {{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}
 
+    {# "Hidden for now" (docs/features/hidden-results.md §6): the owner's own page only - empty for everybody else #}
+    {% if hidden_results|default([]) is not empty %}
+        {{ include('hidden_results/_profile_block.html.twig') }}
+    {% endif %}
+
     {% if getting_started is not null %}
         <div class="mb-3">
             {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}

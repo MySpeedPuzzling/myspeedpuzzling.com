@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use SpeedPuzzling\Web\Value\HiddenResultFailure;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultStatus;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
+
+/**
+ * A row of the "Hidden for now" block (docs/features/hidden-results.md §6) - its tracker's (actions) or one a
+ * registered co-puzzler is in (read-only). Named fields only: no custom value, no photo key, nothing of the payload a
+ * co-puzzler would not see on the result itself.
+ */
+readonly final class HiddenResultRow
+{
+    public function __construct(
+        public string $id,
+        public bool $isTracker,
+        public string $trackerName,
+        public string $puzzleId,
+        public string $puzzleName,
+        public int $piecesCount,
+        public null|string $puzzleImage,
+        public null|string $manufacturerName,
+        public HiddenResultKind $kind,
+        public null|string $time,
+        public null|int $piecesPlaced,
+        public bool $firstAttempt,
+        public int $groupSize,
+        // The moment it is shown: the round's start as stored now, else the time chosen
+        public DateTimeImmutable $releaseAt,
+        // The zone the moment is shown in: the round's own, else the one it was chosen in
+        public string $timezone,
+        public null|string $roundId,
+        public null|string $roundName,
+        public null|string $competitionName,
+        public HiddenResultStatus $status,
+        public null|HiddenResultFailure $failure,
+    ) {
+    }
+
+    /**
+     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string} $row
+     */
+    public static function fromDatabaseRow(array $row, string $viewerPlayerId): self
+    {
+        $isTracker = strtolower($row['player_id']) === strtolower($viewerPlayerId);
+        $roundZone = $row['round_timezone'];
+
+        return new self(
+            id: $row['id'],
+            isTracker: $isTracker,
+            trackerName: $row['tracker_private'] && $isTracker === false ? '' : PlayerDisplayName::of($row['tracker_name'], $row['tracker_code']),
+            puzzleId: $row['puzzle_id'],
+            puzzleName: $row['puzzle_name'],
+            piecesCount: $row['pieces_count'],
+            puzzleImage: $row['puzzle_image'],
+            manufacturerName: $row['manufacturer_name'],
+            kind: HiddenResultKind::from($row['kind']),
+            time: $row['time'],
+            piecesPlaced: $row['pieces_placed'] !== null ? (int) $row['pieces_placed'] : null,
+            firstAttempt: $row['first_attempt'] === true,
+            groupSize: (int) $row['group_size'],
+            releaseAt: new DateTimeImmutable($row['release_at'], new DateTimeZone('UTC')),
+            timezone: $roundZone ?? $row['timezone'] ?? 'UTC',
+            roundId: $row['round_id'],
+            roundName: $row['round_name'],
+            competitionName: $row['competition_name'],
+            status: HiddenResultStatus::from($row['status']),
+            failure: $row['failure'] !== null ? HiddenResultFailure::tryFrom($row['failure']) : null,
+        );
+    }
+
+    public function needsAttention(): bool
+    {
+        return $this->status === HiddenResultStatus::NeedsAttention;
+    }
+
+    public function firstTryTaken(): bool
+    {
+        return $this->failure === HiddenResultFailure::FirstTryTaken;
+    }
+}

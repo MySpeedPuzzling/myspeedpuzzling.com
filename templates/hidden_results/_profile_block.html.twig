@@ -1,0 +1,69 @@
+{#
+    "Hidden for now" (docs/features/hidden-results.md §6) - the player's OWN profile only (PlayerProfileController loads
+    hidden_results only there). The tracker's rows carry the actions; a co-puzzler's rows are read-only.
+#}
+<section id="hidden-results" class="card card-body shadow mb-3" data-testid="hidden-results">
+    <h2 class="h5 mb-1"><i class="bi bi-eye-slash me-1"></i>{{ 'hidden_results.block.title'|trans }}</h2>
+    <p class="text-muted fs-sm mb-2">{{ 'hidden_results.block.intro'|trans }}</p>
+
+    <ul class="list-unstyled mb-0">
+        {% for row in hidden_results %}
+            <li class="border-top pt-2 mt-2" data-testid="hidden-result-row" data-hidden-result-id="{{ row.id }}">
+                <div class="d-flex gap-2 align-items-start">
+                    {% if row.puzzleImage is not null %}
+                        <img src="{{ row.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="48" height="48" class="rounded flex-shrink-0" style="object-fit: cover;" loading="lazy">
+                    {% endif %}
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-semibold text-truncate">{{ row.puzzleName }}</div>
+                        <div class="fs-sm text-muted">
+                            {% if row.manufacturerName is not null %}{{ row.manufacturerName }} · {% endif %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}
+                            {% if row.kind.value == 'relax' %}
+                                · {{ 'badge.relax'|trans }}
+                            {% elseif row.kind.value == 'unfinished' %}
+                                · {{ row.piecesPlaced ?? '?' }} / {{ row.piecesCount }}
+                            {% elseif row.time is not null %}
+                                · {{ row.time }}
+                            {% endif %}
+                            {% if row.firstAttempt %} · {{ 'first_attempt'|trans }}{% endif %}
+                        </div>
+                        {% if not row.isTracker %}
+                            <div class="fs-sm text-muted">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>
+                        {% endif %}
+                        <span class="badge bg-secondary mt-1">
+                            {% if row.roundId is not null %}
+                                {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+                            {% else %}
+                                {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+                            {% endif %}
+                        </span>
+                        {% if row.needsAttention %}
+                            <div class="alert alert-warning fs-sm py-2 mt-2 mb-0" data-testid="hidden-result-needs-attention">
+                                {{ (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if row.isTracker %}
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        {% if row.needsAttention and row.firstTryTaken %}
+                            <form method="post" action="{{ path('hidden_result_not_first_try', {hiddenResultId: row.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
+                                <button type="submit" class="btn btn-sm btn-primary">{{ 'hidden_results.block.not_first_try'|trans }}</button>
+                            </form>
+                        {% endif %}
+                        <form method="post" action="{{ path('hidden_result_show_now', {hiddenResultId: row.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'hidden_results.block.show_now'|trans }}</button>
+                        </form>
+                        <a href="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}" class="btn btn-sm btn-outline-secondary">{{ 'hidden_results.block.change_time'|trans }}</a>
+                        <form method="post" action="{{ path('hidden_result_delete', {hiddenResultId: row.id}) }}" data-turbo-confirm="{{ 'hidden_results.block.delete_confirm'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'hidden_results.block.delete'|trans }}</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</section>

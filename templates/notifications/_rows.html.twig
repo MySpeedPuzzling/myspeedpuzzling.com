@@ -777,6 +777,29 @@
                     </a>
                 {% endif %}
             </td>
+        {% elseif notification.notificationType is not null and notification.notificationType.value in ['HiddenResultShown', 'HiddenResultNeedsAttention'] %}
+            {# The player's own hidden result (docs/features/hidden-results.md): shown now, or its release needs a look #}
+            {% set hidden_shown = notification.notificationType.value == 'HiddenResultShown' %}
+            <td class="text-center" style="width: 60px;">
+                <i class="bi {{ hidden_shown ? 'bi-eye text-success' : 'bi-eye-slash text-warning' }} fs-3"></i>
+            </td>
+
+            <td class="align-middle fs-sm text-muted">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {{ (hidden_shown ? 'hidden_results.notification.shown' : 'hidden_results.notification.needs_attention')|trans({'%puzzle%': (notification.manufacturerName ?? '') ~ ' ' ~ (notification.puzzleName ?? '')}) }}
+            </td>
+
+            <td class="" style="width: 80px;">
+                {% if hidden_shown and notification.resultTimeId is not null %}
+                    <a href="{{ path('puzzle_result_detail', {timeId: notification.resultTimeId}) }}" class="btn btn-sm btn-outline-primary" aria-label="{{ 'hidden_results.notification.open'|trans }}">
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                {% elseif not hidden_shown %}
+                    <a href="{{ path('my_profile', {_fragment: 'hidden-results'}) }}" class="btn btn-sm btn-outline-primary" aria-label="{{ 'hidden_results.notification.open'|trans }}">
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                {% endif %}
+            </td>
         {% else %}
             {# Puzzle solving notification #}
             <td class="text-center" style="width: 60px;">

@@ -453,7 +453,7 @@
                     {# Unboxed - Speed Puzzling + Relax #}
                     <div class="form-switch" data-puzzle-add-form-target="unboxedSection">
                         {{ form_row(solving_time_form.unboxed) }}
-                    </div>
+                    </div>{% if hidden_until|default(null) is not null %}{{ include('hidden_results/_add_form_field.html.twig') }}{% endif %}
                 </div>
 
                 {# Group players section (Speed + Relax only) #}

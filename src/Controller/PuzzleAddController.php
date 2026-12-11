@@ -18,6 +18,9 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
 use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
+use SpeedPuzzling\Web\Exceptions\HiddenResultAlreadySaved;
+use SpeedPuzzling\Web\Exceptions\HiddenResultRefused;
+use SpeedPuzzling\Web\Exceptions\InvalidHiddenUntil;
 use SpeedPuzzling\Web\Exceptions\PuzzleIdTaken;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadySaved;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
@@ -25,6 +28,7 @@ use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\FormData\PuzzleAddFormData;
+use SpeedPuzzling\Web\Results\HiddenUntilFormState;
 use SpeedPuzzling\Web\FormType\PuzzleAddFormType;
 use SpeedPuzzling\Web\FormType\UnfinishedResultFields;
 use SpeedPuzzling\Web\Message\AddPuzzle;
@@ -34,6 +38,7 @@ use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Message\RecordDuplicatePrevention;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
@@ -41,12 +46,15 @@ use SpeedPuzzling\Web\Query\GetSelectableCompetitions;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\IsSeriesPubliclyVisible;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
+use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
 use SpeedPuzzling\Web\Services\AddFormArtists;
 use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
+use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
+use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
@@ -62,6 +70,10 @@ use SpeedPuzzling\Web\Value\DuplicatePreventionKind;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\FirstTryAssessment;
 use SpeedPuzzling\Web\Value\FirstTryResolution;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
+use SpeedPuzzling\Web\Value\HiddenUntil;
+use SpeedPuzzling\Web\Value\ResultPhotoRef;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
 use SpeedPuzzling\Web\Value\ResultEntryCheck;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
@@ -110,6 +122,8 @@ final class PuzzleAddController extends AbstractController
         readonly private UnfinishedResultForm $unfinishedResultForm,
         readonly private AddFormArtists $addFormArtists,
         readonly private ResultPhotosForm $resultPhotosForm,
+        readonly private AddFormHiddenUntil $addFormHiddenUntil,
+        readonly private HiddenResultRepository $hiddenResultRepository,
         readonly private SearchPuzzle $searchPuzzle,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
     ) {
@@ -160,6 +174,18 @@ final class PuzzleAddController extends AbstractController
         $timeId = $this->submittedIdOrNew($request, 'time_id');
         $newPuzzleId = $this->submittedIdOrNew($request, 'new_puzzle_id');
         $savedWithFormId = $request->isMethod('POST') ? $this->puzzleSolvingTimeRepository->findById($timeId) : null;
+
+        // "Don't show this result yet" sent again after its row was saved (docs/features/hidden-results.md): answered as
+        // the first save was - looked up only when the submit asks to hide the result
+        if ($savedWithFormId === null && $this->addFormHiddenUntil->isRequested($request)) {
+            $hiddenBefore = $this->hiddenResultRepository->find($timeId->toString());
+
+            if ($hiddenBefore !== null && $hiddenBefore->isTrackedBy($userProfile->playerId)) {
+                $this->addFlash('info', $this->translator->trans('hidden_results.flash.already_saved'));
+
+                return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
+            }
+        }
 
         if ($puzzleId !== null) {
             $activePuzzle = $this->getPuzzleOverview->byId($puzzleId);
@@ -569,6 +595,27 @@ final class PuzzleAddController extends AbstractController
 
         $firstTry = $check->firstTry;
 
+        // "Don't show this result yet" (docs/features/hidden-results.md §4): checked before anything is dispatched like
+        // every other refusal - and it fails closed: a result the player asked to hide is never saved publicly instead
+        $hiddenUntilCheck = null;
+        $hiddenError = null;
+
+        if ($addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequested($request)) {
+            $hiddenUntilCheck = $this->addFormHiddenUntil->check(
+                $request,
+                $userProfile->playerId,
+                $chosenPuzzleId,
+                $data->mode === PuzzleAddMode::SpeedPuzzling && $data->firstAttempt,
+                $data->mode === PuzzleAddMode::SpeedPuzzling ? $typedSeconds : null,
+                $chosenPuzzleId === null ? $data->puzzlePiecesCount : null,
+                1 + count(PuzzlersGrouping::splitInputs($groupPlayers)),
+            );
+
+            if ($hiddenUntilCheck->error !== null) {
+                $addTimeForm->addError(new FormError($this->translator->trans($hiddenUntilCheck->error)));
+            }
+        }
+
         if ($addTimeForm->isSubmitted() && $addTimeForm->isValid()) {
             $userId = $user->getUserIdentifier();
             $mode = $data->mode;
@@ -634,8 +681,21 @@ final class PuzzleAddController extends AbstractController
                     $this->addFlash('warning', $this->translator->trans('flashes.puzzle_needs_approve'));
                 }
 
-                // Step 2: Mode-specific handling
-                $response = match ($mode) {
+                // Step 2: Mode-specific handling - or, hidden, the waiting row instead of the result
+                $response = $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection ? $this->handleHidden(
+                    $request,
+                    $data,
+                    $timeId,
+                    $userProfile->playerId,
+                    $groupPlayers,
+                    $stopwatchId,
+                    $teamName,
+                    $firstTryResolution,
+                    $duplicateConfirmed && $check->duplicates?->needsConfirmation() === true,
+                    $paceCheck !== null && $paceConfirmed ? SuspiciousTimeFormCheck::confirmedExpectation($paceCheck->assessment) : null,
+                    $officialEntry?->roundId,
+                    $hiddenUntilCheck->hiddenUntil,
+                ) : match ($mode) {
                     PuzzleAddMode::SpeedPuzzling => $this->handleSpeedPuzzling(
                         $data,
                         $timeId,
@@ -661,7 +721,8 @@ final class PuzzleAddController extends AbstractController
                 // The result is saved and its answer is built. The player's own fields follow as the last step, one that
                 // never throws and never changes the answer - nothing after it touches the database
                 // (docs/features/custom-fields.md "The add form")
-                if ($mode !== PuzzleAddMode::Collection) {
+                // (a hidden result keeps them with its row - saved at its release)
+                if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
                     $this->addFormCustomFields->saveSubmitted($request, $timeId->toString());
                 }
 
@@ -670,13 +731,20 @@ final class PuzzleAddController extends AbstractController
                 $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
 
                 // Photos 2-5 of the result (docs/features/result-photos.md) - the very last step, one that never throws
-                if ($mode !== PuzzleAddMode::Collection) {
+                if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
                     $this->resultPhotosForm->saveSubmitted($request, $timeId->toString(), $userProfile->playerId, newResult: true);
                 }
 
                 return $response;
             } catch (HandlerFailedException $exception) {
                 $refusal = $exception->getPrevious();
+
+                // The hidden save sent again (its row or, shown already, its result is there) - answered as the first
+                if ($refusal instanceof HiddenResultAlreadySaved) {
+                    $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
+
+                    return $this->answerHiddenResend($refusal, $mode);
+                }
 
                 if ($refusal instanceof SolvingTimeAlreadySaved) {
                     $resendAnswer = $this->answerResend($refusal, $userProfile->playerId, $mode, $stopwatchId);
@@ -706,7 +774,13 @@ final class PuzzleAddController extends AbstractController
                 // fields stay open) and the corrected resubmit corrects that puzzle (AddPuzzleHandler)
                 $data->puzzle = $enteredPuzzle;
 
-                $firstTry = $this->handleException($exception, $addTimeForm) ?? $firstTry;
+                if ($refusal instanceof HiddenResultRefused || $refusal instanceof InvalidHiddenUntil) {
+                    $hiddenError = 'hidden_results.form.error.' . $refusal->reason;
+                    $addTimeForm->addError(new FormError($this->translator->trans($hiddenError)));
+                    $hiddenUntilCheck = null;
+                } else {
+                    $firstTry = $this->handleException($exception, $addTimeForm) ?? $firstTry;
+                }
             }
         }
 
@@ -754,6 +828,8 @@ final class PuzzleAddController extends AbstractController
             'unfinished' => $unfinishedState,
             // The picked puzzle's option, so a refused save shows it by name until its brand's list has come
             'chosen_puzzle_option' => $activePuzzle === null ? $this->chosenPuzzleOption($data, $request->getLocale()) : null,
+            // "Don't show this result yet" - null while switched off: the form as it always was, byte for byte
+            'hidden_until' => $this->addFormHiddenUntil->forForm($request, $userProfile->timezone, $hiddenUntilCheck->error ?? $hiddenError),
         ]);
     }
 
@@ -891,6 +967,99 @@ final class PuzzleAddController extends AbstractController
         }
 
         return $this->redirectToRoute('added_time_recap', ['timeId' => $resend->timeId]);
+    }
+
+    /**
+     * The hidden save sent again: its row is on the profile, or - shown meanwhile - its result.
+     */
+    private function answerHiddenResend(HiddenResultAlreadySaved $resend, PuzzleAddMode $mode): Response
+    {
+        if ($resend->alreadyReleased) {
+            $this->addFlash('info', $this->translator->trans('flashes.result_already_saved'));
+
+            if ($mode === PuzzleAddMode::Relax) {
+                return $this->redirectToRoute('added_tracking_recap', ['trackingId' => $resend->hiddenResultId]);
+            }
+
+            return $this->redirectToRoute('added_time_recap', ['timeId' => $resend->hiddenResultId]);
+        }
+
+        $this->addFlash('info', $this->translator->trans('hidden_results.flash.already_saved'));
+
+        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
+    }
+
+    /**
+     * "Don't show this result yet" (docs/features/hidden-results.md §3): everything the add message and the form's
+     * later steps would take, kept as a waiting row - the result is saved by the same add message at its moment.
+     *
+     * @param array<string> $groupPlayers
+     */
+    private function handleHidden(
+        Request $request,
+        PuzzleAddFormData $data,
+        UuidInterface $timeId,
+        string $playerId,
+        array $groupPlayers,
+        null|string $stopwatchId,
+        string $teamName,
+        FirstTryResolution $firstTryResolution,
+        bool $duplicateConfirmed,
+        null|int $paceConfirmedExpectedSeconds,
+        null|string $officialRoundId,
+        HiddenUntil $hiddenUntil,
+    ): Response {
+        assert($data->puzzle !== null);
+
+        $speed = $data->mode === PuzzleAddMode::SpeedPuzzling;
+        $competitionPick = $speed ? CompetitionPick::tryFrom($data->competition) : null;
+        $kind = match (true) {
+            $speed === false => HiddenResultKind::Relax,
+            $data->isUnfinished() => HiddenResultKind::Unfinished,
+            default => HiddenResultKind::Finished,
+        };
+
+        $submitted = $request->request->all();
+        $photoRefs = $this->resultPhotosForm->isEnabled() ? ResultPhotoRef::listFrom($submitted) : null;
+
+        $payload = new HiddenResultPayload(
+            kind: $kind,
+            time: $speed ? $data->getTimeAsString() : null,
+            comment: $data->comment,
+            groupPlayers: array_values($groupPlayers),
+            finishedAt: $data->finishedAt,
+            firstAttempt: $speed && $data->firstAttempt,
+            unboxed: $data->unboxed,
+            teamName: $teamName,
+            competitionId: $competitionPick?->competitionId(),
+            seriesId: $competitionPick?->seriesId(),
+            roundId: $speed ? $officialRoundId : null,
+            firstTryResolution: $speed ? $firstTryResolution : FirstTryResolution::None,
+            createdVia: $speed && $stopwatchId !== null ? SolvingTimeSource::Stopwatch : SolvingTimeSource::Form,
+            duplicateConfirmed: $kind === HiddenResultKind::Finished && $duplicateConfirmed,
+            paceConfirmedExpectedSeconds: $kind === HiddenResultKind::Finished ? $paceConfirmedExpectedSeconds : null,
+            piecesPlaced: $kind === HiddenResultKind::Unfinished ? $data->piecesPlacedCount() : null,
+            timeLimitMinutes: $kind === HiddenResultKind::Unfinished && $this->unfinishedResultForm->isEnabled() ? $data->timeLimitMinutesCount() : null,
+            photosPublic: $this->resultPhotosForm->isEnabled() ? ResultPhotosForm::publicFrom($request) : null,
+            customValues: $this->addFormCustomFields->submittedForLater($request),
+        );
+
+        $this->messageBus->dispatch(new SaveHiddenResult(
+            hiddenResultId: $timeId,
+            playerId: $playerId,
+            puzzleId: $data->puzzle,
+            hiddenUntil: $hiddenUntil,
+            payload: $payload,
+            cover: $data->finishedPuzzlesPhoto,
+            coverBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
+            photoRefs: $photoRefs !== null ? array_map(static fn (ResultPhotoRef $ref): string => $ref->toString(), $photoRefs) : null,
+            stopwatchId: $speed ? $stopwatchId : null,
+        ));
+
+        $roundLabel = $request->request->all(HiddenUntilFormState::INPUT)['round_label'] ?? null;
+        $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil, is_string($roundLabel) ? $roundLabel : null));
+
+        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
     }
 
     /**

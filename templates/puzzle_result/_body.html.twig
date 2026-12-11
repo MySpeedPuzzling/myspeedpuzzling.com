@@ -139,8 +139,8 @@
 
                 {% if rx_reactable %}
                     {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
-                        it, the opened attempt also comments (the phase-4 hook), share for everybody (the tracker of a public
-                        result: the story image + the link) and edit for whoever may change it - the existing edit form in the
+                        it, the opened attempt also comments (the phase-4 hook), share (the viewer's own
+                        result: the share sheet, everybody else the link) and edit for whoever may change it - the existing edit form in the
                         site modal. "Who applauded" opens inline under it -#}
                     {% set rx_own = viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
                     {% set attempt_names = result.isGroup
@@ -163,7 +163,7 @@
                         comments_count: rc_attempt is not null ? rc_attempt.count : null,
                         comments_unread: rc_attempt is not null ? rc_attempt.unread : null,
                         share: is_focus and rx_reactable,
-                        story: is_focus and rx_reactable and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld,
+                        own: rx_own,
                         puzzle_name: result.puzzleName,
                         in_modal: result_in_modal|default(false),
                         edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,

@@ -1,0 +1,104 @@
+{#
+    A result's share sheet (docs/features/home-feed/phase-3-reactions-share.md "The share sheet", Jan 2026-12-11), the
+    body of the site modal (share_modal.html.twig) and of the page (share.html.twig, the apps' native modal):
+
+    - the preview of the chosen card, in a box of one size for both formats (no jump when the format changes), a
+      shimmer until the picture is there;
+    - the format as a segmented control (iOS segmented control, Material 3 segmented buttons): Square · Story - only
+      when the result offers a story card; the choice is remembered (ResultShareFormat::COOKIE);
+    - Share: the apps' `share` bridge (the system sheet with the image), else Web Share with the file (fetched before the
+      tap - Safari); hidden on the web until the browser can share files;
+    - Copy image, Save image, Copy link: Copy / Save image go to the shell's `image-actions` component in the apps (shown
+      only to a shell advertising it - older builds keep Share + Copy link), on the web Copy image is a ClipboardItem
+      (shown only where the browser writes images) and Save image a download.
+
+    Later (Jan 2026-12-11, decision 6): which photo the card is drawn over and Puzzled-like styles - one more row in
+    `.result-share-options`, under the format.
+
+    Inputs: result (SolvedPuzzleDetail), square_url, story_url (null: square only), facts (null|ResultStoryFacts),
+    format (ResultShareFormat)
+#}
+{%- set tid = result.timeId|lower -%}
+{%- set native_share = is_native_app() and native_bridge_component('share') -%}
+{%- set native_image_actions = is_native_app() and native_bridge_component('image-actions') -%}
+{%- set story_shown = story_url is not null and format.value == 'story' -%}
+{%- set square_alt = 'share_card.square_alt'|trans({'%puzzle%': result.puzzleName}) -%}
+{%- set story_alt = '' -%}
+{%- if facts is not null -%}
+    {%- set fact_words = [] -%}
+    {%- if facts.seconds is not null %}{% set fact_words = fact_words|merge([facts.seconds|puzzlingTime]) %}{% else %}{% set fact_words = fact_words|merge(['share_card.relax'|trans]) %}{% endif -%}
+    {%- if facts.personalBest %}{% set fact_words = fact_words|merge(['share_card.personal_best'|trans]) %}{% endif -%}
+    {%- if facts.rank is not null and facts.total is not null %}{% set fact_words = fact_words|merge([result_story_rank(facts.rank, facts.total)]) %}{% endif -%}
+    {%- set story_alt = 'share_card.preview_alt'|trans({'%puzzle%': facts.puzzleName, '%facts%': fact_words|join(', ')}) -%}
+{%- endif -%}
+<div class="result-share"
+     data-controller="result-share"
+     data-testid="result-share"
+     data-result-share-image-url-value="{{ story_shown ? story_url : square_url }}"
+     data-result-share-format-value="{{ story_shown ? 'story' : 'square' }}"
+     data-result-share-cookie-value="{{ constant('SpeedPuzzling\\Web\\Value\\ResultShareFormat::COOKIE') }}"
+     data-result-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': result.puzzleName}) }}"
+     data-result-share-url-value="{{ url('puzzle_result_detail', {timeId: tid}) }}"
+     data-result-share-failed-value="{{ 'share_card.failed'|trans }}"
+     data-result-share-action-failed-value="{{ 'share_card.action_failed'|trans }}"
+     data-result-share-copied-value="{{ 'share_card.copied'|trans }}"
+     data-result-share-image-copied-value="{{ 'share_card.image_copied'|trans }}"
+     data-result-share-image-saved-value="{{ 'share_card.image_saved'|trans }}"
+     data-result-share-save-denied-value="{{ 'share_card.save_denied'|trans }}"
+     data-result-share-close-value="{{ 'forms.close'|trans }}">
+    <div class="result-share-preview" data-result-share-target="frame">
+        <img class="result-share-card"
+             src="{{ story_shown ? story_url : square_url }}"
+             alt="{{ story_shown ? story_alt : square_alt }}"
+             width="{{ story_shown ? 1080 : 800 }}" height="{{ story_shown ? 1920 : 800 }}"
+             decoding="async" draggable="false"
+             data-result-share-target="preview"
+             data-action="load->result-share#previewLoaded error->result-share#previewLoaded">
+    </div>
+
+    <div class="result-share-options">
+        {%- if story_url is not null %}
+            <fieldset class="result-share-formats" data-testid="result-share-formats">
+                <legend class="visually-hidden">{{ 'share_card.format_label'|trans }}</legend>
+                <div class="btn-group w-100" role="group">
+                    {%- for option in [
+                        {value: 'square', url: square_url, alt: square_alt, width: 800, height: 800, icon: 'bi-square', label: 'share_card.square'},
+                        {value: 'story', url: story_url, alt: story_alt, width: 1080, height: 1920, icon: 'bi-phone', label: 'share_card.story'},
+                    ] %}
+                        <input type="radio" class="btn-check" name="result-share-format-{{ tid }}" id="result-share-{{ option.value }}-{{ tid }}" value="{{ option.value }}" autocomplete="off"
+                               data-url="{{ option.url }}" data-alt="{{ option.alt }}" data-width="{{ option.width }}" data-height="{{ option.height }}"
+                               data-action="change->result-share#pick" data-testid="result-share-format-{{ option.value }}"
+                               {{ (option.value == 'story') == story_shown ? 'checked' }}>
+                        <label class="btn btn-outline-secondary" for="result-share-{{ option.value }}-{{ tid }}"><i class="bi {{ option.icon }} me-1" aria-hidden="true"></i>{{ option.label|trans }}</label>
+                    {%- endfor %}
+                </div>
+            </fieldset>
+            <p class="result-share-note" data-result-share-target="storyNote" {{ story_shown ? '' : 'hidden' }}>{{ 'share_card.who_sees'|trans }}</p>
+        {%- endif %}
+    </div>
+
+    <div class="result-share-actions">
+        <button type="button" class="btn btn-primary result-share-primary" data-result-share-target="share" data-action="result-share#share" data-testid="result-share-share" {{ native_share ? '' : 'hidden' }}>
+            <i class="bi {{ is_android() ? 'bi-share' : 'bi-box-arrow-up' }} me-1" aria-hidden="true"></i>{{ 'share_card.share'|trans }}
+        </button>
+        <div class="result-share-more">
+            {#- Copy image: the shell's component in the apps; on the web shown by the controller where the browser writes images -#}
+            <button type="button" class="btn btn-outline-secondary" data-result-share-target="copyImage" data-action="result-share#copyImage" data-testid="result-share-copy-image" {{ native_image_actions ? '' : 'hidden' }}>
+                <i class="bi bi-copy me-1" aria-hidden="true"></i>{{ 'share_card.copy_image'|trans }}
+            </button>
+            {%- if native_image_actions %}
+                <button type="button" class="btn btn-outline-secondary" data-result-share-target="save" data-action="result-share#save" data-testid="result-share-save">
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'share_card.save'|trans }}
+                </button>
+            {%- elseif not is_native_app() %}
+                {#- The web: a download of the chosen card (a WebView downloads nothing - the apps without the component have Share) -#}
+                <a class="btn btn-outline-secondary" href="{{ story_shown ? story_url : square_url }}" download="myspeedpuzzling-{{ story_shown ? 'story' : 'result' }}.jpg" data-turbo="false" rel="nofollow" data-result-share-target="save" data-testid="result-share-save">
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'share_card.save'|trans }}
+                </a>
+            {%- endif %}
+            <button type="button" class="btn btn-outline-secondary" data-action="result-share#copyLink" data-testid="result-share-copy-link">
+                <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'share_card.copy_link'|trans }}
+            </button>
+        </div>
+    </div>
+</div>

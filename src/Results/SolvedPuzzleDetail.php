@@ -178,4 +178,18 @@ readonly final class SolvedPuzzleDetail
 
         return $playerId === $this->playerId || Puzzler::listContainsPlayer($this->players, $playerId);
     }
+
+    /**
+     * The result's own people - whoever tracked it and every registered pair/team member, an imported event result's
+     * claimer too: they share its square card (`?e=`, ResultCardPhoto) from the share sheet, the recap and the ☰ menu
+     * (docs/features/home-feed/phase-3-reactions-share.md "The share sheet")
+     */
+    public function isOwnedBy(null|string $playerId): bool
+    {
+        if ($playerId === null) {
+            return false;
+        }
+
+        return strtolower($playerId) === strtolower($this->playerId) || Puzzler::listContainsPlayer($this->players, $playerId);
+    }
 }

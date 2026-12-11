@@ -3,7 +3,7 @@
     menu into #hf-card-menu), the card's own dropdown on desktop. Items per card kind; "Show fewer like this" moves one
     visible Customize setting one step. Forms post the card's feed_event id - never a player id.
     Inputs: card, step (null|string: what "Show fewer" changes), hide_name (null|string), open_url, open_label,
-    share_time_id / share_story / share_puzzle (a finish post's share items, while reactions are visible),
+    share_time_id / share_own / share_puzzle (a finish post's share item, while reactions are visible),
     beat_event (optional: a "faster than you" card's feed_event id - "Hide this card" and "Stop showing these"),
     question_id (optional: a question card's question id - "Not now" and "Stop asking me", phase-5-puzzle-qa.md)
 #}
@@ -59,8 +59,8 @@
             </form>
         {% endif %}
         {% if share_time_id|default(null) is not null %}
-            {#- Share: "Share link" for everybody, "Story image" for the tracker of a public result -#}
-            {{ include('result_social/_share_menu_items.html.twig', {time_id: share_time_id, puzzle_name: share_puzzle|default(''), story: share_story|default(false)}) }}
+            {#- Share: the share sheet on the viewer's own result, "Share link" for everybody else -#}
+            {{ include('result_social/_share_menu_items.html.twig', {time_id: share_time_id, puzzle_name: share_puzzle|default(''), own: share_own|default(false)}) }}
         {% endif %}
         {% if open_url is not null %}
             <a class="dropdown-item hf-menu-item" href="{{ open_url }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ open_label }}</a>

@@ -89,6 +89,10 @@ final class NativeContractTest extends WebTestCase
         // only a name (html.native-link-menu lets WebKit ask the shell), Android `show` {url, title} answered by
         // {action: open} - native_link_menu_controller.js
         'link-menu',
+        // A result's share sheet: Copy image / Save image (native-chrome.md "Image actions") - `copy` / `save`
+        // {imageUrl (a path), title} answered by {result: copied|saved|denied|unsupported|failed, confirmed?} -
+        // result_share_controller.js; only a shell advertising it gets the two buttons
+        'image-actions',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
@@ -317,6 +321,35 @@ final class NativeContractTest extends WebTestCase
             self::assertMatchesRegularExpression('/\b' . $field . '\b/', $controller, "The start message lost {$field}");
         }
         self::assertStringContainsString("this.send('start'", $controller);
+    }
+
+    /**
+     * The share sheet's Copy image / Save image (native-chrome.md "Image actions"): the page sends `copy` / `save` with a
+     * site path in `imageUrl`, both shells answer the same event with `result` - the words the page reads
+     */
+    public function testTheImageActionsMessages(): void
+    {
+        $web = (string) file_get_contents(self::ROOT . '/assets/controllers/result_share_controller.js');
+        self::assertStringContainsString("sendToNative('image-actions', 'copy', { imageUrl:", $web);
+        self::assertStringContainsString("sendToNative('image-actions', 'save', { imageUrl:", $web);
+
+        foreach (['copied', 'saved', 'denied', 'unsupported'] as $result) {
+            self::assertStringContainsString("'" . $result . "'", $web, "The page no longer reads the result {$result}");
+        }
+        self::assertStringContainsString('reply.confirmed', $web);
+
+        $android = (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/ImageActionsComponent.kt');
+        $ios = (string) file_get_contents(self::ROOT . '/ios/MySpeedPuzzling/ImageActionsComponent.swift');
+
+        foreach (['"copy"', '"save"', '"copied"', '"saved"', '"failed"', 'imageUrl'] as $word) {
+            self::assertStringContainsString($word, $android, "Android: {$word}");
+            self::assertStringContainsString($word, $ios, "iOS: {$word}");
+        }
+        self::assertStringContainsString('"unsupported"', $android);
+        self::assertStringContainsString('"confirmed":true', $android);
+        self::assertStringContainsString('"denied"', $ios);
+        self::assertStringContainsString('replyTo(event', $android);
+        self::assertStringContainsString('reply(to: event', $ios);
     }
 
     public function testTheSocialSignInCallback(): void

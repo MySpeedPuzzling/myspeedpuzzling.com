@@ -108,3 +108,6 @@ server-side first (works in today's builds once the bridge path fix is live), an
    menu's downloads (Android `SiteImages`).
 6. **Photo choice and Puzzled-like styles**: a later phase.
 7. **The corner Share button** (dead behind the card since #338): removed.
+
+**Built 2026-12-11** (branch `app-share-sheet`): [phase-3-reactions-share.md "The share sheet"](../../home-feed/phase-3-reactions-share.md#the-share-sheet),
+the bridge [native-chrome.md "Image actions"](../native-chrome.md#image-actions). Point 6 stays for later (docs/TODO.md).

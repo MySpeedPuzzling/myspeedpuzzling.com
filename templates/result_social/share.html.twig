@@ -1,25 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{# The share page of a result's story card as a page (opened without the site modal, or by a typed URL in the apps -
-   NativePathConfiguration::SHARE_SHEET_ROUTES) #}
+{# The share sheet as a page: the apps' native modal (NativePathConfiguration::SHARE_SHEET_ROUTES - iOS a sheet, Android
+   the modal bottom sheet; the shell's bar holds the title) or the web opened without the site modal #}
 {% set hide_comparison_launcher = true %}
 
 {% block title %}{{ 'share_card.title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <div class="container py-3" style="max-width: 560px;"
-         data-controller="story-share"
-         data-story-share-image-url-value="{{ result_story_card_url(result.timeId) }}"
-         data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': facts.puzzleName}) }}"
-         data-story-share-url-value="{{ url('puzzle_result_detail', {timeId: result.timeId}) }}"
-         data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
-         data-story-share-close-value="{{ 'forms.close'|trans }}"
-         data-story-share-copied-value="{{ 'share_card.copied'|trans }}">
+    <div class="container {{ is_web() ? 'py-3' : 'pt-2 pb-3' }}">
         {% if is_web() %}<h1 class="h4 mb-3 text-center">{{ 'share_card.title'|trans }}</h1>{% endif %}
-        <div class="story-share">
-            {{ include('result_social/_share_preview.html.twig') }}
-            {{ include('result_social/_share_actions.html.twig') }}
-        </div>
+        {{ include('result_social/_share_sheet.html.twig') }}
     </div>
 {% endblock %}

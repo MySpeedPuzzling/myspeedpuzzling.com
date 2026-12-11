@@ -57,7 +57,7 @@ paths:
   - "src/Query/GetResultStoryFacts.php"
   - "templates/result_social/**"
   - "assets/**/reactions*"
-  - "assets/**/story_share*"
+  - "assets/**/result_share*"
   - "assets/styles/_result-social.scss"
   - "tests/**/ResultSocial/**"
 ---
@@ -195,8 +195,8 @@ the post's footer" - Jan's round 2, 2026-12-09).
   fill, 280 ms pop, label "Applaud Anna's finish"), comments (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4
   replaces its body, nothing else; today a bubble to the result detail on a post, nothing on the detail), edit for your
   own (the existing `edit_time` modal - never a new form); icons 2 px over 1.25 rem (`--post-icon`). **Share is in ⋯**
-  (`_share_menu_items.html.twig`, `bi-box-arrow-up`: "Share link" for everybody, + "Story image" for the tracker of a
-  public result) - the feed post's ⋯ in its name line, a ⋯ at the detail footer's right end. **The timestamp stays in the
+  (`_share_menu_items.html.twig`, `bi-box-arrow-up`: the result's own people "Share" = the share sheet, everybody else
+  "Share link") - the feed post's ⋯ in its name line, a ⋯ at the detail footer's right end. **The timestamp stays in the
   name line** (Jan: "put the 'ago' time back up"): `home_feed/_when.html.twig` = `FeedTimeWords::stamp()` ("2 h" → "Tue"
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
@@ -221,8 +221,10 @@ the post's footer" - Jan's round 2, 2026-12-09).
 - **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
   under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
   time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on
-  every request, `private, no-cache`. Share page (web: Web Share API with the file, download fallback); apps: ⋯ →
-  Share hands the image to the share bridge. og tags on the result detail.
+  every request, `private, no-cache`. **The share sheet** (2026-12-11, doc "The share sheet"; `ResultShareSheetController`, `_share_sheet.html.twig`,
+  `result_share_controller.js`): every platform, owners only (`isOwnedBy`), square card first + Story where allowed, last
+  choice in the cookie `msp_share_format`; Share / Copy image / Save image / Copy link (apps: bridge `image-actions`).
+  og tags on the result detail.
 - **Settings**: Edit profile "In MySpeedPuzzling" switches (`feed_settings.notify_reactions`; "faster" = the feed's
   beat switch), the apps' push page lists `reactions` only while applause is shown (opt-out) - a hidden one keeps its
   stored value; `faster` always.

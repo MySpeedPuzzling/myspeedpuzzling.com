@@ -105,8 +105,8 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * The story card's share page, when the apps open it at all (a typed URL - the apps' Share hands the image to the
-     * `share` bridge directly): a modal at the large detent, never refreshed by a pull
+     * A result's share sheet (every Share entry of an owner opens it, phase-3-reactions-share.md "The share sheet"): a
+     * modal at the large detent (the card's preview needs the height), never refreshed by a pull
      */
     public const array SHARE_SHEET_ROUTES = [
         'result_social_share',

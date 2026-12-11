@@ -17,7 +17,8 @@
       - mode, label, inline, return_url: for _reactions.html.twig
       - comments_url (null|string): the comments entry's target (null = none yet, see the hook)
       - comments_count (null|int), comments_unread (null|int): of those, the ones new to the viewer ("2 new")
-      - share (bool: the result detail's ⋯ with the share items), story (bool), puzzle_name (string), in_modal (bool)
+      - share (bool: the result detail's ⋯ with the share item), own (bool: the viewer's own result - the share sheet,
+        else "Share link"), puzzle_name (string), in_modal (bool)
       - edit_url (null|string): the edit form (data-turbo-frame="modal-frame")
 #}
 <footer class="post-footer{{ is_android() ? ' is-android' }}">
@@ -35,7 +36,7 @@
             <button type="button" class="post-action post-more-button" data-bs-toggle="dropdown" aria-expanded="false"
                     aria-label="{{ 'home_feed.menu.label'|trans }}" title="{{ 'home_feed.menu.label'|trans }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
             <div class="dropdown-menu dropdown-menu-end hf-menu-items">
-                {{ include('result_social/_share_menu_items.html.twig', {time_id: time_id, puzzle_name: puzzle_name, story: story|default(false), in_modal: in_modal|default(false)}) }}
+                {{ include('result_social/_share_menu_items.html.twig', {time_id: time_id, puzzle_name: puzzle_name, own: own|default(false), in_modal: in_modal|default(false)}) }}
             </div>
         </div>
     {%- endif -%}

@@ -58,7 +58,7 @@
             {# Never the country's name: the flag on the avatar says it (Jan, 2026-12-09) #}
             {% for reason in context %}<span class="hf-context">{{ reason }}</span>{% endfor %}
         </div>
-        {# ⋯ → Share to story: the tracker's own public result (D-q13, D-q16) - the story card's gate is the tracker's #}
+        {# ⋯ → Share: the viewer's own result (tracker or member) opens the share sheet, everybody else gets the link (Jan 2026-12-11) #}
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
             {{ include('home_feed/_menu.html.twig', {
@@ -67,7 +67,7 @@
             step: step,
             hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
             share_time_id: post_footer ? row.timeId : null,
-            share_story: post_footer and viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret,
+            share_own: post_footer and viewer_id is not null and row.involves(viewer_id),
             share_puzzle: row.puzzleName,
             open_url: path('puzzle_detail', {puzzleId: row.puzzleId}),
             open_label: 'home_feed.menu.open_puzzle'|trans,

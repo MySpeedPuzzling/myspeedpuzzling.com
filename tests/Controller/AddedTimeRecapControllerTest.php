@@ -553,7 +553,9 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertIsString($before);
         // The tracker's own card (`e=`): drawn over their photo whether it is shown to others or not (result-photos.md §4)
         self::assertMatchesRegularExpression('#^/result-image/' . PuzzleSolvingTimeFixture::TIME_01 . '\?v=[0-9a-f]{16}&e=[0-9a-f]{32}$#', $before);
-        self::assertSame($before, $crawler->filter('[data-share-image-image-url-value]')->attr('data-share-image-image-url-value'));
+        // The dead corner Share is gone (Jan 2026-12-11): the link under the card opens the share sheet
+        self::assertCount(0, $crawler->filter('[data-controller="share-image"]'));
+        self::assertCount(1, $crawler->filter('.recap-story-share [data-testid="result-share-open"]'));
 
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_01);
         self::assertSame($before, $crawler->filter('img[src*="/result-image/"]')->attr('src'), 'the same card, the same address');

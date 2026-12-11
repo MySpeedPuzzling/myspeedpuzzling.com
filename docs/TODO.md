@@ -144,8 +144,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Record cards (country record, piece-count record) as their own feed item; the new-puzzler card ships with the
   smart ranking (D-q1)
 - [ ] Reference images for the drawn card (`tests/fixtures/result-story/`: photo, small box image, Japanese, long German
-  name, 2-line puzzle name, relax, pair with a private member) and the node harness tests `ReactionsScriptTest` /
-  `StoryShareScriptTest` - not written in the build
+  name, 2-line puzzle name, relax, pair with a private member) and the node harness test `ReactionsScriptTest` - not written in the build (the share page's controller has
+  `ResultShareScriptTest` since the share sheet, 2026-12-11)
 - [ ] After a week on: reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs, how many
   turned the `faster` push on
 - [x] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout) - built as "Hide applause" (phase-4-comments.md)
@@ -1702,10 +1702,14 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       main zone, else the browser's), without a round the day most results at that event carry; never shift a day through
       UTC. Never blocks or changes the save (feedback: the add form must never break) - browser-test on all platforms.
       Ships with the events-strip fix above (Jan 2026-12-11). Promised to Allison (MSP #616, follow-up F291).
-- [ ] Share a result with more options (recap, result detail, feed ⋯): offer the square result card besides the 9:16
-      story card, Copy image / Save image where the platform allows, done natively per platform - proposal in the
-      2026-12-11 share-options research (corner Share button hidden behind the card since #338: remove or replace).
-      Promised to Feifei (MSP #617, follow-up F292).
+- [x] Share a result with more options (recap, result detail, feed ⋯): offer the square result card besides the 9:16
+      story card, Copy image / Save image where the platform allows, done natively per platform - built 2026-12-11 as
+      the share sheet (phase-3-reactions-share.md "The share sheet"; corner button removed). Copy / Save image in the
+      apps need the next Android + iOS builds (`image-actions`). Promised to Feifei (MSP #617, follow-up F292).
+- [ ] The share sheet, later phase (Jan 2026-12-11): the photo the card is drawn over (one of up to 5) and
+      Puzzled-like styles, under the Square / Story control.
+- [ ] The share sheet on real phones once the builds with `image-actions` are out: Copy image into Notes / a chat,
+      Save image (iOS add-only Photos prompt, Android `Pictures/MySpeedPuzzling`), Android 9 without Save.
 - [ ] Android app: the ☰ menu becomes a real navigation drawer from the left (Material SideSheetDialog, scrim, closed by
       Back / tap outside / drag, no ✕; ☰ on the left of tab-root screens), and native motion - Material shared-axis
       screen transitions instead of Hotwire's 500 ms tweens, 'Remove animations' honoured in the shell and in the pages

@@ -332,36 +332,6 @@ final class ResultReactionsTest extends WebTestCase
         self::assertSame('{"counts":{}}', (string) $this->browser->getResponse()->getContent());
     }
 
-    public function testAPrivateOwnerGetsNoShare(): void
-    {
-        // PLAYER_PRIVATE's own solo time
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
-
-        $this->browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
-        self::assertResponseStatusCodeSame(404);
-
-        $crawler = $this->browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16);
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="story-share"]'));
-    }
-
-    public function testTheTrackerOfAPublicResultGetsTheSharePage(): void
-    {
-        TestingLogin::asPlayer($this->browser, self::OWNER);
-
-        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
-        self::assertCount(1, $crawler->filter('[data-testid="story-share"]'));
-
-        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME . '/share');
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('img[src*="/story/"]'));
-
-        // Nobody else shares somebody's card
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
-        $this->browser->request('GET', '/en/result/' . self::TIME . '/share');
-        self::assertResponseStatusCodeSame(404);
-    }
-
     /**
      * The bell row stays, but it is left out of the list AND the badge once every reaction was withdrawn - a later
      * reaction reuses it (one row per receiver and result, ever)

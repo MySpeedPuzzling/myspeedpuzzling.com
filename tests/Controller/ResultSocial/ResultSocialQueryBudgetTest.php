@@ -108,7 +108,8 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/result/' . self::TIME . '/share');
         self::assertResponseIsSuccessful();
-        // 5 of its own (account, profile, result, owner, the card's facts) + the layout's two badges + the Puzzled 2026 menu row
-        $this->assertQueryCountAtMost($browser, 8, 'the share page');
+        // Its own: account, profile, the result, its tracker's profile, the tracker's own privacy (the card's version),
+        // the story gate, the card's facts + the layout's two badges + the Puzzled 2026 menu row
+        $this->assertQueryCountAtMost($browser, 11, 'the share sheet');
     }
 }

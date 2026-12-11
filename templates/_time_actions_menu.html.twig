@@ -3,9 +3,10 @@
     Used by the recent activity and the player profile results.
 
     Inputs:
-      - time_id (string) - only for whoever may edit (or release) the result: the share card is theirs (`?e=`, the cover
-        whether shown to others or not - docs/features/result-photos.md §4)
-      - puzzle_name (string): title of the shared image
+      - time_id (string) - only for whoever may edit (or release) the result: its share sheet is theirs (the square card's
+        `?e=`, the cover whether shown to others or not - docs/features/result-photos.md §4)
+      - puzzle_name (string): kept by the callers, no longer read here
+      - relay (bool, optional): a relay team's result - no Share (no result page, no time of its own)
       - can_delete (bool): the viewer tracked the time - group members may edit, deleting stays with the tracker
       - edit_context (string, optional): opens the edit form in the modal and returns there afterwards
         (EditTimeReturnContext: 'profile' / 'puzzle-detail'); without it the edit page is a normal link
@@ -18,18 +19,13 @@
     </button>
 
     <ul class="dropdown-menu">
-        <li>
-            <button
-                type="button"
-                data-controller="share-image"
-                data-share-image-title-value="{{ puzzle_name }}"
-                data-share-image-image-url-value="{{ path('result_image', {'timeId': time_id, 'e': result_card_editor_key(time_id)}) }}"
-                data-action="click->share-image#shareImageAsset"
-                class="dropdown-item"
-            >
-                <i class="ci-share me-2"></i> {{ 'share'|trans }}
-            </button>
-        </li>
+        {#- The result's share sheet (Square · Story, Share, Copy image, Save image, Copy link - phase-3-reactions-share.md
+            "The share sheet"); none for a relay team's result: no time of its own, no result page (solo-and-relays.md §2) -#}
+        {% if not relay|default(false) %}
+            <li>
+                {{ include('result_social/_share_button.html.twig', {time_id: time_id, variant: 'dropdown', item_label: 'share'|trans}) }}
+            </li>
+        {% endif %}
         {% if imported|default(false) %}
             <li>
                 <a class="dropdown-item text-danger" href="{{ path('event_result_release', {timeId: time_id}) }}" data-turbo-frame="modal-frame" data-testid="event-result-release-link">

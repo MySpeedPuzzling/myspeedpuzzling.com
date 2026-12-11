@@ -148,6 +148,12 @@ def trim_uniform_border(a: np.ndarray, tol: float = 10.0) -> tuple[int, int, int
     x1 = w
     while x1 > w * 0.55 and flat(g[y0:y1, x1 - 1], ref):
         x1 -= 1
+    # a picture a few pixels across (a broken 36 x 5 px upload, 2026-12-11) can be trimmed past its middle: the 45 %
+    # / 55 % bounds round across each other. Never return an empty side - keep that axis whole instead
+    if y1 - y0 < 2:
+        y0, y1 = 0, h
+    if x1 - x0 < 2:
+        x0, x1 = 0, w
     return x0, y0, x1, y1
 
 

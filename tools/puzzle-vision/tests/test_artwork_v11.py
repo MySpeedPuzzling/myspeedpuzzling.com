@@ -183,6 +183,16 @@ def test_a_paper_margin_is_kept_as_part_of_a_digital_picture():
     assert trim_uniform_border(blank, ar.TRIM_TOL)[1] >= 55  # a white canvas still goes
 
 
+def test_a_tiny_flat_picture_is_never_trimmed_to_nothing():
+    # production 2026-12-11: a broken 36 x 5 px upload in one colour - the trim crossed its middle, the crop had no
+    # height and the API refused the result three times
+    from puzzle_vision.stages.artwork import trim_uniform_border
+
+    for w, h in ((36, 5), (5, 36), (3, 3), (36, 4)):
+        x0, y0, x1, y1 = trim_uniform_border(np.full((h, w, 3), (120, 95, 70), np.uint8), ar.TRIM_TOL)
+        assert x1 - x0 >= 2 and y1 - y0 >= 2, (w, h, (x0, y0, x1, y1))
+
+
 # --- kind ---------------------------------------------------------------------------------------------------------------------
 def test_the_kind_gets_a_second_opinion_for_other_and_disagreements():
     gate = {"flat": 0.1, "box": 0.3, "assembled": 0.2, "other": 0.1}

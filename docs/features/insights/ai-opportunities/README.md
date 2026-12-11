@@ -10,6 +10,10 @@ proposal has an id and a status, and gets a decision here (implement / defer / d
 [`page/index.html`](page/index.html): edit it there and republish to the same artifact (slug
 `921c0719-778c-4e8a-ae30-a7ea3201bdbe`) when statuses or ideas change, so the page and this tracker never drift.
 
+**Where the models are built:** the public repository [myspeedpuzzling/ai](https://github.com/myspeedpuzzling/ai)
+(local `~/www/myspeedpuzzling/ai`, Python). It trains and scores on exports from the internal API and pushes results
+back; MSP stores and shows them and never waits on it. Its `docs/roadmap.md` holds the preparations P0-P7.
+
 ## Files
 
 | File | What | Page (claude.ai) |

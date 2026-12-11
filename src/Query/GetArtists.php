@@ -30,7 +30,7 @@ readonly final class GetArtists
     }
 
     /**
-     * The picker's options: the artists whose folded name contains the folded query (an empty query: the most common
+     * The picker's options: the artists whose folded name - main or other (ArtistName::sqlMatches()) - contains the folded query (an empty query: the most common
      * ones), most puzzles first, then by name.
      *
      * @return list<ArtistOption>
@@ -63,6 +63,7 @@ SELECT
     artist.id,
     artist.name,
     artist.slug,
+    artist.other_names,
     COUNT(puzzle.id) FILTER (WHERE NOT {$hidden}) AS puzzles_count,
     COUNT(puzzle.id) AS all_puzzles_count
 FROM artist
@@ -171,6 +172,50 @@ SQL, [
     }
 
     /**
+     * The picked artists of a picker shown again (ArtistPickerType): name and how many puzzles each has, counted like
+     * the picker's options (never a secret puzzle) - so a reviewer sees "Tom Wood (12)" on a chosen artist too and
+     * can tell a known artist from a name just typed (Vroni, 2026-12-06). One statement, by lower-case id.
+     *
+     * @param array<string> $artistIds
+     *
+     * @return array<string, array{name: string, count: int}>
+     */
+    public function pickedByIds(array $artistIds): array
+    {
+        $artistIds = array_values(array_unique(array_map(strtolower(...), array_filter($artistIds, Uuid::isValid(...)))));
+
+        if ($artistIds === []) {
+            return [];
+        }
+
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT artist.id, artist.name, COUNT(puzzle.id) FILTER (WHERE NOT {$hidden}) AS puzzles_count
+FROM artist
+LEFT JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
+LEFT JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
+WHERE artist.id = ANY(:artistIds::uuid[])
+GROUP BY artist.id
+SQL, [
+            'artistIds' => '{' . implode(',', $artistIds) . '}',
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ])->fetchAllAssociative();
+
+        $picked = [];
+
+        foreach ($rows as $row) {
+            assert(is_string($row['id']) && is_string($row['name']));
+            $picked[strtolower($row['id'])] = [
+                'name' => $row['name'],
+                'count' => is_numeric($row['puzzles_count']) ? (int) $row['puzzles_count'] : 0,
+            ];
+        }
+
+        return $picked;
+    }
+
+    /**
      * The public artist filters' options (/puzzle, artist_filter_options) and the global search's artists: only artists
      * with at least one puzzle that is not kept secret (PuzzleArtists::sqlHidden()) - the artists the public list shows,
      * never one only secret puzzles have, nor a name nobody's puzzle carries yet. The folded name contains the folded
@@ -180,7 +225,7 @@ SQL, [
      */
     public function forFilter(string $query, int $limit = self::FILTER_LIMIT): array
     {
-        return array_map(ArtistOption::fromDatabaseRow(...), $this->filterRows($query, $limit, withTotal: false));
+        return array_map(static fn (array $row): ArtistOption => ArtistOption::fromDatabaseRow($row, $query), $this->filterRows($query, $limit, withTotal: false));
     }
 
     /**
@@ -194,7 +239,7 @@ SQL, [
         $rows = $this->filterRows($query, $limit, withTotal: true);
         $total = is_numeric($rows[0]['total_count'] ?? null) ? (int) $rows[0]['total_count'] : 0;
 
-        return [array_map(ArtistOption::fromDatabaseRow(...), $rows), $total];
+        return [array_map(static fn (array $row): ArtistOption => ArtistOption::fromDatabaseRow($row, $query), $rows), $total];
     }
 
     /**
@@ -204,7 +249,7 @@ SQL, [
     {
         $key = ArtistName::key($query);
         $hidden = PuzzleArtists::sqlHidden('puzzle');
-        $condition = $key !== '' ? 'AND artist.name_key LIKE :pattern' : '';
+        $condition = $key !== '' ? 'AND ' . ArtistName::sqlMatches('artist', 'pattern') : '';
         // Counted before LIMIT - one row per artist
         $total = $withTotal ? ', COUNT(*) OVER () AS total_count' : '';
 
@@ -214,11 +259,11 @@ SQL, [
         ];
 
         if ($key !== '') {
-            $parameters['pattern'] = '%' . addcslashes($key, '%_\\') . '%';
+            $parameters['pattern'] = ArtistName::likePattern($key);
         }
 
         return $this->database->executeQuery(<<<SQL
-SELECT artist.id, artist.name, artist.slug, COUNT(*) AS puzzles_count{$total}
+SELECT artist.id, artist.name, artist.slug, artist.other_names, COUNT(*) AS puzzles_count{$total}
 FROM artist
 INNER JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
 INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
@@ -261,7 +306,7 @@ SQL, $parameters)->fetchAllAssociative();
         $hidden = PuzzleArtists::sqlHidden('puzzle');
 
         $rows = $this->database->executeQuery(<<<SQL
-SELECT puzzle_artist.puzzle_id, artist.id, artist.name
+SELECT puzzle_artist.puzzle_id, artist.id, artist.name, artist.other_names
 FROM puzzle_artist
 INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
 INNER JOIN artist ON artist.id = puzzle_artist.artist_id
@@ -278,7 +323,7 @@ SQL, [
 
         foreach ($rows as $row) {
             assert(is_string($row['puzzle_id']) && is_string($row['id']) && is_string($row['name']));
-            $artists[strtolower($row['puzzle_id'])][] = ['id' => strtolower($row['id']), 'name' => $row['name']];
+            $artists[strtolower($row['puzzle_id'])][] = PuzzleArtists::entry(strtolower($row['id']), $row['name'], otherNames: $row['other_names'] ?? null);
         }
 
         return array_map(static fn (array $list): PuzzleArtists => new PuzzleArtists($list), $artists);
@@ -295,7 +340,7 @@ SQL, [
         // The picker never names an artist only secret puzzles have - that alone would tell something of them; one
         // without any puzzle (a name just added) is found. Moderators see every artist
         $notOnlySecret = $withAllPuzzles ? '' : "HAVING COUNT(puzzle.id) = 0 OR COUNT(puzzle.id) FILTER (WHERE NOT {$hidden}) > 0";
-        $condition = $key !== '' ? 'WHERE artist.name_key LIKE :pattern' : '';
+        $condition = $key !== '' ? 'WHERE ' . ArtistName::sqlMatches('artist', 'pattern') : '';
 
         $parameters = [
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -303,7 +348,7 @@ SQL, [
         ];
 
         if ($key !== '') {
-            $parameters['pattern'] = '%' . addcslashes($key, '%_\\') . '%';
+            $parameters['pattern'] = ArtistName::likePattern($key);
         }
 
         $rows = $this->database->executeQuery(<<<SQL
@@ -311,6 +356,7 @@ SELECT
     artist.id,
     artist.name,
     artist.slug,
+    artist.other_names,
     COUNT(puzzle.id) FILTER (WHERE NOT {$hidden}) AS puzzles_count{$allPuzzles}
 FROM artist
 LEFT JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
@@ -322,6 +368,6 @@ ORDER BY puzzles_count DESC, artist.name, artist.id
 LIMIT :limit
 SQL, $parameters)->fetchAllAssociative();
 
-        return array_map(ArtistOption::fromDatabaseRow(...), $rows);
+        return array_map(static fn (array $row): ArtistOption => ArtistOption::fromDatabaseRow($row, $query), $rows);
     }
 }

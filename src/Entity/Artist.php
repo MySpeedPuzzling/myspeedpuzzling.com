@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\ArtistName;
 
 /**
  * The artist or designer of a puzzle's picture (docs/features/artists/README.md) - a catalogue entity like a brand.
@@ -30,6 +31,24 @@ class Artist
     public const int MAX_NAME_LENGTH = 120;
     public const int MAX_BIO_LENGTH = 2000;
     public const int MAX_LINKS = 5;
+    public const int MAX_OTHER_NAMES = 20;
+
+    /**
+     * Other names of the same person - aliases, pen names, other spellings ("Tom Shifter Wood" of Tom Wood,
+     * docs/features/artists/other-names.md). Cleaned (ArtistName::clean()), none folding equal to the main name or to
+     * each other - change them with changeOtherNames()
+     *
+     * @var list<string>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => '[]'])]
+    public array $otherNames = [];
+
+    // The other names' folded keys, one per line wrapped in "\n" ("\nkey\nkey2\n", '' for none) - "contains" and
+    // "is exactly" in SQL (ArtistNames::sqlMatches(), ArtistRepository::findByAnyNameKey()), like puzzle.search_names
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, options: ['default' => ''])]
+    public string $otherNameKeys = '';
 
     /**
      * Up to MAX_LINKS web addresses (website, Instagram, shop…) - filled from P6 on
@@ -89,6 +108,29 @@ class Artist
         $this->nameKey = $nameKey;
         $this->slug = $slug;
         $this->updatedAt = $now;
+    }
+
+    /**
+     * A moderator sets the other names (ChangeArtistOtherNamesHandler, a merge, a rename to one of them) - cleaned and
+     * deduplicated here, none another artist has (checked by the caller under ArtistName::LOCK_KEY).
+     *
+     * @param list<string> $otherNames
+     */
+    public function changeOtherNames(array $otherNames, DateTimeImmutable $now): void
+    {
+        $this->otherNames = ArtistName::cleanOthers($otherNames, $this->name);
+        $this->otherNameKeys = ArtistName::keysLine($this->otherNames);
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Every folded key of the artist - the main name first.
+     *
+     * @return list<string>
+     */
+    public function allNameKeys(): array
+    {
+        return array_values(array_unique([$this->nameKey, ...array_map(ArtistName::key(...), $this->otherNames)]));
     }
 
     /**

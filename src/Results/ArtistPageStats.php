@@ -36,6 +36,8 @@ readonly final class ArtistPageStats
         public int $solvesCount,
         public int $brandsCount,
         public DateTimeImmutable $updatedAt,
+        /** @var list<string> "Also known as" (docs/features/artists/other-names.md) */
+        public array $otherNames = [],
     ) {
     }
 

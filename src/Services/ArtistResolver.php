@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\ArtistName;
  * approval queue), AddApprovedPuzzleHandler (internal API), later the change proposals and the add form.
  *
  * Two steps, so a refused save creates nothing: assertResolvable() checks without changing anything, resolve() then
- * finds or creates. A whole list is resolved in one call - two names folding the same, or two new artists of the same
+ * finds or creates. A typed other name of an artist ("Tom Shifter Wood") is that artist (findByAnyNameKey()). A whole list is resolved in one call - two names folding the same, or two new artists of the same
  * slug, are known to each other before the flush (the database does not see either yet).
  *
  * Not race-safe across requests: two players typing the same new name in the same second - the unique key refuses
@@ -84,7 +84,7 @@ readonly final class ArtistResolver
             } else {
                 $name = (string) $choice->name;
                 $key = ArtistName::key($name);
-                $artist = $createdByKey[$key] ?? $this->artistRepository->findByNameKey($key);
+                $artist = $createdByKey[$key] ?? $this->artistRepository->findByAnyNameKey($key);
 
                 if ($artist === null) {
                     $artist = new Artist(
@@ -115,6 +115,6 @@ readonly final class ArtistResolver
     {
         $key = ArtistName::key($name);
 
-        return $key !== '' ? $this->artistRepository->findByNameKey($key) : null;
+        return $key !== '' ? $this->artistRepository->findByAnyNameKey($key) : null;
     }
 }

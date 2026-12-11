@@ -19,12 +19,45 @@
         <div class="col-lg-6">
             <div class="border rounded-3 p-3 mb-3 shadow-sm">
                 <h2 class="h6">Rename</h2>
-                <p class="small text-muted">Fix the spelling. A name another artist has already is refused - merge into that one instead. The old address redirects to the new one.</p>
+                <p class="small text-muted">Fix the spelling. A name another artist has already (also as an other name) is refused - merge into that one instead. The old address redirects to the new one.</p>
                 <form method="post" action="{{ path('admin_artist_rename', {artistId: artist.id}) }}" class="d-flex flex-wrap gap-2">
                     <input type="hidden" name="_token" value="{{ csrf_token('artist-' ~ artist.id) }}">
                     <label class="visually-hidden" for="artist-name">Name</label>
                     <input type="text" id="artist-name" name="name" value="{{ artist.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\Artist::MAX_NAME_LENGTH') }}" required class="form-control flex-grow-1 w-auto">
                     <button type="submit" class="btn btn-primary">Rename</button>
+                </form>
+            </div>
+
+            {# docs/features/artists/other-names.md - one row per name, × removes it, Save sends the whole list #}
+            <div class="border rounded-3 p-3 mb-3 shadow-sm" data-artist-other-names-card>
+                <h2 class="h6">Other names</h2>
+                <p class="small text-muted">Pen names, other spellings, the name as another brand prints it. Every search finds the artist by them, the artist's page shows them as "Also known as". Only names printed on a box or used publicly by the artist.</p>
+                <form method="post" action="{{ path('admin_artist_other_names', {artistId: artist.id}) }}"
+                      data-controller="optional-rows"
+                      data-optional-rows-index-value="{{ artist.otherNames|length }}"
+                      data-optional-rows-max-value="{{ constant('SpeedPuzzling\\Web\\Entity\\Artist::MAX_OTHER_NAMES') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('artist-' ~ artist.id) }}">
+                    {# Enter in a field saves - the first submit button of a form is the one Enter presses, not "Make main" #}
+                    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Save other names</button>
+                    <div data-optional-rows-target="rows">
+                        {% for other_name in artist.otherNames %}
+                            <div class="input-group input-group-sm mb-2" data-optional-rows-target="row">
+                                <input type="text" name="otherNames[]" value="{{ other_name }}" aria-label="Other name" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\Artist::MAX_NAME_LENGTH') }}" class="form-control">
+                                <button type="submit" class="btn btn-outline-secondary" formaction="{{ path('admin_artist_rename', {artistId: artist.id}) }}" name="name" value="{{ other_name }}" title="Show this name everywhere; {{ artist.name }} becomes an other name">Make main</button>
+                                <button type="button" class="btn btn-outline-secondary" data-action="optional-rows#remove" aria-label="Remove {{ other_name }}">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <template data-optional-rows-target="template">
+                        <div class="input-group input-group-sm mb-2" data-optional-rows-target="row">
+                            <input type="text" name="otherNames[]" aria-label="Other name" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\Artist::MAX_NAME_LENGTH') }}" class="form-control">
+                            <button type="button" class="btn btn-outline-secondary" data-action="optional-rows#remove" aria-label="Remove">&times;</button>
+                        </div>
+                    </template>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-link px-0" data-optional-rows-target="add" data-action="optional-rows#add">+ Add name</button>
+                        <button type="submit" class="btn btn-sm btn-primary ms-auto">Save other names</button>
+                    </div>
                 </form>
             </div>
 
@@ -42,6 +75,10 @@
                             max: 1,
                             create: false,
                         }, with_context = false) }}
+                    </div>
+                    <div class="form-check small mb-2">
+                        <input class="form-check-input" type="checkbox" name="keepNames" value="1" id="artist-merge-keep-names" checked>
+                        <label class="form-check-label" for="artist-merge-keep-names">Keep “{{ artist.name }}”{{ artist.otherNames is not empty ? ' and its other names' }} as other names of that artist (untick for a typo)</label>
                     </div>
                     <button type="submit" class="btn btn-warning">Merge</button>
                 </form>

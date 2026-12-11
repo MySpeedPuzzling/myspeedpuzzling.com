@@ -118,7 +118,7 @@ SQL;
 
     /**
      * Whether the puzzle has exactly these artists, in this order - a typed name counts as the artist of that folded
-     * name (created since by another proposal or an edit).
+     * name - main or other (created or given that other name since by another proposal or an edit).
      *
      * @param list<Artist> $artists
      */
@@ -132,7 +132,7 @@ SQL;
             $mine = $this->artists[$index];
             $same = $mine['id'] !== null
                 ? $mine['id'] === strtolower($artist->id->toString())
-                : ArtistName::key($mine['name']) === $artist->nameKey;
+                : in_array(ArtistName::key($mine['name']), $artist->allNameKeys(), true);
 
             if ($same === false) {
                 return false;

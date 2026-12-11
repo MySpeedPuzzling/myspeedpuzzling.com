@@ -46,6 +46,7 @@ SELECT
     artist.bio,
     artist.country_code,
     artist.links,
+    artist.other_names,
     artist.updated_at,
     COUNT(puzzle.id) AS puzzles_count,
     COALESCE(SUM(puzzle_statistics.solved_times_count), 0) AS solves_count,
@@ -75,6 +76,7 @@ SQL, [
          *     bio: null|string,
          *     country_code: null|string,
          *     links: null|string,
+         *     other_names: string,
          *     updated_at: string,
          *     puzzles_count: int,
          *     solves_count: int|string,
@@ -103,6 +105,7 @@ SQL, [
             solvesCount: (int) $row['solves_count'],
             brandsCount: $row['brands_count'],
             updatedAt: new DateTimeImmutable($row['updated_at']),
+            otherNames: ArtistDirectoryEntry::otherNamesFromJson($row['other_names']),
         );
     }
 
@@ -321,7 +324,7 @@ SQL, [
     /**
      * The A-Z list: every artist with at least one puzzle that is not kept secret (an artist without one is reachable
      * by its URL, never listed), sorted by name with accents ignored. `$query` keeps the artists whose folded name
-     * contains it - the same comparison as the picker.
+     * contains it - main or other name, the same comparison as the picker.
      *
      * @return list<ArtistDirectoryEntry>
      */
@@ -333,14 +336,15 @@ SQL, [
         $condition = '';
 
         if ($key !== '') {
-            $condition = 'AND artist.name_key LIKE :pattern';
-            $parameters['pattern'] = '%' . addcslashes($key, '%_\\') . '%';
+            $condition = 'AND ' . ArtistName::sqlMatches('artist', 'pattern');
+            $parameters['pattern'] = ArtistName::likePattern($key);
         }
 
         $rows = $this->database->executeQuery(<<<SQL
 SELECT
     artist.name,
     artist.slug,
+    artist.other_names,
     upper(left(immutable_unaccent(artist.name), 1)) AS first_letter,
     COUNT(*) AS puzzles_count
 FROM artist
@@ -360,6 +364,7 @@ SQL, $parameters)->fetchAllAssociative();
                 slug: $row['slug'],
                 letter: preg_match('/^[A-Z]$/', $row['first_letter']) === 1 ? $row['first_letter'] : ArtistDirectoryEntry::OTHER_LETTER,
                 puzzlesCount: $row['puzzles_count'],
+                otherNames: ArtistDirectoryEntry::otherNamesFromJson($row['other_names'] ?? null),
             );
         }, $rows);
     }

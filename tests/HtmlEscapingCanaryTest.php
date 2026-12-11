@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -369,6 +370,27 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             self::assertStringContainsString('Zyxwvut</span> ' . self::ESCAPED, $content, "{$url}: the player is not found - no canary");
             self::assertStringContainsString('Zyxwvut</span> Club ' . self::ESCAPED, $content, "{$url}: the organizer is not found - no canary");
             $this->assertEscaped($content, "site search results ({$url})");
+        }
+    }
+
+    /**
+     * An artist found by one of its other names (docs/features/artists/other-names.md): "Matched: …" in the site search
+     * is a translation printed raw, the other name inside it is typed text (a merge keeps a player's typed name)
+     */
+    public function testArtistOtherNameInTheSiteSearch(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE artist SET other_names = :names, other_name_keys = :keys WHERE id = :id',
+            ['names' => json_encode(['Qwzrtk ' . self::PAYLOAD]), 'keys' => "\nqwzrtk " . strtolower(self::PAYLOAD) . "\n", 'id' => ArtistFixture::ARTIST_CLARA],
+        );
+
+        foreach (['/en/search/results?q=qwzrtk', '/en/search?q=qwzrtk'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(ArtistFixture::ARTIST_CLARA_NAME, $content, "{$url}: the artist is not found - no canary");
+            $this->assertEscaped($content, "site search artist other name ({$url})");
         }
     }
 

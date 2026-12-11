@@ -346,7 +346,7 @@ readonly final class PuzzleTextSearch
     }
 
     /**
-     * An artist of the puzzle has a name containing the query (docs/features/artists/README.md "Search", 3+ characters).
+     * An artist of the puzzle has a name - main or other (docs/features/artists/other-names.md) - containing the query (docs/features/artists/README.md "Search", 3+ characters).
      * The artists' puzzles are read once (an InitPlan) and looked up by the primary key, so the trigram bitmaps of the
      * names and codes stay one BitmapOr - `IN (SELECT …)` in an OR made the planner scan every puzzle (local copy,
      * 41k puzzles, 12k artist links: 0.3 → 9 ms for "parrot", the array form 0.4 ms). A secret puzzle is never found
@@ -356,7 +356,7 @@ readonly final class PuzzleTextSearch
     {
         return "({$alias}.id = ANY(ARRAY(SELECT pts_pa.puzzle_id FROM puzzle_artist pts_pa"
             . ' INNER JOIN artist pts_artist ON pts_artist.id = pts_pa.artist_id'
-            . ' WHERE pts_artist.name_key LIKE :ptsArtistContains))'
+            . ' WHERE (pts_artist.name_key LIKE :ptsArtistContains OR pts_artist.other_name_keys LIKE :ptsArtistContains)))'
             . ' AND ' . self::codesPublic($alias) . ')';
     }
 

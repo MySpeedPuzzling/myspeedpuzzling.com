@@ -6,7 +6,8 @@
     Variables:
       name      - the <select>'s name without the [] (a form field's full_name, or the add form's plain `puzzle_artists`)
       id        - the <select>'s id (a <label for> points at it)
-      selected  - the artists picked, in order: [{value, text}] - shown again on a refused form
+      selected  - the artists picked, in order: [{value, text, count?}] - shown again on a refused form; `count` (puzzles,
+                  ArtistPickerType) shows as "Name (count)" on the chosen artist
       max       - at most this many (Puzzle::MAX_ARTISTS)
       create    - optional, false = only artists that exist (no typed new names)
 #}
@@ -29,7 +30,7 @@
             autocomplete="off"
             data-artist-picker-target="select">
         {% for artist in selected %}
-            <option value="{{ artist.value }}" selected>{{ artist.text }}</option>
+            <option value="{{ artist.value }}" selected{% if artist.count is defined %} data-count="{{ artist.count }}"{% endif %}>{{ artist.text }}</option>
         {% endfor %}
     </select>
 </div>

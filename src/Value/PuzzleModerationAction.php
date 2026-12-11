@@ -31,6 +31,7 @@ enum PuzzleModerationAction: string
     // A moderator's artist tools (docs/features/artists/README.md) - no puzzle, the artist is in `details`; outside any
     // puzzle's history and earning no karma (KarmaDerivation lists its actions)
     case ArtistRenamed = 'artist_renamed';
+    case ArtistOtherNamesChanged = 'artist_other_names_changed';
     case ArtistMerged = 'artist_merged';
     case ArtistDeleted = 'artist_deleted';
 }

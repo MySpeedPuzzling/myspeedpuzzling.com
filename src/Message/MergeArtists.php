@@ -24,6 +24,8 @@ readonly final class MergeArtists implements SerializedByLocks
         public string $moderatorId,
         /** @var list<string> The duplicate's puzzles when the merge was asked for */
         public array $puzzleIds = [],
+        // The duplicate's names stay findable as other names of the survivor - off for a typo nobody should find
+        public bool $keepNames = true,
     ) {
     }
 

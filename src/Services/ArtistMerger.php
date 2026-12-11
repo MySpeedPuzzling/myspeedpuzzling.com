@@ -17,8 +17,8 @@ use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
  * Folds a duplicate artist into another one - the one place that does it (docs/features/artists/README.md, like
  * ManufacturerMerger for brands). Every puzzle of the duplicate gets the survivor in the duplicate's place, through
  * Puzzle::changeArtists() - a puzzle that has both keeps the survivor where it was. The duplicate's slug (and every
- * slug that redirected to it) redirects to the survivor, what only the duplicate's profile knew is kept, and the
- * duplicate is deleted. The change proposals naming it (proposed, or as the puzzle had it when filed) name the survivor
+ * slug that redirected to it) redirects to the survivor, what only the duplicate's profile knew is kept, its names
+ * become the survivor's other names (unless the moderator says it was a typo), and the duplicate is deleted. The change proposals naming it (proposed, or as the puzzle had it when filed) name the survivor
  * instead, and the duplicate's page maintainers and claims move to the survivor (ArtistPageTeamMerger). A new reference
  * to an artist must be moved here too. Callers validate first: this only applies.
  */
@@ -37,7 +37,7 @@ readonly final class ArtistMerger
     /**
      * @return array{movedPuzzles: int, movedProposals: int, redirectedSlugs: list<string>}
      */
-    public function merge(Artist $duplicate, Artist $into): array
+    public function merge(Artist $duplicate, Artist $into, bool $keepNames = true): array
     {
         if ($duplicate->id->equals($into->id)) {
             throw new \LogicException('An artist cannot be merged into itself.');
@@ -74,6 +74,12 @@ readonly final class ArtistMerger
 
         if ($into->links === []) {
             $into->links = $duplicate->links;
+        }
+
+        // The duplicate's names stay findable as the survivor's other names ("Tom Shifter Wood" merged into Tom Wood -
+        // docs/features/artists/other-names.md); its own first, the survivor's cap keeps the first ones
+        if ($keepNames) {
+            $into->changeOtherNames([...$into->otherNames, $duplicate->name, ...$duplicate->otherNames], $this->clock->now());
         }
 
         // The page's maintainers and claims (P6) - before the duplicate's rows cascade away with it

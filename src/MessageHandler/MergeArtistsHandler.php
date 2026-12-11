@@ -59,7 +59,7 @@ readonly final class MergeArtistsHandler
             }
         }
 
-        $merged = $this->artistMerger->merge($duplicate, $into);
+        $merged = $this->artistMerger->merge($duplicate, $into, $message->keepNames);
 
         $this->puzzleModerationDecisionRecorder->record(
             action: PuzzleModerationAction::ArtistMerged,
@@ -72,6 +72,7 @@ readonly final class MergeArtistsHandler
                 'movedPuzzles' => $merged['movedPuzzles'],
                 'movedProposals' => $merged['movedProposals'],
                 'redirectedSlugs' => $merged['redirectedSlugs'],
+                'keptNames' => $message->keepNames,
             ],
         );
     }

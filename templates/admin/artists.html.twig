@@ -31,7 +31,12 @@
                 <tbody>
                     {% for artist in artists %}
                         <tr data-testid="admin-artist-row">
-                            <td><a href="{{ path('admin_artist_detail', {artistId: artist.id}) }}">{{ artist.name }}</a></td>
+                            <td>
+                                <a href="{{ path('admin_artist_detail', {artistId: artist.id}) }}">{{ artist.name }}</a>
+                                {% if artist.otherNames is not empty %}
+                                    <div class="small text-muted text-break" data-artist-other-names>also {{ artist.otherNames|join(', ') }}</div>
+                                {% endif %}
+                            </td>
                             <td class="text-end">
                                 {{ artist.puzzlesCount }}
                                 {% if artist.allPuzzlesCount > artist.puzzlesCount %}

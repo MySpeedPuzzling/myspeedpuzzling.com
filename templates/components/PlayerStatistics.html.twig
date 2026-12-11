@@ -142,9 +142,10 @@
         {% endif %}
 
         {% if is_member %}
-            <button type="button" class="pstats-filters-button{{ filters.activeCount > 0 ? ' is-on' }}" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal" data-testid="statistics-filters">
+            {% set active_count = filters.activeCount + this.ownFilterCount %}
+            <button type="button" class="pstats-filters-button{{ active_count > 0 ? ' is-on' }}" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal" data-testid="statistics-filters">
                 <i class="bi bi-sliders" aria-hidden="true"></i>
-                {{ 'statistics.page.filters'|trans }}{% if filters.activeCount > 0 %} · {{ filters.activeCount }}{% endif %}
+                {{ 'statistics.page.filters'|trans }}{% if active_count > 0 %} · {{ active_count }}{% endif %}
             </button>
         {% else %}
             <button type="button" class="pstats-filters-button is-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="statistics-filters-locked">
@@ -154,8 +155,12 @@
         {% endif %}
     </div>
 
-    {% if is_member and filters.activeCount > 0 %}
+    {% if is_member and (filters.activeCount > 0 or this.ownFilterCount > 0) %}
         <div class="pstats-active-filters">
+            {# The owner's own fields (docs/features/own-field-filters.md) - chosen in the "My fields" section #}
+            {% for line in this.ownCounts|filter(line => line.filtered) %}
+                <span class="pstats-pill" data-testid="statistics-own-pill">{{ line.field.label }}: {{ line.chips|filter(chip => chip.active)|map(chip => chip.label)|join(', ') }}</span>
+            {% endfor %}
             {% if filters.onlyFirstTries %}<span class="pstats-pill">{{ 'statistics.page.filter.first_tries'|trans }}</span>{% endif %}
             {% if filters.onlyUnboxed %}<span class="pstats-pill">{{ 'statistics.page.filter.unboxed'|trans }}</span>{% endif %}
             {% if filters.where is not null %}<span class="pstats-pill">{{ ('statistics.page.filter.where_' ~ filters.where)|trans }}</span>{% endif %}
@@ -169,8 +174,12 @@
     {% if totals.solves == 0 and totals.pieces == 0 %}
         {# --- Nothing in this period --------------------------------------------------------------------------- #}
         <div class="pstats-empty">
-            {% if filters.activeCount > 0 or report.scope.value != 'all' %}
+            {% if filters.activeCount > 0 or this.ownFilterCount > 0 or report.scope.value != 'all' %}
                 <p class="mb-0">{{ 'statistics.page.empty_filtered'|trans }}</p>
+                {# Own fields chosen to nothing: their chips stay, so a value can be taken away again #}
+                {% if is_member and this.ownFilterCount > 0 %}
+                    <div class="mt-3 text-start">{{ include('player_statistics/_own_fields.html.twig', {lines: this.ownCounts}, with_context = false) }}</div>
+                {% endif %}
             {% else %}
                 <div class="mb-3" role="alert">{{ 'statistics.no_results'|trans|raw }}</div>
 
@@ -232,6 +241,7 @@
 
         {% if is_member %}
             {{ include('player_statistics/_member_sections.html.twig') }}
+            {{ include('player_statistics/_own_fields.html.twig', {lines: this.ownCounts}, with_context = false) }}
         {% else %}
             {{ include('player_statistics/_free_sections.html.twig') }}
         {% endif %}

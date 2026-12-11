@@ -53,6 +53,11 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 - `StatisticsFilters` (members): sizes and brands (by name) as chips, first tries, unboxed, where (events/home),
   timing (timed/relax). Their options come from the period before any filter. Sheet `#pstats-filters-modal`
   (fullscreen on phones), changes apply live, the active ones show as pills over the tiles.
+- **The owner's own fields** (members, the signed-in owner only - `own-field-filters.md` F5, F6): `?f[<field id>]=…`
+  keeps only the results `OwnFieldMatches` returns (`StatisticsFilters::$onlyResults`, never from the URL itself);
+  the "My fields" card after "How the puzzles were solved" counts each countable field's values over the period's
+  solves with every other filter (facet counts, `PlayerStatisticsReport::$resultIdsBeforeOwnFields`), each chip a
+  `toggleOwn` LiveAction; the chosen values show as a pill and count on the Filters button. Stripped for anybody else.
 - One-of choices (scope, where, timing) are buttons + LiveActions, not `data-model` radios: Live never matches a
   radio's `""` with a null prop, so "All" never looked chosen.
 

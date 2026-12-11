@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Filtering by own fields (`docs/features/own-field-filters.md`, 2026-12-11)
+
+- [ ] Walk My data, the own profile's filters menu and the statistics "My fields" card in the iOS and Android apps (chips in a dropdown on the profile; a native sheet may fit the apps better)
+- [ ] Reply to Riley (F266) once deployed - draft only, Jan sends
+- [ ] Profile list: number / date ranges if anybody asks (today only the counted kinds, the rest via the link to My data)
+
 ## First tries and duplicates - results on another tab (`docs/features/first-try-integrity.md`, 2026-12-11)
 
 - [ ] Puzzle page "My attempts": say when the viewer also has results of the puzzle on another tab (e.g. on Solo:

@@ -44,23 +44,28 @@ readonly final class OwnFieldsInMyData
 
     /**
      * @param list<string> $solvingTimeIds the results of the page
+     * @param null|list<CustomFieldOverview> $fields the signed-in player's fields when the page read them already
+     *                                               (OwnFieldFilterSetup::$fields) - one statement less
      */
-    public function onResultsOfSignedInViewer(array $solvingTimeIds): MyDataOwnFields
+    public function onResultsOfSignedInViewer(array $solvingTimeIds, null|array $fields = null): MyDataOwnFields
     {
         return $this->read(
             static fn (CustomFieldOverview $field): bool => $field->isUsableOnResults(),
             fn (string $viewerId): array => $this->getCustomValues->forViewer($solvingTimeIds, $viewerId),
+            $fields,
         );
     }
 
     /**
      * @param list<string> $collectionItemIds the collection items of the page
+     * @param null|list<CustomFieldOverview> $fields the signed-in player's fields when the page read them already
      */
-    public function onCollectionItemsOfSignedInViewer(array $collectionItemIds): MyDataOwnFields
+    public function onCollectionItemsOfSignedInViewer(array $collectionItemIds, null|array $fields = null): MyDataOwnFields
     {
         return $this->read(
             static fn (CustomFieldOverview $field): bool => $field->isUsableOnCollectionItems(),
             fn (string $viewerId): array => $this->getCollectionItemCustomValues->forViewer($collectionItemIds, $viewerId),
+            $fields,
         );
     }
 
@@ -97,8 +102,9 @@ readonly final class OwnFieldsInMyData
     /**
      * @param callable(CustomFieldOverview): bool $inUse
      * @param callable(string): array<string, CustomValues> $valuesOfViewer
+     * @param null|list<CustomFieldOverview> $readFields
      */
-    private function read(callable $inUse, callable $valuesOfViewer): MyDataOwnFields
+    private function read(callable $inUse, callable $valuesOfViewer, null|array $readFields): MyDataOwnFields
     {
         try {
             $viewerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
@@ -107,7 +113,7 @@ readonly final class OwnFieldsInMyData
                 return new MyDataOwnFields();
             }
 
-            $fields = array_values(array_filter($this->getCustomFields->ofPlayer($viewerId), $inUse));
+            $fields = array_values(array_filter($readFields ?? $this->getCustomFields->ofPlayer($viewerId), $inUse));
 
             if ($fields === []) {
                 return new MyDataOwnFields();

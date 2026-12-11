@@ -1,0 +1,31 @@
+{#
+    "My fields" (docs/features/own-field-filters.md F6): the owner's own fields counted over the period's results -
+    "Bought 12 · Traded 4 · Not filled 30" - each chip filters the whole page (a second tap takes it away); a field's
+    own choice keeps its counts (facet counts). Rendered for the signed-in owner who is a member only: `lines` is empty
+    for everybody else (PlayerStatistics reads nothing for them).
+
+    Variables: lines (list of OwnFieldCountLine).
+#}
+{% if lines is not empty %}
+    <section class="pstats-card" aria-labelledby="pstats-own-title" data-testid="statistics-own-fields">
+        <div class="pstats-card__head">
+            <h2 class="pstats-card__title" id="pstats-own-title">{{ 'own_field_filter.heading'|trans }}</h2>
+        </div>
+        {% for line in lines %}
+            <div class="pstats-own" data-testid="statistics-own-field" data-field="{{ line.field.id }}">
+                <h3 class="pstats-own__label">{{ line.field.label }}</h3>
+                <div class="pstats-own__chips">
+                    {% for chip in line.chips %}
+                        <button type="button" class="btn btn-sm rounded-pill {{ chip.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                data-action="live#action" data-live-action-param="toggleOwn"
+                                data-live-field-param="{{ line.field.id }}" data-live-token-param="{{ chip.token }}"
+                                aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="statistics-own-chip" data-count="{{ chip.count }}">
+                            {{ chip.label }} <span class="pstats-own__n">{{ chip.count|locale_number }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+        <p class="pstats-card__hint">{{ 'own_field_filter.statistics_hint'|trans }}</p>
+    </section>
+{% endif %}

@@ -128,6 +128,18 @@ readonly final class PlayerStatisticsReportBuilder
         arsort($sizeOptions);
         arsort($brandOptions);
 
+        // What the owner's own fields count over (docs/features/own-field-filters.md F6): the shown results, or - with a
+        // filter by own fields on - the ones every other filter keeps
+        $beforeOwnFields = $scopedPeriod;
+
+        if ($filters->onlyResults !== null) {
+            $others = $filters->withOnlyResults(null);
+            $beforeOwnFields = array_merge(...array_map(
+                fn (string $type): array => $this->within(array_values(array_filter($allByType[$type], $others->matches(...))), $period),
+                $types,
+            ));
+        }
+
         return new PlayerStatisticsReport(
             period: $period,
             scope: $scope,
@@ -157,6 +169,11 @@ readonly final class PlayerStatisticsReportBuilder
                 array_keys($brandOptions),
                 array_values($brandOptions),
             ),
+            // The solves the tiles count: never a suspicious result, never an unfinished one
+            resultIdsBeforeOwnFields: array_values(array_unique(array_map(
+                static fn (SolvedPuzzle $result): string => $result->timeId,
+                array_filter($beforeOwnFields, static fn (SolvedPuzzle $result): bool => $result->suspicious === false && $result->isSolve()),
+            ))),
         );
     }
 

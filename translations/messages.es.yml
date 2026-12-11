@@ -2632,7 +2632,7 @@ badges:
         "text": "Cuánto debería llevarte un puzzle y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
-        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y cada número frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos o tus propias fechas."
+        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y cada número frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
         "short": "Gráficos, mejores marcas y filtros"
       "leaderboard_chart":
         "title": "Dónde estás en cada puzzle"
@@ -20261,3 +20261,15 @@ event_day_hint:
     results: "Otros hicieron este puzle en %event% el %day%. ¿El tuyo también fue ese día?"
     use: "Usar %day%"
     keep: "Mantener mi fecha"
+own_field_filter:
+    heading: "Mis campos"
+    not_filled: "Sin rellenar"
+    not_rated: "Sin valorar"
+    filled: "Rellenado"
+    empty: "Vacío"
+    from: "Desde"
+    to: "Hasta"
+    statistics_hint: "Toca un valor para ver solo esos resultados. Solo tú ves tus campos."
+    profile_open: "Filtrar por mis campos"
+    profile_none: "Ninguno de tus campos se puede elegir aquí: los campos de número, fecha y texto se filtran en Mis datos."
+    profile_more: "Todos mis campos en Mis datos"

@@ -1,0 +1,50 @@
+{#
+    The player's own fields as filters inside "Filters" (docs/features/own-field-filters.md "What filters how"): a text
+    field is filled / empty, a number or date field a from - to range. The fields picked from a list of values
+    ("one of a list", tags, yes/no, rating) are filtered by the chips of their count lines (_own_counts.html.twig);
+    their chosen values travel with this form as hidden inputs, like the piece chips.
+
+    The labels are the signed-in player's own fields (OwnFieldFilterOptions) - this page is theirs alone.
+#}
+{% for field_id, condition in criteria.ownFields.conditions %}
+    {% set filter = own_filters.filter(field_id) %}
+    {% if filter is not null and filter.countable %}
+        <input type="hidden" name="f[{{ field_id }}]" value="{{ condition.spec }}">
+    {% endif %}
+{% endfor %}
+
+{% set plain = own_filters.notCountable %}
+{% if plain is not empty %}
+    <fieldset class="mt-3" data-testid="my-data-own-filters">
+        <legend class="fs-sm fw-semibold mb-1">{{ 'own_field_filter.heading'|trans }}</legend>
+        <div class="row g-2 align-items-end">
+            {% for filter in plain %}
+                {% set condition = criteria.ownFields.of(filter.id) %}
+                {% set input_id = 'my-data-own-' ~ loop.index %}
+                {% if filter.range %}
+                    {% set kind = filter.field.type.value == 'date' ? 'date' : 'number' %}
+                    {% set ranged = condition is not null and condition.range %}
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <span class="form-label fs-sm mb-1 d-block" id="{{ input_id }}-label">{{ filter.label }}</span>
+                        <div class="d-flex align-items-center gap-1" role="group" aria-labelledby="{{ input_id }}-label">
+                            <input class="form-control" type="{{ kind }}" {% if kind == 'number' %}step="any" inputmode="decimal"{% endif %}
+                                   name="f[{{ filter.id }}][from]" value="{{ ranged ? condition.from }}" aria-label="{{ 'own_field_filter.from'|trans }}" placeholder="{{ 'own_field_filter.from'|trans }}">
+                            <span aria-hidden="true">–</span>
+                            <input class="form-control" type="{{ kind }}" {% if kind == 'number' %}step="any" inputmode="decimal"{% endif %}
+                                   name="f[{{ filter.id }}][to]" value="{{ ranged ? condition.to }}" aria-label="{{ 'own_field_filter.to'|trans }}" placeholder="{{ 'own_field_filter.to'|trans }}">
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="col-6 col-md-3 col-lg-2">
+                        <label class="form-label fs-sm mb-1" for="{{ input_id }}">{{ filter.label }}</label>
+                        <select class="form-select" id="{{ input_id }}" name="f[{{ filter.id }}]">
+                            <option value="">{{ 'my_data.filter.any'|trans }}</option>
+                            <option value="set" {{ condition is not null and condition.presence == 'set' ? 'selected' }}>{{ 'own_field_filter.filled'|trans }}</option>
+                            <option value="none" {{ condition is not null and condition.presence == 'none' ? 'selected' }}>{{ 'own_field_filter.empty'|trans }}</option>
+                        </select>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endif %}

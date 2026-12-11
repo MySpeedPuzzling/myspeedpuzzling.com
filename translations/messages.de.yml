@@ -2622,7 +2622,7 @@ badges:
         "text": "Wie lange ein Puzzle bei dir dauern sollte und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
-        "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und jede Zahl im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events oder eigenen Daten."
+        "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und jede Zahl im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
         "short": "Diagramme, Bestzeiten und Filter"
       "leaderboard_chart":
         "title": "Wo du bei jedem Puzzle stehst"
@@ -20258,3 +20258,15 @@ event_day_hint:
     results: "Andere haben dieses Puzzle bei %event% am %day% gelegt. War deins auch an dem Tag?"
     use: "%day% übernehmen"
     keep: "Mein Datum behalten"
+own_field_filter:
+    heading: "Meine Felder"
+    not_filled: "Nicht ausgefüllt"
+    not_rated: "Nicht bewertet"
+    filled: "Ausgefüllt"
+    empty: "Leer"
+    from: "Von"
+    to: "Bis"
+    statistics_hint: "Tippe auf einen Wert, um nur diese Ergebnisse zu sehen. Deine Felder siehst nur du."
+    profile_open: "Nach meinen Feldern filtern"
+    profile_none: "Keines deiner Felder lässt sich hier auswählen - Zahlen-, Datums- und Textfelder filterst du in Meine Daten."
+    profile_more: "Alle meine Felder in Meine Daten"

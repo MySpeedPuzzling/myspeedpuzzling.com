@@ -2697,7 +2697,7 @@ competition_referees:
         "text": "Le temps qu'un puzzle devrait vous prendre, et si vous l'avez battu une fois votre temps ajouté."
       "statistics":
         "title": "Statistiques avec graphiques et filtres"
-        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et chaque chiffre face à la période précédente, filtrés par taille, marque, premiers essais, événements ou vos propres dates."
+        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et chaque chiffre face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
         "short": "Graphiques, records et filtres"
       "leaderboard_chart":
         "title": "Votre place sur chaque puzzle"
@@ -20254,3 +20254,15 @@ event_day_hint:
     results: "D'autres ont fait ce puzzle à %event% le %day%. Le tien aussi ce jour-là ?"
     use: "Utiliser le %day%"
     keep: "Garder ma date"
+own_field_filter:
+    heading: "Mes champs"
+    not_filled: "Non rempli"
+    not_rated: "Non noté"
+    filled: "Rempli"
+    empty: "Vide"
+    from: "De"
+    to: "À"
+    statistics_hint: "Touche une valeur pour ne voir que ces résultats. Toi seul vois tes champs."
+    profile_open: "Filtrer par mes champs"
+    profile_none: "Aucun de tes champs ne se choisit ici : les champs nombre, date et texte se filtrent dans Mes données."
+    profile_more: "Tous mes champs dans Mes données"

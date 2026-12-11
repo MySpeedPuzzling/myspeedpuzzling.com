@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Sentry;
 
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Sentry\Event;
 use Sentry\ExceptionDataBag;
 use Sentry\Frame;
 use Sentry\Serializer\RepresentationSerializer;
 use Sentry\Stacktrace;
+use Sentry\StacktraceBuilder;
 use Sentry\State\HubInterface;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
 use SpeedPuzzling\Web\Message\SetCollectionItemsCustomValue;
@@ -109,6 +112,84 @@ final class OwnFieldsSentryScrubberTest extends KernelTestCase
         self::assertSame(['submitted' => '[withheld]'], $sentFrames[1]->getVars());
         self::assertSame(['type' => '[withheld]', 'choices' => '[withheld]', 'submitted' => '[withheld]'], $sentFrames[2]->getVars());
         self::assertSame(['values' => '[withheld]'], $sent->getStacktrace()?->getFrames()[0]->getVars());
+    }
+
+    public function testAStatementOfAFilterByOwnFieldsIsSentWithoutItsParameters(): void
+    {
+        $frames = [
+            new Frame('Doctrine\DBAL\Connection::executeQuery', 'Connection.php', 800, null, null, ['sql' => 'SELECT …', 'params' => ['playerId' => 'x', 'ownf0v' => [self::SECRET]]]),
+            new Frame('Doctrine\DBAL\Connection::executeQuery', 'Connection.php', 800, null, null, ['sql' => 'SELECT 1', 'params' => ['playerId' => 'x']]),
+            new Frame('SpeedPuzzling\Web\Query\GetOwnFieldMatches::resultIds', 'GetOwnFieldMatches.php', 50, null, null, ['playerId' => 'x', 'ownFields' => 'Object OwnFieldFilterSql']),
+        ];
+        $event = Event::createEvent();
+        $event->setExceptions([new ExceptionDataBag(new \RuntimeException('SQLSTATE'), new Stacktrace($frames))]);
+
+        $sentFrames = (new OwnFieldsSentryScrubber())->scrub($event)->getExceptions()[0]->getStacktrace()?->getFrames() ?? [];
+
+        self::assertSame(['sql' => '[withheld]', 'params' => '[withheld]'], $sentFrames[0]->getVars());
+        self::assertSame(['sql' => '[withheld]', 'params' => '[withheld]'], $sentFrames[1]->getVars(), 'with a filter statement on the stack every DBAL frame goes');
+        self::assertSame(['playerId' => '[withheld]', 'ownFields' => '[withheld]'], $sentFrames[2]->getVars());
+
+        // An event without a filter statement keeps DBAL's frames
+        $other = Event::createEvent();
+        $other->setExceptions([new ExceptionDataBag(new \RuntimeException('SQLSTATE'), new Stacktrace([new Frame('Doctrine\\DBAL\\Connection::executeQuery', 'Connection.php', 800, null, null, ['sql' => 'SELECT 1', 'params' => ['playerId' => 'x']])]))]);
+        $kept = (new OwnFieldsSentryScrubber())->scrub($other)->getExceptions()[0]->getStacktrace()?->getFrames() ?? [];
+        self::assertSame(['sql' => 'SELECT 1', 'params' => ['playerId' => 'x']], $kept[0]->getVars());
+    }
+
+    /**
+     * A real failing statement of a filter by own fields, as the client turns it into an event: the chosen value is
+     * nowhere in it - not in DBAL's frames (which hold the values positionally once the array is expanded), not in
+     * the message of any exception in the chain.
+     */
+    public function testARealFailingFilterStatementSendsNothingOfTheChosenValue(): void
+    {
+        self::bootKernel();
+        $options = self::getContainer()->get(HubInterface::class)->getClient()?->getOptions();
+        self::assertNotNull($options);
+        $connection = self::getContainer()->get(Connection::class);
+
+        try {
+            $connection->executeQuery(
+                'SELECT 1 FROM own_field_filter_no_such_table item WHERE (item.custom_values ->> :ownf0k) IN (:ownf0v)',
+                ['ownf0k' => self::FIELD_ID, 'ownf0v' => [self::SECRET, self::OTHER_SECRET]],
+                ['ownf0v' => ArrayParameterType::STRING],
+            );
+            self::fail('The statement must fail');
+        } catch (\Throwable $failure) {
+        }
+
+        $builder = new StacktraceBuilder($options, new RepresentationSerializer($options));
+        $exceptions = [];
+
+        for ($exception = $failure; $exception !== null; $exception = $exception->getPrevious()) {
+            $exceptions[] = new ExceptionDataBag($exception, $builder->buildFromException($exception));
+        }
+
+        $event = Event::createEvent();
+        $event->setExceptions($exceptions);
+        $before = $this->eventText($event);
+
+        if (ini_get('zend.exception_ignore_args') !== '1') {
+            self::assertStringContainsString(self::SECRET, $before, 'The frames do carry the value before the scrubber (else this test proves nothing)');
+        }
+
+        $this->assertCarriesNothing($this->eventText((new OwnFieldsSentryScrubber())->scrub($event)));
+    }
+
+    private function eventText(Event $event): string
+    {
+        $parts = [];
+
+        foreach ($event->getExceptions() as $exception) {
+            $parts[] = $exception->getValue();
+
+            foreach ($exception->getStacktrace()?->getFrames() ?? [] as $frame) {
+                $parts[] = $frame->getVars();
+            }
+        }
+
+        return (string) json_encode($parts);
     }
 
     public function testAMessageThatCarriesValuesIsPrintedWithoutThem(): void

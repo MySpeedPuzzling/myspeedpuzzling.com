@@ -343,6 +343,8 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/Api/PuzzleInsightsBatch.php',
             // SQL fragment of one typed search, built by the queries - not a service
             __DIR__ . '/../src/Services/PuzzleTextSearch.php',
+            // SQL of one filter by own fields, built by the pages for their queries - not a service
+            __DIR__ . '/../src/Services/OwnFieldFilter/OwnFieldFilterSql.php',
             // one opened file of SpreadsheetReader and the parts that read it - not services
             __DIR__ . '/../src/Services/SpreadsheetReader/Xlsx/',
             __DIR__ . '/../src/Services/SpreadsheetReader/Csv/',

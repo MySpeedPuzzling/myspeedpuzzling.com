@@ -19,6 +19,8 @@ readonly final class PlayerStatisticsReport
      * @param list<StatisticsPersonalBest> $personalBests
      * @param list<array{pieces: int, solves: int}> $sizeOptions
      * @param list<array{name: string, solves: int}> $brandOptions
+     * @param list<string> $resultIdsBeforeOwnFields the period's results in scope with every filter but the owner's own
+     *                                               fields' - what their counts per value count over
      */
     public function __construct(
         public StatisticsPeriod $period,
@@ -35,6 +37,7 @@ readonly final class PlayerStatisticsReport
         public null|StatisticsRecords $records,
         public array $sizeOptions,
         public array $brandOptions,
+        public array $resultIdsBeforeOwnFields = [],
     ) {
     }
 

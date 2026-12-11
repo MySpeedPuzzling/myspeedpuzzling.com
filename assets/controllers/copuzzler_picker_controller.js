@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { renderCreateOption } from '../tom_select_create_option.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 /**
  * Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md.
@@ -535,7 +536,7 @@ export default class extends Controller {
 
         this.collapsed = false;
         this.render();
-        this.pendingTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.pendingTarget.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
         (this.blocked.typed ? this.pendingAddTarget : this.pendingTarget).focus({ preventScroll: true });
     }
 

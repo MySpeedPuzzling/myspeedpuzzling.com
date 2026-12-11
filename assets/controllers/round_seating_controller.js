@@ -28,6 +28,7 @@ import {
     withFrom,
     copyRequestTargets,
 } from '../seating.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 const RESYNC_EVERY_MS = 60000;
 
@@ -1239,7 +1240,7 @@ export default class extends Controller {
         }
 
         this.requestProposal({ keepSeed: false });
-        this.autoPanelTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        this.autoPanelTarget.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
     }
 
     closeAuto() {
@@ -1545,7 +1546,7 @@ export default class extends Controller {
             this.copyPanelTarget.hidden = false;
             this.copyButtonTarget.setAttribute('aria-expanded', 'true');
             this.loadCopyTargets();
-            this.copyPanelTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            this.copyPanelTarget.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
         } else {
             this.copyPanelTarget.hidden = true;
             this.copyButtonTarget.setAttribute('aria-expanded', 'false');

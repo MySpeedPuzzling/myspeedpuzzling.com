@@ -50,6 +50,7 @@ import { installNativePageCache } from './native_page_cache.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { getComponent } from '@symfony/ux-live-component';
+import { prefersReducedMotion } from './reduced_motion.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 
@@ -89,6 +90,10 @@ document.addEventListener('turbo:morph-element', function (event) {
 
 // register zoom plugin only when a chart initializes (lazy-loaded)
 document.addEventListener('chartjs:init', function (event) {
+    // Charts draw at once when the visitor asked their system for less motion (reduced_motion.js)
+    if (prefersReducedMotion()) {
+        event.detail.Chart.defaults.animation = false;
+    }
     import('chartjs-plugin-zoom').then(function (module) {
         const Chart = event.detail.Chart;
         Chart.register(module.default);

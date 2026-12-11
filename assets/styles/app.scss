@@ -2324,6 +2324,9 @@ $live-dot-red: #e0262d;
     box-shadow: 0 1px 3px rgba($black, .25);
 }
 
+// Last: it overrides every motion above when less motion is asked for
+@import 'reduced-motion';
+
 // Lever for forcing a new app.css URL. /build is served immutable for a year, so
 // a browser holding a corrupt copy of app.css keeps handing it to itself: the
 // URL never changes, and neither a reload nor a CacheStorage purge dislodges it.

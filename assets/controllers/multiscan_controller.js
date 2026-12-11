@@ -4,6 +4,7 @@ import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 /**
  * Bridge between the continuous barcode scanner and the MultiscanTray Live
@@ -376,7 +377,7 @@ export default class extends Controller {
 
         const rect = row.getBoundingClientRect();
         if (rect.top < 0 || rect.bottom > window.innerHeight - 120) {
-            row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            row.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
         }
     }
 

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -1125,7 +1126,7 @@ export default class extends Controller {
 
         const anchor = field.tomselect.wrapper;
         anchor.insertAdjacentElement('afterend', error);
-        anchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        anchor.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 
         // Gone as soon as the field gets a value
         this._requiredErrorWatched ??= new WeakSet();

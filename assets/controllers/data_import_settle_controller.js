@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { scrollBehavior } from '../reduced_motion.js';
 
 /*
  * "Rows we could not read" of the data import (templates/data_import/to_fix.html.twig): an answer given in place
@@ -77,7 +78,7 @@ export default class extends Controller {
         const box = element.getBoundingClientRect();
 
         if (box.top < header + 8 || box.top > window.innerHeight - 60) {
-            element.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            element.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
         }
     }
 

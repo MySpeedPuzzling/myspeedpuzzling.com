@@ -164,3 +164,21 @@ XCUITest + `ios_webkit_debug_proxy` for the page), mobile Safari on the same sim
 | R4-7 on the mobile web | **Web too.** The web has the apps' order after Stop: "Completed! Add time" first and biggest, Continue second (outline), Reset a quiet text button - one markup for both (`stopwatch.html.twig`), one column of buttons (`components/_stopwatch.scss`, max 22rem, centred - desktop gets the same column), a phone on its side one row. Only the apps' Reset asks first (`stopwatch.delete_confirm`); the apps' buttons stay 3.25rem tall (`_native-flows.scss`) |
 | R4-10 why the camera | Apps only: one line under the spinner while the camera opens - the phone's first camera prompt comes then - "The camera only reads the barcode on the box - no picture is saved or sent." (`scan.camera_why`, 6 locales; `_barcode_scanner_viewfinder.html.twig` behind `is_native_app()`, every scanner). Shown until a camera has started once on the device (`msp-scan-camera-started` in localStorage); a `granted` camera permission hides it sooner, an unknown one shows it. A shell with the native scanner (`barcode-scanner`) never shows it |
 | R4-18 Community | **Web too.** "World" was on screen twice: the active chip and the select under it, which showed its selected option. The select picks *another* country now - it reads "Another country…" (`players.scope.another`, unused until now) and selects nothing, also when a country is the scope; the Directory's select is unchanged (`_country_select.html.twig` `placeholder`). The chips name a country the short way in the page's language (`CountryCode::localizedName()`: "United Kingdom" instead of "United Kingdom of Great Britain and Northern Ireland", the guest's guessed chip and the picker's list too - also the Directory's), 12rem before an ellipsis on a phone, the whole name in `title` |
+
+## Reduced motion (2026-12-11)
+
+Fredrik (Android tester) noticed the app ignores "Remove animations". The shell part (Material transitions that follow
+the system's animation scale) comes with the Android drawer; the pages' part is this, for the web too:
+
+- The WebView reports Android's "Remove animations" (and iOS "Reduce Motion", desktop settings) as
+  `prefers-reduced-motion: reduce` - on Android only after the app restarts (checked on the emulator, research I).
+- `assets/styles/_reduced-motion.scss`, imported last in `app.scss`: every element's transitions and animations take
+  .01ms and run once. Not `none`: Bootstrap's modals and our controllers wait for `transitionend` / `animationend`.
+  Delays stay (some mean "only if it takes long"). Busy indicators keep turning - Bootstrap's spinners, the copy photo
+  upload, the participants sheet's saving icon; a new spinner joins that list.
+- Scripts: `assets/reduced_motion.js` - `scrollBehavior()` for every `scrollIntoView` / `scrollTo` (a jump instead of a
+  glide), `prefersReducedMotion()` before a Web Animation; Chart.js charts get `animation: false` (`chartjs:init` in
+  `app.js`). Controllers that already checked the media query keep their own check.
+- Separate entries (`puzzled_story`, `compete`, `online_rounds`, `analytics_studio`, the displays) have their own guards.
+- `ReducedMotionTest` pins the reset's place and values and refuses a literal `behavior: 'smooth'`.
+- Visitors who did not ask for less motion see no change.

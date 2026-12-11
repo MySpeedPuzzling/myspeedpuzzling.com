@@ -19,11 +19,11 @@ use Symfony\Component\Clock\MockClock;
 
 /**
  * The MSP Rating history on the pages (docs/features/msp-rating-history.md): the ladder's movement and "This week",
- * the season sneak peek, the header chip's arrow and the profile's lazy rating block.
+ * the header's window chip, the header chip's arrow and the profile's lazy rating block.
  */
 final class MspRatingHistoryPagesTest extends WebTestCase
 {
-    public function testTheLadderShowsTheMovementThisWeekAndTheSeason(): void
+    public function testTheLadderShowsTheMovementThisWeekAndItsWindow(): void
     {
         $browser = $this->browser('2026-06-21 12:00');
         $this->world();
@@ -46,9 +46,9 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.lb-table .lb-value-secondary'));
         // This week: the climber and the new entry
         self::assertCount(2, $crawler->filter('.msp-this-week-tile'));
-        // Season 0, Season 1 announced
-        self::assertStringContainsString('Season 0', $crawler->filter('.msp-season')->text());
-        self::assertStringContainsString('Season 1 starts on', $crawler->filter('.msp-season')->text());
+        // The rating is all-time (the last 24 months) - no season line on it any more
+        self::assertStringContainsString('Last 24 months', $crawler->filter('.msp-head-chips')->text());
+        self::assertCount(0, $crawler->filter('.msp-season'));
     }
 
     public function testTheViewersOwnMoveIsOnThePositionLine(): void
@@ -60,16 +60,6 @@ final class MspRatingHistoryPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('▲ 2 places since', $crawler->filter('[data-testid="lb-position"]')->text());
-    }
-
-    public function testTheSeasonAnnouncementEndsWhenTheSeasonStarts(): void
-    {
-        $browser = $this->browser('2027-01-01 08:00');
-
-        $crawler = $browser->request('GET', '/en/msp-rating');
-
-        self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('starts on', $crawler->filter('.msp-season')->text());
     }
 
     public function testTheProfileHeaderChipAndTheLazyBlock(): void

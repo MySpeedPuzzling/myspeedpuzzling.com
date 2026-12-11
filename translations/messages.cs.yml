@@ -269,8 +269,6 @@ live_refresh:
   "title": "Žebříčky"
   "country": "Země"
   "meta":
-    "title": "Speed puzzling žebříčky – Nejrychlejší časy"
-    "description": "Světový speed puzzling žebříček: nejrychlejší časy skládání puzzle podle počtu dílků, sólo, ve dvojicích i týmech. Kde se umístíš ty?"
     "records":
       "solo":
         "title": "Nejrychlejší časy puzzle %pieces% dílků – rekordy jednotlivců"
@@ -287,7 +285,6 @@ live_refresh:
         "title_country": "Nejrychlejší časy puzzle %pieces% dílků – rekordy týmů (%country%)"
         "description": "Jak rychle zvládne tým složit puzzle o %pieces% dílcích? Top 100 týmových rekordů ve speed puzzlingu – porovnej s nimi čas svého týmu."
         "description_country": "%country%: nejrychlejší časy týmů v puzzle o %pieces% dílcích – top 100 národních rekordů, aktualizovaných s každým novým časem."
-  "overview": "Přehled"
   "recent_activity": "Poslední přidané časy"
   "solo": "Solo"
   "duo": "Dvojice"
@@ -295,10 +292,9 @@ live_refresh:
   "most_solved_puzzle": "Nejskládanější puzzle"
   "most_active_puzzlers": "Nejzapálenější puzzleři"
   "puzzle_solved_count": "Složených puzzlí"
-  "link_to_hub": "Hledáte nejskládanější puzzle nebo nejaktivnější hráče? Přesunuli jsme je&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">do nového Hubu</a>!"
   "board":
     "msp_rating": "MSP Rating"
-    "times": "Časy"
+    records: "Rekordy"
 "filters":
   "button": "Filtry"
   "filter_by": "Filtrovat podle"
@@ -2568,8 +2564,8 @@ recap_progress:
         "text": "Sbírej je od bronzu po diamant, ukaž je na profilu a stoupej v žebříčku bodů za úspěchy."
         "short": "Od bronzu po diamant"
       "ladder_filters":
-        "title": "Filtry žebříčku"
-        "text": "Pořadí podle země a jen podle prvních pokusů."
+        "title": "Filtry rekordů"
+        "text": "Rekordy podle země, jen první pokusy, jen unboxed a za libovolné období."
       "compare":
         "title": "Porovnání až 10 lidí"
         "text": "Místo 2, s grafy, dalšími filtry a tipy na skládače tvé rychlosti."
@@ -12498,7 +12494,6 @@ msp_rating:
         place_tooltip: "%place%. místo"
         not_on_ladder: "Mimo žebříček"
         formula_marker: "Nový výpočet"
-        season_marker: "Sezóna %season%"
     this_week:
         heading: "Tento týden v žebříčku"
         climber: "Skokan"
@@ -12509,12 +12504,14 @@ msp_rating:
         most_active: "Nejaktivnější"
         most_active_what: "1 hodnocené puzzle na 500 dílků|%count% hodnocená puzzle na 500 dílků|%count% hodnocených puzzlí na 500 dílků"
         most_active_title: "Puzzle na 500 dílků složená tento týden, která se počítají do MSP Rating"
-    season:
-        current: "Sezóna %season%"
-        next_starts: "Sezóna %season% začíná %date%"
     profile:
         heading: "MSP Rating v čase"
         ladder_link: "Zobrazit žebříček"
+    window_chip: "Posledních 24 měsíců"
+    next_update: "Další přepočet"
+    qualify:
+      picker: "Najít puzzle, které se počítají"
+      fold: "Sbalit"
 
 rank_share:
     fastest: "nejrychlejší"
@@ -19895,3 +19892,35 @@ online_join:
         invited: "%name% si vás vybral(a) na %event%."
         invited_push: "%name% si vás vybral(a) na %event% - přijměte, nebo odmítněte."
         answer: "Odpovědět"
+records:
+  heading:
+  subtitle: "Nejlepší čas každého, od nejrychlejšího. Vyber počet dílků a období a najdi rekord, který tě zajímá."
+  filters:
+    type: "Jednotlivci, páry nebo týmy"
+    pieces: "Počet dílků"
+    period: "Období"
+    members: "Filtry pro členy"
+  type:
+    solo: "Jednotlivci"
+    pairs: "Páry"
+    groups: "Týmy"
+  pieces_chip: "%pieces%"
+  other_pieces: "Jiný"
+  show: "Zobrazit"
+  period:
+    all: "Celkově"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "Posledních 12 měsíců"
+    custom: "Datum"
+  custom:
+    from: "Od"
+    to: "Do"
+  first_try_only: "První pokusy"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "Země"
+    first_try: "První pokusy"
+    unboxed: "Unboxed"
+  locked_note: "Země, první pokusy, unboxed a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
+  locked_note_link: "O členství"

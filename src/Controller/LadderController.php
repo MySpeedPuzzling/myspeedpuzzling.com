@@ -4,25 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use Symfony\Component\Security\Core\User\UserInterface;
-use SpeedPuzzling\Web\Query\GetPlayersPerCountry;
-use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * /ladder was the Times overview (six top 10s). Since the leaderboards redesign (docs/features/leaderboards.md) the
+ * leaderboards open on the MSP Rating and the times are Records - the old addresses answer with a permanent redirect:
+ * /ladder to the rating, /ladder/country/{code} to that country's 500-piece solo Records - a preset board's country is
+ * a path open to everybody, as the overview of a country was.
+ */
 final class LadderController extends AbstractController
 {
-    public function __construct(
-        readonly private GetPlayersPerCountry $getPlayersPerCountry,
-        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private TranslatorInterface $translator,
-    ) {
-    }
-
     #[Route(
         path: [
             'cs' => '/zebricek',
@@ -45,27 +39,18 @@ final class LadderController extends AbstractController
         ],
         name: 'ladder_country',
     )]
-    public function __invoke(null|string $countryCode, #[CurrentUser] null|UserInterface $user): Response
+    public function __invoke(null|string $countryCode): Response
     {
-        if ($countryCode !== null) {
-            $countryCode = CountryCode::fromCode($countryCode);
-
-            if ($countryCode === null) {
-                throw $this->createNotFoundException();
-            }
-
-            $player = $this->retrieveLoggedUserProfile->getProfile();
-
-            if ($player === null || $player->activeMembership !== true) {
-                $this->addFlash('warning', $this->translator->trans('flashes.exclusive_membership_feature'));
-
-                return $this->redirectToRoute('ladder');
-            }
+        if ($countryCode === null) {
+            return $this->redirectToRoute('msp_rating_ladder', [], Response::HTTP_MOVED_PERMANENTLY);
         }
 
-        return $this->render('ladder.html.twig', [
-            'countries' => $this->getPlayersPerCountry->count(),
-            'active_country' => $countryCode,
-        ]);
+        $country = CountryCode::fromCode($countryCode);
+
+        if ($country === null) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->redirectToRoute('ladder_solo_500_pieces_country', ['countryCode' => $country->name], Response::HTTP_MOVED_PERMANENTLY);
     }
 }

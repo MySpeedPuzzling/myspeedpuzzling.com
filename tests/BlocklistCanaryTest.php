@@ -320,7 +320,6 @@ final class BlocklistCanaryTest extends WebTestCase
      */
     public static function provideBoardPages(): iterable
     {
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
     }
 
@@ -2159,8 +2158,9 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         yield 'hub' => ['/en/hub'];
         yield 'puzzle detail' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02];
-        yield 'ladder' => ['/en/ladder'];
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
+        // Records with a filter read the board live (no shared snapshot)
+        yield 'records solo 500, last 12 months' => ['/en/ladder/solo/500-pieces?period=last-12-months'];
         yield 'recent activity' => ['/en/recent-activity'];
         yield 'puzzlers search' => ['/en/puzzlers?search=Sarah'];
         yield 'player search' => ['/en/player-search-autocomplete/?query=Sarah'];

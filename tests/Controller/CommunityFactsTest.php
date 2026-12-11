@@ -50,7 +50,7 @@ final class CommunityFactsTest extends WebTestCase
         self::assertCount(0, $month->filter('#fact-month-rank'), 'the world has no rank');
 
         // People: the links to the leaderboard and everybody
-        self::assertSelectorExists('.community-people-foot a[href="/en/ladder"]');
+        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/solo/500-pieces"]');
         self::assertSelectorExists('.community-people-foot a[href="/en/puzzlers/all"]');
     }
 
@@ -77,7 +77,7 @@ final class CommunityFactsTest extends WebTestCase
 
         self::assertSelectorTextContains('.community-people-column[data-list="newest"]', 'Public players with at least one result');
         // The country leaderboard is for members: a guest gets the lock and the members modal
-        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/country/cz"][data-bs-target="#membersExclusiveModal"] .ci-locked');
+        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/solo/500-pieces/country/cz"][data-bs-target="#membersExclusiveModal"] .ci-locked');
     }
 
     public function testAMemberGoesStraightToTheCountryLeaderboard(): void
@@ -88,7 +88,7 @@ final class CommunityFactsTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers?scope=cz');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/country/cz"]:not([data-bs-toggle])');
+        self::assertSelectorExists('.community-people-foot a[href="/en/ladder/solo/500-pieces/country/cz"]:not([data-bs-toggle])');
     }
 
     /**

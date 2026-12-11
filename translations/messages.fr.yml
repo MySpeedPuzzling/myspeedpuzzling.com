@@ -266,12 +266,10 @@
 "ladder":
   "board":
     "msp_rating": "MSP Rating"
-    "times": "Temps"
+    records: "Records"
   "title": "Classements"
   "country": "Pays"
   "meta":
-    "title": "Classements Speed Puzzling – Temps les plus rapides"
-    "description": "Le classement mondial du speed puzzling : les temps de puzzle les plus rapides par nombre de pièces, en solo, en duo et en équipe. Où vous situez-vous ?"
     "records":
       "solo":
         "title": "Temps les plus rapides en puzzle %pieces% pièces – Records en solo"
@@ -288,7 +286,6 @@
         "title_country": "Temps les plus rapides en puzzle %pieces% pièces – Records par équipe (%country%)"
         "description": "À quelle vitesse une équipe assemble-t-elle un puzzle de %pieces% pièces ? Découvrez le top 100 des records par équipe et comparez le temps de votre équipe."
         "description_country": "%country% : les temps par équipe les plus rapides sur des puzzles de %pieces% pièces – le top 100 des records nationaux, mis à jour à chaque nouveau temps."
-  "overview": "Vue d'ensemble"
   "recent_activity": "Temps récemment ajoutés"
   "solo": "Solo"
   "duo": "Duo"
@@ -296,7 +293,6 @@
   "most_solved_puzzle": "Puzzle le plus assemblé"
   "most_active_puzzlers": "Puzzleurs les plus enthousiastes"
   "puzzle_solved_count": "Puzzles résolus"
-  "link_to_hub": "Vous cherchez le puzzle le plus résolu ou les joueurs les plus actifs ? Nous l'avons déplacé vers&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">le nouveau Centre</a> !"
 "filters":
   "button": "Filtres"
   "filter_by": "Filtrer par"
@@ -2560,8 +2556,8 @@ competition_referees:
         "text": "Collectionnez-les du Bronze au Diamant, montrez-les sur votre profil et grimpez au classement des points de succès."
         "short": "Du Bronze au Diamant"
       "ladder_filters":
-        "title": "Filtres du classement"
-        "text": "Classement par pays et uniquement sur les premiers essais."
+        "title": "Filtres des records"
+        "text": "Records par pays, premiers essais uniquement, unboxed uniquement et sur les dates de votre choix."
       "compare":
         "title": "Comparez jusqu'à 10 personnes"
         "text": "Au lieu de 2, avec des graphiques, plus de filtres et des suggestions de puzzleurs à votre rythme."
@@ -12495,7 +12491,6 @@ msp_rating:
         place_tooltip: "%place%e place"
         not_on_ladder: "Hors classement"
         formula_marker: "Nouvelle formule"
-        season_marker: "Saison %season%"
     this_week:
         heading: "Cette semaine au classement"
         climber: "En progression"
@@ -12506,12 +12501,14 @@ msp_rating:
         most_active: "Le plus actif"
         most_active_what: "1 puzzle de 500 pièces compté|%count% puzzles de 500 pièces comptés"
         most_active_title: "Puzzles de 500 pièces résolus cette semaine qui comptent pour le MSP Rating"
-    season:
-        current: "Saison %season%"
-        next_starts: "La saison %season% commence le %date%"
     profile:
         heading: "MSP Rating dans le temps"
         ladder_link: "Voir le classement"
+    window_chip: "24 derniers mois"
+    next_update: "Prochaine mise à jour"
+    qualify:
+      picker: "Trouver des puzzles qui comptent"
+      fold: "Replier"
 
 rank_share:
     fastest: "le plus rapide"
@@ -19893,3 +19890,35 @@ online_join:
         invited: "%name% vous a choisi(e) pour %event%."
         invited_push: "%name% vous a choisi(e) pour %event% – acceptez ou refusez."
         answer: "Répondre"
+records:
+  heading:
+  subtitle: "Le meilleur temps de chacun, du plus rapide au plus lent. Choisissez un nombre de pièces et une période pour trouver le record qui vous intéresse."
+  filters:
+    type: "Solo, paires ou équipes"
+    pieces: "Pièces"
+    period: "Période"
+    members: "Filtres réservés aux membres"
+  type:
+    solo: "Solo"
+    pairs: "Paires"
+    groups: "Équipes"
+  pieces_chip: "%pieces%"
+  other_pieces: "Autre"
+  show: "Afficher"
+  period:
+    all: "Depuis toujours"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "12 derniers mois"
+    custom: "Dates"
+  custom:
+    from: "Du"
+    to: "Au"
+  first_try_only: "Premiers essais"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "Pays"
+    first_try: "Premiers essais"
+    unboxed: "Unboxed"
+  locked_note: "Pays, premiers essais, unboxed et vos propres dates sont des filtres réservés aux membres - voici le classement sans eux."
+  locked_note_link: "À propos de l'adhésion"

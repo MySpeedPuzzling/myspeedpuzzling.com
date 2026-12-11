@@ -61,7 +61,8 @@ final class LadderRowsControllerTest extends WebTestCase
         $this->client->request('GET', '/en/ladder-rows/teams/500', ['step' => 'more'], server: ['HTTP_ACCEPT' => self::STREAM]);
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/en/ladder-rows/solo/750', ['step' => 'more'], server: ['HTTP_ACCEPT' => self::STREAM]);
+        // Any piece count is a board (Records), but it is a number
+        $this->client->request('GET', '/en/ladder-rows/solo/many', ['step' => 'more'], server: ['HTTP_ACCEPT' => self::STREAM]);
         self::assertResponseStatusCodeSame(404);
     }
 

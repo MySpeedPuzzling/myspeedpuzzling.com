@@ -1,0 +1,160 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Records (docs/features/leaderboards.md "Records", RecordsController): the fastest time of every puzzler - or pair,
+    or team - for one piece count. Filters are links (a preset board's own path, else /records?…) so every state is a URL
+    to share; filters other than type and pieces are rel="nofollow" and the page says noindex for them.
+    Members' filters (country, first tries, unboxed, custom range) are locks for everybody else.
+#}
+{% set f = records_filter %}
+{% set pieces = f.piecesCount %}
+{% set country_label = f.country ? f.country.name|upper|country_name : null %}
+{% set records_title = ('ladder.meta.records.' ~ f.type ~ (f.country ? '.title_country' : '.title'))|trans({'%pieces%': pieces, '%country%': country_label}) %}
+
+{# A filter's link: crawlers follow the preset boards only #}
+{% macro filter_link(filter) -%}
+    {%- set link = filter.link() -%}
+    href="{{ path(link.route, link.params) }}"{% if not filter.indexable %} rel="nofollow"{% endif %}
+{%- endmacro %}
+
+{% block title %}{{ records_title }}{% endblock %}
+{# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
+{% block native_title %}{{ 'ladder.board.records'|trans }}{% endblock %}
+{% block meta_description %}{{ ('ladder.meta.records.' ~ f.type ~ (f.country ? '.description_country' : '.description'))|trans({'%pieces%': pieces, '%country%': country_label}) }}{% endblock %}
+{% block canonical %}<link rel="canonical" href="{{ canonical_url }}">{% endblock %}
+
+{% block content %}
+    {{ include('_leaderboards_nav.html.twig') }}
+
+    <div class="records-head">
+        <h1 class="h3 mb-1">{{ records_title }}{% if f.country %} <span class="fi fi-{{ f.country.name }} records-head-flag" aria-hidden="true"></span>{% endif %}</h1>
+        <p class="text-muted fs-sm mb-0">{{ 'records.subtitle'|trans }}</p>
+    </div>
+
+    <div class="records-filters" data-testid="records-filters">
+        {# Solo · Pair · Team #}
+        <nav class="records-seg" aria-label="{{ 'records.filters.type'|trans }}">
+            {% for type in ['solo', 'pairs', 'groups'] %}
+                <a class="records-seg-option{{ f.type == type ? ' active' }}" {{ _self.filter_link(f.withType(type)) }}{% if f.type == type %} aria-current="page"{% endif %}>
+                    {{- ('records.type.' ~ type)|trans -}}
+                </a>
+            {% endfor %}
+        </nav>
+
+        {# Pieces: the common counts as chips, any other count typed in #}
+        <div class="records-chip-row" role="group" aria-label="{{ 'records.filters.pieces'|trans }}">
+            {% set chips = constant('SpeedPuzzling\\Web\\Value\\RecordsFilter::PIECES_CHIPS') %}
+            {% for chip_pieces in chips %}
+                {% set target = f.withPieces(chip_pieces) %}
+                <a class="records-chip{{ pieces == chip_pieces ? ' active' }}" {{ _self.filter_link(target) }}{% if pieces == chip_pieces %} aria-current="page"{% endif %}>
+                    {{- 'records.pieces_chip'|trans({'%pieces%': chip_pieces|plain_number}) -}}
+                </a>
+            {% endfor %}
+            <form class="records-chip records-chip-form{{ pieces not in chips ? ' active' }}" method="get" action="{{ path('records') }}">
+                <input type="hidden" name="type" value="{{ f.type }}">
+                {% for name, value in f.filterParams() %}
+                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                {% endfor %}
+                <label class="visually-hidden" for="records-other-pieces">{{ 'records.other_pieces'|trans }}</label>
+                <input id="records-other-pieces" class="records-chip-input" type="number" name="pieces" min="1" max="100000" inputmode="numeric"
+                       placeholder="{{ 'records.other_pieces'|trans }}" value="{{ pieces not in chips ? pieces }}">
+                <button type="submit" class="records-chip-go" aria-label="{{ 'records.show'|trans }}"><i class="bi bi-arrow-right-short" aria-hidden="true"></i></button>
+            </form>
+        </div>
+
+        {# Period: presets for everybody, a custom range for members #}
+        <div class="records-chip-row" role="group" aria-label="{{ 'records.filters.period'|trans }}">
+            {% for period in periods|filter(period => period.value != 'custom') %}
+                {% set target = f.withPeriod(period) %}
+                <a class="records-chip{{ f.period == period ? ' active' }}" {{ _self.filter_link(target) }}{% if f.period == period %} aria-current="page"{% endif %}>
+                    {{- ('records.period.' ~ period.value)|trans({'%year%': 'now'|date('Y'), '%last_year%': 'now'|date('Y') - 1}) -}}
+                </a>
+            {% endfor %}
+            {% if is_member %}
+                <details class="records-custom"{% if f.period.value == 'custom' %} open{% endif %}>
+                    <summary class="records-chip{{ f.period.value == 'custom' ? ' active' }}">
+                        <i class="bi bi-calendar-range" aria-hidden="true"></i>
+                        {% if f.period.value == 'custom' %}
+                            {{ f.customFrom ? f.customFrom|events_date('yMMMd') : '…' }} – {{ f.customTo ? f.customTo|events_date('yMMMd') : '…' }}
+                        {% else %}
+                            {{ 'records.period.custom'|trans }}
+                        {% endif %}
+                    </summary>
+                    <form class="records-custom-form" method="get" action="{{ path('records') }}">
+                        <input type="hidden" name="type" value="{{ f.type }}">
+                        <input type="hidden" name="pieces" value="{{ pieces }}">
+                        <input type="hidden" name="period" value="custom">
+                        {% for name, value in f.filterParams()|filter((v, k) => k not in ['period', 'from', 'to']) %}
+                            <input type="hidden" name="{{ name }}" value="{{ value }}">
+                        {% endfor %}
+                        <label class="form-label fs-sm mb-0">{{ 'records.custom.from'|trans }}
+                            <input class="form-control form-control-sm" type="date" name="from" value="{{ f.customFrom ? f.customFrom|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}">
+                        </label>
+                        <label class="form-label fs-sm mb-0">{{ 'records.custom.to'|trans }}
+                            <input class="form-control form-control-sm" type="date" name="to" value="{{ f.customTo ? f.customTo|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}">
+                        </label>
+                        <button type="submit" class="btn btn-primary btn-sm">{{ 'records.show'|trans }}</button>
+                    </form>
+                </details>
+            {% else %}
+                <button type="button" class="records-chip records-chip-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                    <i class="bi bi-calendar-range" aria-hidden="true"></i> {{ 'records.period.custom'|trans }} <i class="ci-locked" aria-hidden="true"></i>
+                </button>
+            {% endif %}
+        </div>
+
+        {# Members: country, first tries only, unboxed only #}
+        <div class="records-chip-row records-member-row" role="group" aria-label="{{ 'records.filters.members'|trans }}">
+            {% if is_member %}
+                <div class="records-country">
+                    {% set all_countries = f.withoutCountry() %}
+                    <select class="form-select form-select-sm country-typeahead"
+                            aria-label="{{ 'ladder.country'|trans }}"
+                            data-controller="country-typeahead select-navigate"
+                            data-country-typeahead-no-results-value="{{ 'players.scope.no_country'|trans }}"
+                            data-action="select-navigate#go">
+                        {% set all_link = all_countries.link() %}
+                        <option value="{{ path(all_link.route, all_link.params) }}" data-icon="bi bi-globe2"{% if f.country is null %} selected{% endif %}>{{ 'forms.country_all'|trans }}</option>
+                        {% for player_country in countries|filter(player_country => player_country.countryCode is not null) %}
+                            {% set country_link = all_link.route == 'records'
+                                ? {route: 'records', params: all_link.params|merge({country: player_country.countryCode.name})}
+                                : {route: all_link.route ~ '_country', params: all_link.params|merge({countryCode: player_country.countryCode.name})} %}
+                            <option value="{{ path(country_link.route, country_link.params) }}" data-icon="fi fi-{{ player_country.countryCode.name }}" data-count="{{ player_country.playersCount|plain_number }}"{% if f.country == player_country.countryCode %} selected{% endif %}>{{ player_country.countryCode.value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% set first_try_target = f.withFirstTryOnly(not f.firstTryOnly) %}
+                <a class="records-chip records-toggle{{ f.firstTryOnly ? ' active' }}" {{ _self.filter_link(first_try_target) }} aria-pressed="{{ f.firstTryOnly ? 'true' : 'false' }}" role="button">
+                    <i class="bi bi-{{ f.firstTryOnly ? 'check2' : '1-circle' }}" aria-hidden="true"></i> {{ 'records.first_try_only'|trans }}
+                </a>
+                {% set unboxed_target = f.withUnboxedOnly(not f.unboxedOnly) %}
+                <a class="records-chip records-toggle{{ f.unboxedOnly ? ' active' }}" {{ _self.filter_link(unboxed_target) }} aria-pressed="{{ f.unboxedOnly ? 'true' : 'false' }}" role="button">
+                    <i class="bi bi-{{ f.unboxedOnly ? 'check2' : 'box-seam' }}" aria-hidden="true"></i> {{ 'records.unboxed_only'|trans }}
+                </a>
+            {% else %}
+                {% for locked in ['country', 'first_try', 'unboxed'] %}
+                    <button type="button" class="records-chip records-chip-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                        {{ ('records.locked.' ~ locked)|trans }} <i class="ci-locked" aria-hidden="true"></i>
+                    </button>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        {% if f.lockedAsked is not empty %}
+            <p class="records-locked-note fs-sm mb-0" data-testid="records-locked-note">
+                <i class="ci-locked me-1" aria-hidden="true"></i>{{ 'records.locked_note'|trans }}
+                {% if sells_membership() %}<a href="{{ path('membership') }}">{{ 'records.locked_note_link'|trans }}</a>{% endif %}
+            </p>
+        {% endif %}
+    </div>
+
+    {# The whole board, where am I included: top 25, "⋯ N more", the viewer's row with 2 above and 2 below, "Show more" #}
+    <twig:LadderTable
+        :type="f.type"
+        :piecesCount="pieces"
+        :limit="constant('SpeedPuzzling\\Web\\Value\\LeaderboardWindow::BOARD_TOP_ROWS')"
+        :fullBoard="true"
+        :countryCode="f.country ? f.country.name : null"
+        :filterParams="board_filter_params"
+    />
+{% endblock %}

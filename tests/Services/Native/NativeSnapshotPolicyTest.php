@@ -99,8 +99,8 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         $boards = 0;
 
         foreach ($this->routeNames() as $route) {
-            if ($route === 'ladder' || $route === 'ladder_country' || preg_match('/^ladder_(solo|pairs|groups)_(500|1000)_pieces(_country)?$/', $route) === 1) {
-                self::assertTrue(NativeSnapshotPolicy::refreshes($route), "{$route}: a Times board is refreshed in place");
+            if ($route === 'records' || preg_match('/^ladder_(solo|pairs|groups)_\d+_pieces(_country)?$/', $route) === 1) {
+                self::assertTrue(NativeSnapshotPolicy::refreshes($route), "{$route}: a Records board is refreshed in place");
                 $boards++;
             } elseif (str_starts_with($route, 'ladder_')) {
                 self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
@@ -108,7 +108,7 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
             }
         }
 
-        self::assertSame(14, $boards, 'the overview, the country overview and 12 full boards');
+        self::assertSame(17, $boards, 'Records and its 16 preset boards');
         self::assertFalse(NativeSnapshotPolicy::refreshes('ladder_rows'), 'the rows of a reveal - a Turbo Stream, no page');
     }
 

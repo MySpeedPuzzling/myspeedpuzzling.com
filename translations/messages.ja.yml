@@ -250,8 +250,6 @@
   "title": "リーダーボード"
   "country": "国"
   "meta":
-    "title": "スピードパズルのリーダーボード – 最速タイム"
-    "description": "世界のスピードパズルランキング：ピース数別・ソロ・ペア・グループのジグソーパズル最速タイム。あなたは何位？"
     "records":
       "solo":
         "title": "%pieces%ピースパズル最速タイム – ソロ記録"
@@ -268,7 +266,6 @@
         "title_country": "%pieces%ピースパズル最速タイム – チーム記録（%country%）"
         "description": "チームで%pieces%ピースのジグソーパズルを完成させる最速タイムは？スピードパズルのチーム記録トップ100をチェックして、あなたのチームのタイムと比べてみましょう。"
         "description_country": "%country%：%pieces%ピースパズルのチーム最速タイム。国内記録トップ100を、新しいタイムが登録されるたびに更新しています。"
-  "overview": "概要"
   "recent_activity": "最近追加されたタイム"
   "solo": "ソロ"
   "duo": "ペア"
@@ -276,10 +273,9 @@
   "most_solved_puzzle": "最多組立パズル"
   "most_active_puzzlers": "最も熱心なパズラー"
   "puzzle_solved_count": "解いたパズル数"
-  "link_to_hub": "最多解決パズルや最もアクティブなプレイヤーをお探しですか？<a class=\"text-decoration-underline\" href=\"%link%\">新しいハブ</a>に移動しました！"
   "board":
     "msp_rating": "MSP Rating"
-    "times": "タイム"
+    records: "記録"
 "filters":
   "button": "フィルター"
   "filter_by": "フィルター条件"
@@ -795,8 +791,8 @@
         "text": "ブロンズからダイヤモンドまで集めて、プロフィールで見せ、実績ポイントのランキングを駆け上がりましょう。"
         "short": "ブロンズからダイヤモンドまで"
       "ladder_filters":
-        "title": "ランキングのフィルター"
-        "text": "国別、そして初挑戦のみでのランキング。"
+        "title": "記録のフィルター"
+        "text": "国別、初挑戦のみ、Unboxedのみ、好きな期間での記録。"
       "compare":
         "title": "最大10人と比較"
         "text": "2人ではなく最大10人と、グラフやさらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
@@ -12491,7 +12487,6 @@ msp_rating:
         place_tooltip: "%place%位"
         not_on_ladder: "ランキング外"
         formula_marker: "計算式の更新"
-        season_marker: "シーズン%season%"
     this_week:
         heading: "今週のランキング"
         climber: "急上昇"
@@ -12502,12 +12497,14 @@ msp_rating:
         most_active: "最も活発"
         most_active_what: "評価対象の500ピースパズル%count%個"
         most_active_title: "今週完成した、MSP Ratingに数えられる500ピースのパズル"
-    season:
-        current: "シーズン%season%"
-        next_starts: "シーズン%season%は%date%に開始"
     profile:
         heading: "MSP Ratingの推移"
         ladder_link: "ランキングを見る"
+    window_chip: "過去24か月"
+    next_update: "次の更新"
+    qualify:
+      picker: "カウントされるパズルを探す"
+      fold: "折りたたむ"
 
 rank_share:
     fastest: "最速"
@@ -19861,3 +19858,35 @@ online_join:
         invited: "%name%さんが%event%のメンバーにあなたを選びました。"
         invited_push: "%name%さんが%event%のメンバーにあなたを選びました。承認または辞退してください。"
         answer: "回答する"
+records:
+  heading:
+  subtitle: "全員のベストタイムを速い順に表示します。ピース数と期間を選んで、探している記録を見つけましょう。"
+  filters:
+    type: "個人・ペア・チーム"
+    pieces: "ピース数"
+    period: "期間"
+    members: "メンバー向けフィルター"
+  type:
+    solo: "個人"
+    pairs: "ペア"
+    groups: "チーム"
+  pieces_chip: "%pieces%"
+  other_pieces: "その他"
+  show: "表示"
+  period:
+    all: "全期間"
+    this-year: "%year%年"
+    last-year: "%last_year%年"
+    last-12-months: "過去12か月"
+    custom: "日付"
+  custom:
+    from: "開始"
+    to: "終了"
+  first_try_only: "初挑戦のみ"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "国"
+    first_try: "初挑戦のみ"
+    unboxed: "Unboxed"
+  locked_note: "国・初挑戦・Unboxed・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
+  locked_note_link: "メンバーシップについて"

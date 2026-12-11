@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Services\MspRating;
 
 use SpeedPuzzling\Web\Results\RatingHistory;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
-use SpeedPuzzling\Web\Value\MspRatingTimeline;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -14,7 +13,7 @@ use Symfony\UX\Chartjs\Model\Chart;
 /**
  * The rating card's and the profile's two small charts (docs/features/msp-rating-history.md): the rating, and the place
  * on a reversed axis (#1 on top, so up is better on both). Day by day from the stored snapshots, the formula changes and
- * the next season's start as dashed lines (MspRatingTimeline, drawn by leaderboard_chart_controller.js). Tooltips and
+ * dashed day lines when there are any (markers(), drawn by leaderboard_chart_controller.js). Tooltips and
  * ticks are written here as text (comparison_chart_controller.js) - nothing is formatted in the browser.
  */
 readonly final class RatingHistoryChartFactory
@@ -22,7 +21,6 @@ readonly final class RatingHistoryChartFactory
     // The site's primary colour ($primary)
     private const string LINE = '#fe696a';
     private const string FILL = 'rgba(254, 105, 106, 0.12)';
-    private const string SEASON_MARKER = '#6a5bd6';
     private const string INK = '#4b566b';
     private const string INK_MUTED = '#6b7488';
     private const string GRID = '#edf1f5';
@@ -62,7 +60,7 @@ readonly final class RatingHistoryChartFactory
                 : $this->translator->trans('msp_rating.chart.not_on_ladder')]];
         }
 
-        $markers = $this->markers($history);
+        $markers = $this->markers();
 
         [$ratingMin, $ratingMax, $ratingTicks] = self::niceTicks(min($ratings) - 5, max($ratings) + 5, 3);
         $rating = $this->line($labels, $ratings, [$ratingMin, $ratingMax], $ratingTicks, false, $ratingTooltips, $markers);
@@ -81,41 +79,15 @@ readonly final class RatingHistoryChartFactory
     }
 
     /**
+     * The dashed day lines on the charts: none for now. The formula changes are not marked - a dashed "Formula update"
+     * meant nothing to players (Jan, 2026-10-20; MspRatingTimeline::markersBetween() still lists them, label
+     * msp_rating.chart.formula_marker), and seasons get no line until their design is decided (docs/features/leaderboards.md).
+     *
      * @return list<array{kind: string, position: float, label: string, color: string, dashed: bool}>
      */
-    private function markers(RatingHistory $history): array
+    private function markers(): array
     {
-        $first = $history->days[0]['date'];
-        $last = $history->days[count($history->days) - 1]['date'];
-        $markers = [];
-
-        foreach (MspRatingTimeline::markersBetween($first, $last) as $marker) {
-            // The days the rating formula changed are not marked for now - a dashed "Formula update" line meant
-            // nothing to players yet (Jan, 2026-10-20). Kept for later: drop this skip to draw them again (label
-            // msp_rating.chart.formula_marker) and set RatingStory::$showsFormulaChange in RatingStoryBuilder for the
-            // note under the charts (msp_rating.card.formula_note)
-            if ($marker['kind'] === 'formula') {
-                continue;
-            }
-
-            foreach ($history->days as $index => $day) {
-                if ($day['date']->format('Y-m-d') !== $marker['date']->format('Y-m-d')) {
-                    continue;
-                }
-
-                // Bar units: day i is centred on i + 0.5 (leaderboard_chart_controller.js drawVerticalMarkers())
-                $markers[] = [
-                    'kind' => 'vertical',
-                    'position' => $index + 0.5,
-                    // Only season starts get here; a formula change would be msp_rating.chart.formula_marker in FORMULA_MARKER
-                    'label' => $this->translator->trans('msp_rating.chart.season_marker', ['%season%' => $marker['key']]),
-                    'color' => self::SEASON_MARKER,
-                    'dashed' => true,
-                ];
-            }
-        }
-
-        return $markers;
+        return [];
     }
 
     /**

@@ -67,7 +67,7 @@ final readonly class NativeSnapshotPolicy
     /** The meta a class B page carries (apps only): native_page_refresh.js refreshes a restored copy of it in place */
     public const string REFRESH_META = '<meta name="msp-page-cache" content="refresh">';
 
-    /** Why a full Times board (`ladder_{type}_{pieces}_pieces[_country]`) is class B */
+    /** Why a Records board (`records`, `ladder_{type}_{pieces}_pieces[_country]`) is class B */
     private const string FULL_TIMES_BOARD = 'a full Times board (LadderTable, fullBoard) re-rendered with its props; once "Show more" or the gap row revealed rows (a Turbo Stream, outside its Live render) the board holds them and is never re-rendered (times_board_controller.js `data-msp-refresh-hold`); the reveal GET forms drop no copy';
 
     /**
@@ -88,12 +88,15 @@ final readonly class NativeSnapshotPolicy
         'players' => 'the Community page: facts and Most active of every period (all four in the page, the picked one kept through the morph by aria-selected and the panels\' hidden), People, countries and Cup - precomputed every 15 minutes - plus the viewer\'s suggestions in a frame loaded after the page (a loaded frame is never morphed)',
         'conversations_list' => 'Messages: the GET marks nothing read (opening a thread does); a tapped conversation shows as read before the visit starts (conversation_list_controller.js readOnTap - the copy and the screenshot have it read), the refresh brings the rest a round trip later; the request cards\' forms are untouched hidden fields',
         'puzzles' => 'the puzzle list (the Puzzles tab root): PuzzleSearch re-rendered from the fresh page (its grid\'s pictures keep `loaded`); with pages appended by "Show more" the copy keeps them and nothing re-renders the list (puzzle_load_more_controller.js `data-msp-refresh-hold`); the filters are its model, TomSelect taken back in the copy. The popular starting view (docs/features/puzzle-overview/popular-puzzles.md): the window is the `period` prop (a Live action, quiet), rows keyed by puzzle id, appended rows dropped before any re-render; the strips are `data-live-ignore` - a re-render keeps them as the copy had them (at most one refresh old)',
-        'ladder' => 'the Times boards overview: six Top 10 boards (LadderTable, two at once and four lazy) re-rendered with their props - nothing a script adds to them (no reveal: "Show more" is a link to the full board)',
-        'ladder_country' => 'the Times boards overview of one country - as `ladder`',
+        'records' => self::FULL_TIMES_BOARD,
         'ladder_solo_500_pieces' => self::FULL_TIMES_BOARD,
         'ladder_solo_500_pieces_country' => self::FULL_TIMES_BOARD,
         'ladder_solo_1000_pieces' => self::FULL_TIMES_BOARD,
         'ladder_solo_1000_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_solo_300_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_solo_300_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_solo_2000_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_solo_2000_pieces_country' => self::FULL_TIMES_BOARD,
         'ladder_pairs_500_pieces' => self::FULL_TIMES_BOARD,
         'ladder_pairs_500_pieces_country' => self::FULL_TIMES_BOARD,
         'ladder_pairs_1000_pieces' => self::FULL_TIMES_BOARD,

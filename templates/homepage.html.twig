@@ -102,7 +102,7 @@
 
         {% set features = [
             {key: 'track', image: 'track-times', link: path('puzzle_tracker_app'), params: {'%stopwatch_link%': path('stopwatch')}},
-            {key: 'leaderboards', image: 'leaderboards', link: path('ladder'), params: {'%ladder_link%': path('ladder'), '%rating_link%': path('msp_rating_ladder')}},
+            {key: 'leaderboards', image: 'leaderboards', link: path('msp_rating_ladder'), params: {'%ladder_link%': path('ladder_solo_500_pieces'), '%rating_link%': path('msp_rating_ladder')}},
             {key: 'events', image: 'competitions', link: path('events'), params: {'%events_link%': path('events')}},
         ] %}
         {# One row of cards; on a phone it swipes sideways, so the page stays short and every card keeps its text and links #}

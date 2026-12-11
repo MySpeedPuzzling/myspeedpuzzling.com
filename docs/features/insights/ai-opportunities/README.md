@@ -7,17 +7,17 @@ proposal has an id and a status, and gets a decision here (implement / defer / d
 
 ## Files
 
-| File | What |
-|---|---|
-| [01-picture-data.md](01-picture-data.md) | What the stored picture data can do: per-analyzer inventory (size, who reads it), 17 ideas, care points, recommended order |
-| [02-ai-that-sees-puzzles.md](02-ai-that-sees-puzzles.md) | Vision features: 6 flagships with mocks, competitor scan (Puzzlr, Lens, Vivino, eBay…), models + licences, 3-layer architecture, all 38 ideas, roadmap, care points |
-| [03-ai-on-all-puzzle-data.md](03-ai-on-all-puzzle-data.md) | Non-picture data: the data ledger, what already runs, "speed ≠ liking", 8 flagships, combination matrix, 18 inspirations, models, "Can lily run it?", API costs, care points, roadmap, start collecting now |
-| [04-servers-and-benchmarks.md](04-servers-and-benchmarks.md) | **Measured** SigLIP 2 benchmarks (Mac + lily, fp32/int8, bursts of 20/30/100), what lily can carry at half its CPU, Hetzner offers, where APIs help |
-| [05-pgvector.md](05-pgvector.md) | Why vectors stay in Postgres, the image, the rollout (done), local pgvector numbers, the next app PR |
-| [06-production-facts.md](06-production-facts.md) | The production numbers the analysis stands on (snapshot 2026-12-11) |
-| [tools/](tools/) | Benchmark scripts (`siglip_bench_lily.py` + runner, Mac scripts) and the pgvector smoke SQL |
+| File | What | Page (claude.ai) |
+|---|---|---|
+| [01-picture-data.md](01-picture-data.md) | What the stored picture data can do: per-analyzer inventory (size, who reads it), 17 ideas, care points, recommended order | [open](https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa) |
+| [02-ai-that-sees-puzzles.md](02-ai-that-sees-puzzles.md) | Vision features: 6 flagships with mocks, competitor scan (Puzzlr, Lens, Vivino, eBay…), models + licences, 3-layer architecture, all 38 ideas, roadmap, care points | [open](https://claude.ai/artifact/VPDMux4KhLCLtndAg2q5aq) |
+| [03-ai-on-all-puzzle-data.md](03-ai-on-all-puzzle-data.md) | Non-picture data: the data ledger, what already runs, "speed ≠ liking", 8 flagships, combination matrix, 18 inspirations, models, "Can lily run it?", API costs, care points, roadmap, start collecting now | [open](https://claude.ai/artifact/GTn4Te4H2RdPLSX7dXCECm) |
+| [04-servers-and-benchmarks.md](04-servers-and-benchmarks.md) | **Measured** SigLIP 2 benchmarks (Mac + lily, fp32/int8, bursts of 20/30/100), what lily can carry at half its CPU, Hetzner offers, where APIs help | - |
+| [05-pgvector.md](05-pgvector.md) | Why vectors stay in Postgres, the image, the rollout (done), local pgvector numbers, the next app PR | - |
+| [06-production-facts.md](06-production-facts.md) | The production numbers the analysis stands on (snapshot 2026-12-11) | - |
+| [tools/](tools/) | Benchmark scripts (`siglip_bench_lily.py` + runner, Mac scripts) and the pgvector smoke SQL | - |
 
-The original pages (private artifacts, same content): picture data https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa ·
+The original pages (private claude.ai artifacts, same content, readable any time while signed in; page 3 updated with the measured lily numbers on 2026-12-11): picture data https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa ·
 vision https://claude.ai/artifact/VPDMux4KhLCLtndAg2q5aq · all data https://claude.ai/artifact/GTn4Te4H2RdPLSX7dXCECm.
 Earlier, related: [../data-opportunities.md](../data-opportunities.md) (October data list), [../image-pipeline.md](../image-pipeline.md)
 (runbook), [../tags.md](../tags.md), [../STATUS.md](../STATUS.md).

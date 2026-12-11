@@ -19650,7 +19650,6 @@ reactions:
 share_card:
     title: "Comparte tu resultado"
     share: "Compartir"
-    share_story: "Compartir en la historia"
     story_image: "Imagen para la historia"
     share_link: "Compartir enlace"
     save: "Guardar imagen"

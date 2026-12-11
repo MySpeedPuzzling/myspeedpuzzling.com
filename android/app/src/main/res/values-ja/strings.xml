@@ -37,4 +37,11 @@
     <string name="link_menu_copy">リンクをコピー</string>
     <string name="link_menu_share">共有</string>
     <string name="link_menu_copied">リンクをコピーしました</string>
+    <!-- The long-press image menu (ImageMenuComponent.kt) -->
+    <string name="image_menu_share">画像を共有</string>
+    <string name="image_menu_save">画像を保存</string>
+    <string name="image_menu_copy">画像をコピー</string>
+    <string name="image_menu_copied">画像をコピーしました</string>
+    <string name="image_menu_saved">画像を「Pictures」に保存しました</string>
+    <string name="image_menu_failed">画像を読み込めませんでした</string>
 </resources>

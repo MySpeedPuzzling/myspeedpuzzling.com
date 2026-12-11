@@ -113,6 +113,20 @@ dimmed page showed at its 16 px corners - it read as a page, not as a sheet.
   iOS not walked - the same CSS.
 - Not chosen: tall forms full screen (b), or these forms as the shells' native sheets (c - a new build, bigger).
 
+## Hover on touch (2026-12-11)
+
+An Android tester saw event titles on the events page turn red while scrolling and wondered what made those events
+special: a tap on a touch screen leaves `:hover` stuck on what was tapped until the next tap elsewhere. Touch has no
+hover (Material, Apple HIG) - pressed feedback is `:active` (`_native-app.scss`). The build's PostCSS step
+`assets/build/postcss-hover-only.js` (webpack.config.js) moves every rule whose selector names `:hover` - Bootstrap's,
+the theme's and ours, 419 in `app.css` - into `@media (hover: hover)` (Tailwind's default since v4); a selector list is
+split (`a:hover, a:focus` keeps its `:focus` half where it was, the cascade order stays). Left as written: a `:hover`
+only inside `:not(…)`, rules already in a `(hover:)` / `(any-hover:)` query, `@keyframes`; a rule that must keep hover
+on touch says `--hover-on-touch: 1;` (removed by the step). **The web too**: phones and tablets lose the stuck hover,
+desktop is unchanged. Audited before: the theme's hover-opened navbar dropdowns also open on tap (`data-bs-toggle`);
+the rest that hover reveals are tooltips and theme leftovers. Inline `<style>` in templates is not processed (live
+results, sandbox gate - desktop screens). Pinned by `PostcssHoverOnlyScriptTest`.
+
 ## Night 2026-12-04: key flows in the apps (UX walk R4)
 
 Branch `night-app-flows`. Fixes for the in-app findings of the night's UX walk (R4) in the key flows. Server side only,

@@ -39,4 +39,11 @@
     <string name="link_menu_copy">Copy link</string>
     <string name="link_menu_share">Share</string>
     <string name="link_menu_copied">Link copied</string>
+    <!-- The long-press image menu (ImageMenuComponent.kt) -->
+    <string name="image_menu_share">Share image</string>
+    <string name="image_menu_save">Save image</string>
+    <string name="image_menu_copy">Copy image</string>
+    <string name="image_menu_copied">Image copied</string>
+    <string name="image_menu_saved">Image saved to Pictures</string>
+    <string name="image_menu_failed">The image could not be loaded</string>
 </resources>

@@ -117,6 +117,28 @@ final class NativeLinkMenuTest extends WebTestCase
     }
 
     /**
+     * The long-press image menu (native-chrome.md "Image menu", bridge component `image-menu`): Android's WebView shows
+     * nothing on a picture's long press, so only an Android shell with the component gets the page's controller - iOS
+     * keeps WebKit's own Copy / Save / Share, older builds and the web nothing
+     */
+    public function testOnlyAnAndroidShellWithTheImageMenuGetsItsController(): void
+    {
+        $page = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01;
+        $element = '<div hidden data-controller="native-image-menu"></div>';
+
+        self::assertStringContainsString($element, $this->page($page, str_replace('link-menu]', 'link-menu image-menu]', self::ANDROID_WITH_MENU)));
+
+        foreach ([
+            str_replace('link-menu]', 'link-menu image-menu]', self::IOS_WITH_MENU),
+            self::ANDROID_WITH_MENU,
+            self::ANDROID_WITHOUT_MENU,
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        ] as $userAgent) {
+            self::assertStringNotContainsString('native-image-menu', $this->page($page, $userAgent));
+        }
+    }
+
+    /**
      * A popular row's name link carries the ⋯ menu's first two actions for the shell's menu - only in a shell with the
      * component (`puzzle/_popular_row.html.twig`)
      */

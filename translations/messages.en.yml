@@ -19903,7 +19903,6 @@ reactions:
 share_card:
     title: "Share your result"
     share: "Share"
-    share_story: "Share to story"
     story_image: "Story image"
     share_link: "Share link"
     save: "Save image"

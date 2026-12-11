@@ -19611,7 +19611,6 @@ reactions:
 share_card:
     title: "結果をシェア"
     share: "シェア"
-    share_story: "ストーリーでシェア"
     story_image: "ストーリー用の画像"
     share_link: "リンクをシェア"
     save: "画像を保存"

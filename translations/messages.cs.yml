@@ -19645,7 +19645,6 @@ reactions:
 share_card:
     title: "Sdílej svůj výsledek"
     share: "Sdílet"
-    share_story: "Sdílet do příběhu"
     story_image: "Obrázek do příběhu"
     share_link: "Sdílet odkaz"
     save: "Uložit obrázek"

@@ -98,6 +98,8 @@ Encore
                         },
                     },
                 },
+                // Hover styles only where something hovers: a tap on a touch screen left :hover stuck (assets/build/postcss-hover-only.js)
+                require('./assets/build/postcss-hover-only.js'),
                 require('autoprefixer'),
             ],
         };

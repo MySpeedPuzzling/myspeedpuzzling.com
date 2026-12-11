@@ -19643,7 +19643,6 @@ reactions:
 share_card:
     title: "Partage ton résultat"
     share: "Partager"
-    share_story: "Partager en story"
     story_image: "Image pour la story"
     share_link: "Partager le lien"
     save: "Enregistrer l'image"

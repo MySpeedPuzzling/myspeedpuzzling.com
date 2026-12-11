@@ -749,7 +749,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 | Block | Keys (en) |
 |---|---|
 | `reactions.*` | `applaud` Applaud · `applauded` You applauded · `want` Want it · `want_help` Want it - adds the puzzle to your wishlist · `count_applause` ICU "{count} applause" · `count_want` ICU "{count} want this puzzle" · `who_title` Applause · `who_more` Show more · `private_more` ICU "and {count} private puzzlers" · `added_wishlist` Added to your wishlist · `removed_wishlist` Removed from your wishlist · `undo` Undo · `failed` That didn't work - try again · `too_many` Too many taps - try again in a minute · `sign_in` Sign in to applaud |
-| `share_card.*` (page) | `title` Share your result · `share` Share · `share_story` Share to story · `save` Save image · `copy_link` Copy link · `copied` Link copied · `back` Back · `preview_alt` "Your finish of %puzzle%: %facts%" · `text` My finish of %puzzle% - MySpeedPuzzling · `failed` Sharing didn't work - try Save image |
+| `share_card.*` (page) | `title` Share your result · `share` Share (also the recap link's label since 2026-12-11 - `share_story` "Share to story" removed) · `save` Save image · `copy_link` Copy link · `copied` Link copied · `back` Back · `preview_alt` "Your finish of %puzzle%: %facts%" · `text` My finish of %puzzle% - MySpeedPuzzling · `failed` Sharing didn't work - try Save image |
 | `share_card.*` (drawn) | `pieces` %count% pieces · `personal_best` Personal best · `rank` each locale's own pattern (see the card section) · `relax` Relax · `with` with %names% · `site` myspeedpuzzling.com (1st try / Unboxed reuse `first_attempt` / `unboxed`) |
 | `og.*` | `result_title` "%name%: %time% on %puzzle%" · `result_title_relax` "%name% finished %puzzle%" |
 | `notifications.reactions.*` | `applause_named` ICU "%name% and {others} others applauded your finish of %puzzle%" (0 others → "%name% applauded your finish of %puzzle%") · `applause_anonymous` ICU "{count} puzzlers applauded your finish of %puzzle%" · `and_want` ICU " · {count} want this puzzle" · `want_only` ICU "{count} puzzlers want %puzzle% after your finish" |
@@ -1005,7 +1005,7 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 - **Fixed during the walk**: ♡ showed on every attempt of the result detail (`with_want|default(true)` - Twig's
   `default()` replaces `false`; now `??`, `testWantItOnlyOnTheOpenedAttempt`); a private player saw her own applause
   as "1 private puzzler" (the viewer's own row is never masked, `testAPrivateApplauderSeesHerOwnRow`).
-- **The recap's "Share to story"** sits under the 800×800 card, not next to today's Share (that button floats on the
+- **The recap's "Share to story"** (labelled just "Share" since 2026-12-11: an Android tester asked whether it meant an Instagram story or a MySpeedPuzzling one) sits under the 800×800 card, not next to today's Share (that button floats on the
   card's corner and covered the link at 390 px). The share page's preview is sized by its width (9:16 kept in a narrow
   column).
 - **Statement budgets measured** (`ResultSocialQueryBudgetTest`; the plan's numbers did not count the session's two

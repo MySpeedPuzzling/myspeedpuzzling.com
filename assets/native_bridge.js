@@ -41,7 +41,36 @@ export async function sendToNative(component, event, data = {}) {
         return false;
     }
 
-    window.HotwireNative.web.send({ component, event, data: { ...data, metadata: { url: window.location.href } } });
+    const message = data.imageUrl === undefined ? data : { ...data, imageUrl: sitePathOf(data.imageUrl) };
+
+    window.HotwireNative.web.send({ component, event, data: { ...message, metadata: { url: window.location.href } } });
 
     return true;
+}
+
+/**
+ * The shells' `share` downloads an image only from a path of the app's own site (never a URL a page hands over -
+ * android ShareComponent.kt `ShareUrls.isSitePath`, ios ShareComponent.swift `downloadImage`), and a full URL there was
+ * dropped without a word: the story card and the Puzzled card are built as absolute URLs (they are signed and fetched
+ * outside the page too), so Share did nothing in both apps (Android tester, 2026-12-11). An address of this site goes
+ * as its path + query; any other stays as it is - the shell refuses it, as before.
+ */
+export function sitePathOf(url) {
+    if (typeof url !== 'string' || url === '') {
+        return url;
+    }
+
+    let parsed;
+
+    try {
+        parsed = new URL(url, window.location.href);
+    } catch (e) {
+        return url;
+    }
+
+    if (parsed.origin !== window.location.origin) {
+        return url;
+    }
+
+    return parsed.pathname + parsed.search;
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Security;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,6 +28,11 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
 
     private const string PATH_PREFIX = '/internal-api/';
 
+    /** The only paths the AI token (INTERNAL_API_AI_TOKEN) opens - docs/features/internal-api.md "AI exports" */
+    public const string AI_PATH_PREFIX = '/internal-api/ai/';
+
+    public const string AI_USER_IDENTIFIER = 'internal-api-ai';
+
     /**
      * Whether the request is one the `internal_api` firewall guards. Decoded like the firewall's and the router's own
      * matching (rawurldecode), so `/internal%2Dapi/…` - authenticated and routed like `/internal-api/…` - is one too.
@@ -36,17 +42,28 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
         return str_starts_with(rawurldecode($request->getPathInfo()), self::PATH_PREFIX);
     }
 
+    public static function isAiRequest(Request $request): bool
+    {
+        return str_starts_with(rawurldecode($request->getPathInfo()), self::AI_PATH_PREFIX);
+    }
+
     public function __construct(
         #[Autowire(env: 'INTERNAL_API_TOKEN')]
         private readonly string $internalApiToken,
+        // Scoped to /internal-api/ai/* - the ai repository's own token, rotatable alone (D8)
+        #[Autowire(env: 'INTERNAL_API_AI_TOKEN')]
+        private readonly string $aiToken = '',
+        // Comma-separated CIDRs the AI token is accepted from, matched against the TCP peer - empty = anywhere
+        #[Autowire(env: 'INTERNAL_API_AI_NETWORK_CIDR')]
+        private readonly string $aiNetworkCidr = '',
     ) {
     }
 
     public function supports(Request $request): bool
     {
-        // Closed-by-default: if the env var isn't configured, the firewall never authenticates,
+        // Closed-by-default: if neither token is configured, the firewall never authenticates,
         // so access_control denies the request rather than letting an empty token match.
-        if ($this->internalApiToken === '') {
+        if ($this->internalApiToken === '' && $this->aiToken === '') {
             return false;
         }
 
@@ -57,14 +74,49 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
     {
         $submittedToken = substr($request->headers->get('Authorization', ''), strlen(self::HEADER_PREFIX));
 
-        if (hash_equals($this->internalApiToken, $submittedToken) === false) {
-            throw new CustomUserMessageAuthenticationException('Invalid internal API token.');
+        // Each comparison only when its token is configured: an empty token never matches an empty header
+        if ($this->internalApiToken !== '' && hash_equals($this->internalApiToken, $submittedToken)) {
+            return self::passport(self::USER_IDENTIFIER);
         }
 
+        if ($this->aiToken !== '' && hash_equals($this->aiToken, $submittedToken)) {
+            if (self::isAiRequest($request) === false) {
+                throw new CustomUserMessageAuthenticationException('This token is valid for /internal-api/ai/* only.');
+            }
+
+            if ($this->isFromAiNetwork($request) === false) {
+                throw new CustomUserMessageAuthenticationException('This token is not accepted from this address.');
+            }
+
+            return self::passport(self::AI_USER_IDENTIFIER);
+        }
+
+        throw new CustomUserMessageAuthenticationException('Invalid internal API token.');
+    }
+
+    /**
+     * The raw TCP peer, never getClientIp(): production trusts private subnets as proxies, so getClientIp() would take
+     * the client's word from X-Forwarded-For.
+     */
+    private function isFromAiNetwork(Request $request): bool
+    {
+        $networks = array_values(array_filter(array_map(trim(...), explode(',', $this->aiNetworkCidr)), static fn (string $network): bool => $network !== ''));
+
+        if ($networks === []) {
+            return true;
+        }
+
+        $peer = $request->server->get('REMOTE_ADDR');
+
+        return is_string($peer) && $peer !== '' && IpUtils::checkIp($peer, $networks);
+    }
+
+    private static function passport(string $userIdentifier): SelfValidatingPassport
+    {
         return new SelfValidatingPassport(
             new UserBadge(
-                self::USER_IDENTIFIER,
-                fn (): InMemoryUser => new InMemoryUser(self::USER_IDENTIFIER, null, [self::ROLE]),
+                $userIdentifier,
+                static fn (): InMemoryUser => new InMemoryUser($userIdentifier, null, [self::ROLE]),
             ),
         );
     }

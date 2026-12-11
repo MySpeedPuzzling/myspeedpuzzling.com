@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Security;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Security\InternalApiAuthenticator;
 use Symfony\Component\HttpFoundation\Request;
@@ -65,6 +66,123 @@ final class InternalApiAuthenticatorTest extends TestCase
         $authenticator->authenticate($request);
     }
 
+    public function testAiTokenIsAcceptedUnderTheAiPrefix(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token');
+        $request = $this->createRequestWithAuthHeader('Bearer ai-token', '/internal-api/ai/exports/solves');
+
+        self::assertTrue($authenticator->supports($request));
+        $user = $authenticator->authenticate($request)->getUser();
+        self::assertSame(InternalApiAuthenticator::AI_USER_IDENTIFIER, $user->getUserIdentifier());
+        self::assertSame([InternalApiAuthenticator::ROLE], $user->getRoles());
+    }
+
+    public function testAiTokenIsAcceptedUnderAnEncodedAiPrefix(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token');
+
+        $user = $authenticator->authenticate($this->createRequestWithAuthHeader('Bearer ai-token', '/internal-api/%61i/exports/solves'))->getUser();
+        self::assertSame(InternalApiAuthenticator::AI_USER_IDENTIFIER, $user->getUserIdentifier());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pathsOutsideTheAiPrefix(): iterable
+    {
+        yield 'feature request' => ['/internal-api/feature-requests/018d0000-0000-0000-0000-000000000001/mark-in-progress'];
+        yield 'puzzles' => ['/internal-api/puzzles'];
+        yield 'prefix without slash' => ['/internal-api/ai'];
+        yield 'look-alike' => ['/internal-api/aix/exports/solves'];
+    }
+
+    #[DataProvider('pathsOutsideTheAiPrefix')]
+    public function testAiTokenIsRefusedOutsideTheAiPrefix(string $path): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token');
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+
+        $authenticator->authenticate($this->createRequestWithAuthHeader('Bearer ai-token', $path));
+    }
+
+    public function testMainTokenWorksUnderTheAiPrefixToo(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '10.0.0.0/8');
+        $request = $this->createRequestWithAuthHeader('Bearer main-token', '/internal-api/ai/exports/solves', '203.0.113.7');
+
+        $user = $authenticator->authenticate($request)->getUser();
+        self::assertSame(InternalApiAuthenticator::USER_IDENTIFIER, $user->getUserIdentifier());
+    }
+
+    public function testAiTokenAloneKeepsTheFirewallOpenForItButNeverMatchesAnEmptyMainToken(): void
+    {
+        $authenticator = new InternalApiAuthenticator('', 'ai-token');
+        $request = $this->createRequestWithAuthHeader('Bearer ', '/internal-api/feature-requests/x/mark-in-progress');
+
+        self::assertTrue($authenticator->supports($request));
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+
+        $authenticator->authenticate($request);
+    }
+
+    public function testEmptyAiTokenNeverMatchesAnEmptyHeader(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', '');
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+
+        $authenticator->authenticate($this->createRequestWithAuthHeader('Bearer ', '/internal-api/ai/exports/solves'));
+    }
+
+    public function testAiTokenIsAcceptedFromInsideTheNetwork(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '172.30.0.0/16, fd00::/8');
+
+        foreach (['172.30.4.2', 'fd00::12'] as $peer) {
+            $user = $authenticator->authenticate($this->createRequestWithAuthHeader('Bearer ai-token', '/internal-api/ai/exports/solves', $peer))->getUser();
+            self::assertSame(InternalApiAuthenticator::AI_USER_IDENTIFIER, $user->getUserIdentifier());
+        }
+    }
+
+    public function testAiTokenIsRefusedFromOutsideTheNetwork(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '172.30.0.0/16');
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+
+        $authenticator->authenticate($this->createRequestWithAuthHeader('Bearer ai-token', '/internal-api/ai/exports/solves', '203.0.113.7'));
+    }
+
+    public function testForwardedForHeaderCannotSmuggleTheAiTokenIntoTheNetwork(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '172.30.0.0/16');
+        $trustedProxies = Request::getTrustedProxies();
+        $trustedHeaderSet = Request::getTrustedHeaderSet();
+        self::assertGreaterThanOrEqual(0, $trustedHeaderSet);
+        self::assertLessThanOrEqual(63, $trustedHeaderSet);
+        Request::setTrustedProxies(['0.0.0.0/0'], Request::HEADER_X_FORWARDED_FOR);
+
+        try {
+            $request = $this->createRequestWithAuthHeader('Bearer ai-token', '/internal-api/ai/exports/solves', '203.0.113.7');
+            $request->headers->set('X-Forwarded-For', '172.30.4.2');
+            self::assertSame('172.30.4.2', $request->getClientIp());
+
+            $this->expectException(CustomUserMessageAuthenticationException::class);
+            $authenticator->authenticate($request);
+        } finally {
+            Request::setTrustedProxies($trustedProxies, $trustedHeaderSet);
+        }
+    }
+
+    public function testEmptyNetworkMeansNoAddressCheck(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '');
+
+        $user = $authenticator->authenticate($this->createRequestWithAuthHeader('Bearer ai-token', '/internal-api/ai/exports/solves', '203.0.113.7'))->getUser();
+        self::assertSame(InternalApiAuthenticator::AI_USER_IDENTIFIER, $user->getUserIdentifier());
+    }
+
     public function testOnAuthenticationFailureReturns401Json(): void
     {
         $authenticator = new InternalApiAuthenticator('secret-token');
@@ -79,9 +197,9 @@ final class InternalApiAuthenticatorTest extends TestCase
         );
     }
 
-    private function createRequestWithAuthHeader(string $authorization): Request
+    private function createRequestWithAuthHeader(string $authorization, string $path = '/internal-api/whatever', string $peer = '127.0.0.1'): Request
     {
-        $request = Request::create('/internal-api/whatever');
+        $request = Request::create($path, server: ['REMOTE_ADDR' => $peer]);
         $request->headers->set('Authorization', $authorization);
 
         return $request;

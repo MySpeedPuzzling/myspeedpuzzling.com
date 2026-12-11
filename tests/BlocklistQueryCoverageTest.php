@@ -22,6 +22,7 @@ final class BlocklistQueryCoverageTest extends TestCase
 
     private const array NOT_FILTERED = [
         'FindPlayerByNameAndCountry' => self::BACKGROUND,
+        'GetAiExportRows' => 'The AI exports (docs/features/internal-api.md "AI exports"): ids only, no viewer - blocklists are applied where a model\'s result is shown, an open decision for Jan in the doc.',
         'GetBotTrustEligibility' => 'Reads only the signed-in account\'s own rows (bot-blocker trust eligibility) - returns a boolean, no player identity.',
         'GetQuestionsForYou' => 'The questions routed to the viewer (docs/features/home-feed/phase-5-puzzle-qa.md): the asker is checked against user_block in both directions in the statement itself (the async-safe form the routing used), plus the viewer\'s feed mutes - a blocked asker never shows.',
         'GetModerationEscalations' => 'The moderators\' "Not sure" (docs/features/moderation-escalation.md): names the moderator who passed an item on, the admin who handed it back and who decided it - team members on review pages only moderators and admins reach, never a player list.',

@@ -171,6 +171,23 @@ final class SentryMonologHandlersTest extends KernelTestCase
         self::assertSame('info', $handlers['native_timing']['level'] ?? null);
     }
 
+    /**
+     * One line per AI export call (AiExportController) is counted in Loki only: its own stream handler, outside
+     * fingers_crossed, excluded from every Sentry handler
+     */
+    public function testAiExportLinesStayOutOfSentry(): void
+    {
+        foreach (self::productionSentryIssueHandlers() as $handlerClass => $channels) {
+            self::assertContains('!ai_export', $channels, "{$handlerClass} must not capture ai_export");
+        }
+
+        $handlers = self::productionHandlers();
+        self::assertContains('!ai_export', $handlers['main']['channels'] ?? []);
+        self::assertContains('!ai_export', $handlers['sentry_breadcrumbs']['channels'] ?? []);
+        self::assertSame(['ai_export'], $handlers['ai_export']['channels'] ?? null);
+        self::assertSame('info', $handlers['ai_export']['level'] ?? null);
+    }
+
     public function testInfoStaysOutOfSentry(): void
     {
         $this->handle(Level::Info, 'Login failed.', 'app', new RuntimeException('Bad credentials'));

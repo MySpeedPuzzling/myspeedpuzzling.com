@@ -26,6 +26,22 @@ Set in production env. For local dev, drop it in `.env.local`:
 INTERNAL_API_TOKEN=dev-secret-just-for-local
 ```
 
+### The AI token (`INTERNAL_API_AI_TOKEN`)
+
+A second, scoped token for the [myspeedpuzzling/ai](https://github.com/myspeedpuzzling/ai) repository's jobs (its D8):
+
+- `INTERNAL_API_AI_TOKEN` - accepted **only** under `/internal-api/ai/*` (the path decoded like the firewall decodes it).
+  Anywhere else the API answers `401 {"error": "This token is valid for /internal-api/ai/* only."}`. Empty = disabled
+  (closed-by-default; an empty token never matches an empty `Bearer ` header). Rotatable alone, without touching
+  `INTERNAL_API_TOKEN`.
+- `INTERNAL_API_AI_NETWORK_CIDR` - optional, comma-separated CIDRs (e.g. the private `msp-ai` Docker network). When set,
+  the AI token is accepted only from a TCP peer inside them, else `401 {"error": "This token is not accepted from this
+  address."}`. Checked against the raw peer (`REMOTE_ADDR`), **never** `getClientIp()`: production trusts private
+  subnets as proxies (`TRUSTED_PROXIES=PRIVATE_SUBNETS`), so `X-Forwarded-For` would let a client name its own address.
+  Empty (dev, test) = no address check. The precedent is lily's D87 (peer address + bearer token).
+- `INTERNAL_API_TOKEN` is unaffected: it opens everything, `/internal-api/ai/*` included, from any address.
+- Same comparison (`hash_equals()`), same firewall and role; the user is `internal-api-ai` instead of `internal-api`.
+
 ### Reviewer identity
 
 Endpoints that perform *moderation* (the puzzle merge queue and the brand endpoints) record a reviewer on the domain object and notify the affected player. The internal API has no logged-in user, so the player to credit comes from:
@@ -1128,6 +1144,74 @@ curl -s -X PUT -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: 
 #    "items": [{"index": 0, "puzzleId": "…", "status": "stored"}]}
 ```
 
+### AI exports
+
+Read-only NDJSON exports for the [myspeedpuzzling/ai](https://github.com/myspeedpuzzling/ai) repository (its D2: MSP data
+only through the internal API; D3: nothing derived from players' data in git). Opened by `INTERNAL_API_TOKEN` or the
+scoped [AI token](#the-ai-token-internal_api_ai_token).
+
+```
+GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends     (anything else: 404)
+```
+
+- `200`, `Content-Type: application/x-ndjson`, `Cache-Control: no-store`: one JSON object per line, camelCase keys, ids
+  as UUID strings, timestamps ISO-8601 UTC (`2026-12-11T09:30:00Z`, second precision). No paging, no parameters: an
+  export is read whole each run. Any query parameter is refused with `400` (rather than ignored), so a later `since`
+  can never silently return everything to an old client.
+- Streamed (`AiExportController` + `GetAiExportRows`): read from the database in keyset chunks of 5,000 rows (shelf: 500
+  players), flushed every 1,000 lines - never the whole export in memory. One "now" per call decides secret puzzles.
+- **All or nothing.** A failure after the first byte cannot change the status any more: the stream then ends with the
+  line `#export-failed` (not JSON), so a reader that parses every line fails and starts again rather than taking a
+  shorter export as complete. A dropped connection also ends it early - the client restarts the export either way.
+  A PHP **fatal** (the stream's 900 s time limit - the web's own is 120 s -, memory) skips that line: the stream just
+  ends, so a reader should also check that the record count is plausible (e.g. not far below the previous run's).
+- Measured on the dev database (2026-12-11, a copy of production): `solves` 701k records ≈ 190 MB of NDJSON in ~6 s
+  of database reads, `shelf` 117k / 16 MB, `wishes` 11k, `lends` 8k - PHP memory flat (chunks).
+- **Visibility:** one info line per call on the `ai_export` monolog channel (`AI export {export}: {rows} rows in {ms}
+  ms`) - its own stderr handler in production (→ Loki), excluded from `fingers_crossed` and every Sentry handler
+  (`SentryMonologHandlersTest`). A failed export is logged on the default channel at error level and reaches Sentry.
+  The calls come over a private network, so no access log sees them otherwise.
+
+| Export | One record per | Fields |
+|---|---|---|
+| `solves` | registered player of a solve | `id` (solving time), `puzzleId`, `playerId`, `solvedAt` (`finished_at`, else `tracked_at`), `solvedAtPrecision` (null = the moment is known; `day` / `month` / `year` = a date known only to that, `solvedAt` on its first moment), `seconds` (null = no time, e.g. relax), `firstAttempt`, `unboxed`, `kind` (`solo` / `pair` / `team`) |
+| `shelf` | player and puzzle they own | `playerId`, `puzzleId`, `addedAt` (the earliest of its collection items) |
+| `wishes` | wishlist item | `playerId`, `puzzleId`, `addedAt` |
+| `lends` | lending hand-over (`lent_puzzle_transfer`) | `id`, `puzzleId`, `fromPlayerId`, `toPlayerId` (null = not a registered player), `at`, `type` (`initial_lend` / `pass` / `return`) |
+
+What each export decides:
+
+- **`solves`:** a solo result → its tracking player; a pair/team result → one record per **registered** member of its
+  `puzzling_team` (the same `id` once per member, so `(id, playerId)` is the key). Guests and a tracker-less imported
+  result's anonymous slots never appear. **Suspicious** times and **unfinished** competition results
+  (`CountsAsSolve` - pieces placed, no time) are left out entirely. Competition results are included like any other;
+  a relay team's result of one puzzle (`IsRelayResult` - only the relay's total is known) has `seconds: null` and reads
+  like an untimed team solve.
+- **`shelf`:** a puzzle in several of a player's collections is one record. Whether the player solved it is **not**
+  exported - derive it from `solves` (one rule for "solved"). `copies` is not exported.
+- **`lends`:** the full history (the transfers stay after a lending ended). A side typed by hand (a borrower without an
+  account) is `null`; a hand-over with neither side a player, or without a known puzzle, is left out. The owner is not
+  exported (the first `initial_lend`'s `fromPlayerId` is the lender).
+
+**Privacy (all exports, guarded by `AiExportsInternalApiTest`, a canary on the exact field set):**
+
+- Never exported: e-mails, names (players', guests', the hand-typed lending names), free text (comments, lending
+  notes, chat), custom field values, photos or storage paths, the year of birth - every value is an id, a UTC
+  timestamp, a number, a flag or one of the codes above.
+- **Secret puzzles** (`hide_until` or `hide_image_until` still ahead) are in no export, with every row about them.
+- **Deleted accounts** never appear: `DeletePlayerHandler` removes their rows and turns them into guests in pairs/teams.
+- Unapproved puzzles (`puzzle.approved = false`, added by a player and not yet reviewed) are included - only their id
+  leaves.
+
+**Decided by Jan (2026-12-11):**
+
+1. **Private players** (`player.is_private`) are **included** in training. MSP shows their data only to the people
+   they chose; the exports carry ids only and the models' results come back into MSP, where every page applies
+   `PrivateProfileAccess` as before.
+2. **Blocklists** (`user_block`) are **not applied** in exports (an export has no viewer). A model's suggestion shown to
+   a player must still filter `HiddenPlayers` in MSP when it names another player (swap matches).
+3. **Unapproved puzzles** are **included** - real puzzles people own and solve, only not yet reviewed.
+
 ### Competitions and events
 
 Create and edit competitions (events), their rounds and puzzles without the admin UI - e.g. set an event's links, move
@@ -2098,7 +2182,8 @@ The public Swagger UI at `/api/docs` is generated by API Platform from resources
 
 ## Files
 
-- `src/Security/InternalApiAuthenticator.php` — bearer token check
+- `src/Security/InternalApiAuthenticator.php` — bearer token check (+ the AI token: `/internal-api/ai/*` only, optional peer CIDR)
+- `src/Controller/InternalApi/AiExportController.php`, `src/Query/GetAiExportRows.php`, `src/Value/AiExport.php` — the [AI exports](#ai-exports); `tests/Controller/InternalApi/AiExportsInternalApiTest.php` (canary)
 - `src/Controller/InternalApi/` — endpoint controllers + `InternalApiJsonBody` helper
 - `config/packages/security.php` — `internal_api` firewall + `^/internal-api/` access_control rule
 - `tests/Security/InternalApiAuthenticatorTest.php` — auth tests

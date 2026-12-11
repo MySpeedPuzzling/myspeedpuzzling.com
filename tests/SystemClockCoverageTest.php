@@ -39,6 +39,7 @@ final class SystemClockCoverageTest extends TestCase
      */
     private const array ALLOWED = [
         'ConsoleCommands/BackfillPaceHistoryConsoleCommand.php' => [['microtime('], self::DURATION],
+        'Controller/InternalApi/AiExportController.php' => [['hrtime('], self::DURATION],
         'ConsoleCommands/CanonicalizePuzzleCodesConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/DateAchievementsFromHistoryConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/DetectBoxTextMismatchesConsoleCommand.php' => [['microtime('], self::DURATION],

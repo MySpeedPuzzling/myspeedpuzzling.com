@@ -104,3 +104,14 @@ Storage and sync only - **no UI reads it yet**. Dev + CI moved to the image in #
 1. Deploy (the migration runs on boot), then run `myspeedpuzzling:backfill-puzzle-embeddings` once on production and on
    the sandbox; from then on the intake keeps it current.
 2. The first feature on it (AI-I3 text encoder for word search, or "puzzles like this").
+
+## Live on production (2026-12-11)
+
+- Migration ran with the deploy of #752 (web boot); `vector` 1.0.0, `puzzle_embedding`, `custom_puzzle_embedding_siglip2_hnsw`.
+- Backfill `myspeedpuzzling:backfill-puzzle-embeddings`: **49,577 rows per analyzer** (`embed_siglip2`, `embed_siglip2_full`)
+  of 49,582 analyses - the 5 missing are hidden puzzles, left alone on purpose. The first run stopped at 47,000 full-picture
+  rows when its SSH session closed (run detached with `nohup docker compose exec` - not enough); the rerun synced the
+  remaining 2,577 in 4.9 s. Run it in the foreground, or under `setsid`/`tmux`.
+- Size: table 407 MB including the 128 MB HNSW index (crop vectors only).
+- Check: the nearest artworks to "Starry Night" are other Starry Night editions and Van Gogh puzzles (distances
+  0.040-0.055); the plan walks the HNSW index; 16 ms cold.

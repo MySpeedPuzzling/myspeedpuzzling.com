@@ -260,9 +260,16 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   `socialRowsShown()`), one row per (receiver, result, type), reopened per comment, no actor; the newest comment and
   ITS author read live in one LATERAL (masked author = anonymous form, never another name with its words); push category
   `comments` (1 per result per 10 min, 20 a day). Switches `feed_settings.notify_comments` / `notify_comment_replies`.
+- **Unread mark** (2026-12-11, doc "Unread mark"): "💬 5 **2 new**" (`.rc-entry-unread-<time>`, primary, `:empty` hidden)
+  for a participant only (owner, or wrote a comment - live or deleted); new = shown (`ResultCommentRules`), not own,
+  after `GREATEST(result_comment_read.read_at, own newest comment)`. Counted in the same `summariesFor()` statement (mark
+  joined by its unique key, one LATERAL `COUNT … FILTER`) - no statement more on any page. Read by the detail thread's
+  beacon (in view 1 s → `result_comments_seen` → `MarkResultCommentsRead`, lock `result-social:<time>`; also reads the
+  two bell row types; sent once) and by writing; never by the feed. Counts endpoint returns `unread` + `labels` as ready
+  text. Guards also `ResultCommentsUnreadScriptTest` (jsdom).
 - **Guards**: `ResultCommentsTest`, `CommentNotificationsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`,
-  `ResultCommentsQueryBudgetTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4 per viewer kind, through
-  `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
+  `ResultCommentsQueryBudgetTest`, `ResultCommentsUnreadTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4
+  and unread per viewer kind, through `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
   `ResultCommentRateLimitsTest` / `CommentPushLimitsTest` (own in-memory limiters - never drain the shared ones), the
   canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
 

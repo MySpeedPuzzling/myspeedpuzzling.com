@@ -1,0 +1,224 @@
+// Records (templates/records/index.html.twig, docs/features/leaderboards.md "Records"): a segmented Solo · Pair · Team,
+// rows of chips for pieces and period, the members' row. The rows wrap: the custom dates' form opens under its chip and
+// the "Other" field stays in view, which a sideways-scrolling row would hide.
+
+.records-head {
+    margin-bottom: 1rem;
+
+    h1 {
+        color: #222;
+    }
+}
+
+.records-head-flag {
+    font-size: .875em;
+    vertical-align: baseline;
+}
+
+.records-filters {
+    display: flex;
+    flex-direction: column;
+    gap: .625rem;
+    margin-bottom: 1.25rem;
+    padding: .875rem;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .03);
+
+    @include media-breakpoint-up(md) {
+        padding: 1rem 1.25rem;
+    }
+}
+
+// Solo · Pair · Team - an iOS-like segmented control, the same height as the chips' tap targets
+.records-seg {
+    display: flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f0f2f5;
+
+    @include media-breakpoint-up(md) {
+        align-self: flex-start;
+        min-width: 22rem;
+    }
+}
+
+.records-seg-option {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 1rem;
+    border-radius: 8px;
+    color: #4b566b;
+    font-size: .9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+        color: #111;
+    }
+
+    &.active {
+        background: #fff;
+        color: #111;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 1px;
+    }
+}
+
+.records-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.records-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: .375rem;
+    min-height: 40px;
+    padding: 0 .875rem;
+    border: 1px solid #dae1e7;
+    border-radius: 999px;
+    background: #fff;
+    color: #373f50;
+    font-size: .875rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        border-color: #373f50;
+        color: #111;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    &.active {
+        border-color: #373f50;
+        background: #373f50;
+        color: #fff;
+    }
+}
+
+.records-chip-locked {
+    color: #7d879c;
+    border-style: dashed;
+
+    .ci-locked {
+        font-size: .75rem;
+    }
+}
+
+// "Other" piece count: a chip that holds a number field
+.records-chip-form {
+    padding: 0 .25rem 0 .75rem;
+    cursor: text;
+
+    &.active .records-chip-input {
+        color: #fff;
+
+        &::placeholder {
+            color: rgba(255, 255, 255, .7);
+        }
+    }
+
+    &.active .records-chip-go {
+        color: #fff;
+    }
+}
+
+.records-chip-input {
+    width: 4.5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    -moz-appearance: textfield;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.records-chip-go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #373f50;
+    font-size: 1.25rem;
+}
+
+// Custom dates: a chip that opens a small form under the row
+.records-custom {
+    flex-shrink: 0;
+
+    > summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] {
+        flex-basis: 100%;
+
+        > summary {
+            display: inline-flex;
+        }
+    }
+}
+
+.records-custom-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .5rem .75rem;
+    margin-top: .5rem;
+
+    .form-control {
+        min-height: 40px;
+    }
+
+    .btn {
+        min-height: 40px;
+    }
+}
+
+.records-country {
+    flex: 0 0 13rem;
+
+    .form-select {
+        min-height: 40px;
+    }
+}
+
+.records-locked-note {
+    color: #7d879c;
+}

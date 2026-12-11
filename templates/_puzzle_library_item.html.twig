@@ -403,7 +403,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}"
+                                        <form action="{{ path('sellswap_remove', {puzzleId: item.puzzleId}) }}" data-turbo-confirm="{{ 'sell_swap_list.remove.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'sell_swap_list.remove.confirm_button'|trans }}"
                                               method="post"
                                               data-turbo="true">
                                             <input type="hidden" name="context" value="list">

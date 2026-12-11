@@ -417,7 +417,7 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('ladder') %}active{% endif %}" href="{{ path('ladder') }}">
+                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if (app.request.attributes.get('_route') ?? '') matches '/^(ladder|records|msp_rating_ladder|level_leaderboard|achievement_points_leaderboard|karma_leaderboard)/' %}active{% endif %}" href="{{ path('msp_rating_ladder') }}">
                                     <i class="me-1 me-lg-0 bi bi-trophy"></i>
                                     <small class="d-none d-lg-block">{{ 'menu.ladder'|trans }}</small>
                                     <span class="d-lg-none">{{ 'menu.ladder'|trans }}</span>

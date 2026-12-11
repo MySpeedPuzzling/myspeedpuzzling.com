@@ -313,7 +313,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('return_title=', (string) $link->attr('href'));
     }
 
-    public function testThePillsCarryTheFiltersEachBoardAccepts(): void
+    public function testTheTabsCarryTheFiltersEachBoardAccepts(): void
     {
         $browser = self::createClient();
 
@@ -321,19 +321,19 @@ final class ProgressBoardsWindowTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::VIEWER);
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz&favorites=1');
         $pills = $this->pillHrefs($crawler);
-        self::assertSame('/en/ladder/country/cz', $pills['Times']);
+        self::assertSame('/en/ladder/solo/500-pieces/country/cz', $pills['Records']);
         self::assertSame('/en/msp-rating?country=cz&onlyFavorites=1', $pills['MSP Rating']);
         self::assertSame('/en/ladder/karma?country=cz&favorites=1', $pills['Karma']);
 
-        // Not a member: the Times countries and the MSP Rating filters are members-only
+        // Not a member: the Records countries and the MSP Rating filters are members-only
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/ladder/level?country=cz');
         $pills = $this->pillHrefs($crawler);
-        self::assertSame('/en/ladder', $pills['Times']);
+        self::assertSame('/en/ladder/solo/500-pieces', $pills['Records']);
         self::assertSame('/en/msp-rating', $pills['MSP Rating']);
         self::assertSame('/en/ladder/achievement-points?country=cz', $pills['Achievement Points']);
 
-        // From a Times country page to the progress boards
+        // From a Records country page to the progress boards
         TestingLogin::asPlayer($browser, self::VIEWER);
         $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces/country/de');
         self::assertSame('/en/ladder/level?country=de', $this->pillHrefs($crawler)['Level (XP)']);
@@ -398,7 +398,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
     {
         $hrefs = [];
 
-        $crawler->filter('nav.leaderboards-nav a.leaderboards-nav-pill')->each(static function (Crawler $pill) use (&$hrefs): void {
+        $crawler->filter('nav.leaderboards-nav a.player-tab')->each(static function (Crawler $pill) use (&$hrefs): void {
             $hrefs[trim($pill->text())] = (string) $pill->attr('href');
         });
 

@@ -37,7 +37,7 @@ final class AnnouncementModalTest extends WebTestCase
         self::assertCount(1, $crawler->filter(self::MODAL . ' form[action="/en/membership/start-free-trial"] input[name="source"][value="offer_modal"]'));
         self::assertSame(self::ORDINARY_PAGE, $crawler->filter(self::MODAL . ' input[name="return"]')->attr('value'));
 
-        foreach ([self::ORDINARY_PAGE, '/en/hub', '/en/ladder'] as $laterPage) {
+        foreach ([self::ORDINARY_PAGE, '/en/hub', '/en/msp-rating'] as $laterPage) {
             $crawler = $browser->request('GET', $laterPage);
             $this->assertResponseIsSuccessful();
             self::assertCount(0, $crawler->filter(self::MODAL), "Never again, not even on {$laterPage}");

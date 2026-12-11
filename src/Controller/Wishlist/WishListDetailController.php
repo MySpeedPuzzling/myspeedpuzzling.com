@@ -55,7 +55,7 @@ final class WishListDetailController extends AbstractController
             $player = $this->getPlayerProfile->byId($playerId);
         } catch (PlayerNotFound) {
             $this->addFlash('primary', $this->translator->trans('flashes.player_not_found'));
-            return $this->redirectToRoute('ladder');
+            return $this->redirectToRoute('msp_rating_ladder');
         }
 
         $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();

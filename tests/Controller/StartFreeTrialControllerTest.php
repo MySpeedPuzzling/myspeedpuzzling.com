@@ -51,11 +51,11 @@ final class StartFreeTrialControllerTest extends WebTestCase
     {
         $browser = $this->establishedPlayer();
 
-        $crawler = $browser->request('GET', '/en/ladder');
+        $crawler = $browser->request('GET', '/en/msp-rating');
         self::assertCount(1, $crawler->filter('#membersExclusiveModal input[name="source"][value="members_modal"]'), 'The members modal offers the trial to whoever can start it');
 
-        $this->start($browser, ['source' => 'members_modal', 'return' => '/en/ladder?x=1']);
-        $this->assertResponseRedirects('/en/ladder?x=1');
+        $this->start($browser, ['source' => 'members_modal', 'return' => '/en/msp-rating?x=1']);
+        $this->assertResponseRedirects('/en/msp-rating?x=1');
 
         $crawler = $browser->followRedirect();
         self::assertCount(0, $crawler->filter('#membersExclusiveModal input[name="source"]'), 'Nothing left to offer');

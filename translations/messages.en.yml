@@ -275,12 +275,10 @@ homepage:
 ladder:
     board:
         msp_rating: "MSP Rating"
-        times: "Times"
+        records: "Records"
     title: "Leaderboards"
     country: "Country"
     meta:
-        title: "Speed Puzzling Leaderboards – Fastest Times"
-        description: "Global speed puzzling leaderboard: the fastest jigsaw puzzle solve times ranked by pieces, solo, pairs and groups. Where do you rank?"
         records:
             solo:
                 title: "Fastest %pieces%-Piece Puzzle Times – Solo Records"
@@ -297,7 +295,6 @@ ladder:
                 title_country: "Fastest %pieces%-Piece Puzzle Times – Team Records (%country%)"
                 description: "How fast can a team solve a %pieces%-piece jigsaw puzzle? See the top 100 team speed puzzling records and compare your team's time."
                 description_country: "%country%: the fastest %pieces%-piece jigsaw puzzle times by teams – the top 100 national records, updated with every new time."
-    overview: "Overview"
     recent_activity: "Recently Added Times"
     solo: "Solo"
     duo: "Pair"
@@ -305,7 +302,6 @@ ladder:
     most_solved_puzzle: "Most Assembled Puzzle"
     most_active_puzzlers: "Most Enthusiastic Puzzlers"
     puzzle_solved_count: "Puzzles Solved"
-    link_to_hub: "Looking for most solved puzzle or most active players? We moved it to&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">the new Hub</a>!"
 
 filters:
     button: "Filters"
@@ -3046,8 +3042,8 @@ membership:
                 text: "Collect them from Bronze to Diamond, show them on your profile and climb the Achievement Points leaderboard."
                 short: "From Bronze to Diamond"
             ladder_filters:
-                title: "Ladder filters"
-                text: "Rank by country and by first attempts only."
+                title: "Records filters"
+                text: "Records by country, first tries only, unboxed only and any dates you pick."
             compare:
                 title: "Compare up to 10 people"
                 text: "Instead of 2, with charts, more filters and suggestions of puzzlers at your speed."
@@ -4022,6 +4018,8 @@ collections:
     add_puzzle_here:
         button: "Add Puzzle"
     remove_from: "Remove from %collection%"
+    remove_confirm: "Remove it from %collection%? Your comment, copies and photos of your copy there go with it."
+    remove_confirm_button: "Remove"
     remove: "Remove"
     confirm_remove: "Are you sure you want to remove this puzzle from the collection?"
     items_count: "%count% puzzles"
@@ -4253,6 +4251,8 @@ sell_swap_list:
         success: "Puzzle was added to your sell/swap list."
     remove:
         button: "Remove from Sell/Swap List"
+        confirm: "Remove it from your sell/swap list? Its price, condition and photos go with it."
+        confirm_button: "Remove"
         success: "Puzzle was removed from your sell/swap list."
     already_in_list: "This puzzle is already in your sell/swap list."
     not_in_collection: "Add to collection first"
@@ -4664,6 +4664,7 @@ messaging:
     typing: "typing..."
     actions:
         to_this_puzzler: "To this puzzler"
+        to_this_puzzler_confirm: "Mark it as sold to this puzzler? It leaves your sell/swap list."
         to_someone_else: "To someone else"
         reserved: "Reserved"
         sold_swapped: "Sold/swapped"
@@ -12746,7 +12747,6 @@ msp_rating:
         place_tooltip: "#%place%"
         not_on_ladder: "Not on the ladder"
         formula_marker: "Formula update"
-        season_marker: "Season %season%"
     this_week:
         heading: "This week on the ladder"
         climber: "Climber"
@@ -12757,12 +12757,14 @@ msp_rating:
         most_active: "Most active"
         most_active_what: "1 rated 500-piece puzzle|%count% rated 500-piece puzzles"
         most_active_title: "500-piece puzzles solved this week that count for the MSP Rating"
-    season:
-        current: "Season %season%"
-        next_starts: "Season %season% starts on %date%"
     profile:
         heading: "MSP Rating over time"
         ladder_link: "See the ladder"
+    window_chip: "Last 24 months"
+    next_update: "Next update"
+    qualify:
+      picker: "Find puzzles that count"
+      fold: "Fold"
     what_counts:
       title: "What counts"
       count: "1 result|%count% results"
@@ -13288,6 +13290,8 @@ listing_request:
         reserved_for_somebody_else: "Reserved for somebody else - remove that reservation first to say yes."
         not_reserved_any_more: "not reserved any more"
         mark_sold: "Mark as sold to %name%"
+        mark_sold_confirm: "Mark it as sold to %name%? It leaves your sell/swap list."
+        mark_sold_confirm_button: "Mark as sold"
         withdraw_one: "Withdraw"
         withdraw_all: "Withdraw request"
         offers_seller: "%name% offers in exchange"
@@ -14699,6 +14703,8 @@ data_import:
         with_you: "{1}%player% added a result with you from a spreadsheet.|[0,Inf[%player% added %count% results with you from a spreadsheet."
         with_you_open: "Pairs & teams"
         leave: "These are not mine - take me off them"
+        leave_confirm: "Take you off every result %player% added with you? Their imports will no longer add you."
+        leave_button: "Take me off"
         left: "{0}You were on none of those results any more. This player's imports will no longer add you.|{1}You were taken off 1 result. This player's imports will no longer add you.|[0,Inf[You were taken off %count% results. This player's imports will no longer add you."
     in_place:
         close: "Close"
@@ -20032,6 +20038,8 @@ result_comments:
     deleted: "Comment deleted"
     removed: "Comment removed"
     entry_label: "Comments, %count%"
+    unread: "%count% new|%count% new"
+    entry_label_unread: "%label%, %unread%"
     back_to_result: "Back to the result"
     mine:
         title: "Your comments"
@@ -20160,3 +20168,35 @@ online_join:
         invited: "%name% picked you for %event%."
         invited_push: "%name% picked you for %event% - accept or decline."
         answer: "Answer"
+records:
+  heading:
+  subtitle: "Everyone's best time, fastest first. Pick a piece count and a period to find the record you are after."
+  filters:
+    type: "Solo, pairs or teams"
+    pieces: "Pieces"
+    period: "Period"
+    members: "Members' filters"
+  type:
+    solo: "Solo"
+    pairs: "Pairs"
+    groups: "Teams"
+  pieces_chip: "%pieces%"
+  other_pieces: "Other"
+  show: "Show"
+  period:
+    all: "All time"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "Last 12 months"
+    custom: "Dates"
+  custom:
+    from: "From"
+    to: "To"
+  first_try_only: "First tries"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "Country"
+    first_try: "First tries"
+    unboxed: "Unboxed"
+  locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."
+  locked_note_link: "About membership"

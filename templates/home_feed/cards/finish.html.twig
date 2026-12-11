@@ -143,6 +143,7 @@
             return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
             comments_url: rc_url,
             comments_count: rc is not null ? rc.count : null,
+            comments_unread: rc is not null ? rc.unread : null,
             edit_url: rx_own ? path('edit_time', {timeId: row.timeId, context: 'puzzle-detail'}) : null,
         }) }}
     {% endif %}

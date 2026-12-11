@@ -129,7 +129,7 @@ final class HubControllerTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        $crawler = $browser->request('GET', '/en/ladder');
+        $crawler = $browser->request('GET', '/en/msp-rating');
 
         self::assertCount(1, $crawler->filter('.navbar-nav a[href="/en/hub"]'));
     }

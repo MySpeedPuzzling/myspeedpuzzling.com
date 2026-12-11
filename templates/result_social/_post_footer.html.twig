@@ -16,7 +16,7 @@
       - counts (null|ReactionCounts): null = no applause control (not reactable, or reactions hidden)
       - mode, label, inline, return_url: for _reactions.html.twig
       - comments_url (null|string): the comments entry's target (null = none yet, see the hook)
-      - comments_count (null|int)
+      - comments_count (null|int), comments_unread (null|int): of those, the ones new to the viewer ("2 new")
       - share (bool: the result detail's ⋯ with the share items), story (bool), puzzle_name (string), in_modal (bool)
       - edit_url (null|string): the edit form (data-turbo-frame="modal-frame")
 #}
@@ -24,7 +24,7 @@
     {%- if counts is not null -%}
         {{ include('result_social/_reactions.html.twig', {time_id: time_id, counts: counts, mode: mode, inline: inline|default(false), label: label|default(null), return_url: return_url|default(app.request.requestUri)}) }}
     {%- endif -%}
-    {{- include('result_social/_comments_entry.html.twig', {time_id: time_id, url: comments_url|default(null), count: comments_count|default(null), in_modal: is_web()}) -}}
+    {{- include('result_social/_comments_entry.html.twig', {time_id: time_id, url: comments_url|default(null), count: comments_count|default(null), unread: comments_unread|default(null), in_modal: is_web()}) -}}
     {%- if edit_url|default(null) is not null -%}
         <a class="post-action post-edit hf-above" href="{{ edit_url }}" data-turbo-frame="modal-frame"
            aria-label="{{ 'forms.edit'|trans }}" title="{{ 'forms.edit'|trans }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>

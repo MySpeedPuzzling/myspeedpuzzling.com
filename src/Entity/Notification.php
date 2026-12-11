@@ -135,6 +135,15 @@ class Notification implements EntityWithEvents
     }
 
     /**
+     * Read by the player outside the bell - a result's thread came into view (docs/features/home-feed/phase-4-comments.md
+     * "Unread mark"); a row read before keeps its first read time
+     */
+    public function readBy(DateTimeImmutable $now): void
+    {
+        $this->readAt ??= $now;
+    }
+
+    /**
      * The same thing happened again (ResultReactions: one row per receiver and result, ever - docs/features/home-feed/
      * phase-3-reactions-share.md "Notifications"): the row moves to the top of the bell and is unread again, and it may
      * push again (NotificationCreated - the push has its own limits)

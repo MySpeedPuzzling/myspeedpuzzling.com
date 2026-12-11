@@ -5,7 +5,7 @@ import { Controller } from '@hotwired/stimulus';
  * apps' "shown again" / background refresh after Back (native_page_refresh.js), the web's restoration visit and the
  * bfcache - asks result_comments_counts for every comment entry on it and writes the numbers into their reserved slots
  * (.rc-entry-n-<time id>), in place. The same hooks as reactions_controller.js hookRefresh; hooked once per document
- * lifetime, whichever entry connects first.
+ * lifetime, whichever entry connects first. Their "N new" (.rc-entry-unread-<time id>) and names come along as ready text.
  */
 const COUNTS_MAX_IDS = 30;
 let hooked = false;
@@ -36,7 +36,7 @@ export async function refreshCommentCounts(countsUrl, root = document) {
                 return;
             }
 
-            const { counts } = await response.json();
+            const { counts, unread, labels } = await response.json();
 
             chunk.forEach((id) => {
                 const fresh = counts?.[id];
@@ -49,6 +49,18 @@ export async function refreshCommentCounts(countsUrl, root = document) {
                 root.querySelectorAll(`.rc-entry-n-${CSS.escape(id)}`).forEach((slot) => {
                     slot.textContent = fresh > 0 ? format.format(fresh) : '';
                 });
+
+                // "N new" as ready text ('' = none) and the entry's whole name - never pluralised here
+                if (typeof unread?.[id] === 'string') {
+                    root.querySelectorAll(`.rc-entry-unread-${CSS.escape(id)}`).forEach((slot) => {
+                        slot.textContent = unread[id];
+                        const entry = slot.closest('[data-rc-label]');
+
+                        if (entry !== null && typeof labels?.[id] === 'string') {
+                            entry.setAttribute('aria-label', labels[id]);
+                        }
+                    });
+                }
             });
         } catch (error) {
             // Counts stay as they were - nothing to tell the player

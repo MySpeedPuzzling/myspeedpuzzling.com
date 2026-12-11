@@ -184,34 +184,6 @@ final class LadderTableWindowTest extends WebTestCase
         self::assertSame($nearTheTop, $this->queryCount($this->client), 'The viewer far down costs nothing more');
     }
 
-    public function testTheOverviewShowsTheViewersRowAfterTheTopTenAndLinksToTheBoardAroundThem(): void
-    {
-        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
-        $this->client->request('GET', '/en/ladder');
-
-        // Inside the top 10: no extra row, no link
-        $this->startCountingQueries($this->client);
-        $page = $this->client->request('GET', '/en/ladder');
-        $inside = $this->queryCount($this->client);
-        $solo500 = $page->filter('[data-live-name-value="LadderTable"]')->first();
-        self::assertCount(0, $solo500->filter('.lb-gap-row'));
-        self::assertCount(0, $solo500->filter('[data-testid="ladder-around-me"]'));
-
-        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 20, firstSeconds: 100);
-        $this->startCountingQueries($this->client);
-        $page = $this->client->request('GET', '/en/ladder');
-        self::assertSame($inside, $this->queryCount($this->client), 'The own row joins the table\'s statement');
-
-        $solo500 = $page->filter('[data-live-name-value="LadderTable"]')->first();
-        self::assertSame([...range(1, 10), 23], $this->ranks($solo500));
-        self::assertCount(1, $solo500->filter('.lb-gap-row'));
-        self::assertCount(1, $solo500->filter('tr.table-active-player'));
-        self::assertSame(
-            '/en/ladder/solo/500-pieces#leaderboard-me',
-            $solo500->filter('[data-testid="ladder-around-me"]')->attr('href'),
-        );
-    }
-
     private function board(Crawler $page): Crawler
     {
         $board = $page->filter('[data-live-name-value="LadderTable"]');

@@ -93,7 +93,12 @@ that would otherwise be forgotten. Newest section on top.
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
   the opt-outs, the `push_comments_*` limiters and the comment rate limits at their limit - written 2026-12-10
-- [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
+- [x] Switch on: `FEED_COMMENTS=1` on production for everybody 2026-12-11 (Jan; lily `0c1fdf1`)
+- [ ] Unread mark (phase doc "Unread mark (2026-12-11)"): after the deploy, EXPLAIN `summariesFor()` on production
+  for a signed-in owner of a busy page (the mark joined by `result_comment_read_unique`, the own-comment `MAX … FILTER`
+  by `solving_time_id`) - only checked on synthetic rows in a test database; walk "2 new" in the apps
+  (looked at in a render at 320 px 2026-12-11, 6 locales, the beacon clearing the feed card under the modal); the mark is "now", so a comment arriving
+  between the render and the beacon (or behind "Show earlier") counts as read - revisit if people miss replies
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
@@ -104,7 +109,7 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Remove ♡ "Want it", release 2 (2026-12-09): production and the sandbox held no want rows, so no delete; the
   migration `Version20261209211239` drops `result_reaction.puzzle_id` (+ FK and index), with the entity field, the merge
   handler's rewrite and the FK coverage entry
-- [ ] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments): the post footer's comment bubble only
+- [x] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments) - 2026-12-11: the post footer's comment bubble only
   opens the result detail until the thread exists there (`result_social/_comments_entry.html.twig`)
 - [x] The post footer on the profile (Jan 2026-12-10: "on player profile i would add comments and applause here
   too"): the footer on the profile's Recent activity rows, counts only on Solved puzzles (phase doc "On the profile");
@@ -112,7 +117,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The global Recent activity page (`/recent-activity`, `RecentActivity` without `isOnProfile`) still shows no
   applause - ask Jan whether it should get the footer too (its 100 rows auto-refresh every minute; the comment
   summaries read 60 ids at most - `GetResultComments::MAX_IDS` - so that list would need its own read)
-- [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
+- [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan) - was: after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [x] `EXPLAIN` of the counts statement (25 ids) and the two notification branches with the heaviest reader -
   2026-12-10, phase-4-comments.md "Production EXPLAINs and the tests left out"
@@ -2241,8 +2246,8 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
       `times_predictions` reads as `times` (`CollectionDisplayMode::effective()`, no migration). Optional later: a
       data migration of the stored value, then drop the enum case
 - [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
-- [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
-      collage grid come from it; 88.7 % on 2026-12-10, the describe run on the M3 continues)
+- [x] `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` flipped to `false` on 2026-12-11 (Jan; `describe` at 98.1 %, the
+      rest lands within hours): image traits can now be strengths / weak spots
 - [ ] `_insights.scss` into its own Encore entry now that the page is public (see above)
 - [ ] Jan: an announcement modal for the Insights launch? (`docs/features/announcement-modals.md`, plan §8.4)
 

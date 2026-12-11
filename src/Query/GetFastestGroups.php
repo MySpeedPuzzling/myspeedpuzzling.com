@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\TimesBoardSnapshot;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\TimesLeaderboardSql;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\TimesBoardFilter;
 use SpeedPuzzling\Web\Value\SkillTier;
 
 readonly final class GetFastestGroups
@@ -64,7 +65,10 @@ readonly final class GetFastestGroups
         int $below = 0,
         null|string $viewerPlayerId = null,
         null|array $range = null,
+        TimesBoardFilter $filter = new TimesBoardFilter(),
     ): LeaderboardSlice {
+        // Records' period / first tries / unboxed (TimesBoardFilter): in the aggregate and in the pick of the shown time
+        $filterSql = $filter->sql('pst');
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
 
         // Who stands on the board, read now - for the shared snapshot's entries too: a team with a public member (and
@@ -86,6 +90,7 @@ readonly final class GetFastestGroups
             AND pst.suspicious = false
             {$notHidden}
             {$only}
+            {$filterSql}
         GROUP BY pst.puzzling_team_id
 SQL;
         $bestTimes = static fn (string $only): string => <<<SQL
@@ -118,6 +123,7 @@ candidate_times AS (
     WHERE puzzle.pieces_count = :piecesCount
         AND pst.puzzling_type = 'team'
         AND pst.suspicious = false
+        {$filterSql}
     ORDER BY pst.puzzling_team_id, COALESCE(pst.finished_at, pst.tracked_at), pst.id
 ),
 player_data AS (
@@ -190,11 +196,12 @@ SQL;
         $data = $this->guestCache->rows(
             // A range (the full board's added rows) is not kept: its numbers come from the page, and the snapshot makes it cheap
             $viewerPlayerId === null && $notHidden === '' && $range === null,
-            implode('|', ['groups', $piecesCount, $countryCode->name ?? '', $limit, $above, $below]),
-            function () use ($pool, $onBoard, $bestTimes, $statement, $viewerTeams, $notHidden, $piecesCount, $countryCode, $limit, $above, $below, $viewerPlayerId, $range): array {
+            implode('|', ['groups', $piecesCount, $countryCode->name ?? '', $limit, $above, $below, $filter->cacheKey()]),
+            function () use ($pool, $onBoard, $bestTimes, $statement, $viewerTeams, $notHidden, $piecesCount, $countryCode, $limit, $above, $below, $viewerPlayerId, $range, $filter): array {
                 // Nobody hidden: every team's best comes from the shared snapshot, the changed ones and the viewer's live
                 $snapshot = $this->snapshot->bestTimes(
-                    $notHidden === '',
+                    // The snapshot keeps the unfiltered bests only
+                    $notHidden === '' && $filter->isEmpty(),
                     implode('|', ['groups', $piecesCount]),
                     fn (): array => $this->database
                         ->executeQuery($pool(TimesBoardSnapshot::BEST_SQL, ''), ['piecesCount' => $piecesCount])
@@ -213,7 +220,7 @@ SQL;
                 };
 
                 return $this->database
-                    ->executeQuery($statement($bestTimesBody), [
+                    ->executeQuery($statement($bestTimesBody), $filter->parameters() + [
                         'piecesCount' => $piecesCount,
                         'countryCode' => $countryCode?->name,
                         'limit' => max(1, $limit),

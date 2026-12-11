@@ -22,6 +22,7 @@ final class CommentPluralsTest extends KernelTestCase
         'notifications.comment_replies.anonymous',
         'result_comments.show_earlier',
         'result_comments.entry_label',
+        'result_comments.unread',
     ];
 
     /**

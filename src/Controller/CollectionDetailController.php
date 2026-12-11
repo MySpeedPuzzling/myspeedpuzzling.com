@@ -63,7 +63,7 @@ final class CollectionDetailController extends AbstractController
             $collection = $this->collectionRepository->get($collectionId);
         } catch (CollectionNotFound) {
             $this->addFlash('primary', $this->translator->trans('flashes.collection_not_found'));
-            return $this->redirectToRoute('ladder');
+            return $this->redirectToRoute('msp_rating_ladder');
         }
 
         $player = $this->getPlayerProfile->byId($collection->player->id->toString());

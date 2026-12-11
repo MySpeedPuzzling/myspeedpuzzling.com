@@ -3,39 +3,24 @@ import { Controller } from '@hotwired/stimulus';
 /* stimulusFetch: 'lazy' */
 
 /**
- * The leaderboards pill row (templates/_leaderboards_nav.html.twig) scrolls sideways on phones: the active pill is
- * brought into view on load - horizontally only, the page itself never moves.
+ * The leaderboards tab row (templates/_leaderboards_nav.html.twig) - sideways scrolling and the faded edges are
+ * scroll_tabs_controller.js, shared with the player profile.
  *
  * On the MSP Rating page (liveFilters) the filters change without a reload (its Live Component keeps them in the URL),
- * so the pills built by the server may be stale: at the click, each pill takes the country and favorites from the
+ * so the tabs built by the server may be stale: at the click, each tab takes the country and favorites from the
  * current URL again - only those its data attributes say the target accepts for this viewer.
  */
 export default class extends Controller {
-    static targets = ['active'];
-
     static values = { liveFilters: Boolean };
-
-    connect() {
-        if (!this.hasActiveTarget) {
-            return;
-        }
-
-        const pill = this.activeTarget;
-        const overflow = pill.offsetLeft + pill.offsetWidth - this.element.clientWidth;
-
-        if (overflow > 0) {
-            this.element.scrollLeft = pill.offsetLeft - (this.element.clientWidth - pill.offsetWidth) / 2;
-        }
-    }
 
     carryFilters(event) {
         if (!this.liveFiltersValue) {
             return;
         }
 
-        const pill = event.target.closest('a.leaderboards-nav-pill');
+        const tab = event.target.closest('a.leaderboards-nav-pill');
 
-        if (!pill || !pill.dataset.base) {
+        if (!tab || !tab.dataset.base) {
             return;
         }
 
@@ -43,23 +28,16 @@ export default class extends Controller {
         const country = (current.get('country') || '').toLowerCase();
         const validCountry = /^[a-z]{2}$/.test(country) ? country : null;
         const favorites = ['1', 'true'].includes(current.get('onlyFavorites') || '');
+        const url = new URL(tab.dataset.base, window.location.origin);
 
-        let url;
-
-        if (pill.dataset.countryPattern && validCountry) {
-            url = new URL(pill.dataset.countryPattern.replace('__country__', validCountry), window.location.origin);
-        } else {
-            url = new URL(pill.dataset.base, window.location.origin);
+        if (tab.dataset.countryParam && validCountry) {
+            url.searchParams.set(tab.dataset.countryParam, validCountry);
         }
 
-        if (pill.dataset.countryParam && validCountry) {
-            url.searchParams.set(pill.dataset.countryParam, validCountry);
+        if (tab.dataset.favoritesParam && favorites) {
+            url.searchParams.set(tab.dataset.favoritesParam, '1');
         }
 
-        if (pill.dataset.favoritesParam && favorites) {
-            url.searchParams.set(pill.dataset.favoritesParam, '1');
-        }
-
-        pill.href = url.pathname + url.search;
+        tab.href = url.pathname + url.search;
     }
 }

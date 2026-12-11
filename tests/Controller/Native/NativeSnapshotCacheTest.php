@@ -188,10 +188,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'puzzlers' => ['/en/puzzlers'];
         yield 'messages' => ['/en/messages'];
         yield 'puzzle list' => ['/en/puzzle'];
-        yield 'ladder' => ['/en/ladder'];
-        // Members only (anyone else is redirected to the overview)
-        yield 'ladder of a country' => ['/en/ladder/country/cz', PlayerFixture::PLAYER_WITH_STRIPE];
-        // A full Times board: the rows its reveals bring are held over the refresh (times_board_controller.js)
+        // A Records board: the rows its reveals bring are held over the refresh (times_board_controller.js)
         yield 'full board' => ['/en/ladder/solo/500-pieces'];
         yield 'full board of pairs' => ['/en/ladder/pairs/1000-pieces'];
         yield 'full board of a country' => ['/en/ladder/groups/500-pieces/country/cz'];

@@ -250,8 +250,6 @@
   "title": "Clasificaciones"
   "country": "País"
   "meta":
-    "title": "Clasificaciones de Speed Puzzling – Tiempos más rápidos"
-    "description": "El ranking mundial de speed puzzling: los tiempos más rápidos armando puzzles contrarreloj por número de piezas, en solitario, en pareja y en grupo. ¿Dónde quedas tú?"
     "records":
       "solo":
         "title": "Tiempos más rápidos en puzzles de %pieces% piezas – Récords individuales"
@@ -268,7 +266,6 @@
         "title_country": "Tiempos más rápidos en puzzles de %pieces% piezas – Récords por equipos (%country%)"
         "description": "¿Qué tan rápido puede un equipo armar un puzzle de %pieces% piezas? Descubre el top 100 de récords por equipos de speed puzzling y compara el de tu equipo."
         "description_country": "%country%: los tiempos por equipos más rápidos en puzzles de %pieces% piezas, el top 100 de récords nacionales, actualizado con cada nuevo tiempo."
-  "overview": "Resumen"
   "recent_activity": "Tiempos Añadidos Recientemente"
   "solo": "Solo"
   "duo": "Pareja"
@@ -276,10 +273,9 @@
   "most_solved_puzzle": "Rompecabezas Más Armado"
   "most_active_puzzlers": "Puzzleros Más Entusiastas"
   "puzzle_solved_count": "Rompecabezas Resueltos"
-  "link_to_hub": "¿Buscas el rompecabezas más resuelto o los jugadores más activos? ¡Lo movimos al&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">nuevo Centro</a>!"
   "board":
     "msp_rating": "MSP Rating"
-    "times": "Tiempos"
+    records: "Récords"
 "filters":
   "button": "Filtros"
   "filter_by": "Filtrar por"
@@ -2495,8 +2491,8 @@ badges:
         "text": "Colecciónalos de Bronce a Diamante, muéstralos en tu perfil y sube en la clasificación de puntos de logros."
         "short": "De Bronce a Diamante"
       "ladder_filters":
-        "title": "Filtros de la clasificación"
-        "text": "Clasificación por país y solo por primeros intentos."
+        "title": "Filtros de récords"
+        "text": "Récords por país, solo primeros intentos, solo unboxed y en las fechas que elijas."
       "compare":
         "title": "Compara hasta 10 personas"
         "text": "En lugar de 2, con gráficos, más filtros y sugerencias de puzzleros a tu ritmo."
@@ -3421,6 +3417,8 @@ badges:
   "public": "Pública"
   "remove": "Eliminar"
   "remove_from": "Eliminar de %collection%"
+  remove_confirm: "¿Eliminar de %collection%? Tu comentario, las copias y las fotos de tu ejemplar allí se eliminan también."
+  remove_confirm_button: "Eliminar"
   "remove_puzzle": "Eliminar de la colección"
   "select_collection_help": "Elige una colección o deja vacío para añadir a tu Colección de Puzzles predeterminada"
   "system_name": "Colección de Puzzles"
@@ -3588,6 +3586,8 @@ badges:
     "success": "El puzzle fue añadido a tu lista de venta/intercambio."
   "remove":
     "button": "Eliminar de Lista de Venta/Intercambio"
+    confirm: "¿Eliminar de tu lista de venta/intercambio? Su precio, estado y fotos se eliminan también."
+    confirm_button: "Eliminar"
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
   "membership_required":
@@ -3967,6 +3967,7 @@ badges:
     "sold_swapped": "Vendido/intercambiado"
     "to_someone_else": "A otra persona"
     "to_this_puzzler": "A este puzzler"
+    "to_this_puzzler_confirm": "¿Marcar como vendido a este puzzler? Saldrá de tu lista de venta/intercambio."
   "back_to_messages": "Mensajes"
   "cancel": "Cancelar"
   "cannot_contact_yourself": "No puedes contactarte a ti mismo."
@@ -12499,7 +12500,6 @@ msp_rating:
         place_tooltip: "Puesto %place%"
         not_on_ladder: "Fuera de la clasificación"
         formula_marker: "Nueva fórmula"
-        season_marker: "Temporada %season%"
     this_week:
         heading: "Esta semana en la clasificación"
         climber: "Escalador"
@@ -12510,12 +12510,14 @@ msp_rating:
         most_active: "Más activo"
         most_active_what: "1 puzzle de 500 piezas puntuado|%count% puzzles de 500 piezas puntuados"
         most_active_title: "Puzzles de 500 piezas resueltos esta semana que cuentan para el MSP Rating"
-    season:
-        current: "Temporada %season%"
-        next_starts: "La temporada %season% empieza el %date%"
     profile:
         heading: "MSP Rating a lo largo del tiempo"
         ladder_link: "Ver la clasificación"
+    window_chip: "Últimos 24 meses"
+    next_update: "Próxima actualización"
+    qualify:
+      picker: "Buscar puzzles que cuentan"
+      fold: "Plegar"
     what_counts:
       title: "Qué cuenta"
       count: "1 resultado|%count% resultados"
@@ -13041,6 +13043,8 @@ listing_request:
         reserved_for_somebody_else: "Reservado para otra persona: quita primero esa reserva para decir que sí."
         not_reserved_any_more: "ya no está reservado"
         mark_sold: "Marcar como vendido a %name%"
+        mark_sold_confirm: "¿Marcar como vendido a %name%? Saldrá de tu lista de venta/intercambio."
+        mark_sold_confirm_button: "Marcar como vendido"
         withdraw_one: "Retirar"
         withdraw_all: "Retirar solicitud"
         offers_seller: "%name% ofrece a cambio"
@@ -14452,6 +14456,8 @@ data_import:
         with_you: "{1}%player% añadió un resultado contigo desde una hoja de cálculo.|[0,Inf[%player% añadió %count% resultados contigo desde una hoja de cálculo."
         with_you_open: "Parejas y equipos"
         leave: "Estos no son míos - quítame de ellos"
+        leave_confirm: "¿Quitarte de todos los resultados que %player% añadió contigo? Sus importaciones ya no te añadirán."
+        leave_button: "Quítame"
         left: "{0}Ya no estabas en ninguno de esos resultados. Las importaciones de este jugador ya no te añadirán.|{1}Se te quitó de 1 resultado. Las importaciones de este jugador ya no te añadirán.|[0,Inf[Se te quitó de %count% resultados. Las importaciones de este jugador ya no te añadirán."
     in_place:
         close: "Cerrar"
@@ -19779,6 +19785,8 @@ result_comments:
   deleted: "Comentario eliminado"
   removed: "Comentario quitado"
   entry_label: "Comentarios: %count%"
+  unread: "%count% nuevo|%count% nuevos"
+  entry_label_unread: "%label%, %unread%"
   back_to_result: "Volver al resultado"
   mine:
     title: "Tus comentarios"
@@ -19907,3 +19915,35 @@ online_join:
         invited: "%name% te ha elegido para %event%."
         invited_push: "%name% te ha elegido para %event%: acepta o rechaza."
         answer: "Responder"
+records:
+  heading:
+  subtitle: "El mejor tiempo de cada uno, del más rápido al más lento. Elige número de piezas y periodo para encontrar el récord que buscas."
+  filters:
+    type: "Individual, parejas o equipos"
+    pieces: "Piezas"
+    period: "Periodo"
+    members: "Filtros para miembros"
+  type:
+    solo: "Individual"
+    pairs: "Parejas"
+    groups: "Equipos"
+  pieces_chip: "%pieces%"
+  other_pieces: "Otro"
+  show: "Mostrar"
+  period:
+    all: "Siempre"
+    this-year: "%year%"
+    last-year: "%last_year%"
+    last-12-months: "Últimos 12 meses"
+    custom: "Fechas"
+  custom:
+    from: "Desde"
+    to: "Hasta"
+  first_try_only: "Primeros intentos"
+  unboxed_only: "Unboxed"
+  locked:
+    country: "País"
+    first_try: "Primeros intentos"
+    unboxed: "Unboxed"
+  locked_note: "País, primeros intentos, unboxed y tus propias fechas son filtros para miembros: esta es la clasificación sin ellos."
+  locked_note_link: "Sobre la membresía"

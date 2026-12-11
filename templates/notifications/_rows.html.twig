@@ -310,7 +310,7 @@
                 {# "These are not mine": one action - the reader becomes a guest of their name on those results, and
                    that player's imports no longer find them (docs/features/data-import/people.md) #}
                 {% if notification.targetPlayerId is not null %}
-                    <form action="{{ path('imported_results_leave', {importerId: notification.targetPlayerId}) }}" method="post" class="mt-1" data-turbo="false" data-testid="import-partner-leave">
+                    <form action="{{ path('imported_results_leave', {importerId: notification.targetPlayerId}) }}" data-turbo-confirm="{{ 'data_import.notification.leave_confirm'|trans({'%player%': importer_name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'data_import.notification.leave_button'|trans }}" onsubmit="return window.confirm(this.dataset.turboConfirm)" method="post" class="mt-1" data-turbo="false" data-testid="import-partner-leave">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\LeaveImportedResultsController::CSRF_TOKEN_ID')) }}">
                         <button type="submit" class="btn btn-sm btn-link text-muted p-0 text-start text-wrap" style="min-height: 44px;">{{ 'data_import.notification.leave'|trans }}</button>
                     </form>

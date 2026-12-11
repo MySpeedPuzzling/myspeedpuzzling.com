@@ -29,6 +29,9 @@ enum HintType: string
     // The Puzzled 2026 entry card on the Hub and the player's own profile (docs/features/puzzled-2026.md "Entry points")
     // - × hides it for good on both; the story stays in the account menu
     case Puzzled2026Entry = 'puzzled_2026_entry';
+    // "Get your MSP Rating" (the qualification bars) on the MSP Rating page - folds to one line and stays folded
+    // (docs/features/leaderboards.md "MSP Rating")
+    case MspRatingQualification = 'msp_rating_qualification';
     // Retired 2026-12-10: the gift voucher strip on the membership page and the lava-lamp gift promo card (Home, own
     // profile, membership page) gave way to a one-time announcement modal (AnnouncementModal::GiftVoucher). Nothing
     // shows them any more; the cases stay because dismissed_hint rows of both exist and the column maps to this enum.

@@ -88,7 +88,7 @@
                                             <span class="fs-xs text-muted">{{ 'listing_request.detail.not_reserved_any_more'|trans }}</span>
                                         {% endif %}
                                         {% if is_seller and item.status.value == 'yes' and item.listingId is not null %}
-                                            <form method="post" action="{{ path('sellswap_mark_sold_to_player', {itemId: item.listingId, buyerPlayerId: request_overview.buyerId}) }}" class="d-inline">
+                                            <form method="post" action="{{ path('sellswap_mark_sold_to_player', {itemId: item.listingId, buyerPlayerId: request_overview.buyerId}) }}" data-turbo-confirm="{{ 'listing_request.detail.mark_sold_confirm'|trans({'%name%': name}) }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" class="d-inline">
                                                 <button type="submit" class="btn btn-sm btn-outline-primary py-0">
                                                     <i class="bi bi-check-circle me-1"></i>{{ 'listing_request.detail.mark_sold'|trans({'%name%': name}) }}
                                                 </button>

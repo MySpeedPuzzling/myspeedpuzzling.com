@@ -38,9 +38,12 @@ final class SitemapStaticController extends AbstractController
         'for_organizers',
         // What an artist page is (docs/features/artists/README.md) - the artists list and pages are in sitemap_artists
         'for_artists',
-        'ladder',
+        // The leaderboards open on the MSP Rating (`ladder` redirects there); the Records presets keep their own paths
+        // (docs/features/leaderboards.md "Records"): every other Records filter is noindex
         'ladder_solo_500_pieces',
         'ladder_solo_1000_pieces',
+        'ladder_solo_300_pieces',
+        'ladder_solo_2000_pieces',
         'ladder_pairs_500_pieces',
         'ladder_pairs_1000_pieces',
         'ladder_groups_500_pieces',

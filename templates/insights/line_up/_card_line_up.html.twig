@@ -40,8 +40,11 @@
             <span class="visually-hidden">{{ 'insights.line_up.change'|trans }}</span>
         {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}
         {%- if estimate is not null -%}
-            <span class="lu-head__state">
-                {%- if estimate.basis.value == 'together' -%}
+            <span class="lu-head__state" data-testid="estimate-card-line-up-state">
+                {#- A rough estimate is never "measured", even when it rests on a few results together (D5) -#}
+                {%- if estimate.rough -%}
+                    {{- line_up.resultsTogether > 0 ? 'insights.line_up.row.together'|trans({'%count%': line_up.resultsTogether}) : 'insights.line_up.row.never'|trans -}}
+                {%- elseif estimate.basis.value == 'together' -%}
                     {{ 'insights.line_up.state.together'|trans({'%count%': estimate.resultsTogether}) }}
                 {%- else -%}
                     {{ ('insights.line_up.state.' ~ estimate.basis.value)|trans }}

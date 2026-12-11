@@ -56,7 +56,8 @@ final class FakeLineUpEstimateSource implements LineUpEstimateSource
                 range80Low: (int) round($seconds * (1 - $spread * 2)),
                 range80High: (int) round($seconds * (1 + $spread * 2)),
                 rough: $rough,
-                basis: $rough ? LineUpEstimateBasis::Members : LineUpEstimateBasis::Together,
+                // A thin team rests on its few results together and is still rough - never "measured" (D5)
+                basis: $lineUp->resultsTogether > 0 ? LineUpEstimateBasis::Together : LineUpEstimateBasis::Members,
                 resultsTogether: $lineUp->resultsTogether,
             );
         }

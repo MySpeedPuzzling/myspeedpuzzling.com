@@ -57,6 +57,9 @@ final class ChangeEstimatesLineUpController extends AbstractController
 
         try {
             $this->messageBus->dispatch(new ChangeEstimatesLineUp($profile->playerId, $teamId !== '' ? $teamId : null));
+        } catch (NotAMemberOfPuzzlingTeam | PuzzlingTeamNotFound) {
+            // Unwrapped by UnwrapHttpExceptionMiddleware (they carry an HTTP status): a team that is not the viewer's
+            return $redirect;
         } catch (HandlerFailedException $exception) {
             $previous = $exception->getPrevious();
 

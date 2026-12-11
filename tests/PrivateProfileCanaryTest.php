@@ -338,6 +338,65 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Pair/team estimates (docs/features/pair-team-predictions/README.md D7): a member's pair with the private player is
+     * listed (they puzzled together) but masked - code only, no name, picture or id - on the card, the chooser (web and
+     * the apps' sheet), "Estimates for" and a list with the pair stored; the member on her allow list sees her name.
+     */
+    public function testTheLineUpsMaskAPrivatePartnerForAllButFriends(): void
+    {
+        $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: line-ups are members-only
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ')', ['id' => $teamId, 'key' => sha1($teamId)]);
+
+        foreach ([$viewer, self::OWNER] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+                ['position' => ParameterType::INTEGER],
+            );
+        }
+
+        $database->executeStatement(
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, team, puzzling_team_id, puzzling_type, puzzlers_count) VALUES (:id, :player, :puzzle, 2400, " . TestClock::SQL_NOW . " - INTERVAL '1 day', " . TestClock::SQL_NOW . " - INTERVAL '1 day', true, false, NULL, :team, 'duo', 2)",
+            ['id' => Uuid::uuid7()->toString(), 'player' => $viewer, 'puzzle' => PuzzleFixture::PUZZLE_500_03, 'team' => $teamId],
+        );
+        $database->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $teamId, 'id' => $viewer]);
+        TestingLogin::asPlayer($browser, $viewer);
+
+        $pages = [
+            'card' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '?estimates=pair', []],
+            'chooser' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair', ['HTTP_TURBO_FRAME' => 'line-up-chooser']],
+            'chooser in the apps' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair', ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: []']],
+            'estimates for' => ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for']],
+            'list with the pair stored' => ['/en/wish-list/' . $viewer, []],
+        ];
+
+        foreach ($pages as $name => [$url, $server]) {
+            $browser->request('GET', $url, server: $server);
+            self::assertResponseIsSuccessful($name);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$name}: her name for a stranger");
+            self::assertStringNotContainsString(self::OWNER, $content, "{$name}: her id");
+        }
+
+        $browser->request('GET', $pages['chooser'][0], server: $pages['chooser'][1]);
+        self::assertStringContainsString('#PLAYER2', (string) $browser->getResponse()->getContent(), 'No canary: the chooser does not list the pair.');
+
+        $database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
+        );
+
+        foreach (['card', 'chooser', 'estimates for', 'list with the pair stored'] as $name) {
+            [$url, $server] = $pages[$name];
+            $browser->request('GET', $url, server: $server);
+            self::assertStringContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$name}: the friend sees her name");
+        }
+    }
+
+    /**
      * The Level board's "This month" list (XpBoardPeriod) reads the XP ledger in a branch of its own: a global ranking,
      * so a private player is on it for nobody - not a guest, not a stranger, not a friend on her allow list
      */

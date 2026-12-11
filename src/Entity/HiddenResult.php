@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Entity;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping\Column;
+use Doctrine\ORM\Mapping\Entity;
+use Doctrine\ORM\Mapping\Id;
+use Doctrine\ORM\Mapping\JoinColumn;
+use Doctrine\ORM\Mapping\ManyToOne;
+use JetBrains\PhpStorm\Immutable;
+use Ramsey\Uuid\Doctrine\UuidType;
+use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\HiddenResultFailure;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
+use SpeedPuzzling\Web\Value\HiddenResultStatus;
+use SpeedPuzzling\Web\Value\HiddenUntil;
+
+/**
+ * A result its owner asked not to show yet (docs/features/hidden-results.md): it is NOT a result - nothing is in
+ * `puzzle_solving_time` until the release saves it through the normal, unchanged add message with this row's id, so
+ * every reader of results stays as it is and every side effect (feed, push, stats, XP, badges) happens at the release.
+ *
+ * Only the owner surfaces, the release and the lifecycle code read this table (HiddenResultCoverageTest). It stays
+ * small (tens of rows, at most a few hundred - HiddenResultLimits), so the due rows are found without an index of
+ * their own.
+ */
+#[Entity]
+class HiddenResult
+{
+    /**
+     * The future result's id (the add form's `time_id`): the release saves with it, so a retry answers
+     * SolvingTimeAlreadySaved.
+     */
+    #[Id]
+    #[Immutable]
+    #[Column(type: UuidType::NAME, unique: true)]
+    public UuidInterface $id;
+
+    /** The tracker - the only one who manages it */
+    #[Immutable]
+    #[ManyToOne]
+    #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public Player $player;
+
+    /** A real foreign key: a merge repoints it, a puzzle with a waiting row is in use (IsPuzzleInUse) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: false)]
+    public Puzzle $puzzle;
+
+    /**
+     * Registered co-puzzlers (lower-case player ids) - they see it read-only in their own "Hidden for now" block (D2)
+     *
+     * @var list<string>
+     */
+    #[Immutable]
+    #[Column(type: Types::JSON, options: ['jsonb' => true])]
+    public array $memberPlayerIds;
+
+    #[Immutable]
+    #[Column(enumType: HiddenResultKind::class)]
+    public HiddenResultKind $kind;
+
+    /**
+     * HiddenResultPayload::toArray() - read it through payload()
+     *
+     * @var array<string, mixed>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSON, options: ['jsonb' => true])]
+    public array $payload;
+
+    /**
+     * The chosen instant (UTC, whole seconds) - or the round's start when a round was picked, kept as the fallback for
+     * a round deleted meanwhile, and moved with the round by the delayed release message: always the instant the
+     * row's live ReleaseHiddenResultWhenDue is queued for
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE)]
+    public DateTimeImmutable $releaseAt;
+
+    /** "When an event starts": the release follows the round's start live (ON DELETE SET NULL) */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|CompetitionRound $releaseRound;
+
+    /** The zone the time was typed in (display + Change time) - null for a round anchor */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 64, nullable: true)]
+    public null|string $timezone;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(enumType: HiddenResultStatus::class)]
+    public HiddenResultStatus $status = HiddenResultStatus::Waiting;
+
+    /** Why the last release was refused - null while waiting */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true, enumType: HiddenResultFailure::class)]
+    public null|HiddenResultFailure $failure = null;
+
+    #[Immutable]
+    #[Column(type: Types::DATETIME_IMMUTABLE)]
+    public DateTimeImmutable $createdAt;
+
+    /**
+     * @param list<string> $memberPlayerIds
+     */
+    public function __construct(
+        UuidInterface $id,
+        Player $player,
+        Puzzle $puzzle,
+        array $memberPlayerIds,
+        HiddenResultPayload $payload,
+        HiddenUntil $hiddenUntil,
+        null|CompetitionRound $releaseRound,
+        DateTimeImmutable $createdAt,
+    ) {
+        $this->id = $id;
+        $this->player = $player;
+        $this->puzzle = $puzzle;
+        $this->memberPlayerIds = array_values(array_unique(array_map(strtolower(...), $memberPlayerIds)));
+        $this->kind = $payload->kind;
+        $this->payload = $payload->toArray();
+        $this->releaseAt = $hiddenUntil->releaseAt;
+        $this->releaseRound = $releaseRound;
+        $this->timezone = $hiddenUntil->timezone;
+        $this->createdAt = $createdAt;
+    }
+
+    public function payload(): HiddenResultPayload
+    {
+        return HiddenResultPayload::fromArray($this->payload);
+    }
+
+    public function isTrackedBy(string $playerId): bool
+    {
+        return $this->player->id->toString() === strtolower($playerId);
+    }
+
+    /**
+     * Change time (and a fix of a refused release): a new moment, waiting again.
+     */
+    public function changeRelease(HiddenUntil $hiddenUntil, null|CompetitionRound $releaseRound): void
+    {
+        $this->releaseAt = $hiddenUntil->releaseAt;
+        $this->releaseRound = $releaseRound;
+        $this->timezone = $hiddenUntil->timezone;
+        $this->status = HiddenResultStatus::Waiting;
+        $this->failure = null;
+    }
+
+    /**
+     * The round moved later: the delayed release follows it - the instant its new message is queued for.
+     */
+    public function followRoundTo(DateTimeImmutable $startsAt): void
+    {
+        $this->releaseAt = HiddenUntil::utcSeconds($startsAt);
+    }
+
+    /**
+     * "Show it as not a first try" - the payload without the tag, waiting again.
+     */
+    public function dropFirstTry(): void
+    {
+        $this->payload = $this->payload()->withoutFirstTry()->toArray();
+        $this->status = HiddenResultStatus::Waiting;
+        $this->failure = null;
+    }
+
+    /**
+     * @return bool whether it was waiting until now (the owner is told only then)
+     */
+    public function needsAttention(HiddenResultFailure $failure): bool
+    {
+        $wasWaiting = $this->status === HiddenResultStatus::Waiting;
+        $this->status = HiddenResultStatus::NeedsAttention;
+        $this->failure = $failure;
+
+        return $wasWaiting;
+    }
+
+    public function puzzleMergedInto(Puzzle $survivor): void
+    {
+        $this->puzzle = $survivor;
+    }
+}

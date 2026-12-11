@@ -1828,6 +1828,12 @@ competition_referees:
     "level": "Niveau %level%"
     "favorites_only": "Favoris uniquement"
     "player": "Puzzleur"
+    period:
+      label: "Période"
+      all: "Depuis toujours"
+      month: "Ce mois-ci"
+    month_since: "XP gagnés depuis le %date%"
+    month_empty: "Personne n'a encore gagné d'XP ce mois-ci. Enregistre un puzzle et sois le premier."
   "history":
     "deleted_solve_title": "Résolution supprimée"
     "relax": "Relax"
@@ -10670,6 +10676,7 @@ leaderboards:
         settings: "Paramètres du profil"
         membership: "Adhésion"
         sign_in: "Se connecter"
+        xp_month: "Enregistre un puzzle ce mois-ci pour apparaître dans cette liste."
     gap:
         hidden: "⋯ %number% de plus"
         reveal: "Voir les rangs %from%–%to% sur %total%"

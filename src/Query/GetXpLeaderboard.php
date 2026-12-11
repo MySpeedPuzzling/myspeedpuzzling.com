@@ -76,6 +76,7 @@ SQL;
         null|string $viewerPlayerId,
         null|KarmaGroup $karmaGroup = null,
         null|DateTimeImmutable $karmaSince = null,
+        null|DateTimeImmutable $xpSince = null,
     ): ProgressBoard {
         [$favoritesCondition, $params, $types] = $this->favoritesFilter($favoritePlayerIds);
         $secondary = 'NULL::int';
@@ -125,6 +126,27 @@ FROM player p
 JOIN membership m ON m.player_id = p.id AND {$membership}
 WHERE p.achievement_points > 0
   AND p.achievements_opted_out = false
+  AND {$eligibility}
+SQL;
+            } elseif ($xpSince !== null) {
+                // This month (XpBoardPeriod): the live ledger lines earned since the 1st - in_weekly_delta leaves out
+                // the launch backfill and the later settlements, as the weekly digest does; an index-only scan of
+                // custom_xp_entry_weekly_delta. The level stays the secondary line.
+                $prelude = <<<SQL
+WITH xp_period AS (
+    SELECT x.player_id, SUM(x.amount) AS xp
+    FROM xp_entry x
+    WHERE x.in_weekly_delta = true
+      AND x.earned_at >= CAST(:xpSince AS TIMESTAMP)
+    GROUP BY x.player_id
+),
+SQL;
+                $params['xpSince'] = $xpSince->format('Y-m-d H:i:s');
+                $value = 'xp_period.xp';
+                $from = <<<SQL
+FROM xp_period
+JOIN player p ON p.id = xp_period.player_id
+WHERE xp_period.xp > 0
   AND {$eligibility}
 SQL;
             } else {

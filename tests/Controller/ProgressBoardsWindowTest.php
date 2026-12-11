@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -251,6 +252,57 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/ladder/karma?kind=moderation');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#board-row-' . self::VIEWER));
+    }
+
+    public function testTheLevelBoardThisMonthRanksTheXpEarnedSinceTheFirst(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $database = $browser->getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET xp_total = 0');
+        $database->executeStatement('DELETE FROM xp_entry');
+
+        foreach ([self::VIEWER => 50, PlayerFixture::PLAYER_REGULAR => 5000, PlayerFixture::PLAYER_ADMIN => 100] as $playerId => $xpTotal) {
+            $database->executeStatement('UPDATE player SET xp_total = :xp WHERE id = :id', ['xp' => $xpTotal, 'id' => $playerId]);
+        }
+
+        // The clock stands on 14 October: September's solves and the settlements (not in_weekly_delta) do not count
+        foreach (
+            [
+            [self::VIEWER, 40, true, '2026-10-05 18:00'],
+            [PlayerFixture::PLAYER_REGULAR, 10, true, '2026-10-02 09:00'],
+            [PlayerFixture::PLAYER_REGULAR, 3000, true, '2026-09-20 09:00'],
+            [PlayerFixture::PLAYER_REGULAR, 500, false, '2026-10-10 09:00'],
+            [PlayerFixture::PLAYER_ADMIN, 100, true, '2026-09-30 23:00'],
+            ] as [$playerId, $amount, $inWeeklyDelta, $earnedAt]
+        ) {
+            $database->executeStatement(
+                'INSERT INTO xp_entry (id, player_id, amount, reason, in_weekly_delta, earned_at, created_at) VALUES (:id, :player, :amount, :reason, :weekly, :earned, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'amount' => $amount, 'reason' => 'solve_base', 'weekly' => $inWeeklyDelta, 'earned' => $earnedAt],
+                ['weekly' => ParameterType::BOOLEAN],
+            );
+        }
+
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', '/en/ladder/level?period=month');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([self::VIEWER, PlayerFixture::PLAYER_REGULAR], $this->rowIds($crawler));
+        self::assertStringContainsString('40 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
+        self::assertStringContainsString('since 1 October', $crawler->filter('[data-testid="xp-month-since"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="xp-period"] option[value="month"][selected]'));
+        self::assertCount(1, $this->boardStatements($browser));
+
+        // All time stays the XP in total
+        $crawler = $browser->request('GET', '/en/ladder/level');
+        self::assertSame([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, self::VIEWER], $this->rowIds($crawler));
+        self::assertCount(0, $crawler->filter('[data-testid="xp-month-since"]'));
+
+        // Nothing this month: told how to get on the list
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/ladder/level?period=month');
+        self::assertStringContainsString('Log a solve this month', $crawler->filter('[data-testid="lb-not-on-board"]')->text());
     }
 
     public function testGuestsGetTheBoardsWithoutTheirOwnRowInAFewStatements(): void

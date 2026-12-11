@@ -1788,6 +1788,12 @@ xp:
                 title: "Level-Rangliste"
                 value: "%value% XP"
         level: "Level %level%"
+        period:
+          label: "Zeitraum"
+          all: "Gesamt"
+          month: "Diesen Monat"
+        month_since: "Seit dem %date% verdiente XP"
+        month_empty: "Diesen Monat hat noch niemand XP verdient. Trag ein Puzzle ein und sei die oder der Erste."
     history:
         meta_title: "Mein XP-Verlauf"
         title: "Mein XP-Verlauf"
@@ -10675,6 +10681,7 @@ leaderboards:
         settings: "Profileinstellungen"
         membership: "Mitgliedschaft"
         sign_in: "Anmelden"
+        xp_month: "Trag diesen Monat ein Puzzle ein, um in diese Liste zu kommen."
     gap:
         hidden: "⋯ %number% weitere"
         reveal: "Plätze %from%–%to% von %total% zeigen"

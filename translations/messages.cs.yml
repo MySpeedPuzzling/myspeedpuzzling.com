@@ -1832,6 +1832,12 @@ xp:
                 value: "%value%"
                 empty: "Zatím tu nikdo není."
         level: "Úroveň %level%"
+        period:
+          label: "Období"
+          all: "Celkově"
+          month: "Tento měsíc"
+        month_since: "XP získané od %date%"
+        month_empty: "Tento měsíc zatím nikdo nezískal XP. Zapiš skládání a buď první."
     history:
         meta_title: "Moje XP historie"
         title: "Moje XP historie"
@@ -10673,6 +10679,7 @@ leaderboards:
         settings: "Nastavení profilu"
         membership: "Členství"
         sign_in: "Přihlásit se"
+        xp_month: "Zapiš skládání tento měsíc a objevíš se v tomto seznamu."
     gap:
         hidden: "⋯ další %number%|⋯ další %number%|⋯ dalších %number%"
         reveal: "Zobrazit místa %from%–%to% z %total%"

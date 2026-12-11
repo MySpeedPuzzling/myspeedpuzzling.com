@@ -1798,6 +1798,12 @@ xp:
                 value: "%value%"
                 empty: "Aquí aún no hay nadie."
         level: "Nivel %level%"
+        period:
+          label: "Periodo"
+          all: "Desde siempre"
+          month: "Este mes"
+        month_since: "XP ganados desde el %date%"
+        month_empty: "Este mes todavía nadie ha ganado XP. Registra un puzzle y sé el primero."
     history:
         meta_title: "Mi historial de XP"
         title: "Mi historial de XP"
@@ -10675,6 +10681,7 @@ leaderboards:
         settings: "Configuración del perfil"
         membership: "Membresía"
         sign_in: "Iniciar sesión"
+        xp_month: "Registra un puzzle este mes para aparecer en esta lista."
     gap:
         hidden: "⋯ %number% más"
         reveal: "Ver puestos %from%–%to% de %total%"

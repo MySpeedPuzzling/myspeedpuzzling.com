@@ -2305,6 +2305,12 @@ xp:
         level: "Level %level%"
         favorites_only: "Favorites only"
         player: "Puzzler"
+        period:
+          label: "Period"
+          all: "All time"
+          month: "This month"
+        month_since: "XP earned since %date%"
+        month_empty: "Nobody has earned XP this month yet. Log a solve and be the first."
     history:
         deleted_solve_title: "Deleted solve"
         relax: "Relax"
@@ -10921,6 +10927,7 @@ leaderboards:
         settings: "Profile settings"
         membership: "Membership"
         sign_in: "Sign in"
+        xp_month: "Log a solve this month to get on this list."
     gap:
         hidden: "⋯ 1 more|⋯ %number% more"
         reveal: "Show ranks %from%–%to% of %total%"

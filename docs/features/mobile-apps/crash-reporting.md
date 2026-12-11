@@ -126,8 +126,9 @@ their computed overflow / touch-action / position, heights and scroll, the touch
 shown, `WebViewHandOver.holder`, `ShellTrail.lastPageStage`, app in front. Path template only, never a URL. Sheets and
 the drawer are windows of their own: not watched. Logcat `DeadScroll` logs every vertical drag's verdict, the checks
 and the event (the per-drag lines in debug builds only); debug builds watch without a DSN too. Walked on the emulator
-(2026-12-11, as a guest): the real lock fired on the third dead drag (`hidden/auto/static / visible/auto/static, start
-2, move 15, prevented 0, cancel 0, end 3, scroll 0`); Home's sideways strips, a long page scrolled down and up, a
+(2026-12-11, as a guest): the real lock fired on the fourth drag - the page's first, then three dead
+(`hidden/auto/static / visible/auto/static, start 2, move 12, prevented 0, cancel 0, end 1, scroll 0, held 0`); a long
+page scrolled down and up (first, then live only - no probe), Home's sideways strips, a
 page's end dragged further ("room false") and drags on the Events country sheet (open `sheet`, `held 2`) sent nothing.
 Not walked: signed-in pages (feed, messages, charts). The new page code itself never ran inside the app (the debug app
 loads production's pages): it is pinned by the harness, and the release of the stale lock was checked by doing the

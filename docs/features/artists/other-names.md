@@ -45,8 +45,8 @@ alternative names, without the language (it does not matter for a person).
   picker option "Tom Wood (12) · Tom Shifter Wood", header/site search "also: Tom Shifter Wood" (like puzzles'
   "Matched: …"). The artist page shows a small muted "Also known as: …" under the title (existing key
   `…also_known_as`) and `alternateName` in its JSON-LD `Person`.
-- **Picker**: scores every option the server returned (the server matched it - TomSelect must not re-filter by the main
-  name); "Add new" is not offered for a typed name an option has as main or other name.
+- **Picker**: TomSelect searches the main name and the other names (`otherNamesText`), so an option found by an other
+  name is not filtered out by the main name; "Add new" is not offered for a typed name an option has as main or other name.
 - **Not built**: a nickname dictionary (Dave → David, Bob → Robert). Such a pair is just another other name when a
   moderator knows it; a generic dictionary would match wrong people. Players do not propose other names through
   "Suggest a change" (moderators' field); API v1 keeps `artists: [{id, name}]`.

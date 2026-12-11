@@ -103,4 +103,6 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   lists' `searchLines()` include them (`sql(withOtherNames: true)` / `ofPuzzles()`); a hit by an other name says
   "Matched: …" (`ArtistOption::$matchedOtherName`). Moderators edit them on `/admin/artists/{id}` ("Make main" = rename
   to it = swap); merges keep the merged names (`keepNames`, untick for a typo); artist page "Also known as" +
-  `alternateName`. Picker scores every server option (`score: () => () => 1`) and never offers "Add" for a known name
+  `alternateName`. Picker searches `text` + `otherNamesText` (never a constant score - its options persist across queries),
+  refreshes options it holds (`updateOption`), drops stale answers (forgetting `loadedSearches[query]`), shows counts on
+  chosen artists (`GetArtists::pickedByIds()`), and never offers "Add" for a known name

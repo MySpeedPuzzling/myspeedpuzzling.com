@@ -30,6 +30,11 @@ class CrashReportingTest {
     @Test
     fun oneRendererDeathIsOneEvent() {
         // Every tab's WebView hears the same death: the first one reports
+        // A background end for memory is a breadcrumb only; a crash, or any end with the app in front, is an event
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = false, appInFront = false))
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = null, appInFront = false))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = true, appInFront = false))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = false, appInFront = true))
         assertTrue(RenderProcessWatch.shouldReport(now = 1_000, lastReportedAt = null))
         assertFalse(RenderProcessWatch.shouldReport(now = 1_200, lastReportedAt = 1_000))
         assertTrue(RenderProcessWatch.shouldReport(now = 1_000 + RenderProcessWatch.DEDUPE_MS, lastReportedAt = 1_000))

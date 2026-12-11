@@ -83,7 +83,11 @@ object ShellTrail {
  * sits in front of Hotwire's own and watches for that line; everything else goes on to Hotwire's logger unchanged.
  * One renderer serves every tab's WebView, so one death reaches several sessions: one event per [DEDUPE_MS].
  */
-class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -> Long = System::currentTimeMillis) : HotwireLogger {
+class RenderProcessWatch(
+    private val inner: HotwireLogger,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val appInFront: () -> Boolean = Companion::appInFront,
+) : HotwireLogger {
     override var logLevel: HotwireLogLevel
         get() = inner.logLevel
         set(value) {
@@ -110,6 +114,11 @@ class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -
         if (!isRenderProcessGone(line)) return
         val didCrash = didCrash(line)
         ShellTrail.renderProcessGone(didCrash)
+        // Android ending the renderer of an app in the background (memory) is ordinary: Hotwire reloads the pages and
+        // the player never sees it (checked on the emulator 2026-12-11, every tab back). Only a crash, or an end while
+        // the app is in front (the page reloads under the player's eyes), is an event; the rest stays a breadcrumb
+        // (Jan: Sentry is for what players feel - ANDROID-3)
+        if (!isWorthAnEvent(didCrash, appInFront())) return
         if (!shouldReport(now(), lastReportedAt)) return
         lastReportedAt = now()
         Log.w("RenderProcessWatch", "WebView render process gone (crash: $didCrash): reported")
@@ -135,6 +144,15 @@ class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -
 
         fun didCrash(line: String): Boolean? =
             Regex("""didCrash\W+(true|false)""").find(line)?.groupValues?.get(1)?.toBooleanStrictOrNull()
+
+        fun isWorthAnEvent(didCrash: Boolean?, appInFront: Boolean): Boolean = didCrash == true || appInFront
+
+        /** The process's own importance: no lifecycle library needed, and right even before an activity exists */
+        fun appInFront(): Boolean {
+            val state = android.app.ActivityManager.RunningAppProcessInfo()
+            android.app.ActivityManager.getMyMemoryState(state)
+            return state.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        }
 
         fun shouldReport(now: Long, lastReportedAt: Long?): Boolean = lastReportedAt == null || now - lastReportedAt >= DEDUPE_MS
     }

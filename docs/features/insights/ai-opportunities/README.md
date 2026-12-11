@@ -62,7 +62,7 @@ Sources: 01 = picture data, 02 = vision, 03 = all data. Where pages overlap, the
 | Id | Proposal | Needs | Status | Decision / notes |
 |---|---|---|---|---|
 | AI-I1 | pgvector on production + sandbox (own image) | - | **done** 2026-12-11 | lily.srv D119; [05](05-pgvector.md) |
-| AI-I2 | App: dev + CI on the image, `CREATE EXTENSION`, DBAL `halfvec`, `puzzle_embedding` table + HNSW, fill from `embed_siglip2` | I1 | proposed (next step) | [05](05-pgvector.md) "Next" |
+| AI-I2 | App: dev + CI on the image, `CREATE EXTENSION`, DBAL `halfvec`, `puzzle_embedding` table + HNSW, fill from `embed_siglip2` | I1 | **in progress** 2026-12-11 | [PR](PR_URL) (on #747); [05](05-pgvector.md) "Built" |
 | AI-I3 | Query text encoder service on lily (SigLIP 2 text tower, capped container, cache, queue limit, name-search fallback) | I2 | proposed | needs a better quantisation than dynamic int8 or fp32; [04](04-servers-and-benchmarks.md) |
 | AI-I4 | Native camera bridge in the iOS + Android shells (iOS: Apple Vision feature print on device) | - | proposed | none of the shells has it yet |
 | AI-I5 | Claude API integration (Haiku 5.5 for notes / Q&A / box reading; Batch for moderation) | - | proposed | costs in [04](04-servers-and-benchmarks.md) §5 |

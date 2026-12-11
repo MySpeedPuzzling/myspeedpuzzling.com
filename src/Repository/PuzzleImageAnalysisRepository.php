@@ -57,6 +57,36 @@ readonly final class PuzzleImageAnalysisRepository
         return $analyses;
     }
 
+    /**
+     * The stored analyses of one analyzer of the listed puzzles, their puzzles loaded with them - one statement.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return list<PuzzleImageAnalysis>
+     */
+    public function findForPuzzlesOfAnalyzer(array $puzzleIds, ImageAnalyzer $analyzer): array
+    {
+        $puzzleIds = array_values(array_unique(array_map(strtolower(...), array_filter($puzzleIds, Uuid::isValid(...)))));
+
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        /** @var list<PuzzleImageAnalysis> $analyses */
+        $analyses = $this->entityManager->createQueryBuilder()
+            ->select('analysis', 'puzzle')
+            ->from(PuzzleImageAnalysis::class, 'analysis')
+            ->join('analysis.puzzle', 'puzzle')
+            ->where('analysis.puzzle IN (:puzzleIds)')
+            ->andWhere('analysis.analyzer = :analyzer')
+            ->setParameter('puzzleIds', $puzzleIds)
+            ->setParameter('analyzer', $analyzer->value)
+            ->getQuery()
+            ->getResult();
+
+        return $analyses;
+    }
+
     public function save(PuzzleImageAnalysis $analysis): void
     {
         $this->entityManager->persist($analysis);

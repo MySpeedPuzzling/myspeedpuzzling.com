@@ -532,7 +532,11 @@ pushed. Specifics beyond image-taxonomy.md §11:
   the piece grid follows the real piece count, so a block is null only when its cells would be < 8 px. KMeans seed 0,
   single-threaded workers: the same picture gives the same numbers.
 - `embed_siglip2` (crop) and `embed_siglip2_full` (whole image): the vector under `vector` (fixed 384 squash);
-  `embed_dinov2`: `cls`.
+  `embed_dinov2`: `cls`. On the server the two SigLIP 2 vectors are also copied into `puzzle_embedding` as pgvector
+  `halfvec(1152)` (one row per puzzle and analyzer, written in the same transaction as the analysis; a payload that is
+  not `schema` 1 / `dtype` f16 / `dim` 1152 / 1152 finite halves stays stored as an analysis, gets no row and logs a
+  warning) - for SQL nearest-neighbour search ([ai-opportunities/05-pgvector.md](ai-opportunities/05-pgvector.md)
+  "Built"). A new `dim` or `dtype` needs a new column first.
 - `describe`: the §18 schema (`none` in `time` / `weather`, `characters` a list, `extraTags`, no `specialHints`),
   post-processed subjects / place / artistSignature, plus `promptVersion` `"v2.1"` (= prompt v2 + "never the puzzle
   brand or publisher" on the artistSignature line), `titleContext`, `title` (the catalogue title it was given -

@@ -331,6 +331,8 @@ function createPostgresExtensions(): void
     // Create extensions required by application queries (mirrors migrations)
     $pdo->exec('CREATE EXTENSION IF NOT EXISTS unaccent');
     $pdo->exec('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+    // pgvector - puzzle_embedding's halfvec column (Version20261211162712); the postgres-pgvector image ships it
+    $pdo->exec('CREATE EXTENSION IF NOT EXISTS vector');
 
     // Create immutable wrapper for unaccent (required for index expressions) - schema-qualified like the migrations'
     // (Version20260726081804): from Postgres 17 on, CREATE INDEX runs it with a restricted search_path
@@ -474,6 +476,10 @@ function createCustomIndexes(): void
     // created (Version20261201002804)
     $pdo->exec('DROP INDEX IF EXISTS idx_b3d5a1d1d9816812');
     $pdo->exec('DROP INDEX IF EXISTS idx_b3d5a1d1b7970cf8');
+    // puzzle_embedding (puzzle_id) - a prefix of its unique (puzzle_id, analyzer) index, never created (Version20261211162712)
+    $pdo->exec('DROP INDEX IF EXISTS idx_54636821d9816812');
+    // Nearest artwork by SigLIP 2 crop embedding (Version20261211162712)
+    $pdo->exec("CREATE INDEX IF NOT EXISTS custom_puzzle_embedding_siglip2_hnsw ON puzzle_embedding USING hnsw (embedding halfvec_cosine_ops) WHERE analyzer = 'embed_siglip2'");
 
     // Player search (Version20260930163100)
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_player_search_trgm ON player USING GIN (LOWER(name) gin_trgm_ops, LOWER(code) gin_trgm_ops, LOWER(immutable_unaccent(name)) gin_trgm_ops, LOWER(immutable_unaccent(code)) gin_trgm_ops)');

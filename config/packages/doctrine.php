@@ -8,6 +8,7 @@ use Doctrine\DBAL\Types\DateTimeUtcImmutableType;
 use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Doctrine\UuidType;
 use SpeedPuzzling\Web\Services\Doctrine\CustomIndexFilteringSchemaManagerFactory;
+use SpeedPuzzling\Web\Doctrine\HalfvecDoctrineType;
 use SpeedPuzzling\Web\Doctrine\JsonbObjectArrayDoctrineType;
 use SpeedPuzzling\Web\Doctrine\LapsArrayDoctrineType;
 use SpeedPuzzling\Web\Doctrine\PuzzlersGroupDoctrineType;
@@ -25,10 +26,16 @@ return App::config([
                 LapsArrayDoctrineType::NAME => LapsArrayDoctrineType::class,
                 PuzzlersGroupDoctrineType::NAME => PuzzlersGroupDoctrineType::class,
                 SellSwapListSettingsDoctrineType::NAME => SellSwapListSettingsDoctrineType::class,
+                // pgvector's halfvec(N) (puzzle_embedding) - list<float> in PHP
+                HalfvecDoctrineType::NAME => HalfvecDoctrineType::class,
                 // datetime_immutable behaves as DBAL's datetime_utc_immutable: every timestamp is stored as UTC wall time,
                 // whatever zone the object had, and read back as UTC (docs/features/time-and-clock/README.md, R3). Same SQL
                 // type - no schema change, no entity mapping touched
                 Types::DATETIME_IMMUTABLE => DateTimeUtcImmutableType::class,
+            ],
+            // The database type pgvector's columns read back as (schema introspection: migrations:diff, schema:validate)
+            'mapping_types' => [
+                'halfvec' => HalfvecDoctrineType::NAME,
             ],
             // Note: schema_filter removed - using custom RegexSchemaAssetFilter service instead
             // to avoid DBAL deprecation warning (see src/Doctrine/RegexSchemaAssetFilter.php)

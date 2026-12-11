@@ -48,6 +48,9 @@ paths:
   - "src/**/*DerivedMetrics*"
   - "src/**/*PersonalEstimate*"
   - "src/**/*CloseCalls*"
+  - "src/**/*PuzzleEmbedding*"
+  - "src/**/*Siglip2*"
+  - "src/**/*Halfvec*"
   - "src/**/*Estimate*"
 ---
 
@@ -74,3 +77,4 @@ Loaded automatically when you read or edit files of this area (difficulty, skill
 - **Design doc**: Full specification at `docs/features/puzzle-intelligence/README.md`
 - **Cron**: `*/15 * * * * docker compose exec web php bin/console myspeedpuzzling:recalculate-puzzle-intelligence`
 - **First-time setup**: After migration, run `php bin/console myspeedpuzzling:recalculate-puzzle-intelligence`
+- **Picture embeddings in pgvector** (AI-I2, `docs/features/insights/ai-opportunities/05-pgvector.md` "Built"): `puzzle_embedding` (`PuzzleEmbedding`, one `halfvec(1152)` per puzzle and `embed_siglip2` / `embed_siglip2_full`, DBAL type `HalfvecDoctrineType`) mirrors the stored analysis - written by `PuzzleEmbeddingWriter` in the intake handlers' transaction, repaired by `myspeedpuzzling:backfill-puzzle-embeddings`; a row whose fingerprint is not the puzzle's current picture is stale (readers compare it, the next analysis or the backfill replaces/drops it). Read: `GetNearestPuzzleEmbeddings` (HNSW `custom_puzzle_embedding_siglip2_hnsw`, approved + not hidden + current picture only) - no UI calls it yet.

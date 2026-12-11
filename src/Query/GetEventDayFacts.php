@@ -23,19 +23,26 @@ readonly final class GetEventDayFacts
     }
 
     /**
-     * The publicly visible competition's name and its days (date_from/date_to as stored, either may be null); null for
-     * a competition that is not publicly visible
+     * The publicly visible competition's name and its days: date_from/date_to as stored (either may be null) and the
+     * first and last local day of its rounds (null without rounds) - the event's span as "At events this week" reads it
+     * (GetPopularPuzzles); null for a competition that is not publicly visible
      *
-     * @return null|array{name: string, date_from: null|string, date_to: null|string}
+     * @return null|array{name: string, date_from: null|string, date_to: null|string, rounds_from: null|string, rounds_to: null|string}
      */
     public function competition(string $competitionId): null|array
     {
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $roundDay = SeriesEditionMatch::sqlRoundLocalDay('cr');
 
-        /** @var false|array{name: string, date_from: null|string, date_to: null|string} $row */
+        /** @var false|array{name: string, date_from: null|string, date_to: null|string, rounds_from: null|string, rounds_to: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
-SELECT c.name, CAST(c.date_from AS DATE) AS date_from, CAST(c.date_to AS DATE) AS date_to
+SELECT
+    c.name,
+    CAST(CAST(c.date_from AS DATE) AS VARCHAR) AS date_from,
+    CAST(CAST(c.date_to AS DATE) AS VARCHAR) AS date_to,
+    (SELECT CAST(MIN({$roundDay}) AS VARCHAR) FROM competition_round cr WHERE cr.competition_id = c.id) AS rounds_from,
+    (SELECT CAST(MAX({$roundDay}) AS VARCHAR) FROM competition_round cr WHERE cr.competition_id = c.id) AS rounds_to
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE c.id = :competitionId

@@ -65,6 +65,26 @@ final class EventDayHintScriptTest extends TestCase
         self::assertSame('11.12.2026', $again['date']);
     }
 
+    public function testAChangeElsewhereAsksNothingNewAndANewDayAsksAgain(): void
+    {
+        ['repeatChange' => $repeat] = $this->scenarios(['repeatChange']);
+        $unchanged = self::part($repeat, 'unchanged');
+        $newDay = self::part($repeat, 'newDay');
+
+        self::assertSame(1, $unchanged['calls']);
+        self::assertSame(self::HINT_TEXT, $unchanged['text'], 'The line stays.');
+        self::assertSame(2, $newDay['calls']);
+        self::assertNull($newDay['text']);
+    }
+
+    public function testADayThePickerRefusesKeepsThePlayersDate(): void
+    {
+        ['refusedDay' => $refused] = $this->scenarios(['refusedDay']);
+
+        self::assertSame('11.12.2026', $refused['date']);
+        self::assertSame(0, $refused['submits']);
+    }
+
     public function testAFailedOrOddAnswerShowsNothingAndLeavesTheFormAlone(): void
     {
         ['failures' => $failures, 'cleared' => $cleared] = $this->scenarios(['failures', 'cleared']);

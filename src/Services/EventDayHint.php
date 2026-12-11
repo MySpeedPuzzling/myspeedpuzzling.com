@@ -31,7 +31,8 @@ use Throwable;
  *    matches by its puzzle) holding the puzzle - solo/pair/team's own first. Its start in the player's time zone (their
  *    saved zone, else the browser's, else the round's own); a round whose start time is unknown (a backfilled event) is
  *    its own local day.
- * 2. The event's one day (date_from = date_to, or only one of them) - a multi-day event names no single day.
+ * 2. The event's one day: its dates and its rounds' local days are all one day (only one date set is one day, as on
+ *    the events page) - a multi-day event, or a date with rounds on another day, names no single day.
  * 3. The day most other players' results of the puzzle at the event carry: at least 2 of them, and at least half of
  *    the results there (an undated listing, a series-level pick).
  *
@@ -139,7 +140,7 @@ readonly final class EventDayHint
 
             $eventName = $competition['name'];
             $suggestion = $this->fromRounds($competitionId, $puzzleId, $category, $now, $zone, $eventName)
-                ?? $this->fromEventDays($competition['date_from'], $competition['date_to'], $eventName);
+                ?? $this->fromEventDays([$competition['date_from'], $competition['date_to'], $competition['rounds_from'], $competition['rounds_to']], $eventName);
         }
 
         if ($suggestion === null && $eventName !== null) {
@@ -183,17 +184,21 @@ readonly final class EventDayHint
         );
     }
 
-    private function fromEventDays(null|string $dateFrom, null|string $dateTo, string $eventName): null|EventDaySuggestion
+    /**
+     * The event's one day: its span - the dates and its rounds' local days together - is a single day
+     *
+     * @param list<null|string> $days Y-m-d (or null)
+     */
+    private function fromEventDays(array $days, string $eventName): null|EventDaySuggestion
     {
-        $from = $dateFrom ?? $dateTo;
-        $to = $dateTo ?? $dateFrom;
+        $days = array_values(array_unique(array_filter($days, static fn (null|string $day): bool => $day !== null)));
 
-        if ($from === null || $to === null || substr($from, 0, 10) !== substr($to, 0, 10)) {
+        if (count($days) !== 1) {
             return null;
         }
 
         return new EventDaySuggestion(
-            day: new DateTimeImmutable(substr($from, 0, 10)),
+            day: new DateTimeImmutable($days[0]),
             eventName: $eventName,
             source: EventDaySource::Event,
         );

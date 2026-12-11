@@ -194,6 +194,39 @@ const scenarios = {
 
         return results;
     },
+    // A change elsewhere in the form (a time box) asks nothing new and keeps the line; a new day asks again
+    async repeatChange() {
+        await mount();
+        world.answer = HINT;
+        pick(EVENT);
+        await hinted();
+        field('puzzle').dispatchEvent(new window.Event('change', { bubbles: true }));
+        await hinted();
+        const unchanged = state();
+        world.answer = { hint: null };
+        field('finishedAt').value = '10.12.2026';
+        field('finishedAt').dispatchEvent(new window.Event('change', { bubbles: true }));
+        await hinted();
+
+        return { unchanged, newDay: state() };
+    },
+    // A day the picker refuses (flatpickr leaves the field empty) keeps the player's date
+    async refusedDay() {
+        await mount();
+        world.answer = HINT;
+        pick(EVENT);
+        await hinted();
+        field('finishedAt')._flatpickr.setDate = function (value, triggerChange) {
+            field('finishedAt').value = value === '24.10.2026' ? '' : value;
+            if (triggerChange) {
+                field('finishedAt').dispatchEvent(new window.Event('change', { bubbles: true }));
+            }
+        };
+        buttons()[0].click();
+        await hinted();
+
+        return state();
+    },
     // Taking the event away clears the line
     async cleared() {
         await mount();

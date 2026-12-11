@@ -78,6 +78,29 @@ final class EventDayHintTest extends KernelTestCase
         self::assertSame(TestClock::now()->modify('-20 days')->format('Y-m-d'), $suggestion->day->format('Y-m-d'));
     }
 
+    public function testAnEventsSpanIsItsDatesAndItsRoundsTogether(): void
+    {
+        // Dated one day, its round (with another puzzle) on another: no single day
+        $eventId = self::seedPopularEvent('Elm Street Jam', day: '-20 days');
+        self::seedPopularRoundPuzzle($eventId, self::seedPopularPuzzle('Elm Street Other'), '-10 days');
+        self::assertNull($this->suggest($eventId, self::seedPopularPuzzle('Elm Street')));
+
+        // Undated, one round on one day: that day
+        $undated = self::seedPopularEvent('Birch Lane Jam', day: null);
+        self::seedPopularRoundPuzzle($undated, self::seedPopularPuzzle('Birch Lane Other'), '-12 days');
+        $suggestion = $this->suggest($undated, self::seedPopularPuzzle('Birch Lane'));
+        self::assertSame(EventDaySource::Event, $suggestion?->source);
+        self::assertSame(TestClock::now()->modify('-12 days')->format('Y-m-d'), $suggestion->day->format('Y-m-d'));
+
+        // Only date_to set: one day, as on the events page
+        $endOnly = self::seedPopularEvent('Ash Court Jam', day: null);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET date_to = :to WHERE id = :id',
+            ['to' => TestClock::now()->modify('-7 days')->format('Y-m-d'), 'id' => $endOnly],
+        );
+        self::assertSame(TestClock::now()->modify('-7 days')->format('Y-m-d'), $this->suggest($endOnly, self::seedPopularPuzzle('Ash Court'))?->day->format('Y-m-d'));
+    }
+
     public function testAnUndatedEventNamesTheDayOtherPlayersResultsCarry(): void
     {
         $eventId = self::seedPopularEvent('Cedar Online Speed Events', day: null);

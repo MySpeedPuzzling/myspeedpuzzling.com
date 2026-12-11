@@ -28,7 +28,9 @@ First that answers:
    a series pick matches **by its puzzle** (`SeriesEditionResolver::preview()`; a date match would only echo the form's
    own day). Rounds of the result's solo/pair/team first, then the earliest. A round still keeping the puzzle secret is
    left out (`RoundPuzzleReveal::sqlHidden()`, the puzzle's own `hide_until`).
-2. **The event's one day** - `date_from` = `date_to`, or only one of them. A multi-day event names no single day.
+2. **The event's one day** - its span, the dates and its rounds' local days together (as "At events this week" reads
+   it), is a single day; only one date set is one day, as on the events page. A multi-day event, or a date with its
+   rounds on another day, names no single day.
 3. **The day most other players' results there carry** - the event's results of the puzzle (a series: every result of
    the series), finished, not needing verification, an exact day, **never the player's own**: at least 2 on that day and
    at least half of them. For undated listings and series-level picks, where 1 and 2 know nothing.
@@ -43,6 +45,19 @@ A round's start is stored in UTC. Its day is the start **in the player's time zo
 next morning's in Prague. A round whose start time is unknown (`start_time_known = false`, a backfilled event: noon of
 its day) is its own local day - no zone moves it. Event dates and results' days are calendar days already (typed by
 people in their own day) and are never shifted.
+
+## Checked on production (2026-12-11, read-only replay of the last 12 weeks' adds)
+
+What the rules would have offered for every result added with an event:
+
+- **Rule 1 (a round with the puzzle)** would have fired for ~130 adds: the median gap to the saved day is 1-2 days at
+  every event (entered the evening after, or the next morning). The long ones (50-470 days) are single backfills saved
+  with today's date - offering the event's day is the point there. An umbrella competition that players tag every week
+  never matches: its one round does not hold the puzzles they tag.
+- **Rule 2 (the event's one day)** would have fired for ~75 adds, again mostly 1-2 days late; the long gaps (a year
+  and more) are one player backfilling a whole past event with today's date. One case showed a one-sided date with its
+  round on another day (offered 48 days off) - hence the span includes the rounds.
+- So no veto by results evidence was needed; "Keep my date" covers a player who really did solve it later.
 
 ## Safety
 

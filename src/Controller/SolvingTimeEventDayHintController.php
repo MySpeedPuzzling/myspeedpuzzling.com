@@ -63,7 +63,8 @@ final class SolvingTimeEventDayHintController extends AbstractController
         $hint = null;
 
         if ($suggestion !== null) {
-            $day = $this->eventsPageDates->format($suggestion->day, 'yMMMd');
+            // One unbroken day: "4 Oct 2026" never splits across lines on a phone
+            $day = str_replace(' ', "\u{00A0}", $this->eventsPageDates->format($suggestion->day, 'yMMMd'));
             $parameters = ['%event%' => $suggestion->eventName, '%day%' => $day];
 
             $hint = [

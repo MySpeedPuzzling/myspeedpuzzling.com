@@ -23,6 +23,8 @@ export default class extends Controller {
         this.request = null;
         this.dismissed = new Set();
         this.shownKey = null;
+        // The query last answered: a change elsewhere in the form (a time box, a photo) asks nothing new
+        this.answeredQuery = null;
 
         this.onFormChange = (event) => {
             if (this.hasOutputTarget && this.outputTarget.contains(event.target)) {
@@ -85,6 +87,7 @@ export default class extends Controller {
         this.request?.abort();
 
         if (competitionValue === '' || !/^[0-9a-f-]{36}$/i.test(puzzleValue) || !this.hasUrlValue) {
+            this.answeredQuery = null;
             this.clear();
             return;
         }
@@ -96,6 +99,12 @@ export default class extends Controller {
             people: String(this.people()),
             tz: this.browserZone(),
         });
+
+        if (params.toString() === this.answeredQuery) {
+            // Back to what is answered (and shown): a request still out for something else no longer counts
+            this.request = null;
+            return;
+        }
 
         const request = new AbortController();
         this.request = request;
@@ -109,11 +118,13 @@ export default class extends Controller {
             });
 
             if (!response.ok) {
+                this.answeredQuery = null;
                 this.clear();
                 return;
             }
 
             const body = await response.json();
+            this.answeredQuery = params.toString();
             const hint = body && body.hint;
             const key = competitionValue + '|' + puzzleValue + '|' + (hint ? hint.day : '');
 
@@ -126,6 +137,7 @@ export default class extends Controller {
         } catch {
             // Aborted by a newer request or a failed fetch: nothing to offer
             if (this.request === request) {
+                this.answeredQuery = null;
                 this.clear();
             }
         } finally {
@@ -184,8 +196,14 @@ export default class extends Controller {
         }
 
         if (date._flatpickr) {
+            const before = date.value;
             // Fires the input's change: the form's other checks (first try, the round hint) follow the new day
             date._flatpickr.setDate(day, true, 'd.m.Y');
+
+            // A day the picker refuses (outside its range) must never leave the field empty
+            if (date.value !== day && before !== '') {
+                date._flatpickr.setDate(before, true, 'd.m.Y');
+            }
         } else {
             date.value = day;
             date.dispatchEvent(new Event('change', { bubbles: true }));

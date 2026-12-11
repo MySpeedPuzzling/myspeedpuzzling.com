@@ -3152,10 +3152,10 @@ badges:
     <h3 class="h5">Aplausos y compartir tus resultados</h3>
     <ul>
         <li>Cuando aplaudes un resultado, guardamos tu aplauso: el resultado, tu cuenta y cuándo aplaudiste.</li>
-        <li>Quien puede ver un resultado ve cuántas veces se ha aplaudido. Los jugadores con sesión iniciada que pueden verlo ven también quién aplaudió: tu nombre aparece ahí, y en la notificación al propietario del resultado, solo si tu perfil es público o les has permitido verte – si no, solo se te cuenta – y nunca a un jugador que te haya bloqueado.</li>
+        <li>Quien puede ver un resultado – también las personas sin cuenta – ve cuántas veces se ha aplaudido y quién aplaudió: tu nombre aparece ahí, y en la notificación al propietario del resultado, solo si tu perfil es público o les has permitido verte – si no, solo se te cuenta – y nunca a un jugador que te haya bloqueado.</li>
         <li>El propietario del resultado se entera de los aplausos en sus notificaciones y, si usa notificaciones push, en su teléfono; ambas se pueden desactivar en los ajustes.</li>
         <li>Puedes retirar tu aplauso en cualquier momento. Forma parte de la descarga de tus datos y se elimina con tu cuenta o con el resultado.</li>
-        <li>Cuando terminas un puzzle más rápido que el mejor tiempo de otros jugadores en ese puzzle, hasta diez de ellos pueden recibir una notificación con tu nombre y tu tiempo, solo si tu perfil es público y no te has excluido de las clasificaciones. Pueden desactivar estas notificaciones.</li>
+        <li>Cuando terminas un puzzle más rápido que el mejor tiempo de otros jugadores en ese puzzle, hasta diez de ellos que te tengan entre sus jugadores favoritos pueden recibir una notificación con tu nombre y tu tiempo, solo si tu perfil es público y no te has excluido de las clasificaciones. Pueden desactivar estas notificaciones.</li>
         <li>La imagen para historias de un resultado se crea cuando quieres compartirla, solo para tus propios resultados públicos, y solo tú puedes compartirla. Guardamos la imagen en nuestros servidores como máximo 48 horas.</li>
     </ul>
     <h3 class="h5">Comentarios en los resultados</h3>
@@ -3167,6 +3167,18 @@ badges:
         <li>El propietario del resultado se entera de los comentarios nuevos, y el autor de un comentario y quienes ya le respondieron se enteran de las respuestas nuevas – en sus notificaciones y, si usan notificaciones push, en su teléfono. Una notificación puede mostrar el inicio del comentario y tu nombre – tu nombre solo si tu perfil es público o les has permitido verte. Ambas se pueden desactivar en los ajustes.</li>
         <li>En los ajustes puedes ocultar los comentarios: entonces no ves comentarios en ningún sitio ni recibes notificaciones sobre ellos. Los demás pueden seguir comentando tus resultados; cuando vuelves a activar los comentarios, lo ves todo de nuevo. Los aplausos tienen su propio interruptor, que funciona igual. Ninguno de los dos borra nada.</li>
         <li>Tus comentarios forman parte de la descarga de tus datos. Se eliminan al momento con tu cuenta o con el resultado.</li>
+    </ul>
+    <h3 class="h5">Preguntas y consejos sobre puzzles</h3>
+    <ul>
+        <li>Cuando haces una pregunta sobre un puzzle, respondes una o dejas un consejo, guardamos su texto, el idioma en que está escrito, el puzzle, tu cuenta, cuándo lo escribiste y cuándo lo editaste por última vez. También guardamos a qué jugadores se envió una pregunta y cuándo.</li>
+        <li>Una pregunta se envía automáticamente a algunos jugadores activos que completaron el puzzle (primero a quienes escriben en el idioma de la pregunta); el mismo jugador recibe como máximo dos preguntas por semana. Ven tu nombre solo si tu perfil es público; si no, «un puzzlero». Nunca se te dice a quién ni a cuántos jugadores se envió tu pregunta.</li>
+        <li>Los jugadores con sesión iniciada ven las preguntas, respuestas y consejos en la página del puzzle. Tu nombre aparece con ellos solo si tu perfil es público o les has permitido verte – si no, «Puzzlero Oculto» – y tus preguntas, respuestas y consejos nunca se muestran a un jugador que te haya bloqueado.</li>
+        <li>Las personas sin cuenta pueden leer los consejos y las preguntas que tienen respuesta, con sus respuestas, pero sin nombres ni fotos de perfil: cada uno aparece solo como «un puzzlero». Las preguntas, respuestas y consejos de perfiles privados no se les muestran en absoluto. Estas páginas son públicas, así que los buscadores pueden indexarlas.</li>
+        <li>Cualquiera con sesión iniciada puede marcar una respuesta o un consejo como útil; guardamos la marca y mostramos solo cuántas hay. Quien preguntó se entera de que respondiste y, si marca tu respuesta como una que le ayudó, te enteras tú.</li>
+        <li>Puedes editar una pregunta hasta que reciba su primera respuesta, una respuesta durante 15 minutos después de escribirla y un consejo en cualquier momento, y eliminar cualquiera de ellos cuando quieras. Los administradores de MySpeedPuzzling pueden retirar lo que incumpla las normas; los jugadores con sesión iniciada pueden reportarlo.</li>
+        <li>Los demás dejan de ver una entrada eliminada o retirada al instante. A las personas sin cuenta una página aún puede mostrársela hasta un minuto desde una caché, y un buscador puede mostrar una copia anterior hasta que vuelva a visitar la página. Guardamos su texto 30 días, solo para poder atender reportes de abuso, y después lo borramos (nuestro interés legítimo en una comunidad segura, art. 6.1.f del RGPD).</li>
+        <li>Los jugadores a quienes se envía una pregunta se enteran en sus notificaciones y, si usan notificaciones push, en su teléfono. En los ajustes puedes dejar de recibir preguntas y desactivar las notificaciones sobre respuestas a tus preguntas.</li>
+        <li>Tus preguntas, respuestas y consejos forman parte de la descarga de tus datos. Cuando eliminas tu cuenta, tus respuestas y consejos se eliminan al momento y el texto de tus preguntas se borra; las respuestas de otros jugadores a ellas se quedan, sin tu pregunta.</li>
     </ul>
     <h3 class="h5">Revisión de resultados y clasificaciones</h3>
     <ul>
@@ -3184,7 +3196,7 @@ badges:
     <p>Cuando te haces miembro mediante el enlace o el código de referido de un jugador, ese jugador recibe una parte de tus pagos de la membresía, y apareces en la lista «Seguidores» de su perfil – con tu nombre, salvo que tu perfil sea privado.</p>
     <p>La base jurídica de los datos de esta sección es la ejecución de un contrato – prestar las funciones que usas, incluidas las galerías, los enlaces de fotos y la subida de fotos a eventos (art. 6.1.b del RGPD); para la revisión de resultados, los resúmenes de las fotos subidas, la apertura de una conversación por los administradores, las copias de seguridad de resultados eliminados, las copias de correos, los nombres de otras personas y la inclusión de los miembros referidos entre los seguidores, nuestro interés legítimo en unos resultados justos, una comunidad segura y un servicio que funcione y sea seguro (art. 6.1.f del RGPD). Puedes oponerte a ello (sección 17).</p>
     <p>Si tienes alguna pregunta sobre la protección de datos personales o si no estás seguro de si algo está suficientemente claro, por favor contáctanos en <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Última actualización: 10 de diciembre de 2026</small></em></p>
+    <p><em><small>Última actualización: 11 de diciembre de 2026</small></em></p>
 
 "support":
   "meta":

@@ -835,7 +835,19 @@ Words: "puzzlers who solved it", "tip", "question", "answer", "helpful" - neutra
 verification is simply not a solve here), never "rival", never "expert". cs: "tip" = "tip", "Pomohlo" for Helpful (the
 build checks every locale's word at 320 px). Plurals render for 0/1/2/5/21 in every locale (`PuzzleQaPluralsTest`).
 
-### Privacy policy lines (D-legal - drafted, NOT added; Jan approves)
+### Privacy policy lines (D-legal - drafted 2026-12-10; superseded)
+
+**Added 2026-12-11** (Jan: "we can do the privacy policy right away to prod already even before revealing the QA,
+yes even unsigned people could read tips and answers"): section "Questions and tips about puzzles" in
+`privacy_policy.content_v2` after "Comments on results", 6 locales, pinned by
+`ContactControllerTest::questionLines()`. It differs from the draft below: people without an account read tips and
+answered questions with their answers, anonymous ("a puzzler"), private profiles' entries never shown to them, search
+engines may index the pages, a removed entry can live up to a minute in a cache; "Your questions and tips" is not
+named (not built). The same commit made the applause lines true again: guests see who applauded, "faster than you"
+reaches only players who have the finisher among their favorites. The guest view itself is built to match (D-guests
+reversed - see "Later, with Jan's yes").
+
+The draft as written on 2026-12-10:
 
 **en** (for `privacy_policy.content_v2`, a section "Questions and tips about puzzles" after "Comments on results"):
 - When you ask a question about a puzzle, answer one or leave a tip, we store its text, the language it is written in,

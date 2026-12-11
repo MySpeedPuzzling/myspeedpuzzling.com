@@ -286,7 +286,7 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   `ResultCommentsQueryBudgetTest`, `ResultCommentsUnreadTest`, `CommentPluralsTest`, `GetResultCommentsTest` (rules 2-4
   and unread per viewer kind, through `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
   `ResultCommentRateLimitsTest` / `CommentPushLimitsTest` (own in-memory limiters - never drain the shared ones), the
-  canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
+  canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines live since 2026-12-10.
 
 ## Phase 5: puzzle Q&A - questions routed to solvers, tips, the puzzle page's "Tips and questions"
 
@@ -332,6 +332,6 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
 - **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
   `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 6, list 9,
   Home + 1, bell + 0), `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping, PrivateProfile, Blocklist, HomeFeed),
-  `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy lines drafted (6 locales in the phase doc),
-  not added.
+  `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy section "Questions and tips about puzzles" LIVE since 2026-12-11 (Jan: before
+  the reveal; guests may read tips and answered questions, anonymous - the parked guest FAQ is being built to match it).
 

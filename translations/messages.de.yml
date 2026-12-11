@@ -3142,10 +3142,10 @@ badges:
     <h3 class="h5">Applaus und das Teilen Ihrer Ergebnisse</h3>
     <ul>
         <li>Wenn Sie einem Ergebnis applaudieren, speichern wir Ihren Applaus: das Ergebnis, Ihr Konto und wann Sie applaudiert haben.</li>
-        <li>Wer ein Ergebnis sehen kann, sieht, wie oft ihm applaudiert wurde. Angemeldete Spieler, die es sehen können, sehen auch, wer applaudiert hat: Ihr Name erscheint dort und in der Benachrichtigung an den Besitzer des Ergebnisses nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst werden Sie nur mitgezählt – und nie einem Spieler, der Sie blockiert hat.</li>
+        <li>Wer ein Ergebnis sehen kann – auch Personen ohne Konto –, sieht, wie oft ihm applaudiert wurde und wer applaudiert hat: Ihr Name erscheint dort und in der Benachrichtigung an den Besitzer des Ergebnisses nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst werden Sie nur mitgezählt – und nie einem Spieler, der Sie blockiert hat.</li>
         <li>Der Besitzer des Ergebnisses erfährt von Applaus in seinen Benachrichtigungen und, wenn er Push-Benachrichtigungen nutzt, auf seinem Telefon; beides lässt sich in den Einstellungen abschalten.</li>
         <li>Sie können Ihren Applaus jederzeit zurücknehmen. Er ist Teil Ihres Datendownloads und wird mit Ihrem Konto oder mit dem Ergebnis gelöscht.</li>
-        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
+        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen, die Sie zu ihren Lieblingsspielern hinzugefügt haben, eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
         <li>Das Story-Bild eines Ergebnisses entsteht erst, wenn Sie es teilen möchten, nur für Ihre eigenen öffentlichen Ergebnisse, und nur Sie können es teilen. Wir bewahren das Bild höchstens 48 Stunden auf unseren Servern auf.</li>
     </ul>
     <h3 class="h5">Kommentare zu Ergebnissen</h3>
@@ -3157,6 +3157,18 @@ badges:
         <li>Der Besitzer des Ergebnisses erfährt von neuen Kommentaren, und der Verfasser eines Kommentars sowie alle, die schon darauf geantwortet haben, erfahren von neuen Antworten – in ihren Benachrichtigungen und, wenn sie Push-Benachrichtigungen nutzen, auf ihrem Telefon. Eine Benachrichtigung kann den Anfang des Kommentars und Ihren Namen zeigen – Ihren Namen nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen. Beides lässt sich in den Einstellungen abschalten.</li>
         <li>In den Einstellungen können Sie Kommentare ausblenden: Dann sehen Sie nirgends Kommentare und bekommen keine Benachrichtigungen dazu. Andere können Ihre Ergebnisse weiterhin kommentieren; wenn Sie Kommentare wieder einschalten, sehen Sie wieder alles. Für Applaus gibt es einen eigenen Schalter, der genauso funktioniert. Keiner der beiden Schalter löscht etwas.</li>
         <li>Ihre Kommentare sind Teil Ihres Datendownloads. Sie werden mit Ihrem Konto oder mit dem Ergebnis sofort gelöscht.</li>
+    </ul>
+    <h3 class="h5">Fragen und Tipps zu Puzzles</h3>
+    <ul>
+        <li>Wenn Sie eine Frage zu einem Puzzle stellen, eine beantworten oder einen Tipp geben, speichern wir den Text, die Sprache, in der er geschrieben ist, das Puzzle, Ihr Konto, wann Sie ihn geschrieben und wann Sie ihn zuletzt bearbeitet haben. Wir speichern auch, an welche Spieler eine Frage geschickt wurde und wann.</li>
+        <li>Eine Frage geht automatisch an einige aktive Spieler, die das Puzzle gelegt haben (zuerst an die, die in der Sprache der Frage schreiben); derselbe Spieler bekommt höchstens zwei Fragen pro Woche. Sie sehen Ihren Namen nur, wenn Ihr Profil öffentlich ist, sonst „ein Puzzler“. Sie erfahren nie, an wen und an wie viele Spieler Ihre Frage geschickt wurde.</li>
+        <li>Angemeldete Spieler sehen Fragen, Antworten und Tipps auf der Seite des Puzzles. Ihr Name erscheint dabei nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst „Versteckter Puzzler“ –, und Ihre Fragen, Antworten und Tipps werden nie einem Spieler gezeigt, der Sie blockiert hat.</li>
+        <li>Personen ohne Konto können die Tipps und die beantworteten Fragen mit ihren Antworten lesen, aber ohne Namen und Profilbilder – jeder Beitrag erscheint nur als „ein Puzzler“. Fragen, Antworten und Tipps privater Profile werden ihnen gar nicht gezeigt. Diese Seiten sind öffentlich, Suchmaschinen können sie also indexieren.</li>
+        <li>Jeder Angemeldete kann eine Antwort oder einen Tipp als hilfreich markieren; wir speichern die Markierung und zeigen nur ihre Anzahl. Der Fragende erfährt, dass Sie geantwortet haben, und wenn er Ihre Antwort als hilfreich markiert, erfahren Sie es.</li>
+        <li>Eine Frage können Sie bearbeiten, bis sie die erste Antwort bekommt, eine Antwort 15 Minuten lang nach dem Schreiben und einen Tipp jederzeit; löschen können Sie jeden davon jederzeit. Die Administratoren von MySpeedPuzzling können entfernen, was gegen die Regeln verstößt; angemeldete Spieler können es melden.</li>
+        <li>Einen gelöschten oder entfernten Beitrag sehen andere sofort nicht mehr. Personen ohne Konto kann eine Seite ihn noch bis zu einer Minute aus einem Zwischenspeicher zeigen, und eine Suchmaschine kann eine ältere Kopie zeigen, bis sie die Seite erneut besucht. Seinen Text bewahren wir 30 Tage auf, nur um Meldungen über Missbrauch bearbeiten zu können, und löschen ihn dann (unser berechtigtes Interesse an einer sicheren Community, Art. 6 Abs. 1 lit. f DSGVO).</li>
+        <li>Die Spieler, an die eine Frage geschickt wird, erfahren es in ihren Benachrichtigungen und, wenn sie Push-Benachrichtigungen nutzen, auf ihrem Telefon. In den Einstellungen können Sie abschalten, dass Ihnen Fragen geschickt werden, und die Benachrichtigungen über Antworten auf Ihre Fragen.</li>
+        <li>Ihre Fragen, Antworten und Tipps sind Teil Ihres Datendownloads. Wenn Sie Ihr Konto löschen, werden Ihre Antworten und Tipps sofort gelöscht und der Text Ihrer Fragen wird entfernt; die Antworten anderer Spieler darauf bleiben, ohne Ihre Frage.</li>
     </ul>
     <h3 class="h5">Prüfung von Ergebnissen und Ranglisten</h3>
     <ul>
@@ -3174,7 +3186,7 @@ badges:
     <p>Wenn Sie über den Empfehlungslink oder -code eines Spielers Mitglied werden, erhält dieser Spieler einen Anteil an Ihren Mitgliedszahlungen, und Sie werden auf seinem Profil unter seinen Unterstützern aufgeführt – mit Ihrem Namen, sofern Ihr Profil nicht privat ist.</p>
     <p>Rechtsgrundlage für die Daten in diesem Abschnitt ist die Erfüllung eines Vertrags – die Bereitstellung der Funktionen, die Sie nutzen, einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO); für die Prüfung von Ergebnissen, die Zusammenfassungen hochgeladener Fotos, das Öffnen einer Unterhaltung durch Administratoren, die Sicherheitskopien gelöschter Ergebnisse, die Kopien von E-Mails, die Namen anderer Personen und die Nennung geworbener Mitglieder als Unterstützer unser berechtigtes Interesse an fairen Ergebnissen, einer sicheren Community und einem funktionierenden, sicheren Dienst (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem widersprechen (Abschnitt 17).</p>
     <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Zuletzt aktualisiert: 10. Dezember 2026</small></em></p>
+    <p><em><small>Zuletzt aktualisiert: 11. Dezember 2026</small></em></p>
 
 "support":
   "meta":

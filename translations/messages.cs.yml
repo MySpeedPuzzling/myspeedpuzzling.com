@@ -3225,10 +3225,10 @@ recap_progress:
     <h3 class="h5">Potlesk a sdílení výsledků</h3>
     <ul>
         <li>Když výsledku zatleskáte, uložíme váš potlesk: výsledek, váš účet a kdy jste tleskali.</li>
-        <li>Kdo výsledek vidí, vidí i to, kolikrát se mu tleskalo. Přihlášení hráči, kteří výsledek vidí, vidí i to, kdo tleskal: vaše jméno se tam a v upozornění majiteli výsledku zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se jen započítáte – a nikdy hráči, který vás zablokoval.</li>
+        <li>Kdo výsledek vidí – i lidé bez účtu –, vidí, kolikrát se mu tleskalo a kdo tleskal: vaše jméno se tam a v upozornění majiteli výsledku zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se jen započítáte – a nikdy hráči, který vás zablokoval.</li>
         <li>Majitel výsledku se o potlesku dozví v upozorněních a, pokud používá push notifikace, i v telefonu; obojí lze vypnout v nastavení.</li>
         <li>Potlesk můžete kdykoli vzít zpět. Je součástí stažení vašich dat a smaže se s vaším účtem nebo s výsledkem.</li>
-        <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
+        <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich, kteří vás mají mezi oblíbenými hráči, může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
         <li>Obrázek výsledku do příběhu vzniká, až když ho chcete sdílet, jen pro vaše vlastní veřejné výsledky a sdílet ho můžete jen vy. Na našich serverech ho uchováváme nejvýše 48 hodin.</li>
     </ul>
     <h3 class="h5">Komentáře k výsledkům</h3>
@@ -3240,6 +3240,18 @@ recap_progress:
         <li>Majitel výsledku se dozví o nových komentářích a autor komentáře spolu s těmi, kdo na něj už odpověděli, o nových odpovědích – v upozorněních a, pokud používají push notifikace, i v telefonu. Upozornění může ukázat začátek komentáře a vaše jméno – jméno jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět. Obojí lze vypnout v nastavení.</li>
         <li>V nastavení můžete komentáře skrýt: pak žádné komentáře nikde neuvidíte a nebudete o nich dostávat upozornění. Ostatní mohou vaše výsledky komentovat dál; když komentáře zase zapnete, uvidíte opět vše. Potlesk má vlastní přepínač, který funguje stejně. Ani jeden z přepínačů nic nemaže.</li>
         <li>Vaše komentáře jsou součástí stažení vašich dat. Se smazáním vašeho účtu nebo výsledku se hned smažou.</li>
+    </ul>
+    <h3 class="h5">Otázky a tipy k puzzle</h3>
+    <ul>
+        <li>Když položíte otázku k puzzle, odpovíte na ni nebo přidáte tip, uložíme jeho text, jazyk, ve kterém je napsaný, puzzle, váš účet, kdy jste ho napsali a kdy jste ho naposledy upravili. Ukládáme také, kterým hráčům byla otázka poslána a kdy.</li>
+        <li>Otázka se automaticky pošle několika aktivním hráčům, kteří puzzle složili (nejdřív těm, kteří píší jazykem otázky); stejnému hráči přijdou nejvýš dvě otázky týdně. Vaše jméno uvidí jen tehdy, když máte veřejný profil, jinak „skládač“. Nikdy se nedozvíte, komu ani kolika hráčům byla vaše otázka poslána.</li>
+        <li>Přihlášení hráči vidí otázky, odpovědi a tipy na stránce puzzle. Vaše jméno se u nich zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak „Utajený Puzzler“ – a vaše otázky, odpovědi a tipy se nikdy nezobrazí hráči, který vás zablokoval.</li>
+        <li>Lidé bez účtu si mohou přečíst tipy a otázky, které mají odpověď, i s odpověďmi, ale bez jmen a profilových obrázků – každý příspěvek jen jako „skládač“. Otázky, odpovědi a tipy soukromých profilů se jim nezobrazí vůbec. Tyto stránky jsou veřejné, takže je mohou indexovat vyhledávače.</li>
+        <li>Kdokoli přihlášený může označit odpověď nebo tip jako užitečný; ukládáme označení a ukazujeme jen jejich počet. Tazatel se dozví, že jste odpověděli, a když vaši odpověď označí, že pomohla, dozvíte se to vy.</li>
+        <li>Otázku můžete upravit, dokud nedostane první odpověď, odpověď do 15 minut od napsání a tip kdykoli; smazat můžete cokoli z nich kdykoli. Administrátoři MySpeedPuzzling mohou odstranit, co porušuje pravidla; přihlášení hráči to mohou nahlásit.</li>
+        <li>Smazaný nebo odstraněný příspěvek ostatní hned přestanou vidět. Lidem bez účtu ho stránka může z mezipaměti ukazovat ještě nejvýš minutu a vyhledávač může ukazovat starší kopii, dokud stránku znovu nenavštíví. Jeho text si ponecháme 30 dní, jen abychom mohli řešit nahlášení zneužití, a pak ho vymažeme (náš oprávněný zájem na bezpečné komunitě, čl. 6 odst. 1 písm. f) GDPR).</li>
+        <li>Hráči, kterým je otázka poslána, se to dozví v upozorněních a, pokud používají push notifikace, i v telefonu. V nastavení můžete vypnout posílání otázek vám i upozornění na odpovědi na vaše otázky.</li>
+        <li>Vaše otázky, odpovědi a tipy jsou součástí stažení vašich dat. Při smazání účtu se vaše odpovědi a tipy hned smažou a text vašich otázek se vymaže; odpovědi ostatních hráčů na ně zůstanou, bez vaší otázky.</li>
     </ul>
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
@@ -3257,7 +3269,7 @@ recap_progress:
     <p>Když se stanete členem přes doporučovací odkaz nebo kód některého hráče, získává tento hráč podíl z vašich plateb za členství a na jeho profilu jste uvedeni mezi jeho podporovateli – s vaším jménem, pokud nemáte soukromý profil.</p>
     <p>Právním základem pro údaje v tomto bodě je plnění smlouvy – poskytování funkcí, které používáte, včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR); u kontroly výsledků, souhrnů nahraných fotek, otevření konverzace administrátorem, bezpečnostních kopií smazaných výsledků, kopií e-mailů, jmen dalších lidí a uvedení doporučených členů mezi podporovateli náš oprávněný zájem na férových výsledcích, bezpečné komunitě a funkční, bezpečné službě (čl. 6 odst. 1 písm. f) GDPR). Proti tomu můžete vznést námitku (bod 17).</p>
     <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Poslední aktualizace: 10. prosince 2026</small></em></p>
+    <p><em><small>Poslední aktualizace: 11. prosince 2026</small></em></p>
 
 "support":
   "meta":

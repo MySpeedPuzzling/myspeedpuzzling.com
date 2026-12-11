@@ -3755,10 +3755,10 @@ privacy_policy:
         <h3 class="h5">Applause and sharing your results</h3>
         <ul>
             <li>When you applaud a result, we store your applause: the result, your account and when you applauded.</li>
-            <li>Anyone who can see a result sees how many times it was applauded. Signed-in players who can see it can also see who applauded: your name is shown there, and in the notification to the result's owner, only if your profile is public or you have allowed them to see it – otherwise you are only counted – and never to a player who has blocked you.</li>
+            <li>Anyone who can see a result – also people without an account – sees how many times it was applauded and who applauded: your name is shown there, and in the notification to the result's owner, only if your profile is public or you have allowed them to see it – otherwise you are only counted – and never to a player who has blocked you.</li>
             <li>The result's owner is told about applause among their notifications and, if they use push notifications, on their phone; both can be switched off in the settings.</li>
             <li>You can take your applause back at any time. It is part of your data download and is deleted with your account or with the result.</li>
-            <li>When you finish a puzzle faster than other players' best time on it, up to ten of them can get a notification with your name and time – only if your profile is public and you have not opted out of rankings. They can switch these notifications off.</li>
+            <li>When you finish a puzzle faster than other players' best time on it, up to ten of them who have you among their favorite players can get a notification with your name and time – only if your profile is public and you have not opted out of rankings. They can switch these notifications off.</li>
             <li>The story image of a result is made when you want to share it, only for your own public results, and only you can share it. We keep the image on our servers for at most 48 hours.</li>
         </ul>
         <h3 class="h5">Comments on results</h3>
@@ -3770,6 +3770,18 @@ privacy_policy:
             <li>The result's owner is told about new comments on it, and the author of a comment and those who replied to it before are told about new replies – among their notifications and, if they use push notifications, on their phone. A notification can show the start of the comment and your name – your name only if your profile is public or you have allowed them to see it. Both can be switched off in the settings.</li>
             <li>In the settings you can hide comments: you then see no comments anywhere and get no notifications about them. Others can still comment on your results; when you switch comments back on, you see everything again. Applause has its own switch that works the same way. Neither switch deletes anything.</li>
             <li>Your comments are part of your data download. They are deleted at once with your account or with the result.</li>
+        </ul>
+        <h3 class="h5">Questions and tips about puzzles</h3>
+        <ul>
+            <li>When you ask a question about a puzzle, answer one or leave a tip, we store its text, the language it is written in, the puzzle, your account, when you wrote it and when you last edited it. We also store which players a question was sent to and when.</li>
+            <li>A question is sent automatically to a few active players who solved the puzzle (first to those who write in the question's language); the same player gets at most two questions a week. They see your name only if your profile is public, otherwise “a puzzler”. You are never told who your question was sent to, nor to how many players.</li>
+            <li>Signed-in players see questions, answers and tips on the puzzle's page. Your name is shown with them only if your profile is public or you have allowed them to see it – otherwise “Hidden Puzzler” – and your questions, answers and tips are never shown to a player who has blocked you.</li>
+            <li>People without an account can read the tips and the questions that have an answer, with their answers, but without any names or profile pictures – each shows only as “a puzzler”. Questions, answers and tips of private profiles are not shown to them at all. These pages are public, so search engines can index them.</li>
+            <li>Anyone signed in can mark an answer or a tip as helpful; we store the mark and show only how many there are. The player who asked is told when you answer, and you are told when they mark your answer as one that helped.</li>
+            <li>You can edit a question until it gets its first answer, an answer for 15 minutes after writing it and a tip at any time, and delete any of them at any time. MySpeedPuzzling's administrators can remove what breaks the rules; signed-in players can report it.</li>
+            <li>Others stop seeing a deleted or removed entry at once. For people without an account a page can still show it for up to a minute from a cache, and a search engine can show an older copy until it visits the page again. We keep its text for 30 days, only so that we can deal with reports of abuse, and then erase it (our legitimate interest in a safe community, Art. 6(1)(f) GDPR).</li>
+            <li>The players a question is sent to are told among their notifications and, if they use push notifications, on their phone. In the settings you can stop questions being sent to you and switch off the notifications about answers to your questions.</li>
+            <li>Your questions, answers and tips are part of your data download. When you delete your account, your answers and tips are deleted at once and the text of your questions is erased; other players' answers to them stay, without your question.</li>
         </ul>
         <h3 class="h5">Checking results and rankings</h3>
         <ul>
@@ -3787,7 +3799,7 @@ privacy_policy:
         <p>When you become a member through a player's referral link or code, that player earns a share of your membership payments, and you are listed among their supporters on their profile – with your name, unless your profile is private.</p>
         <p>The legal basis for the data in this section is the performance of a contract – providing the features you use, including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR); for checking results, the summaries of uploaded photos, administrators opening a conversation, the safety copies of deleted results, the copies of e-mails, the names of other people and listing referred members as supporters, our legitimate interest in fair results, a safe community and a working, secure service (Art. 6(1)(f) GDPR). You can object to these (section 17).</p>
         <p>If you have any questions about personal data protection or if you are unsure whether something is sufficiently clear, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-        <p><em><small>Last updated: 10 December 2026</small></em></p>
+        <p><em><small>Last updated: 11 December 2026</small></em></p>
 
 support:
     meta:

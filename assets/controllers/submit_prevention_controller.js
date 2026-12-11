@@ -11,6 +11,7 @@ import {
     probePhoto,
     saveFailureKind,
 } from '../photo_readability.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 /**
  * Locks a form's submit button while it saves, shrinks photos in the browser, and - where the form opts in with an
@@ -965,7 +966,7 @@ export default class extends Controller {
         }
 
         this.submitTarget.before(note);
-        note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        note.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     }
 
     removeSaveFailed() {
@@ -1154,7 +1155,7 @@ export default class extends Controller {
             return false;
         }
 
-        removed.closest('.file-drop-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        removed.closest('.file-drop-area')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 
         return true;
     }

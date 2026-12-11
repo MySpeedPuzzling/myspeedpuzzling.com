@@ -27,6 +27,7 @@ import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, 
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
 import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
+import { scrollBehavior } from '../reduced_motion.js';
 
 // How long a refused invitation's message stays on its tile
 const INVITE_ERROR_MS = 8000;
@@ -504,7 +505,7 @@ export class ConsoleVideo {
     goToPage(page) {
         this.page = Math.max(0, page);
         this.render();
-        this.grid.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        this.grid.scrollIntoView?.({ block: 'start', behavior: scrollBehavior() });
     }
 
     // ---------------------------------------------------------------- the spotlight
@@ -596,7 +597,7 @@ export class ConsoleVideo {
         this.render();
 
         if (wasClosed) {
-            this.spot.section.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+            this.spot.section.scrollIntoView?.({ block: 'nearest', behavior: scrollBehavior() });
             this.spot.close.focus({ preventScroll: true });
         }
     }

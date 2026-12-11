@@ -1,0 +1,22 @@
+// The visitor asked their system for less motion (Android "Remove animations", iOS "Reduce Motion", desktop settings):
+// every transition and animation ends at once - .01ms, never none, so transitionend / animationend still fire (Bootstrap
+// modals and our controllers wait for them) - and nothing loops (docs/features/mobile-apps/research/
+// I-native-menu-and-motion.md §3.3, Jan 2026-12-11: the apps follow the system's setting, inside the pages too).
+// Delays are kept on purpose: some mean "show this only if it takes long". Busy indicators keep turning - they are the
+// only sign that something is still happening. Scripts ask assets/reduced_motion.js.
+$reduced-motion-keeps-moving: '.spinner-border, .spinner-grow, .copy-photo-progress.is-indeterminate svg, .sheet-status-saving .bi, .sheet-marker-saving .bi';
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    *:not(#{$reduced-motion-keeps-moving}),
+    *:not(#{$reduced-motion-keeps-moving})::before,
+    *:not(#{$reduced-motion-keeps-moving})::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

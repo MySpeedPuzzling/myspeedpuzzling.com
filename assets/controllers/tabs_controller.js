@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { Tab } from 'bootstrap';
+import { scrollBehavior } from '../reduced_motion.js';
 
 export default class extends Controller {
     connect() {
@@ -40,7 +41,7 @@ export default class extends Controller {
 
                 window.scrollTo({
                     top: offsetPosition,
-                    behavior: 'smooth' // Smooth scroll is optional
+                    behavior: scrollBehavior() // Smooth scroll is optional
                 });
             }
         }

@@ -93,16 +93,62 @@ readonly final class AddFormCustomFields
         }
 
         try {
-            $submitted = array_filter(SubmittedCustomValues::of($request), static fn (string $value): bool => trim($value) !== '');
+            $submitted = SubmittedCustomValues::of($request);
 
-            if ($submitted === []) {
+            if (array_filter($submitted, static fn (string $value): bool => trim($value) !== '') === []) {
                 return;
             }
 
             $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        } catch (\Throwable $exception) {
+            $this->tellNotSaved($request, $solvingTimeId, $exception);
 
-            if ($playerId === null) {
-                return;
+            return;
+        }
+
+        if ($playerId === null) {
+            return;
+        }
+
+        foreach ($this->saveValues($playerId, $solvingTimeId, $submitted) as $warning) {
+            $this->flash($request, $warning);
+        }
+    }
+
+    /**
+     * What the player typed into their fields, kept to be saved later (a hidden result's release) - nothing while the
+     * switch is off.
+     *
+     * @return array<string, string>
+     */
+    public function submittedForLater(Request $request): array
+    {
+        if ($this->enabled === false) {
+            return [];
+        }
+
+        return array_filter(SubmittedCustomValues::of($request), static fn (string $value): bool => trim($value) !== '');
+    }
+
+    /**
+     * The values the form would send (`my_fields[<id>]`, SubmittedCustomValues::of()), saved for $playerId - the
+     * caller vouches it is the player who added the result. A hidden result's release saves the values kept with it
+     * through here (docs/features/hidden-results.md §5). Never throws.
+     *
+     * @param array<string, string> $submitted keyed by (lower case) field id, as typed
+     * @return list<string> what the player must be told (translated)
+     */
+    public function saveValues(string $playerId, string $solvingTimeId, array $submitted): array
+    {
+        if ($this->enabled === false) {
+            return [];
+        }
+
+        try {
+            $submitted = array_filter($submitted, static fn (string $value): bool => trim($value) !== '');
+
+            if ($submitted === []) {
+                return [];
             }
 
             $fields = [];
@@ -116,7 +162,7 @@ readonly final class AddFormCustomFields
             $unknown = false;
 
             foreach ($submitted as $fieldId => $value) {
-                $field = $fields[$fieldId] ?? null;
+                $field = $fields[strtolower($fieldId)] ?? null;
 
                 // Archived or removed since the form was opened
                 if ($field === null) {
@@ -127,7 +173,7 @@ readonly final class AddFormCustomFields
 
                 try {
                     CustomValues::normalise($field->type, $field->choices, $value);
-                    $values[$fieldId] = $value;
+                    $values[$field->fieldId] = $value;
                 } catch (InvalidCustomValue) {
                     $notSaved[] = $this->customFieldLabels->label($field);
                 }
@@ -138,24 +184,44 @@ readonly final class AddFormCustomFields
             }
 
             if ($notSaved !== []) {
-                $this->flash($request, $this->translator->trans('my_fields.add_form.some_not_saved', [
+                return [$this->translator->trans('my_fields.add_form.some_not_saved', [
                     '%fields%' => implode(', ', $notSaved),
-                ]));
-            } elseif ($unknown) {
-                $this->flash($request, $this->translator->trans('my_fields.add_form.not_saved'));
+                ])];
             }
-        } catch (\Throwable $exception) {
-            try {
-                $this->logger->warning('Custom fields of a saved result could not be saved', [
-                    'solvingTimeId' => $solvingTimeId,
-                    // Never the exception itself: a driver's message can quote the values (CustomValuesWriteFailure)
-                    'exception' => CustomValuesWriteFailure::withoutValues($exception),
-                ]);
 
-                $this->flash($request, $this->translator->trans('my_fields.add_form.not_saved'));
-            } catch (\Throwable) {
-                // The result is saved - nothing about the player's own fields may get in its way
+            if ($unknown) {
+                return [$this->translator->trans('my_fields.add_form.not_saved')];
             }
+
+            return [];
+        } catch (\Throwable $exception) {
+            return $this->notSaved($solvingTimeId, $exception);
+        }
+    }
+
+    private function tellNotSaved(Request $request, string $solvingTimeId, \Throwable $exception): void
+    {
+        foreach ($this->notSaved($solvingTimeId, $exception) as $warning) {
+            $this->flash($request, $warning);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function notSaved(string $solvingTimeId, \Throwable $exception): array
+    {
+        try {
+            $this->logger->warning('Custom fields of a saved result could not be saved', [
+                'solvingTimeId' => $solvingTimeId,
+                // Never the exception itself: a driver's message can quote the values (CustomValuesWriteFailure)
+                'exception' => CustomValuesWriteFailure::withoutValues($exception),
+            ]);
+
+            return [$this->translator->trans('my_fields.add_form.not_saved')];
+        } catch (\Throwable) {
+            // The result is saved - nothing about the player's own fields may get in its way
+            return [];
         }
     }
 

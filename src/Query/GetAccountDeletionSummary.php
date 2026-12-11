@@ -46,20 +46,23 @@ SQL;
         // Distinct puzzles across the system collection and every custom one: a
         // puzzle filed in two collections is still one puzzle the user catalogued
         $collectionsQuery = <<<SQL
-SELECT COUNT(DISTINCT collection_item.puzzle_id)
-FROM collection_item
-WHERE collection_item.player_id = :playerId
+SELECT
+    (SELECT COUNT(DISTINCT collection_item.puzzle_id) FROM collection_item WHERE collection_item.player_id = :playerId) AS collection_puzzles,
+    -- Results they hid for now (docs/features/hidden-results.md) - the same statement, no round trip more
+    (SELECT COUNT(*) FROM hidden_result WHERE hidden_result.player_id = :playerId) AS hidden_results
 SQL;
 
-        $collectionPuzzles = $this->database
+        /** @var false|array{collection_puzzles: int|string, hidden_results: int|string} $collectionsRow */
+        $collectionsRow = $this->database
             ->executeQuery($collectionsQuery, ['playerId' => $playerId])
-            ->fetchOne();
+            ->fetchAssociative();
 
         return new AccountDeletionSummary(
             solvingTimesCount: is_array($timesRow) ? (int) $timesRow['solving_times_count'] : 0,
             totalPieces: is_array($timesRow) ? (int) $timesRow['total_pieces'] : 0,
             totalSeconds: is_array($timesRow) ? (int) $timesRow['total_seconds'] : 0,
-            collectionPuzzlesCount: is_numeric($collectionPuzzles) ? (int) $collectionPuzzles : 0,
+            collectionPuzzlesCount: is_array($collectionsRow) ? (int) $collectionsRow['collection_puzzles'] : 0,
+            hiddenResultsCount: is_array($collectionsRow) ? (int) $collectionsRow['hidden_results'] : 0,
         );
     }
 }

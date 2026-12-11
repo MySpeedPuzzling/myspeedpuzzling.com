@@ -30,6 +30,7 @@ final class PuzzleMergeForeignKeyCoverageTest extends KernelTestCase
         'data_import_puzzle.puzzle_id' => 'moved onto the survivor (DataImportPuzzle::puzzleMergedInto()) - a player\'s import paired a puzzle of their file with it; one per import and puzzle key, no unique key on the puzzle to clash on',
         'duplicate_puzzle_signal.puzzle_a_id' => 'deleted with the puzzle - the daily detection finds a pair with the survivor again',
         'duplicate_puzzle_signal.puzzle_b_id' => 'deleted with the puzzle - the daily detection finds a pair with the survivor again',
+        'hidden_result.puzzle_id' => 'moved onto the survivor (HiddenResult::puzzleMergedInto()) - a result waiting to be shown, released onto the survivor; recorded as hiddenResults in the audit, the revert moves them back (docs/features/hidden-results.md)',
         'import_puzzle_decision.puzzle_id' => 'moved onto the survivor (ImportPuzzleDecision::puzzleMergedInto()) - a player\'s remembered pairing means the survivor now; one per player and puzzle key',
         'league_division_puzzle.puzzle_id' => 'deleted with the puzzle - an organiser\'s "Puzzles this season" choice for that puzzle; the round puzzles move onto the survivor, so the league decides its division automatically again (the organiser can choose again)',
         'lent_puzzle.puzzle_id' => 'moved onto the survivor, one the owner lends already dropped',

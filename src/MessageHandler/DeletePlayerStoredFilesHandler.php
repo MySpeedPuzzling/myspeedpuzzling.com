@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Query\GetStoredFileReferences;
 use SpeedPuzzling\Web\Services\ResultImageCache;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
+use SpeedPuzzling\Web\Value\HiddenResultLimits;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -54,6 +55,11 @@ readonly final class DeletePlayerStoredFilesHandler
         // The photos of their own copies - private objects, never referenced by anybody else's row
         // (docs/features/collections/home-collection/README.md "Photos of your copy")
         foreach ($this->listDirectory($message->playerId, rtrim(CopyPhotoLimits::directoryOf($message->playerId), '/')) as $path) {
+            $candidates[] = $path;
+        }
+
+        // The photos of results they hid for now - private objects, gone with the rows (docs/features/hidden-results.md)
+        foreach ($this->listDirectory($message->playerId, rtrim(HiddenResultLimits::directoryOf($message->playerId), '/')) as $path) {
             $candidates[] = $path;
         }
 

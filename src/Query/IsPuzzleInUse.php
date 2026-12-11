@@ -30,6 +30,8 @@ readonly final class IsPuzzleInUse
         'puzzle_change_request' => 'puzzle_id',
         'puzzle_merge_request' => 'source_puzzle_id',
         'tag_puzzle' => 'puzzle_id',
+        // A result waiting to be shown (docs/features/hidden-results.md)
+        'hidden_result' => 'puzzle_id',
     ];
 
     public function __construct(

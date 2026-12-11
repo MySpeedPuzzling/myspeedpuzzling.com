@@ -59,6 +59,9 @@
                         </div>
                     </div>
                 </div>
+                {% if summary.hiddenResultsCount > 0 %}
+                    <p class="fs-sm text-muted mt-n2 mb-4"><i class="bi bi-eye-slash me-1"></i>{{ 'hidden_results.account_deletion'|trans({'%count%': summary.hiddenResultsCount}) }}</p>
+                {% endif %}
             {% endif %}
 
             {% if player_id is not null %}

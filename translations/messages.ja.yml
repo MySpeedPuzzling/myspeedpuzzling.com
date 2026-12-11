@@ -20067,3 +20067,9 @@ records:
     unboxed: "Unboxed"
   locked_note: "国・初挑戦・Unboxed・日付の指定はメンバー向けのフィルターです。こちらはフィルターなしのランキングです。"
   locked_note_link: "メンバーシップについて"
+event_day_hint:
+    round: "%event%では%day%にこのパズルが使われました。その日に完成させましたか？"
+    event: "%event%は%day%に開催されました。その日に完成させましたか？"
+    results: "他の参加者は%event%でこのパズルを%day%に完成させています。あなたも同じ日でしたか？"
+    use: "%day%にする"
+    keep: "自分の日付のままにする"

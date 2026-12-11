@@ -20103,3 +20103,9 @@ records:
     unboxed: "Unboxed"
   locked_note: "Land, erste Versuche, Unboxed und eigene Daten sind Filter für Mitglieder - hier ist die Rangliste ohne sie."
   locked_note_link: "Über die Mitgliedschaft"
+event_day_hint:
+    round: "%event% hatte dieses Puzzle am %day%. Hast du es an dem Tag gepuzzelt?"
+    event: "%event% war am %day%. Hast du an dem Tag gepuzzelt?"
+    results: "Andere haben dieses Puzzle bei %event% am %day% gelegt. War deins auch an dem Tag?"
+    use: "%day% übernehmen"
+    keep: "Mein Datum behalten"

@@ -255,6 +255,10 @@ final class DraftCanaryTest extends WebTestCase
         yield 'add-time typed search (S1) - edition of a draft series' => [...$quietPines, self::PICKER_EDITIONS . rawurlencode(OrganizationFixture::EDITION_QUIET_PINES_1_NAME), PlayerFixture::PLAYER_REGULAR, OrganizationFixture::EDITION_QUIET_PINES_1_NAME];
         // The round hint of the unfinished-result switch names the round and its limit (unfinished-results-plan.md)
         yield 'add-time round hint - draft one-time event' => [...$draftNight, '/en/solving-time-round-hint?puzzlers=1&puzzle=' . PuzzleFixture::PUZZLE_3000 . '&competition=' . OrganizationFixture::COMPETITION_DRAFT_NIGHT, PlayerFixture::PLAYER_REGULAR, '"minutesLimit":90'];
+        // "When was it?" names the event and its day (docs/features/event-day-hint.md) - the draft's round moved into the past
+        yield 'add-time event day hint - draft one-time event' => [...$draftNight, '/en/solving-time-event-day-hint?people=0&puzzle=' . PuzzleFixture::PUZZLE_3000 . '&competition=' . OrganizationFixture::COMPETITION_DRAFT_NIGHT, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME, null, [
+            "UPDATE competition_round SET starts_at = " . TestClock::SQL_NOW . " - INTERVAL '10 days' WHERE id = '" . OrganizationFixture::ROUND_DRAFT_NIGHT . "'",
+        ]];
         yield 'add-time series preview list - draft edition' => [...$lanternDraft, self::PICKER_PREVIEW . OrganizationFixture::SERIES_LANTERN_NIGHTS, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::EDITION_LANTERN_DRAFT_NAME];
         yield 'add-time pre-selection - draft one-time event' => [...$draftNight, self::ADD_TIME . '?competition=' . OrganizationFixture::COMPETITION_DRAFT_NIGHT, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME];
         yield 'add-time pre-selection - draft edition' => [...$lanternDraft, self::ADD_TIME . '?competition=' . OrganizationFixture::EDITION_LANTERN_DRAFT, PlayerFixture::PLAYER_REGULAR, OrganizationFixture::EDITION_LANTERN_DRAFT_NAME];
@@ -419,6 +423,8 @@ final class DraftCanaryTest extends WebTestCase
                 ] as [$table, $draftId, $competitionId, $name]
             ) {
                 self::quietFixtures();
+                // "At events this week" names only an event that took place this week - the fixture's is still to come
+                self::moveEventIntoThisWeek($competitionId);
                 $puzzleId = self::seedPopularPuzzle('Draft canary puzzle ' . $table);
                 self::seedPopularResults($puzzleId, self::seedPopularPlayers(6), competitionId: $competitionId);
 
@@ -458,6 +464,8 @@ final class DraftCanaryTest extends WebTestCase
 
         try {
             $this->setDraft(self::COMPETITION, $draftId, false);
+            // "At events this week" names only an event that took place this week - the fixture's is still to come
+            self::moveEventIntoThisWeek($draftId);
 
             // Its tag, named like the event (SetCompetitionPuzzles), on a week row and on All time's first row
             $tagId = Uuid::uuid7()->toString();
@@ -1233,6 +1241,19 @@ final class DraftCanaryTest extends WebTestCase
         } finally {
             $this->restoreFeatureFlagEnv();
         }
+    }
+
+    private static function moveEventIntoThisWeek(string $competitionId): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            'UPDATE competition SET date_from = CAST(' . TestClock::SQL_NOW . " AS DATE) - 2, date_to = CAST(" . TestClock::SQL_NOW . ' AS DATE) - 2 WHERE id = :id',
+            ['id' => $competitionId],
+        );
+        $database->executeStatement(
+            'UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE competition_id = :id",
+            ['id' => $competitionId],
+        );
     }
 
     private function setDraft(string $table, string $id, bool $isDraft): void

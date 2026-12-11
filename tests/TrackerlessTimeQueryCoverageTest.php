@@ -65,6 +65,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Entity/WaitingEventLink.php' => 'A link the player made for their own time - an imported result is refused before (canBeModifiedBy()).',
         'Query/GetLinkableSolvingTimes.php' => self::OWN,
         'Query/GetMyRelaxSolves.php' => self::OWN,
+        'Query/GetEventDayFacts.php' => 'The add form\'s "When was it?" (docs/features/event-day-hint.md): the day most results of a puzzle at an event carry - an imported result without a player is a result of that event on its day and counts like any other; no identity is read.',
         'Query/GetPopularPuzzles.php' => 'Counts players per puzzle and event for the popular view, never through the tracker: an imported result without a player counts as one player (docs/features/puzzle-overview/popular-puzzles.md), its event like any other.',
         'Query/GetWaitingEventLinks.php' => 'Waiting event links by id - only the player\'s own times ever get one (canBeModifiedBy() refuses an imported result).',
         'Query/GetAnalyticsStudioLineupHistory.php' => 'Analytics studio line-up history (analytics-studio.md §2.7): reads a group\'s results through puzzling_team_id, never the tracker - an imported result without one belongs to the group and counts (TrackerlessTimeCanaryTest).',

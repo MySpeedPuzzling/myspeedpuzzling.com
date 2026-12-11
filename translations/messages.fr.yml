@@ -20099,3 +20099,9 @@ records:
     unboxed: "Unboxed"
   locked_note: "Pays, premiers essais, unboxed et vos propres dates sont des filtres réservés aux membres - voici le classement sans eux."
   locked_note_link: "À propos de l'adhésion"
+event_day_hint:
+    round: "%event% a utilisé ce puzzle le %day%. L'as-tu fait ce jour-là ?"
+    event: "%event% a eu lieu le %day%. L'as-tu fait ce jour-là ?"
+    results: "D'autres ont fait ce puzzle à %event% le %day%. Le tien aussi ce jour-là ?"
+    use: "Utiliser le %day%"
+    keep: "Garder ma date"

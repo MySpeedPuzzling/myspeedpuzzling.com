@@ -95,6 +95,20 @@
     }
 }
 
+// "2 new" after the comments count (docs/features/home-feed/phase-4-comments.md "Unread mark"): the site's primary only,
+// smaller than the count, on its line - the slot stays in the markup and is gone while empty
+.post-unread {
+    color: $primary;
+    font-size: .75rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1;
+    white-space: nowrap;
+
+    &:empty {
+        display: none;
+    }
+}
+
 .post-icon,
 .rx-clap-icon {
     display: inline-flex;

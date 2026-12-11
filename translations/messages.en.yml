@@ -20033,6 +20033,8 @@ result_comments:
     deleted: "Comment deleted"
     removed: "Comment removed"
     entry_label: "Comments, %count%"
+    unread: "%count% new|%count% new"
+    entry_label_unread: "%label%, %unread%"
     back_to_result: "Back to the result"
     mine:
         title: "Your comments"

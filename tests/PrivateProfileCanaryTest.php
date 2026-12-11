@@ -2642,6 +2642,20 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), 'The profile counts carry her id.');
                 self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), 'The profile counts carry her code.');
             });
+
+            // The unread mark (phase-4-comments.md "Unread mark"): the stranger commented before her, so her comment is
+            // "1 new" to him - a number only, still nothing of her
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour')",
+                ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::STRANGERS['member'], 'content' => 'An earlier word'],
+            );
+            $crawler = new Crawler($this->get($browser, '/en/player-profile/' . self::FRIEND));
+            $footer = $crawler->filter('#ra-social-' . $friendsTime);
+            self::assertSame('1 new', trim($footer->filter('.rc-entry-unread-' . $friendsTime)->text()), 'Her comment is not new to the stranger - it is no canary.');
+            $entry = $footer->filter('a.post-comments')->outerHtml();
+            self::assertStringNotContainsString(self::OWNER_NAME, $entry, 'The unread mark names her.');
+            self::assertStringNotContainsString(self::OWNER, $entry, 'The unread mark carries her id.');
+            self::assertStringNotContainsStringIgnoringCase('player2', $entry, 'The unread mark carries her code.');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

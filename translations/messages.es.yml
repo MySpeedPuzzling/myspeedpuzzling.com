@@ -19780,6 +19780,8 @@ result_comments:
   deleted: "Comentario eliminado"
   removed: "Comentario quitado"
   entry_label: "Comentarios: %count%"
+  unread: "%count% nuevo|%count% nuevos"
+  entry_label_unread: "%label%, %unread%"
   back_to_result: "Volver al resultado"
   mine:
     title: "Tus comentarios"

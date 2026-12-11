@@ -2497,4 +2497,48 @@ final class BlocklistCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * The unread mark ("N new", phase-4-comments.md "Unread mark"): the blocker commented on a third player's result,
+     * the blocked player answered after it - "1 new" before the block, nothing after it (counted from the same shown
+     * set as the count, so a blocked author's comment is never new either)
+     */
+    public function testTheUnreadMarkLeavesOutABlockedPlayersComment(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $thirdTime = PuzzleSolvingTimeFixture::TIME_06;
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour')",
+                ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKER, 'content' => 'Words of the blocker'],
+            );
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED, 'content' => 'Words of the blocked one'],
+            );
+            $url = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $crawler = $browser->request('GET', $url);
+            self::assertSame('1 new', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'No "1 new" before the block - it is no canary.');
+
+            $this->block();
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSame('1', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The count still has the blocked player\'s comment.');
+            self::assertSame('', trim($crawler->filter('#ra-social-' . $thirdTime . ' .rc-entry-unread-' . $thirdTime)->text()), 'A comment of a player the viewer blocked is "new".');
+            $entry = $crawler->filter('#ra-social-' . $thirdTime . ' a.post-comments');
+            self::assertStringNotContainsString(self::BLOCKED, $entry->outerHtml());
+            self::assertSame('Comments, 1', $entry->attr('aria-label'));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

@@ -19773,6 +19773,8 @@ result_comments:
   deleted: "Commentaire supprimé"
   removed: "Commentaire retiré"
   entry_label: "Commentaires : %count%"
+  unread: "%count% nouveau|%count% nouveaux"
+  entry_label_unread: "%label%, %unread%"
   back_to_result: "Retour au résultat"
   mine:
     title: "Tes commentaires"

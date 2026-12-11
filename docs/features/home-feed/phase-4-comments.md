@@ -1035,6 +1035,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-cost (nit) | Bell badge and guest cost | Badge arm = cheap `EXISTS` over `(solving_time_id, created_at)`; guest counts cached 30 s per page of ids | Every signed-in page pays the badge; guest counts are the same for every guest |
 | D-seo (nit) | SEO | No impact, stated in the doc (noindex detail and routes, no text for crawlers, nofollow sign-in, no JSON-LD, no links) | So later phases keep it |
 | D-deploy (nit) | Blue-green order | Migration first; `SET LOCAL lock_timeout = '5s'` around the `player` columns | The project's practice (`Version20261205083109`) |
+| D-unread (Jan 2026-12-10, built 2026-12-11) | "💬 5 (2 new)" until I open and read it | A primary "2 new" after the count for a **participant** of the thread (an owner or a commenter) only; new = shown to them, by others, after their read mark; read when the thread was **in view on the result detail** for 1 s (beacon), never by the feed; writing reads; the bell rows of the thread read with it - [Unread mark](#unread-mark-2026-12-11) | Jan's ask; a thread you are part of is a conversation, a stranger's thread is not - a mark for everyone would be noise. Reading = seeing the thread, not loading a feed page |
 
 ## As built (2026-12-09)
 
@@ -1230,6 +1231,64 @@ what `GetPuzzleResultDetail` opens; tracker, owners, commentable, closed for ver
 `ModerationDashboardControllerTest` (a reported comment listed with the reporter's copy, Remove from the card: soft
 delete by the moderators + a history line naming the report); `EditFeaturesOptionsHandlerTest` (null keeps both
 opt-outs, each switch moves alone).
+
+### Unread mark (2026-12-11)
+
+Jan: "it would be great to have like '(icon) 5 (2 unread)' when i commented something until i open it and read"
+([D-unread](#decisions)).
+
+- **What shows**: the comments entry (`result_social/_comments_entry.html.twig` - the feed's finish card, the result
+  detail's attempts, the profile's Recent activity; also the detail's "💬 N" of another attempt without the footer)
+  keeps "💬 5" and adds a small primary "2 new" (`.post-unread.rc-entry-unread-<time>`, always in the markup, hidden by
+  `:empty`; `result_comments.unread`, 6 locales). Its accessible name = `result_comments.entry_label_unread`
+  ("Comments, 5, 2 new"), the plain name kept in `data-rc-label`. Nothing at 0; no player id anywhere in it.
+- **Whose**: a participant of the thread only - a registered owner of the result (tracker or pair/team member), or a
+  player who wrote a comment on it (live or deleted). Everybody else, guests and anyone who hid comments: never.
+- **What is new**: of the comments the viewer is shown (`ResultCommentRules`, the same set as the count - so a blocked
+  author's, a deleted or a shadowed comment is never new), those not by the viewer, created after the read mark. The
+  read mark = `GREATEST(result_comment_read.read_at, the viewer's own newest comment)`: no mark = an owner has read
+  nothing, a commenter has read up to their own newest comment (writing is reading - also for comments written before
+  this table). Strict `created_at > mark` (whole seconds).
+- **Storage**: `result_comment_read` (`ResultCommentRead`: uuid7 id, player FK cascade, solving_time FK cascade,
+  `read_at`; unique `(player_id, solving_time_id)` - what the summaries' join reads; `Version20261211005332`, generated
+  against a scratch database; Doctrine's own `(player_id)` index stays, redundant beside the unique key but on a small
+  table). Only ever forward (`ResultCommentRead::readUpTo()`).
+- **Query cost**: no new statement on any page. `GetResultComments::summariesFor()` - the feed's
+  `result_comment_feed_summaries()`, the detail's summaries, the profile's `result_comment_summaries()`, the counts
+  endpoint and every stream answer - for a signed-in viewer joins the mark by its unique key, reads the viewer's own
+  newest comment on the result (`MAX … FILTER (WHERE player_id = viewer)` over the result's comments - a plain `WHERE`
+  let Postgres walk all of the viewer's comments backwards by `result_comment_player_created`, one walk per result),
+  and counts shown + unread in ONE LATERAL pass over the result's comments (`COUNT … FILTER`). A guest's statement is
+  the old one with `0 AS unread_count`. Page budgets unchanged (`ResultCommentsQueryBudgetTest`, `HomeFeedActionsTest`,
+  `ProfileSocialTest`). EXPLAIN (ANALYZE) 2026-12-11 on the worktree's test database inside a rolled-back transaction
+  with 200k synthetic marks, 100k comments and 5,000 comments of the viewer: the mark by `result_comment_read_unique`,
+  both comment reads by the `solving_time_id` index - the dev database has no such table (it is never migrated by
+  agents), so production's plan is to be checked with the deploy.
+- **When it becomes read**: the thread on the result detail (page or site modal) carries the beacon only while the
+  server says something is new (`data-result-comments-seen-url-value` + token): `result_comments_controller.js` watches
+  it (IntersectionObserver, threshold 0), after 1 s in view POSTs `result_comments_seen`
+  (`/{_locale}/result/{timeId}/comments/seen`, stateless CSRF `result_comments`; 404 for a guest, flag off or a viewer
+  who hid comments; otherwise always an empty 204 `private, no-store`, also for an unknown / unopenable result or a
+  non-participant, where nothing is written) → `MarkResultCommentsRead` (`SerializedByLock` on the result's
+  `result-social:` key, like `AddResultComment`, so the beacon and the player's own comment never both insert the row)
+  → the mark to now + the viewer's `ResultComments` / `ResultCommentReplies` bell rows of that result read
+  (`Notification::readBy()`, a read row keeps its read time) - the bell and the mark agree. On the 204 the script
+  empties every `.rc-entry-unread-<time>` on the page (the feed card under the modal too) and puts the entries' names
+  back. A tab in the background waits until it is shown again. The feed never marks anything read.
+- **Writing** (`AddResultCommentHandler`) moves the author's mark to now; the comment POST's stream answer updates every
+  `.rc-entry-unread-<time>` too (comment POST 22 → 24 statements: the mark's find + write). A thread rendered without
+  anything new clears stale marks on the page by itself (`seenUrlValueChanged('')`).
+- **Fresh state**: `result_comments_counts` answers `unread` (ready text, '' = none) and `labels` (the entries' whole
+  names) beside `counts`; `result_comments_refresh_controller.js` writes them in place - the apps' Back from the detail
+  shows the feed card read.
+- **Guards**: `ResultCommentsUnreadTest` (owner "2 new" → beacon → 0 + bell read → a later comment by another = "1 new";
+  writing reads, a reply is new to the commenter; a non-participant never, the beacon writes nothing for them; a
+  shadowed comment never new; a bad token writes nothing; guest 404), `GetResultCommentsTest` (unread per viewer kind:
+  owner with and without a mark, commenter without a mark incl. a deleted own comment, a blocker, the shadowed author,
+  the newest author, a non-participant with a stray mark, guest), `ResultCommentsGateTest` (the route listed),
+  `ResultCommentsQueryBudgetTest` (beacon ≤ 11), `ProfileSocialTest`, `CommentPluralsTest`, `BlocklistCanaryTest` (a
+  blocked author's later comment is not new to the blocker), `PrivateProfileCanaryTest` (a private author's comment is
+  "1 new" as a number only).
 
 ### Privacy policy lines (drafted 2026-12-09 - superseded by the live text, see Follow-ups)
 

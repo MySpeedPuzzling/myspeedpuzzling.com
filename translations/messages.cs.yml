@@ -19775,6 +19775,8 @@ result_comments:
   deleted: "Komentář smazán"
   removed: "Komentář odstraněn"
   entry_label: "Komentáře: %count%"
+  unread: "%count% nový|%count% nové|%count% nových"
+  entry_label_unread: "%label%, %unread%"
   back_to_result: "Zpět na výsledek"
   mine:
     title: "Tvoje komentáře"

@@ -26,7 +26,9 @@
     {%- set rx_shown = reactions_shown() and (not rx_own or rx.applause > 0) -%}
     {#- No ✏️ here: the row's ⋯ already has Edit - one way to edit a row, and the footer fits 320 px with room to spare -#}
     {#- Nothing to show (a viewer who hid both, on somebody else's result): no empty footer -#}
-    {%- if rx_shown or rc_url is not null -%}
+    {#- Your own row: only once there is something to see - a bare 💬 invites others, never yourself (design pass 2026-12-11) -#}
+    {%- set own_empty = rx_own and rx.applause == 0 and (rc is null or rc.count == 0) -%}
+    {%- if (rx_shown or rc_url is not null) and not own_empty -%}
     <div class="ra-post-footer" id="ra-social-{{ tid }}" data-live-ignore data-row-link-ignore>
         {{- include('result_social/_post_footer.html.twig', {
             time_id: item.id,

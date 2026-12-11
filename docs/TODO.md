@@ -2421,10 +2421,11 @@ First delivery = store + backfill; the UI comes after it.
 
 ## Pair/team predictions (`features/puzzle-intelligence/README.md` "Pair and team predictions")
 
-- [ ] After the deploy: cron row `56 4 * * *` for `myspeedpuzzling:fit-group-prediction-model`, first fill with
-      `--rows`, then `PREDICTION_GROUP_ROWS=1` (prediction-history.md "Production run for the pair/team rows")
-- [ ] Once a few thousand live rows exist: `evaluate-prediction-candidate --candidate=group:1 --reference=group_baseline:1`
-      and read the live slice
+- [x] After the deploy: cron row `56 4 * * *` for `myspeedpuzzling:fit-group-prediction-model`, first fill with
+      `--rows`, then `PREDICTION_GROUP_ROWS=1` (prediction-history.md "Production run for the pair/team rows") - live on
+      lily (checked 2026-12-11: cron installed, flag on, 84,207 rows, last fit 2026-12-11 04:56)
+- [x] Once a few thousand live rows exist: read the live slice - done 2026-12-11 (5,233 live rows,
+      `features/pair-team-predictions/README.md` "Research facts"); v2 and showing them: `features/pair-team-predictions/`
 - [ ] Windows still too narrow out of period for picture-only difficulty (44-45 / 74-76 %, bias +2 %) and at events
       (45 / 74-75 %); puzzles with no difficulty at all are now scaled like picture-only ones - re-measure on a split
 - [ ] The difficulty is the shown rule as of the solve; try the candidate v4 posterior when v4 is shown (expected small:

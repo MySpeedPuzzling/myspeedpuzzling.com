@@ -12763,6 +12763,14 @@ msp_rating:
     profile:
         heading: "MSP Rating over time"
         ladder_link: "See the ladder"
+    what_counts:
+      title: "What counts"
+      count: "1 result|%count% results"
+      first_attempt: "First try"
+      best_time: "Best time"
+      faster_than: "faster than %percent% %"
+      difficulty: "%percent% % for difficulty"
+      more: "and 1 more|and %count% more"
 
 rank_share:
     fastest: "fastest"

@@ -12514,6 +12514,14 @@ msp_rating:
     profile:
         heading: "MSP Rating v čase"
         ladder_link: "Zobrazit žebříček"
+    what_counts:
+      title: "Co se počítá"
+      count: "1 výsledek|%count% výsledky|%count% výsledků"
+      first_attempt: "První pokus"
+      best_time: "Nejlepší čas"
+      faster_than: "rychlejší než %percent% %"
+      difficulty: "%percent% % za obtížnost"
+      more: "a 1 další|a %count% další|a %count% dalších"
 
 rank_share:
     fastest: "nejrychlejší"

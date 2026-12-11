@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -86,6 +87,73 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         // Off the ladder: neither the arrow nor the block
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE);
         self::assertCount(0, $crawler->filter('turbo-frame#msp-rating-history'));
+    }
+
+    public function testTheCardSaysWhatCountsWithoutSecretPuzzlesOrTheDifficultyForAGuest(): void
+    {
+        $browser = $this->browser('2026-06-21 12:00');
+        $this->world();
+        $this->whatCountsEntries();
+
+        $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN);
+
+        self::assertResponseIsSuccessful();
+        $whatCounts = $crawler->filter('[data-testid="msp-what-counts"]');
+        self::assertCount(1, $whatCounts);
+        // 3 counted (one secret, not listed), the one outside the counted 100 not at all
+        self::assertStringContainsString('3 results', $whatCounts->filter('.msp-what-counts-count')->text());
+        $rows = $whatCounts->filter('.msp-what-counts-row');
+        self::assertCount(2, $rows);
+        // Strongest first
+        self::assertStringContainsString('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, (string) $rows->first()->filter('a')->attr('href'));
+        self::assertStringContainsString('Best time', $rows->first()->text());
+        self::assertStringContainsString('faster than 87 %', $rows->first()->text());
+        self::assertStringContainsString('and 1 more', $whatCounts->filter('.msp-what-counts-foot')->text());
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_04, $whatCounts->html());
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_03, $whatCounts->html());
+        // Difficulty is the members'
+        self::assertCount(0, $whatCounts->filter('.msp-what-counts-bonus'));
+    }
+
+    public function testAMemberSeesTheDifficultyBonusOfEachPuzzleThatCounts(): void
+    {
+        $browser = $this->browser('2026-06-21 12:00', PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->world();
+        $this->whatCountsEntries();
+
+        $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_ADMIN);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('+12 % for difficulty', trim($crawler->filter('.msp-what-counts-bonus')->first()->text()));
+    }
+
+    /**
+     * Beside world()'s first try on PUZZLE_500_01: a stronger best time, an entry outside the counted ones and one on a
+     * puzzle a competition keeps secret
+     */
+    private function whatCountsEntries(): void
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach ([
+            [PuzzleFixture::PUZZLE_500_02, 'best_time', 0.874, 1.12, 1.2, true],
+            [PuzzleFixture::PUZZLE_500_03, 'first_attempt', 0.5, 1.0, 0.3, false],
+            [PuzzleFixture::PUZZLE_500_04, 'first_attempt', 0.99, 1.3, 1.5, true],
+        ] as [$puzzleId, $portfolio, $percentile, $weight, $points, $inTop]) {
+            $connection->executeStatement(
+                "INSERT INTO player_rating_entry (player_id, pieces_count, puzzle_id, portfolio, seconds, solved_at, percentile, difficulty_weight, decay, points, in_top, computed_at)
+                 VALUES (:player, 500, :puzzle, :portfolio, 2400, '2026-06-10', :percentile, :weight, 1.0, :points, :inTop, " . TestClock::SQL_NOW . ')',
+                ['player' => PlayerFixture::PLAYER_ADMIN, 'puzzle' => $puzzleId, 'portfolio' => $portfolio, 'percentile' => $percentile, 'weight' => $weight, 'points' => $points, 'inTop' => $inTop],
+                ['inTop' => ParameterType::BOOLEAN],
+            );
+        }
+
+        // A competition keeps PUZZLE_500_04 secret until its round starts
+        $connection->executeStatement(
+            "UPDATE puzzle SET hide_until = '2026-07-01 10:00', approved = false WHERE id = :puzzle",
+            ['puzzle' => PuzzleFixture::PUZZLE_500_04],
+        );
     }
 
     private function browser(string $now, null|string $viewerId = null): KernelBrowser

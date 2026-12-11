@@ -12507,6 +12507,14 @@ msp_rating:
     profile:
         heading: "MSP Ratingの推移"
         ladder_link: "ランキングを見る"
+    what_counts:
+      title: "カウントされる結果"
+      count: "%count%件の結果"
+      first_attempt: "初挑戦"
+      best_time: "ベストタイム"
+      faster_than: "%percent%%より速い"
+      difficulty: "難易度で%percent%%"
+      more: "ほか%count%件"
 
 rank_share:
     fastest: "最速"

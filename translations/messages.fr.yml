@@ -12511,6 +12511,14 @@ msp_rating:
     profile:
         heading: "MSP Rating dans le temps"
         ladder_link: "Voir le classement"
+    what_counts:
+      title: "Ce qui compte"
+      count: "1 résultat|%count% résultats"
+      first_attempt: "Premier essai"
+      best_time: "Meilleur temps"
+      faster_than: "plus rapide que %percent% %"
+      difficulty: "%percent% % pour la difficulté"
+      more: "et 1 autre|et %count% autres"
 
 rank_share:
     fastest: "le plus rapide"

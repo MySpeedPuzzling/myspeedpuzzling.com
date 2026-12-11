@@ -68,6 +68,24 @@ quiet grey for a lost place and green only for a gain.
   `sqlPlaceOnStoredDayOf()`, ~0.5 ms), and below the progress cards a lazy frame (`msp-rating-history`, the card
   controller) shows the same story for a player on the ladder.
 
+## What counts (2026-12-11)
+
+The rating card and the profile's rating block end with **What counts**, folded to one line: "What counts · 37
+results". Opened, it lists the 10 strongest entries the rating averages (`player_rating_entry.in_top`, as the last
+batch scored them, by points). Each row shows the puzzle, the portfolio (first try or best time), the time, "faster than
+N %" (the entry's percentile among everybody's times of that kind, floored, never 100 %) and the date. "and N more"
+counts the rest. `GetRatingWhatCounts` reads it in one statement; only `MspRatingCardController` uses it.
+
+- **For everybody**, but only where the card exists: the controller has already turned away private, opted-out,
+  blocked and unrated players. Nothing on it names another player. The times are the same ones the public puzzle
+  leaderboards show.
+- **Difficulty stays the members'**: each puzzle's difficulty bonus ("+12 % for difficulty") shows only to a member
+  viewer, as difficulty does everywhere. The deeper analysis stays in Insights for members: every entry, its points,
+  its fade with age, and what leaves soon.
+- **A secret puzzle's entry** (`PuzzleSecrecy`) counts in the total but is not listed.
+
+This is the proposal's "What counts" (docs/features/leaderboards.md), decided by Jan for everybody on public profiles.
+
 ## Seasons (groundwork only)
 
 Today's ladder is "Season 0". Under the ladder's title: "Season 0 · Season 1 starts on 1 January 2027" until that day

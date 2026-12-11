@@ -206,6 +206,148 @@ $msp-teal: #1d6f6b;
     color: $gray-600;
 }
 
+// "What counts" under the rating's story (msp_rating/_story.html.twig): folded to one line, a short list when open
+.msp-what-counts {
+    margin-top: .75rem;
+    border-top: 1px solid #eef0f4;
+
+    &[open] .msp-what-counts-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+.msp-what-counts-summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.msp-what-counts-title {
+    color: #222;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.msp-what-counts-count {
+    color: $gray-600;
+    font-size: .8125rem;
+}
+
+.msp-what-counts-chevron {
+    margin-left: auto;
+    color: $gray-600;
+    transition: transform .15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.msp-what-counts-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.msp-what-counts-row {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    padding: .5rem 0;
+
+    & + & {
+        border-top: 1px solid #f3f4f7;
+    }
+}
+
+.msp-what-counts-puzzle {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    color: #222;
+    text-decoration: none;
+
+    &:hover .msp-what-counts-name {
+        text-decoration: underline;
+    }
+}
+
+.msp-what-counts-image {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+}
+
+.msp-what-counts-name {
+    flex: 1;
+    min-width: 0;
+    font-size: .875rem;
+    line-height: 1.25;
+
+    small {
+        display: block;
+        color: $gray-600;
+        font-size: .75rem;
+    }
+}
+
+.msp-what-counts-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    padding-left: calc(40px + .625rem);
+    color: #4b566b;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+// The dots only between the facts of one line - the difficulty pill may wrap and start a line on its own
+.msp-what-counts-fact + .msp-what-counts-fact::before {
+    content: '·';
+    margin-right: .5rem;
+    color: $gray-500;
+}
+
+.msp-what-counts-kind {
+    font-weight: 500;
+}
+
+.msp-what-counts-time {
+    color: #222;
+    font-weight: 500;
+}
+
+.msp-what-counts-bonus {
+    padding: 0 .4375rem;
+    border-radius: 999px;
+    background: #f3f5f9;
+    color: #4b566b;
+    white-space: nowrap;
+}
+
+.msp-what-counts-date {
+    flex-shrink: 0;
+    align-self: flex-start;
+    color: $gray-600;
+    font-size: .75rem;
+    white-space: nowrap;
+}
+
+.msp-what-counts-foot {
+    margin: .25rem 0 0;
+    color: $gray-600;
+    font-size: .75rem;
+}
+
 .msp-card .players-card-meta {
     color: $gray-600;
 }

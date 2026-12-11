@@ -5,6 +5,6 @@
             <i class="bi bi-trophy" aria-hidden="true"></i> {{ 'msp_rating.profile.heading'|trans }}
             <a class="msp-profile-history-link" href="{{ path('msp_rating_ladder') }}" data-turbo-frame="_top">{{ 'msp_rating.profile.ladder_link'|trans }}</a>
         </h2>
-        {{ include('msp_rating/_story.html.twig', {story: story, chart_id: 'msp-profile-' ~ player.playerId}) }}
+        {{ include('msp_rating/_story.html.twig', {story: story, chart_id: 'msp-profile-' ~ player.playerId, what_counts: what_counts, shows_difficulty: shows_difficulty}) }}
     </section>
 </turbo-frame>

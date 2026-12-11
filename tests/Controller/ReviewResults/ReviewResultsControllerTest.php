@@ -104,6 +104,37 @@ final class ReviewResultsControllerTest extends WebTestCase
         self::assertFalse($this->database($browser)->fetchOne('SELECT 1 FROM puzzle_solving_time WHERE id = :id', ['id' => DuplicateResultsFixture::TIME_STRONG_B]));
     }
 
+    public function testACopyDeletedByATeammateIsListedAsSortedOutForTheOther(): void
+    {
+        // Nicole's case (2026-12-10): the e-mail asked her, a teammate deleted their copy before she opened the page,
+        // and the page said only "Nothing to review"
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::TOM);
+        $crawler = $browser->request('GET', '/en/review-results');
+
+        $form = $this->keepForm($crawler, DuplicateResultsFixture::TIME_TEAMMATE_A);
+        $browser->request('POST', (string) $form->attr('action'), [
+            '_token' => $form->filter('input[name="_token"]')->attr('value'),
+            'keep' => DuplicateResultsFixture::TIME_TEAMMATE_A,
+            'via' => 'review_page',
+            'copies' => $form->filter('input[name="copies[]"]')->each(static fn (Crawler $input): string => (string) $input->attr('value')),
+        ]);
+        $this->assertResponseRedirects('/en/review-results');
+
+        // Tom deleted his own copy: nothing to tell him
+        $crawler = $browser->request('GET', '/en/review-results');
+        self::assertCount(0, $crawler->filter('[data-testid="review-results-settled"]'));
+
+        TestingLogin::asPlayer($browser, self::DANA);
+        $crawler = $browser->request('GET', '/en/review-results');
+
+        $settled = $crawler->filter('[data-testid="review-results-settled"]');
+        self::assertCount(1, $settled);
+        self::assertStringContainsString('The other copy, saved by another person, was deleted', $settled->text());
+        self::assertCount(1, $settled->filter('a[href="/en/result/' . DuplicateResultsFixture::TIME_TEAMMATE_A . '"]'));
+        self::assertStringNotContainsString('Tom', $settled->text(), 'Who deleted it is not named');
+    }
+
     public function testAResultSavedByThreeTeammatesIsOneCard(): void
     {
         $browser = self::createClient();

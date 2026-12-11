@@ -8224,6 +8224,11 @@ first_try:
     tolerated:
         body: "Bei diesem Puzzle sind mehrere Ergebnisse als erster Versuch markiert. Sie können Ihre Änderungen trotzdem speichern – und das Ganze klären, wann es Ihnen passt:"
         review: "Konflikte bei ersten Versuchen prüfen"
+    earlier_result:
+        no_time: "ohne Zeit"
+        saved_by: "eingetragen von %name%"
+        saved_by_other: "von jemand anderem eingetragen"
+        show: "Ergebnis ansehen"
     earlier:
         title: "Das ist vielleicht kein erster Versuch"
         body: "Ein Ergebnis ist nur dann ein erster Versuch, wenn alle Beteiligten das Puzzle zum ersten Mal lösen. Sie können es trotzdem so speichern."
@@ -8232,7 +8237,6 @@ first_try:
         own_pair: "Ihr Paar-Ergebnis mit %names% vom %date%"
         own_team: "Ihr Team-Ergebnis mit %names% vom %date%"
         teammate_hold: "%name% hat für dieses Puzzle bereits einen ersten Versuch (%date%)."
-        own_earlier: "Sie haben dieses Puzzle schon früher gelöst, am %date%."
         teammate_earlier: "%name% hat dieses Puzzle schon früher gelöst, am %date%."
     page:
         title: "Konflikte bei ersten Versuchen"
@@ -8248,7 +8252,8 @@ first_try:
         team_with: "Team mit %names%"
         late_title: "Erster Versuch nach einem früheren Lösen eingetragen (%count%)"
         late_intro: "Diese Ergebnisse sind als erster Versuch markiert, obwohl Sie das Puzzle schon an einem früheren Tag gelöst hatten. Vielleicht stimmt das Datum des früheren nicht – Sie wissen es am besten."
-        late_row: "Sie haben dieses Puzzle schon früher gelöst, am %date%."
+        late_earlier: "Sie haben dieses Puzzle schon früher gelöst:"
+        late_not_yours: "Stimmt das nicht? Sie können dieses Ergebnis selbst bearbeiten, zum Beispiel das Datum oder wer dabei war. Löschen kann es nur, wer es eingetragen hat."
         late_remove: "Ersten Versuch entfernen"
         late_keep: "Passt so, ausblenden"
     flash:
@@ -8374,6 +8379,11 @@ review_results:
         row: "Kopie gespeichert am %saved%, entfernt am %removed%."
         kept: "Das Ergebnis, das geblieben ist"
         undo: "Rückgängig"
+    settled:
+        title: "Bereits geklärt"
+        intro: "Zu diesen Ergebnissen haben wir Sie gefragt, und inzwischen hat jemand anderes aus dem Paar oder Team sie geklärt."
+        row: "Die andere Kopie, die jemand anderes eingetragen hatte, wurde am %date% gelöscht. In Ihrem Profil steht es jetzt einmal."
+        kept: "Ergebnis ansehen"
     banner:
         duplicates: "%count% Ergebnis ist vielleicht doppelt vorhanden.|%count% Ergebnisse sind vielleicht doppelt vorhanden."
         auto_removed: "Wir haben %count% überzählige Kopie eines Ergebnisses entfernt.|Wir haben %count% überzählige Kopien von Ergebnissen entfernt."

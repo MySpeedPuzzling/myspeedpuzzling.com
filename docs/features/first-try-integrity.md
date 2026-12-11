@@ -103,6 +103,14 @@ Without a signed-in viewer (kernel tests, cron) nobody is hidden and everybody c
     an earlier solve of **their own** - a teammate's history is theirs to review. "Remove first try"
     (`UnmarkFirstAttempt`) or "It's fine, hide this" (`DismissFirstTryReview` → `first_try_review_dismissal`, the only
     stored state of the feature). Puzzles with a conflict are left out until the conflict is resolved.
+    **The row names the earlier result** (`LateFirstTry::$earlier`, the earliest solve from an earlier day, 2026-12-11):
+    date, time or "no time", solo / pair / team with whom, "saved by …" when somebody else saved it, and a link to
+    its result detail. When somebody else saved it, a line says the player can edit it (its date, who was in it) and
+    only that person can delete it. Why: a teammate backfilled a team result without a time dated two years back;
+    the row gave the player only the date, they could not find the result and removed the first try of their real
+    first solve (a player's mail, 2026-12-10).
+- **The form's warning** ("This might not be a first try") names the player's own earlier result the same way
+  (`FirstTryNoticeLine::$with` + `$savedBy`, a link to it) instead of only its date.
 - **Banner**: part of the "Review your results" banner on the **Hub and the player's own profile**
   (`GetPlayerReviewCounts`, one query with the duplicate counts). Other viewers pay no query for it (guarded by
   `FirstTryPagesTest` and `ReviewResultsControllerTest`).

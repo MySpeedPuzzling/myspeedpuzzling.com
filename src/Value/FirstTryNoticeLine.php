@@ -20,6 +20,8 @@ readonly final class FirstTryNoticeLine
 
     /**
      * @param list<string> $with the other people of the viewer's own result, as the viewer may call them
+     * @param null|string $savedBy who saved the viewer's own result when it was somebody else ('' = not to be named
+     *     to the viewer), null when the viewer saved it or it is not said
      */
     public function __construct(
         public string $kind,
@@ -27,6 +29,7 @@ readonly final class FirstTryNoticeLine
         public null|FirstTryTime $time = null,
         public null|FirstTryPerson $person = null,
         public array $with = [],
+        public null|string $savedBy = null,
     ) {
     }
 }

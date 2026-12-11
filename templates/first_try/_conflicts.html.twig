@@ -87,7 +87,21 @@
                     {% if late.time.secondsToSolve is not null %}· {{ late.time.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ _self.result_label(late.time, player_id) }}
                     <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}</span><br>
-                    <span class="text-muted">{{ 'first_try.page.late_row'|trans({'%date%': late.earlierSolvedAt|format_date('medium')}) }}</span>
+                    {% set earlier = late.earlier %}
+                    <span class="text-muted" data-testid="first-try-late-earlier">
+                        {{ 'first_try.page.late_earlier'|trans }}
+                        <strong>{{ result_date(earlier.solvedAt, earlier.datePrecision) }}</strong>
+                        · {{ earlier.secondsToSolve is not null ? earlier.secondsToSolve|puzzlingTime : 'first_try.earlier_result.no_time'|trans }}
+                        · {{ _self.result_label(earlier, player_id) }}
+                        {%- if not earlier.isTrackedBy(player_id) %}
+                            {%- set saved_by = earlier.tracker ? earlier.tracker.label : null %}
+                            · {{ saved_by ? 'first_try.earlier_result.saved_by'|trans({'%name%': saved_by}) : 'first_try.earlier_result.saved_by_other'|trans }}
+                        {%- endif %}
+                        · <a href="{{ path('puzzle_result_detail', {timeId: earlier.timeId}) }}">{{ 'first_try.earlier_result.show'|trans }}</a>
+                    </span>
+                    {% if not earlier.isTrackedBy(player_id) %}
+                        <span class="d-block text-muted small mt-1">{{ 'first_try.page.late_not_yours'|trans }}</span>
+                    {% endif %}
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     <form method="post" action="{{ path('first_try_late_remove', {timeId: late.time.timeId}) }}">

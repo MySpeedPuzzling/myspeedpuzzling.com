@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## First tries and duplicates - results on another tab (`docs/features/first-try-integrity.md`, 2026-12-11)
+
+- [ ] Puzzle page "My attempts": say when the viewer also has results of the puzzle on another tab (e.g. on Solo:
+  "Also 1× in a team, relax, 17 Jan 2025 → Team") - a player looked for her team result without a time under her
+  solo time and did not find it (mail of 2026-12-10). The review page and the form now name and link it.
+
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)

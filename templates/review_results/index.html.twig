@@ -26,6 +26,23 @@
     {% endfor %}
 {% endif %}
 
+{% if settled_by_others is not empty %}
+    <h2 class="h5 mt-4 mb-2" id="settled-by-others"><i class="bi bi-check2-all me-2"></i>{{ 'review_results.settled.title'|trans }}</h2>
+    <p class="text-muted fs-sm">{{ 'review_results.settled.intro'|trans }}</p>
+
+    {% for settled in settled_by_others %}
+        <div class="card card-body shadow-sm mb-2 py-2 fs-sm" data-testid="review-results-settled">
+            <span>
+                <a href="{{ path('puzzle_detail', {puzzleId: settled.puzzleId}) }}" class="fw-medium">{{ settled.puzzleName }}</a>
+                {% if settled.secondsToSolve is not null %}· {{ settled.secondsToSolve|puzzlingTime }}{% endif %}
+                {% if settled.solvedDay is not null %}· {{ settled.solvedDay|format_date('medium') }}{% endif %}<br>
+                <span class="text-muted">{{ 'review_results.settled.row'|trans({'%date%': settled.settledAt|format_date('medium')}) }}</span>
+                <a href="{{ path('puzzle_result_detail', {timeId: settled.keptTimeId}) }}" class="text-muted ms-1">{{ 'review_results.settled.kept'|trans }}</a>
+            </span>
+        </div>
+    {% endfor %}
+{% endif %}
+
 {% if auto_removals is not empty %}
     {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ReviewResults\\ReviewResultsController::CSRF_TOKEN_ID')) %}
 

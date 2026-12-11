@@ -196,6 +196,75 @@ final class FirstTryPagesTest extends WebTestCase
         self::assertFalse($scenario->isFirstTry($late));
     }
 
+    public function testALateFirstTryNamesTheEarlierResultSomebodyElseSaved(): void
+    {
+        // Nicole's case (2026-12-10): a teammate saved a team result with her long ago, she did not remember it and
+        // the row gave her only a date - it names the result, who saved it, and links to it
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $scenario = new FirstTryScenario($browser->getContainer());
+        $pair = $scenario->add(FirstTryScenario::ADMIN_USER_ID, ['#player4'], daysAgo: 10);
+        $scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 5, firstTry: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/review-results');
+
+        $this->assertResponseIsSuccessful();
+        $earlier = $crawler->filter('[data-testid="first-try-late-earlier"]');
+        self::assertCount(1, $earlier);
+        self::assertStringContainsString('pair with Admin User', $earlier->text());
+        self::assertStringContainsString('saved by Admin User', $earlier->text());
+        self::assertCount(1, $earlier->filter('a[href="/en/result/' . $pair . '"]'));
+        self::assertStringContainsString('Only the person who saved it can delete it.', $crawler->filter('[data-testid="first-try-late"]')->text());
+
+        // The link opens even when the player has blocked somebody of that result since: it is their own result
+        $scenario->block(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/review-results');
+        $earlier = $crawler->filter('[data-testid="first-try-late-earlier"]');
+        self::assertStringNotContainsString('Admin User', $earlier->text());
+        self::assertStringContainsString('saved by somebody else', $earlier->text());
+
+        $browser->request('GET', '/en/result/' . $pair);
+        $this->assertResponseIsSuccessful();
+    }
+
+    public function testALateFirstTryOfTheirOwnEarlierSoloSaysNothingAboutWhoSavedIt(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $scenario = new FirstTryScenario($browser->getContainer());
+        $solo = $scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 10);
+        $scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 5, firstTry: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/review-results');
+
+        $earlier = $crawler->filter('[data-testid="first-try-late-earlier"]');
+        self::assertStringContainsString('solo', $earlier->text());
+        self::assertStringNotContainsString('saved by', $earlier->text());
+        self::assertCount(1, $earlier->filter('a[href="/en/result/' . $solo . '"]'));
+        self::assertStringNotContainsString('Only the person who saved it', $crawler->filter('[data-testid="first-try-late"]')->text());
+    }
+
+    public function testTheLiveCheckNamesAnEarlierResultSomebodyElseSaved(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $pair = (new FirstTryScenario($browser->getContainer()))->add(FirstTryScenario::ADMIN_USER_ID, ['#player4'], daysAgo: 10);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $browser->request('GET', '/en/first-try-check?' . http_build_query([
+            'puzzle' => FirstTryScenario::PUZZLE,
+            'first_attempt' => '1',
+        ]));
+
+        $this->assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Your pair result with Admin User', $html);
+        self::assertStringContainsString('saved by Admin User', $html);
+        self::assertStringContainsString('/en/result/' . $pair, $html);
+    }
+
     public function testTheBannerIsForTheOwnerOnly(): void
     {
         $browser = self::createClient();

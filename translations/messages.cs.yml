@@ -8299,6 +8299,11 @@ first_try:
     tolerated:
         body: "U těchto puzzlí je jako první pokus označeno víc výsledků. Změny můžeš klidně uložit – a vyřešit to, kdy se ti to hodí:"
         review: "Zkontrolovat konflikty prvních pokusů"
+    earlier_result:
+        no_time: "bez času"
+        saved_by: "uložil/a %name%"
+        saved_by_other: "uložil/a někdo jiný"
+        show: "Zobrazit výsledek"
     earlier:
         title: "Tohle možná není první pokus"
         body: "Výsledek je prvním pokusem, jen když všichni, kdo v něm jsou, skládají puzzle poprvé. Uložit ho můžeš i tak."
@@ -8307,7 +8312,6 @@ first_try:
         own_pair: "Tvůj výsledek ve dvojici (%names%) z %date%"
         own_team: "Tvůj týmový výsledek (%names%) z %date%"
         teammate_hold: "%name% už má u těchto puzzlí první pokus (%date%)."
-        own_earlier: "Tyto puzzle jsi už skládal/a dříve, %date%."
         teammate_earlier: "%name% tyto puzzle skládal/a už dříve, %date%."
     page:
         title: "Konflikty prvních pokusů"
@@ -8323,7 +8327,8 @@ first_try:
         team_with: "tým: %names%"
         late_title: "První pokus zapsaný po dřívějším složení (%count%)"
         late_intro: "Tyto výsledky jsou označené jako první pokus, ale puzzle jsi už předtím složil/a v dřívější den. Možná je datum toho dřívějšího špatně – ty víš nejlíp."
-        late_row: "Tyto puzzle jsi skládal/a už dříve, %date%."
+        late_earlier: "Tyto puzzle jsi skládal/a už dříve:"
+        late_not_yours: "Nesedí to? Ten výsledek můžeš upravit sám/sama, třeba jeho datum nebo kdo v něm byl. Smazat ho může jen ten, kdo ho uložil."
         late_remove: "Odebrat první pokus"
         late_keep: "Je to v pořádku, skrýt"
     flash:
@@ -8449,6 +8454,11 @@ review_results:
         row: "Kopie uložena %saved%, odstraněna %removed%."
         kept: "Výsledek, který zůstal"
         undo: "Vrátit zpět"
+    settled:
+        title: "Už vyřešeno"
+        intro: "Na tyto výsledky jsme se tě ptali a mezitím je vyřešil někdo jiný z dvojice nebo týmu."
+        row: "Druhá kopie, kterou uložil někdo jiný, byla %date% smazána. Na tvém profilu zůstává jednou."
+        kept: "Zobrazit výsledek"
     banner:
         duplicates: "%count% výsledek se možná objevuje dvakrát.|%count% výsledky se možná objevují dvakrát.|%count% výsledků se možná objevuje dvakrát."
         auto_removed: "Odstranili jsme %count% kopii výsledku navíc.|Odstranili jsme %count% kopie výsledků navíc.|Odstranili jsme %count% kopií výsledků navíc."

@@ -20,6 +20,12 @@ class SiteImagesTest {
     fun theTypeFollowsTheFile() {
         assertEquals("image/png", SiteImages.mimeType(File("a.png")))
         assertEquals("image/jpeg", SiteImages.mimeType(File("a.jpg")))
+        assertEquals("image/webp", SiteImages.mimeType(File("a.webp")))
+        // The images host answers WebP for a ".png" URL: the bytes decide, never the URL
+        assertEquals("webp", SiteImages.extensionOf("image/webp"))
+        assertEquals("png", SiteImages.extensionOf("image/png; charset=binary"))
+        assertEquals("jpg", SiteImages.extensionOf("image/jpeg"))
+        assertEquals("jpg", SiteImages.extensionOf(null))
     }
 
     @Test

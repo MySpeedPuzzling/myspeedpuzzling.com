@@ -51,7 +51,7 @@ object SiteImages {
         connection.readTimeout = 20_000
         connection.setRequestProperty("User-Agent", Hotwire.config.userAgent)
         val file = if (connection.responseCode == 200) {
-            val extension = if (connection.contentType?.startsWith("image/png") == true) "png" else "jpg"
+            val extension = extensionOf(connection.contentType)
             File(cacheDir, "shared").apply { mkdirs() }.resolve("$name.$extension").also { target ->
                 connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
             }
@@ -65,7 +65,25 @@ object SiteImages {
         null
     }
 
-    fun mimeType(file: File): String = if (file.name.endsWith(".png")) "image/png" else "image/jpeg"
+    /**
+     * The file's extension from the answer's type: the images host serves WebP whatever the URL's ending says (a
+     * `.png` puzzle picture arrives as image/webp), so the name and the type saved, shared or copied follow the bytes
+     */
+    fun extensionOf(contentType: String?): String = when (contentType?.substringBefore(';')?.trim()?.lowercase()) {
+        "image/png" -> "png"
+        "image/webp" -> "webp"
+        "image/gif" -> "gif"
+        "image/avif" -> "avif"
+        else -> "jpg"
+    }
+
+    fun mimeType(file: File): String = when (file.extension.lowercase()) {
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        "avif" -> "image/avif"
+        else -> "image/jpeg"
+    }
 
     private fun uriOf(activity: Activity, file: File): Uri =
         FileProvider.getUriForFile(activity, "${activity.packageName}.share", file)

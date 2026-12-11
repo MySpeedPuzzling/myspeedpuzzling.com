@@ -1,0 +1,333 @@
+package com.myspeedpuzzling.app
+
+import android.os.SystemClock
+import android.util.Log
+import android.view.MotionEvent
+import android.view.View
+import android.webkit.WebView
+import io.sentry.Sentry
+import io.sentry.SentryEvent
+import io.sentry.SentryLevel
+import org.json.JSONObject
+import org.json.JSONTokener
+
+/**
+ * "Page does not scroll" (docs/features/mobile-apps/crash-reporting.md): the player drags a page that is taller than
+ * the screen up and down, nothing moves, the page's buttons still work. Two Samsung testers saw it on builds 1304-1370
+ * and Sentry had nothing: no crash, no error, the shell busy with nothing. The cause found on the emulator was a photo
+ * viewer's scroll lock (`html.lg-on`, overflow hidden) left on the tab's document by a page left with the viewer open
+ * (assets/viewer_lock.js) - this signal tells the next lock of any kind, page-made or shell-made (a screenshot left over
+ * the page), with what the page and the shell looked like.
+ *
+ * MainActivity hands every touch of the window to the screen in front (MspWebFragment): a vertical drag of
+ * [MIN_DRAG_DP] up over its WebView (the page should go down) is dead when the page stood where it stood at the start
+ * of the drag before - the WebView's own scrollY cannot say it at the end of a drag: on the locked page of the
+ * emulator it read 142-576 px at the finger's lift and 0 again at the next touch, the page itself never moving. A drag
+ * down is never dead (the pull-to-refresh at the top) but shows a page that moves. The first dead drag puts a small
+ * touch counter into the page; at [DEAD_DRAGS] dead drags within [WINDOW_MS] the page is asked once what it looks
+ * like. Only a page with room to scroll
+ * that is not at its end, nothing open over it (a modal, a viewer, the search), and that saw the finger (or nothing at
+ * all) but no scroll of any element - an inner scroller that moved is not the page being stuck - is reported: one
+ * warning event per screen, at most one per app run (a lock on the tab's document would otherwise send one per page).
+ * A sheet or the drawer is its own window: its touches never come here.
+ */
+object DeadScroll {
+    const val MESSAGE = "Page does not scroll"
+    const val MIN_DRAG_DP = 48f
+    const val DEAD_DRAGS = 3
+    const val WINDOW_MS = 30_000L
+
+    // A page is "taller than the screen" and "not at its end" by more than this many CSS pixels
+    const val ROOM_PX = 100
+
+    // A page asked this many times without a report (short, an overlay open, an inner scroller) is left alone
+    const val MAX_CHECKS = 3
+
+    enum class Drag { NONE, LIVE, DEAD }
+
+    /**
+     * One finished gesture: [dy]/[dx] how far the finger went (down = positive); the WebView's scrollY at the start of
+     * the previous vertical drag ([lastDragStart], null for the first) and of this one ([dragStart])
+     */
+    fun classify(dx: Float, dy: Float, minPx: Float, lastDragStart: Int?, dragStart: Int): Drag = when {
+        kotlin.math.abs(dy) < minPx -> Drag.NONE
+        kotlin.math.abs(dy) < 2 * kotlin.math.abs(dx) -> Drag.NONE
+        // The page moved since the last drag: it scrolls
+        lastDragStart != null && lastDragStart != dragStart -> Drag.LIVE
+        // A drag down: the pull-to-refresh at the top, or nothing to tell
+        dy > 0 -> Drag.NONE
+        else -> Drag.DEAD
+    }
+
+    enum class Step { NOTHING, PROBE, CHECK }
+
+    /** One screen's dead drags. Clock injected (DeadScrollTest) */
+    class Watch(private val deadDrags: Int = DEAD_DRAGS, private val windowMs: Long = WINDOW_MS) {
+        private val dead = ArrayDeque<Long>()
+        var probed = false
+            private set
+        var checks = 0
+            private set
+        var settled = false
+            private set
+        private var checking = false
+
+        fun drag(kind: Drag, now: Long): Step {
+            if (settled || checking || kind == Drag.NONE) return Step.NOTHING
+            if (kind == Drag.LIVE) {
+                // The page scrolls: whatever was dead before was its end or a moment
+                dead.clear()
+                return Step.NOTHING
+            }
+            while (dead.isNotEmpty() && now - dead.first() > windowMs) dead.removeFirst()
+            dead.addLast(now)
+            if (!probed) {
+                probed = true
+                return Step.PROBE
+            }
+            if (dead.size < deadDrags) return Step.NOTHING
+            dead.clear()
+            checks++
+            checking = true
+            return Step.CHECK
+        }
+
+        /** The page answered: [report] true settles the screen, false waits for new dead drags (up to [MAX_CHECKS]) */
+        fun checked(report: Boolean) {
+            checking = false
+            // The next check counts the finger afresh (the page may have scrolled before it locked)
+            probed = false
+            if (report || checks >= MAX_CHECKS) settled = true
+        }
+
+        /** A new page in this screen (a visit, a restored copy): its drags start afresh */
+        fun newPage() {
+            dead.clear()
+            checking = false
+            probed = false
+        }
+    }
+
+    /** What the page said at the check (FACTS_SCRIPT) */
+    data class PageFacts(
+        val htmlClass: String,
+        val bodyClass: String,
+        val htmlStyle: String,
+        val bodyStyle: String,
+        val htmlComputed: String,
+        val bodyComputed: String,
+        val scrollHeight: Int,
+        val innerHeight: Int,
+        val scrollY: Int,
+        val overlays: String,
+        val probe: Probe?,
+    ) {
+        val roomToScroll: Boolean get() = scrollHeight > innerHeight + ROOM_PX && scrollY + innerHeight < scrollHeight - ROOM_PX
+    }
+
+    /** The touch counter of PROBE_SCRIPT since the first dead drag */
+    data class Probe(val start: Int, val move: Int, val prevented: Int, val cancel: Int, val end: Int, val scroll: Int) {
+        override fun toString() = "start $start, move $move, prevented $prevented, cancel $cancel, end $end, scroll $scroll"
+    }
+
+    /** evaluateJavascript's answer: a JSON string holding the facts' JSON. Null when the page said nothing usable */
+    fun parse(answer: String?): PageFacts? = try {
+        val text = answer?.let { JSONTokener(it).nextValue() as? String }
+        text?.let { JSONObject(it) }?.let { json ->
+            PageFacts(
+                htmlClass = json.optString("html_class"),
+                bodyClass = json.optString("body_class"),
+                htmlStyle = json.optString("html_style"),
+                bodyStyle = json.optString("body_style"),
+                htmlComputed = json.optString("html_computed"),
+                bodyComputed = json.optString("body_computed"),
+                scrollHeight = json.optInt("scroll_height"),
+                innerHeight = json.optInt("inner_height"),
+                scrollY = json.optInt("scroll_y"),
+                overlays = json.optString("overlays"),
+                probe = json.optJSONObject("probe")?.let { p ->
+                    Probe(p.optInt("start"), p.optInt("move"), p.optInt("prevented"), p.optInt("cancel"), p.optInt("end"), p.optInt("scroll"))
+                },
+            )
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Whether what the page says is a page that should have scrolled */
+    fun worthReport(facts: PageFacts): Boolean =
+        facts.roomToScroll &&
+            facts.overlays.isEmpty() &&
+            // An inner scroller (a list in a box) moved: the drags were its, not the page's
+            (facts.probe == null || facts.probe.scroll == 0)
+
+    /** Where the touches ended up, for the tag: the page never saw them, it stopped them, or it saw them and did not move */
+    fun touchVerdict(probe: Probe?): String = when {
+        probe == null -> "no probe"
+        probe.move == 0 && probe.start == 0 -> "page saw no touch"
+        probe.prevented > 0 -> "page prevented"
+        probe.cancel > 0 -> "cancelled"
+        else -> "page saw touches"
+    }
+
+    data class Report(
+        val path: String,
+        val tab: String,
+        val facts: PageFacts,
+        val screenshotShown: Boolean,
+        val progressShown: Boolean,
+        val webView: String,
+        val pageStage: String,
+        val appInFront: Boolean,
+    )
+
+    /** The Sentry event; grouped by its cause's shape (the root's overflow + where the touches went), not per page */
+    fun event(report: Report): SentryEvent = SentryEvent().apply {
+        val facts = report.facts
+        val lock = "${facts.htmlComputed.substringBefore('/')}/${facts.bodyComputed.substringBefore('/')}"
+        val touches = touchVerdict(facts.probe)
+        level = SentryLevel.WARNING
+        message = io.sentry.protocol.Message().apply { message = MESSAGE }
+        fingerprints = listOf("page-does-not-scroll", lock, touches)
+        setTag("scroll.path", report.path)
+        setTag("scroll.tab", report.tab)
+        setTag("scroll.overflow", lock)
+        setTag("scroll.touches", touches)
+        setTag("scroll.screenshot", report.screenshotShown.toString())
+        setTag("screen.webview", report.webView)
+        contexts.put(
+            "dead_scroll",
+            mapOf(
+                "path" to report.path,
+                "tab" to report.tab,
+                "html_class" to facts.htmlClass,
+                "body_class" to facts.bodyClass,
+                "html_style" to facts.htmlStyle,
+                "body_style" to facts.bodyStyle,
+                "html_computed" to facts.htmlComputed,
+                "body_computed" to facts.bodyComputed,
+                "scroll_height" to facts.scrollHeight,
+                "inner_height" to facts.innerHeight,
+                "scroll_y" to facts.scrollY,
+                "touches" to (facts.probe?.toString() ?: "no probe"),
+                "screenshot_shown" to report.screenshotShown,
+                "progress_shown" to report.progressShown,
+                "webview" to report.webView,
+                "page_stage" to report.pageStage,
+                "app_in_front" to report.appInFront,
+            )
+        )
+    }
+
+    // Counts what the page sees of the finger from now on: capture listeners see every touch first, the bubble one on
+    // window whether the page's own handlers prevented the move; scroll in the capture phase = any element scrolling.
+    // Passive: it never changes how the page scrolls. Installed once per document, zeroed per screen.
+    const val PROBE_SCRIPT = """(function(){var p=window.__mspDeadScroll;if(p){for(var k in p)p[k]=0;return 'zeroed';}
+p=window.__mspDeadScroll={start:0,move:0,prevented:0,cancel:0,end:0,scroll:0};var o={capture:true,passive:true};
+addEventListener('touchstart',function(){p.start++},o);addEventListener('touchmove',function(){p.move++},o);
+addEventListener('touchmove',function(e){if(e.defaultPrevented)p.prevented++},{passive:true});
+addEventListener('touchcancel',function(){p.cancel++},o);addEventListener('touchend',function(){p.end++},o);
+document.addEventListener('scroll',function(){p.scroll++},o);return 'installed';})()"""
+
+    // The page's shape at the check: classes and inline styles of <html>/<body> (no url(), cut at 200 characters - the
+    // event goes through ReportScrubber too), their computed overflow / touch-action / position, heights, what is open
+    const val FACTS_SCRIPT = """(function(){var h=document.documentElement,b=document.body;
+function cut(s){s=String(s||'').replace(/url\([^)]*\)/g,'url()');return s.length>200?s.slice(0,200)+'...':s;}
+function cs(e){if(!e)return '';var s=getComputedStyle(e);return s.overflowY+'/'+s.touchAction+'/'+s.position;}
+var open=[];if(document.querySelector('.modal.show'))open.push('modal');if(document.querySelector('.offcanvas.show'))open.push('offcanvas');
+if(document.querySelector('dialog[open]'))open.push('dialog');if(document.querySelector('.lg-container.lg-show'))open.push('viewer');
+if(b&&b.classList.contains('global-search-shown'))open.push('search');
+return JSON.stringify({html_class:cut(h.className),body_class:cut(b&&b.className),html_style:cut(h.getAttribute('style')),
+body_style:cut(b&&b.getAttribute('style')),html_computed:cs(h),body_computed:cs(b),
+scroll_height:Math.max(h.scrollHeight,b?b.scrollHeight:0),inner_height:innerHeight,scroll_y:Math.round(scrollY),
+overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
+
+    @Volatile
+    private var reportedThisRun = false
+
+    /**
+     * One screen's detector on the main thread: MainActivity hands it the window's touches while the screen is in
+     * front ([onTouch]); [webView] is the screen's WebView while attached, [report] adds the shell's facts at the end.
+     */
+    class Tracker(
+        private val webView: () -> WebView?,
+        private val report: (PageFacts) -> Report,
+        private val clock: () -> Long = SystemClock::elapsedRealtime,
+    ) {
+        val watch = Watch()
+        private var downX = 0f
+        private var downY = 0f
+        private var dragStart = 0
+        private var lastDragStart: Int? = null
+        private var tracking = false
+
+        fun newPage() {
+            watch.newPage()
+            lastDragStart = null
+        }
+
+        // Diagnostics must never take the app down or change a touch: failures are logged and dropped
+        fun onTouch(event: MotionEvent) {
+            // Debug builds watch without Sentry too: the log line is how the detector is walked on an emulator
+            if (watch.settled || reportedThisRun || !(Sentry.isEnabled() || BuildConfig.DEBUG)) return
+            try {
+                val view = webView() ?: return
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        tracking = isOver(view, event.rawX, event.rawY)
+                        downX = event.rawX
+                        downY = event.rawY
+                        dragStart = view.scrollY
+                    }
+                    MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> tracking = false
+                    MotionEvent.ACTION_UP -> if (tracking) {
+                        tracking = false
+                        val minPx = MIN_DRAG_DP * view.resources.displayMetrics.density
+                        val dx = event.rawX - downX
+                        val dy = event.rawY - downY
+                        val kind = classify(dx, dy, minPx, lastDragStart, dragStart)
+                        // Every vertical drag, either way, is the next one's "before"
+                        if (kotlin.math.abs(dy) >= minPx && kotlin.math.abs(dy) >= 2 * kotlin.math.abs(dx)) lastDragStart = dragStart
+                        val step = watch.drag(kind, clock())
+                        if (kind != Drag.NONE) Log.d(TAG, "drag ${kind.name.lowercase()} -> ${step.name.lowercase()}")
+                        when (step) {
+                            Step.NOTHING -> Unit
+                            Step.PROBE -> view.evaluateJavascript(PROBE_SCRIPT, null)
+                            Step.CHECK -> view.evaluateJavascript(FACTS_SCRIPT) { answer -> checked(answer) }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                tracking = false
+                Log.w(TAG, "dead-scroll watch failed", e)
+            }
+        }
+
+        private fun checked(answer: String?) {
+            try {
+                val facts = parse(answer)
+                val worth = facts != null && worthReport(facts) && !reportedThisRun
+                watch.checked(worth)
+                if (!worth || facts == null) {
+                    Log.d(TAG, "checked, not reported: ${facts?.let { "room ${it.roomToScroll}, open '${it.overlays}', ${it.probe}" } ?: "no answer"}")
+                    return
+                }
+                reportedThisRun = true
+                val facts2 = report(facts)
+                Log.w(TAG, "fired: ${facts2.path} in ${facts2.tab}, ${facts.htmlComputed} / ${facts.bodyComputed}, ${facts.probe}")
+                Sentry.captureEvent(event(facts2))
+            } catch (e: Exception) {
+                Log.w(TAG, "dead-scroll report failed", e)
+            }
+        }
+
+        private fun isOver(view: View, x: Float, y: Float): Boolean {
+            if (!view.isShown) return false
+            val at = IntArray(2)
+            view.getLocationOnScreen(at)
+            return x >= at[0] && x < at[0] + view.width && y >= at[1] && y < at[1] + view.height
+        }
+    }
+
+    private const val TAG = "DeadScroll"
+}

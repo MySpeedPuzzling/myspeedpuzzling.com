@@ -3,6 +3,7 @@
 // such a shell) - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import * as bootstrap from 'bootstrap';
+import { SHOWN_VIEWER, releaseStaleViewerLock } from '../viewer_lock.js';
 
 // What the page can have open over itself (pwa_lifecycle_controller.js keeps the same list for pull-to-refresh); the
 // global search is a class on <body>. Dropdowns count only when Bootstrap opened them (shown.bs.dropdown) - a menu a
@@ -57,7 +58,8 @@ export default class extends BridgeComponent {
 
         return this.openDropdowns.size > 0
             || document.body.classList.contains('global-search-shown')
-            || document.documentElement.classList.contains(VIEWER_OPEN_CLASS)
+            // lightGallery shows its container before it locks the page: a lock without one is left over, not open
+            || (document.documentElement.classList.contains(VIEWER_OPEN_CLASS) && document.querySelector(SHOWN_VIEWER) !== null)
             || document.querySelector(OVERLAY_SELECTOR) !== null;
     }
 
@@ -84,10 +86,16 @@ export default class extends BridgeComponent {
 
     _closeTopmost() {
         // The photo viewer stands above everything, the result detail's modal too
+        // A lock no shown viewer owns (its page went while it was open) is taken off, never held as open (viewer_lock.js)
+        releaseStaleViewerLock(document);
         const viewer = [...document.querySelectorAll('.lg-container.lg-show-in')].pop();
         if (viewer && document.documentElement.classList.contains(VIEWER_OPEN_CLASS)) {
             viewer.dispatchEvent(new CustomEvent('msp:close-viewer'));
-            return true;
+            // Its controller closes it at once (the lock goes when the close starts); a viewer nobody answers for is no
+            // reason to hold Back - the next overlay or the page's own Back
+            if (!document.documentElement.classList.contains(VIEWER_OPEN_CLASS)) {
+                return true;
+            }
         }
 
         const toggle = [...this.openDropdowns].pop();

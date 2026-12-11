@@ -5,6 +5,11 @@ Research of 2026-12-11 into what MySpeedPuzzling can do with AI models: with the
 also covers server resources, benchmarks, APIs and the pgvector rollout. **This README is the tracker:** each
 proposal has an id and a status, and gets a decision here (implement / defer / decline) with a date and a reason.
 
+**The big picture, one page:** https://claude.ai/artifact/K3T2zxcp1vGR3dp1cgMSnR ("All AI opportunities": the map of all
+59 ids, filterable catalogue, 13 flagships, one roadmap, data, benchmarks, models, care points). Its source is
+[`page/index.html`](page/index.html): edit it there and republish to the same artifact (slug
+`921c0719-778c-4e8a-ae30-a7ea3201bdbe`) when statuses or ideas change, so the page and this tracker never drift.
+
 ## Files
 
 | File | What | Page (claude.ai) |
@@ -17,7 +22,7 @@ proposal has an id and a status, and gets a decision here (implement / defer / d
 | [06-production-facts.md](06-production-facts.md) | The production numbers the analysis stands on (snapshot 2026-12-11) | - |
 | [tools/](tools/) | Benchmark scripts (`siglip_bench_lily.py` + runner, Mac scripts) and the pgvector smoke SQL | - |
 
-The original pages (private claude.ai artifacts, same content, readable any time while signed in; page 3 updated with the measured lily numbers on 2026-12-11): picture data https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa ·
+The three earlier pages the big one merges (kept for their UI mocks; private claude.ai artifacts): picture data https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa ·
 vision https://claude.ai/artifact/VPDMux4KhLCLtndAg2q5aq · all data https://claude.ai/artifact/GTn4Te4H2RdPLSX7dXCECm.
 Earlier, related: [../data-opportunities.md](../data-opportunities.md) (October data list), [../image-pipeline.md](../image-pipeline.md)
 (runbook), [../tags.md](../tags.md), [../STATUS.md](../STATUS.md).

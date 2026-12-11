@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All AI opportunities</title>
+<meta name="claude:search" content="One big-picture analysis of every AI opportunity for a speed-puzzling website: a clickable map of 59 proposals grouped by area, a filterable catalogue with what each needs, effort, suggested wave and status, 13 flagship features, the data held, measured server benchmarks, models and licences, care points and a three-wave roadmap. A product strategy report and backlog in one page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf4);--soft:light-dark(#5d6170,#a3a6b8);--line:light-dark(#e3e5ec,#262838);--card:light-dark(#f5f6f9,#151726);--blue:light-dark(#1d2bd8,#7c86ff);--blue2:light-dark(#e8eaff,#1c2150);
+--ready:light-dark(#1d2bd8,#7c86ff);--model:light-dark(#8a5cf5,#b39bff);--capture:light-dark(#d9480f,#ff8a5c);--infra:light-dark(#5d6170,#9aa0b5);--done:light-dark(#0b7a3e,#4cd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:10px}
+h3{font-size:21px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--blue)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:14px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.lead{font-size:18px;color:var(--soft);max-width:68ch}
+.top{padding:40px 0 28px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:26px 0 8px}
+.figs b{display:block;font:600 34px/1 Spectral,serif;color:var(--blue)}
+.figs span{font-size:14px;color:var(--soft)}
+nav.scroll{display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 10px;border-radius:999px;background:var(--card)}
+nav.scroll a:hover{background:var(--blue2)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+/* map */
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:22px;background:var(--card);padding:18px;border-radius:14px}
+.map h4{margin:0 0 8px;font-size:14px;font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:5px}
+.tile{all:unset;cursor:pointer;font:600 12px/1 Inter,sans-serif;color:#fff;padding:7px 7px;border-radius:6px;min-width:44px;text-align:center}
+.tile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tile.ready{background:var(--ready)}.tile.model{background:var(--model)}.tile.capture{background:var(--capture)}.tile.infra{background:var(--infra)}.tile.done{background:var(--done)}
+:root[data-theme=dark] .tile,.tile{color:light-dark(#fff,#0d0e18)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--soft);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* findings */
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:18px}
+.finds div{border-top:3px solid var(--blue);padding-top:12px}
+.finds b{display:block;font:600 19px/1.25 Spectral,serif;margin-bottom:6px}
+.finds p{font-size:15px;color:var(--soft)}
+/* filters + catalogue */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+.filters input{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:220px;flex:1 1 220px;max-width:360px}
+.chip{font:500 14px Inter,sans-serif;padding:0 12px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,.filters input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.frow > span{font-size:13px;color:var(--soft);margin-right:4px;width:4.5em}
+.count{font-size:14px;color:var(--soft);margin:6px 0 14px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.op{background:var(--card);border-radius:12px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;scroll-margin-top:80px}
+.op.hl{outline:3px solid var(--blue)}
+.op .id{font:600 12px Inter,sans-serif;color:var(--soft)}
+.op h3{font-size:19px}
+.op p{font-size:15px;margin:0}
+.op .facts{font-size:13px;color:var(--soft)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:6px}
+.tags span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.tags .n{color:#fff;border:0}
+.tags .n.ready{background:var(--ready)}.tags .n.model{background:var(--model)}.tags .n.capture{background:var(--capture)}.tags .n.infra{background:var(--infra)}.tags .n.done{background:var(--done)}
+.tags .n{color:light-dark(#fff,#0d0e18)}
+/* flagships */
+.flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:18px}
+.flag{border-top:3px solid var(--ink);padding-top:14px}
+.flag .no{font:600 13px Inter,sans-serif;color:var(--blue)}
+.flag ul{margin:8px 0;padding-left:18px;font-size:15px}
+.flag li{margin-bottom:4px}
+.flag .meta{font-size:13px;color:var(--soft)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:7px;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:14px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--blue)}
+.bar .t i.un{background:var(--capture)}
+.bar em{font-style:normal;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.box{background:var(--card);border-radius:12px;padding:16px}
+.box p{font-size:15px;margin:0 0 6px}
+.waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.wave{border-top:3px solid var(--blue);padding-top:12px}
+.wave ol{padding-left:20px;margin:6px 0;font-size:15px}
+.wave li{margin-bottom:5px}
+.idl{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:13px}
+.idl:focus-visible{outline:2px solid var(--blue)}
+.small{font-size:13px;color:var(--soft)}
+footer{padding:32px 0 60px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.5em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="top wrap">
+  <h1>59 AI opportunities for MySpeedPuzzling. More than half need nothing but data we already store.</h1>
+  <p class="lead" style="margin-top:16px">One map of everything the research of 11 December 2026 found: what the puzzle pictures can do, what models that "see" puzzles unlock, and what the rest of our data (times, shelves, wishlists, market, notifications, moderation) makes possible. Every idea has an id, what it needs, its size, a suggested wave and a status. The decisions are recorded in the repo tracker.</p>
+  <div class="figs" id="figs"></div>
+  <div class="map" id="map" aria-label="Map of all opportunities by area"></div>
+  <div class="key">
+    <span><i style="background:var(--ready)"></i>Data ready: stored data is enough</span>
+    <span><i style="background:var(--model)"></i>New model or live inference</span>
+    <span><i style="background:var(--capture)"></i>New capture from players</span>
+    <span><i style="background:var(--infra)"></i>Infrastructure first</span>
+    <span><i style="background:var(--done)"></i>Done</span>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#findings">Findings</a><a href="#all">All opportunities</a><a href="#flagships">Flagships</a><a href="#roadmap">Roadmap</a><a href="#data">What we hold</a><a href="#built">Already built</a><a href="#liking">Speed ≠ liking</a><a href="#others">What others do</a><a href="#models">Models</a><a href="#run">How it runs</a><a href="#care">Care points</a><a href="#collect">Start collecting</a><a href="#sources">Sources</a>
+</nav>
+
+<section id="findings"><div class="wrap">
+  <h2>Five things the research established</h2>
+  <div class="finds" id="finds"></div>
+</div></section>
+
+<section id="all"><div class="wrap">
+  <h2>All opportunities</h2>
+  <p>Filter by area, by what an idea needs, or by suggested wave. Tap a tile in the map above to jump to its card. Effort: S = days, M = a week or two, L = more. Status is what the tracker in the repo says today.</p>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search ideas, e.g. swap, camera, colour" aria-label="Search ideas">
+  </div>
+  <div class="filters" style="flex-direction:column;align-items:stretch">
+    <div class="frow" id="fArea"><span>Area</span></div>
+    <div class="frow" id="fNeed"><span>Needs</span></div>
+    <div class="frow" id="fWave"><span>Wave</span></div>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="cat" id="cat"></div>
+</div></section>
+
+<section id="flagships"><div class="wrap">
+  <h2>Thirteen flagships</h2>
+  <p>The big features the smaller ideas build up to. Merged from the vision research (six) and the all-data research (eight); "a match score for you" and "the taste model" are one flagship here.</p>
+  <div class="flags" id="flags"></div>
+</div></section>
+
+<section id="roadmap"><div class="wrap">
+  <h2>One roadmap in three waves</h2>
+  <p>Each wave only needs what the wave before it built. The first one is mostly queries, templates and moderator tools on data that is already stored.</p>
+  <div class="waves" id="waves"></div>
+  <p class="small" style="margin-top:14px">A suggestion merged from both research pages, not a decision. Jan picks per idea: implement, defer or decline.</p>
+</div></section>
+
+<section id="data"><div class="wrap">
+  <h2>What we hold, and how much of it the site reads</h2>
+  <div class="two">
+    <div>
+      <h3>The data ledger (production, 11 Dec 2026)</h3>
+      <table class="stack"><thead><tr><th>Stream</th><th>Size</th><th>Read by</th><th>Detail</th></tr></thead><tbody id="ledger"></tbody></table>
+    </div>
+    <div>
+      <h3>Picture analyses: 2.4 GB stored, ~1.9 GB never read</h3>
+      <p class="small">Per analyzer, size on production. Blue = read by the site, orange = not read (or only by other models).</p>
+      <div class="bars" id="inv"></div>
+      <p class="small">49,556 puzzles analysed (99.6 %), 35,419 finished photos analysed.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="built"><div class="wrap">
+  <h2>Already built on the times: the base everything stands on</h2>
+  <div class="cards3" id="built-l"></div>
+</div></section>
+
+<section id="liking"><div class="wrap">
+  <div class="two">
+    <div>
+      <h2>Speed and liking are separate signals</h2>
+      <p>177,378 solo first tries, split into four equal groups by how the solve went against the prediction stored for it. Then: what did the player do afterwards?</p>
+      <p>A third of them re-solve the puzzle whether they beat the prediction by a mile or struggled. Keeping it on the shelf barely moves, and almost nobody sells it. Every model we have, including v7's picture-based taste factor, predicts <b>speed</b>. None predicts whether someone will <b>love</b> a puzzle. That second model is the biggest gap, and its data (re-solves, kept vs passed on, wishes, photos, lends) is already stored.</p>
+    </div>
+    <div>
+      <h3>Share who did it, by quarter (1 = fastest against prediction)</h3>
+      <div class="bars" id="like"></div>
+      <p class="small">Production, 11 Dec 2026; first tries with a stored prediction, not marked suspicious, solved before 2026-08-13.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="others"><div class="wrap">
+  <h2>What others do, and the puzzle version of it</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Who</th><th>What they do</th><th>For us</th></tr></thead><tbody id="oth"></tbody></table></div>
+</div></section>
+
+<section id="models"><div class="wrap">
+  <h2>Models that unlock more, with their licences</h2>
+  <p>No idea needs a big model trained by us. Picture work runs on the Macs for free, classical models run nightly, the language model is rented per call.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Model or method</th><th>Unlocks</th><th>Runs on</th><th>Licence</th></tr></thead><tbody id="mod"></tbody></table></div>
+  <p class="small" style="margin-top:12px">Blocked for us (non-commercial or research-only): jina-clip-v2, jina-embeddings-v4, nllb-clip-siglip, MobileCLIP2, the original SuperPoint weights, MASt3R, SUPIR, RMBG-2.0, StreetCLIP. Copyleft: YOLO-World, YOLOE, VectorChord. Re-check licences before use.</p>
+</div></section>
+
+<section id="run"><div class="wrap">
+  <h2>How it runs: Macs for batch, lily for live queries, phones for the camera</h2>
+  <div class="cards3" id="layers"></div>
+  <h3 style="margin-top:34px">Measured on lily (i9-9900K, capped at 8 of 16 threads, 11 Dec 2026)</h3>
+  <p>The agreed limit: AI work may use at most half of lily's CPU. SigLIP 2 so400m, the model behind word search and camera matching.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Workload</th><th>1 thread</th><th>4 threads</th><th>8 threads</th><th>Verdict</th></tr></thead><tbody id="bench"></tbody></table></div>
+  <div class="two" style="margin-top:26px">
+    <div>
+      <h3>20, 30 or 100 searches in the same second</h3>
+      <p class="small">int8 text, 4 workers × 1 thread: all searches done after…</p>
+      <div class="bars" id="burst"></div>
+      <p>About 10 searches a second. Full precision is roughly half that. Word search on lily works for normal traffic with a query cache, a queue limit and an instant fallback to name search. The int8 shortcut is too lossy as it is (0.90 cosine to full precision), so a better compression is measured when word search gets built.</p>
+    </div>
+    <div>
+      <h3>Where an API helps</h3>
+      <table class="stack"><thead><tr><th>Use</th><th>Verdict</th><th>Cost</th></tr></thead><tbody id="api"></tbody></table>
+    </div>
+  </div>
+  <div class="two" style="margin-top:26px">
+    <div>
+      <h3>pgvector: live since 11 Dec 2026</h3>
+      <p>Vectors stay in Postgres: about 100k of them fit easily, and filters, joins and privacy rules stay one SQL statement. Production and the sandbox run our own image (PostgreSQL 18.7 + pgvector 1.0.0); the switch took a 55-second maintenance page. Locally 50,000 vectors of 1152 dimensions take 267 MB with the index; a nearest-50 search takes 3.5–8 ms, 21 ms with a brand filter. Next: the app's table and sync (in progress).</p>
+    </div>
+    <div>
+      <h3>A dedicated server, if search outgrows lily</h3>
+      <p>Hetzner auction (11 Dec, EUR/month excl. VAT): AMD EPYC 7502P, 32 cores, 128 GB, 960 GB SSD ≈ 424. Roughly 3–4× lily's capped throughput; worth it only when search traffic or server-side camera matching outgrows the capped container. A GPU box (RTX 6000 Ada) ≈ 1,050 would make server-side image recognition and a self-hosted language model practical. Not needed for waves 1–2.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="care"><div class="wrap">
+  <h2>Care points every idea keeps</h2>
+  <div class="cards3" id="care-l"></div>
+</div></section>
+
+<section id="collect"><div class="wrap">
+  <h2>Start collecting now</h2>
+  <p>Small additions that make the models much better later. Each is a few days.</p>
+  <div class="cards3" id="coll"></div>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <h2>Sources and where decisions live</h2>
+  <p>The full analysis, all numbers and benchmark scripts are in the repo: <code>docs/features/insights/ai-opportunities/</code>. Its README is the tracker: one row per id on this page, with status and a decision log (implement, defer or decline, with date and reason). Measured read-only on production on 11 Dec 2026; counts move daily.</p>
+  <p>The three earlier pages this one merges: <a href="https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa">What the puzzle pictures can do</a> · <a href="https://claude.ai/artifact/VPDMux4KhLCLtndAg2q5aq">AI that sees puzzles</a> (with the UI mocks) · <a href="https://claude.ai/artifact/GTn4Te4H2RdPLSX7dXCECm">AI on all our puzzle data</a>.</p>
+</div></section>
+
+<footer><div class="wrap">Research of 11 December 2026. Every figure is from the production database, the image pipeline or measurements on lily and the M3 Max on that day.</div></footer>
+
+<script>
+{
+const AREAS=[["catalogue","Catalogue"],["discover","Discover & explore"],["camera","Camera"],["personal","Personal"],["solve","Solve & trust"],["community","Community"],["market","Marketplace"],["organisers","Organisers & brands"],["collect","Start collecting"],["infra","Infrastructure"]];
+const NEEDS={ready:"Data ready",model:"New model",capture:"New capture",infra:"Infrastructure first",done:"Done"};
+// id, title, area, needs, effort, wave, status, description, facts
+const O=[
+["AI-I1","pgvector on production and sandbox","infra","done","S",1,"done","Our own Postgres image (18.7 + pgvector 1.0.0) on both MSP databases; vectors stay in Postgres.","55 s maintenance page; lily.srv D119"],
+["AI-I2","Embeddings in the app","infra","infra","M",1,"in progress","Dev and CI on the image, the extension, a halfvec column type, a puzzle_embedding table with an HNSW index, filled from the stored SigLIP vectors and kept in sync.","~49,550 vectors per model"],
+["AI-I3","Query encoder service on lily","infra","infra","M",2,"proposed","SigLIP 2 text tower in its own capped container: cache, queue limit, instant fallback to name search.","0.20–0.24 s a query at full precision, measured"],
+["AI-I4","Camera bridge in the apps","infra","infra","M",3,"proposed","Native camera component in the iOS and Android shells; iOS matches Apple Vision feature prints on the device.","The web hook exists, neither shell implements it"],
+["AI-I5","Claude API integration","infra","infra","S",2,"proposed","Haiku 5.5 for notes, questions and box reading; the Batch API for moderation summaries.","Coach notes ≈ $10–15 a month"],
+["AI-01","Catalogue autopilot","catalogue","ready","S",1,"proposed","Turn what the models found into change proposals for moderators, through the existing flow. Nothing is written directly.","631 likely duplicates · 52 missing and 52 wrong EANs · 206 piece counts · 6,593 artist signatures without a linked artist"],
+["AI-02","Add a puzzle from one photo","catalogue","model","M",2,"proposed","Read name, brand, pieces, EAN, product code, artist and age from the box photo, filled only when confident (eBay's rule).","~2,000 additions a month, 37 % without EAN, all typed by hand"],
+["AI-03","Duplicate warning by picture","catalogue","model","M",2,"proposed","Before a puzzle is created, show look-alikes already in the catalogue: same puzzle in another size?",""],
+["AI-04","Cleaner pictures","catalogue","model","S-M",3,"proposed","Auto-crop and straighten uploads at once; a labelled zoom for low-resolution ones, never analysed.","6,015 low-resolution pictures flagged"],
+["AI-05","Box facts on the puzzle page","catalogue","ready","S",1,"proposed","Show what the box says: recommended age, finished size in cm, the series, special mentions.","Age on 2,039 boxes, size on 1,623, series on 179"],
+["AI-06","Alt text and captions","catalogue","ready","S",1,"proposed","The model's one-line alt text on every puzzle image and the caption as a short description. Screen readers and image search gain.","48,657 captions ready"],
+["AI-10","Same picture, other editions","discover","ready","S",1,"proposed","\"This picture also exists as 1000 pieces\" or \"also by another brand\" on the puzzle page; times compare across editions.","1,067 pairs by size · 604 across brands"],
+["AI-11","Puzzles like this","discover","ready","S",1,"proposed","A strip of the visually closest puzzles on every puzzle page and in the Picker, filtered to unsolved or for sale.","Top 30 neighbours stored for 49,442 puzzles"],
+["AI-12","Search in plain words","discover","infra","M",2,"proposed","\"Cats in a library at night\" in any of 6 languages, merged with full-text results. Captions with Postgres full text can come first.","Promised to a player (F112)"],
+["AI-13","Colour search","discover","ready","S-M",1,"proposed","Colour chips, a vivid-to-muted slider, \"mostly blue and gold\" from the OKLab palettes.","A palette for every puzzle"],
+["AI-14","Browse by theme, subject and character","discover","ready","M-L",1,"proposed","Filters (\"cats, 1000 pieces\", \"Harry Potter\") and theme landing pages in 6 languages, after a moderator tool for correcting tags.","Village 23,370 · animals 11,153 · Disney 650 · Harry Potter 281"],
+["AI-15","This, but…","discover","infra","M",2,"proposed","Start from a puzzle and change one thing: season, size, brand, difficulty (Google Lens multisearch).",""],
+["AI-16","Tappable words","discover","ready","S",1,"proposed","Long-press a puzzle for chips of what is in it; each chip is a search (Pinterest).",""],
+["AI-17","Seasonal picks","discover","ready","S-M",1,"proposed","\"Christmas puzzles you haven't solved\" on Home and in the Picker; Halloween, Easter, summer in their time.","5,814 seasonal puzzles"],
+["AI-18","Match my wall","discover","model","M",3,"proposed","A photo of a room gives puzzles whose palette fits it, for framing (Google Arts & Culture's Art Palette).",""],
+["AI-19","World map of puzzles","discover","model","M",2,"proposed","Every named place on a map; \"you puzzled your way through N countries\" in the year recap.","Paris 509 · London 366 · New York 268 · places on 8,077"],
+["AI-20","Fine art, linked","discover","model","M",2,"proposed","Reproductions matched to the real painting on Wikidata: artist, year, museum.","287,000 Wikidata paintings with an image"],
+["AI-21","Kids and family corner","discover","ready","M",2,"proposed","Low piece counts, cartoon style, age from the box: a page and a filter for parents.",""],
+["AI-22","Seek-and-find and collage lists","discover","ready","S",1,"proposed","Their own list and filter for fans of Where's-Wally-style and collage puzzles.","450 seek-and-find · 5,786 collage grids"],
+["AI-30","Which puzzle is this?","camera","infra","M-L",3,"proposed","Photograph a box without a barcode, an assembled puzzle or part of one, and the app finds it.","323 barcode scans found nothing in 4 days"],
+["AI-31","Shelf scan","camera","capture","L",3,"proposed","Many boxes or spines in one photo into the collection, with a check step for unsure matches.",""],
+["AI-32","Shop mode","camera","infra","M",3,"proposed","Over a shop shelf: you own it, it's on your wishlist, your time, for sale on MSP (Amazon Lens Live, Vivino).",""],
+["AI-33","Stray piece","camera","capture","L",3,"proposed","Found a piece under the sofa: which of your puzzles, and where it goes. Casual only, never in timed solves.",""],
+["AI-40","Taste model and match score","personal","ready","M",1,"proposed","A second model for what you'll love, next to how fast you'll be: \"Good match for you\" and \"For you\" in the Picker. v0 from co-ownership in wave 1, the full model with picture features in wave 2.","121k shelf items · 10.8k wishes · 113k re-solved pairs"],
+["AI-41","Your puzzle universe","personal","ready","M",2,"proposed","A map of the whole catalogue with your solves lit up and the regions you never touched.",""],
+["AI-42","Train your weak spot","personal","ready","S-M",2,"proposed","Puzzles with your weakest image trait at your level.","Image traits count in Insights since 11 Dec"],
+["AI-43","Theme badges","personal","ready","S",1,"proposed","10 lighthouses, every continent, 50 cats: badges from the tags.",""],
+["AI-44","Smart shelves","personal","ready","S",2,"proposed","Collections that sort themselves by theme, colour or place.",""],
+["AI-45","Puzzled image slides","personal","ready","S",1,"proposed","Your colours, themes and places of the year in the year review.",""],
+["AI-46","AI coach","personal","infra","M",2,"proposed","Two or three true sentences after each result and a weekly note. Code computes the facts, the language model only writes them.","Haiku 5.5 ≈ $10–15 a month"],
+["AI-47","Ask your puzzles","personal","infra","M-L",3,"proposed","Questions in plain words answered from your own data through the read models. Cheapest start: an MCP server over API v1.","\"Cats I own but haven't solved, under 2 hours\""],
+["AI-48","Wishlist look-alikes","personal","ready","S",1,"proposed","When a wished puzzle is not for sale, show listings that look like it.",""],
+["AI-49","Churn and renewal nudges","personal","model","M",2,"proposed","Help before someone drifts away or a membership lapses.","20 % of one-result newcomers stay, 66 % with three days"],
+["AI-50","The solve, measured","solve","capture","M-L",3,"proposed","Progress curve from a solve video or timed photos: % placed over time, pieces per minute, border done at.",""],
+["AI-51","Photo-verified results","solve","ready","M",2,"proposed","A quiet mark when the finished photo matches the puzzle; time verification trusts it more.","33,540 of 35,419 photos registered (95 %)"],
+["AI-52","Missing-piece check","solve","ready","M",3,"proposed","Holes in a registered finished photo mean missing pieces: \"complete, photo-checked\" for listings.",""],
+["AI-53","Online completeness model","solve","capture","M",3,"proposed","Trained on reviewers' verdicts to support the review of online rounds.",""],
+["AI-60","Guess the puzzle","community","ready","S-M",1,"proposed","A daily zoomed crop revealed step by step; archive and streaks.",""],
+["AI-61","Monthly theme challenge","community","ready","S",1,"proposed","\"Solve a lighthouse this month\" with a shared count.",""],
+["AI-62","Fewer, better notifications","community","ready","M",1,"proposed","Send the followed results people open; bundle the rest into a digest.","1.75 M sent, 41 % read"],
+["AI-63","Moderation triage","community","ready","M",1,"proposed","The model sorts the queue from moderators' own decisions; shadow mode first, every automatic step visible and undoable.","6,421 vs 105 change requests · 1,741 vs 72 merges"],
+["AI-70","Swap and lend matchmaker","market","ready","M",1,"proposed","Two-way swaps first (opt-in, public collections), later three-way rings and lending routes.","10,370 mutual wish-owns pairs, unfiltered"],
+["AI-71","Sell from one photo","market","model","M",3,"proposed","Identify, pre-fill and suggest a price from MSP's own sales; the seller confirms.",""],
+["AI-72","Market sense","market","capture","M",3,"proposed","A fair price range with an honest width and where the demand is; \"likely to go within a week\" later.","1,366 priced sales · 695 wanted puzzles offered nowhere"],
+["AI-80","Round builder","organisers","ready","M",3,"proposed","Fair puzzles by picture difficulty that no entrant has solved or owns; works for brand-new puzzles.",""],
+["AI-81","Competition brain","organisers","infra","M",2,"proposed","Live chances while a round runs, seeding and balanced heats, recaps in six languages.","970 competitions · 843 rounds"],
+["AI-82","Brand art and trend reports","organisers","ready","M",2,"proposed","Aggregate theme and palette trends and \"what people want that nobody prints\", for brands. Aggregates only.",""],
+["AI-83","Pre-release difficulty","organisers","ready","M",3,"proposed","Brands upload artwork under NDA and get its predicted difficulty (B2B).",""],
+["AI-90","Open to swaps","collect","ready","S",1,"proposed","A switch on the shelf or per puzzle: the signal the matchmaker needs most.",""],
+["AI-91","Link the stopwatch to its result","collect","ready","S",1,"proposed","Today only player + puzzle join them; 80k laps sit unused.","From October, still open"],
+["AI-92","Listing date on a sold item","collect","ready","S",1,"proposed","Copy the listing's date and asking price onto the sale: time-to-sell and discount.","From October, still open"],
+["AI-93","Push opens per kind","collect","ready","S",1,"proposed","Store when a push is opened, like read_at for in-app notifications.",""],
+["AI-94","Why a puzzle left the shelf","collect","ready","S",1,"proposed","One optional reason more: \"didn't enjoy it\".",""],
+["AI-95","Enjoyment in one tap","collect","ready","S",1,"proposed","An optional ★ behind \"More optional details\" on the add form. A few thousand labels calibrate the taste model.","From October, still open"]
+];
+const ops=O.map(r=>({id:r[0],t:r[1],a:r[2],n:r[3],e:r[4],w:r[5],s:r[6],d:r[7],f:r[8]}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ready=ops.filter(o=>o.n==="ready").length;
+document.getElementById('figs').innerHTML=[[ops.length,"opportunities, one id each"],[ready,"need only stored data"],["13","flagships"],["49,556","puzzle pictures analysed"],["629k","solves, 8,589 players"],["Live","pgvector on production"]].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+
+document.getElementById('map').innerHTML=AREAS.map(([k,l])=>`<div><h4>${l}</h4><div class="tiles">${ops.filter(o=>o.a===k).map(o=>`<button class="tile ${o.n}" data-go="${o.id}" title="${esc(o.id+' '+o.t)}">${o.id.replace('AI-','')}</button>`).join('')}</div></div>`).join('');
+
+const F=[
+["We have both sides, nobody else does","AI facts about 49,556 puzzle pictures and ~630k real solves. The closest competitor (iOS Puzzlr) reads boxes and predicts finish times, but nothing there understands the pictures."],
+["Most picture data sits unread","About 1.9 of the 2.4 GB the models stored is never read by the site: captions, look-alikes, box text, barcodes and every embedding. Wave 1 is mostly putting it on pages."],
+["Speed says nothing about liking","The re-solve rate is about 33 % in every quarter of actual vs predicted time. A taste model needs its own signals, and they are already stored."],
+["Lily can carry word search, not more","0.20–0.24 s per query at half the CPU, about 10 searches a second. Camera matching belongs on the phone, language models on the API."],
+["The foundation is in place","pgvector runs on production since 11 Dec; the app's embeddings table is being built. Everything vector-based (search, look-alikes, taste) can use it."]
+];
+document.getElementById('finds').innerHTML=F.map(([b,p])=>`<div><b>${b}</b><p>${p}</p></div>`).join('');
+
+const st={a:null,n:null,w:null,q:""};
+function chips(id,key,items){const el=document.getElementById(id);el.insertAdjacentHTML('beforeend',[["","All"],...items].map(([v,l])=>`<button class="chip" data-k="${key}" data-v="${v}" aria-pressed="${v===""}">${l}</button>`).join(''));}
+chips('fArea','a',AREAS);
+chips('fNeed','n',Object.entries(NEEDS));
+chips('fWave','w',[["1","Wave 1"],["2","Wave 2"],["3","Wave 3"]]);
+function card(o){return `<article class="op" id="${o.id}"><div class="id">${o.id} · ${esc(AREAS.find(a=>a[0]===o.a)[1])}</div><h3>${esc(o.t)}</h3><p>${esc(o.d)}</p>${o.f?`<div class="facts">${esc(o.f)}</div>`:''}<div class="tags"><span class="n ${o.n}">${NEEDS[o.n]}</span><span>Effort ${o.e}</span><span>Wave ${o.w}</span><span>${esc(o.s)}</span></div></article>`}
+function render(){
+  const q=st.q.toLowerCase();
+  const list=ops.filter(o=>(!st.a||o.a===st.a)&&(!st.n||o.n===st.n)&&(!st.w||String(o.w)===st.w)&&(!q||(o.id+' '+o.t+' '+o.d+' '+o.f).toLowerCase().includes(q)));
+  document.getElementById('cat').innerHTML=list.map(card).join('');
+  document.getElementById('count').textContent=`${list.length} of ${ops.length} shown`;
+}
+document.querySelector('#all').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;st[k]=b.dataset.v||null;for(const c of document.querySelectorAll(`.chip[data-k="${k}"]`))c.setAttribute('aria-pressed',String(c===b));render();});
+document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;render();});
+function go(id){st.a=st.n=st.w=null;st.q="";document.getElementById('q').value="";for(const c of document.querySelectorAll('.chip'))c.setAttribute('aria-pressed',String(c.dataset.v===""));render();const el=document.getElementById(id);if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1800);}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t)go(t.dataset.go);});
+render();
+
+const FL=[
+["Search that understands pictures","Type what you want to see in any of the 6 languages, narrow by colour or subject, or start from a puzzle and say \"this, but 500 pieces\".",["Subjects already counted: dog on 4,526 puzzles, cat 3,751, horse 1,826, castle 1,540","An OKLab palette for every puzzle: \"mostly blue and gold\" is a distance query","A player was already promised image search (F112)"],"pgvector + query encoder · Effort M",["AI-12","AI-13","AI-15","AI-16","AI-I3"]],
+["The camera knows every puzzle","Point the phone at a box without a barcode, a shelf, a box in a shop or a finished puzzle, and the app says what it is, with \"you own it\", \"on your wishlist\", \"your time\", \"for sale on MSP\".",["iOS needs no model shipped: the pipeline stores Apple Vision feature prints","Shelf scan: spine text + title search with a check step","The DINOv2 patch grid finds a puzzle from a photo of a section"],"Camera bridge · Effort M-L",["AI-30","AI-31","AI-32","AI-33","AI-I4"]],
+["Add a puzzle from one photo","Read name, brand, pieces, EAN, code, artist and age from the box photo that is uploaded anyway, each field marked as suggested; warn before a duplicate is created.",["~2,000 additions a month, every one typed by hand","The same step drafts a marketplace listing (Mercari: 1 in 3 first-time sellers use it)"],"Live OCR or a vision model per upload · Effort M",["AI-02","AI-03","AI-71"]],
+["What you'll love, next to how fast you'll be","A taste vector per player and puzzle from what people do (own, wish, re-solve, keep, lend, photograph), with picture vectors as side features. Shown as a match score and \"For you\" in the Picker.",["\"Players with your taste loved…\" and a taste profile in words","Your puzzle universe: the catalogue map with your solves lit up","Better Puzzled personalities; for brands, \"what people want that nobody prints\""],"Data ready · implicit-feedback factorisation · Effort M",["AI-40","AI-41","AI-42","AI-95"]],
+["Find the trades already sitting in the data","10,370 pairs of players each own something the other wishes for. Two-way swaps first, then three-way rings, plus a \"ready to let go\" model and lending routes.",["88 % of wishes are for puzzles someone else owns and solved","8,661 lending hand-overs of 2,052 puzzles so far"],"Data ready + opt-in \"open to swaps\" · Effort M",["AI-70","AI-90","AI-94"]],
+["An AI coach that only says what is true","Two or three sentences after each result and a weekly note. Code computes the facts (window, difficulty, practice curve, what the picture had); the language model only writes them, encouraging, never red.",["\"Next step\" picks towards a goal (sub-60 on 500)","Fits the recap card that exists today"],"Claude API · Effort M",["AI-46","AI-I5"]],
+["Ask your puzzles","\"What was my fastest 1000 from Ravensburger this year?\" The model calls the read models we have, with the asker's own access rules, and answers in their language.",["For organisers: \"who in my event has already solved this puzzle?\"","Cheapest start: an MCP server over API v1, like Strava's connector for Claude"],"Claude API with tool calling · Effort M-L",["AI-47"]],
+["Competition brain","Round builder that picks puzzles nobody in the field solved or owns, live chances while a round runs, seeding and balanced heats, recaps in six languages.",["63,149 solves had their prediction made live, so the windows are honestly checked","Moonshot: a never-seen generated picture for a final, difficulty predicted before printing"],"Data ready + language model · Effort M",["AI-80","AI-81"]],
+["Moderation that learns from its own decisions","Moderators decide; the model sorts the queue. Always-fine change requests first, ranked merge suggestions, better evidence for time verification.",["6,421 change requests approved vs 105 rejected; 1,741 merges vs 72","Shadow mode first; every automatic step listed and undoable"],"Data ready · Effort M",["AI-63","AI-01"]],
+["Fewer, better notifications","Send the followed results people open, bundle the rest; churn and renewal signals so help arrives in time.",["\"A player you follow added a time\": 1.75 M sent, 41 % read; most kinds 90 %+","The second day is the lever: 20 % of one-result newcomers stay, 66 % with three days"],"Data ready · logistic regression / boosted trees · Effort M",["AI-62","AI-49","AI-93"]],
+["Market sense","A fair price range with an honest width (\"most sell for €6–9\") and where the demand is; \"likely to go within a week\" once listing and sale dates are paired.",["1,366 priced sales, 1,256 priced listings","1,002 puzzles on 3+ wishlists, 695 of them offered nowhere"],"Needs listing dates on sales · Effort M",["AI-72","AI-92"]],
+["The solve, measured","Align a frame every few seconds to the box picture and draw the progress curve; a photo-verified mark and missing-piece check from the finished photo.",["Registration already works on 95 % of finished photos","Online competitions collect finish photos; reviewers' verdicts are labels"],"New capture (video / timed photos) · Effort M-L",["AI-50","AI-51","AI-52","AI-53"]],
+["Puzzles of the world, and the art behind them","A world map of puzzles by the place they show and fine-art puzzles linked to the real painting, artist and museum; theme badges.",["Paris 509, London 366, New York 268, Hogwarts 96","Kinkade, Van Gogh, Klimt, Hokusai, Monet, Mucha signatures found"],"Mac batch: geocoding + Wikidata · Effort M",["AI-19","AI-20","AI-43"]]
+];
+const idl=ids=>ids.map(i=>`<button class="idl" data-go="${i}">${i}</button>`).join(' · ');
+document.getElementById('flags').innerHTML=FL.map(([t,d,b,m,ids],i)=>`<div class="flag"><div class="no">Flagship ${i+1}</div><h3>${t}</h3><p>${d}</p><ul>${b.map(x=>`<li>${x}</li>`).join('')}</ul><div class="meta">${m}</div><div class="meta">Ideas: ${idl(ids)}</div></div>`).join('');
+
+const W=[
+["Wave 1: use what we have","Queries, templates, moderator tools",["Catalogue autopilot as change proposals",["AI-01"]],["Puzzles like this + other editions on the puzzle page",["AI-11","AI-10"]],["Tag-correction tool for moderators, then colour, subject and theme filters",["AI-14","AI-13","AI-16"]],["Alt text, box facts, seasonal picks, theme badges, Puzzled slides",["AI-06","AI-05","AI-17","AI-43","AI-45"]],["Liking signals in one table + \"For you\" v0",["AI-40"]],["Two-way swap matches, opt-in",["AI-70","AI-90"]],["Notification ranking; moderation triage in shadow mode",["AI-62","AI-63"]],["Start collecting: stopwatch link, listing dates, push opens, enjoyment",["AI-91","AI-92","AI-93","AI-95"]],["Embeddings table in the app",["AI-I2"]]],
+["Wave 2: live search + a language model","One encoder, one API",["Query encoder on lily → search in plain words",["AI-I3","AI-12","AI-15"]],["The full taste model with picture features; puzzle universe",["AI-40","AI-41","AI-42"]],["Add a puzzle from one photo + duplicate warning",["AI-02","AI-03"]],["AI coach notes, then weekly",["AI-46","AI-I5"]],["Competition recaps and live chances",["AI-81"]],["Photo-verified results",["AI-51"]],["World map + fine art linked",["AI-19","AI-20"]],["Churn and renewal nudges; brand reports",["AI-49","AI-82"]]],
+["Wave 3: the camera and bigger bets","Apps, capture, B2B",["Camera bridge; which puzzle is this (iOS first)",["AI-I4","AI-30"]],["Shelf scan and shop mode",["AI-31","AI-32"]],["Ask your puzzles",["AI-47"]],["Round builder; three-way swaps; market sense",["AI-80","AI-70","AI-72"]],["Progress curves, missing-piece check, completeness model",["AI-50","AI-52","AI-53"]],["Sell from one photo; match my wall; pre-release difficulty",["AI-71","AI-18","AI-83"]]]
+];
+document.getElementById('waves').innerHTML=W.map(([t,s,...items])=>`<div class="wave"><h3>${t}</h3><div class="small">${s}</div><ol>${items.map(([x,ids])=>`<li>${x} <span class="small">${idl(ids)}</span></li>`).join('')}</ol></div>`).join('');
+
+const L=[["Solves","629,101","Models","541k solo, 68k pairs, 19.5k teams · 331k first tries · 8,589 players, 43,990 puzzles"],["Re-solves","112,909","Nothing","player–puzzle pairs solved twice or more; 11,333 five times or more"],["Stopwatch","80,391 laps","Nothing","35,465 sessions, 16,043 with breaks; not linked to the result"],["Shelf","121,487","Shown only","44,795 never solved, 47,723 solved once and kept"],["Wishes","10,841","Shown only","on 4,502 puzzles; 1,002 on 3+ wishlists, 695 of those offered nowhere"],["Market","2,349 sold","Shown only","since 2025-12-05, 1,366 with a price · 1,711 listings"],["Lending","8,661","Shown only","hand-overs of 2,052 puzzles"],["People","17,780 teams","Shown only","players in 87 countries · 1.75 M followed-result notifications, 41 % read"],["Events","27,147","Models","event results · 970 competitions · 843 rounds"],["Moderation","9,163","Nothing","decisions: change requests, merges, brands · 197 time verifications"],["App use","143,433","Nothing","player-days since 2026-07-31 · 1.26 M XP entries"],["Pictures","49,556","Partly","AI facts per picture; ~1.9 GB never read"]];
+document.getElementById('ledger').innerHTML=L.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+const INV=[["embed_dinov2_patches",677,0],["zeroshot",219,0],["embed_siglip2",174,0],["embed_siglip2_full",166,0],["embed_dinov2",157,0],["vision_labels",156,0],["traits",134,1],["neighbours",121,0],["tags",93,1],["describe",91,0],["colors",86,1],["artwork",83,1],["piece_scale",76,1],["ocr",43,0],["crop_trust",39,1],["segmentation",38,0],["box_text",26,0],["barcode",17,0]];
+document.getElementById('inv').innerHTML=INV.map(([n,mb,r])=>`<div class="bar"><span>${n}</span><span class="t"><i class="${r?'':'un'}" style="width:${mb/677*100}%"></i></span><em>${mb} MB</em></div>`).join('');
+
+const B=[["Pace history","Every player's pace as it was on each day."],["Difficulty with unfinished tries","Censored first tries refine the score (Kaplan–Meier)."],["Prediction model v7","Calibrated 50 % and 80 % windows, drift, and a rank-4 factor on 16 picture factors."],["Prediction history","Every solo time keeps what was predicted for it; 63,149 predicted live, before the solve."],["MSP rating and skill tiers","Ladder, history, what counts."],["Time verification","Detector, cases, player replies, moderator decisions."],["Puzzle Picker + Insights","Filters by difficulty, gap and time budget; the personal Insights page."],["Image pipeline","18 analyzers over every picture on the Macs, results through the internal API."],["Puzzled 2026 + Home feed","The year in review; the feed of results."]];
+document.getElementById('built-l').innerHTML=B.map(([t,d])=>`<div class="box"><h3 style="font-size:18px">${t}</h3><p>${d}</p></div>`).join('');
+
+const LK=[["Re-solved, quarter 1",33],["Re-solved, quarter 4",33],["Still on the shelf, quarter 1",20.2],["Still on the shelf, quarter 4",17.9],["Offered or sold, any quarter",1]];
+document.getElementById('like').innerHTML=LK.map(([l,v])=>`<div class="bar"><span>${l}</span><span class="t"><i style="width:${v/40*100}%"></i></span><em>${v} %</em></div>`).join('');
+
+const OT=[["Pinterest visual search","Long-press any pin for tappable words of style, colour, subject","Tappable words on a puzzle (AI-16)"],["Google Lens multisearch","Photo plus words: \"this, but blue\"","\"This puzzle, but winter / 500 pieces\" (AI-15)"],["Amazon Lens Live","On-device detection in the live camera, server match","Shop mode (AI-32)"],["Vivino","Label photo matched to the catalogue; personal Match for You","Puzzle card after a scan, match score (AI-30, AI-40)"],["Seek by iNaturalist","Live recognition, badges per group, monthly challenges","Theme badges, monthly theme challenge (AI-43, AI-61)"],["Google Arts & Culture Art Palette","Pick colours, get artworks with that palette","Colour search, match my wall (AI-13, AI-18)"],["Immich / Google Photos","Search photos in plain words; Ask Photos plans with an LLM","Search in plain words (AI-12)"],["TCGplayer, shelf scanners","Many items in one frame with a review step","Shelf scan (AI-31)"],["Brickit","Photo of a brick pile, finds the brick","Stray piece, casual only (AI-33)"],["eBay, Mercari, Depop","Listing drafted from photos, filled only when confident","Sell from one photo (AI-71), add from one photo (AI-02)"],["Spotify Wrapped, Every Noise at Once","Personal recap with peers; a map of the catalogue","Puzzled slides, puzzle universe (AI-45, AI-41)"],["Framed, Artle","One image a day, more revealed after each miss","Guess the puzzle (AI-60)"],["Heuritech, Dragonfly AI","Visual trend forecasting; predicted attention","Trend reports, pre-release difficulty (AI-82, AI-83)"],["Strava Athlete Intelligence","LLM summary per activity; criticised when it repeats numbers","Coach notes must add something the numbers don't say (AI-46)"],["Strava connector for Claude (2026)","Read-only, revocable access; questions in the user's own assistant","Ask your puzzles via MCP over API v1 (AI-47)"],["Strava leaderboard integrity","57-factor score per upload; the athlete fixes it first","Plausibility score + \"fix it yourself\" before verification"],["Strava Fitness & Freshness","Fitness and fatigue as two fading load sums","A \"puzzle form\" curve that explains misses"],["Peloton IQ, Runna","Weekly plans picked from history and a goal","Competition prep plan from your own shelf"],["Zwift Racing Score","Score from training data, then races; sets categories","Automatic divisions for competitions and leagues"],["Chess.com puzzle re-rating","All players and puzzles re-rated by replay; level-relative filters","\"At my level / a stretch\" filter"],["Chess.com fair-play report","Publishes a base rate instead of accusing","Publish verification statistics"],["Lichess Kaladin","Network flags unusual play; humans decide","Moderator decisions as labels (AI-63)"],["Duolingo","User states and a reminder bandit","\"We miss you\" wording by bandit (AI-49)"],["StoryGraph AI preview","Praised books users rated 1/5","Ground AI text in the player's data; let players exclude puzzles"],["eBay Product Research, Discogs","Sold-price range, sell-through, wantlist alerts","\"Sold for / how fast it sells\", price alerts (AI-72)"],["Google PHIA","Agent writes code over a read-only data view","Pattern for Ask your puzzles beyond tool calls"],["Reddit","LLM trained on moderator actions pre-flags; labelled translation","Triage into our queues; translated comments labelled"],["Puzzlr (iOS)","Box OCR, batch scan, timelapse, smart ETA mid-solve","Its live ETA is the one gap; our data and events are the edge"],["Fable reading recaps","AI roasts produced offensive text","No roasting tone, ever"]];
+document.getElementById('oth').innerHTML=OT.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const M=[["pgvector 1.0 (HNSW, halfvec)","Similar-puzzle and text search inside Postgres, with SQL filters","Server (live)","PostgreSQL"],["SigLIP 2 so400m (have)","Text-to-picture search; en/de/es/fr strong, cs and ja weaker (translate first)","Server CPU","Apache-2.0"],["bge-m3 / multilingual-e5 / Qwen3-Embedding-0.6B","Caption search in all 6 languages, hybrid with full text","Server CPU","MIT / MIT / Apache-2.0"],["Apple Vision feature print (have)","Identify a box on iPhone with no model shipped","iPhone","Built into iOS"],["SigLIP2-B via ExecuTorch / LiteRT","Offline recognition on both platforms (~13 MB index)","Phone","Apache-2.0"],["SAM 3","Masks for any word: counting, precise crops, shelf boxes","Mac","Custom, commercial allowed"],["Florence-2","Cheap detection and OCR-style captions","Mac or server","MIT"],["DINOv3","Finer patch features: piece finder, part-of-picture search","Mac","Commercial allowed"],["LightGlue + ALIKED","Confirm where a piece or frame sits on the box picture","Mac or server","Apache-2.0 / BSD-3"],["MediaPipe Hand Landmarker","Hide hands in solve videos, measure idle time","Phone or browser","Apache-2.0"],["Qwen3.5 27B / 35B-A3B, Gemma 4","Richer descriptions; video understanding","Mac (64 GB)","Apache-2.0"],["Wikidata + Wikimedia Commons","Fine art linked to paintings; coordinates for places","Mac batch","CC0"],["Real-ESRGAN / AuraSR-v2","Labelled zoom on 6,015 low-resolution pictures","Mac","BSD-3 / Apache-2.0"],["Implicit-feedback factorisation (implicit, LightFM)","The taste model","Nightly job; vectors into Postgres","MIT / Apache-2.0"],["Logistic regression / LightGBM","Ready to let go, churn, notification opens","Nightly job","MIT"],["OR-Tools cycle search","Three-way swap rings","Nightly job","Apache-2.0"],["Monte Carlo on calibrated windows","Live chances in a round","PHP, live","Own code"],["Claude Haiku 5.5 / Sonnet 5.5","Coach notes, recaps, questions, box reading, translations","API","Commercial"]];
+document.getElementById('mod').innerHTML=M.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+const LY=[["Macs: batch, free","Describe, embed, tag, match paintings and places, find duplicates, fit the taste model. Nightly; results pushed through the internal API. Add: Wikidata match, geocoding, SAM 3, a stronger describe model."],["lily: live queries","pgvector in Postgres (live), a capped container that turns words into a vector, hybrid search (full text + vectors merged by rank). Language models only through the API."],["Phones: instant and offline","iOS matches Apple Vision feature prints with no model shipped; later a small model with a ~13 MB index on both platforms. Needs the camera bridge in both shells."]];
+document.getElementById('layers').innerHTML=LY.map(([t,d])=>`<div class="box"><h3 style="font-size:18px">${t}</h3><p>${d}</p></div>`).join('');
+
+const BE=[["Word search, full precision","584 ms","242 ms","199 ms","Use this; with a cache"],["Word search, int8","343 ms","131 ms","113 ms","Faster but too lossy (0.90 cosine)"],["Picture, full precision","7.1 s","2.2 s","1.7 s","Not on lily: on the phone"],["Picture, int8","4.9 s","1.6 s","1.4 s","Not on lily"]];
+document.getElementById('bench').innerHTML=BE.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+document.getElementById('burst').innerHTML=[["20 at once",2.07,"p95 2.0 s"],["30 at once",3.16,"p95 2.8 s"],["100 at once",10.23,"p95 9.8 s"]].map(([l,v,p])=>`<div class="bar"><span>${l} <span class="small">${p}</span></span><span class="t"><i style="width:${v/10.23*100}%"></i></span><em>${v} s</em></div>`).join('');
+
+const AP=[["AI coach notes","Yes","Haiku 5.5 ≈ $10–15 a month"],["Ask your puzzles","Yes, or free via MCP","≈ $0.002 a question"],["Recaps, moderation summaries","Yes","Sonnet ≈ $0.05 a recap; Batch half price"],["Add a puzzle from a photo","Yes","< 1 cent, 2–5 s"],["Translating comments","Yes","Fractions of a cent, labelled"],["Query translation (cs, ja)","Only those","≈ $0.0001, +0.5–1 s, cached"],["Embedding / image APIs","No","Our own vectors cover 49,550 pictures"],["A second vendor","No","One vendor, one DPA"]];
+document.getElementById('api').innerHTML=AP.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const C=[["Proposals, never writes","Catalogue fixes from AI go through change proposals and moderator review, like every catalogue fix."],["Tags are guesses until moderated","Public filters, pages and badges show wrong tags to everyone: the correction tool comes first; keep a tag when two models agree."],["Secret puzzles stay secret","Anything listing other puzzles (look-alikes, maps, search) skips hidden pictures and puzzles until revealed."],["Private stays private","Private, blocked and shared-only data follow the same rules as every page, and the canary tests. Chat and custom field values are never read by a model."],["Self-only by default","Taste, coach notes and answers are for the player alone; public surfaces show aggregates with thresholds."],["Matching is opt-in","Swap matching only for players who said yes, public collections only; no ranking of people by taste; profiling is disclosed."],["The model writes, code counts","A language model never does arithmetic and never adds a fact code did not give it. Encouraging, never red, no roasting."],["Shadow mode before automation","Every automated moderation step runs silently first, measured against moderators, then visible and undoable."],["No face recognition","Grouping photos by person is biometric data: detect faces only to offer blurring."],["Speed puzzling stays fair","Piece finders and live hints never run during timed solves or competitions."],["Honest pictures","Upscaled pictures invent detail: only as a labelled zoom, never analysed."],["Player photos and video","Finished photos are never shown to others; sending solve videos to a cloud model needs consent."],["Licences","Several popular models forbid commercial use; check before adopting one."]];
+document.getElementById('care-l').innerHTML=C.map(([t,d])=>`<div class="box"><h3 style="font-size:18px">${t}</h3><p>${d}</p></div>`).join('');
+
+document.getElementById('coll').innerHTML=ops.filter(o=>o.a==='collect').map(o=>`<div class="box"><div class="small">${o.id}</div><h3 style="font-size:18px">${esc(o.t)}</h3><p>${esc(o.d)}</p>${o.f?`<p class="small">${esc(o.f)}</p>`:''}</div>`).join('');
+}
+</script>
+</body>
+</html>

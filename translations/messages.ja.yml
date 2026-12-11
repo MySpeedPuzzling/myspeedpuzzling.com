@@ -19895,6 +19895,7 @@ records:
     pieces: "ピース数"
     period: "期間"
     members: "メンバー向けフィルター"
+    button: "フィルター"
   type:
     solo: "個人"
     pairs: "ペア"

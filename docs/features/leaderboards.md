@@ -42,6 +42,15 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   - Period: All time, this year, last year and the last 12 months for everybody; "Dates" (a custom range) for members.
   - Members only: country (the country typeahead), first tries only, unboxed only.
 
+  **Layout per width** (Jan 2026-12-11: on a phone the filters took a whole screen): phones get no card, compact
+  chips (36 px), the piece counts as one line scrolling sideways (`scroll_tabs_controller.js` scrolls the chosen count
+  into view, `data-scroll-tabs-current` on the "Other" form, the hidden edge fades), and period + members' filters fold
+  into one "Filters · All time · Czechia · First tries" line (`<details class="records-more">`). From md up: the card,
+  every row wrapping and in sight - the line hidden and the content shown through `::details-content`, older browsers
+  get it opened by `open_when_wide_controller.js`.
+- **Lenient query.** `RecordsFilter::fromRequest()` reads every value leniently: an empty or odd value is the default,
+  never a 400 (the "Other" count submitted empty gave an error page, 2026-12-11; the field is `required` too).
+
   Members' filters are locks for everybody else, opening the members modal. A members' filter asked by a URL is dropped
   for a non-member, and the page says so (`lockedAsked` → `records.locked_note`). **Exception:** a preset board's country
   path stays public, as those pages always were.

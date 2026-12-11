@@ -19934,6 +19934,7 @@ records:
     pieces: "Piezas"
     period: "Periodo"
     members: "Filtros para miembros"
+    button: "Filtros"
   type:
     solo: "Individual"
     pairs: "Parejas"

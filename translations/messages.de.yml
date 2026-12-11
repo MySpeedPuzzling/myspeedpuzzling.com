@@ -19931,6 +19931,7 @@ records:
     pieces: "Teilezahl"
     period: "Zeitraum"
     members: "Filter für Mitglieder"
+    button: "Filter"
   type:
     solo: "Einzel"
     pairs: "Paare"

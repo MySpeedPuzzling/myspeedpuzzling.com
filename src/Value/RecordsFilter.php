@@ -61,23 +61,27 @@ final readonly class RecordsFilter
         null|int $pathPieces = null,
         null|CountryCode $pathCountry = null,
     ): self {
-        $query = $request->query;
+        // Every value is read leniently: a hand-edited or empty query value (the "Other" count submitted empty) is the
+        // default, never a 400 (InputBag::getInt()/getString()/getBoolean() throw on what they cannot convert)
+        $query = $request->query->all();
+        $text = static fn (string $key): string => is_string($query[$key] ?? null) ? trim($query[$key]) : '';
+        $flag = static fn (string $key): bool => filter_var($text($key), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? false;
 
-        $type = $pathType ?? $query->getString('type', 'solo');
+        $type = $pathType ?? ($text('type') !== '' ? $text('type') : 'solo');
         $type = in_array($type, self::TYPES, true) ? $type : 'solo';
 
-        $pieces = $pathPieces ?? $query->getInt('pieces', self::DEFAULT_PIECES);
-        $pieces = $pieces >= 1 && $pieces <= 100_000 ? $pieces : self::DEFAULT_PIECES;
+        $pieces = $pathPieces ?? filter_var($text('pieces'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100_000]]);
+        $pieces = is_int($pieces) ? $pieces : self::DEFAULT_PIECES;
 
-        $period = RecordsPeriod::tryFrom($query->getString('period')) ?? RecordsPeriod::AllTime;
+        $period = RecordsPeriod::tryFrom($text('period')) ?? RecordsPeriod::AllTime;
         $locked = [];
 
         $customFrom = null;
         $customTo = null;
 
         if ($period === RecordsPeriod::Custom) {
-            $customFrom = self::day($query->getString('from'));
-            $customTo = self::day($query->getString('to'));
+            $customFrom = self::day($text('from'));
+            $customTo = self::day($text('to'));
 
             if ($customFrom !== null && $customTo !== null && $customTo < $customFrom) {
                 [$customFrom, $customTo] = [$customTo, $customFrom];
@@ -95,7 +99,7 @@ final readonly class RecordsFilter
 
         // The country of a preset board's path stays public (those pages were always open); as a filter it is the members'
         $country = $pathCountry;
-        $queryCountry = $query->getString('country');
+        $queryCountry = $text('country');
 
         if ($country === null && $queryCountry !== '') {
             $country = CountryCode::fromCode(strtolower($queryCountry));
@@ -106,8 +110,8 @@ final readonly class RecordsFilter
             }
         }
 
-        $firstTry = $query->getBoolean('first_try');
-        $unboxed = $query->getBoolean('unboxed');
+        $firstTry = $flag('first_try');
+        $unboxed = $flag('unboxed');
 
         if ($isMember === false) {
             if ($firstTry) {

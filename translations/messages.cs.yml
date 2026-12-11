@@ -19929,6 +19929,7 @@ records:
     pieces: "Počet dílků"
     period: "Období"
     members: "Filtry pro členy"
+    button: "Filtry"
   type:
     solo: "Jednotlivci"
     pairs: "Páry"

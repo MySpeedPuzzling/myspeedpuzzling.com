@@ -20187,6 +20187,7 @@ records:
     pieces: "Pieces"
     period: "Period"
     members: "Members' filters"
+    button: "Filters"
   type:
     solo: "Solo"
     pairs: "Pairs"

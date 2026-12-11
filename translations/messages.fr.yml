@@ -19927,6 +19927,7 @@ records:
     pieces: "Pièces"
     period: "Période"
     members: "Filtres réservés aux membres"
+    button: "Filtres"
   type:
     solo: "Solo"
     pairs: "Paires"

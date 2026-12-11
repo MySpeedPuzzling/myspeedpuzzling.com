@@ -307,6 +307,36 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * The Level board's "This month" list (XpBoardPeriod) is a ranked list of its own, read from the XP ledger - not
+     * the all-time branch: a bystander sees the blocked player on it, the blocker does not
+     */
+    public function testTheLevelBoardThisMonthLeavesOutTheBlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $playerIds = [self::BLOCKED, self::BYSTANDER];
+        foreach ($playerIds as $playerId) {
+            $database->executeStatement('UPDATE player SET xp_total = 500, experience_system_opted_out = false WHERE id = :id', ['id' => $playerId]);
+            $database->executeStatement(
+                "INSERT INTO xp_entry (id, player_id, amount, reason, in_weekly_delta, earned_at, created_at) VALUES (:id, :player, 120, 'solve_base', true, '2026-10-05 18:00', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId],
+            );
+        }
+        $this->block();
+        $url = '/en/ladder/level?period=month';
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        self::assertStringContainsString(self::BLOCKED_NAME, $page, 'The blocked player must be on this month\'s list - else it is no canary.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $page = (string) $browser->request('GET', $url)->filter('table.lb-table')->html();
+        self::assertStringContainsString('board-row-' . self::BYSTANDER, $page, 'The blocker\'s list must show the others.');
+        self::assertStringNotContainsString(self::BLOCKED, $page, 'The blocker is shown a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $page, 'The blocker is shown a player they blocked.');
+    }
+
     private function block(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(

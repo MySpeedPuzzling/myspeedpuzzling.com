@@ -265,6 +265,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The Level board's "This month" list (XpBoardPeriod) reads the XP ledger in a branch of its own: a global ranking,
+     * so a private player is on it for nobody - not a guest, not a stranger, not a friend on her allow list
+     */
+    public function testTheLevelBoardThisMonthIsClosedToAPrivatePlayer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $playerIds = [self::OWNER, PlayerFixture::PLAYER_REGULAR];
+        foreach ($playerIds as $playerId) {
+            $database->executeStatement('UPDATE player SET xp_total = 500, experience_system_opted_out = false WHERE id = :id', ['id' => $playerId]);
+            $database->executeStatement(
+                "INSERT INTO xp_entry (id, player_id, amount, reason, in_weekly_delta, earned_at, created_at) VALUES (:id, :player, 120, 'solve_base', true, '2026-10-05 18:00', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId],
+            );
+        }
+        $url = '/en/ladder/level?period=month';
+
+        // Public for a moment: then she is on the list - else this is no canary
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url), 'Public, she must be on this month\'s list.');
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
+            if ($viewerId === null) {
+                $browser->getCookieJar()->clear();
+            } else {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $page = $this->get($browser, $url);
+            $who = $viewerId ?? 'guest';
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $page, "This month's list must list the others for {$who}.");
+            self::assertStringNotContainsString(self::OWNER_NAME, $page, "A private player is on this month's Level list for {$who}.");
+            self::assertStringNotContainsString(self::OWNER, $page, "A private player's id is on this month's Level list for {$who}.");
+        }
+    }
+
     private function makeHerAnArtist(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(

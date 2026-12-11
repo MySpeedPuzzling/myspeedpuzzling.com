@@ -120,7 +120,7 @@ def side_measures(lab: np.ndarray, quad: Sequence[Sequence[float]]) -> list[dict
         d = b - a
         length = float(np.linalg.norm(d))
         if length < 8:
-            out.append({"side": name, "support": 0.0, "continues": 1.0, "photoEdge": False, "length": 0.0})
+            out.append({"side": name, "support": 0.0, "continues": 1.0, "similarity": None, "photoEdge": False, "length": 0.0})
             continue
         t = d / length
         n = np.array([t[1], -t[0]])

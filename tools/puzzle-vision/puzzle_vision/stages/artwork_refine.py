@@ -1017,7 +1017,7 @@ def refine(rgb: np.ndarray, a: np.ndarray, fp: dict[str, Any], source: tuple[int
     widened = set(g["signals"].get("widened") or {})  # moved out for want of an edge: a photo border there proves nothing
     confirmed = sum(1 for m in final_sides
                     if m["side"] in by_face or (side_ok(m) and m["side"] not in widened))
-    signals["finalSides"] = [{k: m[k] for k in ("side", "support", "similarity", "photoEdge")} for m in final_sides]
+    signals["finalSides"] = [{k: m.get(k) for k in ("side", "support", "similarity", "photoEdge")} for m in final_sides]
     if v12:
         # 1.2 (review proposal 5): the hypotheses behind the crop, stored now so a later version can choose without a
         # re-run - which hypothesis set each side, and the conservative crop (per side the outer of the first pass's

@@ -36,6 +36,9 @@ from .base import Prepared, Stage
 PROMPT_VERSION = "v2.1"
 CROP_SIDE = 512
 MAX_TOKENS = 700
+# a rare answer (about 1 in 12,000: long lists of characters / places) runs past MAX_TOKENS and is cut mid-JSON - one
+# retry with this cap; greedy decoding, so every answer that fit before stays byte-for-byte the same (no version bump)
+MAX_TOKENS_RETRY = 1400
 MAX_OCR_LINES = 12
 
 THEMES = ["animals", "pets", "birds", "sea_underwater", "landscape_nature", "flowers_garden", "countryside_village",
@@ -404,7 +407,8 @@ class DescribeStage(Stage):
         tok = self.proc.tokenizer if hasattr(self.proc, "tokenizer") else self.proc
         self.logits = build_json_schema_logits_processor(tok, json_schema())  # once per process
 
-    def answer(self, crop_rgb: Any, title: str | None, ocr_lines: list[str]) -> tuple[str, dict[str, int], dict[str, Any] | None]:
+    def answer(self, crop_rgb: Any, title: str | None, ocr_lines: list[str],
+               max_tokens: int = MAX_TOKENS) -> tuple[str, dict[str, int], dict[str, Any] | None]:
         prompt = self._template(self.proc, self.net.config, messages(title, ocr_lines), num_images=1)
         im = Image.fromarray(crop_rgb)
         im.thumbnail((CROP_SIDE, CROP_SIDE), Image.LANCZOS)
@@ -413,7 +417,7 @@ class DescribeStage(Stage):
             path = f.name
         recorder = ChoiceRecorder(self.logits.clone())  # clone = a fresh matcher per image
         try:
-            r = self._generate(self.net, self.proc, prompt, image=[path], max_tokens=MAX_TOKENS, temperature=0.0,
+            r = self._generate(self.net, self.proc, prompt, image=[path], max_tokens=max_tokens, temperature=0.0,
                                verbose=False, logits_processors=[recorder])
         finally:
             os.unlink(path)
@@ -429,4 +433,9 @@ class DescribeStage(Stage):
         lines = ocr_lines_in_crop(p.upstream.get("ocr"), p.upstream.get("artwork"))
         title = p.item.name or None
         text, tokens, probs = self.answer(p.subject, title, lines)
+        if tokens.get("generation", 0) >= MAX_TOKENS:
+            try:
+                parse(text)
+            except ValueError:  # cut off at the cap (json.JSONDecodeError is a ValueError) - once more with room
+                text, tokens, probs = self.answer(p.subject, title, lines, max_tokens=MAX_TOKENS_RETRY)
         return build_payload(text, lines, title, tokens, probs)

@@ -1,0 +1,115 @@
+{#
+    The members' filter sheet of the statistics page (Insights' pattern: an in-page modal, full screen on a phone, in the
+    apps too). Every input is a Live model - a change re-renders the page behind the sheet right away. Sizes and brands
+    are the ones the period has in every scope.
+#}
+<div class="modal fade" id="pstats-filters-modal" tabindex="-1" aria-labelledby="pstats-filters-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="pstats-filters-title">{{ 'statistics.page.filters'|trans }}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+            <div class="modal-body pstats-sheet">
+                <fieldset class="pstats-sheet__group">
+                    <legend class="pstats-sheet__title">{{ 'statistics.page.own_dates'|trans }}</legend>
+                    <div class="pstats-sheet__dates">
+                        <label class="form-label fs-sm mb-0">
+                            {{ 'statistics.page.date_from'|trans }}
+                            <input type="date" class="form-control form-control-sm" data-model="on(change)|from" value="{{ this.from }}" min="{{ constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') }}-01-01" max="{{ this.now|date('Y-m-d') }}">
+                        </label>
+                        <label class="form-label fs-sm mb-0">
+                            {{ 'statistics.page.date_to'|trans }}
+                            <input type="date" class="form-control form-control-sm" data-model="on(change)|to" value="{{ this.to }}" min="{{ constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') }}-01-01" max="{{ this.now|date('Y-m-d') }}">
+                        </label>
+                    </div>
+                    <p class="pstats-sheet__help">{{ 'statistics.page.own_dates_help'|trans }}</p>
+                </fieldset>
+
+                <fieldset class="pstats-sheet__group">
+                    <legend class="pstats-sheet__title">{{ 'statistics.page.filter.solves'|trans }}</legend>
+                    <div class="pstats-sheet__options">
+                        <label class="pstats-chip">
+                            <input type="checkbox" class="visually-hidden" data-model="firstTries" value="1" {{ filters.onlyFirstTries ? 'checked' }}>
+                            <span>{{ 'statistics.page.filter.first_tries'|trans }}</span>
+                        </label>
+                        <label class="pstats-chip">
+                            <input type="checkbox" class="visually-hidden" data-model="unboxed" value="1" {{ filters.onlyUnboxed ? 'checked' }}>
+                            <span>{{ 'statistics.page.filter.unboxed'|trans }}</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="pstats-sheet__group">
+                    <legend class="pstats-sheet__title">{{ 'statistics.page.filter.where'|trans }}</legend>
+                    <div class="pstats-sheet__options">
+                        {% for value in ['', 'events', 'home'] %}
+                            <button type="button" class="pstats-chip" aria-pressed="{{ (filters.where ?? '') == value ? 'true' : 'false' }}"
+                                    data-action="live#action" data-live-action-param="choose" data-live-filter-param="where" data-live-value-param="{{ value }}">
+                                <span>{{ ('statistics.page.filter.where_' ~ (value ?: 'any'))|trans }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <fieldset class="pstats-sheet__group">
+                    <legend class="pstats-sheet__title">{{ 'statistics.page.filter.timing'|trans }}</legend>
+                    <div class="pstats-sheet__options">
+                        {% for value in ['', 'timed', 'relax'] %}
+                            <button type="button" class="pstats-chip" aria-pressed="{{ (filters.timing ?? '') == value ? 'true' : 'false' }}"
+                                    data-action="live#action" data-live-action-param="choose" data-live-filter-param="timing" data-live-value-param="{{ value }}">
+                                <span>{{ ('statistics.page.filter.timing_' ~ (value ?: 'any'))|trans }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                {% if report.sizeOptions is not empty or filters.pieces is not empty %}
+                    <fieldset class="pstats-sheet__group">
+                        <legend class="pstats-sheet__title">{{ 'statistics.page.sizes.title'|trans }}</legend>
+                        <div class="pstats-sheet__options">
+                            {% set listed = report.sizeOptions|map(option => option.pieces) %}
+                            {% for option in report.sizeOptions %}
+                                <label class="pstats-chip">
+                                    <input type="checkbox" class="visually-hidden" data-model="pieces[]" value="{{ option.pieces }}" {{ option.pieces in filters.pieces ? 'checked' }}>
+                                    <span>{{ 'statistics.page.pieces_short'|trans({'%pieces%': option.pieces|locale_number}) }} <span class="pstats-chip__count">{{ option.solves|locale_number }}</span></span>
+                                </label>
+                            {% endfor %}
+                            {% for pieces in filters.pieces|filter(pieces => pieces not in listed) %}
+                                <label class="pstats-chip">
+                                    <input type="checkbox" class="visually-hidden" data-model="pieces[]" value="{{ pieces }}" checked>
+                                    <span>{{ 'statistics.page.pieces_short'|trans({'%pieces%': pieces|locale_number}) }} <span class="pstats-chip__count">0</span></span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endif %}
+
+                {% if report.brandOptions is not empty or filters.brands is not empty %}
+                    <fieldset class="pstats-sheet__group">
+                        <legend class="pstats-sheet__title">{{ 'statistics.page.brands.title'|trans }}</legend>
+                        <div class="pstats-sheet__options">
+                            {% set listed = report.brandOptions|map(option => option.name) %}
+                            {% for option in report.brandOptions %}
+                                <label class="pstats-chip">
+                                    <input type="checkbox" class="visually-hidden" data-model="brands[]" value="{{ option.name }}" {{ option.name in filters.brands ? 'checked' }}>
+                                    <span>{{ option.name }} <span class="pstats-chip__count">{{ option.solves|locale_number }}</span></span>
+                                </label>
+                            {% endfor %}
+                            {% for brand in filters.brands|filter(brand => brand not in listed) %}
+                                <label class="pstats-chip">
+                                    <input type="checkbox" class="visually-hidden" data-model="brands[]" value="{{ brand }}" checked>
+                                    <span>{{ brand }} <span class="pstats-chip__count">0</span></span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endif %}
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-link btn-sm" data-action="live#action" data-live-action-param="clearFilters">{{ 'statistics.page.clear_filters'|trans }}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">{{ 'statistics.page.show_results'|trans }}</button>
+            </div>
+        </div>
+    </div>
+</div>

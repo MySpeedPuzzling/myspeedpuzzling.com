@@ -79,7 +79,6 @@ paths:
   - "templates/**/*code_inputs*"
   - "templates/**/*codes_help*"
   - "templates/**/*pieces*"
-  - "assets/**/*pieces*"
   - "src/Entity/Puzzle.php"
   - "templates/puzzles.html.twig"
   - "templates/puzzle_detail*"

@@ -1,261 +1,250 @@
-<div {{ attributes }}>
-    {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-        <div class="form-check form-switch my-3">
-            <input
-                data-model="onlyFirstTries"
-                type="checkbox"
-                class="form-check-input"
-                role="switch"
-                id="only-first-attempt"
-                {{ this.onlyFirstTries ? 'checked' }}>
-            <label for="only-first-attempt" class="form-check-label">{{ 'only_first_tries_filter'|trans }}</label>
-        </div>
-    {% else %}
-        <button
-            class="btn btn-outline-primary btn-sm position-relative pe-4"
-            data-bs-toggle="modal"
-            data-bs-target="#membersExclusiveModal"
-        >
-            <i class="bi-filter"></i>
-            {{ 'only_first_tries_filter'|trans }}
-            <i class="ci-locked position-absolute fs-sm" style="right: 4px;top: 7px;"></i>
-        </button>
-    {% endif %}
+{#
+    The statistics page (docs/features/player-statistics.md): the player's raw numbers for a period - what the data
+    says, never what we think of it (that is Insights). Free viewers: the four numbers, the longest streak, the top
+    three sizes and brands, one lock line per members' section with its real count, and one "More with membership"
+    box whose picture is made up (the same for everybody - none of the player's data behind the blur).
+#}
+{% import 'player_statistics/_macros.html.twig' as stats %}
 
-    {% if overallStatistics.solvedPuzzle.count == 0 %}
-        <div class="my-3" role="alert">
-            {{ 'statistics.no_results'|trans|raw }}
+{% set report = this.report %}
+{% set period = report.period %}
+{% set totals = report.totals %}
+{% set previous = report.previousTotals %}
+{% set is_member = this.isMember %}
+{% set filters = report.filters %}
+
+{% if period.kind == 'month' %}
+    {% set period_label = ('dates.months.' ~ (period.from|date('n')))|trans ~ ' ' ~ period.from|date('Y') %}
+    {% set period_words = 'statistics.page.in_period.month'|trans({'%period%': period_label}) %}
+    {% set compared_with = 'statistics.page.vs'|trans({'%period%': ('dates.months.' ~ (period.from|date_modify('-1 month')|date('n')))|trans}) %}
+{% elseif period.kind == 'year' %}
+    {% set period_label = period.from|date('Y') %}
+    {% set period_words = 'statistics.page.in_period.year'|trans({'%period%': period_label}) %}
+    {% set compared_with = 'statistics.page.vs'|trans({'%period%': period.from|date('Y') - 1}) %}
+{% elseif period.kind == 'range' %}
+    {% set period_label = period.from|format_date('medium', timezone: false) ~ ' – ' ~ period.to|format_date('medium', timezone: false) %}
+    {% set period_words = 'statistics.page.in_period.range'|trans %}
+    {% set compared_with = 'statistics.page.vs_days_before'|trans({'%count%': period.days}) %}
+{% else %}
+    {% set period_label = 'statistics.page.since'|trans({'%period%': period.from|format_date(pattern: 'statistics.page.since_pattern'|trans, timezone: false)}) %}
+    {% set period_words = 'statistics.page.in_period.all'|trans %}
+    {% set compared_with = '' %}
+{% endif %}
+
+<div {{ attributes.defaults({class: 'pstats'}) }} data-testid="player-statistics">
+    {# --- Period: Month · Year · All time, ‹ the period › and the picker ------------------------------------------ #}
+    <div class="pstats-period">
+        <div class="pstats-segmented" role="group" aria-label="{{ 'statistics.page.period'|trans }}">
+            {% for kind in ['month', 'year', 'all'] %}
+                <button type="button"
+                        class="pstats-segmented__option{{ period.kind == kind ? ' is-active' }}"
+                        aria-pressed="{{ period.kind == kind ? 'true' : 'false' }}"
+                        data-action="live#action"
+                        data-live-action-param="showPeriod"
+                        data-live-kind-param="{{ kind }}"
+                        data-testid="period-{{ kind }}">
+                    {{- ('statistics.page.period_' ~ kind)|trans -}}
+                </button>
+            {% endfor %}
         </div>
 
-        {# The owner's own empty statistics are a starting line, not a dead end #}
-        {% if logged_user.profile is not null and logged_user.profile.playerId == this.playerId %}
-            <div class="d-grid d-sm-block mb-3">
-                <a class="btn btn-primary" href="{{ path('puzzle_add') }}"><i class="ci-time me-1"></i>{{ (this.hasAnyResults ? 'my_activity.add_time' : 'onboarding.checklist.step.log_puzzle')|trans }}</a>
-                <a class="btn btn-link" href="{{ path('getting_started') }}#track">{{ 'onboarding.checklist.guide_link'|trans }}</a>
+        <div class="pstats-stepper">
+            {% if period.kind in ['month', 'year'] %}
+                <button type="button" class="pstats-stepper__arrow"
+                        data-action="live#action" data-live-action-param="step" data-live-direction-param="-1"
+                        aria-label="{{ 'statistics.page.previous_period'|trans }}"
+                        {{ this.canStepBack ? '' : 'disabled' }}>
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+            {% endif %}
+
+            <div class="dropdown pstats-picker">
+                <button type="button" class="pstats-picker__toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="period-picker">
+                    <i class="ci-calendar" aria-hidden="true"></i>
+                    <span>{{ period_label }}</span>
+                    <i class="bi bi-chevron-down pstats-picker__caret" aria-hidden="true"></i>
+                </button>
+                <div class="dropdown-menu pstats-picker__menu">
+                    {% set picker_year = this.pickerYear %}
+                    <div class="pstats-picker__years nav" role="tablist">
+                        {% for year in this.pickerYears %}
+                            <button type="button"
+                                    class="pstats-picker__year{{ year == picker_year ? ' active' }}"
+                                    data-bs-toggle="pill"
+                                    data-bs-target="#pstats-picker-{{ year }}"
+                                    role="tab"
+                                    aria-controls="pstats-picker-{{ year }}"
+                                    aria-selected="{{ year == picker_year ? 'true' : 'false' }}">
+                                {{- year -}}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <div class="tab-content">
+                        {% for year in this.pickerYears %}
+                            <div class="tab-pane{{ year == picker_year ? ' show active' }}" id="pstats-picker-{{ year }}" role="tabpanel">
+                                <button type="button" class="pstats-picker__whole-year{{ period.kind == 'year' and period.from|date('Y') == year ? ' is-active' }}"
+                                        data-action="live#action" data-live-action-param="selectYear" data-live-year-param="{{ year }}">
+                                    {{ 'statistics.page.whole_year'|trans({'%year%': year}) }}
+                                    <span class="pstats-picker__count">{{ this.solvesInYear(year)|locale_number }}</span>
+                                </button>
+                                <div class="pstats-picker__months">
+                                    {% for month in 1..12 %}
+                                        {% set solves = this.solvesInMonth(year, month) %}
+                                        {% set is_current = period.kind == 'month' and period.from|date('Y') == year and period.from|date('n') == month %}
+                                        <button type="button"
+                                                class="pstats-picker__month{{ is_current ? ' is-active' }}{{ solves > 0 ? ' has-solves' }}"
+                                                data-action="live#action" data-live-action-param="selectMonth" data-live-year-param="{{ year }}" data-live-month-param="{{ month }}"
+                                                {{ this.isFutureMonth(year, month) ? 'disabled' }}
+                                                aria-label="{{ ('dates.months.' ~ month)|trans }} {{ year }}{{ solves > 0 ? ' · ' ~ 'statistics.page.puzzles_count'|trans({'%count%': solves, '%number%': solves|locale_number}) }}">
+                                            {{- (2000 ~ '-' ~ month ~ '-01')|format_date(pattern: 'LLL', timezone: false)|trim('.') -}}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% if is_member %}
+                        <div class="pstats-picker__own">
+                            <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal">
+                                <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>{{ 'statistics.page.own_dates'|trans }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
             </div>
-            <p class="fs-sm mb-3" data-testid="empty-results-import">{{ 'import_guide.entry.question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
+
+            {% if period.kind in ['month', 'year'] %}
+                <button type="button" class="pstats-stepper__arrow"
+                        data-action="live#action" data-live-action-param="step" data-live-direction-param="1"
+                        aria-label="{{ 'statistics.page.next_period'|trans }}"
+                        {{ this.canStepForward ? '' : 'disabled' }}>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    {# --- Scope chips and the filters --------------------------------------------------------------------------- #}
+    {% set counts = report.scopeCounts %}
+    {% set used_types = [counts.solo, counts.pair, counts.team]|filter(count => count > 0)|length %}
+    <div class="pstats-scope">
+        {% if used_types > 1 or report.scope.value != 'all' %}
+            <div class="pstats-chips" role="group" aria-label="{{ 'statistics.page.scope'|trans }}">
+                {% for key in ['all', 'solo', 'pair', 'team'] %}
+                    {% if key == 'all' or counts[key] > 0 or report.scope.value == key %}
+                        <button type="button" class="pstats-chip" aria-pressed="{{ report.scope.value == key ? 'true' : 'false' }}"
+                                data-action="live#action" data-live-action-param="selectScope" data-live-scope-param="{{ key }}" data-testid="scope-{{ key }}">
+                            <span>{{ ('statistics.page.scope_' ~ key)|trans }} <span class="pstats-chip__count">{{ counts[key]|locale_number }}</span></span>
+                        </button>
+                    {% endif %}
+                {% endfor %}
+            </div>
         {% endif %}
 
-        <div class="text-center">
-            <img src="{{ asset('img/no-statistics.jpg') }}" alt="No statistics for this time period" class="img-fluid rounded-4 shadow mt-3" width="1024" height="1024">
+        {% if is_member %}
+            <button type="button" class="pstats-filters-button{{ filters.activeCount > 0 ? ' is-on' }}" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal" data-testid="statistics-filters">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                {{ 'statistics.page.filters'|trans }}{% if filters.activeCount > 0 %} · {{ filters.activeCount }}{% endif %}
+            </button>
+        {% else %}
+            <button type="button" class="pstats-filters-button is-locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="statistics-filters-locked">
+                <i class="ci-locked" aria-hidden="true"></i>
+                {{ 'statistics.page.filters'|trans }}
+            </button>
+        {% endif %}
+    </div>
+
+    {% if is_member and filters.activeCount > 0 %}
+        <div class="pstats-active-filters">
+            {% if filters.onlyFirstTries %}<span class="pstats-pill">{{ 'statistics.page.filter.first_tries'|trans }}</span>{% endif %}
+            {% if filters.onlyUnboxed %}<span class="pstats-pill">{{ 'statistics.page.filter.unboxed'|trans }}</span>{% endif %}
+            {% if filters.where is not null %}<span class="pstats-pill">{{ ('statistics.page.filter.where_' ~ filters.where)|trans }}</span>{% endif %}
+            {% if filters.timing is not null %}<span class="pstats-pill">{{ ('statistics.page.filter.timing_' ~ filters.timing)|trans }}</span>{% endif %}
+            {% for pieces in filters.pieces %}<span class="pstats-pill">{{ 'statistics.page.pieces_short'|trans({'%pieces%': pieces|locale_number}) }}</span>{% endfor %}
+            {% for brand in filters.brands %}<span class="pstats-pill">{{ brand }}</span>{% endfor %}
+            <button type="button" class="btn btn-link btn-sm p-0" data-action="live#action" data-live-action-param="clearFilters">{{ 'statistics.page.clear_filters'|trans }}</button>
+        </div>
+    {% endif %}
+
+    {% if totals.solves == 0 and totals.pieces == 0 %}
+        {# --- Nothing in this period --------------------------------------------------------------------------- #}
+        <div class="pstats-empty">
+            {% if filters.activeCount > 0 or report.scope.value != 'all' %}
+                <p class="mb-0">{{ 'statistics.page.empty_filtered'|trans }}</p>
+            {% else %}
+                <div class="mb-3" role="alert">{{ 'statistics.no_results'|trans|raw }}</div>
+
+                {# The owner's own empty statistics are a starting line, not a dead end #}
+                {% if this.isOwner %}
+                    <div class="d-grid d-sm-block mb-3">
+                        <a class="btn btn-primary" href="{{ path('puzzle_add') }}"><i class="ci-time me-1"></i>{{ (this.firstResultDate is not null ? 'my_activity.add_time' : 'onboarding.checklist.step.log_puzzle')|trans }}</a>
+                        <a class="btn btn-link" href="{{ path('getting_started') }}#track">{{ 'onboarding.checklist.guide_link'|trans }}</a>
+                    </div>
+                    <p class="fs-sm mb-0" data-testid="empty-results-import">{{ 'import_guide.entry.question'|trans }} <a href="{{ path('import_guide') }}">{{ 'import_guide.entry.bring'|trans }}</a></p>
+                {% endif %}
+            {% endif %}
         </div>
     {% else %}
-        <div class="row mb-4">
-            {% if
-                overallStatistics.solvedPuzzle.count != soloStatistics.solvedPuzzle.count
-                and overallStatistics.solvedPuzzle.count != duoStatistics.solvedPuzzle.count
-                and overallStatistics.solvedPuzzle.count != teamStatistics.solvedPuzzle.count
-            %}
-                <div class="col-md-6 col-lg-4 my-2">
-                    <div class="card card-body shadow">
-                        <div class="d-flex justify-content-between">
-                            <h4 class="mb-0">
-                                {{ include('_puzzle_icon.html.twig', {class: ''}) }}
-                                {{ overallStatistics.solvedPuzzle.count }}
-                            </h4>
-                            <div class="text-end">
-                                {{ 'statistics.puzzle_solved'|trans }}
-                                {{ include('_player_statistics_timed_relax_split.html.twig', {solved: overallStatistics.solvedPuzzle}) }}
-                            </div>
-                        </div>
-
-                        {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-                            <div class="position-relative mt-2 mx-auto text-center" style="width: 100%;">
-                                {{ render_chart(overallManufacturersChart) }}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    {% if logged_user.profile is null or not logged_user.profile.activeMembership %}
-                        <div class="card card-body shadow mt-1">
-                            <div class="statistics-brands-chart-placeholder d-flex justify-content-between align-items-center">
-                                <div class="w-100 text-center">
-                                    <button
-                                        class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm shadow-custom text-wrap"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#membersExclusiveModal"
-                                    >
-                                        <i class="ci-locked me-1"></i>
-                                        {{ 'membership.members_exclusive_button'|trans }}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    {% endif %}
-                </div>
-
-                <div class="col-md-6 col-lg-4 my-2">
-                    <div class="card card-body shadow">
-                        <div class="d-flex justify-content-between">
-                            <h4 class="mb-0">
-                                <i class="bi-stopwatch"></i>
-                                {{ overallStatistics.timeSpentSolving.total|puzzlingTime }}
-                            </h4>
-                            <div class="text-end">
-                                {{ 'statistics.time_spent'|trans }}
-                            </div>
-                        </div>
-
-                        {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-                            <div style="width: 100%;height: 200px;" data-controller="time-chart" class="position-relative mt-2 mx-auto text-center">
-                                {{ render_chart(overallPuzzlingTimeChart) }}
-                            </div>
-                        {% endif %}
-
-                        {{ include('_player_statistics_time_relax_note.html.twig', {relax_count: overallStatistics.solvedPuzzle.relaxCount}) }}
-                    </div>
-
-                    {% if logged_user.profile is null or not logged_user.profile.activeMembership %}
-                        {% if overallStatistics.solvedPuzzle.countPerManufacturer|length > 0 %}
-                            <div class="card card-body shadow mt-2">
-                                <div class="d-flex justify-content-between">
-                                    <h4 class="mb-0">
-                                        {{ include('_puzzle_icon.html.twig', {class: ''}) }}
-                                        {% for manufacturer, solvedCount in overallStatistics.solvedPuzzle.countPerManufacturer %}
-                                            {% if loop.first %}
-                                                {{ solvedCount }}&times;<br>
-                                                <small>{{ manufacturer }}</small>
-                                            {% endif %}
-                                        {% endfor %}
-                                    </h4>
-                                    <div class="text-end">
-                                        {{ 'statistics.most_solved_brand'|trans }}
-                                    </div>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        <div class="card card-body shadow mt-1">
-                            <div class="statistics-time-spent-chart-placeholder d-flex justify-content-between align-items-center">
-                                <div class="w-100 text-center">
-                                    <button
-                                        class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm shadow-custom text-wrap"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#membersExclusiveModal"
-                                    >
-                                        <i class="ci-locked me-1"></i>
-                                        {{ 'membership.members_exclusive_button'|trans }}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    {% endif %}
-                </div>
-            {% endif %}
-
-            {% if not streakOptedOut %}
-                <div class="col-md-6 col-lg-4">
-                    <div class="card card-body shadow my-2">
-                        <div class="d-flex justify-content-between">
-                            <h4 class="mb-0">
-                                <i class="bi-fire"></i>
-                                {{ overallStatistics.longestStreak }}
-                            </h4>
-                            <div class="text-end">
-                                {{ 'statistics.longest_streak'|trans }}<br>
-                                <small class="text-muted">{{ 'statistics.longest_streak_help'|trans }}</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
-
-                {% if
-                    overallStatistics.solvedPuzzle.count != soloStatistics.solvedPuzzle.count
-                    and overallStatistics.solvedPuzzle.count != duoStatistics.solvedPuzzle.count
-                    and overallStatistics.solvedPuzzle.count != teamStatistics.solvedPuzzle.count
-                %}
-                    <div class="card card-body shadow my-2">
-                        <div class="d-flex justify-content-between">
-                            <h4 class="mb-0">
-                                {{ include('_puzzle_icon.html.twig', {class: ''}) }}
-                                {{ overallStatistics.totalPieces }}
-                            </h4>
-                            <div class="text-end">
-                                {{ 'statistics.total_pieces'|trans }}
-                            </div>
-                        </div>
-                    </div>
+        {# --- The four numbers -------------------------------------------------------------------------------- #}
+        {% set show_deltas = is_member and previous is not null %}
+        <ul class="pstats-tiles" role="list" data-testid="statistics-tiles">
+            <li class="pstats-tile">
+                <span class="pstats-tile__label">{{ 'statistics.page.tiles.solves'|trans }}</span>
+                <span class="pstats-tile__value">{{ totals.solves|locale_number }}</span>
+                {% if totals.relaxSolves > 0 %}
+                    <span class="pstats-tile__sub" data-testid="timed-relax-split">{{ 'statistics.timed_count'|trans({'%count%': totals.timedSolves|locale_number}) }} · {{ 'statistics.relax_count'|trans({'%count%': totals.relaxSolves|locale_number}) }}</span>
                 {% endif %}
-        </div>
-
-        <div class="puzzle-category-types mt-3 my-2" role="tablist">
-            {% if soloStatistics.solvedPuzzle.count > 0 %}
-                <button class="btn active" id="solo-tab" data-bs-toggle="tab" data-bs-target="#solo" type="button" role="tab" aria-controls="solo" aria-selected="true">
-                    <span class="users-icons"><i class="ci-user"></i></span>
-                    {{ 'ladder.solo'|trans }}
-                </button>
-            {% endif %}
-
-            {% if duoStatistics.solvedPuzzle.count > 0 %}
-                <button class="btn {{ soloStatistics.solvedPuzzle.count == 0 ? 'active' }}" id="duo-tab" data-bs-toggle="tab" data-bs-target="#duo" type="button" role="tab" aria-controls="duo" aria-selected="false">
-                    <span class="users-icons duo"><i class="ci-user"></i><i class="ci-user"></i></span>
-                    {{ 'ladder.duo'|trans }}
-                </button>
-            {% endif %}
-
-            {% if teamStatistics.solvedPuzzle.count > 0 %}
-                <button class="btn {{ soloStatistics.solvedPuzzle.count == 0 and duoStatistics.solvedPuzzle.count == 0 ? 'active' }}" id="team-tab" data-bs-toggle="tab" data-bs-target="#team" type="button" role="tab" aria-controls="team" aria-selected="false">
-                    <span class="users-icons team"><i class="ci-user"></i><i class="ci-user"></i><i class="ci-user"></i><i class="ci-user"></i></span>
-                    {{ 'ladder.team'|trans }}
-                </button>
-            {% endif %}
-        </div>
-
-        <div class="tab-content">
-            {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-                {% if soloStatistics.solvedPuzzle.count > 0 %}
-                    <div class="tab-pane fade show active" id="solo" role="tabpanel" aria-labelledby="solo-tab">
-                        {{ include('_player_statistics_category.html.twig', {
-                            'statistics': soloStatistics,
-                            'manufacturers_chart': soloManufacturersChart,
-                            'puzzling_time_chart': soloPuzzlingTimeChart,
-                            'pieces_chart': soloPiecesChart,
-                        }) }}
-                    </div>
+                {% if show_deltas %}{{ stats.delta(totals.solves - previous.solves, (totals.solves - previous.solves)|abs|locale_number, compared_with) }}{% endif %}
+            </li>
+            <li class="pstats-tile">
+                <span class="pstats-tile__label">{{ 'statistics.page.tiles.pieces'|trans }}</span>
+                <span class="pstats-tile__value">{{ totals.pieces|locale_number }}</span>
+                <span class="pstats-tile__sub">{{ 'statistics.page.tiles.pieces_sub'|trans({'%count%': totals.distinctPuzzles, '%number%': totals.distinctPuzzles|locale_number}) }}</span>
+                {% if show_deltas %}
+                    {% set change = totals.pieces - previous.pieces %}
+                    {{ stats.delta(change, previous.pieces >= 1000 ? ((change|abs / previous.pieces)|format_percent_number) : change|abs|locale_number, compared_with) }}
                 {% endif %}
-
-                {% if duoStatistics.solvedPuzzle.count > 0 %}
-                    <div class="tab-pane fade" id="duo" role="tabpanel" aria-labelledby="duo-tab">
-                        {{ include('_player_statistics_category.html.twig', {
-                            'statistics': duoStatistics,
-                            'manufacturers_chart': duoManufacturersChart,
-                            'puzzling_time_chart': duoPuzzlingTimeChart,
-                            'pieces_chart': duoPiecesChart,
-                        }) }}
-                    </div>
+            </li>
+            <li class="pstats-tile">
+                <span class="pstats-tile__label">{{ 'statistics.page.tiles.time'|trans }}</span>
+                <span class="pstats-tile__value">{{ stats.duration(totals.seconds) }}</span>
+                {% if totals.relaxSolves > 0 %}
+                    <span class="pstats-tile__sub" data-testid="time-relax-note">{{ 'statistics.page.tiles.time_sub'|trans }}</span>
                 {% endif %}
+                {% if show_deltas %}{{ stats.delta(totals.seconds - previous.seconds, stats.duration((totals.seconds - previous.seconds)|abs), compared_with) }}{% endif %}
+            </li>
+            <li class="pstats-tile">
+                <span class="pstats-tile__label">{{ 'statistics.page.tiles.days'|trans }}</span>
+                <span class="pstats-tile__value">{{ totals.activeDays|locale_number }}</span>
+                {% set days_so_far = period.daysSoFar(this.now) %}
+                <span class="pstats-tile__sub">{{ (days_so_far < period.days ? 'statistics.page.tiles.days_sub_so_far' : 'statistics.page.tiles.days_sub')|trans({'%count%': days_so_far, '%number%': days_so_far|locale_number}) }}</span>
+                {% if show_deltas %}{{ stats.delta(totals.activeDays - previous.activeDays, (totals.activeDays - previous.activeDays)|abs|locale_number, compared_with) }}{% endif %}
+            </li>
+        </ul>
 
-                {% if teamStatistics.solvedPuzzle.count > 0 %}
-                    <div class="tab-pane fade" id="team" role="tabpanel" aria-labelledby="team-tab">
-                        {{ include('_player_statistics_category.html.twig', {
-                            'statistics': teamStatistics,
-                            'manufacturers_chart': teamManufacturersChart,
-                            'puzzling_time_chart': teamPuzzlingTimeChart,
-                            'pieces_chart': teamPiecesChart,
-                        }) }}
-                    </div>
-                {% endif %}
+        {% if not this.streakOptedOut and totals.longestStreak >= 2 %}
+            <p class="pstats-streak">
+                <i class="bi bi-fire" aria-hidden="true"></i>
+                <span><strong>{{ 'statistics.page.streak_days'|trans({'%count%': totals.longestStreak, '%number%': totals.longestStreak|locale_number}) }}</strong> {{ 'statistics.page.streak_in'|trans({'%period%': period_words}) }}</span>
+                <a rel="nofollow" href="{{ path('activity_calendar', {playerId: this.playerId}) }}">{{ 'statistics.page.calendar_link'|trans }}</a>
+            </p>
+        {% endif %}
 
-            {% else %}
-                {% if soloStatistics.solvedPuzzle.count > 0 %}
-                    <div class="tab-pane fade show active" id="solo" role="tabpanel" aria-labelledby="solo-tab">
-                        {{ include('_player_statistics_category_placeholder.html.twig') }}
-                    </div>
-                {% endif %}
+        {% if is_member %}
+            {{ include('player_statistics/_member_sections.html.twig') }}
+        {% else %}
+            {{ include('player_statistics/_free_sections.html.twig') }}
+        {% endif %}
 
-                {% if duoStatistics.solvedPuzzle.count > 0 %}
-                    <div class="tab-pane fade" id="duo" role="tabpanel" aria-labelledby="duo-tab">
-                        {{ include('_player_statistics_category_placeholder.html.twig') }}
-                    </div>
-                {% endif %}
+        {% if this.isOwner %}
+            <p class="pstats-cross-link">
+                {{ 'statistics.page.insights_question'|trans }}
+                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>
+            </p>
+        {% endif %}
+    {% endif %}
 
-                {% if teamStatistics.solvedPuzzle.count > 0 %}
-                    <div class="tab-pane fade" id="team" role="tabpanel" aria-labelledby="team-tab">
-                        {{ include('_player_statistics_category_placeholder.html.twig') }}
-                    </div>
-                {% endif %}
-            {% endif %}
-        </div>
+    {% if is_member %}
+        {{ include('player_statistics/_filters_modal.html.twig') }}
     {% endif %}
 </div>

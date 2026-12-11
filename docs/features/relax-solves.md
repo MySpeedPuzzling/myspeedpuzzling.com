@@ -6,18 +6,18 @@ counted relax solves in "Puzzle solved" and "Total pieces" but not in the pieces
 (feedback form 2026-11-26: see which puzzles were speed and which relax, and find own relax solves on a puzzle page -
 she needed it while cleaning duplicates after a spreadsheet import).
 
-## Statistics page (`PlayerStatistics`, `_player_statistics_category.html.twig`)
+## Statistics page (`PlayerStatistics`; since 2026-12-11 the redesign in `player-statistics.md`)
 
 - **Every solve counts for its puzzle size** (`PerCategoryStatistics::$perPieces`, `PiecesStatistics`): `count` is
   every timed and relax solve, `timedCount` the timed ones, `relaxCount` the rest. Fastest / average come from the
   timed solves only and are null for a size solved only relaxed. The pieces chart (`perPieces` per tab,
   `OverallStatistics::$perPiecesCount` overall) reads `count`, so it matches "Total pieces".
-- Size card: fastest + average (2+ timed), "Time" (1 timed), "+ N relax (no time)" under them; a relax-only size says
-  "Relax only · no time" instead of a time. Sorted by `count`, then timed count, then the bigger size.
+- Size row: count, relax count, best and average of the timed ones (a relax-only size shows no time). Sorted by
+  count, then timed count, then the bigger size.
 - "Puzzle solved" shows "N timed · M relax" under the label when the period has a relax solve
-  (`SolvedPuzzleStatistics::$relaxCount`, `_player_statistics_timed_relax_split.html.twig`).
+  (`StatisticsTotals::$relaxSolves`, `data-testid="timed-relax-split"`).
 - "Time spent solving" can only add measured times: a note under it says how many relax solves are left out
-  (`_player_statistics_time_relax_note.html.twig`).
+  (`data-testid="time-relax-note"`).
 - Unchanged: unfinished results (no solve) and relay results (the event's) are neither timed nor relax; suspicious
   results count nowhere; pair/team pieces stay the full puzzle (Jan 2026-12-03: nobody knows who placed how many).
 - A relax solve without a date (finished_at cleared) is in no period, like before.

@@ -1,0 +1,65 @@
+{# Shared pieces of the statistics page (components/PlayerStatistics.html.twig and its partials) #}
+
+{# "251 h 18 min" / "42 min" #}
+{% macro duration(seconds) -%}
+    {%- set hours = (seconds // 3600) -%}
+    {%- set minutes = (seconds % 3600) // 60 -%}
+    {%- if hours > 0 -%}
+        {{- 'statistics.page.hours_minutes'|trans({'%hours%': hours|locale_number, '%minutes%': minutes}) -}}
+    {%- else -%}
+        {{- 'statistics.page.minutes'|trans({'%minutes%': minutes}) -}}
+    {%- endif -%}
+{%- endmacro %}
+
+{# The change against the previous period (members): an arrow, the amount, what it is compared with - volume only #}
+{% macro delta(change, amount, compared_with) -%}
+    {%- if change is not null -%}
+        {%- set direction = change > 0 ? 'up' : (change < 0 ? 'down' : 'same') -%}
+        <span class="pstats-delta is-{{ direction }}">
+            {%- if direction == 'up' %}<i class="bi bi-arrow-up-short" aria-hidden="true"></i>{% elseif direction == 'down' %}<i class="bi bi-arrow-down-short" aria-hidden="true"></i>{% else %}<span aria-hidden="true">±</span>{% endif -%}
+            <span class="visually-hidden">{{ ('statistics.page.delta.' ~ direction)|trans }} </span>
+            {{- amount }} <span class="pstats-delta__vs">{{ compared_with }}</span>
+        </span>
+    {%- endif -%}
+{%- endmacro %}
+
+{# One puzzle size (members): a row of the sizes list on a phone, a table row from md up #}
+{% macro size_row(row, max) -%}
+    {% import _self as stats %}
+    <div class="pstats-size" role="row">
+        <span class="pstats-size__pieces" role="rowheader">{{ 'statistics.page.pieces_short'|trans({'%pieces%': row.pieces|locale_number}) }}</span>
+        <span class="pstats-size__solves" role="cell">
+            <span class="pstats-size__count">{{ row.solves|locale_number }}×</span>
+            <span class="pstats-size__track" aria-hidden="true"><span class="pstats-size__fill" style="width: {{ max > 0 ? (row.solves / max * 100)|round(1) : 0 }}%"></span></span>
+        </span>
+        <span class="pstats-size__relax pstats-size__wide" role="cell">{{ row.relaxSolves > 0 ? row.relaxSolves|locale_number : '–' }}</span>
+        <span class="pstats-size__best" role="cell">
+            {%- if row.bestTime is not null -%}
+                <span class="pstats-size__phone-label">{{ 'statistics.page.sizes.best'|trans }} </span>{{ row.bestTime|shortTime }}
+            {%- else -%}
+                <span class="pstats-size__no-time">{{ 'statistics.page.sizes.no_time'|trans }}</span>
+            {%- endif -%}
+        </span>
+        <span class="pstats-size__average" role="cell">
+            {%- if row.averageTime is not null -%}
+                <span class="pstats-size__phone-label">{{ 'statistics.page.sizes.average'|trans }} </span>{{ row.averageTime|shortTime }}
+            {%- endif -%}
+            {%- if row.relaxSolves > 0 -%}
+                <span class="pstats-size__phone-note"> · {{ 'statistics.relax_count'|trans({'%count%': row.relaxSolves|locale_number}) }}</span>
+            {%- endif -%}
+        </span>
+        <span class="pstats-size__total pstats-size__wide" role="cell">{{ row.piecesTotal|locale_number }}</span>
+    </div>
+{%- endmacro %}
+
+{# One brand (members): a ranked bar, NEW when the period had the player's first solve of it #}
+{% macro brand_row(brand, max) -%}
+    <li class="pstats-bar">
+        <span class="pstats-bar__name">
+            {{- brand.name -}}
+            {%- if brand.isNew %} <span class="pstats-new">{{ 'new_badge'|trans }}</span>{% endif -%}
+        </span>
+        <span class="pstats-bar__count">{{ brand.solves|locale_number }}</span>
+        <span class="pstats-bar__track" aria-hidden="true"><span class="pstats-bar__fill" style="width: {{ max > 0 ? (brand.solves / max * 100)|round(1) : 0 }}%"></span></span>
+    </li>
+{%- endmacro %}

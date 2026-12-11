@@ -1,0 +1,18 @@
+{# A made-up picture of the members' sections, blurred behind "More with membership" - fixed numbers, the same for
+   everybody. It must never show a viewer's or player's data (docs/features/player-statistics.md D1). #}
+<div class="pstats-preview">
+    <div class="pstats-preview__chart">
+        {% for height in [34, 52, 41, 68, 57, 80, 46, 63, 90, 72, 55, 38] %}
+            <span style="height: {{ height }}%"></span>
+        {% endfor %}
+    </div>
+    <div class="pstats-preview__rows">
+        {% for row in [{label: '1000', width: 92, value: '42:18'}, {label: '500', width: 64, value: '18:05'}, {label: '1500', width: 31, value: '1:12:40'}, {label: '300', width: 22, value: '09:51'}] %}
+            <div class="pstats-preview__row">
+                <span class="pstats-preview__label">{{ row.label }}</span>
+                <span class="pstats-preview__track"><span style="width: {{ row.width }}%"></span></span>
+                <span class="pstats-preview__value">{{ row.value }}</span>
+            </div>
+        {% endfor %}
+    </div>
+</div>

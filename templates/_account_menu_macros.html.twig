@@ -18,7 +18,7 @@
         {%- set pad = i.nested|default(false) ? '                                        ' : '                                    ' -%}
 <li>
 {{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}{{ i.no_turbo|default(false) ? ' data-turbo="false"' }}>
-{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}
+{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}{{ i.new|default(false) ? include('_account_menu_new_badge.html.twig') }}
 {{ i.spacer|default(false) ? pad ~ '       ' ~ '
 ' }}{{ pad }}    </a>
 {{ pad }}</li>
@@ -28,7 +28,7 @@
             {%- if mode == 'chips' -%}
                 {{- account_menu.chip(i.href, i.icon, label, {'data-account-menu-item': ''}) -}}
             {%- else -%}
-                {{- account_menu.tile(i.href, i.icon, label, {'data-account-menu-item': ''}) -}}
+                {{- account_menu.tile(i.href, i.icon, label, {'data-account-menu-item': ''}, i.new|default(false)) -}}
             {%- endif -%}
         {%- endif -%}
 {%- endmacro %}
@@ -39,8 +39,8 @@
 {%- endmacro %}
 
 {# The apps' menu sheet (native/more.html.twig): a compact tile of a two-column grid - icon and a label of up to two lines #}
-{% macro tile(href, icon, label, attributes = {}) -%}
-    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a></li>
+{% macro tile(href, icon, label, attributes = {}, new = false) -%}
+    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}{% if new %} <span class="badge bg-primary">{{ 'new_badge'|trans }}</span>{% endif %}</span></a></li>
 {%- endmacro %}
 
 {# …and a chip: a page to read rather than a place to use #}

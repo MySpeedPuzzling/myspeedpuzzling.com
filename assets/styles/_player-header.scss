@@ -276,6 +276,15 @@ button.player-chip:hover {
         box-shadow: inset 0 -2px 0 $primary;
     }
 
+    // "New" next to a freshly redesigned page's tab (statistics_page_is_new())
+    &__new {
+        margin-left: .375rem;
+        padding: .2em .45em;
+        font-size: .625rem;
+        font-weight: 600;
+        line-height: 1;
+    }
+
     @media (min-width: 768px) {
         flex: 0 0 auto;
         padding: 0;

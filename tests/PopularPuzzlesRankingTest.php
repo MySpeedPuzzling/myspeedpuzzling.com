@@ -397,6 +397,31 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         self::assertSame([$new], $this->idsOfCards($events[0]->puzzles));
     }
 
+    public function testTheUndatedRuleComparesPlayersOfUndatedRowsOnly(): void
+    {
+        $seriesId = self::seedPopularSeries('Copperleaf Weekly');
+        $lastMonth = self::seedPopularEvent('Copperleaf #7', day: '-35 days', seriesId: $seriesId);
+
+        // Used by a dated edition last month (judged by its own days) and picked at the series level by 3 this week
+        $again = self::seedPopularPuzzle('Copperleaf Again');
+        self::seedPopularResults($again, array_slice($this->players, 10, 6), trackedAgo: '-35 days', finishedAgo: '-35 days', competitionId: $lastMonth);
+        self::seedPopularResults($again, $this->players(3), seriesId: $seriesId);
+
+        // 2 earlier players against 2 players this week, one of them logging it twice (3 results): players, not results
+        $twice = self::seedPopularPuzzle('Copperleaf Twice');
+        self::seedPopularResults($twice, array_slice($this->players, 16, 2), trackedAgo: '-35 days', finishedAgo: '-35 days', seriesId: $seriesId);
+        self::seedPopularResults($twice, array_slice($this->players, 3, 2), seriesId: $seriesId);
+        self::seedPopularResults($twice, array_slice($this->players, 3, 1), trackedAgo: '-1 day', finishedAgo: '-1 day', seriesId: $seriesId);
+
+        self::seedPopularResults(self::seedPopularPuzzle('Copperleaf New'), $this->players(5), seriesId: $seriesId);
+
+        $events = $this->popular->strips()->eventsThisWeek;
+
+        self::assertCount(1, $events);
+        self::assertContains($again, $this->idsOfCards($events[0]->puzzles), 'A dated edition\'s results of last month do not outvote this week\'s series-level players.');
+        self::assertNotContains($twice, $this->idsOfCards($events[0]->puzzles), 'A player logging it twice is one player: 2 this week do not outnumber 2 before.');
+    }
+
     public function testAPuzzleNeedsTwoPlayersAtTheEvent(): void
     {
         $eventId = self::seedPopularEvent('Maple Square Open');

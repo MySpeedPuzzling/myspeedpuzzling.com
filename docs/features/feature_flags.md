@@ -586,10 +586,12 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   earlier than the form's date (`docs/features/event-day-hint.md`)
 - **Flag:** env var `EVENT_DAY_HINT` → parameter `eventDayHint` (`config/services.php`, default `1` as the parameter
   `env(EVENT_DAY_HINT)` - no `.env` line needed), injected into `Services\EventDayHint`. Not a Twig global.
-- **Default:** **ON** (`1`). It is the kill switch: `0` = the endpoint `solving_time_event_day_hint` answers
-  `{"hint": null}` and the form shows nothing. Nothing is ever saved by it: the date changes only by the player's tap,
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the form carries no endpoint URL (Twig
+  `event_day_hint_enabled()`), so the controller stays idle and asks nothing, and the endpoint
+  `solving_time_event_day_hint` answers `{"hint": null}` (a page opened before the flip). Nothing is ever saved by it: the date changes only by the player's tap,
   so switching it off changes no stored data and no save.
-- **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null)
+- **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null), `src/Twig/EventDayHintTwigExtension.php` +
+  `templates/_solving_time_form.html.twig` (no URL)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
 
 ## Pairs & teams picker rollout (`PAIRS_TEAMS_PICKER_PUBLIC`)

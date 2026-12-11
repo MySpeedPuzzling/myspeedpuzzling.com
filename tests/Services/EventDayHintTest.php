@@ -133,6 +133,45 @@ final class EventDayHintTest extends KernelTestCase
         self::assertNull($this->suggest($eventId, $own, playerId: $this->players[1]), 'The player\'s own result is not "others".');
     }
 
+    public function testAnEvenSplitOfDaysNamesNeither(): void
+    {
+        $eventId = self::seedPopularEvent('Fern Hollow Meetups', day: null);
+        $puzzleId = self::seedPopularPuzzle('Fern Hollow');
+        self::seedPopularResults($puzzleId, array_slice($this->players, 0, 2), trackedAgo: '-40 days', finishedAgo: '-40 days', competitionId: $eventId);
+        self::seedPopularResults($puzzleId, array_slice($this->players, 2, 2), trackedAgo: '-33 days', finishedAgo: '-33 days', competitionId: $eventId);
+
+        self::assertNull($this->suggest($eventId, $puzzleId));
+    }
+
+    public function testResultsOfAnEditionThatIsNotPublicTellNothing(): void
+    {
+        $seriesId = self::seedPopularSeries('Quartz Weekly');
+        $draftEdition = self::seedPopularEvent('Quartz #4', draft: true, day: null, seriesId: $seriesId);
+        $puzzleId = self::seedPopularPuzzle('Quartz Four');
+        self::seedPopularResults($puzzleId, array_slice($this->players, 0, 4), trackedAgo: '-25 days', finishedAgo: '-25 days', competitionId: $draftEdition);
+
+        self::assertNull($this->hint->forPick('series:' . $seriesId, $puzzleId, 1, null, null, null, null));
+    }
+
+    public function testRulesOneAndTwoReadARoundsDayInThePlayersZone(): void
+    {
+        // One round at 23:30 UTC (Prague: the next day) holding another puzzle - the event's one day is the round's day
+        // in the player's zone, as rule 1 would give it
+        $eventId = self::seedPopularEvent('Late Night Online', day: null);
+        $roundPuzzleId = self::seedPopularRoundPuzzle($eventId, self::seedPopularPuzzle('Late Night Other'), '-30 days');
+        $start = TestClock::now()->setTimezone(new DateTimeZone('UTC'))->modify('-30 days')->setTime(23, 30);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_round SET starts_at = :start, timezone = :zone WHERE id = (SELECT round_id FROM competition_round_puzzle WHERE id = :id)',
+            ['start' => $start->format('Y-m-d H:i:s'), 'zone' => 'Europe/Prague', 'id' => $roundPuzzleId],
+        );
+        $puzzleId = self::seedPopularPuzzle('Late Night');
+
+        $toronto = $this->suggest($eventId, $puzzleId, playerZone: 'America/Toronto');
+        self::assertSame(EventDaySource::Event, $toronto?->source);
+        self::assertSame($start->format('Y-m-d'), $toronto->day->format('Y-m-d'));
+        self::assertSame($start->modify('+1 day')->format('Y-m-d'), $this->suggest($eventId, $puzzleId, playerZone: 'Europe/Prague')?->day->format('Y-m-d'));
+    }
+
     public function testASeriesPickNamesTheDayOfItsSeriesResults(): void
     {
         $seriesId = self::seedPopularSeries('Aurora Weekly Jam');

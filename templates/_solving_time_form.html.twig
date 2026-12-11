@@ -499,7 +499,7 @@
                              data-controller="competition-picker series-edition-preview event-day-hint"
                              data-competition-picker-editions-url-value="{{ path('competition_picker_editions') }}"
                              data-series-edition-preview-url-value="{{ path('competition_picker_series_preview') }}"
-                             data-event-day-hint-url-value="{{ path('solving_time_event_day_hint') }}">
+                             {% if event_day_hint_enabled() %}data-event-day-hint-url-value="{{ path('solving_time_event_day_hint') }}"{% endif %}>
                             {{ form_label(solving_time_form.competition) }}
                             {{ form_widget(solving_time_form.competition, {'attr': {'data-series-edition-preview-target': 'field'}}) }}
                             {{ form_help(solving_time_form.competition) }}

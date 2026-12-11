@@ -23,26 +23,19 @@ readonly final class GetEventDayFacts
     }
 
     /**
-     * The publicly visible competition's name and its days: date_from/date_to as stored (either may be null) and the
-     * first and last local day of its rounds (null without rounds) - the event's span as "At events this week" reads it
-     * (GetPopularPuzzles); null for a competition that is not publicly visible
+     * The publicly visible competition's name and its dates as stored (Y-m-d, either may be null); null for a
+     * competition that is not publicly visible
      *
-     * @return null|array{name: string, date_from: null|string, date_to: null|string, rounds_from: null|string, rounds_to: null|string}
+     * @return null|array{name: string, date_from: null|string, date_to: null|string}
      */
     public function competition(string $competitionId): null|array
     {
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
-        $roundDay = SeriesEditionMatch::sqlRoundLocalDay('cr');
 
-        /** @var false|array{name: string, date_from: null|string, date_to: null|string, rounds_from: null|string, rounds_to: null|string} $row */
+        /** @var false|array{name: string, date_from: null|string, date_to: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
-SELECT
-    c.name,
-    CAST(CAST(c.date_from AS DATE) AS VARCHAR) AS date_from,
-    CAST(CAST(c.date_to AS DATE) AS VARCHAR) AS date_to,
-    (SELECT CAST(MIN({$roundDay}) AS VARCHAR) FROM competition_round cr WHERE cr.competition_id = c.id) AS rounds_from,
-    (SELECT CAST(MAX({$roundDay}) AS VARCHAR) FROM competition_round cr WHERE cr.competition_id = c.id) AS rounds_to
+SELECT c.name, CAST(CAST(c.date_from AS DATE) AS VARCHAR) AS date_from, CAST(CAST(c.date_to AS DATE) AS VARCHAR) AS date_to
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE c.id = :competitionId
@@ -52,6 +45,23 @@ SQL,
         );
 
         return $row === false ? null : $row;
+    }
+
+    /**
+     * Every round of the competition - its start (UTC), zone and whether the start time is known - for the event's day
+     * span (whichever puzzles they hold)
+     *
+     * @return list<array{starts_at: string, timezone: null|string, start_time_known: bool}>
+     */
+    public function roundStarts(string $competitionId): array
+    {
+        /** @var list<array{starts_at: string, timezone: null|string, start_time_known: bool}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT cr.starts_at, cr.timezone, cr.start_time_known FROM competition_round cr WHERE cr.competition_id = :competitionId',
+            ['competitionId' => $competitionId],
+        );
+
+        return $rows;
     }
 
     /**
@@ -105,8 +115,8 @@ SQL,
 
     /**
      * The day other players' results of the puzzle at the event carry most (a competition: linked to it; a series:
-     * every result of the series, editions included), with how many carry it and how many there are - finished, not
-     * needing verification, a day known exactly, never $playerId's own. Null without such results.
+     * every result of the series, its public editions included), with how many carry it and how many there are -
+     * finished, not needing verification, a day known exactly, never $playerId's own. Null without such results.
      *
      * @return null|array{day: string, on_day: int, results: int}
      */
@@ -114,6 +124,8 @@ SQL,
     {
         $countsAsSolve = CountsAsSolve::condition('pst');
         $exactDay = DatePrecision::sqlExactDay('pst');
+        // A result linked to an edition that is not public (a draft, rejected, unapproved) tells nothing
+        $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $event = $seriesId !== null
             ? 'COALESCE(c.series_id, pst.competition_series_id) = :seriesId'
             : 'pst.competition_id = :competitionId';
@@ -125,8 +137,10 @@ WITH days AS (
     SELECT CAST(COALESCE(pst.finished_at, pst.tracked_at) AS DATE) AS day, COUNT(*) AS on_day
     FROM puzzle_solving_time pst
     LEFT JOIN competition c ON c.id = pst.competition_id
+    LEFT JOIN competition_series cs ON cs.id = c.series_id
     WHERE pst.puzzle_id = :puzzleId
       AND {$event}
+      AND (pst.competition_id IS NULL OR {$visible})
       AND pst.suspicious = false
       AND {$countsAsSolve}
       AND {$exactDay}

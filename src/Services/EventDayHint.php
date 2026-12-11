@@ -33,7 +33,7 @@ use Throwable;
  *    its own local day.
  * 2. The event's one day: its dates and its rounds' local days are all one day (only one date set is one day, as on
  *    the events page) - a multi-day event, or a date with rounds on another day, names no single day.
- * 3. The day most other players' results of the puzzle at the event carry: at least 2 of them, and at least half of
+ * 3. The day most other players' results of the puzzle at the event carry: at least 2 of them, and more than half of
  *    the results there (an undated listing, a series-level pick).
  *
  * Offered only for a day before the form's date (today when empty) and not in the future. Never throws: the values are
@@ -140,7 +140,7 @@ readonly final class EventDayHint
 
             $eventName = $competition['name'];
             $suggestion = $this->fromRounds($competitionId, $puzzleId, $category, $now, $zone, $eventName)
-                ?? $this->fromEventDays([$competition['date_from'], $competition['date_to'], $competition['rounds_from'], $competition['rounds_to']], $eventName);
+                ?? $this->fromEventDays($this->eventDays($competitionId, $competition['date_from'], $competition['date_to'], $zone), $eventName);
         }
 
         if ($suggestion === null && $eventName !== null) {
@@ -171,17 +171,42 @@ readonly final class EventDayHint
             return null;
         }
 
-        $roundZone = new DateTimeZone(TimezoneIdentifier::normalize($round['timezone']) ?? 'Europe/Prague');
-        $start = new DateTimeImmutable($round['starts_at'], new DateTimeZone('UTC'));
-
-        // A start time nobody knows (noon of the day, a backfilled event) is the round's own day - no zone moves it
-        $localStart = $round['start_time_known'] ? $start->setTimezone($zone ?? $roundZone) : $start->setTimezone($roundZone);
-
         return new EventDaySuggestion(
-            day: new DateTimeImmutable($localStart->format('Y-m-d')),
+            day: new DateTimeImmutable($this->roundDay($round, $zone)),
             eventName: $eventName,
             source: EventDaySource::Round,
         );
+    }
+
+    /**
+     * A round's day (Y-m-d): its start in the player's zone ($zone - saved or the browser's), else the round's own; a
+     * start time nobody knows (noon of the day, a backfilled event) is the round's own day - no zone moves it.
+     * Rules 1 and 2 both read rounds through it, so one round is one day whichever rule answers.
+     *
+     * @param array{starts_at: string, timezone: null|string, start_time_known: bool, ...} $round
+     */
+    private function roundDay(array $round, null|DateTimeZone $zone): string
+    {
+        $roundZone = new DateTimeZone(TimezoneIdentifier::normalize($round['timezone']) ?? 'Europe/Prague');
+        $start = new DateTimeImmutable($round['starts_at'], new DateTimeZone('UTC'));
+
+        return $start->setTimezone($round['start_time_known'] ? ($zone ?? $roundZone) : $roundZone)->format('Y-m-d');
+    }
+
+    /**
+     * The event's days: its dates and every round's day (roundDay())
+     *
+     * @return list<null|string>
+     */
+    private function eventDays(string $competitionId, null|string $dateFrom, null|string $dateTo, null|DateTimeZone $zone): array
+    {
+        $days = [$dateFrom, $dateTo];
+
+        foreach ($this->getEventDayFacts->roundStarts($competitionId) as $round) {
+            $days[] = $this->roundDay($round, $zone);
+        }
+
+        return $days;
     }
 
     /**
@@ -208,7 +233,8 @@ readonly final class EventDayHint
     {
         $facts = $this->getEventDayFacts->mostCommonResultDay($competitionId, $seriesId, $puzzleId, $playerId);
 
-        if ($facts === null || $facts['on_day'] < self::MIN_RESULTS_ON_DAY || $facts['on_day'] * 2 < $facts['results']) {
+        // A strict majority: two days carrying as many results each name neither
+        if ($facts === null || $facts['on_day'] < self::MIN_RESULTS_ON_DAY || $facts['on_day'] * 2 <= $facts['results']) {
             return null;
         }
 

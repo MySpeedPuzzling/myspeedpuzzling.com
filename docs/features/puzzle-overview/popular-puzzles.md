@@ -184,8 +184,10 @@ event chip alike:
    The result counts only when the span, widened by one day each side, overlaps the window's days. A past event never
    comes back, however many players log it now.
 2. **No span** - an undated listing without rounds, a series-level pick (most online series' results): the puzzle counts
-   for that event only when more of its results there are from the window than from before it (solved before the
-   window's first day). An event's puzzle of weeks ago stays out; a new one is in from its first result.
+   for that event only when more players solved it there in the window than before it (solved before the window's
+   first day) - like against like: both sides count players of the event's undated rows, never a dated edition's
+   results (those are judged by its own days). An event's puzzle of weeks ago stays out; a new one is in from its
+   first result.
 3. **A puzzle on an event's card needs ≥ 2 players there** (`EVENT_PUZZLE_MIN_PLAYERS`) - one stray result is never a
    cover; the card's "N puzzlers this week" and the event's 5-player bar count only the puzzles kept, so an event left
    with none drops off.

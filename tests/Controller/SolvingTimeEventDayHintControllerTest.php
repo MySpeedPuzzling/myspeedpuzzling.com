@@ -83,6 +83,23 @@ final class SolvingTimeEventDayHintControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('{"hint":null}', $browser->getResponse()->getContent());
+
+        // The form carries no endpoint URL: the controller stays idle and asks nothing
+        $page = $browser->request('GET', '/en/puzzle-add/' . $puzzleId);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter('[data-controller~="event-day-hint"]'));
+        self::assertCount(0, $page->filter('[data-event-day-hint-url-value]'));
+    }
+
+    public function testTheFormCarriesTheEndpointWhileSwitchedOn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $page = $browser->request('GET', '/en/puzzle-add/' . self::seedPopularPuzzle('Rowan Glen'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/en/solving-time-event-day-hint', $page->filter('[data-controller~="event-day-hint"]')->attr('data-event-day-hint-url-value'));
     }
 
     public function testAGuestGetsNothing(): void

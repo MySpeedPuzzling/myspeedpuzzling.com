@@ -32,8 +32,9 @@ First that answers:
    it), is a single day; only one date set is one day, as on the events page. A multi-day event, or a date with its
    rounds on another day, names no single day.
 3. **The day most other players' results there carry** - the event's results of the puzzle (a series: every result of
-   the series), finished, not needing verification, an exact day, **never the player's own**: at least 2 on that day and
-   at least half of them. For undated listings and series-level picks, where 1 and 2 know nothing.
+   the series and its public editions), finished, not needing verification, an exact day, **never the player's own**:
+   at least 2 on that day and more than half of them (an even split names neither day).
+   For undated listings and series-level picks, where 1 and 2 know nothing.
 
 Offered only for a day **before the form's date** (today when empty) and not in the future.
 
@@ -43,7 +44,8 @@ A round's start is stored in UTC. Its day is the start **in the player's time zo
 (`player.timezone`, `docs/features/player-timezone.md`), else the browser's (`Intl`, sent as `tz`), else the round's own
 (`COALESCE(timezone, 'Europe/Prague')`). An evening round in Toronto is that evening's day for a Canadian player, not the
 next morning's in Prague. A round whose start time is unknown (`start_time_known = false`, a backfilled event: noon of
-its day) is its own local day - no zone moves it. Event dates and results' days are calendar days already (typed by
+its day) is its own local day - no zone moves it. Rules 1 and 2 read every round's day through the same
+`EventDayHint::roundDay()`, so one round is one day whichever rule answers. Event dates and results' days are calendar days already (typed by
 people in their own day) and are never shifted.
 
 ## Checked on production (2026-12-11, read-only replay of the last 12 weeks' adds)
@@ -65,7 +67,8 @@ What the rules would have offered for every result added with an event:
   the endpoint answers `{"hint": null}` for anything it cannot read, the controller (`event_day_hint_controller.js`) shows
   nothing on a failed or slow request (10 s), and nothing in it can submit, re-render or navigate the form. The add
   messages, handlers and form type are untouched.
-- **Kill switch** `EVENT_DAY_HINT` (default on, `docs/features/feature_flags.md`).
+- **Kill switch** `EVENT_DAY_HINT` (default on, `docs/features/feature_flags.md`): off, the form carries no endpoint
+  URL (`event_day_hint_enabled()`), so nothing is asked at all.
 - **Privacy**: only publicly visible events and series (`IsCompetitionPubliclyVisible`, `IsSeriesPubliclyVisible`;
   `DraftCanaryTest` "add-time event day hint"), only revealed round puzzles, a puzzle hidden from the viewer answers
   nothing, the results day is an aggregate (no names, never the player's own results); `private, no-store`.

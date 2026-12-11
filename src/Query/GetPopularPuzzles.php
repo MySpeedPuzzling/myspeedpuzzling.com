@@ -401,13 +401,16 @@ SQL;
      * 1. The competition has a day span (its dates and its rounds' local days, SeriesEditionMatch's span) - the row
      *    counts only when the span, widened by one day each side, overlaps the window's days.
      * 2. No span (an undated listing without rounds, a series-level pick) - the puzzle counts for that event only when
-     *    more of its results there are from the window than from before it (solved before the window's first day):
-     *    a puzzle the event used weeks ago does not come back with a late entry.
+     *    more players solved it there (undated rows) in the window than before it (solved before the window's first
+     *    day, undated rows of the same event too): a puzzle the event used weeks ago does not come back with a late
+     *    entry.
      */
     private static function sqlTookPlaceInWindow(): string
     {
         $roundDay = SeriesEditionMatch::sqlRoundLocalDay('cr');
         $countsAsSolve = CountsAsSolve::condition('earlier');
+        $playersInWindow = self::sqlPlayers('spanned_rows');
+        $playersEarlier = self::sqlPlayers('earlier');
         $series = PopularEventKind::Series->value;
         $competition = PopularEventKind::Competition->value;
 
@@ -438,18 +441,27 @@ spanned_rows AS MATERIALIZED (
     LEFT JOIN event_span ON event_span.competition_id = counted_rows.competition_id
 ),
 undated_pairs AS MATERIALIZED (
-    SELECT spanned_rows.kind, spanned_rows.event_id, spanned_rows.puzzle_id, COUNT(*) AS results
+    SELECT spanned_rows.kind, spanned_rows.event_id, spanned_rows.puzzle_id, {$playersInWindow} AS players
     FROM spanned_rows
     WHERE spanned_rows.dated = false
     GROUP BY 1, 2, 3
 ),
 undated_earlier AS MATERIALIZED (
-    SELECT undated_pairs.kind, undated_pairs.event_id, undated_pairs.puzzle_id, COUNT(*) AS results
+    -- Like against like: players of the same event's undated rows (a series-level pick, an event without dates or
+    -- rounds) before the window - a dated edition's results are judged by its own days, never here
+    SELECT undated_pairs.kind, undated_pairs.event_id, undated_pairs.puzzle_id, {$playersEarlier} AS players
     FROM undated_pairs
     INNER JOIN puzzle_solving_time earlier ON earlier.puzzle_id = undated_pairs.puzzle_id
     LEFT JOIN competition earlier_c ON earlier_c.id = earlier.competition_id
     WHERE COALESCE(earlier_c.series_id, earlier.competition_series_id, earlier.competition_id) = undated_pairs.event_id
       AND (CASE WHEN COALESCE(earlier_c.series_id, earlier.competition_series_id) IS NOT NULL THEN '{$series}' ELSE '{$competition}' END) = undated_pairs.kind
+      AND (
+          earlier.competition_id IS NULL
+          OR (
+              earlier_c.date_from IS NULL AND earlier_c.date_to IS NULL
+              AND NOT EXISTS (SELECT 1 FROM competition_round earlier_cr WHERE earlier_cr.competition_id = earlier_c.id)
+          )
+      )
       AND COALESCE(earlier.finished_at, earlier.tracked_at) < date_trunc('day', :since::timestamp)
       AND earlier.suspicious = false
       AND {$countsAsSolve}
@@ -466,7 +478,7 @@ event_rows AS MATERIALIZED (
         AND undated_earlier.puzzle_id = spanned_rows.puzzle_id
     WHERE CASE
         WHEN spanned_rows.dated THEN spanned_rows.in_window
-        ELSE undated_pairs.results > COALESCE(undated_earlier.results, 0)
+        ELSE undated_pairs.players > COALESCE(undated_earlier.players, 0)
     END
 )
 SQL;

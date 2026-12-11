@@ -9,6 +9,16 @@
 {# Comments on the finish cards (FEED_COMMENTS, phase-4-comments.md): one summaries statement per page, none while comments
    are hidden from the viewer #}
 {% set rc_summaries = result_comment_feed_summaries(cards) %}
+{# The applause and comment counts of the group cards' rows shown inline (Jan 2026-12-11): one statement each for the
+   page, none while hidden from the viewer; a group that loads its rows on open reads its own (group_frame.html.twig) #}
+{% set group_time_ids = [] %}
+{% for card in cards %}
+    {% if card.type in ['puzzle_group', 'busy', 'more'] and not card.opensLater %}
+        {% set group_time_ids = group_time_ids|merge(card.rows|filter(r => r.timeId is not null)|map(r => r.timeId)) %}
+    {% endif %}
+{% endfor %}
+{% set group_applause = result_applause_totals(group_time_ids) %}
+{% set group_comments = result_comment_totals(group_time_ids) %}
 {% for card in cards %}
     {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries}) }}
 {% endfor %}

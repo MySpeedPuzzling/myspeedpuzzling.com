@@ -199,6 +199,9 @@ the post's footer" - Jan's round 2, 2026-12-09).
   counts only (`.result-social-count` facts, > 0, summed over the row's attempts) from `result_applause_totals()` /
   `result_comment_totals()` (no id cap). One statement per list for each: + 4 on the profile with both flags on, + 0
   off (markup byte-identical). Nothing on the puzzle page or leaderboards. Guards `ProfileSocialTest` + the canaries.
+  The feed's group rows (puzzle group, busy, more) show the same counts-only group (`result_social/_count_group.html.twig`,
+  every time of a "×N" row summed): ids of the inline groups read once per page in `_cards.html.twig`, a lazily opened
+  group reads its own in `group_frame.html.twig` (Jan 2026-12-11) - `HomeFeedGroupCountsTest`.
 - **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.

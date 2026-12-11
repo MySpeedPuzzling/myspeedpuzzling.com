@@ -178,7 +178,9 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertSame(11, $this->measure($browser, null, PlayerFixture::PLAYER_WITH_STRIPE));
         // A member viewer: + the signed-in overhead, the achievements showcase and the skill / rating cards; the
         // header's tier and the rings cost nothing; 23 since 2026-12-09: + an admin's Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability, while dark admins only)
-        self::assertSame(23, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
+        // 27 since 2026-12-11: an admin always sees applause + comments, so the profile's Recent activity and Solved
+        // puzzles read their counts (one statement each per list - ProfileSocialTest)
+        self::assertSame(27, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     private function measure(KernelBrowser $browser, null|string $viewer, string $playerId): int

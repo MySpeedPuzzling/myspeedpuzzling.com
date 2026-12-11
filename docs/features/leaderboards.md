@@ -8,8 +8,8 @@ Until that is decided nothing on these pages talks about seasons.
 
 - `templates/_leaderboards_nav.html.twig`: one row of tabs, styled like the profile header's tabs (`.player-tabs`,
   `scroll_tabs_controller.js`). It sticks under the site header (`top: var(--header-height)`, 0 in the apps that have
-  the button bridge). Tabs: **MSP Rating · Records**, then Level / Achievement Points / Karma behind
-  `xp_system_visible()`. In the apps a tab replaces the page (`data-turbo-action="replace"`) instead of stacking.
+  the button bridge). Tabs: **MSP Rating · Records**, then Level / Achievements / Karma behind
+  `xp_system_visible()` (short tab names, Jan 2026-12-10; each page's heading still names what it ranks). In the apps a tab replaces the page (`data-turbo-action="replace"`) instead of stacking.
 - A tab carries the filters its board accepts (`leaderboards_nav_controller.js` `carryFilters`). The country goes to
   Records only for members.
 - `/ladder` answers **301 → MSP Rating**. `/ladder/country/{cc}` answers **301 → that country's 500-piece solo Records**
@@ -41,6 +41,15 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   - Pieces: chips for 500, 1000, 300, 200, 1500 and 2000, plus "Other", where any count can be typed in (1-100,000).
   - Period: All time, this year, last year and the last 12 months for everybody; "Dates" (a custom range) for members.
   - Members only: country (the country typeahead), first tries only, unboxed only.
+
+  **Layout per width** (Jan 2026-12-11: on a phone the filters took a whole screen): phones get no card, compact
+  chips (36 px), the piece counts as one line scrolling sideways (`scroll_tabs_controller.js` scrolls the chosen count
+  into view, `data-scroll-tabs-current` on the "Other" form, the hidden edge fades), and period + members' filters fold
+  into one "Filters · All time · Czechia · First tries" line (`<details class="records-more">`). From md up: the card,
+  every row wrapping and in sight - the line hidden and the content shown through `::details-content`, older browsers
+  get it opened by `open_when_wide_controller.js`.
+- **Lenient query.** `RecordsFilter::fromRequest()` reads every value leniently: an empty or odd value is the default,
+  never a 400 (the "Other" count submitted empty gave an error page, 2026-12-11; the field is `required` too).
 
   Members' filters are locks for everybody else, opening the members modal. A members' filter asked by a URL is dropped
   for a non-member, and the page says so (`lockedAsked` → `records.locked_note`). **Exception:** a preset board's country
@@ -84,8 +93,29 @@ and language apps keep monthly or weekly boards next to the totals).
 - **Not a tab:** the old weekly-delta tab was removed as noise next to the all-time boards
   (docs/features/xp-levels/README.md). The month is a filter of the same board, all time by default.
 
+## Progress boards: Level, Achievements, Karma (2026-12-11)
+
+The three boards share one template (`templates/xp_leaderboard.html.twig`) and now look like the MSP Rating page:
+
+- **Their own heading** (`xp.leaderboard.board.<board>.heading`: Level, Achievement Points, Karma) with the one-line
+  subtitle and "How progress works" / "How karma works" under it (`.lb-board-head`). The page said "Leaderboards"
+  before - the tab row already says that.
+- **The period is a segmented switch** (`leaderboards/_segmented.html.twig`: radio buttons in the board's GET form,
+  auto-submitted like the select it replaces, works without JavaScript): Level All time · This month, Karma All time ·
+  Last 12 months. Two short choices belong in sight (iOS segmented control, Material segmented buttons); the country
+  picker and Favorites only follow on the same row (`.lb-board-filters`). Karma's kind pills are the small size.
+- **Medals for the top 3 on every board:** the progress boards had them; the MSP Rating (`MspRatingLadder`) and the
+  Records rows (`leaderboards/_times_board_row.html.twig`) now use the same `lb-rank-podium` circles.
+- **Achievements: each row shows the player's rarest achievement** right after the name (28 px seal, its name, tier and
+  "N % of puzzlers" in the title and for screen readers), so the board says *what* somebody hunted, not only how many
+  points it brought. `GetRarestAchievements::ofPlayers()` = one statement for the rows on screen (badges of those ids,
+  already filtered by the board); rarity from the cached shares (`AchievementRarityProvider`, 15 min). Tiered
+  achievements only: Supporter (membership - everybody on this members' board) and the secret Santa Claus say nothing
+  about hunting. Rarest = smallest share of puzzlers, then the higher tier, then BadgeType order. The board's budget
+  went from 12 to 14 statements in the test (the second is the rarity aggregate on a cold cache).
+- Not done: "your place as a card" from the proposal - the position line ("#4 of 12 worldwide · top 34 % · 613 XP to
+  the top 3") already says it in one line on every board.
+
 ## Not built yet (from the proposal)
 
-- "What counts" on the rating card: separate PR (#740, docs/features/msp-rating-history.md "What counts").
-- Polish of Karma / Achievements boards (medals).
 - The rank model and seasons (deferred, see the top).

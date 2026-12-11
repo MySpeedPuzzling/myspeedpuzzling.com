@@ -1820,20 +1820,22 @@ competition_referees:
   "leaderboard":
     "board":
       "xp":
-        "tab": "Niveau (XP)"
+        "tab": "Niveau"
         "title": "Classement des niveaux"
         "subtitle": "Classement par XP total : combien chaque puzzleur a puzzlé, depuis toujours."
         "column": "XP"
         "value": "%value% XP"
         "empty": "Rien ici pour l'instant — enregistrez une résolution et ouvrez le bal !"
+        heading: "Niveau"
       "achievement-points":
-        "tab": "Points de succès"
+        "tab": "Succès"
         "title": "Classement des points de succès"
         "subtitle": "Les membres classés selon leurs points de succès, depuis toujours."
         "column": "AP"
         "value": "%value% AP"
         "empty": "Rien ici pour l'instant — enregistrez une résolution et ouvrez le bal !"
         "login_required": "Connectez-vous pour voir le classement des points de succès."
+        heading: "Points de succès"
       "karma":
         "tab": "Karma"
         "title": "Qui aide le plus la base de données"
@@ -1841,6 +1843,7 @@ competition_referees:
         "column": "Karma"
         "value": "%value%"
         "empty": "Personne ici pour l'instant."
+        heading: "Karma"
     "level": "Niveau %level%"
     "favorites_only": "Favoris uniquement"
     "player": "Puzzleur"
@@ -1850,6 +1853,7 @@ competition_referees:
       month: "Ce mois-ci"
     month_since: "XP gagnés depuis le %date%"
     month_empty: "Personne n'a encore gagné d'XP ce mois-ci. Enregistre un puzzle et sois le premier."
+    rarest: "Succès le plus rare : %achievement% · %tier% · %rarity%"
   "history":
     "deleted_solve_title": "Résolution supprimée"
     "relax": "Relax"
@@ -20053,6 +20057,7 @@ records:
     pieces: "Pièces"
     period: "Période"
     members: "Filtres réservés aux membres"
+    button: "Filtres"
   type:
     solo: "Solo"
     pairs: "Paires"

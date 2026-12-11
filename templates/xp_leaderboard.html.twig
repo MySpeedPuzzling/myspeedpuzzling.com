@@ -11,7 +11,7 @@
     viewer's row with two neighbours each side, "Show more" after the last row shown (LeaderboardWindow). The boards are
     told apart only by the value column (templates/leaderboards/_value.html.twig).
 #}
-{% macro board_row(row, tab, is_viewer, karma_filtered) %}
+{% macro board_row(row, tab, is_viewer, karma_filtered, rarest) %}
     {%- if tab.showsLevel() -%}
         {%- set secondary = 'leaderboards.secondary.level'|trans({'%level%': row.level}) -%}
     {%- elseif row.secondaryCount is null or row.secondaryCount < 1 -%}
@@ -24,7 +24,24 @@
     <tr id="board-row-{{ row.playerId }}"{% if is_viewer %} class="table-active-player"{% endif %}>
         <td class="rank"><span class="lb-rank{{ row.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ row.rank }}">{{ row.rank|plain_number }}</span></td>
         <td class="lb-solver">
+            {%- if rarest is null %}
             {{ include('_leaderboard_player.html.twig', {player: row, show_tier: false}) }}
+            {%- else -%}
+            {#- Achievement Points: the player's rarest achievement right after the name, which truncates first
+                (GetRarestAchievements) - what they hunted; its name, tier and share in the title and for screen readers -#}
+            {%- set rarest_label = 'xp.leaderboard.rarest'|trans({
+                '%achievement%': rarest.type.translationKey()|trans,
+                '%tier%': rarest.tier.translationKey()|trans,
+                '%rarity%': include('_achievement_rarity.html.twig', {percent: rarest.percent}),
+            }) %}
+            <span class="lb-solver-marked">
+                {{- include('_leaderboard_player.html.twig', {player: row, show_tier: false}) -}}
+                <span class="lb-rarest" title="{{ rarest_label }}" data-testid="lb-rarest">
+                    {{- badge_art(rarest.type, rarest.tier, 28, attrs = {alt: ''}) -}}
+                    <span class="visually-hidden">{{ rarest_label }}</span>
+                </span>
+            </span>
+            {%- endif %}
         </td>
         <td class="lb-time">
             {#- kudos: "∞ karma", golden (InfiniteKarma) - ranked by the real number like everybody -#}
@@ -67,16 +84,19 @@
 
     {{ include('_leaderboards_nav.html.twig') }}
 
-    <h1 class="mb-2">{{ 'ladder.title'|trans }}</h1>
-
-    <p class="text-body-secondary fs-sm mb-3">
-        {{ (board ~ '.subtitle')|trans }}
-        <a
-            href="{{ path(tab.hasKarmaFilters() ? 'karma_explainer' : 'progression_hub', {return: app.request.requestUri, return_title: (board ~ '.title')|trans}) }}"
-            class="text-nowrap"
-            rel="nofollow"
-        >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
-    </p>
+    {# The board's own name, like the MSP Rating's header (docs/features/leaderboards.md "Progress boards"): what is
+       ranked and how it works, one line each - the tab row above already says these are the leaderboards #}
+    <div class="lb-board-head">
+        <h1 class="h3 mb-0">{{ (board ~ '.heading')|trans }}</h1>
+        <p class="text-muted fs-sm mb-0">
+            {{ (board ~ '.subtitle')|trans }}
+            <a
+                href="{{ path(tab.hasKarmaFilters() ? 'karma_explainer' : 'progression_hub', {return: app.request.requestUri, return_title: (board ~ '.title')|trans}) }}"
+                class="text-nowrap"
+                rel="nofollow"
+            >{{ (tab.hasKarmaFilters() ? 'karma.explainer.title' : 'progression_hub.title')|trans }}</a>
+        </p>
+    </div>
 
     {% if login_required %}
         <div class="xp-teaser">
@@ -88,25 +108,24 @@
         </div>
     {% else %}
         {# The filters: a new filter is a new list, so this form never carries the revealed rows (limit, below) #}
-        <form method="get" class="d-flex flex-wrap align-items-center gap-3 mb-3" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
+        <form method="get" class="lb-board-filters" data-turbo="false" data-controller="auto-submit" data-action="change->auto-submit#submit">
             {% if tab.hasKarmaFilters() %}
                 {{ include('karma/_leaderboard_filters.html.twig') }}
             {% endif %}
 
             {% if tab.showsLevel() %}
-                {# Level: all time or this month (XpBoardPeriod) #}
-                <div class="d-flex align-items-center gap-2">
-                    <label for="xp-period" class="form-label fs-sm mb-0 text-nowrap">{{ 'xp.leaderboard.period.label'|trans }}</label>
-                    <select id="xp-period" name="period" class="form-select" data-testid="xp-period">
-                        {% for option in ['all', 'month'] %}
-                            <option value="{{ option }}" {{ xp_period.value == option ? 'selected' }}>{{ ('xp.leaderboard.period.' ~ option)|trans }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
+                {# Level: all time or this month (XpBoardPeriod) - a segmented switch, two choices in sight #}
+                {{ include('leaderboards/_segmented.html.twig', {
+                    name: 'period',
+                    id: 'xp-period',
+                    label: 'xp.leaderboard.period.label'|trans,
+                    options: {all: 'xp.leaderboard.period.all'|trans, month: 'xp.leaderboard.period.month'|trans},
+                    selected: xp_period.value,
+                }) }}
             {% endif %}
 
-            <div class="d-flex align-items-center gap-2">
-                <label for="board-country" class="form-label fs-sm mb-0 text-nowrap">{{ 'badges.detail.country_filter'|trans }}</label>
+            <div class="lb-board-country">
+                <label for="board-country" class="visually-hidden">{{ 'badges.detail.country_filter'|trans }}</label>
                 {# Type to find a country - the site's country picker (country_select_controller.js, TomSelect with flags) #}
                 <div class="country-select-wrapper progression-country-select">
                     <select id="board-country" name="country" class="form-select" data-controller="country-select">
@@ -119,7 +138,7 @@
             </div>
 
             {% if viewer is not null %}
-                <div class="form-check form-switch fs-sm mb-0 d-flex align-items-center gap-2" style="min-height: 44px;">
+                <div class="form-check form-switch fs-sm mb-0 d-flex align-items-center gap-2 lb-board-favorites">
                     <input class="form-check-input mt-0" type="checkbox" id="favorites-only" name="favorites" value="1" {{ favorites_only ? 'checked' }}>
                     <label class="form-check-label py-2" for="favorites-only">{{ 'xp.leaderboard.favorites_only'|trans }}</label>
                 </div>
@@ -213,7 +232,7 @@
                                         },
                                     }) }}
                                 {% endif %}
-                                {{ _self.board_row(entry.row, tab, viewer is not null and entry.row.playerId == viewer.playerId, karma_filtered) }}
+                                {{ _self.board_row(entry.row, tab, viewer is not null and entry.row.playerId == viewer.playerId, karma_filtered, rarest_achievements[entry.row.playerId] ?? null) }}
                             {% endfor %}
                         </tbody>
                     </table>

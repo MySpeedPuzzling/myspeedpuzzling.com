@@ -2297,20 +2297,22 @@ xp:
     leaderboard:
         board:
             xp:
-                tab: "Level (XP)"
+                tab: "Level"
                 title: "Level leaderboard"
                 subtitle: "Ranked by total XP: how much each puzzler has puzzled, all time."
                 column: "XP"
                 value: "%value% XP"
                 empty: "Nothing here yet — log a solve and open the board!"
+                heading: "Level"
             achievement-points:
-                tab: "Achievement Points"
+                tab: "Achievements"
                 title: "Achievement Points leaderboard"
                 subtitle: "Members ranked by their Achievement Points, all time."
                 column: "AP"
                 value: "%value% AP"
                 empty: "Nothing here yet — log a solve and open the board!"
                 login_required: "Sign in to see the Achievement Points leaderboard."
+                heading: "Achievement Points"
             karma:
                 tab: "Karma"
                 title: "Who helps the database most"
@@ -2318,6 +2320,7 @@ xp:
                 column: "Karma"
                 value: "%value%"
                 empty: "Nobody here yet."
+                heading: "Karma"
         level: "Level %level%"
         favorites_only: "Favorites only"
         player: "Puzzler"
@@ -2327,6 +2330,7 @@ xp:
           month: "This month"
         month_since: "XP earned since %date%"
         month_empty: "Nobody has earned XP this month yet. Log a solve and be the first."
+        rarest: "Rarest achievement: %achievement% · %tier% · %rarity%"
     history:
         deleted_solve_title: "Deleted solve"
         relax: "Relax"
@@ -20313,6 +20317,7 @@ records:
     pieces: "Pieces"
     period: "Period"
     members: "Members' filters"
+    button: "Filters"
   type:
     solo: "Solo"
     pairs: "Pairs"

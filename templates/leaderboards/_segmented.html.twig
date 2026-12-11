@@ -1,0 +1,15 @@
+{#
+    A segmented switch inside a board's GET filter form (Level's and Karma's period - docs/features/leaderboards.md
+    "Progress boards"): radio buttons, so the form's auto-submit sends it like the select it replaces and it works
+    without JavaScript (the form's Apply button). Two or three short choices, all in sight - iOS segmented control,
+    Material segmented buttons.
+
+    Inputs: name, id (prefix of the inputs' ids, also the group's data-testid), label (the group's accessible name),
+    options ({value: label}), selected (value)
+#}
+<div class="lb-seg" role="radiogroup" aria-label="{{ label }}" data-testid="{{ id }}">
+    {%- for value, option_label in options %}
+        <input type="radio" class="lb-seg-input" name="{{ name }}" id="{{ id }}-{{ value }}" value="{{ value }}"{{ selected == value ? ' checked' }}>
+        <label class="lb-seg-option" for="{{ id }}-{{ value }}">{{ option_label }}</label>
+    {%- endfor %}
+</div>

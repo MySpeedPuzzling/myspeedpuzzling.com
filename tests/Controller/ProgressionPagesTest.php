@@ -220,8 +220,8 @@ final class ProgressionPagesTest extends WebTestCase
             'records' => ['/en/ladder/solo/500-pieces', 'Records'],
             'records with filters' => ['/en/records?type=solo&pieces=1200', 'Records'],
             'msp rating' => ['/en/msp-rating', 'MSP Rating'],
-            'level' => ['/en/ladder/level', 'Level (XP)'],
-            'achievement points' => ['/en/ladder/achievement-points', 'Achievement Points'],
+            'level' => ['/en/ladder/level', 'Level'],
+            'achievement points' => ['/en/ladder/achievement-points', 'Achievements'],
             'karma' => ['/en/ladder/karma', 'Karma'],
         ];
     }
@@ -237,7 +237,7 @@ final class ProgressionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $pills = $crawler->filter('nav.leaderboards-nav a.player-tab');
         self::assertSame(
-            ['MSP Rating', 'Records', 'Level (XP)', 'Achievement Points', 'Karma'],
+            ['MSP Rating', 'Records', 'Level', 'Achievements', 'Karma'],
             $pills->each(static fn ($pill): string => trim($pill->text())),
         );
         $current = $crawler->filter('nav.leaderboards-nav a[aria-current="page"]');

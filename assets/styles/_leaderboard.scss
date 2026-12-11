@@ -1167,3 +1167,119 @@ $lb-relax-ink: #7a5a2e;
         margin-right: 15px;
     }
 }
+
+// Progress boards (Level, Achievement Points, Karma - templates/xp_leaderboard.html.twig, docs/features/leaderboards.md
+// "Progress boards"): the board's own name like the MSP Rating's header, the filters in one quiet row, the period as a
+// segmented switch, the rarest achievement next to the points
+.lb-board-head {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    margin-bottom: 1rem;
+
+    h1 {
+        color: #222;
+    }
+}
+
+.lb-board-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: 1rem;
+}
+
+.lb-board-country {
+    display: flex;
+    flex: 1 1 10rem;
+    max-width: 260px;
+    min-width: 0;
+
+    .country-select-wrapper.progression-country-select {
+        flex: 1 1 auto;
+        max-width: none;
+
+        .ts-wrapper .ts-control {
+            min-height: 40px;
+        }
+    }
+}
+
+.lb-board-favorites {
+    min-height: 40px;
+}
+
+// A segmented switch (templates/leaderboards/_segmented.html.twig): iOS segmented control / Material segmented buttons
+.lb-seg {
+    position: relative; // the hidden radios stay inside it (they are position: absolute)
+    display: inline-flex;
+    flex: none;
+    padding: 2px;
+    border-radius: 10px;
+    background: #f0f2f5;
+}
+
+.lb-seg-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.lb-seg-option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 .875rem;
+    border-radius: 8px;
+    color: #4b566b;
+    font-size: .875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+
+    &:hover {
+        color: #222;
+    }
+}
+
+.lb-seg-input:checked + .lb-seg-option {
+    background: #fff;
+    color: #222;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+}
+
+.lb-seg-input:focus-visible + .lb-seg-option {
+    outline: 2px solid $primary;
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lb-seg-option {
+        transition: none;
+    }
+}
+
+.lb-solver-marked {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+
+    > .lb-player {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+}
+
+.lb-rarest {
+    position: relative; // holds its visually-hidden label, so it never widens the row
+    display: inline-flex;
+    flex: none;
+
+    img {
+        width: 28px;
+        height: 28px;
+    }
+}

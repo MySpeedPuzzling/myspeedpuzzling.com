@@ -1826,20 +1826,22 @@ xp:
         player: "Puzzler"
         board:
             xp:
-                tab: "Úroveň (XP)"
+                tab: "Úroveň"
                 title: "Žebříček úrovní"
                 subtitle: "Seřazeno podle celkových XP: kolik toho kdo naskládal, za celou dobu."
                 column: "XP"
                 value: "%value% XP"
                 empty: "Zatím tu nic není — zaznamenej složení a otevři žebříček!"
+                heading: "Úroveň"
             achievement-points:
-                tab: "Body za úspěchy"
+                tab: "Úspěchy"
                 title: "Žebříček bodů za úspěchy"
                 subtitle: "Členové seřazení podle bodů za úspěchy, za celou dobu."
                 column: "AP"
                 value: "%value% AP"
                 empty: "Zatím tu nic není — zaznamenej složení a otevři žebříček!"
                 login_required: "Přihlas se a uvidíš žebříček bodů za úspěchy."
+                heading: "Body za úspěchy"
             karma:
                 tab: "Karma"
                 title: "Kdo nejvíc pomáhá databázi"
@@ -1847,6 +1849,7 @@ xp:
                 column: "Karma"
                 value: "%value%"
                 empty: "Zatím tu nikdo není."
+                heading: "Karma"
         level: "Úroveň %level%"
         period:
           label: "Období"
@@ -1854,6 +1857,7 @@ xp:
           month: "Tento měsíc"
         month_since: "XP získané od %date%"
         month_empty: "Tento měsíc zatím nikdo nezískal XP. Zapiš skládání a buď první."
+        rarest: "Nejvzácnější úspěch: %achievement% · %tier% · %rarity%"
     history:
         meta_title: "Moje XP historie"
         title: "Moje XP historie"
@@ -20055,6 +20059,7 @@ records:
     pieces: "Počet dílků"
     period: "Období"
     members: "Filtry pro členy"
+    button: "Filtry"
   type:
     solo: "Jednotlivci"
     pairs: "Páry"

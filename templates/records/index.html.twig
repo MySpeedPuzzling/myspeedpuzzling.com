@@ -41,26 +41,48 @@
             {% endfor %}
         </nav>
 
-        {# Pieces: the common counts as chips, any other count typed in #}
-        <div class="records-chip-row" role="group" aria-label="{{ 'records.filters.pieces'|trans }}">
-            {% set chips = constant('SpeedPuzzling\\Web\\Value\\RecordsFilter::PIECES_CHIPS') %}
+        {# Pieces: the common counts as chips, any other count typed in. On phones one line that scrolls sideways, the
+           chosen count scrolled into view (scroll_tabs_controller.js), the hidden edge fading #}
+        {% set chips = constant('SpeedPuzzling\\Web\\Value\\RecordsFilter::PIECES_CHIPS') %}
+        <div class="records-scroll" data-controller="scroll-tabs">
+        <div class="records-chip-row records-chip-row-scroll" role="group" aria-label="{{ 'records.filters.pieces'|trans }}" data-scroll-tabs-target="scroller">
             {% for chip_pieces in chips %}
                 {% set target = f.withPieces(chip_pieces) %}
                 <a class="records-chip{{ pieces == chip_pieces ? ' active' }}" {{ _self.filter_link(target) }}{% if pieces == chip_pieces %} aria-current="page"{% endif %}>
                     {{- 'records.pieces_chip'|trans({'%pieces%': chip_pieces|plain_number}) -}}
                 </a>
             {% endfor %}
-            <form class="records-chip records-chip-form{{ pieces not in chips ? ' active' }}" method="get" action="{{ path('records') }}">
+            <form class="records-chip records-chip-form{{ pieces not in chips ? ' active' }}" method="get" action="{{ path('records') }}"{% if pieces not in chips %} data-scroll-tabs-current{% endif %}>
                 <input type="hidden" name="type" value="{{ f.type }}">
                 {% for name, value in f.filterParams() %}
                     <input type="hidden" name="{{ name }}" value="{{ value }}">
                 {% endfor %}
                 <label class="visually-hidden" for="records-other-pieces">{{ 'records.other_pieces'|trans }}</label>
-                <input id="records-other-pieces" class="records-chip-input" type="number" name="pieces" min="1" max="100000" inputmode="numeric"
+                <input id="records-other-pieces" class="records-chip-input" type="number" name="pieces" min="1" max="100000" inputmode="numeric" required
                        placeholder="{{ 'records.other_pieces'|trans }}" value="{{ pieces not in chips ? pieces }}">
                 <button type="submit" class="records-chip-go" aria-label="{{ 'records.show'|trans }}"><i class="bi bi-arrow-right-short" aria-hidden="true"></i></button>
             </form>
         </div>
+        </div>
+
+        {# The rest - period and the members' filters - folds into one line on phones that says what is set (opened by
+           a tap); from md up it is always open and the line is hidden (::details-content, like the footer's groups) #}
+        {% set current_filters = [
+            f.period.value == 'custom'
+                ? (f.customFrom ? f.customFrom|events_date('yMMMd') : '…') ~ ' – ' ~ (f.customTo ? f.customTo|events_date('yMMMd') : '…')
+                : ('records.period.' ~ f.period.value)|trans({'%year%': now()|date('Y'), '%last_year%': now()|date('Y') - 1}),
+        ] %}
+        {% if f.country %}{% set current_filters = current_filters|merge([country_label]) %}{% endif %}
+        {% if f.firstTryOnly %}{% set current_filters = current_filters|merge(['records.first_try_only'|trans]) %}{% endif %}
+        {% if f.unboxedOnly %}{% set current_filters = current_filters|merge(['records.unboxed_only'|trans]) %}{% endif %}
+        <details class="records-more" data-testid="records-more" data-controller="open-when-wide"{% if f.lockedAsked is not empty %} open{% endif %}>
+            <summary class="records-more-summary">
+                <i class="bi bi-sliders2" aria-hidden="true"></i>
+                <span class="records-more-label">{{ 'records.filters.button'|trans }}</span>
+                <span class="records-more-current">{{ current_filters|join(' · ') }}</span>
+                <i class="bi bi-chevron-down records-more-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="records-more-body">
 
         {# Period: presets for everybody, a custom range for members #}
         <div class="records-chip-row" role="group" aria-label="{{ 'records.filters.period'|trans }}">
@@ -139,6 +161,8 @@
                 {% endfor %}
             {% endif %}
         </div>
+            </div>
+        </details>
 
         {% if f.lockedAsked is not empty %}
             <p class="records-locked-note fs-sm mb-0" data-testid="records-locked-note">

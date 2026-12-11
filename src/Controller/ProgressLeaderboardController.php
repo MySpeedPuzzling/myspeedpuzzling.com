@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\GetRarestAchievements;
 use SpeedPuzzling\Web\Query\GetXpLeaderboard;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\ProgressBoard;
@@ -46,6 +47,7 @@ final class ProgressLeaderboardController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private XpFeatureGate $xpFeatureGate,
         readonly private ClockInterface $clock,
+        readonly private GetRarestAchievements $getRarestAchievements,
     ) {
     }
 
@@ -167,6 +169,11 @@ final class ProgressLeaderboardController extends AbstractController
 
         $entries = $board !== null ? $this->entries($board, $window) : [];
 
+        // Achievement Points: each shown row's rarest achievement - one statement for the rows on screen
+        $rarestAchievements = $tab === ProgressLeaderboardTab::AchievementPoints
+            ? $this->getRarestAchievements->ofPlayers(array_map(static fn (array $entry): string => $entry['row']->playerId, $entries))
+            : [];
+
         $response = $this->render('xp_leaderboard.html.twig', [
             'tab' => $tab,
             'entries' => $entries,
@@ -188,6 +195,7 @@ final class ProgressLeaderboardController extends AbstractController
             'xp_period' => $xpPeriod,
             'karma_filtered' => $tab === ProgressLeaderboardTab::Karma && ($karmaGroup !== null || $karmaPeriod !== KarmaPeriod::AllTime),
             'viewer' => $profile,
+            'rarest_achievements' => $rarestAchievements,
         ]);
 
         if ($revealed) {

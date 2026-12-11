@@ -1,6 +1,8 @@
 // Records (templates/records/index.html.twig, docs/features/leaderboards.md "Records"): a segmented Solo · Pair · Team,
-// rows of chips for pieces and period, the members' row. The rows wrap: the custom dates' form opens under its chip and
-// the "Other" field stays in view, which a sideways-scrolling row would hide.
+// rows of chips for pieces and period, the members' row.
+// Phones (Jan 2026-12-11: the filters took a whole screen): no card, compact chips, the piece counts one line that
+// scrolls sideways, period + members' filters folded into one "Filters" line that says what is set. From md up: the
+// card, every row wrapping and in sight (the custom dates' form opens under its chip).
 
 .records-head {
     margin-bottom: 1rem;
@@ -18,15 +20,16 @@
 .records-filters {
     display: flex;
     flex-direction: column;
-    gap: .625rem;
-    margin-bottom: 1.25rem;
-    padding: .875rem;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .03);
+    gap: .5rem;
+    margin-bottom: 1rem;
 
     @include media-breakpoint-up(md) {
+        gap: .625rem;
+        margin-bottom: 1.25rem;
         padding: 1rem 1.25rem;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .03);
     }
 }
 
@@ -48,11 +51,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 36px;
     padding: 0 1rem;
     border-radius: 8px;
     color: #4b566b;
     font-size: .9375rem;
+
+    @include media-breakpoint-up(md) {
+        min-height: 40px;
+    }
+
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
@@ -85,8 +93,8 @@
     flex-shrink: 0;
     align-items: center;
     gap: .375rem;
-    min-height: 40px;
-    padding: 0 .875rem;
+    min-height: 36px;
+    padding: 0 .75rem;
     border: 1px solid #dae1e7;
     border-radius: 999px;
     background: #fff;
@@ -112,6 +120,11 @@
         border-color: #373f50;
         background: #373f50;
         color: #fff;
+    }
+
+    @include media-breakpoint-up(md) {
+        min-height: 40px;
+        padding: 0 .875rem;
     }
 }
 
@@ -212,13 +225,131 @@
 }
 
 .records-country {
-    flex: 0 0 13rem;
+    flex: 1 1 100%;
 
     .form-select {
-        min-height: 40px;
+        min-height: 36px;
+    }
+
+    @include media-breakpoint-up(sm) {
+        flex: 0 0 13rem;
+    }
+
+    @include media-breakpoint-up(md) {
+        .form-select {
+            min-height: 40px;
+        }
     }
 }
 
 .records-locked-note {
     color: #7d879c;
+}
+
+// The piece counts: one line scrolling sideways on phones (scroll_tabs_controller.js fades the edge that hides more),
+// wrapping from md up
+.records-chip-row-scroll {
+    @include media-breakpoint-down(md) {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 1px; // the chips' focus outline and border stay inside the scroller
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .records-scroll.can-scroll-end .records-chip-row-scroll {
+        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    .records-scroll.can-scroll-start .records-chip-row-scroll {
+        mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    .records-scroll.can-scroll-start.can-scroll-end .records-chip-row-scroll {
+        mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    }
+}
+
+// Period + the members' filters: one "Filters · All time · Czechia" line on phones, always open from md up
+.records-more > summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+}
+
+.records-more-summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 40px;
+    padding: 0 .75rem;
+    border-radius: 10px;
+    background: #f0f2f5;
+    color: #373f50;
+    font-size: .875rem;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 1px;
+    }
+}
+
+.records-more-label {
+    flex: none;
+    font-weight: 600;
+}
+
+.records-more-current {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: #5b616d;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.records-more-chevron {
+    flex: none;
+    transition: transform .15s ease;
+
+    .records-more[open] & {
+        transform: rotate(180deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.records-more-body {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding-top: .5rem;
+
+    @include media-breakpoint-up(md) {
+        gap: .625rem;
+        padding-top: 0;
+    }
+}
+
+// Wide: always open, no summary. A browser without ::details-content keeps the disclosure - still usable
+@include media-breakpoint-up(md) {
+    @supports selector(::details-content) {
+        .records-more::details-content {
+            content-visibility: visible;
+        }
+
+        .records-more > summary {
+            display: none;
+        }
+    }
 }

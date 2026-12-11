@@ -30,6 +30,24 @@ final class RecordsControllerTest extends WebTestCase
         self::assertSame('Records', trim($crawler->filter('nav.leaderboards-nav a.player-tab.active')->text()));
     }
 
+    /**
+     * The "Other" count submitted empty (Jan 2026-12-11: the arrow showed an error page) and hand-edited values read
+     * as the defaults - never a 400
+     */
+    public function testOddQueryValuesReadAsTheDefaults(): void
+    {
+        $browser = self::createClient();
+
+        $browser->request('GET', '/en/records?type=solo&pieces=');
+        self::assertResponseRedirects('/en/ladder/solo/500-pieces');
+
+        $browser->request('GET', '/en/records?type=solo&pieces=abc&first_try=maybe&period[]=x&country=');
+        self::assertResponseRedirects('/en/ladder/solo/500-pieces');
+
+        $browser->request('GET', '/en/records?type=solo&pieces=750&unboxed=nope');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testLoggedInUserCanAccessPage(): void
     {
         $browser = self::createClient();

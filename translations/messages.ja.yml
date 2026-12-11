@@ -2054,20 +2054,22 @@ xp:
         player: "パズラー"
         board:
             xp:
-                tab: "レベル（XP）"
+                tab: "レベル"
                 title: "レベルのリーダーボード"
                 subtitle: "合計XPによるランキング：各パズラーが全期間でどれだけパズルをしたか。"
                 column: "XP"
                 value: "%value% XP"
                 empty: "まだ誰もいません — 記録を追加して、このボードの一番乗りになりましょう！"
+                heading: "レベル"
             achievement-points:
-                tab: "実績ポイント"
+                tab: "実績"
                 title: "実績ポイントのリーダーボード"
                 subtitle: "全期間の実績ポイントによるメンバーのランキング。"
                 column: "AP"
                 value: "%value% AP"
                 empty: "まだ誰もいません — 記録を追加して、このボードの一番乗りになりましょう！"
                 login_required: "実績ポイントのリーダーボードを見るにはサインインしてください。"
+                heading: "実績ポイント"
             karma:
                 tab: "カルマ"
                 title: "データベースに最も貢献している人"
@@ -2075,6 +2077,7 @@ xp:
                 column: "カルマ"
                 value: "%value%"
                 empty: "まだ誰もいません。"
+                heading: "カルマ"
         level: "レベル%level%"
         period:
           label: "期間"
@@ -2082,6 +2085,7 @@ xp:
           month: "今月"
         month_since: "%date%以降に獲得したXP"
         month_empty: "今月はまだ誰もXPを獲得していません。パズルを記録して一番乗りしましょう。"
+        rarest: "最もレアな実績：%achievement%・%tier%・%rarity%"
     history:
         meta_title: "マイXP履歴"
         title: "マイXP履歴"
@@ -20021,6 +20025,7 @@ records:
     pieces: "ピース数"
     period: "期間"
     members: "メンバー向けフィルター"
+    button: "フィルター"
   type:
     solo: "個人"
     pairs: "ペア"

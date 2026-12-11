@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
 /**
- * A row of tabs that scrolls sideways when it does not fit (the player header's page tabs): the current tab is
- * scrolled into view on load, and `can-scroll-start` / `can-scroll-end` on the element let the CSS fade the edge that
- * hides more tabs.
+ * A row of tabs that scrolls sideways when it does not fit (the player header's page tabs, the Records piece counts):
+ * the current tab (`aria-current`, or `data-scroll-tabs-current` on what is no link) is scrolled into view on load,
+ * and `can-scroll-start` / `can-scroll-end` on the element let the CSS fade the edge that hides more tabs.
  */
 export default class extends Controller {
     static targets = ['scroller'];
@@ -29,7 +29,7 @@ export default class extends Controller {
     // scrollLeft, not scrollIntoView(): that can scroll the page itself as well
     revealCurrent() {
         const scroller = this.scrollerTarget;
-        const current = scroller.querySelector('[aria-current]');
+        const current = scroller.querySelector('[aria-current], [data-scroll-tabs-current]');
 
         if (current === null || scroller.scrollWidth <= scroller.clientWidth) {
             return;

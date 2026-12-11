@@ -97,9 +97,14 @@
 
 // "2 new" after the comments count (docs/features/home-feed/phase-4-comments.md "Unread mark"): the site's primary only,
 // smaller than the count, on its line - the slot stays in the markup and is gone while empty
+// "2 new": a small tinted pill, so "💬 3 (3 new)" never reads as one number
 .post-unread {
+    margin-left: 2px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: rgba($primary, .12);
     color: $primary;
-    font-size: .75rem;
+    font-size: .6875rem;
     font-weight: $font-weight-semibold;
     line-height: 1;
     white-space: nowrap;

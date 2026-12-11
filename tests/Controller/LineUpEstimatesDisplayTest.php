@@ -187,10 +187,15 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertSame('solo', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
         self::assertSame(0, $this->statementsWith($browser, 'habit AS ('), 'no line-ups to read - not one statement more');
+        self::assertCount(1, $page->filter('#line-up-sheet'), 'the empty tab\'s "Choose people…" opens the sheet - it must be on the puzzle page');
 
         $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertCount(1, $frame->filter('[data-testid="estimate-card-line-up-empty"]'));
         self::assertStringContainsString('No pair yet', $frame->text());
+
+        // Elsewhere a member without line-ups gets no sheet (nothing opens it - and the pages stay byte-identical)
+        $wishlist = $browser->request('GET', '/en/wish-list/' . PlayerFixture::PLAYER_ADMIN);
+        self::assertCount(0, $wishlist->filter('#line-up-sheet'));
     }
 
     public function testNoEstimateTogetherYetIsSaidCalmly(): void

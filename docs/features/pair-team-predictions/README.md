@@ -155,7 +155,8 @@ Built against the contract above with a stand-in source; nothing shows a number 
 - **Chooser** (`puzzle_line_up_chooser`): the apps open it as a native sheet (`NativePathConfiguration::
   PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
-  below. Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
+  below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
+  Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
   current one; "Choose people…" last (people you puzzled with or follow who have a pace; up to 8 rows, one estimate
   statement per row). A built line-up is shown, never stored (the setting holds a team id).
 - **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
@@ -169,4 +170,5 @@ Built against the contract above with a stand-in source; nothing shows a number 
   `membership.benefits.items.predictions.text` now says "alone or with your pair or team".
 - **Tests**: `LineUpEstimatesDisplayTest` (card states, chooser web + apps, lists, budgets), `ViewerLineUpsTest`,
   `ChangeEstimatesLineUpHandlerTest`, `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the line-up surfaces),
-  `SecretPuzzleRoutesTest` (three routes).
+  `SecretPuzzleRoutesTest` (three routes), `DatePrecisionCoverageTest` (`GetViewerLineUps` and the profile's "last
+  together" read the solve day as first / last).

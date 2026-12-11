@@ -1172,6 +1172,11 @@ puzzles shows the count only (comment icon + number, above 0, summed over the ro
 comment the viewer is shown left out. A blocked author's comment is not counted for the blocker, a private author is a
 number only (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`).
 
+Superseded 2026-12-11 (phase-3-reactions-share.md "Everywhere"): Solved puzzles - and the feed's group rows, the puzzle
+page's leaderboards and the Times boards - carry the compact control instead, its 💬 count and "N new" from
+`summariesFor(…, max: null)` (one statement per list, no id cap; the counts endpoint keeps `MAX_IDS`); `shownTotals()`
+is gone. The global Recent activity page has the footer too.
+
 ### Production EXPLAINs and the tests left out (2026-12-10)
 
 Build step 0, before the switch-on. Every new read statement of phase 4 and of phase 3's applause, captured from the

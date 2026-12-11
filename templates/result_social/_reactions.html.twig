@@ -17,7 +17,8 @@
     The count slot is reserved even at 0 (CSS), so the hands never move under the finger when a count appears. Own result
     with no applause: nothing.
     The classes rx-<time id> + rx-inline/rx-sheet are the react answer's morph targets (_react.stream); the answer gets
-    the label back from the POST (the client sends the hands' aria-label), so a morph keeps the owner's name.
+    the label back from the POST (the client sends the hands' aria-label), so a morph keeps the owner's name. No id: one
+    result can be on a page more than once (the profile's Recent activity footer and its Solved puzzles control).
 #}
 {%- set tid = time_id|lower -%}
 {%- set applause = counts.applause -%}
@@ -27,7 +28,6 @@
 {%- set who_url = path('result_social_reactions', {timeId: tid}) -%}
 {%- if mode != 'own' or applause > 0 -%}
 <div class="rx-row rx-{{ tid }} {{ inline ? 'rx-inline' : 'rx-sheet' }}{{ is_android() ? ' rx-android' }} hf-above"
-     id="rx-{{ inline ? 'i' : 's' }}-{{ tid }}"
      {% if mode == 'react' %}data-controller="reactions"
      data-reactions-url-value="{{ path('result_social_react', {timeId: tid}) }}"
      data-reactions-counts-url-value="{{ path('result_social_counts') }}"

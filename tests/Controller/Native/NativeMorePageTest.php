@@ -118,6 +118,68 @@ final class NativeMorePageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="native-more-guest"]'));
     }
 
+    /**
+     * Android's navigation drawer (native-chrome.md "Navigation drawer"): the same menu, as Material tiles
+     * (`.native-menu-drawer`), with the page under the drawer to mark - from Turbo's Referer, only a path of this site.
+     * Every other shell keeps the sheet's markup.
+     */
+    public function testTheDrawerMarksThePageUnderIt(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $drawer = NativeChromeTest::android('button', 'auth-state', 'top-bar', 'nav-drawer');
+
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'http://localhost/en/events?tab=past']);
+        self::assertResponseIsSuccessful();
+        $menu = $crawler->filter('[data-testid="native-more"]');
+        self::assertStringContainsString('native-menu-drawer', (string) $menu->attr('class'));
+        self::assertStringContainsString('native-menu-slim', (string) $menu->attr('class'));
+        self::assertSame('/en/events', $menu->attr('data-native-menu-current-value'));
+        // The same content as the sheet
+        self::assertGreaterThan(5, $crawler->filter('[data-testid="native-more-explore"] a.native-menu-tile')->count());
+
+        // Another site's page, or none: nothing to mark
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'https://evil.example/en/events']);
+        self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
+        // (BrowserKit sends the last page as the Referer by itself)
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => '']);
+        self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
+
+        // A page of the menu itself or one the router does not know: nothing to mark
+        foreach (['http://localhost/native/en/menu', 'http://localhost/en/no-such-page-here'] as $referer) {
+            $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => $referer]);
+            self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'), $referer);
+        }
+
+        // A language switch inside the drawer: its links carry the page on, and the next menu marks it in its language
+        $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'http://localhost/en/events']);
+        self::assertSame('/native/cs/menu?under=/en/events', $crawler->filter('[data-testid="native-more-language"] a[lang="cs"]')->attr('href'));
+        $crawler = $browser->request('GET', '/native/cs/menu?under=/en/events', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => 'http://localhost/native/en/menu']);
+        self::assertSame('/eventy', $crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
+        $crawler = $browser->request('GET', '/native/ja/menu?under=/en/events', server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => '']);
+        self::assertSame('/ja/%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88', $crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'));
+        // Only a path of this site
+        foreach (['//evil.example/en/events', 'https://evil.example/en/events', '/en/events"><script>'] as $under) {
+            $crawler = $browser->request('GET', '/native/en/menu?under=' . rawurlencode($under), server: ['HTTP_USER_AGENT' => $drawer, 'HTTP_REFERER' => '']);
+            self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'), $under);
+        }
+
+        // The pushed More page and every other shell: no drawer
+        $noDrawer = [
+            ['/native/en/more', $drawer],
+            ['/native/en/menu', NativeChromeTest::android('button', 'auth-state', 'top-bar')],
+            ['/native/en/menu', NativeChromeTest::ios('button', 'auth-state', 'top-bar', 'nav-drawer')],
+        ];
+
+        foreach ($noDrawer as [$url, $agent]) {
+            $crawler = $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $agent, 'HTTP_REFERER' => 'http://localhost/en/events']);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('native-menu-drawer', (string) $crawler->filter('[data-testid="native-more"]')->attr('class'), $url);
+            self::assertNull($crawler->filter('[data-testid="native-more"]')->attr('data-native-menu-current-value'), $url);
+            self::assertStringNotContainsString('under=', (string) $crawler->filter('[data-testid="native-more-language"] a[lang="cs"]')->attr('href'), $url);
+        }
+    }
+
     public function testDeletionPrivacyAndTermsAreOneTapAway(): void
     {
         $browser = self::createClient();

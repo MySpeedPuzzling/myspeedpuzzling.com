@@ -540,6 +540,141 @@ html.native-app {
         text-align: center;
     }
 
+    // Android's navigation drawer (Jan 2026-12-11, native-chrome.md "Navigation drawer"; `.native-menu-drawer` only for
+    // shells advertising `nav-drawer`): the menu in a Material side sheet, 304-360 dp wide. Still two columns (Jan: many
+    // items), as Material tiles: the icon over the label - the label gets the tile's whole width and wraps to two lines,
+    // so long German / French / Spanish words keep two columns where the icon-beside-label tile went to one - Material's
+    // shape (16 dp), its ripple from the touch point, and the page under the drawer marked like Material's active
+    // indicator. Headings as Material's section titles. iOS and older builds keep the sheet above.
+    @keyframes native-menu-ripple {
+        0% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(0);
+        }
+
+        70% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        100% {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(1);
+        }
+    }
+
+    .native-menu-drawer {
+        padding-top: .5rem;
+
+        .native-menu-heading {
+            margin: 1.25rem .25rem .5rem;
+            font-size: .875rem;
+            font-weight: $font-weight-medium;
+            letter-spacing: .01em;
+            color: $gray-700;
+        }
+
+        // The first thing under the (hidden) page title starts at the top
+        > h1 + .native-menu-heading,
+        > h1 + .native-menu-guest {
+            margin-top: .25rem;
+        }
+
+        .native-menu-tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .5rem;
+        }
+
+        .native-menu-tile {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            flex-direction: column;
+            justify-content: center;
+            gap: .3125rem;
+            min-height: 4rem;
+            padding: .625rem .5rem .5rem;
+            border-radius: 1rem;
+            font-size: .8125rem;
+            font-weight: $font-weight-medium;
+            line-height: 1.2;
+            text-align: center;
+            // A label on two lines splits evenly ("マーケット / プレイス", not "マーケットプレイ / ス")
+            text-wrap: balance;
+            -webkit-tap-highlight-color: transparent;
+
+            > .bi {
+                font-size: 1.375rem;
+                line-height: 1;
+            }
+
+            // A queue's count in a corner (the label keeps the tile's width)
+            > .native-menu-tile-badge {
+                position: absolute;
+                top: .5rem;
+                inset-inline-end: .5rem;
+                margin: 0;
+            }
+
+            &:has(> .native-menu-tile-badge) > span:not(.native-menu-tile-badge) {
+                -webkit-line-clamp: 2;
+            }
+
+            // The page under the drawer: Material's active indicator - the brand's container colour, the label bolder
+            &[aria-current="page"] {
+                background: tint-color($primary, 85%);
+                color: $native-menu-coral-text;
+                font-weight: $font-weight-semibold;
+
+                > .bi {
+                    color: $native-menu-coral-text;
+                }
+            }
+        }
+
+        .native-menu-chip[aria-current="page"] {
+            border-color: $primary;
+            background: tint-color($primary, 90%);
+            color: $gray-900;
+        }
+
+        .native-menu-language {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        // The ripple (native_menu_controller.js sets the touch point and the size); with reduced motion only the
+        // pressed colour above
+        .native-menu-tile::before,
+        .native-menu-language::before {
+            position: absolute;
+            top: var(--msp-ripple-y, 50%);
+            left: var(--msp-ripple-x, 50%);
+            z-index: -1;
+            width: var(--msp-ripple-size, 200%);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: rgba($gray-900, .1);
+            content: "";
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(0);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .is-rippling::before {
+                animation: native-menu-ripple .55s cubic-bezier(.2, 0, 0, 1) forwards;
+            }
+        }
+    }
+
+    // A large text scale: one column there too (native_menu_controller.js - the word check is off in the drawer)
+    .native-menu-drawer.is-large-text .native-menu-tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator.
     // Since 2026-12-09 (a tester: "not very pop-up like, the tiny corners are odd"): a tall sheet opens below a strip of
     // the dimmed page (`padding-top`) instead of flush under the top bar, and its corners are Material 3's sheet radius

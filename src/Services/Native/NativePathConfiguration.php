@@ -411,6 +411,13 @@ final readonly class NativePathConfiguration
 
     private const string ANDROID_MODAL_URI = 'hotwire://fragment/web/modal/sheet';
 
+    /**
+     * Android: the menu as a navigation drawer - a side sheet from the start edge (MspWebSideSheetFragment, Jan
+     * 2026-12-11, docs/features/mobile-apps/native-chrome.md "Navigation drawer"); a build without it falls back to the
+     * bottom sheet (`fallback_uri`)
+     */
+    public const string ANDROID_DRAWER_URI = 'hotwire://fragment/web/modal/drawer';
+
     public function __construct(
         private RouterInterface $router,
         private NativeAppLinks $appLinks,
@@ -443,6 +450,8 @@ final readonly class NativePathConfiguration
                 // every app page. iOS opens them at half height, dragged up to full (Hotwire's `modal_style: medium` =
                 // detents medium + large, applied when the sheet is presented); Android's bottom sheet has no such property
                 ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::PREDICTION_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                // Android: the menu opens as the navigation drawer from the start edge; older builds keep the sheet
+                ...($android ? [['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => ['uri' => self::ANDROID_DRAWER_URI, 'fallback_uri' => self::ANDROID_MODAL_URI]]] : []),
                 // The story card's share page: a modal at the default (large) detent, no pull-to-refresh
                 ['patterns' => $this->exactPatternsFor(self::SHARE_SHEET_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // Customize feed: a modal at the default detent, never refreshed by a pull (a switch could be mid-save)

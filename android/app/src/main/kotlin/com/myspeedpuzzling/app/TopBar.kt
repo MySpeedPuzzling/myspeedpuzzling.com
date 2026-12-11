@@ -29,6 +29,23 @@ class TopBarCapability(
 }
 
 /**
+ * The navigation drawer of Jan's decision (2026-12-11, native-chrome.md "Navigation drawer"): the server sends the menu
+ * ☰ as a leading button (LeadingBar) and opens the menu as a side sheet from the start edge (MspWebSideSheetFragment,
+ * path configuration `hotwire://fragment/web/modal/drawer`) only to shells advertising this name - older builds keep the
+ * ☰ on the right and the bottom sheet. Handles no message.
+ */
+class NavDrawerCapability(
+    name: String,
+    delegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, delegate) {
+    override fun onReceive(message: Message) {}
+
+    companion object {
+        const val NAME = "nav-drawer"
+    }
+}
+
+/**
  * The Profile tab's icon: the signed-in player's picture (round, cached by Avatars), the initial on the brand colour
  * until it loads or without a picture, ringed when the tab is selected (TabBarStyle.profileIcon); the person glyph
  * (ic_tab_profile) for a guest. The bar tints no icon (TabBarStyle), so the picture keeps its colours.

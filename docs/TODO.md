@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
+
+- [ ] Walk the drawer on a device with a dev server on this branch: the real `.native-menu-drawer` markup, the current page marked, the ripple, the tile still marked after a language switch (`?under=`), a signed-in player (the emulator walks used main's server: injected CSS, and signed-in pages failed on main's pending dev migrations)
+- [ ] Sign-in / sign-out start-over and profile sub-tab replaces with the new motion (unit-tested only: replace has no motion, clear_all is untouched)
+- [ ] Back with "Remove animations" on an API 33 device (the drawer then cancels at once instead of the sheet's scroller slide; walked on API 36 only)
+- [ ] Same-URL visit, then Back: the replacement screen keeps its Back motion (settled from Hotwire 1.4.1's sources, not walked)
+- [ ] RTL on a device (the forced-RTL developer setting needs a reboot)
+- [ ] TalkBack: the drawer is announced by the page's title, ☰ as "Open navigation menu" (the emulator image has no TalkBack)
+- [ ] Predictive back preview for pushed screens: Hotwire's activity Back callback takes no progress - needs a Hotwire Native Android change (or our own callback driving the fragment transition)
+
 ## Gift vouchers (`docs/features/gift-vouchers.md`, 2026-12-09)
 
 - [ ] Sandbox: run `myspeedpuzzling:stripe:sync-gift-voucher-prices`, add the 4 events to the sandbox webhook, buy (card + SEPA), refund, dispute

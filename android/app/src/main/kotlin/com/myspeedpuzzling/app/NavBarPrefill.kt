@@ -39,13 +39,23 @@ object NavBarPrefill {
         val actions: List<NavButtons.Button>,
         val items: Map<String, MenuItem>,
         val badges: Map<String, ToolbarBadge>,
+        /** A drawer shell's leading ☰ (and the logo after it), LeadingBar */
+        val leading: NavButtons.Leading? = null,
     ) {
-        /** The id of an action tapped before the page connected */
+        /** The id of an action (or the leading ☰) tapped before the page connected */
         var pendingTap: String? = null
 
         fun remove(toolbar: Toolbar) {
             badges.values.forEach { it.release() }
             items.values.forEach { toolbar.menu.removeItem(it.itemId) }
+            leading ?: return
+            LeadingBar.clear(toolbar)
+            // A ☰ in the navigation slot no page can answer; a pushed screen's Back is Hotwire's and stays
+            if (leading.navigation != null) {
+                toolbar.navigationIcon = null
+                toolbar.navigationContentDescription = null
+                toolbar.setNavigationOnClickListener(null)
+            }
         }
     }
 
@@ -81,6 +91,14 @@ object NavBarPrefill {
         }
 
         lateinit var state: Shown
+        // A drawer shell's ☰ on the left: tapped before the page connects, it is replayed then (the logo after it
+        // switches to Home at once, natively)
+        plan.leading?.let { leading ->
+            LeadingBar.apply(toolbar, leading) { button ->
+                val tab = button.tab
+                if (tab != null) onTabTap(tab) else state.pendingTap = button.id
+            }
+        }
         val items = mutableMapOf<String, MenuItem>()
         val badges = mutableMapOf<String, ToolbarBadge>()
         plan.actions.forEachIndexed { index, button ->
@@ -91,7 +109,7 @@ object NavBarPrefill {
             items[button.id] = item
             if (button.badge != null) badges[button.id] = ToolbarBadge(toolbar)
         }
-        state = Shown(plan.actions, items, badges)
+        state = Shown(plan.actions, items, badges, plan.leading)
         shown[toolbar] = state
 
         // The counts known now (another tab's page may have changed them since)

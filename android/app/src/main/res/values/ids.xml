@@ -9,4 +9,7 @@
     <item name="msp_top_bar_lift_owner" type="id" />
     <item name="msp_top_bar_lift_color" type="id" />
     <item name="msp_top_bar_lift_animator" type="id" />
+    <!-- LeadingBar: the kind of the button after the navigation icon (logo / drawer), the toolbar's own start inset -->
+    <item name="msp_leading_kind" type="id" />
+    <item name="msp_leading_inset" type="id" />
 </resources>

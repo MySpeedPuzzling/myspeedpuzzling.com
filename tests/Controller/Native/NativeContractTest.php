@@ -38,10 +38,11 @@ final class NativeContractTest extends WebTestCase
         'open_externally' => [true],
         'form_result' => [true],
         'add_form' => [true],
-        'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet', 'hotwire://fragment/search'],
+        // The navigation drawer (native-chrome.md "Navigation drawer"): Android's menu as a side sheet, MspWebSideSheetFragment
+        'uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet', 'hotwire://fragment/search', 'hotwire://fragment/web/modal/drawer'],
         // The native search screen (docs/features/site-search.md): Android's search fragment falls back to the web one
-        // in a shell without it; iOS opens its SearchScreen by `view_controller`
-        'fallback_uri' => ['hotwire://fragment/web'],
+        // in a shell without it; iOS opens its SearchScreen by `view_controller`. The drawer falls back to the bottom sheet
+        'fallback_uri' => ['hotwire://fragment/web', 'hotwire://fragment/web/modal/sheet'],
         'view_controller' => ['search'],
         // The long-press link menu (native-chrome.md "Link menu"): the site's URLs whose links get none
         'link_menu' => [false],
@@ -107,6 +108,9 @@ final class NativeContractTest extends WebTestCase
         // A long press on a picture of the site: Share, Save, Copy image (native-chrome.md "Image menu") - `show`
         // {imageUrl (a path), title}, native_image_menu_controller.js. iOS needs none: WebKit has its own menu
         'image-menu',
+        // The navigation drawer (native-chrome.md "Navigation drawer"): only a name - the server sends the ☰ as a leading
+        // `button` (`side: left`, `style: drawer`) and opens the menu by the path configuration's `modal/drawer` uri
+        'nav-drawer',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

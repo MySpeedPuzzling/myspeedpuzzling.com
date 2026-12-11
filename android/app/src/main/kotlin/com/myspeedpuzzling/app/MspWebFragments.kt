@@ -1,14 +1,31 @@
 package com.myspeedpuzzling.app
 
+import android.animation.ValueAnimator
+import android.app.Dialog
+import android.content.Context
+import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import androidx.navigation.NavOptions
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.sidesheet.SideSheetDialog
+import dev.hotwire.core.turbo.config.PathConfigurationProperties
+import dev.hotwire.core.turbo.config.context
 import dev.hotwire.core.turbo.errors.HttpError
 import dev.hotwire.core.turbo.errors.VisitError
+import dev.hotwire.core.turbo.nav.PresentationContext
+import dev.hotwire.core.turbo.visit.VisitAction
 import dev.hotwire.core.turbo.webview.HotwireWebView
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
@@ -67,6 +84,26 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     // page still asks for one (an older layout).
     override fun shouldObserveTitleChanges() = false
 
+    // Material's shared axis instead of Hotwire's tweens (ScreenMotion): this screen enters as the screen it came from
+    // announced, and leaves by Back along its own axis
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ScreenMotion.arriving(
+            fragment = this,
+            navigatorName = navigator.configuration.name,
+            location = location,
+            modal = pathProperties.context == PresentationContext.MODAL,
+            restored = savedInstanceState != null,
+        )
+    }
+
+    // Asked by Hotwire before every visit from this screen: its own exit for that visit, the next screen's entry
+    override fun customNavigationOptions(
+        newLocation: String,
+        newPathProperties: PathConfigurationProperties,
+        action: VisitAction
+    ): NavOptions = ScreenMotion.leaving(this, navigator.configuration.name, location, pathProperties, newLocation, newPathProperties, action)
+
     // A restored screen that no longer belongs to the tab may still hold its WebView: Hotwire would then never visit
     // here - a blank tab (WebViewHandOver)
     override fun onStart() {
@@ -104,6 +141,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        ScreenMotion.asOneGroup(view)
         stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
@@ -254,9 +292,16 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 }
 
 @HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/sheet")
-class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScreen {
-    override var showsErrorScreen = false
+open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScreen {
+    final override var showsErrorScreen = false
         private set
+
+    // A dialog has no fragment transition of its own (Material animates its window): only the next screen's entry
+    override fun customNavigationOptions(
+        newLocation: String,
+        newPathProperties: PathConfigurationProperties,
+        action: VisitAction
+    ): NavOptions = ScreenMotion.leavingDialog(navigator.configuration.name, location, pathProperties, newLocation, newPathProperties, action)
 
     // Hotwire's layout with our WebView container: the focused field stays above the keyboard (SheetKeyboard)
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
@@ -352,4 +397,110 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
         ShellTrail.visitFailed(navigator.configuration.name, location, ErrorKind.of(error).key, (error as? HttpError)?.statusCode)
         super.onVisitErrorReceived(location, error)
     }
+}
+
+/**
+ * The navigation drawer of Jan's decision (2026-12-11, native-chrome.md "Navigation drawer"): the menu page as a Material
+ * modal side sheet from the start edge (left; right in a right-to-left language) over a scrim - Back (with the
+ * predictive animation), a tap on the scrim or a drag towards the edge closes it, no close button and no top bar. The
+ * same web destination as the bottom sheet (a tapped link is an ordinary visit: Hotwire closes the drawer and pushes the
+ * page on the tab), only its dialog is a SideSheetDialog. Path configuration: `uri` hotwire://fragment/web/modal/drawer
+ * with the bottom sheet as `fallback_uri`, so an older build keeps its sheet. Shells with it advertise `nav-drawer`.
+ */
+@HotwireDestinationDeepLink(uri = "hotwire://fragment/web/modal/drawer")
+class MspWebSideSheetFragment : MspWebBottomSheetFragment() {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
+        inflater.inflate(R.layout.msp_fragment_web_side_sheet, container, false)
+
+    // BottomSheetDialogFragment only animates its dismissal for a BottomSheetDialog; any other dialog is dismissed as
+    // a plain one - the window's exit animation (Animation.Material3.SideSheetDialog.Left) slides it out
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
+        MspSideSheetDialog(requireContext(), theme).apply {
+            // The behavior builds the sheet; its edge can be set before the first layout only
+            behavior
+            setSheetEdge(Gravity.START)
+        }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // The drawer runs from the top of the screen to the bottom, under the status and navigation bars (Material's
+        // modal drawer): its page keeps clear of them
+        ViewCompat.setOnApplyWindowInsetsListener(view) { content, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            content.updatePadding(top = bars.top, bottom = bars.bottom)
+            insets
+        }
+        // TalkBack names the drawer by the page's title (no top bar shows it)
+        fragmentViewModel.title.observe(viewLifecycleOwner) { title ->
+            ViewCompat.setAccessibilityPaneTitle(view, title)
+            dialog?.setTitle(title)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.let { window ->
+            // The side sheet's own frame fits the system bars (a scrim strip above the sheet): it goes under them instead
+            listOf(com.google.android.material.R.id.container, com.google.android.material.R.id.coordinator).forEach { id ->
+                window.findViewById<View>(id)?.fitsSystemWindows = false
+            }
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
+            ViewCompat.requestApplyInsets(window.decorView)
+        }
+        // The sheet holding this view: as wide as the drawer's rule allows on this screen
+        val sheet = view?.parent as? View ?: return
+        val metrics = resources.displayMetrics
+        val widthDp = NavDrawerWidth.of(metrics.widthPixels / metrics.density)
+        val width = (widthDp * metrics.density).toInt()
+        if (sheet.layoutParams.width != width) {
+            sheet.layoutParams = sheet.layoutParams.apply { this.width = width }
+        }
+    }
+}
+
+/**
+ * The drawer's dialog, honouring "Remove animations". Opening and a scrim tap or a link (a plain cancel / dismiss) use
+ * the window's animations, which the system scales; but Material 1.12 closes the sheet on Back by sliding it with
+ * ViewDragHelper's scroller (`SideSheetBehavior.setState(STATE_HIDDEN)` - on API 33, and on 34+ for a Back without a
+ * gesture: the 3-button bar), which no animation scale reaches. With animators off, Back cancels the dialog at once.
+ */
+class MspSideSheetDialog(context: Context, theme: Int) : SideSheetDialog(context, theme) {
+    private var closeAtOnce: OnBackInvokedCallback? = null
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (DrawerBack.closesAtOnce(ValueAnimator.areAnimatorsEnabled(), Build.VERSION.SDK_INT) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            val callback = OnBackInvokedCallback { cancel() }
+            // Above the sheet's own callback (MaterialBackOrchestrator, PRIORITY_DEFAULT)
+            window?.onBackInvokedDispatcher?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+            closeAtOnce = callback
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            closeAtOnce?.let { window?.onBackInvokedDispatcher?.unregisterOnBackInvokedCallback(it) }
+        }
+        closeAtOnce = null
+        super.onDetachedFromWindow()
+    }
+}
+
+/** Whether Back closes the drawer without the sheet's slide (see [MspSideSheetDialog]) */
+object DrawerBack {
+    /**
+     * With animators off ("Remove animations", animator duration scale 0) on API 33+, where the sheet's own Back would
+     * slide it out with a scroller. Below 33 Back is a plain cancel already (the window's scaled animation).
+     */
+    fun closesAtOnce(animatorsEnabled: Boolean, sdkInt: Int): Boolean = !animatorsEnabled && sdkInt >= 33
+}
+
+/** The drawer's width (Material's modal navigation drawer): the screen minus a 56 dp strip of the page, at most 360 dp */
+object NavDrawerWidth {
+    private const val STRIP_DP = 56f
+    private const val MAX_DP = 360f
+
+    fun of(screenWidthDp: Float): Float = minOf(screenWidthDp - STRIP_DP, MAX_DP).coerceAtLeast(0f)
 }

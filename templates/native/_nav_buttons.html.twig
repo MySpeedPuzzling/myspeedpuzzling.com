@@ -18,6 +18,11 @@
     Notifications (signed in, each with its unread mark - a count badge for shells advertising `nav-badges`) or "Sign in" (a guest), and the menu ☰ rightmost - the More
     page as a sheet (`native_menu`). The player's picture is the Profile tab's icon (auth-state). Every other page:
     Back only. Older shells keep the bar below the `else`.
+    Navigation drawer (Jan 2026-12-11, Android shells advertising `nav-drawer` - native-chrome.md "Navigation drawer"):
+    the ☰ is a leading button (`side: left`, `style: drawer`, spoken "Open navigation menu") on every page - the shell
+    shows it as the navigation icon with the logo after it on a tab's first screen and right after Back on a pushed
+    one - and the menu opens as a side sheet from the start edge. Never a leading ☰ for a shell without the name: an
+    older build would draw it as an action on the right.
     Uses currentRoute / routeParams from base.html.twig.
 #}
 {% set nav_route = app.request.attributes.get('_canonical_route') ?? currentRoute %}
@@ -35,6 +40,8 @@
 {# Count badges on Messages and Notifications (1-9, then 9+), drawn by shells that advertise `nav-badges`; older shells
    keep the unread icons (bell.badge, messages_unread) #}
 {% set nav_badges = nav_top_bar and native_bridge_component('nav-badges') %}
+{# The ☰ on the left and the menu as a drawer (Android, `nav-drawer`) #}
+{% set nav_drawer = nav_top_bar and is_android() and native_bridge_component('nav-drawer') %}
 {# The five tab roots of the top bar: also the Add tab's root (its blank form, or a guest's sign-in gate) #}
 {% set nav_top_bar_root = nav_tab_root or nav_route == 'native_sign_in_gate' or (nav_route == 'puzzle_add' and routeParams.puzzleId|default(null) is null) %}
 {% set nav_avatar_side = nav_layout == 'large-title' ? 'right' : 'left' %}
@@ -90,7 +97,7 @@
             <a href="{{ path('login', {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')}) }}"
                data-native-nav-buttons-target="button" data-id="account" data-side="right" data-style="text" data-title="{{ 'native_app.welcome.sign_in'|trans }}"></a>
         {% endif %}
-        <a href="{{ path('native_menu') }}" data-native-nav-buttons-target="button" data-id="menu" data-side="right" data-title="{{ 'native_chrome.more.title'|trans }}"
+        <a href="{{ path('native_menu') }}" data-native-nav-buttons-target="button" data-id="menu" data-side="{{ nav_drawer ? 'left' : 'right' }}"{% if nav_drawer %} data-style="drawer"{% endif %} data-title="{{ (nav_drawer ? 'native_chrome.buttons.open_menu' : 'native_chrome.more.title')|trans }}"
            data-ios-image="line.3.horizontal" data-android-image="menu"></a>
     {% endif %}
 {% else %}

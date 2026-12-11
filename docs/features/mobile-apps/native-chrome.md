@@ -300,6 +300,9 @@ last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
+**Android with `nav-drawer` (2026-12-11):** the same page opens as a navigation drawer from the start edge with ☰ on
+the left - "Navigation drawer and screen transitions" below. iOS and older Android builds keep this sheet.
+
 Jan, 2026-12-04: "the nav is a disaster and needs rework; the links must be smaller, closer to each other, 2 columns,
 better layout; the profile nav (what is related to me)". Two variants were mocked up on real templates (draft PR #572,
 closed); Jan picked **Variant 1 - profile header in ☰**: the logo stays top left (top bar v5 unchanged), everything
@@ -2278,6 +2281,97 @@ reached by that redirect as an empty modal. A direct tap on "Sign in" always wor
   is simpler than a redirect only one shell handles).
 - Tests: `LoginEntryPointTest` (both apps, frames and Live Components), `NativeEndpointsTest`
   (`testTheSignInToContinuePage*`).
+
+## Navigation drawer and screen transitions (Jan 2026-12-11, Android, needs a new build)
+
+**Why:** Jan's decisions of 2026-12-11 (`research/I-native-menu-and-motion.md` "Jan's decisions"): on Android the menu
+is a Material navigation drawer from the start edge with ☰ on the left, and screens move with Material's shared axis
+instead of Hotwire's 500 ms tweens. iOS keeps its half-height sheet ("Menu sheet") and its own pushes; the web is
+unchanged. Everything is behind the shell's new bridge-component name `nav-drawer`, so the server can never send a
+leading ☰ or the drawer to a build that would draw it wrong.
+
+**Shell** (`android/`):
+
+- **Capability `nav-drawer`** (`TopBar.kt` `NavDrawerCapability`, no messages - a name in the user agent; pinned in
+  `NativeContractTest::ANDROID_BRIDGE_COMPONENTS`).
+- **The drawer** = Hotwire destination `MspWebSideSheetFragment` at `hotwire://fragment/web/modal/drawer`
+  (`MspWebFragments.kt`): a Material `SideSheetDialog` on `Gravity.START` (the right edge in RTL), scrim, closed by Back
+  (predictive: the sheet shrinks with the finger - Material's own `MaterialBackOrchestrator`), a tap on the scrim or a
+  drag; no ✕ and no toolbar (`msp_fragment_web_side_sheet.xml`). Width = screen − 56 dp, at most 360 dp
+  (`NavDrawerWidth`, M3's modal drawer; 304 dp on a 360 dp phone). It runs top to bottom under the status and
+  navigation bars (the sheet's frames stop fitting system windows, the page gets the bars as padding, dark status icons).
+  For TalkBack it carries the page's title (pane title + dialog title - set in code, not yet heard with TalkBack). It is a `MspWebBottomSheetFragment` underneath,
+  so the error screen and the tap-a-link-closes-the-sheet behaviour are the bottom sheet's. No custom edge swipe to open
+  it (Jan, point 2 - the edge is the system's Back).
+- **Leading ☰** (`NavButtons.leading()`, `LeadingBar.kt`): a `button` with `style: "drawer"` on the left is never an
+  action on the right. On a tab's first screen it is the toolbar's navigation icon and the logo (`style: "logo"`, still
+  → Home) follows as a 48 dp button; on a pushed screen Back keeps the navigation icon and ☰ follows it. Each target is
+  48 dp with the toolbar's ripple; label = the button's `title` ("Open navigation menu"). `NavBarPrefill` pre-fills the
+  same leading pieces on a new screen, so ← + ☰ are there before the page answers.
+- **Screen transitions** (`ScreenMotion.kt`, wired through `customNavigationOptions` of `MspWebFragment`,
+  `MspSearchFragment` and - only to announce - the sheets): `NavOptions` without Hotwire's tween animations, and
+  `MaterialSharedAxis` set on the leaving and the arriving fragment (X for a push and its pop, Y for a full-screen modal -
+  the search screen, Puzzled's story; the screen's view is one transition group). Durations are Material's and follow
+  the system's animation scale, so "Remove animations" cuts them. Plan per visit (`ScreenMotion.plan`, unit-tested):
+  pop / clear_all / refresh / none → the leaving screen's own pop transition only; replace / replace_root → no motion (a
+  sub-tab switch, a sign-out - and a visit to the current URL: Hotwire 1.4.1 has no in-place refresh there, it turns it
+  into REPLACE = pop + a new fragment, so the old screen's return transition is cleared or it would slide out backwards); a sheet or the drawer → the dialog's own window animation; leaving a full-screen modal →
+  X; else X, or Y into a full-screen modal. `clearAll` (tab re-tap, `TabStartOver`, `AddFlow`) does not pass through
+  `customNavigationOptions` at all - unchanged. A pushed screen has no predictive-back preview (the system's chevron,
+  then the pop runs on release): Hotwire's activity Back callback (`HotwireActivityDelegate`) only calls
+  `navigator.pop()` and takes no progress - a preview needs a Hotwire change.
+- The drawer's own motion: opening, a scrim tap and closing on a link (Hotwire pops the dialog entry → `dismiss()`) use
+  the window's animations (`Animation.Material3.SideSheetDialog.Left`), scaled by the system. Back is the exception:
+  Material 1.12 slides the sheet out with ViewDragHelper's scroller (`SideSheetBehavior.setState(STATE_HIDDEN)` - API 33,
+  and a Back without a gesture on 34+), which no animation scale reaches. `MspSideSheetDialog` therefore registers a
+  Back callback above the sheet's (`PRIORITY_OVERLAY`) when animators are off and cancels the dialog at once
+  (`DrawerBack.closesAtOnce`, unit-tested). Dragging the sheet closed follows the finger and stays.
+
+**Server:**
+
+- Path configuration (`NativePathConfiguration`, Android only): `native_menu` gets
+  `uri: hotwire://fragment/web/modal/drawer` + `fallback_uri: hotwire://fragment/web/modal/sheet` - an installed build
+  without the destination opens the bottom sheet as before (Hotwire uses `fallback_uri` for an unknown uri). `/more`,
+  scope and the sign-in funnel keep the sheet; iOS is unchanged (`NativeEndpointsTest::testTheMenuOpensAsADrawerOnAndroid`;
+  bundled copy regenerated).
+- `native/_nav_buttons.html.twig`: with `top-bar` + `nav-drawer` on Android the menu button is `data-side="left"
+  data-style="drawer"` with the title `native_chrome.buttons.open_menu` (6 locales) on every page with a bar; every
+  other shell gets the right ☰ "More" as before (`NativeChromeTest::testTheNavigationDrawerOfShellsThatAdvertiseIt`).
+- `native/more.html.twig` on `/menu` for such a shell: `.native-menu-drawer` (M3-styled tiles: icon over label, two
+  columns, a label may wrap to two balanced lines, a press ripple, section headings in title-small) and
+  `data-native-menu-current-value` = the page under the drawer from the visit's `Referer` - only a path of this host,
+  in the menu's language through the router (`/en/events` → `/eventy` in Czech); a page of the menu itself or an unknown
+  path marks nothing (`NativeMoreController::pageUnderTheMenu()`). A language switch inside the drawer is a replace
+  visit whose `Referer` is the menu, so the drawer's language links carry the page on as `?under=` (same checks); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
+  (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (the
+  tiles are vertical); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
+  block on top is the guest's sign-in card; a signed-in player's things stay on the Me tab.
+- Web, iOS and Android without `nav-drawer` render byte for byte as before (checked by rendering hub, FAQ, puzzle,
+  Puzzlers, events, a profile, `/menu`, `/more`, welcome for web, iOS, iOS 1.0.0, Android with and without `top-bar`,
+  as guest, player and admin, before and after the change).
+
+**Checked on the emulator** (Android 16, 2026-12-11, debug build, the drawer rule from the bundled path configuration
+because the dev server ran main; the leading ☰ and the drawer CSS injected over DevTools): the drawer opens from the
+start edge with the page visible beside it (the screenshot under the scrim, not white); closes with Back (gesture with
+the predictive shrink, and a tap on the 3-button bar's Back), a scrim tap; a tile opens the page with the shared axis X; the leading ☰
+on a tab root (☰ then logo) and on a pushed screen (← then ☰), 48 dp, TalkBack labels; "Remove animations" = instant
+cuts; tab re-tap back to the root without a blank frame; search and the sign-in sheet open and close cleanly; tiles in
+de / fr / es / cs / ja at 304 dp - two columns, nothing cut, at most two lines; the shell's visits to `/menu` carry the
+page under it as `Referer` (dev server profiler: `/native/en/welcome`, `/en/events`); **an installed build without the
+destination** (main's shell with the new path configuration bundled, remote off) opens the bottom sheet through
+`fallback_uri` - every shipped build is Hotwire Native Android 1.4.1. Fast Search → Back → Back: the search fades out
+on Y and Home comes back clean (main's crossfade shows the search page ghosted over Home for a moment). Second walk
+after the review (same setup): with animations on and with "Remove animations", on the Welcome tab root and on pushed
+Events - the predictive Back gesture, the Back key (no progress, the 3-button path) and a scrim tap close the drawer
+first and leave the screen under it in place; with animations removed none of them slides (frame by frame); a drawer
+link slides the drawer out while the page pushes; no crash from the layout without `toolbar` / `app_bar` (Hotwire's
+`HotwireBottomSheetFragment` only looks them up nullably). Signed in was not walkable there: every signed-in page of
+the dev server failed on three pending migrations of main (`puzzle_qa_entry`, `result_comment_read`) - covered by
+`NativeChromeTest` / `NativeMorePageTest` as a player only. Not checked on the emulator: RTL (the
+forced-RTL developer setting did not take without a reboot - the drawer uses `Gravity.START` and the toolbar mirrors
+itself), sign-in / sign-out start-over and profile sub-tab replaces (need an account on the dev server; covered by
+`ScreenMotionTest` - replace and replace_root have no motion, clear_all is untouched). A stale-tile glitch on the Events
+list after leaving a sheet shows on main's build too (emulator WebView raster), not caused by this change.
 
 ## Verified
 

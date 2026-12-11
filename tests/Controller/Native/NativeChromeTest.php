@@ -251,6 +251,45 @@ final class NativeChromeTest extends WebTestCase
     }
 
     /**
+     * The navigation drawer (Jan 2026-12-11, native-chrome.md "Navigation drawer"): an Android shell advertising
+     * `nav-drawer` gets the ☰ as a leading button on every page - the shell shows it as the navigation icon with the
+     * logo after it on a tab's first screen and right after Back on a pushed one - with TalkBack's "Open navigation
+     * menu". A shell without the name never gets a leading ☰: it would draw it as an action on the right.
+     */
+    public function testTheNavigationDrawerOfShellsThatAdvertiseIt(): void
+    {
+        $browser = self::createClient();
+        $drawer = ['HTTP_USER_AGENT' => self::android('button', 'auth-state', 'top-bar', 'nav-badges', 'nav-drawer')];
+
+        foreach (['/native/en/welcome', '/en/puzzle', '/en/faq'] as $url) {
+            $crawler = $browser->request('GET', $url, server: $drawer);
+            $menu = $crawler->filter('[data-id="menu"]');
+            self::assertSame('left', $menu->attr('data-side'), $url);
+            self::assertSame('drawer', $menu->attr('data-style'), $url);
+            self::assertSame('Open navigation menu', $menu->attr('data-title'), $url);
+            self::assertStringEndsWith('/native/en/menu', (string) $menu->attr('href'));
+        }
+        // The tab roots keep the logo (the shell puts it after the ☰), a pushed page has none - Back is there
+        self::assertSame(['home', 'search', 'account', 'menu'], $this->buttons($browser->request('GET', '/en/puzzle', server: $drawer)));
+        self::assertSame(['search', 'account', 'menu'], $this->buttons($browser->request('GET', '/en/faq', server: $drawer)));
+        // Sheets and the drawer itself: no buttons
+        self::assertSame([], $this->buttons($browser->request('GET', '/native/en/menu', server: $drawer)));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(['home', 'search', 'messages', 'notifications', 'menu'], $this->buttons($browser->request('GET', '/en/hub', server: $drawer)));
+        $czech = $browser->request('GET', '/hub', server: $drawer);
+        self::assertSame('Otevřít navigační menu', $czech->filter('[data-id="menu"]')->attr('data-title'));
+
+        // Every shell without the name: the ☰ on the right, as before
+        foreach ([self::android('button', 'auth-state', 'top-bar', 'nav-badges'), self::ios('button', 'auth-state', 'top-bar', 'nav-badges'), self::ios('button', 'auth-state', 'top-bar', 'nav-badges', 'nav-drawer')] as $agent) {
+            $menu = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => $agent])->filter('[data-id="menu"]');
+            self::assertSame('right', $menu->attr('data-side'), $agent);
+            self::assertNull($menu->attr('data-style'), $agent);
+            self::assertSame('More', $menu->attr('data-title'), $agent);
+        }
+    }
+
+    /**
      * Unread badges on Messages and Notifications (Jan 2026-12-03: a new message showed no mark on his iPhone): a shell
      * advertising `nav-badges` gets plain icons and the counts - the same queries as the web header - in hidden
      * targets the Mercure stream replaces; a guest gets none; an older top-bar shell keeps the unread icons.

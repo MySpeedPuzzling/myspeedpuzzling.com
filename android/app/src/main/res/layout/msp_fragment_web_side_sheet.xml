@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The navigation drawer (MspWebSideSheetFragment, native-chrome.md "Navigation drawer"): Hotwire Native 1.4.1's web
+     view ids (hotwire_view_bottom_sheet) without a top bar - a drawer has no title and no close button (Back, a tap on
+     the scrim or a drag close it); the page's own first heading leads. The WebView scrolls by itself, so its container
+     is a plain frame (no pull-to-refresh: the path configuration turns it off for the menu). Compare with the library's
+     layouts on a Hotwire upgrade. -->
+<dev.hotwire.navigation.views.HotwireView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@id/hotwire_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:colorBackground">
+
+    <FrameLayout
+        android:id="@id/hotwire_webView_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- WebView get attached/detached here -->
+
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@id/hotwire_progress_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true">
+
+        <!-- Custom progress view added/removed here -->
+
+    </FrameLayout>
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@id/hotwire_screenshot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true"
+        android:scaleType="matrix"
+        tools:ignore="ContentDescription" />
+
+    <FrameLayout
+        android:id="@id/hotwire_error_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true">
+
+        <!-- Custom error view added/removed here -->
+
+    </FrameLayout>
+
+</dev.hotwire.navigation.views.HotwireView>

@@ -22,7 +22,9 @@ use Sentry\Monolog\LogToSentryIssueHandler;
 //   failure the caller handles by design would page as an error
 // - native_timing: the apps' navigation timing samples - measurements, never a problem; logged at info, and excluded
 //   here as well so that a sample can never become an issue
-$sentryExcludedChannels = ['!sentry_sdk', '!messenger', '!php', '!object_storage', '!native_timing'];
+// - ai_export: one line per AI export call (AiExportController) - a count, never a problem; a failed export is logged
+//   on the default channel and reaches Sentry from there
+$sentryExcludedChannels = ['!sentry_sdk', '!messenger', '!php', '!object_storage', '!native_timing', '!ai_export'];
 
 return App::config([
     'monolog' => [
@@ -33,9 +35,9 @@ return App::config([
                 'handler' => 'nested',
                 'excluded_http_codes' => [404, 405],
                 'buffer_size' => 50,
-                // internal_api_audit, service_worker, barcode_scanner, photo_upload, native_auth, native_app and
-                // native_timing have their own handlers below
-                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth', '!native_app', '!native_timing'],
+                // internal_api_audit, service_worker, barcode_scanner, photo_upload, native_auth, native_app,
+                // native_timing and ai_export have their own handlers below
+                'channels' => ['!sentry_sdk', '!internal_api_audit', '!service_worker', '!barcode_scanner', '!photo_upload', '!native_auth', '!native_app', '!native_timing', '!ai_export'],
             ],
             'nested' => [
                 'type' => 'stream',
@@ -66,7 +68,7 @@ return App::config([
                 'type' => 'service',
                 'id' => BreadcrumbHandler::class,
                 'level' => 'info',
-                'channels' => ['!sentry_sdk', '!native_timing'],
+                'channels' => ['!sentry_sdk', '!native_timing', '!ai_export'],
             ],
             // The audit trail of the internal admin API (InternalApiAuditSubscriber): info records,
             // which fingers_crossed above would drop for a request without a warning - written
@@ -138,6 +140,16 @@ return App::config([
                 'path' => 'php://stderr',
                 'level' => 'info',
                 'channels' => ['native_timing'],
+                'formatter' => 'monolog.formatter.json',
+            ],
+            // The AI exports (AiExportController, docs/features/internal-api.md "AI exports"): one info line per
+            // export call - export name, rows, ms - written as it comes, counted in Loki (the calls come over a private
+            // network, so no access log sees them). Excluded from fingers_crossed above and from every Sentry handler
+            'ai_export' => [
+                'type' => 'stream',
+                'path' => 'php://stderr',
+                'level' => 'info',
+                'channels' => ['ai_export'],
                 'formatter' => 'monolog.formatter.json',
             ],
             // SDK send failures land in stderr logs only

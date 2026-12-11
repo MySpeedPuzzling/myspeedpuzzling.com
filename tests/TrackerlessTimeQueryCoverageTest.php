@@ -41,6 +41,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'MessageHandler/BackfillFeedEventsHandler.php' => self::D4 . ' The feed backfill inner-joins the tracker (docs/features/home-feed/phase-2-feed.md).',
         'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows (finish rows exist for tracked results only).',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::COUNTS,
+        'Query/GetAiExportRows.php' => self::MEMBERS . ' The AI solves export: a solo result is its tracker\'s record, a pair/team result one record per registered member - an imported result nobody has claimed has no player and gives no record.',
         'Query/GetBeatYourTime.php' => self::SOLO . ' Both sides are solo results of a player (`player_id = :viewerId`, an inner join on the other player).',
         'Query/GetQuestionsForYou.php' => self::SOLO . ' The viewer\'s own best solo time on the routed question\'s puzzle (`mine.player_id = :viewer`).',
         'Services/PuzzleQa/PuzzleQaRouting.php' => 'Who solved the puzzle: the tracker (`player_id IS NOT NULL`) or a registered member from the team snapshot - an imported result nobody has claimed names nobody; claimed, its claimer is a solver (docs/features/home-feed/phase-5-puzzle-qa.md "Who can be asked").',

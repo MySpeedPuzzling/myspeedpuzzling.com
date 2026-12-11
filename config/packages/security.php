@@ -52,6 +52,10 @@ return App::config([
                         InternalApiAuthenticator::USER_IDENTIFIER => [
                             'roles' => [InternalApiAuthenticator::ROLE],
                         ],
+                        // INTERNAL_API_AI_TOKEN - the authenticator lets it in under /internal-api/ai/* only
+                        InternalApiAuthenticator::AI_USER_IDENTIFIER => [
+                            'roles' => [InternalApiAuthenticator::ROLE],
+                        ],
                     ],
                 ],
             ],

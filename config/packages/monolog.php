@@ -24,6 +24,8 @@ return App::config([
         // (NativeJsErrorController) - info lines meant to be counted; a JS error's first report an hour is a warning
         // native_timing: the apps' navigation timing samples (NativeNavTimingController) - info lines to read p50/p90
         // from in Loki, never a Sentry issue
-        'channels' => ['sentry_sdk', 'object_storage', 'internal_api_audit', 'service_worker', 'barcode_scanner', 'photo_upload', 'native_auth', 'native_app', 'native_timing'],
+        // ai_export: one line per AI export call (AiExportController: export, rows, ms) - counted in Loki, never a
+        // Sentry issue; a failed export is reported on the default channel
+        'channels' => ['sentry_sdk', 'object_storage', 'internal_api_audit', 'service_worker', 'barcode_scanner', 'photo_upload', 'native_auth', 'native_app', 'native_timing', 'ai_export'],
     ],
 ]);

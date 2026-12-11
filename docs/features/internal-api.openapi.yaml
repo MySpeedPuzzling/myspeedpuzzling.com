@@ -3603,6 +3603,42 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /internal-api/ai/exports/{name}:
+    get:
+      summary: An AI export - NDJSON, one record per line (the myspeedpuzzling/ai repository)
+      operationId: getAiExport
+      description: |
+        Read whole each run; streamed from the database in chunks, `Cache-Control: no-store`. Opened by
+        `INTERNAL_API_TOKEN` or the scoped `INTERNAL_API_AI_TOKEN` (`/internal-api/ai/*` only; with
+        `INTERNAL_API_AI_NETWORK_CIDR` set, only from a TCP peer inside it). camelCase keys, ids as UUID strings,
+        timestamps ISO-8601 UTC (`…Z`). Never: e-mails, names, free text, custom field values, photos, secret puzzles
+        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results, guests.
+        A failure after the first byte ends the stream with the line `#export-failed` (not JSON): treat the export
+        as failed and read it again. Record shapes: `AiSolveRecord`, `AiShelfRecord`, `AiWishRecord`,
+        `AiLendRecord` (docs/features/internal-api.md "AI exports").
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [solves, shelf, wishes, lends]
+      responses:
+        "200":
+          description: One JSON record per line
+          content:
+            application/x-ndjson:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/AiSolveRecord"
+                  - $ref: "#/components/schemas/AiShelfRecord"
+                  - $ref: "#/components/schemas/AiWishRecord"
+                  - $ref: "#/components/schemas/AiLendRecord"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not an export name
+
   /internal-api/puzzle-difficulty-labels:
     get:
       summary: Training labels for the image pipeline's difficulty model (as-of, aggregates only)
@@ -5375,7 +5411,9 @@ components:
       type: http
       scheme: bearer
       bearerFormat: opaque
-      description: Static token from the `INTERNAL_API_TOKEN` env var.
+      description: |
+        Static token from the `INTERNAL_API_TOKEN` env var (every endpoint), or from `INTERNAL_API_AI_TOKEN`
+        (`/internal-api/ai/*` only, optionally only from `INTERNAL_API_AI_NETWORK_CIDR`).
 
   parameters:
     LeagueId:
@@ -5510,6 +5548,49 @@ components:
         format: uuid
 
   schemas:
+    AiSolveRecord:
+      type: object
+      description: One per registered player of a solve - a pair/team result once per registered member, `(id, playerId)` unique.
+      required: [id, puzzleId, playerId, solvedAt, solvedAtPrecision, seconds, firstAttempt, unboxed, kind]
+      properties:
+        id: { type: string, format: uuid, description: The solving time. }
+        puzzleId: { type: string, format: uuid }
+        playerId: { type: string, format: uuid }
+        solvedAt: { type: string, format: date-time, description: "finished_at, else tracked_at (UTC)." }
+        solvedAtPrecision:
+          type: [string, "null"]
+          enum: [day, month, year, null]
+          description: Null = the moment is known; else a date known only to the day/month/year, solvedAt on its first moment.
+        seconds: { type: [integer, "null"], description: Null = no time (a relax solve). }
+        firstAttempt: { type: boolean }
+        unboxed: { type: boolean }
+        kind: { type: string, enum: [solo, pair, team] }
+    AiShelfRecord:
+      type: object
+      description: One per player and puzzle they own, whatever collections it sits in. Solved or not - derive from the solves export.
+      required: [playerId, puzzleId, addedAt]
+      properties:
+        playerId: { type: string, format: uuid }
+        puzzleId: { type: string, format: uuid }
+        addedAt: { type: string, format: date-time, description: The earliest of its collection items (UTC). }
+    AiWishRecord:
+      type: object
+      required: [playerId, puzzleId, addedAt]
+      properties:
+        playerId: { type: string, format: uuid }
+        puzzleId: { type: string, format: uuid }
+        addedAt: { type: string, format: date-time }
+    AiLendRecord:
+      type: object
+      description: One lending hand-over. A side that is not a registered player is null (its typed name never leaves).
+      required: [id, puzzleId, fromPlayerId, toPlayerId, at, type]
+      properties:
+        id: { type: string, format: uuid }
+        puzzleId: { type: string, format: uuid }
+        fromPlayerId: { type: [string, "null"], format: uuid }
+        toPlayerId: { type: [string, "null"], format: uuid }
+        at: { type: string, format: date-time }
+        type: { type: string, enum: [initial_lend, pass, return] }
     LeagueRefusal:
       type: object
       required:

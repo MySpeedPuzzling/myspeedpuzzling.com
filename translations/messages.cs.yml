@@ -20294,6 +20294,7 @@ hidden_results:
             first_try_waiting: "Jiný první pokus u těchto puzzle už čeká na zobrazení."
             too_fast: "Tento čas je na počet dílků příliš rychlý - zkontroluj ho."
             could_not_check: "Nepodařilo se ověřit, kdy ho zobrazit. Nic se neuložilo - zkus to prosím znovu."
+            switched_off: "Skrytí výsledku teď není k dispozici, takže se nic neuložilo. Ulož znovu a výsledek se hned zobrazí všem."
     flash:
         saved: "Uloženo. Skryto do %moment% - do té doby ho vidíš jen ty."
         saved_round: "Uloženo. Skryto do začátku %round% - do té doby ho vidíš jen ty."

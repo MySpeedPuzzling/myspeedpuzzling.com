@@ -42,5 +42,5 @@ puzzles, P4 "My attempts" not yet.
   (`hidden_results.*`).
 - **Lifecycle:** player deletion cascades + `DeletePlayerStoredFilesHandler` lists the prefix; data download section
   `hidden_results`; puzzle merge moves rows (`hiddenResults` in the audit, revert moves back).
-- **Kill switch** `HIDDEN_RESULTS` (feature_flags.md): 0 = no field; the block, actions and both release paths keep
-  working.
+- **Kill switch** `HIDDEN_RESULTS` (feature_flags.md): 0 = no field (a stale page asking to hide = 422, never a public
+  save); the block, actions and both release paths keep working.

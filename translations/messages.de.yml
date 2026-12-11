@@ -20296,6 +20296,7 @@ hidden_results:
             first_try_waiting: "Ein anderer erster Versuch dieses Puzzles wartet bereits darauf, gezeigt zu werden."
             too_fast: "Diese Zeit ist für die Teilezahl zu schnell - prüfe zuerst die Zeit."
             could_not_check: "Wir konnten nicht prüfen, wann es gezeigt wird. Nichts wurde gespeichert - bitte versuche es erneut."
+            switched_off: "Ein Ergebnis zu verbergen ist gerade nicht möglich, deshalb wurde nichts gespeichert. Speichere erneut, um dieses Ergebnis jetzt allen zu zeigen."
     flash:
         saved: "Gespeichert. Verborgen bis %moment% - bis dahin siehst nur du es."
         saved_round: "Gespeichert. Verborgen bis %round% beginnt - bis dahin siehst nur du es."

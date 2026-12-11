@@ -48,7 +48,7 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
         self::assertCount(0, $crawler->filter('select[name="hidden_until[round]"] optgroup'));
     }
 
-    public function testWithTheKillSwitchOffTheFieldIsGoneAndASaveIsNormal(): void
+    public function testWithTheKillSwitchOffTheFieldIsGoneAndAStaleHideIsRefused(): void
     {
         $this->overrideFeatureFlagEnv('HIDDEN_RESULTS', false);
         $browser = $this->signedIn();
@@ -59,6 +59,20 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
         self::assertStringNotContainsString('hidden-until', (string) $browser->getResponse()->getContent());
 
         $ids = $this->ids($crawler);
+
+        // A page rendered before the switch went off asks to hide it: refused, never saved publicly instead
+        $browser->request('POST', self::ADD, [
+            'puzzle_add_form' => $this->submissionOf($crawler),
+            'hidden_until' => ['on' => '1', 'mode' => 'time', 'at' => '2026-10-16T10:00', 'timezone' => 'Europe/Prague'],
+            ...$ids,
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('nothing was saved', (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('hidden_until', (string) $browser->getResponse()->getContent());
+        self::assertFalse($this->resultExists($ids['time_id']));
+        self::assertFalse($this->hiddenExists($ids['time_id']));
+
+        // Sent again from the form that came back (no field): the normal save
         $browser->request('POST', self::ADD, ['puzzle_add_form' => $this->submissionOf($crawler), ...$ids]);
 
         self::assertResponseRedirects('/en/time-added/' . $ids['time_id']);

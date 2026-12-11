@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Sentry;
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
+use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
@@ -46,6 +47,9 @@ final class GenericObjectSerializer
         // What the inputs hold, and the owner's own earlier texts offered as suggestions
         CustomFieldsForm::class => ['inputs', 'suggestions'],
         OwnCustomColumns::class => ['valuesByRow'],
+        // A hidden result's stored add form: the comment, co-puzzlers and the player's own field values
+        // (docs/features/hidden-results.md) - HiddenResultPayload itself is covered by `customValues` above
+        HiddenResult::class => ['payload'],
         // The owner's caption of a photo of their copy (docs/features/collections/home-collection/README.md)
         CaptionCopyPhoto::class => ['caption'],
         CopyPhoto::class => ['caption'],

@@ -614,6 +614,8 @@ final class PuzzleAddController extends AbstractController
             if ($hiddenUntilCheck->error !== null) {
                 $addTimeForm->addError(new FormError($this->translator->trans($hiddenUntilCheck->error)));
             }
+        } elseif ($addTimeForm->isSubmitted() && $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequestedWhileSwitchedOff($request)) {
+            $addTimeForm->addError(new FormError($this->translator->trans('hidden_results.form.error.switched_off')));
         }
 
         if ($addTimeForm->isSubmitted() && $addTimeForm->isValid()) {

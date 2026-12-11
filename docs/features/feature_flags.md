@@ -479,11 +479,12 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Flag:** env var `HIDDEN_RESULTS` → parameter `hiddenResults` (`config/services.php`), read only by
   `AddFormHiddenUntil::isEnabled()`.
 - **Default:** **ON** (`1`). It is the kill switch: `0` = the add form has no field (its bytes as before: the partial
-  is included only while `forForm()` gives a state) and a posted `hidden_until[…]` is ignored - the result is saved at
-  once.
+  is included only while `forForm()` gives a state). A page rendered before the switch went off that asks to hide the
+  result is refused with a 422 (`isRequestedWhileSwitchedOff()`, "nothing was saved") - never saved publicly instead;
+  the form comes back without the field, so the next Save is the player's informed public save.
 - **Not gated on purpose:** the owner's "Hidden for now" block and its actions, the notifications, the delayed release
   message and the safety-net command `myspeedpuzzling:release-hidden-results` - nothing already waiting may get stuck.
-- **Gated files:** `src/Services/HiddenResults/AddFormHiddenUntil.php` (`isRequested()`, `forForm()`), used by
+- **Gated files:** `src/Services/HiddenResults/AddFormHiddenUntil.php` (`isRequested()`, `isRequestedWhileSwitchedOff()`, `forForm()`), used by
   `PuzzleAddController`.
 - **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.
 

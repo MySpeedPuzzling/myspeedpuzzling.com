@@ -20292,6 +20292,7 @@ hidden_results:
             first_try_waiting: "Un autre premier essai de ce puzzle attend déjà d'être affiché."
             too_fast: "Ce temps est trop rapide pour le nombre de pièces - vérifie d'abord le temps."
             could_not_check: "Nous n'avons pas pu vérifier quand l'afficher. Rien n'a été enregistré - réessaie s'il te plaît."
+            switched_off: "Masquer un résultat n'est pas possible pour le moment, donc rien n'a été enregistré. Enregistre à nouveau pour montrer ce résultat à tout le monde maintenant."
     flash:
         saved: "Enregistré. Masqué jusqu'au %moment% - d'ici là, toi seul le vois."
         saved_round: "Enregistré. Masqué jusqu'au début de %round% - d'ici là, toi seul le vois."

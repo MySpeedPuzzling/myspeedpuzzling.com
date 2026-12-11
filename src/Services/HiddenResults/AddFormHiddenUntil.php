@@ -60,6 +60,15 @@ readonly final class AddFormHiddenUntil
     }
 
     /**
+     * A page rendered before the kill switch went off asks to hide the result: refused (422, the form comes back
+     * without the field), never saved publicly instead - the next submit is the player's informed public save.
+     */
+    public function isRequestedWhileSwitchedOff(Request $request): bool
+    {
+        return $this->enabled === false && $request->isMethod('POST') && ($this->submitted($request)['on'] ?? null) === '1';
+    }
+
+    /**
      * The field as it opens - null while switched off (the form renders without a byte of it).
      */
     public function forForm(Request $request, null|string $playerTimezone, null|string $error = null): null|HiddenUntilFormState

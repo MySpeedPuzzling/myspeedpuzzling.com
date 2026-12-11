@@ -20299,6 +20299,7 @@ hidden_results:
             first_try_waiting: "Otro primer intento de este puzzle ya está esperando a mostrarse."
             too_fast: "Este tiempo es demasiado rápido para el número de piezas: revisa el tiempo."
             could_not_check: "No pudimos comprobar cuándo mostrarlo. No se ha guardado nada; inténtalo de nuevo."
+            switched_off: "Ahora mismo no se puede ocultar un resultado, así que no se ha guardado nada. Guarda de nuevo para mostrar este resultado a todos ahora."
     flash:
         saved: "Guardado. Oculto hasta el %moment%; hasta entonces solo tú lo ves."
         saved_round: "Guardado. Oculto hasta que empiece %round%; hasta entonces solo tú lo ves."

@@ -20552,6 +20552,7 @@ hidden_results:
             first_try_waiting: "Another first try of this puzzle is already waiting to be shown."
             too_fast: "This time is too fast for the number of pieces - check the time first."
             could_not_check: "We couldn't check when to show it. Nothing was saved - please try again."
+            switched_off: "Hiding a result isn't available right now, so nothing was saved. Save again to show this result to everybody now."
     flash:
         saved: "Saved. Hidden until %moment% - only you see it until then."
         saved_round: "Saved. Hidden until %round% starts - only you see it until then."

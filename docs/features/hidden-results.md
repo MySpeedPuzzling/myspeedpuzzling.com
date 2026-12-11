@@ -394,16 +394,19 @@ A `needs_attention` row is never tried again by itself (only "Show now" / the no
 - Data download (puzzle library): section `hidden_results` (`GetHiddenResults::exportableOf()`, the tracker's rows).
 - Puzzle merge: `HiddenResult::puzzleMergedInto()`, recorded as `hiddenResults` in the audit, the revert moves them back
   (`PuzzleMergeForeignKeyCoverageTest`); `IsPuzzleInUse` counts a waiting row.
-- Sentry: the payload's `customValues` is withheld by `GenericObjectSerializer` (the name is in its global list).
+- Sentry: the payload's `customValues` is withheld by `GenericObjectSerializer` (the name is in its global list), the
+  entity's stored `payload` by `SENSITIVE_PROPERTIES_OF[HiddenResult::class]`; `CustomValuesOfAddedResult`'s frames by
+  `OwnFieldsSentryScrubber`'s class pattern.
 - `HiddenResultCoverageTest` lists every file naming `hidden_result`; `HiddenResultCanaryTest` renders the public
   surfaces.
 
 ### Kill switch
 `HIDDEN_RESULTS` (default 1, `docs/features/feature_flags.md`): 0 = no field, the form as before; the profile block, the
-owner actions and both release paths keep working (nothing waiting may get stuck).
+owner actions and both release paths keep working (nothing waiting may get stuck). A page rendered before the switch
+went off that still asks to hide its result gets a 422 ("nothing was saved"), never a public save; the form comes back
+without the field.
 
 ### Open questions / later
-- With the switch off, a page rendered before posts `hidden_until[on]=1` → saved publicly (the field is ignored).
 - The release refuses a first try held by a teammate who is hidden from nobody at the worker (no viewer) - stricter
   than the form; the owner gets the not-first-try button.
 - Extras that could not be replayed are logged only.

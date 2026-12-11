@@ -68,12 +68,16 @@
             <div class="d-flex gap-2">
                 <select class="form-select" id="my-data-sort" name="sort">
                     {% for sort in criteria.tab.sorts %}
-                        <option value="{{ sort.value }}" {{ criteria.sort == sort ? 'selected' }}>{{ ('my_data.sort.' ~ sort.value)|trans }}</option>
+                        <option value="{{ sort.value }}" {{ criteria.isSortedBy(sort.value) ? 'selected' }}>{{ ('my_data.sort.' ~ sort.value)|trans }}</option>
+                    {% endfor %}
+                    {# The player's own number, date and rating fields (docs/features/own-field-filters.md F4) #}
+                    {% for filter in own_filters.sortable %}
+                        <option value="{{ filter.id }}" {{ criteria.isSortedBy(filter.id) ? 'selected' }}>{{ filter.label }}</option>
                     {% endfor %}
                 </select>
                 {# The direction is a link, not a field: choosing another sort starts in that sort's own direction #}
                 <a class="btn btn-outline-secondary my-data-tap d-inline-flex align-items-center" data-testid="my-data-direction"
-                   href="{{ path('my_data', criteria.sortQuery(criteria.sort.value)) }}" title="{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}">
+                   href="{{ path('my_data', criteria.sortQuery(criteria.ownSortFieldId ?? criteria.sort.value)) }}" title="{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}">
                     <i class="bi bi-sort-{{ criteria.descending ? 'down' : 'up' }}" aria-hidden="true"></i>
                     <span class="visually-hidden">{{ (criteria.descending ? 'my_data.dir.desc' : 'my_data.dir.asc')|trans }}</span>
                 </a>
@@ -94,6 +98,8 @@
             <a class="btn btn-sm btn-primary rounded-pill" aria-current="true" href="{{ path('my_data', criteria.query({pieces: null})) }}">{{ criteria.pieces.label }} <i class="bi bi-x" aria-hidden="true"></i></a>
         {% endif %}
     </div>
+
+    {{ include('my_data/_own_filters.html.twig') }}
 
     <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
         {% if tab == 'results' %}

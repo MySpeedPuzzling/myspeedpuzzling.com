@@ -183,3 +183,55 @@
         right: 0;
     }
 }
+
+// Counts per value of the player's own fields (docs/features/own-field-filters.md F2): a line per field. On a phone
+// the chips of a line scroll sideways, so ten tags never push the rows off the first screen; from 992 px they wrap.
+.my-data-own-counts {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+}
+
+.my-data-own-count {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+
+.my-data-own-count-label {
+    flex: 0 0 auto;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.my-data-own-count-chips {
+    display: flex;
+    gap: .25rem;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    .btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    @media (min-width: 992px) {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+}
+
+.my-data-own-count-n {
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+    margin-left: .125rem;
+}

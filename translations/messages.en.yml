@@ -3183,7 +3183,7 @@ membership:
                 text: "How long a puzzle should take you, and whether you beat it once you add your time."
             statistics:
                 title: "Statistics with charts and filters"
-                text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and every number against the period before - filtered by size, brand, 1st tries, events or your own dates."
+                text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and every number against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
                 short: "Charts, bests and filters"
             leaderboard_chart:
                 title: "Where you stand on each puzzle"
@@ -20514,3 +20514,15 @@ event_day_hint:
     results: "Others solved this puzzle at %event% on %day%. Was yours that day too?"
     use: "Use %day%"
     keep: "Keep my date"
+own_field_filter:
+    heading: "My fields"
+    not_filled: "Not filled"
+    not_rated: "Not rated"
+    filled: "Filled in"
+    empty: "Empty"
+    from: "From"
+    to: "To"
+    statistics_hint: "Tap a value to show only those results. Only you see your fields."
+    profile_open: "Filter by my fields"
+    profile_none: "None of your fields can be picked from here - number, date and text fields filter in My data."
+    profile_more: "All my fields in My data"

@@ -1068,3 +1068,28 @@ button.pstats-chip {
     color: $pstats-muted;
     font-size: .8125rem;
 }
+
+// "My fields" - the owner's own fields counted (docs/features/own-field-filters.md F6)
+.pstats-own {
+    & + & {
+        margin-top: .75rem;
+    }
+}
+
+.pstats-own__label {
+    margin: 0 0 .375rem;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.pstats-own__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+.pstats-own__n {
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+    margin-left: .125rem;
+}

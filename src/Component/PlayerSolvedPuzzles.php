@@ -24,7 +24,12 @@ use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
+use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OwnFieldFilter;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -147,6 +152,28 @@ final class PlayerSolvedPuzzles
     #[LiveProp(writable: true)]
     public array $difficulty = [];
 
+    /**
+     * The owner's own fields (docs/features/own-field-filters.md F1): field id => spec. Changed only by toggleOwn() and
+     * cleared for anybody but the signed-in owner - a visitor's page never reads, offers or applies them
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $own = [];
+
+    /**
+     * The owner opened "My fields" in the filters: only then are their fields read - the profile pays no statement for
+     * them before (PlayerProfileQueryBudgetTest)
+     */
+    #[LiveProp]
+    public bool $ownFieldsOpen = false;
+
+    /** The owner's fields offered as filters, null until "My fields" is opened (or for anybody but the owner) */
+    public null|OwnFieldFilterSetup $ownSetup = null;
+
+    /** @var null|array<string, true> the ids of the results the owner's own fields keep, null = no such filter */
+    private null|array $ownMatches = null;
+
     /** @var array<array<SolvedPuzzle>> */
     public array $teamSolvedPuzzles = [];
 
@@ -217,7 +244,39 @@ final class PlayerSolvedPuzzles
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private GetArtists $getArtists,
+        readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
+        readonly private OwnFieldMatches $ownFieldMatches,
     ) {
+    }
+
+    /**
+     * The signed-in player is the profile's player - the only one who filters by their own fields
+     */
+    public function isOwner(): bool
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $profile !== null && $this->playerId !== null && $profile->playerId === $this->playerId;
+    }
+
+    #[LiveAction]
+    public function openOwnFields(): void
+    {
+        $this->ownFieldsOpen = $this->isOwner();
+    }
+
+    /**
+     * A value of one of the owner's fields: added to the field's filter, or taken away
+     */
+    #[LiveAction]
+    public function toggleOwn(#[LiveArg] string $field, #[LiveArg] string $token): void
+    {
+        if ($this->isOwner() === false) {
+            return;
+        }
+
+        $this->ownFieldsOpen = true;
+        $this->own = OwnFieldFilter::fromUserInput($this->own)->toggled($field, $token)->specs();
     }
 
     private function hasMembership(): bool
@@ -285,6 +344,7 @@ final class PlayerSolvedPuzzles
         $this->speedUnit = 'ppm';
         $this->difficulty = [];
         $this->placing = null;
+        $this->own = [];
     }
 
     #[PostMount]
@@ -321,6 +381,8 @@ final class PlayerSolvedPuzzles
         $this->difficulty = DifficultyFilter::normalize($this->difficulty);
         $placing = PlacingFilter::tryFrom($this->placing ?? '');
         $this->placing = $placing?->value;
+
+        $this->loadOwnFields();
 
         // Fetch all puzzles (unfiltered)
         $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
@@ -413,6 +475,63 @@ final class PlayerSolvedPuzzles
     }
 
     /**
+     * The owner's own fields: read only for the signed-in owner, once they opened "My fields" or filter by one. The
+     * values never reach this component - only the ids of the results the filter keeps (OwnFieldMatches)
+     */
+    private function loadOwnFields(): void
+    {
+        $this->ownSetup = null;
+        $this->ownMatches = null;
+
+        if ($this->isOwner() === false) {
+            $this->own = [];
+            $this->ownFieldsOpen = false;
+
+            return;
+        }
+
+        if ($this->ownFieldsOpen === false && $this->own === []) {
+            return;
+        }
+
+        $this->ownSetup = $this->ownFieldFilterOptions->onResultsOfSignedInViewer();
+        $filter = $this->ownSetup->normalised(OwnFieldFilter::fromUserInput($this->own));
+        $this->own = $filter->specs();
+
+        if ($filter->isEmpty() === false) {
+            $this->ownMatches = $this->ownFieldMatches->resultsOfSignedInViewer(OwnFieldFilterSql::onResults($filter, $this->ownSetup, null));
+        }
+    }
+
+    /**
+     * The owner's countable fields as chips for the filters: field, and each value with whether it is chosen
+     *
+     * @return list<array{id: string, label: string, chips: list<array{token: string, label: string, active: bool}>}>
+     */
+    public function getOwnFieldChips(): array
+    {
+        if ($this->ownSetup === null) {
+            return [];
+        }
+
+        $filter = OwnFieldFilter::fromUserInput($this->own);
+        $lines = [];
+
+        foreach ($this->ownSetup->countable() as $field) {
+            $condition = $filter->of($field->id());
+            $chips = [];
+
+            foreach ($field->options as $option) {
+                $chips[] = ['token' => $option->token, 'label' => $option->label, 'active' => $condition?->has($option->token) === true];
+            }
+
+            $lines[] = ['id' => $field->id(), 'label' => $field->label, 'chips' => $chips];
+        }
+
+        return $lines;
+    }
+
+    /**
      * Runs after the action of the request (populate() is the PreReRender hook), so a tab switched by
      * changeResultsCategory() or a sort picked by changeSortBy() counts as another list as well. Every value is taken
      * the way it filters - "" and null alike, members-only filters only for members - so a select Live re-sends with
@@ -440,6 +559,7 @@ final class PlayerSolvedPuzzles
             $isMember && $this->speedValue !== null ? $this->speedComparison . $this->speedValue . $this->speedUnit : '',
             $isMember ? implode(',', $difficulty) : '',
             $this->placing ?? '',
+            http_build_query($this->own),
         ]);
 
         if ($this->pagedList !== '' && $this->pagedList !== $listKey) {
@@ -583,6 +703,11 @@ final class PlayerSolvedPuzzles
         $searchableTexts = [];
 
         return array_filter($puzzles, function (SolvedPuzzle $puzzle) use ($isMember, $piecesRange, $search, $withTeamFilter, &$searchableTexts): bool {
+            // The owner's own fields (free, the owner only)
+            if ($this->ownMatches !== null && isset($this->ownMatches[$puzzle->timeId]) === false) {
+                return false;
+            }
+
             // FREE FILTERS - available to everyone
 
             // Manufacturer filter
@@ -915,6 +1040,8 @@ final class PlayerSolvedPuzzles
         if ($this->placing !== null) {
             $count++;
         }
+
+        $count += count($this->own);
 
         if ($this->piecesCountRange !== null) {
             $count++;

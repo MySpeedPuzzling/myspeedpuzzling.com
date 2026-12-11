@@ -91,7 +91,13 @@ final class CustomValuesCoverageTest extends TestCase
         'Controller/CustomFields/SolvingTimeCustomValuesController.php' => 'The values form of a result (signed-in only): 404 unless RetrieveLoggedUserProfile\'s player is on the result, then that player\'s fields and that player\'s values (GetCustomValues::forViewer with their id).',
 
         // "My data" - the owner's own table (no player id in its address)
-        'Controller/MyData/MyDataController.php' => '"My data" (signed-in only, no player id in the address): calls OwnFieldsInMyData::onResultsOfSignedInViewer() / onCollectionItemsOfSignedInViewer(), which take no player id - the columns can only be the signed-in player\'s own, on rows GetMyDataResults / GetMyDataPuzzles read for that same player.',
+        'Controller/MyData/MyDataController.php' => '"My data" (signed-in only, no player id in the address): calls OwnFieldsInMyData::onResultsOfSignedInViewer() / onCollectionItemsOfSignedInViewer() and OwnFieldFilterOptions (filters by own fields), which take no player id - the columns can only be the signed-in player\'s own, on rows GetMyDataResults / GetMyDataPuzzles read for that same player.',
+
+        // Filtering by own fields (docs/features/own-field-filters.md)
+        'Services/OwnFieldFilter/OwnFieldFilterOptions.php' => 'The signed-in player\'s own fields as filters, with the values to pick from. Takes no player id: resolves the signed-in player itself, reads that player\'s fields and - through the viewer-bound pickedValuesOfViewer() of the two readers - the choices and tags on that player\'s own rows; never a value of anybody else.',
+        'Services/OwnFieldFilter/OwnFieldFilterSql.php' => 'The SQL of a filter / sort / counts by own fields for My data\'s row queries: the join of the values row of `:playerId` (the statement\'s player = the signed-in one; never a partner\'s row) or the item\'s own column, conditions with field ids and values bound as parameters - runs no query, selects no value into a row.',
+        'Results/OwnFieldFilter/OwnFilterField.php' => self::NO_QUERY,
+        'Results/OwnFieldFilter/OwnFieldFilterSetup.php' => self::NO_QUERY,
 
         // "My data", editing one row (docs/features/my-data.md "Editing one row")
         'Services/MyData/CustomFieldsOfMyDataRow.php' => 'The row sheets and the cells edited in place of "My data". Takes no player id: resolves the signed-in player itself, reads that player\'s fields and - through the two viewer-bound readers - that player\'s values on ONE row, and writes them through the two writers\' messages with that player\'s id. Nothing of a value is logged.',
@@ -202,6 +208,9 @@ final class CustomValuesCoverageTest extends TestCase
             \SpeedPuzzling\Web\Services\CustomFields\OwnValueSuggestions::class => ['forCollectionItemFieldsOfSignedInViewer'],
             // ... and the totals of My data
             \SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals::class => ['ofSignedInViewer'],
+            // Own fields as filters: the profile and the statistics will call it too - only ever the signed-in player's
+            \SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer'],
+            \SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches::class => ['resultsOfSignedInViewer', 'countsOfSignedInViewer'],
         ];
 
         foreach ($services as $class => $expectedMethods) {

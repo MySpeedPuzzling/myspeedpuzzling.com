@@ -2705,7 +2705,7 @@ recap_progress:
         "text": "Jak dlouho by ti puzzle mělo trvat a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
-        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a každé číslo proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí nebo vlastních dat."
+        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a každé číslo proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
         "short": "Grafy, rekordy a filtry"
       "leaderboard_chart":
         "title": "Kde stojíš u každého puzzle"
@@ -20256,3 +20256,15 @@ event_day_hint:
     results: "Ostatní skládali tohle puzzle na akci %event% %day%. Bylo to i u tebe ten den?"
     use: "Použít %day%"
     keep: "Nechat moje datum"
+own_field_filter:
+    heading: "Moje pole"
+    not_filled: "Nevyplněno"
+    not_rated: "Bez hodnocení"
+    filled: "Vyplněno"
+    empty: "Prázdné"
+    from: "Od"
+    to: "Do"
+    statistics_hint: "Klepnutím na hodnotu zobrazíš jen tyto výsledky. Svoje pole vidíš jen ty."
+    profile_open: "Filtrovat podle mých polí"
+    profile_none: "Žádné z tvých polí tu nejde vybrat - čísla, data a texty filtruješ v Mých datech."
+    profile_more: "Všechna moje pole v Mých datech"

@@ -35,7 +35,8 @@ anything but the page starts at the first page again.
 |---|---|---|
 | `tab` | `results` · `puzzles` (collection items) · `wishlist` | `results` |
 | `q` | the player's own search text, ≤ 100 characters, control characters and runs of spaces folded | - |
-| `sort` | results: `date` · `time` · `pieces` · `name` · `brand`; puzzles and wish list: `added` · `name` · `pieces` · `brand` | `date` / `added` |
+| `sort` | results: `date` · `time` · `pieces` · `name` · `brand`; puzzles and wish list: `added` · `name` · `pieces` · `brand`; results and puzzles also an own number / date / rating field's id (empty values last, newest/highest first) | `date` / `added` |
+| `f[<field id>]` | results and puzzles: a filter by an own field, `own-field-filters.md` (codes, never a value's text) | - |
 | `dir` | `asc` · `desc` | newest first for `date` / `added`, ascending for the others |
 | `pieces` | `PiecesRange`'s grammar: `N` · `A-B` · `A-` · `-B` (the chips are `pieces_presets()`: "500" = 495-505) | - |
 | `page` | 1… (50 rows a page, `MyDataCriteria::PAGE_SIZE`); a page behind the last row shows the first page | 1 |
@@ -440,6 +441,6 @@ Both are narrowed by the player's index first, then a top-N sort of that player'
 - **Difficulty, placing, event** columns and filters: they need the members' insights, the ranking statement and the
   event visibility rules - none is in the old spreadsheet, each is a statement more. The export carries rank and event.
 - **A custom from-to piece range** in the form: the chips only (the address takes any `PiecesRange`).
-- **Sorting or filtering by an own field** - the values live in jsonb per row; 2b decides with the grid.
+- ~~**Sorting or filtering by an own field**~~ - built 2026-12-11 with counts per value (`own-field-filters.md`).
 - **"Solved / not solved" filter and sort on the puzzles tab**: the solve summary is read for the page's puzzles only
   (the export's aggregate), so SQL can not sort by it without a second, larger statement.

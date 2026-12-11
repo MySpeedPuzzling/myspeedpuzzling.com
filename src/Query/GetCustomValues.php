@@ -17,9 +17,66 @@ use SpeedPuzzling\Web\Value\CustomValues;
  */
 readonly final class GetCustomValues
 {
+    public const int PICKED_VALUES_PER_FIELD = 60;
+
     public function __construct(
         private Connection $database,
     ) {
+    }
+
+    /**
+     * The values the viewer picked in their "one of a list" and tags fields on results, each once with how many results
+     * carry it - what a filter by own field offers (docs/features/own-field-filters.md). A tag is folded to lower case
+     * (`value`), shown as it is written most often (`label`). Each field's PICKED_VALUES_PER_FIELD most used values.
+     *
+     * @param list<string> $fieldIds
+     * @return list<array{field_id: string, value: string, label: string, n: int}>
+     */
+    public function pickedValuesOfViewer(array $fieldIds, string $viewerPlayerId): array
+    {
+        $fieldIds = array_values(array_filter($fieldIds, Uuid::isValid(...)));
+
+        if ($fieldIds === [] || Uuid::isValid($viewerPlayerId) === false) {
+            return [];
+        }
+
+        $limit = self::PICKED_VALUES_PER_FIELD;
+
+        $query = <<<SQL
+SELECT field_id, value, label, n
+FROM (
+    SELECT
+        own_value.key AS field_id,
+        CASE WHEN jsonb_typeof(own_value.value) = 'array' THEN lower(own_item.t) ELSE own_item.t END AS value,
+        mode() WITHIN GROUP (ORDER BY own_item.t) AS label,
+        COUNT(*) AS n,
+        ROW_NUMBER() OVER (
+            PARTITION BY own_value.key
+            ORDER BY COUNT(*) DESC, CASE WHEN jsonb_typeof(own_value.value) = 'array' THEN lower(own_item.t) ELSE own_item.t END
+        ) AS place
+    FROM solving_time_custom_values owned
+    CROSS JOIN LATERAL jsonb_each(owned.custom_values) AS own_value(key, value)
+    CROSS JOIN LATERAL jsonb_array_elements_text(
+        CASE WHEN jsonb_typeof(own_value.value) = 'array' THEN own_value.value ELSE jsonb_build_array(own_value.value) END
+    ) AS own_item(t)
+    WHERE owned.player_id = :viewerPlayerId
+        AND own_value.key IN (:fieldIds)
+    GROUP BY own_value.key, CASE WHEN jsonb_typeof(own_value.value) = 'array' THEN lower(own_item.t) ELSE own_item.t END
+) picked
+WHERE place <= {$limit}
+SQL;
+
+        /** @var list<array{field_id: string, value: string, label: string, n: int|string}> $rows */
+        $rows = $this->database->executeQuery(
+            $query,
+            ['viewerPlayerId' => $viewerPlayerId, 'fieldIds' => $fieldIds],
+            ['fieldIds' => ArrayParameterType::STRING],
+        )->fetchAllAssociative();
+
+        return array_map(
+            static fn (array $row): array => ['field_id' => $row['field_id'], 'value' => $row['value'], 'label' => $row['label'], 'n' => (int) $row['n']],
+            $rows,
+        );
     }
 
     /**

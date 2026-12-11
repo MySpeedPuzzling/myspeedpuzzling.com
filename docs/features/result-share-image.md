@@ -64,8 +64,8 @@ The shimmer is behind the card, so it needs no script to end.
 ## The story card beside it (2026-12-09)
 
 A second, story-sized card (1080×1920) for the result's tracker lives in docs/features/home-feed/phase-3-reactions-share.md
-"The story share card" (`ResultStoryCardRenderer`, `result_social_story_card`, signed per time + locale, behind
-`FEED_REACTIONS`). This 800×800 card and its `?e=` link are untouched; the recap offers both.
+"The story share card" (`ResultStoryCardRenderer`, `result_social_story_card`, signed per time + locale; its
+flag `FEED_REACTIONS` was retired 2026-12-11). This 800×800 card and its `?e=` link are untouched; the recap offers both.
 
 ## Not done yet
 

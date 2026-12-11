@@ -393,18 +393,6 @@ $rc-indent: 36px;
     }
 }
 
-// Another attempt's comments on the result detail: "💬 N" as a link to its own detail
-.pr-attempt-comments {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    min-height: $rc-target;
-    margin: -11px 0;
-    color: $gray-700;
-    font-size: .8125rem;
-    text-decoration: none;
-}
-
 // The bell row's quote of the newest comment: two lines at most, never widening the table cell
 .notification-comment-text {
     display: -webkit-box;

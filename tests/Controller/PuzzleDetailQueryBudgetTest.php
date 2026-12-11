@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -20,22 +19,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PuzzleDetailQueryBudgetTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     /**
-     * The fourth number: with applause and comments on (FEED_REACTIONS + FEED_COMMENTS, production since 2026-12-11) - the
-     * leaderboard's compact control (docs/features/home-feed/phase-3-reactions-share.md "Everywhere"): + 1 applause
-     * statement and + 1 comments statement for all the rows on screen, nothing on a puzzle without results
+     * Since 2026-12-11 + 2 on a puzzle with results: the leaderboard's compact applause + comments control
+     * (docs/features/home-feed/phase-3-reactions-share.md "Everywhere") - one applause statement and one comments
+     * statement for all the rows on screen, nothing on a puzzle without results
      *
-     * @return iterable<string, array{string, null|string, int, int}>
+     * @return iterable<string, array{string, null|string, int}>
      */
     public static function providePages(): iterable
     {
@@ -44,34 +35,29 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         // - since 2026-12-04 the pending-proposal check, signed-in viewers only (guests are not shown the badge)
         // + 1 since 2026-12-07 in every case: the count of the "N player photos" link (docs/features/result-photos.md
         // "As built: phase 3" - the photos are on a page of their own; the leaderboard's cameras ride on its statements)
-        yield 'puzzle used at events, guest' => [PuzzleFixture::PUZZLE_500_01, null, 13, 15];
+        yield 'puzzle used at events, guest' => [PuzzleFixture::PUZZLE_500_01, null, 15];
         // + the signed-in overhead, the viewer's statuses and collections, and since the XP launch the XP estimate's
         // count of the viewer's solves of this puzzle (the repeat discount; its opt-out rides on the profile row)
         // + since 2026-11-23 the "Help improve this puzzle" hint (one primary-key lookup, signed-in viewers only)
-        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 21, 23];
+        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 23];
         // + the member's insights (difficulty tiers, the personal estimate); - 2 since the Insights launch (2026-12-10):
         // the estimate card's one statement (+ its collection rank) replaced GetPlayerPrediction's statements
         // (docs/features/insights/estimates.md "Cost")
-        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 23, 25];
-        yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 13, 13];
-        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 21, 21];
+        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 25];
+        yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 13];
+        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 21];
     }
 
     #[DataProvider('providePages')]
-    public function testThePageCost(string $puzzleId, null|string $playerId, int $statements, int $withSocial): void
+    public function testThePageCost(string $puzzleId, null|string $playerId, int $statements): void
     {
-        foreach ([[false, $statements], [true, $withSocial]] as [$social, $expected]) {
-            $this->overrideFeatureFlagEnv('FEED_REACTIONS', $social);
-            $this->overrideFeatureFlagEnv('FEED_COMMENTS', $social);
-            self::ensureKernelShutdown();
-            $browser = self::createClient();
+        $browser = self::createClient();
 
-            if ($playerId !== null) {
-                TestingLogin::asPlayer($browser, $playerId);
-            }
-
-            self::assertSame($expected, $this->measure($browser, '/en/puzzle/' . $puzzleId), ($playerId ?? 'guest') . ' ' . $puzzleId . ($social ? ', applause + comments on' : ''));
+        if ($playerId !== null) {
+            TestingLogin::asPlayer($browser, $playerId);
         }
+
+        self::assertSame($statements, $this->measure($browser, '/en/puzzle/' . $puzzleId), ($playerId ?? 'guest') . ' ' . $puzzleId);
     }
 
     private function measure(KernelBrowser $browser, string $url): int

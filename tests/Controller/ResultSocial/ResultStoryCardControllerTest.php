@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStorySignature;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,8 +18,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ResultStoryCardControllerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     // PLAYER_WITH_FAVORITES's solo time - public owner
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     // PLAYER_PRIVATE's own solo time
@@ -30,15 +27,7 @@ final class ResultStoryCardControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $this->browser = self::createClient();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testThePublicResultsCardIsAStorySizedJpeg(): void
@@ -48,9 +37,14 @@ final class ResultStoryCardControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
         self::assertStringContainsString('noindex', (string) $this->browser->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertStringContainsString('no-cache', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
         $size = getimagesizefromstring((string) $this->browser->getResponse()->getContent());
         self::assertIsArray($size);
         self::assertSame([1080, 1920], [$size[0], $size[1]]);
+
+        // A signature the server did not issue
+        $this->browser->request('GET', '/en/result/' . self::TIME . '/story/ffffffffffffffffffffffffffffffff.jpg');
+        self::assertResponseStatusCodeSame(404);
 
         // Signed per locale: the English signature does not open the Czech card
         $this->browser->request('GET', str_replace('/en/', '/cs/', $this->url(self::TIME, 'en')));

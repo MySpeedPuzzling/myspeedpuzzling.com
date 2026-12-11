@@ -50,8 +50,9 @@ final class RecentActivityTest extends WebTestCase
         $sql = $this->executedSql($browser);
         self::assertCount(1, array_filter($sql, static fn (string $query): bool => str_contains($query, 'ORDER BY puzzle_solving_time.tracked_at DESC')), 'The items are loaded once');
         self::assertCount(0, array_filter($sql, static fn (string $query): bool => str_contains($query, 'RANK() OVER')), 'No full ranking for "My time"');
-        // profile + user account + items + best times
-        $this->assertQueryCountAtMost($browser, 4, 'recent activity, signed in');
+        // profile + user account + items + best times + the footers' applause counts and comment summaries (one
+        // statement each for the list - ListSocialQueryBudgetTest)
+        $this->assertQueryCountAtMost($browser, 6, 'recent activity, signed in');
     }
 
     /**

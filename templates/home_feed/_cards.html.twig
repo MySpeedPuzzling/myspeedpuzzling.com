@@ -3,11 +3,10 @@
 {# Members: the puzzles' difficulty corner and the people's skill tier icon, as the old Recent activity showed them - read
    once for the page (two statements), null for everyone else. Includes see it through the context #}
 {% set feed_tiers = home_feed_tiers(cards) %}
-{# Reactions on the finish cards (FEED_REACTIONS, phase-3-reactions-share.md): one counts statement per page, none while
-   the feature is hidden from the viewer #}
+{# Reactions on the finish cards (phase-3-reactions-share.md): one counts statement per page #}
 {% set rx_counts = result_reaction_feed_counts(cards) %}
-{# Comments on the finish cards (FEED_COMMENTS, phase-4-comments.md): one summaries statement per page, none while comments
-   are hidden from the viewer #}
+{# Comments on the finish cards (phase-4-comments.md): one summaries statement per page, none while comments are hidden
+   from the viewer #}
 {% set rc_summaries = result_comment_feed_summaries(cards) %}
 {# The compact applause + comments control of the group cards' rows shown inline (Jan 2026-12-11, phase-3-reactions-
    share.md "Everywhere"): one statement each for the page, none while hidden from the viewer; a group that loads its

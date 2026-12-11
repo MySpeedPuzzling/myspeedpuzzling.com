@@ -208,29 +208,33 @@ final class PushNotificationsTest extends WebTestCase
     }
 
     /**
-     * The reactions categories show only with FEED_REACTIONS on for the viewer (docs/features/home-feed/
-     * phase-3-reactions-share.md "Settings"): while they are hidden, saving the page keeps what is stored for them -
-     * a hidden switch is never read as "off", nor a stored "on" lost
+     * The applause and comments categories show only while the player has not hidden the feature (docs/features/
+     * home-feed/phase-4-comments.md "The opt-out rules"): while they are hidden, saving the page keeps what is stored
+     * for them - a hidden switch is never read as "off", nor a stored "on" lost. "Faster" is no applause: always listed
      */
     public function testAHiddenCategoryKeepsItsStoredValue(): void
     {
         $browser = $this->signedInApp();
-        self::getContainer()->get(Connection::class)->executeStatement(
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $connection->executeStatement(
             'INSERT INTO push_settings (player_id, categories) VALUES (:id, CAST(:categories AS jsonb)) ON CONFLICT (player_id) DO UPDATE SET categories = EXCLUDED.categories',
-            ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"faster": true, "reactions": false}'],
+            ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"comments": true, "reactions": false}'],
         );
 
         $crawler = $browser->request('GET', '/en/push-notifications');
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('#push-category-faster'), 'The flag is off for a non-admin - the switch is hidden.');
+        self::assertCount(0, $crawler->filter('#push-category-reactions'), 'Applause hidden - its switch is hidden.');
+        self::assertCount(0, $crawler->filter('#push-category-comments'), 'Comments hidden - its switch is hidden.');
+        self::assertCount(1, $crawler->filter('#push-category-faster'));
         $browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
         self::assertResponseStatusCodeSame(303);
 
-        $categories = self::getContainer()->get(Connection::class)->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $categories = $connection->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         self::assertIsString($categories);
         $saved = json_decode($categories, true);
         self::assertIsArray($saved);
-        self::assertTrue($saved['faster']);
+        self::assertTrue($saved['comments']);
         self::assertFalse($saved['reactions']);
     }
 
@@ -240,8 +244,8 @@ final class PushNotificationsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/push-notifications');
 
         self::assertResponseIsSuccessful();
-        // Everything on but the followed players' times
-        self::assertCount(5, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
+        // Everything on but the followed players' times and "faster"
+        self::assertCount(7, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
         self::assertCount(0, $crawler->filter('#push-category-followed[checked]'));
         self::assertCount(1, $crawler->filter('[data-testid="push-card"]'));
 
@@ -265,8 +269,8 @@ final class PushNotificationsTest extends WebTestCase
         self::assertIsArray($saved);
         ksort($saved);
         self::assertSame(
-            // The reactions, comments and questions categories are hidden while FEED_REACTIONS / FEED_COMMENTS / FEED_QA are
-            // off for this player: saving keeps their stored value - none yet, so their defaults (D-push-keep)
+            // The questions category is hidden while FEED_QA is off for this player: saving keeps its stored value - none
+            // yet, so its default (D-push-keep); "faster" is off until the player turns it on
             ['catalogue' => true, 'comments' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'questions' => true, 'reactions' => true, 'together' => true],
             $saved,
         );

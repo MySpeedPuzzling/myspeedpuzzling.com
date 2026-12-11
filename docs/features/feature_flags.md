@@ -76,6 +76,14 @@ Not gated by the flag and unchanged: `ImageEstimateGate` (picture-only estimates
 `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (`false` since 2026-12-11 - image traits count like every other group). A box `.env` that
 still sets the flag is harmless - nothing reads it.
 
+## Retired: `FEED_REACTIONS` (removed 2026-12-11)
+
+Removed 2026-12-11, Jan: applause, the post's footer, "who applauded", the story share card, og tags on the result detail and the `ResultReactions` / `FasterThanYou` notifications are on for everybody (docs/features/home-feed/phase-3-reactions-share.md); `ReactionsFeature`, the `feedReactions` parameter and binding, the Twig function `reactions_visible()` and the admins-only branches (`GetNotifications::socialRowsShown()`, `GetOvertakenPlayers::byFinish()`, the story card's owner check) are gone, so is `ResultSocialGateTest`; only the player's "Hide applause" opt-out stays (`ReactionsVisibility`, Twig `reactions_shown()`). A box `.env` that still sets the flag is harmless - nothing reads it.
+
+## Retired: `FEED_COMMENTS` (removed 2026-12-11)
+
+Removed 2026-12-11, Jan: comments on results, "Your comments" and the `ResultComments` / `ResultCommentReplies` notifications are on for everybody (docs/features/home-feed/phase-4-comments.md); `CommentsFeature`, the `feedComments` parameter and binding and the Twig function `comments_visible()` are gone; only the player's "Hide comments" opt-out stays (`CommentsVisibility`, Twig `comments_shown()`; `ResultCommentsGateTest` now pins it per route). A box `.env` that still sets the flag is harmless - nothing reads it.
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -356,31 +364,6 @@ still sets the flag is harmless - nothing reads it.
 - **Default:** on. Kill switch: `0` - every guest reads the statement live
 - **Remove when:** never planned - a switch for load testing and tests, like `TIMES_BOARD_GUEST_CACHE`
 
-## Comments on results (`FEED_COMMENTS`)
-
-- **Feature:** comments on results (the thread on the result detail - read, write, reply, edit, delete, report, block,
-  admin remove), the feed card's 💬 entry, "Your comments", the `ResultComments` / `ResultCommentReplies` notifications
-  and their pushes (category `comments`), their switches in Edit profile and on the push page, the "Hide comments"
-  opt-out switch, the `result_comment` report type (docs/features/home-feed/phase-4-comments.md)
-- **Flag:** env var `FEED_COMMENTS` → parameter `feedComments` (`config/services.php`, default `0` as an `env(...)`
-  parameter - **no `.env` line**), bound as `$feedComments` → `CommentsFeature` (`src/Services/ResultSocial/`):
-  `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a receiver without a
-  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`) -
-  it hides comments from that player and stops their notifications, never closes their results to others (Jan
-  2026-12-10); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
-  switch and "Your comments")
-- **Independent of `FEED_REACTIONS`:** either can be on alone. The applause opt-out ("Hide applause",
-  `ReactionsVisibility`) ships with `FEED_REACTIONS`, not with this flag
-- **Default:** off. Every `result_comments_*` route answers **404** to everybody but an admin (`ResultCommentsGateTest`
-  reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
-  category keeps its stored value when the page is saved
-- **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
-- **On for everybody on production since 2026-12-11** (Jan: "publish it to everyone on prod", lily `0c1fdf1`, both
-  flags in every service of `apps/myspeedpuzzling/compose.yaml`); the sandbox since 2026-12-10. Kill switch: `0`
-  (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
-- **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
-  and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay
-
 ## Puzzle Q&A (`FEED_QA`)
 
 - **Feature:** puzzle Q&A - the puzzle page's "Tips and questions" section and its entry-line items, the Q&A page
@@ -392,7 +375,7 @@ still sets the flag is harmless - nothing reads it.
   **no `.env` line**), bound as `$feedQa` → `PuzzleQaFeature` (`src/Services/PuzzleQa/`): `isVisible()` (the session:
   `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a routed receiver, a notification's reader - no
   session), `isOn()` (SQL); Twig `puzzle_qa_visible()`
-- **Independent** of `FEED_REACTIONS` and `FEED_COMMENTS`
+- **Independent** of applause and comments (their flags `FEED_REACTIONS` / `FEED_COMMENTS` were retired 2026-12-11)
 - **Default:** off. Every `puzzle_qa_*` route and the question card's `hub_feed_*` routes answer **404** to everybody but
   an admin (`PuzzleQaGateTest`, `HomeFeedGateTest`); the puzzle page, Home and the bell are statement for statement
   today's (no section, no entry-line items, no card, the three types dropped from list and badge); **only admins are
@@ -406,49 +389,6 @@ still sets the flag is harmless - nothing reads it.
   while an iOS App Review runs. Kill switch
   `0`: the section, the card and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
-
-## Reactions, the story share card and "faster than you" notifications (`FEED_REACTIONS`)
-
-- **Feature:** applause on results (♡ Want it was removed 2026-12-09), the post's footer (applause, comments entry,
-  share, edit, the timestamp - the feed post and the result detail), the "who applauded" list, the story share
-  card (1080×1920, the share page, the footer's share menu / the recap), og tags on the result
-  detail, the `ResultReactions` and `FasterThanYou` notifications and their pushes (categories `reactions`, `faster`),
-  their switches in Edit profile and on the apps' Push notifications page
-  (docs/features/home-feed/phase-3-reactions-share.md)
-- **Flag:** env var `FEED_REACTIONS` → parameter `feedReactions` (`config/services.php`, default `0` as an `env(...)`
-  parameter - **no `.env` line**), bound as `$feedReactions` → `ReactionsFeature` (`src/Services/ResultSocial/`), the
-  single decision point: `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()`
-  (a notification's receiver or a story card's owner, without a session: the flag on, or that player is an admin),
-  `isOn()`. Twig function `reactions_visible()` (`ResultSocialTwigExtension`)
-- **The only switch left:** the feed itself is always on (`HOME_FEED` retired 2026-12-09). With reactions off the feed
-  shows no row, no Share and sends no new notification
-- **On for everybody on production since 2026-12-11**, together with `FEED_COMMENTS` (lily `0c1fdf1`)
-- **Default:** off. Every `result_social_*` route answers **404** to everybody but an admin (`ResultSocialGateTest`
-  reads the routes from the router); no reactions row, no Share, no og tags, no recap link, no new notification, no new
-  setting - a hidden push category keeps its stored value when the page is saved
-- **Not gated:** nothing writes on its own - reactions come only from people who see the buttons (admins while dark);
-  the "faster" handler asks `isOn()` per receiver (admins only while dark). One app behaviour change is ungated on
-  purpose: `puzzle_result_detail` is in `NativeSnapshotPolicy::REVISIT_ROUTES` for everybody (a result opened as a page
-  is fetched again on Back instead of shown from the snapshot) - the reactions row's counts and the viewer's own state
-  must never come back stale once the flag is on, and a per-viewer snapshot rule would split one route's cache
-  behaviour by a flag; the page holds no typed text, so a fresh fetch costs nothing but the request
-- **Gated files:** `src/Controller/ResultSocial/*`, `templates/result_social/*`, the reactions branches in
-  `templates/home_feed/cards/finish.html.twig`, `templates/home_feed/_menu.html.twig`, `templates/home_feed/_cards.html.twig`,
-  `templates/puzzle_result/_body.html.twig`, `templates/puzzle_result/detail.html.twig` (og), `added_time_recap.html.twig`
-  (the link), `templates/edit-profile.html.twig` + `PushNotificationSettingsController` (the switches),
-  `templates/home_feed/_settings_form.html.twig` (the "Also as a notification" line under Customize feed's
-  beat_your_time), `GetNotifications::socialRowsShown()` (which bell rows the list, badge and dropdown show) and the
-  receivers (`ReactionNotifications`, `NotifyFasterThanYouHandler`); since 2026-12-11 also every list's compact
-  control (`result_social/_compact_social.html.twig` through `result_social_for()`: the feed's group rows, the puzzle
-  page's leaderboard + relax board, the Times boards + their added rows, Solved puzzles) and the Recent activity page's
-  footer - docs/features/home-feed/phase-3-reactions-share.md "Everywhere" (no flag of its own; `FEED_COMMENTS` gates
-  their 💬 the same way)
-- **Switch on:** Jan, after trying it as admin on production (web, iOS, Android) **and after approving the privacy
-  policy lines for reactions and after they are live** (the PR's draft, D-legal). Kill switch: `0`
-- **Kill switch:** `0` empties the two types from a non-admin's list, bell badge, dropdown and the apps' badge at once
-  - all four pick their rows with `GetNotifications::socialRowsShown()` (`ResultSocialGateTest`); no data write needed
-- **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
-  branches go, and this section moves to "Retired"
 
 ## Puzzled 2026 (`PUZZLED_2026`)
 

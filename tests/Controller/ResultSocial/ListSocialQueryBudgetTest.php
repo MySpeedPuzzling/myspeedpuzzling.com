@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
@@ -17,36 +17,24 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * The lists' compact applause + comments control (docs/features/home-feed/phase-3-reactions-share.md "Everywhere",
  * 2026-12-11) and the Recent activity page's footers cost one applause statement and one comments statement per list -
- * a Times board, each "Show more" answer, the Recent activity page - never one per row; with applause and comments off
- * (FEED_REACTIONS / FEED_COMMENTS 0) nothing at all and no control in the markup. The puzzle page is pinned in
- * PuzzleDetailQueryBudgetTest, Solved puzzles in ProfileSocialTest, the feed's group rows in HomeFeedGroupSocialTest.
+ * a Times board, each "Show more" answer, the Recent activity page - never one per row; for a viewer who hid both
+ * nothing at all and no control in the markup. The puzzle page is pinned in PuzzleDetailQueryBudgetTest, Solved puzzles
+ * in ProfileSocialTest, the feed's group rows in HomeFeedGroupSocialTest.
  */
 final class ListSocialQueryBudgetTest extends WebTestCase
 {
     use LeaderboardSeeding;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     private const string BOARD = '/en/ladder/solo/500-pieces';
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     public function testATimesBoardAndItsAddedRowsReadTheControlsOnceEach(): void
     {
         $measured = [];
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 60, firstSeconds: 100);
 
-        foreach ([false, true] as $social) {
-            $browser = $this->client($social, PlayerFixture::PLAYER_REGULAR);
-
-            if ($social === false) {
-                // Seeded once - the rows stay for the second client (one test transaction)
-                $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 60, firstSeconds: 100);
-            }
+        foreach ([true, false] as $optedOut) {
+            $browser = $this->client(PlayerFixture::PLAYER_REGULAR, $optedOut);
 
             $browser->request('GET', self::BOARD);
             $this->startCountingQueries($browser);
@@ -64,48 +52,45 @@ final class ListSocialQueryBudgetTest extends WebTestCase
             $controls = substr_count($board->html(), 'class="social-compact');
             $added = substr_count($onScreen->answers, 'class="social-compact');
 
-            if ($social) {
+            if ($optedOut) {
+                self::assertSame(0, $controls + $added, 'A control for a viewer who hid applause and comments');
+            } else {
                 self::assertGreaterThanOrEqual(25, $controls, 'The board\'s rows carry no control');
                 self::assertGreaterThanOrEqual(25, $added, 'The added rows carry no control');
-            } else {
-                self::assertSame(0, $controls + $added, 'A control while applause and comments are off');
             }
             self::ensureKernelShutdown();
         }
 
-        [$boardOff, $rowsOff, $boardOn, $rowsOn] = $measured;
-        self::assertSame($boardOff + 2, $boardOn, 'The board reads applause and comments once each');
-        self::assertSame($rowsOff + 2, $rowsOn, 'The "Show more" answer reads applause and comments once each');
+        [$boardHidden, $rowsHidden, $board, $rows] = $measured;
+        self::assertSame($boardHidden + 2, $board, 'The board reads applause and comments once each');
+        self::assertSame($rowsHidden + 2, $rows, 'The "Show more" answer reads applause and comments once each');
+        // The whole board / the added rows' answer as measured 2026-12-11
+        self::assertSame([7, 5], [$board, $rows]);
     }
 
     public function testTheRecentActivityPageReadsTheFootersOnceEach(): void
     {
-        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES] as $viewerId) {
-            $off = $this->measureRecentActivity(false, $viewerId);
-            $on = $this->measureRecentActivity(true, $viewerId);
-            self::assertSame($off + 2, $on, ($viewerId ?? 'guest') . ': the page reads applause and comments once each');
-        }
+        // The page's items + the footers' applause counts and comment summaries (one statement each for the list)
+        self::assertSame(3, $this->measureRecentActivity(null), 'guest');
+        // + the session's account and profile, the layout's two badges, the viewer's best times
+        self::assertSame(8, $this->measureRecentActivity(PlayerFixture::PLAYER_WITH_FAVORITES), 'signed in');
     }
 
-    private function measureRecentActivity(bool $social, null|string $viewerId): int
+    private function measureRecentActivity(null|string $viewerId): int
     {
-        $browser = $this->client($social, $viewerId);
+        $browser = $this->client($viewerId);
         $browser->request('GET', '/en/recent-activity');
         $this->startCountingQueries($browser);
         $page = $browser->request('GET', '/en/recent-activity');
         self::assertResponseIsSuccessful();
         $footers = $page->filter('.ra-post-footer');
 
-        if ($social) {
-            self::assertGreaterThan(1, $footers->count(), 'One footer only - the budget would not catch one statement per row');
-            // A guest's sign-in comes back to the page, never to the component's endpoint
-            $signIn = $footers->filter('a.rx-clap')->first();
+        self::assertGreaterThan(1, $footers->count(), 'One footer only - the budget would not catch one statement per row');
+        // A guest's sign-in comes back to the page, never to the component's endpoint
+        $signIn = $footers->filter('a.rx-clap')->first();
 
-            if ($signIn->count() > 0) {
-                self::assertStringContainsString('return=/en/recent-activity', (string) $signIn->attr('href'));
-            }
-        } else {
-            self::assertCount(0, $footers);
+        if ($signIn->count() > 0) {
+            self::assertStringContainsString('return=/en/recent-activity', (string) $signIn->attr('href'));
         }
 
         $count = $this->queryCount($browser);
@@ -114,14 +99,16 @@ final class ListSocialQueryBudgetTest extends WebTestCase
         return $count;
     }
 
-    private function client(bool $social, null|string $viewerId): KernelBrowser
+    private function client(null|string $viewerId, bool $optedOut = false): KernelBrowser
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', $social);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', $social);
         self::ensureKernelShutdown();
         $browser = self::createClient();
 
         if ($viewerId !== null) {
+            self::getContainer()->get(Connection::class)->executeStatement(
+                'UPDATE player SET reactions_opted_out = :out, comments_opted_out = :out WHERE id = :id',
+                ['out' => $optedOut ? 'true' : 'false', 'id' => $viewerId],
+            );
             TestingLogin::asPlayer($browser, $viewerId);
         }
 

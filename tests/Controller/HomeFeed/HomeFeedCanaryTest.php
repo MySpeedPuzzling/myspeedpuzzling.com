@@ -79,7 +79,7 @@ final class HomeFeedCanaryTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        // Phase 3's FEED_REACTIONS case switches its own flag
+        // The puzzle Q&A case switches its own flag (FEED_QA)
         $this->restoreFeatureFlagEnv();
 
         parent::tearDown();
@@ -88,10 +88,8 @@ final class HomeFeedCanaryTest extends WebTestCase
     #[DataProvider('provideSurfaces')]
     public function testABlockedPlayerIsNowhere(string $url): void
     {
-        // Applause and comments on (production since 2026-12-11): the finish cards' footers and the group rows' compact
-        // control (phase-3-reactions-share.md "Everywhere") are part of every surface
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        // The finish cards' footers and the group rows' compact control (phase-3-reactions-share.md "Everywhere") are
+        // part of every surface
         $browser = self::createClient();
         $url = $this->seedBlockedPlayerEverywhere($url);
 
@@ -252,8 +250,6 @@ final class HomeFeedCanaryTest extends WebTestCase
     public function testAPrivatePlayerIsNamedToHerFriendOnly(): void
     {
         // Applause and comments on: the footers and the group rows' compact control must not carry her either
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $browser = self::createClient();
         self::seedHomeFeed(self::getContainer(), [self::PRIVATE]);
 
@@ -571,7 +567,6 @@ final class HomeFeedCanaryTest extends WebTestCase
      */
     public function testTheReactionsRowOnAPairWithAPrivateMemberCarriesNoPlayerId(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $browser = self::createClient();
         $container = self::getContainer();
         $database = $container->get(Connection::class);
@@ -609,9 +604,7 @@ final class HomeFeedCanaryTest extends WebTestCase
      */
     public function testTheCommentEntryCarriesNoPlayerIdAndCountsWhatTheViewerIsShown(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         // The entry is the post footer's (phase 3's "The post's footer"), which shows while reactions are visible
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $browser = self::createClient();
         $container = self::getContainer();
         $database = $container->get(Connection::class);

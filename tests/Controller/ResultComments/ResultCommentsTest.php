@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ModerationActionType;
@@ -26,8 +25,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class ResultCommentsTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     // PLAYER_WITH_FAVORITES's solo time on PUZZLE_1000_01 - public owner, not an admin
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -36,15 +33,7 @@ final class ResultCommentsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $this->browser = self::createClient();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testACommentIsPostedShownAndTheOwnerGetsOneRow(): void

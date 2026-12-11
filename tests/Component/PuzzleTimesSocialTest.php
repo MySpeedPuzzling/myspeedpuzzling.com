@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Component;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\RelaxSolveSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -25,23 +24,13 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class PuzzleTimesSocialTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
-    use OverridesFeatureFlagEnv;
     use RelaxSolveSeeding;
 
     private KernelBrowser $browser;
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $this->browser = self::createClient();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testEveryRowCarriesTheControlOfTheResultItOpensAcrossReRenders(): void

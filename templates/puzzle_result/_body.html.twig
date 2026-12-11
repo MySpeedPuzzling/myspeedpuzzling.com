@@ -62,13 +62,12 @@
         {% for attempt in result.attempts %}
             {% set is_focus = attempt.timeId == result.focusTimeId %}
             <li class="pr-attempt"{% if is_focus %} aria-current="true"{% endif %}>
-                {#- The attempt's footer (FEED_REACTIONS visible, phase-3-reactions-share.md "The post's footer"): its date stays on
-                    the first line (Jan 2026-12-09: "put the time back up"), the footer under the pills is actions only -#}
-                {% set bar_layout = reactions_visible() %}
+                {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): its date stays on the first line
+                    (Jan 2026-12-09: "put the time back up"), the footer under the pills is actions only -#}
                 {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
                 {% set rx_reactable = rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
                 {#- The opened attempt's edit lives in its footer - only when it has one -#}
-                {% set edit_in_footer = bar_layout and is_focus and rx_reactable and attempt.isEditableBy(viewer_id) %}
+                {% set edit_in_footer = is_focus and rx_reactable and attempt.isEditableBy(viewer_id) %}
                 {% set attempt_meta %}
 
                 {% if attempt.time is not null %}
@@ -138,7 +137,7 @@
 
                 {{ include('_leaderboard_time_badges.html.twig', {time: attempt}) }}
 
-                {% if bar_layout and rx_reactable %}
+                {% if rx_reactable %}
                     {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
                         it, the opened attempt also comments (the phase-4 hook), share for everybody (the tracker of a public
                         result: the story image + the link) and edit for whoever may change it - the existing edit form in the
@@ -147,12 +146,12 @@
                     {% set attempt_names = result.isGroup
                         ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
                         : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) %}
-                    {#- Comments (FEED_COMMENTS, phase-4-comments.md): the opened attempt's bubble jumps to its thread below the
+                    {#- Comments (phase-4-comments.md): the opened attempt's bubble jumps to its thread below the
                         attempts, another attempt's opens its own detail - only once it has comments the viewer is shown -#}
                     {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
                     {% set rc_url = rc_attempt is null or not rc_attempt.threadShown ? null
                         : (is_focus ? '#comments-' ~ attempt.timeId|lower : (rc_attempt.count > 0 ? path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) : null)) %}
-                    {#- Applause only while shown to the viewer (the flag, and the viewer not opted out) -#}
+                    {#- Applause only while shown to the viewer (not opted out) -#}
                     {% set rx_shown = rx_reactable and reactions_shown() %}
                     {{ include('result_social/_post_footer.html.twig', {
                         time_id: attempt.timeId,
@@ -170,18 +169,6 @@
                         edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
                     }) }}
                     {% if rx_shown %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
-                {% endif %}
-
-                {#- Without the footer (reactions hidden): another attempt's comments as "💬 N", a link to its own result detail -
-                    never two threads on one page -#}
-                {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
-                {% if not bar_layout and not is_focus and rc_attempt is not null and rc_attempt.threadShown and rc_attempt.count > 0 %}
-                    {#- Its "2 new" as on the footer's entry (phase-4-comments.md "Unread mark") -#}
-                    {% set rc_label = 'result_comments.entry_label'|trans({'%count%': rc_attempt.count}) %}
-                    {% set rc_unread = rc_attempt.unread > 0 ? 'result_comments.unread'|trans({'%count%': rc_attempt.unread}) : '' %}
-                    <a class="pr-attempt-comments" href="{{ path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) }}" rel="nofollow"{% if result_in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
-                       data-rc-label="{{ rc_label }}"
-                       aria-label="{{ rc_unread != '' ? 'result_comments.entry_label_unread'|trans({'%label%': rc_label, '%unread%': rc_unread}) : rc_label }}"><i class="bi bi-chat" aria-hidden="true"></i><span class="rc-entry-n-{{ attempt.timeId|lower }}">{{ rc_attempt.count|format_number }}</span><span class="post-unread rc-entry-unread-{{ attempt.timeId|lower }}">{{ rc_unread }}</span></a>
                 {% endif %}
 
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}
@@ -242,7 +229,7 @@
         {% endfor %}
     </ul>
 
-    {#- The opened attempt's comments (FEED_COMMENTS, docs/features/home-feed/phase-4-comments.md D-thread-place): after
+    {#- The opened attempt's comments (docs/features/home-feed/phase-4-comments.md D-thread-place): after
         the attempt list, so several attempts stay together. A guest gets the count and a sign-in line -#}
     {% set rc_focus = (comment_summaries|default({}))[result.focusTimeId|lower]|default(null) %}
     {% if rc_focus is not null and rc_focus.threadShown %}

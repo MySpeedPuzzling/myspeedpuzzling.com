@@ -128,8 +128,9 @@ karma opt-outs.
 ### Comments Opt-Out (`comments_opted_out`) and Applause Opt-Out (`reactions_opted_out`)
 
 "Hide comments" and "Hide applause" (docs/features/home-feed/phase-4-comments.md "The opt-out rules", Jan 2026-12-09:
-"would completely hide for the user including the notifications"). Two separate switches in Features options, each
-shown with its flag (`FEED_COMMENTS` / `FEED_REACTIONS`) - also while opted out, it is where one switches back.
+"would completely hide for the user including the notifications"). Two separate switches in Features options, always
+shown - also while opted out, it is where one switches back (the flags `FEED_COMMENTS` / `FEED_REACTIONS` were retired
+2026-12-11).
 
 - **Like the other opt-outs, no effect on other players** (Jan 2026-12-10: "if they opt out it just means they will
   not see it and not get notifications, does not mean others can not comment and applaud on their results"): the

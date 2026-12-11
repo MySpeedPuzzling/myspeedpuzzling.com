@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Query\GetRelayResultRound;
 use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Query\GetResultReactions;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -34,7 +33,6 @@ final class PuzzleResultDetailController extends AbstractController
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private OwnCustomValuesOnResults $ownCustomValuesOnResults,
         readonly private GetRelayResultRound $getRelayResultRound,
-        readonly private ReactionsFeature $reactionsFeature,
         readonly private GetResultReactions $getResultReactions,
         readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
@@ -69,7 +67,7 @@ final class PuzzleResultDetailController extends AbstractController
             return $this->relayResult($request, $timeId) ?? throw $notFound;
         }
 
-        // Comments (FEED_COMMENTS + not opted out, docs/features/home-feed/phase-4-comments.md "The thread on the result
+        // Comments (not opted out, docs/features/home-feed/phase-4-comments.md "The thread on the result
         // detail"): one summaries statement for every attempt, the opened attempt's thread for a signed-in viewer - none
         // while comments are hidden from the viewer
         $commentSummaries = [];
@@ -103,11 +101,9 @@ final class PuzzleResultDetailController extends AbstractController
             // Members see the puzzle's difficulty on its image (null for everyone else)
             'difficulty_tiers' => $this->resolveDifficultyTiers->forViewer($viewer, [$result->puzzleId]),
             // A refused "Choose the round" inside the modal (ChooseSolvingTimeRoundController) - said next to the picker
-            // Reactions per attempt (FEED_REACTIONS, docs/features/home-feed/phase-3-reactions-share.md "Result
-            // detail"): one counts statement for every attempt, none while the feature is hidden from the viewer
-            'reaction_counts' => $this->reactionsFeature->isVisible()
-                ? $this->getResultReactions->countsFor(array_map(static fn ($attempt): string => $attempt->timeId, $result->attempts), $viewer?->playerId)
-                : [],
+            // Reactions per attempt (docs/features/home-feed/phase-3-reactions-share.md "Result detail"): one counts
+            // statement for every attempt
+            'reaction_counts' => $this->getResultReactions->countsFor(array_map(static fn ($attempt): string => $attempt->timeId, $result->attempts), $viewer?->playerId),
             'comment_summaries' => $commentSummaries,
             'comment_thread' => $commentThread,
             'comment_focus' => $focusComment ?? ($request->query->getString('focus') === 'comments' ? 'comments' : null),

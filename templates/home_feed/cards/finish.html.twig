@@ -10,19 +10,17 @@
 {% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 {% set record_type = row.facts.recordType %}
 {% set rx = row.timeId is not null ? (rx_counts|default({}))[row.timeId|lower]|default(null) : null %}
-{#- The post's footer (FEED_REACTIONS, phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): applause, comments,
-    edit in one evenly spaced row; share in ⋯; the timestamp stays in the name line. While reactions are hidden from the
-    viewer the card has no footer -#}
+{#- The post's footer (phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): applause, comments, edit in one
+    evenly spaced row; share in ⋯; the timestamp stays in the name line. A result without counts (no result id) has no
+    footer -#}
 {% set post_footer = rx is not null %}
-{#- Applause only while it is shown to this viewer (flag + not opted out, phase-4-comments.md); an owner's opt-out
-    changes nothing for others (D-optout-reach). The footer itself stays for comments and edit -#}
+{#- Applause only while it is shown to this viewer (not opted out, phase-4-comments.md); an owner's opt-out changes
+    nothing for others (D-optout-reach). The footer itself stays for comments and edit -#}
 {% set rx_row = rx is not null and reactions_shown() ? rx : null %}
-{#- Comments (FEED_COMMENTS): the count of what the viewer is shown, one summaries statement a page; a viewer who hid
-    comments gets no bubble; with the flag off the bubble is phase 3's (no count) -#}
+{#- Comments: the count of what the viewer is shown, one summaries statement a page; a viewer who hid comments gets no
+    bubble -#}
 {% set rc = row.timeId is not null ? (rc_summaries|default({}))[row.timeId|lower]|default(null) : null %}
-{% set rc_url = comments_visible()
-    ? (comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: row.timeId, focus: 'comments'}) : null)
-    : path('puzzle_result_detail', {timeId: row.timeId}) %}
+{% set rc_url = comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: row.timeId, focus: 'comments'}) : null %}
 {% set rx_own = viewer_id is not null and row.involves(viewer_id) %}
 {% set rx_names = row.members is not empty
     ? row.members|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))

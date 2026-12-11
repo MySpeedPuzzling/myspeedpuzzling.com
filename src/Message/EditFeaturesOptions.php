@@ -17,9 +17,9 @@ readonly final class EditFeaturesOptions
         public null|bool $karmaOptedOut = null,
         /** Null = field not shown (achievements launch with XP), keep the stored preference. */
         public null|bool $achievementsOptedOut = null,
-        /** Null = field not shown (FEED_COMMENTS hidden), keep (docs/features/home-feed/phase-4-comments.md) */
+        /** Null = keep the stored preference (docs/features/home-feed/phase-4-comments.md) */
         public null|bool $commentsOptedOut = null,
-        /** Null = field not shown (FEED_REACTIONS hidden), keep */
+        /** Null = keep the stored preference */
         public null|bool $reactionsOptedOut = null,
     ) {
     }

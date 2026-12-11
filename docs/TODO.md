@@ -106,7 +106,8 @@ that would otherwise be forgotten. Newest section on top.
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
   the opt-outs, the `push_comments_*` limiters and the comment rate limits at their limit - written 2026-12-10
-- [x] Switch on: `FEED_COMMENTS=1` on production for everybody 2026-12-11 (Jan; lily `0c1fdf1`)
+- [x] Switch on: `FEED_COMMENTS=1` on production for everybody 2026-12-11 (Jan; lily `0c1fdf1`); the flag removed the
+  same day (`feature_flags.md` "Retired") - only the "Hide comments" opt-out stays
 - [ ] Unread mark (phase doc "Unread mark (2026-12-11)"): after the deploy, EXPLAIN `summariesFor()` on production
   for a signed-in owner of a busy page (the mark joined by `result_comment_read_unique`, the own-comment `MAX … FILTER`
   by `solving_time_id`) - only checked on synthetic rows in a test database; walk "2 new" in the apps
@@ -130,7 +131,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The global Recent activity page (`/recent-activity`, `RecentActivity` without `isOnProfile`) still shows no
   applause - ask Jan whether it should get the footer too (its 100 rows auto-refresh every minute; the comment
   summaries read 60 ids at most - `GetResultComments::MAX_IDS` - so that list would need its own read)
-- [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan) - was: after trying it as admin on production (web, iOS, Android) - applaud between
+- [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan); the flag removed the same day
+  (`feature_flags.md` "Retired") - was: after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [x] `EXPLAIN` of the counts statement (25 ids) and the two notification branches with the heaviest reader -
   2026-12-10, phase-4-comments.md "Production EXPLAINs and the tests left out"

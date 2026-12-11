@@ -9,7 +9,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * Who gets puzzle Q&A (flag FEED_QA, docs/features/feature_flags.md, docs/features/home-feed/phase-5-puzzle-qa.md "The
- * decision points") - the CommentsFeature shape, a switch of its own. While dark only admins see it AND only admins are
+ * decision points") - a switch of its own. While dark only admins see it AND only admins are
  * routed to (isOnFor() in the routing statement and the bell rows). Holds no state (worker mode safe).
  */
 readonly final class PuzzleQaFeature

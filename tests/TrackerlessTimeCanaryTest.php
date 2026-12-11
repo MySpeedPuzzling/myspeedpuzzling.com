@@ -75,7 +75,6 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
     use TimesBoardSnapshotSwitch;
     use TrackerlessTimeSeeding;
     use UnfinishedResultSeeding;
-    use OverridesFeatureFlagEnv;
 
     private const string PUZZLE = PuzzleFixture::PUZZLE_1000_01;
     private const string PALS = 'Puzzle Pals';
@@ -101,24 +100,16 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
      */
     public function testAnImportedResultHasNoReactions(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        [$pals] = $this->seed();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
-        try {
-            self::ensureKernelShutdown();
-            $this->browser = self::createClient();
-            [$pals] = $this->seed();
-            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $detail = $this->page('/en/result/' . $pals->id->toString());
+        self::assertStringContainsString(self::PALS, $detail, 'The imported result is not shown - no canary.');
+        self::assertStringNotContainsString('rx-row', $detail);
 
-            $detail = $this->page('/en/result/' . $pals->id->toString());
-            self::assertStringContainsString(self::PALS, $detail, 'The imported result is not shown - no canary.');
-            self::assertStringNotContainsString('rx-row', $detail);
-
-            $this->browser->request('POST', '/en/result/' . $pals->id->toString() . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
-            self::assertResponseStatusCodeSame(404);
-            self::assertEquals(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_reaction WHERE solving_time_id = :id', ['id' => $pals->id->toString()]));
-        } finally {
-            $this->restoreFeatureFlagEnv();
-        }
+        $this->browser->request('POST', '/en/result/' . $pals->id->toString() . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertEquals(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_reaction WHERE solving_time_id = :id', ['id' => $pals->id->toString()]));
     }
 
     /**
@@ -127,24 +118,16 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
      */
     public function testAnImportedResultHasNoComments(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        [$pals] = $this->seed();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
-        try {
-            self::ensureKernelShutdown();
-            $this->browser = self::createClient();
-            [$pals] = $this->seed();
-            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $detail = $this->page('/en/result/' . $pals->id->toString());
+        self::assertStringContainsString(self::PALS, $detail, 'The imported result is not shown - no canary.');
+        self::assertStringNotContainsString('rc-thread', $detail);
 
-            $detail = $this->page('/en/result/' . $pals->id->toString());
-            self::assertStringContainsString(self::PALS, $detail, 'The imported result is not shown - no canary.');
-            self::assertStringNotContainsString('rc-thread', $detail);
-
-            $this->browser->request('POST', '/en/result/' . $pals->id->toString() . '/comments', ['_token' => 'csrf-token', 'text' => 'Hello'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
-            self::assertResponseStatusCodeSame(404);
-            self::assertEquals(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_comment WHERE solving_time_id = :id', ['id' => $pals->id->toString()]));
-        } finally {
-            $this->restoreFeatureFlagEnv();
-        }
+        $this->browser->request('POST', '/en/result/' . $pals->id->toString() . '/comments', ['_token' => 'csrf-token', 'text' => 'Hello'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertEquals(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_comment WHERE solving_time_id = :id', ['id' => $pals->id->toString()]));
     }
 
     /**
@@ -154,36 +137,27 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
      */
     public function testAnImportedResultsLeaderboardRowHasNoSocialControl(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        [$pals, $crew] = $this->seed();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->page('/en/puzzle/' . self::PUZZLE);
 
-        try {
-            self::ensureKernelShutdown();
-            $this->browser = self::createClient();
-            [$pals, $crew] = $this->seed();
-            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
-            $this->page('/en/puzzle/' . self::PUZZLE);
+        $teams = $this->createLiveComponent('PuzzleTimes', [
+            'puzzleId' => self::PUZZLE,
+            'piecesCount' => 1000,
+            'category' => 'group',
+        ], $this->browser);
+        $teams->setRouteLocale('en');
+        $html = $teams->render()->toString();
+        self::assertStringContainsString(self::PALS, $html, 'The imported results are not on the board - no canary.');
 
-            $teams = $this->createLiveComponent('PuzzleTimes', [
-                'puzzleId' => self::PUZZLE,
-                'piecesCount' => 1000,
-                'category' => 'group',
-            ], $this->browser);
-            $teams->setRouteLocale('en');
-            $html = $teams->render()->toString();
-            self::assertStringContainsString(self::PALS, $html, 'The imported results are not on the board - no canary.');
-
-            foreach ([$pals, $crew] as $result) {
-                self::assertStringNotContainsString('sc-lb-' . $result->id->toString(), $html, 'An imported result carries the applause + comments control.');
-                self::assertStringNotContainsString('rx-' . $result->id->toString(), $html);
-            }
-
-            $solo = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => 500, 'category' => 'solo'], $this->browser);
-            $solo->setRouteLocale('en');
-            self::assertStringContainsString('social-compact', $solo->render()->toString(), 'The tracked rows carry no control - no canary.');
-        } finally {
-            $this->restoreFeatureFlagEnv();
+        foreach ([$pals, $crew] as $result) {
+            self::assertStringNotContainsString('sc-lb-' . $result->id->toString(), $html, 'An imported result carries the applause + comments control.');
+            self::assertStringNotContainsString('rx-' . $result->id->toString(), $html);
         }
+
+        $solo = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => 500, 'category' => 'solo'], $this->browser);
+        $solo->setRouteLocale('en');
+        self::assertStringContainsString('social-compact', $solo->render()->toString(), 'The tracked rows carry no control - no canary.');
     }
 
     public function testPagesShowEveryAnonymousTeamAsItsOwnResult(): void

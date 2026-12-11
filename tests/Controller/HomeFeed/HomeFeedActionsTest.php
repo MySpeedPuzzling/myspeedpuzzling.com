@@ -145,8 +145,9 @@ final class HomeFeedActionsTest extends WebTestCase
         $rows = $browser->request('GET', (string) $frame->attr('src'));
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
-        // the profile, the session's remember-me check, settings, the rows
-        $this->assertQueryCountAtMost($browser, 4, 'a group\'s rows');
+        // the profile, the session's remember-me check, settings, the rows + the rows' applause counts and comment
+        // summaries (one statement each, phase-3-reactions-share.md "Everywhere")
+        $this->assertQueryCountAtMost($browser, 6, 'a group\'s rows');
         self::assertCount(1, $rows->filter('turbo-frame#' . $frame->attr('id') . '[target="_top"]'));
         self::assertGreaterThanOrEqual(FeedCard::LAZY_MIN_ROWS, $rows->filter('li.hf-compact')->count());
 
@@ -434,12 +435,13 @@ final class HomeFeedActionsTest extends WebTestCase
         $browser = self::createClient();
         self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN]);
 
-        // Guest: the rows (+ the rail's cached numbers on the first request only)
+        // Guest: the rows (+ the rail's cached numbers on the first request only) + the page's applause counts and
+        // comment summaries (one statement each - ResultSocialQueryBudgetTest, ResultCommentsQueryBudgetTest)
         $browser->request('GET', '/en/hub');
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 2, 'Home with the feed, guest');
+        $this->assertQueryCountAtMost($browser, 4, 'Home with the feed, guest');
 
         TestingLogin::asPlayer($browser, self::VIEWER);
         $browser->request('GET', '/en/hub');
@@ -447,8 +449,9 @@ final class HomeFeedActionsTest extends WebTestCase
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
         // today's signed-in Home + settings, the window's rows, the viewer's lists, the page's rows, beat your time,
-        // since (the ranking, docs/features/home-feed/ranking.md: 11 measured)
-        $this->assertQueryCountAtMost($browser, 11, 'Home with the feed, signed in');
+        // since (the ranking, docs/features/home-feed/ranking.md: 11 measured) + the page's applause counts and comment
+        // summaries
+        $this->assertQueryCountAtMost($browser, 13, 'Home with the feed, signed in');
 
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub/feed?chip=market');

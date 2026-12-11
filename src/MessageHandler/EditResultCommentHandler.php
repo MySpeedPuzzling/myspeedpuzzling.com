@@ -15,7 +15,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * The author edits their comment within 15 minutes of writing it ("edited" shows) - docs/features/home-feed/
- * phase-4-comments.md "Edits and deletes". Comments must still be shown to them (flag, not opted out).
+ * phase-4-comments.md "Edits and deletes". Comments must still be shown to them (not opted out).
  */
 #[AsMessageHandler]
 readonly final class EditResultCommentHandler

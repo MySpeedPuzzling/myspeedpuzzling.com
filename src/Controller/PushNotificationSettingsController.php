@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushInstallationCookie;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,7 +35,6 @@ final class PushNotificationSettingsController extends AbstractController
         readonly private GetPushTargets $getPushTargets,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
-        readonly private ReactionsFeature $reactionsFeature,
         readonly private ReactionsVisibility $reactionsVisibility,
         readonly private CommentsVisibility $commentsVisibility,
         readonly private PuzzleQaFeature $puzzleQaFeature,
@@ -44,15 +42,13 @@ final class PushNotificationSettingsController extends AbstractController
     }
 
     /**
-     * The reactions and "faster" categories only while FEED_REACTIONS is visible (docs/features/home-feed/
-     * phase-3-reactions-share.md "Settings")
+     * Every category, but those of a feature hidden from the player (docs/features/home-feed/phase-4-comments.md)
      *
      * @return list<PushCategory>
      */
     private function shownCategories(): array
     {
-        $reactionsFlag = $this->reactionsFeature->isVisible();
-        // Applause / comments shown to the player (flag + not opted out - docs/features/home-feed/phase-4-comments.md)
+        // Applause / comments shown to the player (not opted out - docs/features/home-feed/phase-4-comments.md)
         $reactionsShown = $this->reactionsVisibility->forViewer();
         $commentsShown = $this->commentsVisibility->forViewer();
         // Questions about puzzles while puzzle Q&A is visible (docs/features/home-feed/phase-5-puzzle-qa.md)
@@ -60,7 +56,7 @@ final class PushNotificationSettingsController extends AbstractController
 
         return array_values(array_filter(
             PushCategory::cases(),
-            static fn (PushCategory $category): bool => $category->shownFor($reactionsFlag, $reactionsShown, $commentsShown, $puzzleQaVisible),
+            static fn (PushCategory $category): bool => $category->shownFor($reactionsShown, $commentsShown, $puzzleQaVisible),
         ));
     }
 

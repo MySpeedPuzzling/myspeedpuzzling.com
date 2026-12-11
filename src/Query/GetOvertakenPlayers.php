@@ -36,26 +36,26 @@ readonly final class GetOvertakenPlayers
      */
     public function receiversOf(string $timeId): array
     {
-        return $this->read($timeId, null, false);
+        return $this->read($timeId, null);
     }
 
     /**
      * The receivers to notify now, at most $limit: followers of the finisher first, then the nearest best. Leaves out
      * a receiver with a block either way, one who muted the finisher in the feed, one whose beat switch is off (stored,
-     * else off while opted out of rankings - FeedCardKind::BeatYourTime), one the flag is off for (not an admin while
-     * $reactionsOn is false), and the caps: one per puzzle per 24 h, PER_DAY in 24 h.
+     * else off while opted out of rankings - FeedCardKind::BeatYourTime), and the caps: one per puzzle per 24 h,
+     * PER_DAY in 24 h.
      *
      * @return list<OvertakenPlayer>
      */
-    public function byFinish(string $timeId, int $limit, bool $reactionsOn): array
+    public function byFinish(string $timeId, int $limit): array
     {
-        return $this->read($timeId, $limit, $reactionsOn);
+        return $this->read($timeId, $limit);
     }
 
     /**
      * @return list<OvertakenPlayer>
      */
-    private function read(string $timeId, null|int $limit, bool $reactionsOn): array
+    private function read(string $timeId, null|int $limit): array
     {
         if (Uuid::isValid($timeId) === false) {
             return [];
@@ -69,7 +69,6 @@ readonly final class GetOvertakenPlayers
         WHERE (ub.blocker_id = receiver.id AND ub.blocked_id = finish.player_id)
             OR (ub.blocker_id = finish.player_id AND ub.blocked_id = receiver.id)
     )
-    AND (CAST(:reactionsOn AS BOOLEAN) OR receiver.is_admin)
     -- Only from players the receiver follows (2026-12-10, Jan: "do as you recommend" after the 7-day measure on
     -- production: every overtaken player = ~18,100 bell rows a week to 3,500 people, p90 16 each; followed only =
     -- ~2,100 to 676, p90 7). Strangers who pass you stay on Home's "Beat your time" card
@@ -155,7 +154,6 @@ SQL;
         ];
 
         if ($limit !== null) {
-            $parameters['reactionsOn'] = $reactionsOn ? 'true' : 'false';
             $parameters['dayAgo'] = $this->clock->now()->modify('-24 hours')->format('Y-m-d H:i:s');
         }
 

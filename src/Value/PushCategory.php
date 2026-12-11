@@ -18,14 +18,14 @@ enum PushCategory: string
     case Catalogue = 'catalogue';
     // "A puzzler you follow added a time" - 99.7 % of all notifications, so off until the player turns it on
     case Followed = 'followed';
-    // 👏 and ♡ on the player's results (docs/features/home-feed/phase-3-reactions-share.md) - listed only while
-    // FEED_REACTIONS is visible
+    // 👏 on the player's results (docs/features/home-feed/phase-3-reactions-share.md) - listed only while applause is
+    // shown to the player (not opted out)
     case Reactions = 'reactions';
     // "Someone was faster than you" - off until the player turns it on (D-faster-push: never buzz a phone about being
     // slower by default; the bell row is on for everybody)
     case Faster = 'faster';
     // Comments on the player's results and replies to their comments (docs/features/home-feed/phase-4-comments.md) -
-    // listed only while comments are shown to the player (FEED_COMMENTS, not opted out)
+    // listed only while comments are shown to the player (not opted out)
     case Comments = 'comments';
     // Puzzle questions routed to the player and answers to their own (docs/features/home-feed/phase-5-puzzle-qa.md) -
     // listed only while puzzle Q&A is visible (FEED_QA); on by default (asks are capped at 2 a week)
@@ -38,13 +38,12 @@ enum PushCategory: string
 
     /**
      * Shown on the Push notifications page only while its feature is shown to the viewer - a hidden category keeps its
-     * stored value when the page is saved: "faster" with the FEED_REACTIONS flag, "reactions" while applause is shown
-     * (flag + not opted out), "comments" while comments are shown (docs/features/home-feed/phase-4-comments.md)
+     * stored value when the page is saved: "reactions" while applause is shown (not opted out), "comments" while
+     * comments are shown (docs/features/home-feed/phase-4-comments.md), "questions" while puzzle Q&A is visible
      */
-    public function shownFor(bool $reactionsFlag, bool $reactionsShown, bool $commentsShown, bool $puzzleQaVisible = false): bool
+    public function shownFor(bool $reactionsShown, bool $commentsShown, bool $puzzleQaVisible = false): bool
     {
         return match ($this) {
-            self::Faster => $reactionsFlag,
             self::Reactions => $reactionsShown,
             self::Comments => $commentsShown,
             self::Questions => $puzzleQaVisible,

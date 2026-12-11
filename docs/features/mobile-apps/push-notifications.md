@@ -137,11 +137,12 @@ completion-handler delegate methods: with the async ones UIKit aborted on a tap 
 start (the player can silence one in the OS too). Importance since Night 2026-12-04 ([native-chrome.md](native-chrome.md)
 "Night 2026-12-04"): `messages` + `together` high (heads-up), `marketplace` + `events` default (sound, no heads-up),
 `catalogue` + `followed` low (silent); each with the settings page's help text as its description, coral accent. Two categories for phase 3 of the home feed
-(docs/features/home-feed/phase-3-reactions-share.md, `FEED_REACTIONS`): `reactions` (on by default) and `faster` (off
+(docs/features/home-feed/phase-3-reactions-share.md): `reactions` (on by default) and `faster` (off
 by default - never buzz a phone about being slower unless asked), both opening the Home tab, listed on the Push
-notifications page only while the feature is visible (a hidden one keeps its stored value). Their Android channels come
+notifications page always - `reactions` only while the player has not hidden applause (a hidden one keeps its
+stored value). Their Android channels come
 with the next batched app build (docs/TODO.md) - until then they fall back to the default channel. Phase 4
-(docs/features/home-feed/phase-4-comments.md, `FEED_COMMENTS`) adds `comments` (on by default, opening the Home tab) for
+(docs/features/home-feed/phase-4-comments.md) adds `comments` (on by default, opening the Home tab) for
 `ResultComments` and `ResultCommentReplies`: titled by the puzzle, the body quotes the newest comment ("Anna: Beautiful
 colours…", "A puzzler: …" when its author is private to the receiver), listed only while comments are shown to the
 player (flag, not opted out); its Android channel comes with the same batched build. A tap

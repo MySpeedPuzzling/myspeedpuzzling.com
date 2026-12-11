@@ -20,9 +20,7 @@
     {%- set rx_names = item.players is not null
         ? item.players|filter(m => m.playerId is not null and m.anonymousSlot is null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
         : (item.isPrivate ? [] : [player_display_name(item.playerName, item.playerCode)]) -%}
-    {%- set rc_url = comments_visible()
-        ? (comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: item.id, focus: 'comments'}) : null)
-        : path('puzzle_result_detail', {timeId: item.id}) -%}
+    {%- set rc_url = comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: item.id, focus: 'comments'}) : null -%}
     {%- set rx_shown = reactions_shown() and (not rx_own or rx.applause > 0) -%}
     {#- No ✏️ here: the row's ⋯ already has Edit - one way to edit a row, and the footer fits 320 px with room to spare -#}
     {#- Nothing to show (a viewer who hid both, on somebody else's result): no empty footer -#}

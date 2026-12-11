@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Results\HomeFeed\BeatYourTime;
 use SpeedPuzzling\Web\Results\ResultSocial\OvertakenPlayer;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -28,14 +27,12 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class NotifyFasterThanYouHandlerTest extends KernelTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
 
     private const string FINISHER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const int FINISH_SECONDS = 2500;
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         // Only followers of the finisher are told (2026-12-10): every overtaken fixture player follows them here
         self::bootKernel();
         $this->database()->executeStatement(
@@ -43,13 +40,6 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
             WHERE id IN (:regular, :stripe, :admin)",
             ['finisher' => self::FINISHER, 'regular' => PlayerFixture::PLAYER_REGULAR, 'stripe' => PlayerFixture::PLAYER_WITH_STRIPE, 'admin' => PlayerFixture::PLAYER_ADMIN],
         );
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testTheOvertakenPlayersAreNotifiedOnceAndTheFasterOneIsNot(): void
@@ -115,7 +105,7 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
         self::assertSame([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE], $rule);
 
         // ...the bell only the follower
-        $told = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 10, true);
+        $told = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 10);
         self::assertCount(1, $told);
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $told[0]->playerId);
         self::assertTrue($told[0]->followsFinisher);
@@ -156,20 +146,6 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
 
         TestingViewer::signOut($container);
         self::assertGreaterThanOrEqual(2, $compared, 'The fixture overtakes too few players to compare anything.');
-    }
-
-    public function testWhileDarkOnlyAnAdminReceivesIt(): void
-    {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', false);
-        [$puzzle] = $this->puzzles(1);
-        $this->best(PlayerFixture::PLAYER_REGULAR, $puzzle, 3000);
-        $this->best(PlayerFixture::PLAYER_ADMIN, $puzzle, 3100);
-        $finish = $this->finish($puzzle);
-
-        $this->notify($finish, $puzzle);
-
-        self::assertSame(0, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
-        self::assertSame(1, $this->fasterRows(PlayerFixture::PLAYER_ADMIN));
     }
 
     public function testEverythingIsCheckedAgainOnTheLiveRowAnHourLater(): void

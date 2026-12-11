@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\ResultComments;
 use SpeedPuzzling\Web\Exceptions\ResultCommentNotFound;
 use SpeedPuzzling\Web\Message\DeleteResultComment;
 use SpeedPuzzling\Web\Repository\ResultCommentRepository;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentAnswer;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -21,13 +20,12 @@ use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * Delete a comment (docs/features/home-feed/phase-4-comments.md "Edits and deletes"): the author - also while opted out
- * of comments, from "Your comments" (D-own-earlier: needs only the flag) - or a registered owner of the result (comments
+ * of comments, from "Your comments" (D-own-earlier) - or a registered owner of the result (comments
  * shown to them). Anybody else: 404.
  */
 final class DeleteResultCommentController extends AbstractController
 {
     public function __construct(
-        readonly private CommentsFeature $commentsFeature,
         readonly private CommentsVisibility $commentsVisibility,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ResultCommentRepository $resultCommentRepository,
@@ -46,7 +44,7 @@ final class DeleteResultCommentController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->commentsFeature->isVisible() === false) {
+        if ($viewer === null) {
             throw $this->createNotFoundException();
         }
 

@@ -43,7 +43,7 @@ A new branch reads `FROM page notification` like the others - never `FROM notifi
 A page can come back shorter than asked when a branch drops one of its rows (its target vanished between the two,
 or a hidden player in a group). "Show more" is decided by asking one row more than the page.
 
-## Reactions and "faster than you" (FEED_REACTIONS, 2026-12-09)
+## Reactions and "faster than you" (2026-12-09, for everybody since 2026-12-11)
 
 Two types of the solving-time branch (docs/features/home-feed/phase-3-reactions-share.md "Notifications"):
 
@@ -55,7 +55,7 @@ Two types of the solving-time branch (docs/features/home-feed/phase-3-reactions-
   only while still true (finisher public, time not needing verification, still faster than the reader's best among the
   times logged before the finish). "vs your 41:12" while the reader's best now is still slower.
 
-## Comments (FEED_COMMENTS, 2026-12-09)
+## Comments (2026-12-09, for everybody since 2026-12-11)
 
 Two more types of the solving-time branch (docs/features/home-feed/phase-4-comments.md "Notifications"), written by
 `CommentNotifications` - one row per (receiver, result) and type, ever, reopened by every new comment like

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\ResultSocial;
 
 use SpeedPuzzling\Web\Query\GetReactableResult;
-use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStoryCard;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStorySignature;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,17 +17,15 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * A result's story card image (docs/features/home-feed/phase-3-reactions-share.md D-card-url), by its signed URL: the
  * apps' `share` bridge downloads it WITHOUT cookies, so the gate is the card's OWNER, never the session - the signature,
  * the result public now (tracker's own setting, not needing verification, not unfinished, not a relay leg, puzzle not
- * secret, picture not held back), FEED_REACTIONS on for the tracker (an admin's card while dark). Checked live on every
+ * secret, picture not held back). Checked live on every
  * request: a privacy switch 404s it at once, and no shared cache may keep it (`private, no-cache`).
  * In NativePathConfiguration::DOWNLOAD_ROUTES - never a WebView visit.
  */
 final class ResultStoryCardController extends AbstractController
 {
     public function __construct(
-        readonly private ReactionsFeature $reactionsFeature,
         readonly private ResultStorySignature $signature,
         readonly private GetReactableResult $getReactableResult,
-        readonly private PlayerRepository $playerRepository,
         readonly private ResultStoryCard $resultStoryCard,
     ) {
     }
@@ -51,10 +47,6 @@ final class ResultStoryCardController extends AbstractController
         $result = $this->getReactableResult->forCard($timeId);
 
         if ($result === null || $result->isPublic === false || $result->trackerId === null) {
-            throw $this->createNotFoundException();
-        }
-
-        if ($this->reactionsFeature->isOnFor($this->playerRepository->get($result->trackerId)->isAdmin) === false) {
             throw $this->createNotFoundException();
         }
 

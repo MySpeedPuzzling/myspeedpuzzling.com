@@ -217,17 +217,6 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PUZZLED_2026_ANNOUNCEMENT)', '0');
     $parameters->set('puzzled2026Announcement', '%env(bool:PUZZLED_2026_ANNOUNCEMENT)%');
 
-    // Reactions on results, the story share card and their notifications (docs/features/feature_flags.md
-    // "FEED_REACTIONS"): a switch of its own (Jan 2026-12-09) - ships dark, admins always
-    // (ReactionsFeature). No .env line.
-    $parameters->set('env(FEED_REACTIONS)', '0');
-    $parameters->set('feedReactions', '%env(bool:FEED_REACTIONS)%');
-
-    // Comments on results and their notifications (docs/features/feature_flags.md "FEED_COMMENTS",
-    // docs/features/home-feed/phase-4-comments.md): its own switch - ships dark, admins always (CommentsFeature). No .env line.
-    $parameters->set('env(FEED_COMMENTS)', '0');
-    $parameters->set('feedComments', '%env(bool:FEED_COMMENTS)%');
-
     // Puzzle Q&A - questions routed to the players who solved the puzzle, tips, the puzzle page's "Tips and questions"
     // (docs/features/feature_flags.md "FEED_QA", docs/features/home-feed/phase-5-puzzle-qa.md): its own switch - ships
     // dark, admins always, and while dark only admins are routed to (PuzzleQaFeature). No .env line.
@@ -289,8 +278,6 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
-        ->bind('$feedReactions', '%feedReactions%')
-        ->bind('$feedComments', '%feedComments%')
         ->bind('$feedQa', '%feedQa%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')

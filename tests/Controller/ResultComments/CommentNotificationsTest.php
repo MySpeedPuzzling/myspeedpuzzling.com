@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
@@ -27,8 +26,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class CommentNotificationsTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     // PLAYER_WITH_FAVORITES's solo result - public owner, on PLAYER_PRIVATE's allow list
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -39,15 +36,7 @@ final class CommentNotificationsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $this->browser = self::createClient();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testTheBellRowOpensTheResultPageAtTheThread(): void

@@ -48,7 +48,7 @@ final class ReactToResultController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        // The flag, and the viewer not opted out of applause (docs/features/home-feed/phase-4-comments.md)
+        // The viewer not opted out of applause (docs/features/home-feed/phase-4-comments.md)
         if ($viewer === null || $this->reactionsVisibility->forViewer() === false) {
             throw $this->createNotFoundException();
         }

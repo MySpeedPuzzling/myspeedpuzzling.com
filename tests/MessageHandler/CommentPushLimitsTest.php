@@ -24,7 +24,6 @@ use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushEnvironment;
@@ -43,8 +42,6 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
  */
 final class CommentPushLimitsTest extends KernelTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string COMMENTER = PlayerFixture::PLAYER_REGULAR;
     // Three solo results of the owner
@@ -57,7 +54,6 @@ final class CommentPushLimitsTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         self::bootKernel();
 
         $transport = self::getContainer()->get('messenger.transport.async');
@@ -73,13 +69,6 @@ final class CommentPushLimitsTest extends KernelTestCase
             environment: PushEnvironment::Sandbox,
             appVersion: '1.1.0',
         ));
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testOnePushPerResultInTenMinutesAnotherResultStillPushes(): void

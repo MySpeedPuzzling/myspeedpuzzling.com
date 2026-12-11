@@ -24,7 +24,7 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * is built when it is read.
  *
  * - A shadowed comment (its author blocked by any registered owner) notifies nobody - no row, no reopen, for anybody.
- * - ResultComments: every registered owner but the commenter, with comments shown to them (flag, not opted out),
+ * - ResultComments: every registered owner but the commenter, with comments shown to them (not opted out),
  *   "Comments on my results" on, no block either way with the commenter.
  * - ResultCommentReplies (a reply only): the parent's author and everybody who replied under it before, minus the
  *   replier and minus the owners who got the ResultComments row for this comment, who may still open the result

@@ -46,8 +46,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Value\FeedCardKind;
@@ -74,9 +72,7 @@ final class EditProfileController extends AbstractController
         readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
         readonly private GetGallery $getGallery,
-        readonly private ReactionsFeature $reactionsFeature,
         readonly private ReactionsVisibility $reactionsVisibility,
-        readonly private CommentsFeature $commentsFeature,
         readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
         readonly private FeedSettingsRepository $feedSettingsRepository,
@@ -187,29 +183,25 @@ final class EditProfileController extends AbstractController
         $messagingSettingsFormData = MessagingSettingsFormData::fromPlayerProfile($player);
 
         $xpSurfacesVisible = $this->xpFeatureGate->isVisibleFor($player);
-        // "In MySpeedPuzzling" switches (FEED_REACTIONS): read only while shown - no statement otherwise
-        $reactionsVisible = $this->reactionsFeature->isVisible();
-        // Applause / comments shown to the player (flag + not opted out - docs/features/home-feed/phase-4-comments.md):
-        // their notification switches are hidden otherwise, the stored values kept
+        // Applause / comments shown to the player (not opted out - docs/features/home-feed/phase-4-comments.md): their
+        // notification switches are hidden otherwise, the stored values kept. The "In MySpeedPuzzling" switches read
+        // feed_settings ("faster" is always there)
         $reactionsShown = $this->reactionsVisibility->forViewer();
         $commentsShown = $this->commentsVisibility->forViewer();
         $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
 
-        if ($reactionsVisible || $commentsShown || $puzzleQaVisible) {
-            $feedSettings = $this->feedSettingsRepository->find($player->playerId);
-            $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;
-            $messagingSettingsFormData->notifyFaster = $feedSettings?->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut)
-                ?? FeedCardKind::BeatYourTime->enabledByDefault($player->rankingOptedOut);
-            $messagingSettingsFormData->notifyComments = $feedSettings->notifyComments ?? true;
-            $messagingSettingsFormData->notifyCommentReplies = $feedSettings->notifyCommentReplies ?? true;
-            $messagingSettingsFormData->askMeQuestions = $feedSettings?->isKindOn(FeedCardKind::Questions, $player->rankingOptedOut)
-                ?? FeedCardKind::Questions->enabledByDefault($player->rankingOptedOut);
-            $messagingSettingsFormData->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
-        }
+        $feedSettings = $this->feedSettingsRepository->find($player->playerId);
+        $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;
+        $messagingSettingsFormData->notifyFaster = $feedSettings?->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut)
+            ?? FeedCardKind::BeatYourTime->enabledByDefault($player->rankingOptedOut);
+        $messagingSettingsFormData->notifyComments = $feedSettings->notifyComments ?? true;
+        $messagingSettingsFormData->notifyCommentReplies = $feedSettings->notifyCommentReplies ?? true;
+        $messagingSettingsFormData->askMeQuestions = $feedSettings?->isKindOn(FeedCardKind::Questions, $player->rankingOptedOut)
+            ?? FeedCardKind::Questions->enabledByDefault($player->rankingOptedOut);
+        $messagingSettingsFormData->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
 
         $messagingSettingsForm = $this->createForm(MessagingSettingsFormType::class, $messagingSettingsFormData, [
             'show_content_digest' => $xpSurfacesVisible,
-            'show_reactions' => $reactionsVisible,
             'show_reactions_notify' => $reactionsShown,
             'show_comments' => $commentsShown,
             'show_puzzle_qa' => $puzzleQaVisible,
@@ -232,7 +224,7 @@ final class EditProfileController extends AbstractController
                     $messagingSettingsFormData->listingRequestEmails,
                     $messagingSettingsFormData->importEmails,
                     $reactionsShown ? $messagingSettingsFormData->notifyReactions : null,
-                    $reactionsVisible ? $messagingSettingsFormData->notifyFaster : null,
+                    $messagingSettingsFormData->notifyFaster,
                     $commentsShown ? $messagingSettingsFormData->notifyComments : null,
                     $commentsShown ? $messagingSettingsFormData->notifyCommentReplies : null,
                     $puzzleQaVisible ? $messagingSettingsFormData->askMeQuestions : null,
@@ -247,12 +239,9 @@ final class EditProfileController extends AbstractController
 
         $featuresOptionsFormData = FeaturesOptionsFormData::fromPlayerProfile($player);
 
-        // "Hide applause" / "Hide comments" show with their flag - also while opted out: it is where one turns it back on
-        $commentsVisible = $this->commentsFeature->isVisible();
+        // "Hide applause" / "Hide comments" always show - also while opted out: it is where one turns it back on
         $featuresOptionsForm = $this->createForm(FeaturesOptionsFormType::class, $featuresOptionsFormData, [
             'show_experience_system' => $xpSurfacesVisible,
-            'show_reactions_opt_out' => $reactionsVisible,
-            'show_comments_opt_out' => $commentsVisible,
         ]);
         $featuresOptionsForm->handleRequest($request);
 
@@ -266,8 +255,8 @@ final class EditProfileController extends AbstractController
                     $xpSurfacesVisible ? $featuresOptionsFormData->experienceSystemOptedOut : null,
                     $xpSurfacesVisible ? $featuresOptionsFormData->karmaOptedOut : null,
                     $xpSurfacesVisible ? $featuresOptionsFormData->achievementsOptedOut : null,
-                    $commentsVisible ? $featuresOptionsFormData->commentsOptedOut : null,
-                    $reactionsVisible ? $featuresOptionsFormData->reactionsOptedOut : null,
+                    $featuresOptionsFormData->commentsOptedOut,
+                    $featuresOptionsFormData->reactionsOptedOut,
                 )
             );
 
@@ -311,7 +300,7 @@ final class EditProfileController extends AbstractController
             'unconfirmed_gallery_links' => $this->getGallery->linksWithoutPrivateConfirmationOf($player->playerId),
             // "Your comments" (docs/features/home-feed/phase-4-comments.md D-own-earlier): linked only once the player
             // wrote one - also while opted out, so an author always reaches their words
-            'has_own_comments' => $this->commentsFeature->isVisible() && $this->getResultComments->hasAnyOf($player->playerId),
+            'has_own_comments' => $this->getResultComments->hasAnyOf($player->playerId),
         ]);
     }
 

@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SingleTimeSuspicionCheck;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PuzzlingType;
@@ -43,7 +42,6 @@ readonly final class NotifyFasterThanYouHandler
         private GetOvertakenPlayers $getOvertakenPlayers,
         private PlayerRepository $playerRepository,
         private NotificationRepository $notificationRepository,
-        private ReactionsFeature $reactionsFeature,
         private ClockInterface $clock,
     ) {
     }
@@ -89,7 +87,7 @@ readonly final class NotifyFasterThanYouHandler
             return;
         }
 
-        $receivers = $this->getOvertakenPlayers->byFinish($message->solvingTimeId, self::MAX_RECEIVERS, $this->reactionsFeature->isOn());
+        $receivers = $this->getOvertakenPlayers->byFinish($message->solvingTimeId, self::MAX_RECEIVERS);
         $now = $this->clock->now();
 
         foreach ($receivers as $receiver) {

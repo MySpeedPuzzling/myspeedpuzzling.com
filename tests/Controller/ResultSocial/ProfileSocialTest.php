@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Tests\Controller\PlayerProfileRenderCharacterizationTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -24,13 +23,12 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 /**
  * Applause and comments on the player profile (docs/features/home-feed/phase-3-reactions-share.md / phase-4-comments.md
  * "On the profile", Jan 2026-12-10): Recent activity's rows get the feed post's footer, Solved puzzles' rows the compact
- * control of the result each row opens ("Everywhere", 2026-12-11); nothing while the features are hidden, never a player
+ * control of the result each row opens ("Everywhere", 2026-12-11); nothing for a viewer who hid both, never a player
  * id in the new markup, one statement per list for applause and one for comments - never one per row.
  */
 final class ProfileSocialTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     // PLAYER_REGULAR's solo first attempt - in his Recent activity and his Solved puzzles
@@ -43,17 +41,8 @@ final class ProfileSocialTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $this->browser = self::createClient();
         $this->seedApplauseAndComment();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testAnotherPlayerGetsTheFooterOnRecentActivityAndCountsOnSolvedPuzzles(): void
@@ -153,7 +142,7 @@ final class ProfileSocialTest extends WebTestCase
         $this->assertNoPlayerIdInTheNewMarkup($crawler);
     }
 
-    public function testOptedOutViewersSeeNeitherAndFlagsOffChangeNothing(): void
+    public function testOptedOutViewersSeeNeither(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
             'UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id',
@@ -164,39 +153,27 @@ final class ProfileSocialTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Somebody else's results and nothing to show: no footer at all, not an empty one
         self::assertCount(0, $crawler->filter('.ra-post-footer, .post-footer, .rx-row, .post-comments, .social-compact'));
-
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', false);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', false);
-        self::ensureKernelShutdown();
-        $this->browser = self::createClient();
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        $content = (string) $this->browser->request('GET', self::URL)->html();
-        self::assertStringNotContainsString('ra-post-footer', $content);
-        self::assertStringNotContainsString('post-footer', $content);
-        self::assertStringNotContainsString('social-compact', $content);
-        self::assertStringNotContainsString('rx-row', $content);
     }
 
     /**
      * One counts statement and one comments statement per list - Recent activity (the footer) and Solved puzzles (the
-     * compact control) - for a guest and a signed-in player alike: + 4 over the page with both flags off (those numbers are
-     * PlayerProfileQueryBudgetTest's pins: guest 14, signed-in other 19); + 1 for a viewer who hid both (Recent activity
-     * still asks which of its results may be applauded - the feed's footer does the same)
+     * compact control) - for a guest and a signed-in player alike: + 4 over the page without the controls (guest 14,
+     * signed-in other 19 before 2026-12-11; PlayerProfileQueryBudgetTest pins 18 / 23); + 1 for a viewer who hid both
+     * (Recent activity still asks which of its results may be applauded - the feed's footer does the same)
      */
     public function testEachListAddsOneStatementForApplauseAndOneForComments(): void
     {
         PlayerProfileRenderCharacterizationTest::ratingsWorld();
 
-        foreach (['guest' => [null, 14], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 19]] as $who => [$viewerId, $flagsOff]) {
-            self::assertSame($flagsOff, $this->measure($viewerId, false), $who . ', flags off');
-            self::assertSame($flagsOff + 4, $this->measure($viewerId, true), $who . ', flags on');
+        foreach (['guest' => [null, 14 + 4], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 19 + 4]] as $who => [$viewerId, $budget]) {
+            self::assertSame($budget, $this->measure($viewerId), $who);
         }
 
         self::getContainer()->get(Connection::class)->executeStatement(
             'UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
-        self::assertSame(19 + 1, $this->measure(PlayerFixture::PLAYER_WITH_FAVORITES, true, footers: false), 'opted out of both');
+        self::assertSame(19 + 1, $this->measure(PlayerFixture::PLAYER_WITH_FAVORITES, footers: false), 'opted out of both');
     }
 
     /**
@@ -241,10 +218,8 @@ final class ProfileSocialTest extends WebTestCase
         self::assertSame(1, (self::getContainer()->get(GetResultReactions::class)->countsFor($ids, null)[self::TIME] ?? null)?->applause);
     }
 
-    private function measure(null|string $viewerId, bool $flags, bool $footers = true): int
+    private function measure(null|string $viewerId, bool $footers = true): int
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', $flags);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', $flags);
         self::ensureKernelShutdown();
         $this->browser = self::createClient();
 
@@ -257,7 +232,7 @@ final class ProfileSocialTest extends WebTestCase
         $this->browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
 
-        if ($flags && $footers) {
+        if ($footers) {
             self::assertStringContainsString('ra-post-footer', (string) $this->browser->getResponse()->getContent());
         }
 

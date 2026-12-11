@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\ResultSocial;
 
 use SpeedPuzzling\Web\Query\GetReactableResult;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStoryCard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,7 +21,6 @@ use Symfony\Component\Routing\Requirement\Requirement;
 final class ResultStoryShareController extends AbstractController
 {
     public function __construct(
-        readonly private ReactionsFeature $reactionsFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetReactableResult $getReactableResult,
         readonly private ResultStoryCard $resultStoryCard,
@@ -39,7 +37,7 @@ final class ResultStoryShareController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->reactionsFeature->isVisible() === false) {
+        if ($viewer === null) {
             throw $this->createNotFoundException();
         }
 

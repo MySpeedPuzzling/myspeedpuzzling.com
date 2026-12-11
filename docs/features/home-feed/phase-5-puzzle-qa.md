@@ -792,7 +792,7 @@ The entry to add (the `FEED_COMMENTS` shape):
   (docs/features/home-feed/phase-5-puzzle-qa.md).
 - **Flag:** env var `FEED_QA` → parameter `feedQa` (`config/services.php`, default `0` as an `env(...)` parameter - no
   `.env` line), bound as `$feedQa` → `PuzzleQaFeature`; Twig `puzzle_qa_visible()`.
-- **Independent** of `FEED_REACTIONS` and `FEED_COMMENTS`.
+- **Independent** of `FEED_REACTIONS` and `FEED_COMMENTS` (both retired 2026-12-11).
 - **Default:** off. Every `puzzle_qa_*` route 404s to everybody but admins; the puzzle page, the feed and the bell are
   statement for statement today's; **only admins are routed to** (so an admin's test question on production reaches
   only admins who solved the puzzle). The full routing loop is therefore walked **on the sandbox** with `FEED_QA=1`

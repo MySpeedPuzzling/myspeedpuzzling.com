@@ -22,8 +22,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * two lines about one result. The row stores no actor (a block of one applauder would hide every later reaction); its
  * text is built when it is read, from the counts of that moment.
  *
- * Receivers: the tracker and every registered member, never the reactor; each only with the flag on for them (admins
- * while dark), "Reactions to my results" not off, and no block between them and the reactor in either direction - a
+ * Receivers: the tracker and every registered member, never the reactor; each only while not opted out of applause,
+ * "Reactions to my results" not off, and no block between them and the reactor in either direction - a
  * blocked reactor creates, bumps and reopens nothing. One reactor bumps a result's row at most once a day
  * (`reaction_notify_per_reactor`), so toggling on/off/on never keeps re-marking the owner's bell unread.
  */
@@ -62,7 +62,7 @@ readonly final class ReactionNotifications
         $receivers = array_values(array_filter($receivers, function (string $receiverId): bool {
             $receiver = $this->playerRepository->get($receiverId);
 
-            // The flag for them and not opted out of applause (docs/features/home-feed/phase-4-comments.md)
+            // Not opted out of applause (docs/features/home-feed/phase-4-comments.md)
             if ($this->reactionsVisibility->forReceiver($receiver) === false) {
                 return false;
             }

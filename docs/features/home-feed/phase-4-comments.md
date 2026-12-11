@@ -4,7 +4,9 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "I'm leaving Instagram for this" + "Likes and comments, as a later phase"). Worktree
 `.claude/worktrees/home-feed-p4`, branch `home-feed-p4-comments`, test databases `sp_hf4_test*`, preview on port 18100.
 
-Status: **built 2026-12-09, merged as #716 (`fc1b618e1`), dark behind `FEED_COMMENTS` - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions). Jan 2026-12-10: the opt-outs only hide and silence for the player, never close their results; the privacy policy lines are live - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).** Written
+Status: **shipped - on for everybody since 2026-12-11, the `FEED_COMMENTS` flag removed the same day** (`feature_flags.md`
+"Retired"; the flag, `CommentsFeature` and `comments_visible()` below are history - only the opt-outs decide). **Built
+2026-12-09, merged as #716 (`fc1b618e1`) - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions). Jan 2026-12-10: the opt-outs only hide and silence for the player, never close their results; the privacy policy lines are live - see [Follow-ups after the merge](#follow-ups-after-the-merge-2026-12-10).** Written
 from Jan's decisions (README, phase 3 Decisions, memory `project_home_feed_and_community`, his message of 2026-12-09:
 "start building next phase (comments) … allow opt-out for both comments and the thumbs up/likes (different option) in
 the user profile settings - would completely hide for the user including the notifications") and the code on `main` at

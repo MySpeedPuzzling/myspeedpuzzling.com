@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -27,7 +26,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class CommentsOptOutTest extends WebTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
 
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -36,15 +34,7 @@ final class CommentsOptOutTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $this->browser = self::createClient();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testAnOptedOutViewerSeesNoThreadAndCannotPost(): void
@@ -189,7 +179,6 @@ final class CommentsOptOutTest extends WebTestCase
     public function testTheFeedPostHasNoCommentBubbleWhileOptedOut(): void
     {
         // The bubble is the post footer's, which shows while reactions are visible
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         self::ensureKernelShutdown();
         $this->browser = self::createClient();
         $time = $this->feedTime();

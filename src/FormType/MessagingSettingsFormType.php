@@ -97,10 +97,9 @@ final class MessagingSettingsFormType extends AbstractType
             'row_attr' => ['id' => 'feature-request-emails'],
         ]);
 
-        // In MySpeedPuzzling: reactions to my results and "Someone was faster than me" (bell + push) - only while
-        // FEED_REACTIONS is visible (docs/features/home-feed/phase-3-reactions-share.md "Settings"); the second is the
-        // same stored switch as Customize feed's beat card
-        // "Reactions to my results" only while applause is shown to the player (docs/features/home-feed/
+        // In MySpeedPuzzling: reactions to my results and "Someone was faster than me" (bell + push - docs/features/
+        // home-feed/phase-3-reactions-share.md "Settings"); the second is the same stored switch as Customize feed's beat
+        // card. "Reactions to my results" only while applause is shown to the player (docs/features/home-feed/
         // phase-4-comments.md: an opted-out player sees no setting of it - the stored value is kept)
         if ($options['show_reactions_notify'] === true) {
             $builder->add('notifyReactions', CheckboxType::class, [
@@ -110,7 +109,7 @@ final class MessagingSettingsFormType extends AbstractType
             ]);
         }
 
-        // Comments (FEED_COMMENTS + not opted out, docs/features/home-feed/phase-4-comments.md "Settings")
+        // Comments (not opted out, docs/features/home-feed/phase-4-comments.md "Settings")
         if ($options['show_comments'] === true) {
             $builder->add('notifyComments', CheckboxType::class, [
                 'label' => 'edit_profile.notify_comments',
@@ -138,13 +137,11 @@ final class MessagingSettingsFormType extends AbstractType
             ]);
         }
 
-        if ($options['show_reactions'] === true) {
-            $builder->add('notifyFaster', CheckboxType::class, [
-                'label' => 'edit_profile.notify_faster',
-                'help' => 'edit_profile.notify_faster_feed_help',
-                'required' => false,
-            ]);
-        }
+        $builder->add('notifyFaster', CheckboxType::class, [
+            'label' => 'edit_profile.notify_faster',
+            'help' => 'edit_profile.notify_faster_feed_help',
+            'required' => false,
+        ]);
 
         // The activity digest e-mail - shown once the XP launch switch is on (XpFeatureGate), admins before
         if ($options['show_content_digest'] === true) {
@@ -162,14 +159,12 @@ final class MessagingSettingsFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => MessagingSettingsFormData::class,
             'show_content_digest' => false,
-            'show_reactions' => false,
             'show_reactions_notify' => false,
             'show_comments' => false,
             'show_puzzle_qa' => false,
         ]);
 
         $resolver->setAllowedTypes('show_content_digest', 'bool');
-        $resolver->setAllowedTypes('show_reactions', 'bool');
         $resolver->setAllowedTypes('show_reactions_notify', 'bool');
         $resolver->setAllowedTypes('show_comments', 'bool');
         $resolver->setAllowedTypes('show_puzzle_qa', 'bool');

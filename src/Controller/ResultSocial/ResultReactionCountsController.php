@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\ResultSocial;
 
 use SpeedPuzzling\Web\Query\GetReactableResult;
 use SpeedPuzzling\Web\Query\GetResultReactions;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,7 +24,6 @@ final class ResultReactionCountsController extends AbstractController
     public const int MAX_IDS = 30;
 
     public function __construct(
-        readonly private ReactionsFeature $reactionsFeature,
         readonly private ReactionsVisibility $reactionsVisibility,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetReactableResult $getReactableResult,
@@ -36,10 +34,6 @@ final class ResultReactionCountsController extends AbstractController
     #[Route(path: '/{_locale}/result-reactions/counts', name: 'result_social_counts', methods: ['GET'])]
     public function __invoke(Request $request): JsonResponse
     {
-        if ($this->reactionsFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
         // Opted out of applause (docs/features/home-feed/phase-4-comments.md): nothing to refresh, no statement

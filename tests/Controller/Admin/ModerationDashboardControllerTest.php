@@ -157,7 +157,6 @@ final class ModerationDashboardControllerTest extends WebTestCase
      */
     public function testAReportedCommentIsListedAndRemovedFromTheDashboard(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $browser = self::createClient();
         $database = $browser->getContainer()->get(Connection::class);
 

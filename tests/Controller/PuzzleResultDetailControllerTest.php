@@ -292,7 +292,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testModalCostsTwoQueries(): void
+    public function testModalCostsFourQueries(): void
     {
         $browser = self::createClient();
         $timeId = $this->cloneSolvingTime(PuzzleSolvingTimeFixture::TIME_08, ['seconds_to_solve' => 2400, 'days_ago' => 1]);
@@ -301,8 +301,9 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $browser->request('GET', '/en/result/' . $timeId, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
 
         self::assertResponseIsSuccessful();
-        // Attempts (with the puzzle and the subject) + standing
-        $this->assertQueryCountAtMost($browser, 2, 'Result detail modal for a guest');
+        // Attempts (with the puzzle and the subject) + standing + the attempts' applause counts and comment summaries (one
+        // statement each - ResultSocialQueryBudgetTest, ResultCommentsQueryBudgetTest)
+        $this->assertQueryCountAtMost($browser, 4, 'Result detail modal for a guest');
     }
 
     private function modal(KernelBrowser $browser, string $timeId): Crawler

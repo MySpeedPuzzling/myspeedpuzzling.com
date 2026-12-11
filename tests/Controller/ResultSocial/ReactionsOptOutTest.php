@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -27,7 +26,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class ReactionsOptOutTest extends WebTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
 
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -36,20 +34,12 @@ final class ReactionsOptOutTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $this->browser = self::createClient();
 
         $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
         foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE] as $reactor) {
             $limiter->create(strtolower($reactor) . '|' . self::TIME)->reset();
         }
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testAnOptedOutViewerSeesNoApplauseAnywhereAndCannotApplaud(): void

@@ -9,11 +9,9 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -21,27 +19,19 @@ use Symfony\Component\DomCrawler\Crawler;
  * A group card's rows carry their result's compact applause + comments control (Jan 2026-12-11, "Everywhere" in
  * docs/features/home-feed/phase-3-reactions-share.md: "I would do it everywhere i think, lets try it"): the toggle at 0
  * too for a signed-in viewer, counts only for the viewer's own row (nothing at 0) and for guests (only above 0), the
- * time id only in the markup, one statement each for the page or the opened group, nothing while the features are
- * hidden.
+ * time id only in the markup, one statement each for the page or the opened group, nothing for a viewer who hid
+ * both.
  */
 final class HomeFeedGroupSocialTest extends WebTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     private const string UUID = '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i';
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     public function testEveryRowOfAPuzzleGroupCanBeApplauded(): void
     {
-        $browser = $this->clientWithFlags(true);
+        $browser = self::createClient();
         [$fastest] = $this->seedGroup();
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
@@ -66,7 +56,7 @@ final class HomeFeedGroupSocialTest extends WebTestCase
 
     public function testYourOwnRowShowsCountsOnlyAndGuestsOnlyAboveZero(): void
     {
-        $browser = $this->clientWithFlags(true);
+        $browser = self::createClient();
         [$fastest, $admins] = $this->seedGroup();
 
         // PLAYER_ADMIN is in the group and applauded the fastest
@@ -93,17 +83,18 @@ final class HomeFeedGroupSocialTest extends WebTestCase
 
     /**
      * A group of 4+ loads its rows on open (hub_feed_group): the frame reads its own controls - one statement each
-     * for applause and comments, none while hidden; a guest's sign-in returns to Home, never to the frame's URL
+     * for applause and comments, none for a viewer who hid both; a guest's sign-in returns to Home, never to the frame's URL
      */
     public function testALazilyOpenedGroupReadsItsOwnControlsInTwoStatements(): void
     {
         $counts = [];
         $fastest = null;
 
-        foreach ([false, true] as $flags) {
-            $browser = $this->clientWithFlags($flags);
+        foreach ([true, false] as $hidden) {
+            $browser = self::createClient();
             // Seeded once: the rows stay for the second client (one test transaction)
             $fastest ??= $this->seedGroup(extra: true)[0];
+            $this->hideBoth($hidden);
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
             $content = (string) $browser->request('GET', '/en/hub')->html();
             self::assertSame(1, preg_match('~<turbo-frame [^>]*src="([^"]*/hub/feed/group\?[^"]*)"~', $content, $match), 'No group loading on open - no test.');
@@ -113,9 +104,9 @@ final class HomeFeedGroupSocialTest extends WebTestCase
             $this->startCountingQueries($browser);
             $frame = $browser->request('GET', $frameUrl);
             self::assertResponseIsSuccessful();
-            $counts[$flags ? 'on' : 'off'] = $this->queryCount($browser);
+            $counts[$hidden ? 'hidden' : 'shown'] = $this->queryCount($browser);
 
-            if ($flags) {
+            if ($hidden === false) {
                 self::assertCount(4, $frame->filter('.hf-compact .social-compact button.rx-clap'));
                 self::assertSame('2', trim($frame->filter('#sc-feed-' . $fastest . ' [data-rx-count="applause"]')->text()));
                 self::assertOnlyTheirTimeIds($frame);
@@ -130,7 +121,7 @@ final class HomeFeedGroupSocialTest extends WebTestCase
             self::ensureKernelShutdown();
         }
 
-        self::assertSame($counts['off'] + 2, $counts['on'], 'The opened group reads applause and comments once each');
+        self::assertSame($counts['hidden'] + 2, $counts['shown'], 'The opened group reads applause and comments once each');
     }
 
     /**
@@ -139,7 +130,7 @@ final class HomeFeedGroupSocialTest extends WebTestCase
      */
     public function testATimesRowCarriesTheControlOfItsBestTime(): void
     {
-        $browser = $this->clientWithFlags(true);
+        $browser = self::createClient();
         $container = self::getContainer();
         $best = self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, 2000, 30);
         $slower = self::insertFeedTime($container, PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, 2400, 20);
@@ -156,10 +147,11 @@ final class HomeFeedGroupSocialTest extends WebTestCase
         self::assertSame('', trim($row->filter('[data-rx-count="applause"]')->text()), 'The slower time\'s applause is summed into the best one\'s');
     }
 
-    public function testNothingWhileTheFeaturesAreHidden(): void
+    public function testNothingForAViewerWhoHidBoth(): void
     {
-        $browser = $this->clientWithFlags(false);
+        $browser = self::createClient();
         $this->seedGroup();
+        $this->hideBoth(true);
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $crawler = $browser->request('GET', '/en/hub');
@@ -168,12 +160,12 @@ final class HomeFeedGroupSocialTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.social-compact, .hf-card-group .rx-row'));
     }
 
-    private function clientWithFlags(bool $on): KernelBrowser
+    private function hideBoth(bool $hidden): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', $on);
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', $on);
-
-        return self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET reactions_opted_out = :hidden, comments_opted_out = :hidden WHERE id = :id',
+            ['hidden' => $hidden ? 'true' : 'false', 'id' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
     }
 
     /**

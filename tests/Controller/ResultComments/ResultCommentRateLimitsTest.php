@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultComments;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,8 +22,6 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
  */
 final class ResultCommentRateLimitsTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     // PLAYER_WITH_FAVORITES's solo time - public owner, not an admin
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -34,17 +31,9 @@ final class ResultCommentRateLimitsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $this->browser = self::createClient();
         // One kernel for the whole test: the swapped limiters must outlive each request (a reboot builds new ones)
         $this->browser->disableReboot();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testTheEleventhCommentInTenMinutesIsRefusedAndKeepsItsText(): void

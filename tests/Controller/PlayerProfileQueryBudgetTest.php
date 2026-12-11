@@ -35,16 +35,19 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // + 0 since 2026-12-08 (galleries G3): whether the profile has a galleries row for the viewer rides on the profile's
         // own statement (GetPlayerProfile::byId() `has_profile_galleries`) - the row itself is read only when it has one:
         // testAGalleriesRowCostsOneStatement()
-        yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 14];
-        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 19];
-        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 20];
-        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 24];
-        yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 10];
-        yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 20];
+        // + 4 since 2026-12-11 in every case but the masked one: applause and comments on Recent activity (the footer) and
+        // on Solved puzzles (the compact control) - one counts and one comments statement per list (ProfileSocialTest;
+        // docs/features/home-feed/phase-3-reactions-share.md "On the profile", the flags retired that day)
+        yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 18];
+        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 23];
+        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 24];
+        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 28];
+        yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 14];
+        yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 24];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1];
-        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 16];
-        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 16];
+        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 20];
+        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 20];
     }
 
     #[DataProvider('providePages')]

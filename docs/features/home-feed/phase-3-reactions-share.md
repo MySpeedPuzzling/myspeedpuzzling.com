@@ -10,7 +10,9 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "I'm leaving Instagram for this"). Worktree `.claude/worktrees/home-feed-p3`, branch `home-feed-p3-reactions`,
 test databases `sp_hf3_test*`, preview on port 18097.
 
-Status: **plan, decided 2026-12-09.** Written from Jan's decisions (README, phase 2 Decisions, the phase brief of
+Status: **shipped - on for everybody since 2026-12-11, the `FEED_REACTIONS` flag removed the same day**
+(`feature_flags.md` "Retired"; the flag, `ReactionsFeature` and `reactions_visible()` below are history). Planned and
+decided 2026-12-09. Written from Jan's decisions (README, phase 2 Decisions, the phase brief of
 2026-12-09) and the code on `main` at `68886bc26`, then reviewed (business, design, privacy) and every open question
 decided - see [Decisions](#decisions). One item waits for Jan: the privacy policy lines ([D-legal](#decisions)) are drafted in the PR
 but go into the live text only after his OK, and the flag goes on for everybody only after that. Nothing waits before

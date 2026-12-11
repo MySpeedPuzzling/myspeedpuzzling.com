@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -23,8 +22,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ResultReactionsTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     // PLAYER_WITH_FAVORITES's solo time on PUZZLE_1000_01 - public owner, not an admin
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
     private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -35,7 +32,6 @@ final class ResultReactionsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $this->browser = self::createClient();
 
         // The per-reactor notification limiter outlives the test (the cache is not rolled back)
@@ -43,13 +39,6 @@ final class ResultReactionsTest extends WebTestCase
         foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_STRIPE] as $reactor) {
             $limiter->create(strtolower($reactor) . '|' . self::TIME)->reset();
         }
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testApplauseIsIdempotentAndNotifiesTheOwnerOnce(): void
@@ -117,21 +106,6 @@ final class ResultReactionsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('rx-' . self::TIME, (string) $this->browser->getResponse()->getContent());
-        self::assertSame(1, $this->reactions(self::TIME, 'applause'));
-        self::assertSame(0, $this->notifications(self::OWNER, 'ResultReactions'));
-    }
-
-    public function testNoNotificationWhileTheFlagIsOffForTheReceiver(): void
-    {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', false);
-        self::ensureKernelShutdown();
-        $this->browser = self::createClient();
-        // An admin reacts while dark: the row is kept, the (non-admin) owner is told nothing
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
-
-        $this->react(self::TIME, 'applause', true);
-
-        self::assertResponseIsSuccessful();
         self::assertSame(1, $this->reactions(self::TIME, 'applause'));
         self::assertSame(0, $this->notifications(self::OWNER, 'ResultReactions'));
     }

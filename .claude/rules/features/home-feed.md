@@ -25,7 +25,6 @@ paths:
   - "src/Controller/HubController.php"
   - "src/**/ResultComments/**"
   - "src/**/*ResultComment*"
-  - "src/**/*CommentsFeature*"
   - "src/**/*CommentsVisibility*"
   - "src/**/*ReactionsVisibility*"
   - "src/**/PuzzleQa/**"
@@ -158,10 +157,8 @@ behaviour changes.
 Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, Decisions, "As built", and first "As built:
 the post's footer" - Jan's round 2, 2026-12-09).
 
-- **Own switch `FEED_REACTIONS`** (`ReactionsFeature`: `isVisible()` session = admins or the flag; `isOnFor(isAdmin)`
-  for a receiver / card owner without a session; Twig `reactions_visible()`) - the only switch left, the feed itself
-  is always on. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
-  them from the router). Stateless CSRF id `result_social`.
+- **On for everybody**: the `FEED_REACTIONS` flag was retired 2026-12-11 (feature_flags.md "Retired"); only the
+  "Hide applause" opt-out (`ReactionsVisibility`) hides it. Stateless CSRF id `result_social`.
 - **Applause lives on the result** (`result_reaction`: time, player, kind `applause` (`ReactionKind`); ♡ "Want it" was
   removed 2026-12-09 in two releases - the code, then the `puzzle_id` column (`Version20261209211239`); **every reader
   filters `kind = 'applause'`** and a `kind=want` POST is a 404). One per player/result; no applause on one's own
@@ -177,8 +174,8 @@ the post's footer" - Jan's round 2, 2026-12-09).
   a day, limiter `reaction_notify_per_reactor`); no actor stored - `GetNotifications` reads the counts now and the
   newest applauder the reader may name (never private, never blocked either way - the push worker reveals nobody);
   left out once every reaction is withdrawn. Which reaction/faster rows exist is ONE fragment,
-  `GetNotifications::socialRowsShown()` (the reader's own flags by `reader.id = :playerId` - correlated to
-  `notification.player_id` Postgres seq-scans `player`) (flag or admin, a reaction still there, faster still true), used by the page
+  `GetNotifications::socialRowsShown()` (the reader's own opt-outs by `reader.id = :playerId` - correlated to
+  `notification.player_id` Postgres seq-scans `player`) (not opted out, a reaction still there, faster still true), used by the page
   CTE, the badge count and the oldest-unread read alike - never a filter after the LIMIT. Counts in that statement are `COUNT(rr.id)`: the bell-badge guard counts
   `COUNT(*)` statements. Push category `reactions` (on), limiters per result (6 h) and per receiver (8/day), none for a
   result older than 30 days.
@@ -187,11 +184,11 @@ the post's footer" - Jan's round 2, 2026-12-09).
   live row (same seconds and puzzle, not suspicious, no pending case, not raised by `SingleTimeSuspicionCheck`,
   finisher public) and asks `GetOvertakenPlayers::byFinish()` - phase 2's overtake rule from the finish (parity with
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
-  feed card), feed mutes, the flag per receiver, **only receivers who follow the finisher** (2026-12-10: all overtaken
+  feed card), feed mutes, **only receivers who follow the finisher** (2026-12-10: all overtaken
   players measured ~18,100 bell rows a week on production, followers only ~2,100 - strangers stay on Home's card), ≤ 10
   per finish, 1 per puzzle and 3 per receiver per 24 h. Android has its own channels `reactions` / `faster` (silent) and
   `comments` (sound, no heads-up) - before them these fell into `messages`. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
-- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else no footer):
+- **The post's footer** (`result_social/_post_footer.html.twig`):
   one row of actions under the text, **the same 20 px between every icon** (a count 4 px after its icon only when
   there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):
   applause + count (`_reactions.html.twig`, Phosphor clapping hands `_applause_icon.html.twig`, grey outline / primary
@@ -208,14 +205,14 @@ the post's footer" - Jan's round 2, 2026-12-09).
   rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
   guest return = the profile / `/recent-activity`) for results `ReactionCounts::$reactable` says may be applauded
   (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`).
-- **Everywhere** (Jan 2026-12-11, doc "Everywhere", no flag of its own): every other list row of a result carries the
+- **Everywhere** (Jan 2026-12-11, doc "Everywhere"): every other list row of a result carries the
   compact control `result_social/_compact_social.html.twig` (the footer's `_reactions` + `_comments_entry` unchanged in
   `.social-compact` - the react / comment answers morph it like any copy; toggle at 0 for signed-in others, guests and
   own rows counts only above 0; `people` → own, label, masked = no control; id `sc-<surface>-<time>`, `data-live-ignore`,
   return = the page): feed group rows (inline `_cards.html.twig`, opened `group_frame.html.twig`), puzzle leaderboard +
   relax board (`PuzzleTimes::getSocialTimeIds()`), Times boards + `LadderRowsController` rows, Solved puzzles. One row =
   one result's own counts ("×N" = its best time, Solved puzzles = the result it opens; never summed). Data
-  `result_social_for(ids)` = `countsFor()` + `summariesFor(max: null)`, one statement each per list, none while hidden.
+  `result_social_for(ids)` = `countsFor()` + `summariesFor(max: null)`, one statement each per list, none for a viewer who hid both.
   Skipped: rating / XP boards (rows are players). Guards `ListSocialQueryBudgetTest`, `PuzzleDetailQueryBudgetTest`,
   `ProfileSocialTest`, `HomeFeedGroupSocialTest`, `PuzzleTimesSocialTest`, the canaries.
 - **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
@@ -225,23 +222,25 @@ the post's footer" - Jan's round 2, 2026-12-09).
   under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
   time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on
   every request, `private, no-cache`. Share page (web: Web Share API with the file, download fallback); apps: ⋯ →
-  Share hands the image to the share bridge. og tags on the result detail while visible.
+  Share hands the image to the share bridge. og tags on the result detail.
 - **Settings**: Edit profile "In MySpeedPuzzling" switches (`feed_settings.notify_reactions`; "faster" = the feed's
-  beat switch), the apps' push page lists the two categories only while visible - a hidden one keeps its stored value.
+  beat switch), the apps' push page lists `reactions` only while applause is shown (opt-out) - a hidden one keeps its
+  stored value; `faster` always.
 - **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
   the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. The privacy policy lines (applause only) are
-  live; the flag goes on for everybody together with phase 4 (the footer's comment bubble).
+  live.
 
 ## Phase 4: comments on results, opt-outs of comments and of applause
 
 Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions, "As built").
 
-- **Own switch `FEED_COMMENTS`** (`CommentsFeature`, the `ReactionsFeature` shape); every `result_comments_*` route
-  404s while hidden (`ResultCommentsGateTest` reads them from the router). Stateless CSRF id `result_comments`.
+- **On for everybody**: the `FEED_COMMENTS` flag was retired 2026-12-11; every `result_comments_*` route but "Your
+  comments" 404s to a player who hid comments (`ResultCommentsGateTest` reads them from the router). Stateless CSRF id
+  `result_comments`.
 - **Opt-outs on `player`**: `comments_opted_out`, `reactions_opted_out` ("Hide comments" / "Hide applause" in Features
   options). One decision service per feature - `CommentsVisibility` / `ReactionsVisibility::forViewer()` (session),
   `forReceiver(Player)` (writers, push) - asked by every surface: Twig `comments_shown()` / `reactions_shown()`;
-  `reactions_visible()` keeps meaning the flag (Share, og, "faster"). **An opt-out only hides the feature from that
+  Share, og and "faster" are no applause - never hidden by it. **An opt-out only hides the feature from that
   player and stops their notifications - it never closes their results** (Jan 2026-12-10, D-optout-reach): others
   comment and applaud on them as on any result, also on a pair/team with an opted-out member (the other members are
   told as usual). Opted-out readers' rows leave list and badge in `socialRowsShown()`.
@@ -260,7 +259,7 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   count + sign-in line), the 💬 + count in the post footer (phase 3's hook `result_social/_comments_entry.html.twig`:
   the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>` (scrolled by `comments_jump_controller.js`, never followed: inside the
   site modal Turbo would load the page under it into the frame and close the modal), another attempt
-  opens its detail; no bubble for a viewer who hid comments; flag off = phase 3's bubble), "Your comments" (`/my-comments`, linked from Features
+  opens its detail; no bubble for a viewer who hid comments), "Your comments" (`/my-comments`, linked from Features
   options when the player wrote one). Every POST answers a stream that morphs the whole thread and every
   `.rc-entry-n-<time>` count on the page; without the stream header a 303. A refused **edit** answers only its
   `rc-body-<id>` frame (typed text + message), Cancel = `result_comments_edit?cancel=1` (that frame only). "Show
@@ -293,7 +292,7 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
 
 Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions, "As built").
 
-- **Own switch `FEED_QA`** (`PuzzleQaFeature`, the `CommentsFeature` shape; Twig `puzzle_qa_visible()`): every
+- **Own switch `FEED_QA`** (`PuzzleQaFeature`; Twig `puzzle_qa_visible()`): every
   `puzzle_qa_*` route 404s while hidden (`PuzzleQaGateTest` reads them from the router); **while dark only admins are
   routed to**. Stateless CSRF id `puzzle_qa`. No full opt-out: "Ask me about puzzles I solved" = the feed kind
   `questions` (Customize "Questions for you" + Edit profile, `FeedSettings::reset()` keeps it), "Answers to my

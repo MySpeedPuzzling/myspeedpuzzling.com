@@ -9,8 +9,6 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
@@ -22,8 +20,6 @@ readonly final class GetNotifications
         private PrivateProfileAccess $privateProfileAccess,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
-        private ReactionsFeature $reactionsFeature,
-        private CommentsFeature $commentsFeature,
         private PuzzleQaFeature $puzzleQaFeature,
     ) {
     }
@@ -2842,8 +2838,6 @@ SQL;
      * Which ResultReactions and FasterThanYou rows exist for the reader right now - the page, the badge and the
      * dropdown pick with the same rule, so the bell never counts a row the list leaves out and "Show more" never loses
      * a page to a row dropped after the LIMIT (docs/features/home-feed/phase-3-reactions-share.md "The bell rows"):
-     * - FEED_REACTIONS on for the reader (ReactionsFeature::isOnFor(): the flag, or the reader is an admin) - the kill
-     *   switch empties them from the list and the badge at once;
      * - ResultReactions: some reaction is still there (👏, or a ♡ on the result's current puzzle) - left out once
      *   every reaction was withdrawn; the row itself stays, a later reaction reuses it (one row per result, ever);
      * - FasterThanYou: still true - the finisher public by their OWN setting and not opted out of rankings (the feed
@@ -2858,8 +2852,6 @@ SQL;
      */
     private function socialRowsShown(): string
     {
-        $flagOn = $this->reactionsFeature->isOn() ? 'TRUE' : 'FALSE';
-        $commentsFlagOn = $this->commentsFeature->isOn() ? 'TRUE' : 'FALSE';
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
         $commentsForReader = self::commentsForReader('sc', 'spst');
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
@@ -2874,9 +2866,8 @@ SQL;
 
         return <<<SQL
  AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
-        ({$flagOn} OR EXISTS (SELECT 1 FROM player reader WHERE reader.id = :playerId AND reader.is_admin))
         -- "Hide applause" (phase-4-comments.md): the reader's rows of it leave list and badge at once
-        AND (notification.type <> 'ResultReactions' OR EXISTS (
+        (notification.type <> 'ResultReactions' OR EXISTS (
             SELECT 1 FROM player reader WHERE reader.id = :playerId AND reader.reactions_opted_out = false
         ))
         AND (notification.type <> 'ResultReactions' OR EXISTS (
@@ -2932,7 +2923,6 @@ SQL;
         EXISTS (
             SELECT 1 FROM player reader
             WHERE reader.id = :playerId
-                AND ({$commentsFlagOn} OR reader.is_admin)
                 AND reader.comments_opted_out = false
         )
         AND EXISTS (

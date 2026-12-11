@@ -114,39 +114,33 @@ final class HtmlEscapingCanaryTest extends WebTestCase
      */
     public function testCommentsInTheThreadTheBellRowAndYourComments(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => PlayerFixture::PLAYER_REGULAR]);
 
-        try {
-            $browser = self::createClient();
-            $connection = self::getContainer()->get(Connection::class);
-            $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/comments', ['_token' => 'csrf-token', 'text' => self::PAYLOAD], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the comment stream answer');
 
-            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-            $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/comments', ['_token' => 'csrf-token', 'text' => self::PAYLOAD], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
-            self::assertResponseIsSuccessful();
-            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the comment stream answer');
+        $browser->request('GET', '/en/my-comments');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'Your comments');
 
-            $browser->request('GET', '/en/my-comments');
-            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'Your comments');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18);
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the thread');
 
-            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-            $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18);
-            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the thread');
-
-            // The puzzle's name only for the bell row: the result detail's picture carries it in an alt attribute
-            $connection->executeStatement(
-                'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
-                ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_18],
-            );
-            $browser->request('GET', '/en/notifications');
-            self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
-            self::assertStringContainsString('data-notification-kind="comments"', $content, 'No comments row - no canary.');
-            $this->assertEscaped($content, 'the comments bell row');
-            self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The comments row does not name its puzzle - no canary.');
-        } finally {
-            $this->restoreFeatureFlagEnv();
-        }
+        // The puzzle's name only for the bell row: the result detail's picture carries it in an alt attribute
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_18],
+        );
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('data-notification-kind="comments"', $content, 'No comments row - no canary.');
+        $this->assertEscaped($content, 'the comments bell row');
+        self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The comments row does not name its puzzle - no canary.');
     }
 
     /**
@@ -245,55 +239,49 @@ final class HtmlEscapingCanaryTest extends WebTestCase
      */
     public function testBellRowsOfReactionsAndFasterThanYou(): void
     {
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $connection = $container->get(Connection::class);
+        $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => PlayerFixture::PLAYER_REGULAR]);
 
-        try {
-            $browser = self::createClient();
-            $container = self::getContainer();
-            $connection = $container->get(Connection::class);
-            $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => PlayerFixture::PLAYER_REGULAR]);
+        // Applause on PLAYER_WITH_FAVORITES's solo time, whose puzzle gets the payload too
+        $connection->executeStatement(
+            'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
+            ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_18],
+        );
+        $container->get('limiter.reaction_notify_per_reactor')->create(strtolower(PlayerFixture::PLAYER_REGULAR) . '|' . PuzzleSolvingTimeFixture::TIME_18)->reset();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
 
-            // Applause on PLAYER_WITH_FAVORITES's solo time, whose puzzle gets the payload too
-            $connection->executeStatement(
-                'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
-                ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_18],
-            );
-            $container->get('limiter.reaction_notify_per_reactor')->create(strtolower(PlayerFixture::PLAYER_REGULAR) . '|' . PuzzleSolvingTimeFixture::TIME_18)->reset();
-            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-            $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
-            self::assertResponseIsSuccessful();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('data-notification-kind="reactions"', $content, 'No reactions row - no canary.');
+        $this->assertEscaped($content, 'the reactions bell row');
+        self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The reactions row does not name its puzzle - no canary.');
+        self::assertStringNotContainsString('want this puzzle', $content, 'The reactions row mentions the wants.');
+        self::assertStringNotContainsString('wants this puzzle', $content, 'The reactions row mentions the wants.');
 
-            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-            $browser->request('GET', '/en/notifications');
-            self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
-            self::assertStringContainsString('data-notification-kind="reactions"', $content, 'No reactions row - no canary.');
-            $this->assertEscaped($content, 'the reactions bell row');
-            self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The reactions row does not name its puzzle - no canary.');
-            self::assertStringNotContainsString('want this puzzle', $content, 'The reactions row mentions the wants.');
-            self::assertStringNotContainsString('wants this puzzle', $content, 'The reactions row mentions the wants.');
+        // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
+        /** @var string $puzzle */
+        $puzzle = $connection->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 1');
+        $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => $puzzle]);
+        $this->insertTime($connection, PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3000, 60 * 24 * 3);
+        $finish = $this->insertTime($connection, PlayerFixture::PLAYER_REGULAR, $puzzle, 2500, 30);
+        $connection->executeStatement(
+            "INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id, actor_player_id) VALUES (:id, 'FasterThanYou', " . TestClock::SQL_NOW . ', :player, :time, :actor)',
+            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'time' => $finish, 'actor' => PlayerFixture::PLAYER_REGULAR],
+        );
 
-            // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
-            /** @var string $puzzle */
-            $puzzle = $connection->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 1');
-            $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => $puzzle]);
-            $this->insertTime($connection, PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3000, 60 * 24 * 3);
-            $finish = $this->insertTime($connection, PlayerFixture::PLAYER_REGULAR, $puzzle, 2500, 30);
-            $connection->executeStatement(
-                "INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id, actor_player_id) VALUES (:id, 'FasterThanYou', " . TestClock::SQL_NOW . ', :player, :time, :actor)',
-                ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'time' => $finish, 'actor' => PlayerFixture::PLAYER_REGULAR],
-            );
-
-            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-            $browser->request('GET', '/en/notifications');
-            self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
-            self::assertStringContainsString('data-notification-kind="faster"', $content, 'No "faster than you" row - no canary.');
-            $this->assertEscaped($content, 'the "faster than you" bell row');
-            self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The "faster than you" row does not name its puzzle - no canary.');
-        } finally {
-            $this->restoreFeatureFlagEnv();
-        }
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('data-notification-kind="faster"', $content, 'No "faster than you" row - no canary.');
+        $this->assertEscaped($content, 'the "faster than you" bell row');
+        self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The "faster than you" row does not name its puzzle - no canary.');
     }
 
     public function testPuzzleDatabaseStartingView(): void

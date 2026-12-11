@@ -59,7 +59,7 @@
             </form>
         {% endif %}
         {% if share_time_id|default(null) is not null %}
-            {#- Share (FEED_REACTIONS): "Share link" for everybody, "Story image" for the tracker of a public result -#}
+            {#- Share: "Share link" for everybody, "Story image" for the tracker of a public result -#}
             {{ include('result_social/_share_menu_items.html.twig', {time_id: share_time_id, puzzle_name: share_puzzle|default(''), story: share_story|default(false)}) }}
         {% endif %}
         {% if open_url is not null %}

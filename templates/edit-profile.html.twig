@@ -46,13 +46,9 @@
                 {% if features_options_form.karmaOptedOut is defined %}
                     {{ form_row(features_options_form.karmaOptedOut) }}
                 {% endif %}
-                {# docs/features/home-feed/phase-4-comments.md "The opt-out rules": shown with their flag, also while opted out #}
-                {% if features_options_form.reactionsOptedOut is defined %}
-                    {{ form_row(features_options_form.reactionsOptedOut) }}
-                {% endif %}
-                {% if features_options_form.commentsOptedOut is defined %}
-                    {{ form_row(features_options_form.commentsOptedOut) }}
-                {% endif %}
+                {# docs/features/home-feed/phase-4-comments.md "The opt-out rules": always shown, also while opted out #}
+                {{ form_row(features_options_form.reactionsOptedOut) }}
+                {{ form_row(features_options_form.commentsOptedOut) }}
                 {% if has_own_comments|default(false) %}
                     <p class="fs-sm mb-0"><a class="text-decoration-underline" href="{{ path('result_comments_mine') }}" data-testid="edit-profile-my-comments"><i class="bi bi-chat me-1" aria-hidden="true"></i>{{ 'result_comments.mine.title'|trans }}</a></p>
                 {% endif %}
@@ -86,21 +82,19 @@
                 {{ form_row(messaging_settings_form.listingRequestEmails) }}
                 {{ form_row(messaging_settings_form.importEmails) }}
                 {{ form_row(messaging_settings_form.featureRequestEmails) }}
-                {% if messaging_settings_form.notifyReactions is defined or messaging_settings_form.notifyFaster is defined or messaging_settings_form.notifyComments is defined or messaging_settings_form.askMeQuestions is defined %}
-                    {# FEED_REACTIONS / FEED_COMMENTS (phase-3-reactions-share.md, phase-4-comments.md "Settings"): the bell and
-                       the push; a player who hid applause or comments sees no switch of it (the stored value is kept) #}
-                    <h3 class="h6 mt-4 mb-2" id="in-app-notifications">{{ 'edit_profile.in_app_notifications'|trans }}</h3>
-                    {% if messaging_settings_form.notifyReactions is defined %}{{ form_row(messaging_settings_form.notifyReactions) }}{% endif %}
-                    {% if messaging_settings_form.notifyComments is defined %}
-                        {{ form_row(messaging_settings_form.notifyComments) }}
-                        {{ form_row(messaging_settings_form.notifyCommentReplies) }}
-                    {% endif %}
-                    {% if messaging_settings_form.notifyFaster is defined %}{{ form_row(messaging_settings_form.notifyFaster) }}{% endif %}
-                    {% if messaging_settings_form.askMeQuestions is defined %}
-                        {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md): being asked = Customize feed's "Questions for you" #}
-                        {{ form_row(messaging_settings_form.askMeQuestions) }}
-                        {{ form_row(messaging_settings_form.notifyQuestionAnswers) }}
-                    {% endif %}
+                {# Applause, comments, "faster" (phase-3-reactions-share.md, phase-4-comments.md "Settings"): the bell and the
+                   push; a player who hid applause or comments sees no switch of it (the stored value is kept) #}
+                <h3 class="h6 mt-4 mb-2" id="in-app-notifications">{{ 'edit_profile.in_app_notifications'|trans }}</h3>
+                {% if messaging_settings_form.notifyReactions is defined %}{{ form_row(messaging_settings_form.notifyReactions) }}{% endif %}
+                {% if messaging_settings_form.notifyComments is defined %}
+                    {{ form_row(messaging_settings_form.notifyComments) }}
+                    {{ form_row(messaging_settings_form.notifyCommentReplies) }}
+                {% endif %}
+                {{ form_row(messaging_settings_form.notifyFaster) }}
+                {% if messaging_settings_form.askMeQuestions is defined %}
+                    {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md): being asked = Customize feed's "Questions for you" #}
+                    {{ form_row(messaging_settings_form.askMeQuestions) }}
+                    {{ form_row(messaging_settings_form.notifyQuestionAnswers) }}
                 {% endif %}
                 {% if messaging_settings_form.contentDigestFrequency is defined %}
                     {{ form_row(messaging_settings_form.contentDigestFrequency) }}

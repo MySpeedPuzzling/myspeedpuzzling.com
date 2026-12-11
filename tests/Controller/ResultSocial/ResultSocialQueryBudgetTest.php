@@ -7,36 +7,22 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Statement budgets with FEED_REACTIONS on (docs/features/home-feed/phase-3-reactions-share.md "Statement budget"):
- * the reactions add one counts statement to a page of cards or a result detail, never one per card; the new routes
- * stay small. The flag-off numbers are pinned where they always were (HomeFeedActionsTest, PuzzleResultDetailControllerTest).
+ * Statement budgets of applause (docs/features/home-feed/phase-3-reactions-share.md "Statement budget"): the
+ * reactions add one counts statement to a page of cards or a result detail, never one per card; the new routes stay
+ * small.
  */
 final class ResultSocialQueryBudgetTest extends WebTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     // PLAYER_WITH_FAVORITES's solo time
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-        parent::tearDown();
-    }
 
     public function testHomeAddsOneCountsStatementPerPage(): void
     {
@@ -48,7 +34,8 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 3, 'Home with the feed and reactions, guest');
+        // + the page's comment summaries (one statement, ResultCommentsQueryBudgetTest)
+        $this->assertQueryCountAtMost($browser, 4, 'Home with the feed and reactions, guest');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/en/hub');
@@ -56,15 +43,16 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(1, substr_count((string) $browser->getResponse()->getContent(), 'class="rx-row '), 'Fewer than two reactions rows on Home - the budget would not catch one statement per card.');
-        // HomeFeedActionsTest's 11 + the page's counts
-        $this->assertQueryCountAtMost($browser, 12, 'Home with the feed and reactions, signed in');
+        // HomeFeedActionsTest's 11 without applause and comments + the page's counts + its comment summaries
+        $this->assertQueryCountAtMost($browser, 13, 'Home with the feed and reactions, signed in');
 
-        // The first page of the feed endpoint: 7 with FEED_REACTIONS off (measured 2026-12-09), + the counts
+        // The first page of the feed endpoint: 7 without applause and comments (measured 2026-12-09), + the counts + the
+        // comment summaries
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub/feed');
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(1, substr_count((string) $browser->getResponse()->getContent(), 'class="rx-row '));
-        $this->assertQueryCountAtMost($browser, 8, 'a feed page with reactions');
+        $this->assertQueryCountAtMost($browser, 9, 'a feed page with reactions');
     }
 
     public function testResultDetailAddsOneCountsStatement(): void
@@ -75,8 +63,9 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();
-        // Attempts (with the puzzle and the subject) + standing + the counts of every attempt in one statement
-        $this->assertQueryCountAtMost($browser, 3, 'Result detail modal with reactions, guest');
+        // Attempts (with the puzzle and the subject) + standing + the counts of every attempt in one statement + the
+        // comment summaries in one
+        $this->assertQueryCountAtMost($browser, 4, 'Result detail modal with reactions, guest');
     }
 
     public function testTheNewRoutesStaySmall(): void

@@ -9,10 +9,8 @@ that would otherwise be forgotten. Newest section on top.
       `GetPuzzlePickerSuggestions::budgetPredictionSql()` so the Picker's time budget follows "Who's solving?"
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
       `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
-- [ ] Decide with Jan: should D3's default tab yield to a stored "Estimates for" line-up on the puzzle page? (today the
-      card opens on D3's tab; the line-up inside the Pair / Team tab is the setting's when it is of that kind)
-- [ ] Decide with Jan: may a "Choose people…" line-up (never solved together) be stored as "Estimates for"? (today it is
-      shown only; the setting holds a team id)
+- [ ] After step 2: `ResolveLineUpEstimates::forLineUps()` (chooser rows, "Estimates for" with a puzzle) switches to the
+      forward path's one statement for several line-ups × one puzzle
 
 ## Pair/team predictions - forward path (`docs/features/puzzle-intelligence/README.md` "the forward path", step 2, 2026-12-12)
 

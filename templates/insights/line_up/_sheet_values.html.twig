@@ -1,7 +1,8 @@
 {#
     The estimate sheet's texts for a line-up's estimate on a list line (estimate_sheet_controller.js fills #estimate-sheet
     with them - _sheet_values.html.twig's twin, docs/features/pair-team-predictions/README.md D4).
-    A rough one says so in the basis row ("A rough estimate · not enough data together yet"), not with the solo note.
+    A rough one says so in the basis row ("A rough estimate · not enough data together yet"), not with the solo note, and
+    shows no 50 % window and no certainty (STATUS.md "Gate verdict").
     Inputs: estimate (LineUpEstimate), line_up (LineUp), name (the puzzle's name, optional)
 #}
 {%- set window = estimate.window -%}
@@ -21,9 +22,10 @@ data-controller="estimate-sheet"
 data-action="estimate-sheet#open"
 data-estimate-sheet-name-value="{{ name|default('') }} · {{ line_up_name|trim }}"
 data-estimate-sheet-time-value="{{ time_text }}"
-data-estimate-sheet-likely-value="{{ range_texts[0] }}"
+{# rough: no 50 % row and no certainty (an empty value hides the row) - the card's rule, STATUS.md "Gate verdict" #}
+data-estimate-sheet-likely-value="{{ estimate.rough ? '' : range_texts[0] }}"
 data-estimate-sheet-range80-value="{{ range_texts[1] }}"
 data-estimate-sheet-basis-value="{{ basis_text }}"
-data-estimate-sheet-certainty-value="{{ certainty is not null ? certainty.translationKey|trans : '' }}"
+data-estimate-sheet-certainty-value="{{ certainty is not null and not estimate.rough ? certainty.translationKey|trans : '' }}"
 data-estimate-sheet-estimated-value="false"
 data-estimate-sheet-puzzle-value="{{ estimate.puzzleId }}"

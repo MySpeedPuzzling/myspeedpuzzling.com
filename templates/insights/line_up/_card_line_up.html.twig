@@ -67,9 +67,15 @@
         </div>
         {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: false}, with_context = false) -}}
         <div class="est-card__lines">
-            <div>{{ 'puzzle_intelligence.prediction.window.likely_half'|trans({'%range%': range_texts[0]}) }}</div>
-            {#- A rough one says so on its own line below - not twice -#}
-            <div class="est-card__note">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null and not estimate.rough %} · {{ certainty.translationKey|trans }}{% endif %}</div>
+            {#- A rough estimate shows only the 80 % range: model v2's 50 % window misses badly on exactly the rough slices
+                (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle), and no certainty - it says
+                "rough" on its own line below -#}
+            {%- if estimate.rough -%}
+                <div data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}</div>
+            {%- else -%}
+                <div data-testid="estimate-card-line-up-likely">{{ 'puzzle_intelligence.prediction.window.likely_half'|trans({'%range%': range_texts[0]}) }}</div>
+                <div class="est-card__note" data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null %} · {{ certainty.translationKey|trans }}{% endif %}</div>
+            {%- endif -%}
             {%- if estimate.rough -%}
                 <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough">{{ 'insights.line_up.rough'|trans }}</div>
             {%- else -%}

@@ -103,7 +103,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('12 together · measured', $card->filter('[data-testid="estimate-card-line-up-state"]')->text());
         self::assertStringContainsString('for you two', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
         self::assertStringContainsString('≈', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
-        self::assertStringContainsString('half of solves land inside', $card->text());
+        self::assertStringContainsString('half of solves land inside', $card->filter('[data-testid="estimate-card-line-up-likely"]')->text(), 'a measured estimate keeps the 50 % window');
+        self::assertStringContainsString('8 in 10 solves', $card->filter('[data-testid="estimate-card-line-up-range80"]')->text());
         self::assertStringStartsWith('Alone ≈', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
         self::assertStringNotContainsString('est-card--estimated', (string) $card->attr('class'));
         self::assertCount(1, $page->filter('[data-testid="line-up-sheet"]'), 'the web sheet, once per page');
@@ -157,11 +158,45 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertSame('?', trim($time->filter('.lu-rough-mark')->text()));
         self::assertStringContainsString('(estimated)', $time->text());
         self::assertStringContainsString('A rough estimate · not enough data together yet', $card->filter('[data-testid="estimate-card-line-up-rough"]')->text());
+        // STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices - only the 80 % range, no certainty
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-likely"]'));
+        self::assertStringNotContainsString('half of solves land inside', $card->text());
+        self::assertStringNotContainsString('Likely', $card->text());
+        self::assertSame('8 in 10 solves', substr(trim($card->filter('[data-testid="estimate-card-line-up-range80"]')->text()), 0, 14));
+        self::assertStringNotContainsString('·', $card->filter('[data-testid="estimate-card-line-up-range80"]')->text(), 'no certainty after the range');
         $state = $card->filter('[data-testid="estimate-card-line-up-state"]')->text();
         self::assertStringContainsString('2 together', $state);
         self::assertStringNotContainsString('measured', $state, 'a rough estimate is never "measured"');
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertStringContainsString('private', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
+    public function testAStoredLineUpWinsOverTheHabitOfTheLast30Days(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [, $team] = $this->seedLineUps();
+
+        // D3 alone would open Pair (most of the last 30 days); the stored team is an explicit choice
+        $this->connection()->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $team, 'id' => self::MEMBER]);
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertSame('team', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
+        self::assertStringContainsString('Tom Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());
+
+        // The team is rough (a guest): a list line's sheet gets no 50 % window and no certainty either
+        $wishlist = $browser->request('GET', '/en/wish-list/' . self::MEMBER);
+        $sheets = $wishlist->filter('[data-basis="line-up"][data-estimate-sheet-range80-value]');
+        self::assertGreaterThan(0, $sheets->count());
+        foreach ($sheets as $sheet) {
+            self::assertInstanceOf(\DOMElement::class, $sheet);
+            self::assertSame('', $sheet->getAttribute('data-estimate-sheet-likely-value'));
+            self::assertSame('', $sheet->getAttribute('data-estimate-sheet-certainty-value'));
+            self::assertNotSame('', $sheet->getAttribute('data-estimate-sheet-range80-value'));
+        }
+
+        // Unset (null - "Solo" and "never chosen" are the same value) = D3 again
+        $this->connection()->executeStatement('UPDATE player SET estimates_line_up_team_id = NULL WHERE id = :id', ['id' => self::MEMBER]);
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertSame('pair', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
     }
 
     public function testTheSoloTabIsTheSoloCardWithoutALineUpEstimate(): void

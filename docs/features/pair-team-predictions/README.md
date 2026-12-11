@@ -151,14 +151,23 @@ Built against the contract above with a stand-in source; nothing shows a number 
   `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (links into the frame, `puzzle_estimate_card`,
   `no-store`), the line-up chip opens the chooser, "N together · measured" or the D5 rough state ("A rough estimate ·
   not enough data together yet", never "measured"), "Alone ≈ X" under a line-up's number, an empty tab says how to
-  get one. Budget: +1 statement for the line-ups (only with line-ups), +1 for a shown line-up's estimate.
+  get one. **A rough estimate shows "≈ time ?", the 80 % line ("8 in 10 solves: …") and the rough note - no 50 %
+  window and no certainty** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
+  sheet follows the same rule; a measured one keeps both windows. **Which tab opens** (Jan 2026-12-11): a stored
+  "Estimates for" line-up wins (an explicit choice beats the habit); D3 applies while the setting is unset - the
+  column cannot tell "Solo chosen" from "never chosen", so null = unset = D3, and a stored team that is no longer a
+  choice (blocked, archived) counts as unset. Budget: +1 statement for the line-ups (only with line-ups), +1 for a
+  shown line-up's estimate.
 - **Chooser** (`puzzle_line_up_chooser`): the apps open it as a native sheet (`NativePathConfiguration::
   PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
   below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
   Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
   current one; "Choose people…" last (people you puzzled with or follow who have a pace; up to 8 rows, one estimate
-  statement per row). A built line-up is shown, never stored (the setting holds a team id).
+  statement per row). A built line-up is shown, never stored (the setting holds a team id - accepted by Jan
+  2026-12-11). Archived teams are not line-ups; a private partner is `#CODE` as in the co-puzzler picker (both
+  accepted). `ResolveLineUpEstimates::forLineUps()` (the chooser's rows) is one call per line-up today - step 2's
+  several-line-ups × one-puzzle statement replaces that loop.
 - **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
   Solo when null) on collections, wishlist, unsolved, marketplace, the shelf and the Picker; the line shows a
   two-people icon and fits one line at 320 px; the estimate sheet lists the line-ups to switch

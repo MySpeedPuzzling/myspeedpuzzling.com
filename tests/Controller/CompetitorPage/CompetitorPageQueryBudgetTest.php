@@ -39,7 +39,7 @@ final class CompetitorPageQueryBudgetTest extends WebTestCase
         // Anna: Group A published (solo), Pairs and the Final not
         yield 'person page, guest' => ['/en/competitor/' . $cup . '/p/' . F::PARTICIPANT_ANNA, null, 4];
         yield 'person state, guest' => ['/competitor-state/' . $cup . '/p/' . F::PARTICIPANT_ANNA, null, 4];
-        yield 'person page, signed in' => ['/en/competitor/' . $cup . '/p/' . F::PARTICIPANT_ANNA, PlayerFixture::PLAYER_REGULAR, 8];
+        yield 'person page, signed in' => ['/en/competitor/' . $cup . '/p/' . F::PARTICIPANT_ANNA, PlayerFixture::PLAYER_REGULAR, 9];
         yield 'person state, signed in' => ['/competitor-state/' . $cup . '/p/' . F::PARTICIPANT_ANNA, PlayerFixture::PLAYER_REGULAR, 6];
         // Nothing published: no official entries read
         yield 'line-up page, guest' => ['/en/competitor/' . $cup . '/g/' . $sharks, null, 3];

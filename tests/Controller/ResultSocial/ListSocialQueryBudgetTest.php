@@ -64,16 +64,16 @@ final class ListSocialQueryBudgetTest extends WebTestCase
         [$boardHidden, $rowsHidden, $board, $rows] = $measured;
         self::assertSame($boardHidden + 2, $board, 'The board reads applause and comments once each');
         self::assertSame($rowsHidden + 2, $rows, 'The "Show more" answer reads applause and comments once each');
-        // The whole board / the added rows' answer as measured 2026-12-11
-        self::assertSame([7, 5], [$board, $rows]);
+        // The whole board / the added rows' answer as measured 2026-12-11 (the board + the Puzzled 2026 menu row's solve check)
+        self::assertSame([8, 5], [$board, $rows]);
     }
 
     public function testTheRecentActivityPageReadsTheFootersOnceEach(): void
     {
         // The page's items + the footers' applause counts and comment summaries (one statement each for the list)
         self::assertSame(3, $this->measureRecentActivity(null), 'guest');
-        // + the session's account and profile, the layout's two badges, the viewer's best times
-        self::assertSame(8, $this->measureRecentActivity(PlayerFixture::PLAYER_WITH_FAVORITES), 'signed in');
+        // + the session's account and profile, the layout's two badges, the viewer's best times, the Puzzled 2026 menu row
+        self::assertSame(9, $this->measureRecentActivity(PlayerFixture::PLAYER_WITH_FAVORITES), 'signed in');
     }
 
     private function measureRecentActivity(null|string $viewerId): int

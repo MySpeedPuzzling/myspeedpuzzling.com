@@ -265,14 +265,14 @@ final class OfficialRoundResultsPageTest extends WebTestCase
     /**
      * Absolute budget (review round 3, MINOR 1): a round page nobody published official results on runs exactly the
      * statements main runs - measured on origin/main 99684f88 for WJPC 2024's qualification round: 7 for a guest, 11
-     * for a signed-in player, 11 for the event's organiser. The organiser's tool links come only with published
+     * for a signed-in player, 11 for the event's organiser (12 each since 2026-12-11: the Puzzled 2026 menu row). The organiser's tool links come only with published
      * results, so nobody's permissions are asked on an untouched page.
      */
     public function testAnUntouchedRoundPageRunsExactlyMainsStatementsForEveryViewer(): void
     {
         $url = '/en/events/wjpc-2024/results/qualification-round';
 
-        foreach (['guest' => [null, false, 7], 'player' => [PlayerFixture::PLAYER_REGULAR, false, 11], 'organiser' => [PlayerFixture::PLAYER_REGULAR, true, 11]] as $viewer => [$playerId, $organiser, $mainsStatements]) {
+        foreach (['guest' => [null, false, 7], 'player' => [PlayerFixture::PLAYER_REGULAR, false, 12], 'organiser' => [PlayerFixture::PLAYER_REGULAR, true, 12]] as $viewer => [$playerId, $organiser, $mainsStatements]) {
             $browser = self::createClient();
 
             if ($organiser) {

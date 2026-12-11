@@ -39,13 +39,14 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         // + the signed-in overhead, the viewer's statuses and collections, and since the XP launch the XP estimate's
         // count of the viewer's solves of this puzzle (the repeat discount; its opt-out rides on the profile row)
         // + since 2026-11-23 the "Help improve this puzzle" hint (one primary-key lookup, signed-in viewers only)
-        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 23];
+        // + since 2026-12-11 the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability, every signed-in page)
+        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 24];
         // + the member's insights (difficulty tiers, the personal estimate); - 2 since the Insights launch (2026-12-10):
         // the estimate card's one statement (+ its collection rank) replaced GetPlayerPrediction's statements
         // (docs/features/insights/estimates.md "Cost")
-        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 25];
+        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 26];
         yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 13];
-        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 21];
+        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 22];
     }
 
     #[DataProvider('providePages')]

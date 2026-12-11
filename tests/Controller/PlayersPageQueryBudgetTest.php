@@ -102,7 +102,7 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // the guest's 5 + what every signed-in request loads (the viewer's country for the picker rides on the profile);
         // Suggested for you is its own request, after the page (below)
-        $this->assertQueryCountAtMost($browser, 9, 'players page, signed in');
+        $this->assertQueryCountAtMost($browser, 10, 'players page, signed in');
     }
 
     /**

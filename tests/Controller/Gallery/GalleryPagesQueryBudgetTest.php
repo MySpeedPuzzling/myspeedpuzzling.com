@@ -38,8 +38,8 @@ final class GalleryPagesQueryBudgetTest extends WebTestCase
 
     private const string OWNER = PlayerFixture::PLAYER_REGULAR;
 
-    /** The account, the profile, unread conversations, unread notifications */
-    private const int SIGNED_IN_BASELINE = 4;
+    /** The account, the profile, unread conversations, unread notifications, the Puzzled 2026 menu row's solve check (since 2026-12-11) */
+    private const int SIGNED_IN_BASELINE = 5;
 
     public function testThePagesCost(): void
     {

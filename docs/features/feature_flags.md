@@ -94,7 +94,9 @@ card is served (`public, max-age=3600`). `PuzzledFeature` stays the single decis
 in, `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isAdmin()` for the `?as=` preview); `isOn()`, `isOwnCardServed()`,
 `isCardServedTo()`, `isPublicPageVisible()`, the `puzzled2026` parameter and binding are gone, and so are the flag-off
 cases of `PuzzledGateTest` / `PuzzledEntryPointsTest`. The menu row's solve check (`PuzzledStoryAvailability`) now costs
-every signed-in page view one indexed `EXISTS` (memoized per request). A box `.env` that still sets the flag is harmless
+every signed-in page view one indexed `EXISTS` (memoized per request; measured on production 0.07-0.4 ms), and the Hub
+and the own profile one statement more - the entry card's dismissed-hint lookup (`HintType::Puzzled2026Entry`); the
+query budget tests were raised by those 1 / 2 statements. A box `.env` that still sets the flag is harmless
 - nothing reads it. The announcement modal keeps its own switch (next section).
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)

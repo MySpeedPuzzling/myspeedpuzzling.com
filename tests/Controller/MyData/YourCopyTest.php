@@ -381,7 +381,7 @@ final class YourCopyTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // 10 before "Your copy" (the puzzle and its brand loaded lazily); now one statement reads what the sheet shows,
         // plus one for the photos of the copy (GetOwnCopyPhotos - COPY_PHOTOS is on in tests)
-        $this->assertQueryCountAtMost($browser, 10, 'Your copy of a member without fields');
+        $this->assertQueryCountAtMost($browser, 11, 'Your copy of a member without fields');
     }
 
     public function testASaveDoesNotReadWhatOnlyTheSheetShows(): void
@@ -413,7 +413,7 @@ final class YourCopyTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy"; one
         // for the photos of the copy, one for the owner's earlier texts offered by the one-line text field (Owner tools)
-        $this->assertQueryCountAtMost($browser, 12, 'Your copy of a member with a text field and a stored value');
+        $this->assertQueryCountAtMost($browser, 13, 'Your copy of a member with a text field and a stored value');
 
         self::ensureKernelShutdown();
         $browser = self::createClient();
@@ -425,7 +425,7 @@ final class YourCopyTest extends WebTestCase
         $browser->request('GET', $page);
         self::assertResponseIsSuccessful();
         // No collections to move to are read for a player without membership - 9 before "Your copy", the photos included
-        $this->assertQueryCountAtMost($browser, 9, 'Your copy of a player without membership');
+        $this->assertQueryCountAtMost($browser, 10, 'Your copy of a player without membership');
     }
 
     /**
@@ -449,7 +449,7 @@ final class YourCopyTest extends WebTestCase
         $crawler = $browser->request('GET', self::IN_COLLECTION);
         self::assertResponseIsSuccessful();
         // The sheet with a field and a stored value (10), the photos of the copy and the suggestions
-        $this->assertQueryCountAtMost($browser, 12, 'Your copy with "Where it is"');
+        $this->assertQueryCountAtMost($browser, 13, 'Your copy with "Where it is"');
 
         $input = $crawler->filter('input[name="my_fields[' . $where . ']"]');
         self::assertSame('Attic', $input->attr('value'));
@@ -528,7 +528,7 @@ final class YourCopyTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // The page's statements as before S1: the copies are a column of the row GetCollectionItems reads anyway;
         // + 1 since the Insights launch (2026-12-10): the member's personal estimates, one statement for the whole list
-        $this->assertQueryCountAtMost($browser, 11, 'The owner\'s collection page');
+        $this->assertQueryCountAtMost($browser, 12, 'The owner\'s collection page');
 
         foreach ($this->executedSql($browser) as $sql) {
             self::assertStringNotContainsString('also_in', $sql);

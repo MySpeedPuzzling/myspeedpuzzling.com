@@ -39,8 +39,9 @@ final class ResultCommentsQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        // HomeFeedActionsTest's 11 without applause and comments + the page's applause counts + its summaries
-        $this->assertQueryCountAtMost($browser, 13, 'Home with comments, signed in');
+        // HomeFeedActionsTest's 11 without applause and comments + the page's applause counts + its summaries + 2 since
+        // 2026-12-11 (the Puzzled 2026 menu row's solve check, the Hub entry card's dismissed-hint lookup)
+        $this->assertQueryCountAtMost($browser, 15, 'Home with comments, signed in');
 
         // With the viewer's applause opted out as well: nothing more (the flag rides on the profile)
         self::getContainer()->get(\Doctrine\DBAL\Connection::class)->executeStatement('UPDATE player SET reactions_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
@@ -105,6 +106,6 @@ final class ResultCommentsQueryBudgetTest extends WebTestCase
         $browser->request('GET', '/en/result/' . self::TIME . '/comments');
         self::assertResponseIsSuccessful();
         // account, profile, gate, summary, thread + the layout's two badges
-        $this->assertQueryCountAtMost($browser, 7, 'the thread page');
+        $this->assertQueryCountAtMost($browser, 8, 'the thread page');
     }
 }

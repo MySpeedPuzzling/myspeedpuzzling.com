@@ -43,8 +43,9 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(1, substr_count((string) $browser->getResponse()->getContent(), 'class="rx-row '), 'Fewer than two reactions rows on Home - the budget would not catch one statement per card.');
-        // HomeFeedActionsTest's 11 without applause and comments + the page's counts + its comment summaries
-        $this->assertQueryCountAtMost($browser, 13, 'Home with the feed and reactions, signed in');
+        // HomeFeedActionsTest's 11 without applause and comments + the page's counts + its comment summaries + 2 since
+        // 2026-12-11 (the Puzzled 2026 menu row's solve check, the Hub entry card's dismissed-hint lookup)
+        $this->assertQueryCountAtMost($browser, 15, 'Home with the feed and reactions, signed in');
 
         // The first page of the feed endpoint: 7 without applause and comments (measured 2026-12-09), + the counts + the
         // comment summaries
@@ -95,7 +96,7 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/result/' . self::TIME . '/applause');
         self::assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, 6, 'who applauded, full page');
+        $this->assertQueryCountAtMost($browser, 7, 'who applauded, full page');
 
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/result-reactions/counts?ids=' . self::TIME . ',' . PuzzleSolvingTimeFixture::TIME_24);
@@ -107,7 +108,7 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/result/' . self::TIME . '/share');
         self::assertResponseIsSuccessful();
-        // 5 of its own (account, profile, result, owner, the card's facts) + the layout's two badges
-        $this->assertQueryCountAtMost($browser, 7, 'the share page');
+        // 5 of its own (account, profile, result, owner, the card's facts) + the layout's two badges + the Puzzled 2026 menu row
+        $this->assertQueryCountAtMost($browser, 8, 'the share page');
     }
 }

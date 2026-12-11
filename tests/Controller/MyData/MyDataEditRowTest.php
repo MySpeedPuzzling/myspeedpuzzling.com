@@ -867,7 +867,7 @@ final class MyDataEditRowTest extends WebTestCase
         $withOneField = $this->queryCount($browser);
 
         // Beside what every signed-in page loads: the result, the player's fields, their values on it, how it was added
-        $this->assertQueryCountAtMost($browser, 8, 'The row sheet of a result');
+        $this->assertQueryCountAtMost($browser, 9, 'The row sheet of a result');
 
         // More fields and values cost no statement more
         foreach (['Dodo', 'Tapir', 'Ocelot', 'Numbat'] as $name) {

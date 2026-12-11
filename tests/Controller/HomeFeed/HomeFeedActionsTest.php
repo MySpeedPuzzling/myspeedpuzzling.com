@@ -395,7 +395,8 @@ final class HomeFeedActionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(0, $crawler->filter('#hf-list .diff-corner')->count());
         self::assertGreaterThan(0, $crawler->filter('#hf-list .hf-skill')->count());
-        $this->assertQueryCountAtMost($browser, 16, 'Home with the feed, a member (+ difficulty and skill tiers)');
+        // + 2 since 2026-12-11: the Puzzled 2026 menu row's solve check and the Hub entry card's dismissed-hint lookup
+        $this->assertQueryCountAtMost($browser, 18, 'Home with the feed, a member (+ difficulty and skill tiers)');
     }
 
     public function testHomeOpensOnTheChipThePlayerLastPicked(): void
@@ -451,7 +452,8 @@ final class HomeFeedActionsTest extends WebTestCase
         // today's signed-in Home + settings, the window's rows, the viewer's lists, the page's rows, beat your time,
         // since (the ranking, docs/features/home-feed/ranking.md: 11 measured) + the page's applause counts and comment
         // summaries
-        $this->assertQueryCountAtMost($browser, 13, 'Home with the feed, signed in');
+        // + 2 since 2026-12-11: the Puzzled 2026 menu row's solve check and the Hub entry card's dismissed-hint lookup
+        $this->assertQueryCountAtMost($browser, 15, 'Home with the feed, signed in');
 
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub/feed?chip=market');

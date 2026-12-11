@@ -77,7 +77,7 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
 
         $page = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
         // account, profile, the question with its puzzle and the viewer's "solved", its answers, the layout's 2 badges
-        self::assertSame(6, $page, 'the question page');
+        self::assertSame(7, $page, 'the question page');
 
         $modal = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question, ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertSame(4, $modal, 'the question in the site modal (no layout badges)');
@@ -85,7 +85,7 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         foreach (['questions', 'tips'] as $pane) {
             $list = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=' . $pane);
             // account, profile, the open check, the puzzle's header, the counts, the list, the viewer's "solved", the 2 badges
-            self::assertSame(9, $list, "the Q&A list ({$pane})");
+            self::assertSame(10, $list, "the Q&A list ({$pane})");
         }
 
         $state = $this->measure($browser, '/en/hub/feed/question/state?ids=' . $question);

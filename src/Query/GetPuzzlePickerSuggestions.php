@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\CandidateCentreSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
+use SpeedPuzzling\Web\Value\LineUp;
 use SpeedPuzzling\Web\Value\PuzzlePickerGap;
 use SpeedPuzzling\Web\Value\PuzzlePickerOrder;
 use SpeedPuzzling\Web\Value\TasteState;
@@ -59,7 +60,26 @@ readonly final class GetPuzzlePickerSuggestions
     ) {
     }
 
-    public function pick(PuzzlePickerCriteria $criteria, null|string $playerId, int $limit, int $offset = 0): PuzzlePickerPick
+    /**
+     * STEP 2 HOOK (docs/features/pair-team-predictions/README.md, the Picker's "Who's solving?"): the time the
+     * "I have about N minutes" budget compares. Today the viewer's own (solo) prediction even while a line-up is
+     * solving - the Picker says so under "Who's solving?". The forward path returns the line-up's prediction here once
+     * it has one in SQL (and drops the note).
+     */
+    public static function budgetPredictionSql(null|LineUp $solving): string
+    {
+        return 'pr.predicted_seconds';
+    }
+
+    /**
+     * True while the budget still runs on the solo prediction for a chosen line-up (the Picker's note)
+     */
+    public static function budgetIgnoresLineUp(null|LineUp $solving): bool
+    {
+        return $solving !== null && self::budgetPredictionSql($solving) === self::budgetPredictionSql(null);
+    }
+
+    public function pick(PuzzlePickerCriteria $criteria, null|string $playerId, int $limit, int $offset = 0, null|LineUp $solving = null): PuzzlePickerPick
     {
         $now = $this->clock->now();
         $params = [
@@ -202,7 +222,7 @@ SQL;
             $predictedSelect = 'pr.predicted_seconds, gp.gap_seconds,';
 
             if ($criteria->predictedMaxMinutes !== null) {
-                $insightsConditions .= "\n        AND pr.predicted_seconds <= :predictedMaxSeconds";
+                $insightsConditions .= "\n        AND " . self::budgetPredictionSql($solving) . " <= :predictedMaxSeconds";
                 $params['predictedMaxSeconds'] = $criteria->predictedMaxMinutes * 60;
             }
 

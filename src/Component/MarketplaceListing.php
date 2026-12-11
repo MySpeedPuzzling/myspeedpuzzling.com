@@ -18,7 +18,8 @@ use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use SpeedPuzzling\Web\Results\MarketplaceListingsCount;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\MarketplaceListingItem;
-use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
+use SpeedPuzzling\Web\Results\LineUpEstimates;
 use SpeedPuzzling\Web\Results\PersonalEstimates;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -161,7 +162,7 @@ final class MarketplaceListing
 
     private bool $difficultyTiersResolved = false;
 
-    private null|PersonalEstimates $cachedEstimates = null;
+    private null|PersonalEstimates|LineUpEstimates $cachedEstimates = null;
 
     private bool $estimatesResolved = false;
 
@@ -176,7 +177,7 @@ final class MarketplaceListing
         readonly private GetEventsWithSellersGoing $getEventsWithSellersGoing,
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
-        readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private ResolveListEstimates $resolveListEstimates,
     ) {
     }
 
@@ -406,12 +407,12 @@ final class MarketplaceListing
 
     /**
      * The viewer's own time on each listed puzzle (docs/features/insights/estimates.md) - null while Insights are hidden
-     * from them, one statement for the page otherwise (ResolvePersonalEstimates).
+     * from them, one statement for the page otherwise (ResolveListEstimates).
      */
-    public function getEstimates(): null|PersonalEstimates
+    public function getEstimates(): null|PersonalEstimates|LineUpEstimates
     {
         if ($this->estimatesResolved === false) {
-            $this->cachedEstimates = $this->resolvePersonalEstimates->forViewer(
+            $this->cachedEstimates = $this->resolveListEstimates->forViewer(
                 $this->retrieveLoggedUserProfile->getProfile(),
                 array_map(static fn (MarketplaceListingItem $item): string => $item->puzzleId, $this->getItems()),
             );

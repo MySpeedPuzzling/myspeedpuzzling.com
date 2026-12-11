@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
 use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
-use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
@@ -36,7 +36,7 @@ final class SystemCollectionDetailController extends AbstractController
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private ResolveCollectionDisplay $resolveCollectionDisplay,
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
-        readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private ResolveListEstimates $resolveListEstimates,
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionViewers $getCollectionViewers,
         readonly private CollectionOwnerSolves $collectionOwnerSolves,
@@ -85,7 +85,7 @@ final class SystemCollectionDetailController extends AbstractController
         // The viewer's own times next to each item - always the
         // viewer's, also on somebody else's public collection
         // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
-        $estimates = $this->resolvePersonalEstimates->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'));
+        $estimates = $this->resolveListEstimates->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'));
 
         $display = $this->resolveCollectionDisplay->forViewer(
             $loggedPlayerProfile,

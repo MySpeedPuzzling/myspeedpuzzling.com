@@ -787,7 +787,7 @@
         "text": "すべてのパズルに難易度アイコン、難易度フィルター、そしてやさしい順・難しい順の並べ替え。"
       "predictions":
         "title": "スキルランクと予想タイム"
-        "text": "そのパズルにかかりそうな時間と、タイムを追加したときにそれを上回れたかどうか。"
+        "text": "そのパズルにかかりそうな時間（ひとりでも、ペアやチームでも）と、タイムを追加したときにそれを上回れたかどうか。"
       "statistics":
         "title": "グラフとフィルター付きの統計"
         "text": "日ごと・月ごとのパズル記録：自己ベスト、記録、どう解いたか、そして前の期間との比較。サイズ、ブランド、初挑戦、イベント、自分で選んだ期間、マイフィールドで絞り込めます。"
@@ -7355,6 +7355,9 @@ comparison_similar:
         recent_none_detail: "最後の完成は1年以内"
 
 puzzle_picker:
+    solving:
+        label: "誰が組む？ %who%"
+        budget_solo: "時間の目安はあなたのソロのタイムを使います。"
     draw:
         caption_1: "棚をシャッフル中…"
         caption_2: "お待ちください…"
@@ -11960,6 +11963,55 @@ insights:
             likely_easiest_1: "コレクション内の%pieces%ピースでおそらく最も易しいパズル"
             likely_easiest_2: "コレクション内の%pieces%ピースでおそらく2番目に易しいパズル"
             likely_easiest_3: "コレクション内の%pieces%ピースでおそらく3番目に易しいパズル"
+    line_up:
+        switch_label: "予想の対象"
+        tab:
+            solo: "ソロ"
+            pair: "ペア"
+            team: "チーム"
+        with: "%names%と"
+        change: "一緒に組む人を変更"
+        state:
+            together: "{1}一緒に1回 · 計測済み|[0,Inf[一緒に%count%回 · 計測済み"
+            members: "それぞれのペースから"
+            own_time: "あなた自身のペースから"
+        basis:
+            together: "{1}一緒に出した1件の記録から。|[0,Inf[一緒に出した%count%件の記録から。"
+            members: "一人ひとりのペースから。"
+            own_time: "あなた自身のペースから。"
+        for_you_two: "ふたりなら ≈ %time%"
+        for_your_team: "チームなら ≈ %time%"
+        rough: "おおまかな予想 · 一緒のデータがまだ少なめ"
+        none: "この組み合わせの予想はまだありません。"
+        alone: "ひとりなら ≈ %time%"
+        empty:
+            pair: "まだペアがありません。誰かと一緒にタイムを追加すると、ここに表示されます。"
+            team: "まだチームがありません。チームでタイムを追加すると、ここに表示されます。"
+        choose_people: "メンバーを選ぶ…"
+        fastest: "最速"
+        shown_now: "（表示中）"
+        row:
+            together: "{1}一緒に1回|[0,Inf[一緒に%count%回"
+            never: "まだ一緒に組んでいません"
+            no_estimate: "予想はまだありません"
+        chooser:
+            title: "予想の対象"
+        people:
+            title: "メンバーを選ぶ"
+            hint: "一緒に組んだりフォローしたりしていて、自分のタイムがある人。"
+            none: "まだ選べる人がいません。自分のタイムがある人がここに表示されます。"
+            submit: "予想を見る"
+        estimates_for:
+            title: "予想の対象"
+            hint: "リストに表示するタイム：あなたひとりの分か、一緒に組むペアやチームの分か。"
+            sheet_title: "予想を表示する対象"
+            solo: "自分だけ"
+            solo_short: "あなた"
+            you_and: "あなた + %names%"
+            control: "予想の対象：%who%"
+            none: "ペアやチームはまだありません。"
+        a11y:
+            line: "%names%と組んだときの予想"
     meta_title: "あなたのインサイト"
     title: "あなたのパズル、徹底分析"
     lead: "あなた自身の結果だけを、そのパズルを解いた他の人たち、そしてあなたのいつものペースと比べます。質問を選ぶか、スクロールして見てください。"

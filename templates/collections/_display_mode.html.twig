@@ -21,5 +21,10 @@
                 </button>
             {% endfor %}
         </form>
+        {#- Which line-up the ≈ times are for (docs/features/pair-team-predictions/README.md D4) -#}
+        {%- if logged_user.profile is not null and logged_user.profile.activeMembership and logged_user.profile.hasLineUps and not logged_user.profile.timePredictionsOptedOut -%}
+            <div class="dropdown-divider"></div>
+            {{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: return_path, variant: 'dropdown'}) }}
+        {%- endif -%}
     </div>
 </div>

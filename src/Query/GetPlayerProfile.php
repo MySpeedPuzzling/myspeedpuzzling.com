@@ -217,6 +217,7 @@ SQL;
     {
         $revealedIds = PrivateProfileAccess::sqlRevealedIdsOf('player');
         $comparisonLineUp = self::sqlComparisonLineUpOf('player');
+        $estimatesLineUp = self::sqlEstimatesLineUpOf('player');
         // A counted solve: not suspicious, not an unfinished result (CountsAsSolve)
         $ownTimeCountsAsSolve = CountsAsSolve::condition('own_time');
         $suppressionInEffect = MailboxFullRule::sqlInEffect('email_suppression');
@@ -312,7 +313,11 @@ SELECT
         SELECT 1 FROM hidden_result
         WHERE hidden_result.player_id = player.id
             OR hidden_result.member_player_ids @> jsonb_build_array(player.id::text)
-    ) AS has_hidden_results
+    ) AS has_hidden_results,
+    -- The owner's own row only: "Estimates for" (docs/features/pair-team-predictions/README.md D4) - the lists then
+    -- read the line-up's estimates instead of the solo ones without a statement more
+    {$estimatesLineUp} AS estimates_line_up,
+    EXISTS (SELECT 1 FROM puzzling_team_member own_line_up WHERE own_line_up.player_id = player.id) AS has_line_ups
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id
@@ -335,6 +340,49 @@ SQL;
         }
 
         return PlayerProfile::fromDatabaseRow($row, $this->clock->now());
+    }
+
+    /**
+     * The viewer's "Estimates for" line-up (docs/features/pair-team-predictions/README.md D4) for their own profile row:
+     * the team, its results together and its other members with what the lists' control shows. Masking happens in
+     * PlayerProfile against the revealed ids of this same row; `blocked` (a member blocked either way) and `is_member`
+     * make the reader fall back to Solo - whatever was stored.
+     */
+    private static function sqlEstimatesLineUpOf(string $viewerAlias): string
+    {
+        return <<<SQL
+CASE WHEN {$viewerAlias}.estimates_line_up_team_id IS NULL THEN NULL ELSE (
+        SELECT json_build_object(
+            'team_id', line_up_team.id,
+            'name', line_up_team.name,
+            'times_count', (SELECT COUNT(*) FROM puzzle_solving_time together WHERE together.puzzling_team_id = line_up_team.id),
+            'last_together_at', (SELECT MAX(COALESCE(together.finished_at, together.tracked_at)) FROM puzzle_solving_time together WHERE together.puzzling_team_id = line_up_team.id),
+            'is_member', EXISTS (SELECT 1 FROM puzzling_team_member me WHERE me.team_id = line_up_team.id AND me.player_id = {$viewerAlias}.id),
+            'blocked', EXISTS (
+                SELECT 1
+                FROM puzzling_team_member other
+                INNER JOIN user_block block ON (block.blocker_id = {$viewerAlias}.id AND block.blocked_id = other.player_id)
+                    OR (block.blocked_id = {$viewerAlias}.id AND block.blocker_id = other.player_id)
+                WHERE other.team_id = line_up_team.id
+            ),
+            'members', (
+                SELECT json_agg(json_build_object(
+                    'player_id', member.player_id,
+                    'guest_name', member.guest_name,
+                    'code', member_player.code,
+                    'name', member_player.name,
+                    'avatar', member_player.avatar,
+                    'is_private', member_player.is_private
+                ) ORDER BY member.position)
+                FROM puzzling_team_member member
+                LEFT JOIN player member_player ON member_player.id = member.player_id
+                WHERE member.team_id = line_up_team.id AND member.player_id IS DISTINCT FROM {$viewerAlias}.id
+            )
+        )
+        FROM puzzling_team line_up_team
+        WHERE line_up_team.id = {$viewerAlias}.estimates_line_up_team_id
+    ) END
+SQL;
     }
 
     /**

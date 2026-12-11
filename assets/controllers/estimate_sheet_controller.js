@@ -17,6 +17,7 @@ export default class extends Controller {
         basis: String,
         certainty: String,
         estimated: Boolean,
+        puzzle: String,
     };
 
     open(event) {
@@ -49,9 +50,35 @@ export default class extends Controller {
         this.toggleRow(sheet, 'tier', chip !== null);
         this.toggleRow(sheet, 'estimated', this.estimatedValue);
 
+        this.loadChoices(sheet);
+
         // Bootstrap gives the focus back only to a data-bs-toggle trigger - this one is not
         sheet.addEventListener('hidden.bs.modal', () => this.element.focus(), { once: true });
         Modal.getOrCreateInstance(sheet).show(this.element);
+    }
+
+    /**
+     * "Estimates for" under the numbers (docs/features/pair-team-predictions/README.md D4): Solo + each line-up with its
+     * own ≈ time for this puzzle - only when the sheet has the section (a member with line-ups). Choosing posts the
+     * setting; the sheet closes first and the page refreshes in place.
+     */
+    loadChoices(sheet) {
+        const frame = sheet.querySelector('[data-estimate-sheet-choices]');
+
+        if (frame === null || this.puzzleValue === '') {
+            return;
+        }
+
+        const url = new URL(frame.dataset.url, window.location.origin);
+        url.searchParams.set('puzzle', this.puzzleValue);
+        url.searchParams.set('return', window.location.pathname + window.location.search);
+        frame.innerHTML = '';
+        frame.setAttribute('src', url.pathname + url.search);
+
+        if (frame.dataset.closesOnSubmit === undefined) {
+            frame.dataset.closesOnSubmit = '';
+            frame.addEventListener('submit', () => Modal.getInstance(sheet)?.hide());
+        }
     }
 
     fill(sheet, field, text) {

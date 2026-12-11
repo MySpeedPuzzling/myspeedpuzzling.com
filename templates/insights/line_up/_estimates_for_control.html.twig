@@ -1,0 +1,26 @@
+{#
+    "Estimates for: You + Anna ▾" on a list page (docs/features/pair-team-predictions/README.md D4): which line-up the
+    list's ≈ times are for. Only for a member who sees estimates and has line-ups. The web opens the line-up sheet with
+    "Estimates for" (a popover from 576 px, the bottom sheet below); the apps open their native sheet (iOS medium
+    detent, Android modal bottom sheet) - choosing reloads the list in place.
+    Inputs: return_path (this page), variant ('pill' | 'dropdown' - an item of the collection's Display menu)
+#}
+{%- set viewer = logged_user.profile|default(null) -%}
+{%- if viewer is not null and viewer.activeMembership and viewer.hasLineUps and not viewer.timePredictionsOptedOut -%}
+    {%- set line_up = viewer.estimatesLineUp -%}
+    {%- set url = path('estimates_for', {return: return_path}) -%}
+    {%- set label -%}
+        {%- if line_up is null -%}{{ 'insights.line_up.estimates_for.solo_short'|trans }}{%- elseif line_up.name is not null -%}{{ line_up.name }}{%- else -%}{{ 'insights.line_up.estimates_for.you_and'|trans({'%names%': line_up.membersLabel}) }}{%- endif -%}
+    {%- endset -%}
+    {%- set variant = variant|default('pill') -%}
+    {%- set classes = variant == 'dropdown' ? 'dropdown-item d-flex align-items-center gap-2' : 'lu-estimates-for' -%}
+    {%- if is_web() -%}
+        <button type="button" class="{{ classes }}" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ url }}" data-line-up-sheet-frame-value="estimates-for" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimates-for-control">
+    {%- else -%}
+        <a class="{{ classes }}" href="{{ url }}" data-turbo-frame="_top" data-testid="estimates-for-control">
+    {%- endif -%}
+        <i class="bi {{ line_up is null ? 'bi-person' : 'bi-people-fill' }}" aria-hidden="true"></i>
+        <span class="lu-estimates-for__label">{{ 'insights.line_up.estimates_for.control'|trans({'%who%': label|trim}) }}</span>
+        <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+    {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}
+{%- endif -%}

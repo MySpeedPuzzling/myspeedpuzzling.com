@@ -2619,7 +2619,7 @@ badges:
         "text": "Ein Schwierigkeitssymbol bei jedem Puzzle, ein Schwierigkeitsfilter und Sortierung nach leichtesten oder schwersten zuerst."
       "predictions":
         "title": "Deine Leistungsstufe und voraussichtliche Zeiten"
-        "text": "Wie lange ein Puzzle bei dir dauern sollte und ob du es geschlagen hast, sobald du deine Zeit einträgst."
+        "text": "Wie lange ein Puzzle bei dir dauern sollte, allein oder mit deinem Paar oder Team, und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
         "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und jede Zahl im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
@@ -7365,6 +7365,9 @@ comparison_similar:
         recent_none_detail: "Zuletzt innerhalb des letzten Jahres gelöst"
 
 puzzle_picker:
+    solving:
+        label: "Wer puzzelt? %who%"
+        budget_solo: "Das Zeitbudget nutzt deine Solo-Zeiten."
     draw:
         caption_1: "Ich mische Ihr Regal…"
         caption_2: "Warten Sie's ab…"
@@ -11969,6 +11972,55 @@ insights:
             likely_easiest_1: "Wahrscheinlich das leichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
             likely_easiest_2: "Wahrscheinlich das zweitleichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
             likely_easiest_3: "Wahrscheinlich das drittleichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
+    line_up:
+        switch_label: "Schätzung für"
+        tab:
+            solo: "Solo"
+            pair: "Paar"
+            team: "Team"
+        with: "mit %names%"
+        change: "Ändern, wer puzzelt"
+        state:
+            together: "{1}1 gemeinsam · gemessen|[0,Inf[%count% gemeinsam · gemessen"
+            members: "Aus dem Tempo von euch allen"
+            own_time: "Aus deinem eigenen Tempo"
+        basis:
+            together: "{1}Aus eurem 1 gemeinsamen Ergebnis.|[0,Inf[Aus euren %count% gemeinsamen Ergebnissen."
+            members: "Aus dem eigenen Tempo jeder Person."
+            own_time: "Aus deinem eigenen Tempo."
+        for_you_two: "≈ %time% für euch zwei"
+        for_your_team: "≈ %time% für dein Team"
+        rough: "Eine grobe Schätzung · noch zu wenig gemeinsame Daten"
+        none: "Für diese Besetzung gibt es noch keine Schätzung."
+        alone: "Allein ≈ %time%"
+        empty:
+            pair: "Noch kein Paar. Trag eine Zeit mit jemandem ein, dann erscheint es hier."
+            team: "Noch kein Team. Trag eine Zeit als Team ein, dann erscheint es hier."
+        choose_people: "Personen wählen…"
+        fastest: "am schnellsten"
+        shown_now: "(gerade gezeigt)"
+        row:
+            together: "{1}1 gemeinsam|[0,Inf[%count% gemeinsam"
+            never: "Noch nie gemeinsam gepuzzelt"
+            no_estimate: "noch keine Schätzung"
+        chooser:
+            title: "Schätzung für"
+        people:
+            title: "Personen wählen"
+            hint: "Leute, mit denen du puzzelst oder denen du folgst und die eigene Zeiten haben."
+            none: "Noch niemand zur Auswahl. Personen erscheinen hier, sobald sie eigene Zeiten haben."
+            submit: "Schätzung zeigen"
+        estimates_for:
+            title: "Schätzungen für"
+            hint: "Wessen Zeiten deine Listen zeigen: nur deine oder die eines Paares oder Teams, mit dem du puzzelst."
+            sheet_title: "Schätzungen zeigen für"
+            solo: "Nur ich"
+            solo_short: "Du"
+            you_and: "Du + %names%"
+            control: "Schätzungen für: %who%"
+            none: "Noch keine Paare oder Teams."
+        a11y:
+            line: "Schätzung für dich mit %names%"
     meta_title: "Deine Einblicke"
     title: "Dein Puzzeln, erklärt"
     lead: "Nur deine eigenen Ergebnisse, verglichen mit den anderen, die das jeweilige Puzzle gelegt haben, und mit deinem üblichen Tempo. Wähle eine Frage oder scrolle durch."

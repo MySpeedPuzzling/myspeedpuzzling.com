@@ -1,0 +1,29 @@
+{#
+    The estimate sheet's texts for a line-up's estimate on a list line (estimate_sheet_controller.js fills #estimate-sheet
+    with them - _sheet_values.html.twig's twin, docs/features/pair-team-predictions/README.md D4).
+    A rough one says so in the basis row ("A rough estimate · not enough data together yet"), not with the solo note.
+    Inputs: estimate (LineUpEstimate), line_up (LineUp), name (the puzzle's name, optional)
+#}
+{%- set window = estimate.window -%}
+{%- set range80 = estimate.range80 -%}
+{%- set certainty = estimate.certainty -%}
+{%- set range_texts = prediction_window_ranges(window, range80) -%}
+{%- set time_text = (line_up.kind.value == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate|estimate_time}) -%}
+{%- if estimate.rough -%}
+    {%- set basis_text = 'insights.line_up.rough'|trans -%}
+{%- elseif estimate.basis.value == 'together' -%}
+    {%- set basis_text = 'insights.line_up.basis.together'|trans({'%count%': estimate.resultsTogether}) -%}
+{%- else -%}
+    {%- set basis_text = ('insights.line_up.basis.' ~ estimate.basis.value)|trans -%}
+{%- endif -%}
+{%- set line_up_name -%}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{%- endset -%}
+data-controller="estimate-sheet"
+data-action="estimate-sheet#open"
+data-estimate-sheet-name-value="{{ name|default('') }} · {{ line_up_name|trim }}"
+data-estimate-sheet-time-value="{{ time_text }}"
+data-estimate-sheet-likely-value="{{ range_texts[0] }}"
+data-estimate-sheet-range80-value="{{ range_texts[1] }}"
+data-estimate-sheet-basis-value="{{ basis_text }}"
+data-estimate-sheet-certainty-value="{{ certainty is not null ? certainty.translationKey|trans : '' }}"
+data-estimate-sheet-estimated-value="false"
+data-estimate-sheet-puzzle-value="{{ estimate.puzzleId }}"

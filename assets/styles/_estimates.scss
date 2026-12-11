@@ -175,6 +175,8 @@ $est-grid: #e3e9ef;
     border: 1px solid $est-grid;
     border-radius: .5rem;
     background: #fff;
+    // White on white gets the soft card shadow (the Insights cards' own)
+    box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
     color: $est-ink;
 
     &--estimated {
@@ -282,6 +284,17 @@ $est-grid: #e3e9ef;
         font-size: .8125rem;
     }
 
+    &__choices {
+        display: block;
+        margin: .75rem 0;
+        padding-top: .5rem;
+        border-top: 1px solid $est-grid;
+
+        &:empty {
+            display: none;
+        }
+    }
+
     // A bottom sheet on phones
     @media (max-width: 575.98px) {
         .est-sheet__dialog {
@@ -293,6 +306,470 @@ $est-grid: #e3e9ef;
         .modal-content {
             border-radius: 1rem 1rem 0 0;
         }
+    }
+}
+
+// --- Pair / team estimates (docs/features/pair-team-predictions/README.md) ---------------------------------------------
+
+// The card's frame: while the switch or the chooser loads the next card the old one dims - only after 150 ms, so a fast
+// answer swaps without a flicker
+.est-card-frame {
+    display: block;
+
+    &[aria-busy="true"] .est-card {
+        opacity: .55;
+        transition: opacity .2s ease .15s;
+    }
+}
+
+// Solo · Pair · Team: the copuzzler switch's look, compact inside the card (still a 44 px touch target)
+.est-tabs {
+    margin-bottom: .625rem;
+
+    .est-tabs__option {
+        min-height: 44px;
+        padding: .25rem;
+        flex-direction: row;
+        gap: .375rem;
+        text-decoration: none;
+
+        &[aria-current="true"] {
+            background: rgba($primary, .08);
+            color: $primary;
+            font-weight: 600;
+        }
+    }
+
+    .copuzzler-switch__icons {
+        font-size: .875rem;
+    }
+}
+
+.lu-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .625rem;
+    margin-bottom: .375rem;
+
+    &__state {
+        color: $est-muted;
+        font-size: .6875rem;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+    }
+}
+
+// "with Anna ▾" - opens the chooser
+.lu-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    max-width: 100%;
+    min-height: 32px;
+    padding: .125rem .625rem .125rem .25rem;
+    border: 1px solid $est-grid;
+    border-radius: 999px;
+    background: #fff;
+    color: $est-ink;
+    font-size: .875rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        border-color: rgba($primary, .5);
+        color: $est-ink;
+    }
+
+    &:active {
+        background: rgba($primary, .06);
+    }
+
+    &__label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__caret {
+        flex: none;
+        color: $est-muted;
+        font-size: .75rem;
+    }
+}
+
+.lu-avatars {
+    display: inline-flex;
+    flex: none;
+
+    > * + * {
+        margin-left: -8px;
+    }
+}
+
+.lu-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: $gray-200;
+    color: $est-ink;
+    font-size: .6875rem;
+    font-weight: 600;
+    object-fit: cover;
+    line-height: 1;
+
+    &--c0 { background: #e4e6fb; color: #3a3f9e; }
+    &--c1 { background: #fde6ea; color: #a12a45; }
+    &--c2 { background: #e0f3ec; color: #1d6b4f; }
+    &--c3 { background: #fff1d6; color: #8a5a00; }
+    &--guest { background: $gray-100; color: $est-muted; border-style: dashed; border-color: $gray-400; }
+    &--masked { background: $gray-200; color: $est-muted; }
+    &--self { background: rgba($primary, .1); color: $primary; }
+    &--add { background: rgba($primary, .1); color: $primary; }
+}
+
+.lu-rough-mark {
+    margin-left: .125rem;
+    color: $est-muted;
+}
+
+.lu-rough {
+    font-style: italic;
+}
+
+.lu-alone {
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid $est-grid;
+    color: $est-muted;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.lu-empty {
+    padding: .25rem 0;
+    color: $est-muted;
+    font-size: .875rem;
+
+    &__icon {
+        display: block;
+        margin-bottom: .25rem;
+        color: $gray-400;
+    }
+
+    &__action {
+        font-size: .875rem;
+    }
+}
+
+// A line-up's time on a list line: the two-people icon says it is not the solo time
+.est-line--line-up {
+    .est-line__icon--line-up {
+        color: $est-ref;
+    }
+
+    &.est-line--estimated .est-line__time {
+        font-weight: 500;
+    }
+
+    .est-line__q {
+        color: $est-muted;
+    }
+}
+
+// --- The chooser and "Estimates for" (one list for both; the line-up sheet on the web, native sheets in the apps) -------
+
+.lu-chooser {
+    &__title {
+        margin-bottom: .5rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    &__puzzle,
+    &__hint {
+        margin-bottom: .5rem;
+        color: $est-muted;
+        font-size: .8125rem;
+    }
+
+    &--page {
+        padding: 1rem;
+    }
+
+    // iOS: the inset grouped list of a sheet (HIG)
+    &--ios .lu-list {
+        border-radius: .75rem;
+        background: #fff;
+        box-shadow: 0 .3rem 1.2rem -.4rem rgba(43, 52, 69, .14);
+    }
+}
+
+.lu-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li + li {
+        border-top: 1px solid $est-grid;
+    }
+}
+
+.lu-row-form {
+    margin: 0;
+}
+
+.lu-row {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    width: 100%;
+    min-height: 52px;
+    padding: .5rem .5rem;
+    border: 0;
+    background: none;
+    color: $est-ink;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background: rgba($primary, .04);
+        color: $est-ink;
+    }
+
+    &:active {
+        background: rgba($primary, .08);
+    }
+
+    &.is-current .lu-row__name {
+        font-weight: 600;
+    }
+
+    &__body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__name {
+        overflow: hidden;
+        font-size: .9375rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__facts {
+        color: $est-muted;
+        font-size: .75rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__time {
+        flex: none;
+        font-size: .9375rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+
+        &--rough {
+            font-weight: 500;
+            color: $est-muted;
+        }
+    }
+
+    &__no-time {
+        color: $est-muted;
+        font-size: .75rem;
+        font-weight: 400;
+    }
+
+    &__check {
+        flex: none;
+        color: $primary;
+        font-size: 1.125rem;
+    }
+
+    &__chevron {
+        flex: none;
+        color: $est-muted;
+    }
+
+    &--action .lu-row__name {
+        color: $primary;
+    }
+
+    &--check {
+        cursor: pointer;
+
+        .form-check-input {
+            flex: none;
+            margin: 0;
+        }
+    }
+}
+
+.lu-fastest {
+    display: inline-block;
+    margin-left: .25rem;
+    padding: 0 .375rem;
+    border-radius: 999px;
+    background: #e0f3ec;
+    color: #1d6b4f;
+    font-size: .6875rem;
+    font-weight: 600;
+    vertical-align: 1px;
+}
+
+// Android: a Material 3 single-choice radio
+.lu-radio {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid $est-muted;
+    border-radius: 50%;
+
+    &--on {
+        border-color: $primary;
+        background: radial-gradient(circle, $primary 0 5px, transparent 5.5px);
+    }
+
+    &--blank {
+        visibility: hidden;
+    }
+}
+
+.lu-people {
+    &__hint {
+        color: $est-muted;
+        font-size: .8125rem;
+    }
+
+    &__none {
+        color: $est-muted;
+        font-size: .875rem;
+    }
+}
+
+// The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above
+.lu-sheet {
+    &__header {
+        position: relative;
+        padding: .5rem .75rem 0;
+        border-bottom: 0;
+        justify-content: flex-end;
+    }
+
+    &__grabber {
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 36px;
+        height: 4px;
+        margin-left: -18px;
+        border-radius: 2px;
+        background: $gray-300;
+    }
+
+    &__body {
+        padding-top: 0;
+    }
+
+    .lu-skeleton {
+        display: none;
+    }
+
+    // Slow answers only: the skeleton fades in after 250 ms
+    &--loading .lu-skeleton {
+        display: block;
+        animation: lu-skeleton-in .2s ease .25s both;
+
+        span {
+            display: block;
+            height: 44px;
+            margin-bottom: 8px;
+            border-radius: .5rem;
+            background: $gray-100;
+        }
+    }
+
+    &--popover {
+        .lu-sheet__dialog {
+            position: fixed;
+            top: var(--lu-top, auto);
+            bottom: var(--lu-bottom, auto);
+            left: var(--lu-left, 8px);
+            width: var(--lu-width, 380px);
+            max-width: none;
+            min-height: 0;
+            margin: 0;
+        }
+
+        .modal-content {
+            max-height: var(--lu-max-height, 70vh);
+            overflow-y: auto;
+            border: 1px solid $est-grid;
+            border-radius: .75rem;
+            box-shadow: 0 .75rem 2rem -.5rem rgba(43, 52, 69, .28);
+        }
+
+        .lu-sheet__grabber {
+            display: none;
+        }
+    }
+}
+
+// A popover dims the page only lightly
+@media (min-width: 576px) {
+    body:has(#line-up-sheet.lu-sheet--popover.show) .modal-backdrop.show {
+        opacity: .08;
+    }
+}
+
+@keyframes lu-skeleton-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+// "Estimates for" control on list pages
+.lu-estimates-for {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    max-width: 100%;
+    padding: .25rem .625rem;
+    border: 1px solid $est-grid;
+    border-radius: 999px;
+    background: #fff;
+    color: $est-ink;
+    font-size: .8125rem;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+        border-color: rgba($primary, .5);
+        color: $est-ink;
+    }
+
+    &__label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    i {
+        color: $est-ref;
     }
 }
 

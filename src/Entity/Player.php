@@ -267,6 +267,13 @@ class Player
     #[Column(type: Types::STRING, enumType: ComparisonView::class, options: ['default' => 'table'])]
     public ComparisonView $comparisonView = ComparisonView::Table;
 
+    // "Estimates for" (docs/features/pair-team-predictions/README.md D4): the pair/team whose time estimates the lists
+    // show; null = Solo. Always a team the player is in (ChangeEstimatesLineUpHandler); a team removed = Solo again
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|PuzzlingTeam $estimatesLineUpTeam = null;
+
     /**
      * The columns the player switched off in "My data", per tab (Value\MyDataColumns, docs/features/my-data.md);
      * null = never chose any.
@@ -752,6 +759,11 @@ class Player
     public function changeCollectionDisplayMode(CollectionDisplayMode $mode): void
     {
         $this->collectionDisplayMode = $mode;
+    }
+
+    public function changeEstimatesLineUp(null|PuzzlingTeam $team): void
+    {
+        $this->estimatesLineUpTeam = $team;
     }
 
     public function changeLeaderboardChartView(LeaderboardChartView $view): void

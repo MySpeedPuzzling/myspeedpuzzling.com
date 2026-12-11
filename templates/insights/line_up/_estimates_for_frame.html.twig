@@ -1,0 +1,8 @@
+{#- "Estimates for" on the web - the `estimates-for` frame (the line-up sheet from a list's control, or the estimate sheet's section) -#}
+<turbo-frame id="{{ frame_id }}">
+    <div class="lu-chooser" data-testid="estimates-for">
+        <h3 class="lu-chooser__title">{{ (frame_id == 'estimate-sheet-choices' ? 'insights.line_up.estimates_for.sheet_title' : 'insights.line_up.estimates_for.title')|trans }}</h3>
+        {%- if frame_id != 'estimate-sheet-choices' %}<p class="lu-chooser__hint">{{ 'insights.line_up.estimates_for.hint'|trans }}</p>{% endif -%}
+        {{ include('insights/line_up/_estimates_for_rows.html.twig') }}
+    </div>
+</turbo-frame>

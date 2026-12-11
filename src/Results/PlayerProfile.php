@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\FreeTrial;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LevelTable;
+use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\LineUpMember;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\SkillTier;
@@ -84,6 +86,8 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     leaderboard_chart_view?: null|string,
  *     comparison_view?: null|string,
  *     comparison_line_up?: null|string,
+ *     estimates_line_up?: null|string,
+ *     has_line_ups?: bool,
  *     has_solving_time?: bool,
  *     xp_total?: int|string,
  *     level?: int|string,
@@ -214,6 +218,13 @@ readonly final class PlayerProfile
          */
         public ComparisonView $comparisonView = ComparisonView::Table,
         public ComparisonLineUp $comparisonLineUp = new ComparisonLineUp(),
+        /**
+         * The signed-in player's own profile only: "Estimates for" (docs/features/pair-team-predictions/README.md D4) -
+         * null = Solo (also when the stored team has a member blocked either way, or no longer has the player), and
+         * whether they belong to any pair/team at all (the lists' "Estimates for" control and sheet need one).
+         */
+        public null|LineUp $estimatesLineUp = null,
+        public bool $hasLineUps = false,
         /**
          * The signed-in player's own profile only: they logged at least one counted (not suspicious) solving time - the
          * audience of the XP launch announcement modal (XpLaunchRevealRule). One index probe on the viewer's own row.
@@ -524,6 +535,12 @@ readonly final class PlayerProfile
                 $hiddenPlayerIds,
                 $revealedPrivatePlayerIds,
             ),
+            estimatesLineUp: self::estimatesLineUpFromJson(
+                $row['estimates_line_up'] ?? null,
+                $row['player_id'],
+                $revealedPrivatePlayerIds,
+            ),
+            hasLineUps: $row['has_line_ups'] ?? false,
             hasSolvingTime: $row['has_solving_time'] ?? false,
             karma: (int) ($row['karma'] ?? 0),
             karmaOptedOut: (bool) ($row['karma_opted_out'] ?? false),
@@ -621,6 +638,68 @@ readonly final class PlayerProfile
         ksort($recent);
 
         return new ComparisonLineUp($items, array_values($recent));
+    }
+
+    /**
+     * The stored "Estimates for" line-up as the lists show it: a private member the viewer may not see is masked (code
+     * only, no id); a member blocked either way or a team the player left = Solo (null).
+     *
+     * @param list<string> $revealedPrivatePlayerIds
+     */
+    private static function estimatesLineUpFromJson(null|string $json, string $playerId, array $revealedPrivatePlayerIds): null|LineUp
+    {
+        if ($json === null) {
+            return null;
+        }
+
+        try {
+            $decoded = Json::decode($json, true);
+        } catch (JsonException) {
+            return null;
+        }
+
+        if (!is_array($decoded) || !is_string($decoded['team_id'] ?? null) || ($decoded['is_member'] ?? false) !== true || ($decoded['blocked'] ?? true) !== false) {
+            return null;
+        }
+
+        $playerIds = [$playerId];
+        $guests = 0;
+        $members = [];
+
+        foreach (is_array($decoded['members'] ?? null) ? $decoded['members'] : [] as $member) {
+            if (!is_array($member)) {
+                continue;
+            }
+
+            $memberId = is_string($member['player_id'] ?? null) ? $member['player_id'] : null;
+
+            if ($memberId === null) {
+                $guests++;
+                $members[] = LineUpMember::guest(is_string($member['guest_name'] ?? null) ? $member['guest_name'] : '');
+
+                continue;
+            }
+
+            $playerIds[] = $memberId;
+            $code = is_string($member['code'] ?? null) ? $member['code'] : '';
+            $members[] = ($member['is_private'] ?? true) !== false && in_array($memberId, $revealedPrivatePlayerIds, true) === false
+                ? LineUpMember::masked($code)
+                : LineUpMember::player($memberId, $code, is_string($member['name'] ?? null) ? $member['name'] : null, is_string($member['avatar'] ?? null) ? $member['avatar'] : null);
+        }
+
+        if ($members === []) {
+            return null;
+        }
+
+        return LineUp::create(
+            teamId: $decoded['team_id'],
+            playerIds: $playerIds,
+            guestCount: $guests,
+            name: is_string($decoded['name'] ?? null) ? $decoded['name'] : null,
+            members: $members,
+            resultsTogether: is_int($decoded['times_count'] ?? null) ? $decoded['times_count'] : 0,
+            lastTogetherAt: is_string($decoded['last_together_at'] ?? null) ? new DateTimeImmutable($decoded['last_together_at']) : null,
+        );
     }
 
     public function isInReferralProgram(): bool

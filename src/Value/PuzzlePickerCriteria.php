@@ -41,6 +41,10 @@ use Symfony\Component\HttpFoundation\Request;
  * about N minutes" budget, which is free for everyone but switches engine: my
  * predicted time for members with predictions, the community solo average
  * otherwise (see usesPersonalPrediction()).
+ *
+ * Who's solving (`solving`, docs/features/pair-team-predictions/README.md D4): `solo` or one of the viewer's line-ups
+ * (a team id) - the cards' ≈ times are that line-up's; absent = the viewer's "Estimates for". Members with
+ * predictions only; the controller resolves the id against the viewer's own line-ups (an unknown one = solo).
  */
 final readonly class PuzzlePickerCriteria
 {
@@ -77,6 +81,10 @@ final readonly class PuzzlePickerCriteria
     public const array PIECES_CHIPS = [54, 100, 150, 200, 300, 500, 750, 1000, 1500, '2000-'];
 
     private const string SEED_PATTERN = '/^[a-z0-9]{4,16}$/';
+
+    public const string SOLVING_SOLO = 'solo';
+
+    private const string SOLVING_TEAM_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
     /**
      * Named shape of the solve-count range: Never = [0, 0], Before = [1, ∞[,
@@ -116,6 +124,7 @@ final readonly class PuzzlePickerCriteria
         public bool $isAuthenticated,
         public bool $insightsAllowed,
         public bool $predictionsAllowed,
+        public null|string $solving = null,
     ) {
         $this->solved = self::solvedShapeOf($solvedMin, $solvedMax);
     }
@@ -164,6 +173,7 @@ final readonly class PuzzlePickerCriteria
             order: self::stringInput($query['order'] ?? null),
             insightsAllowed: $insightsAllowed,
             predictionsAllowed: $predictionsAllowed,
+            solving: self::stringInput($query['solving'] ?? null),
         );
     }
 
@@ -200,6 +210,7 @@ final readonly class PuzzlePickerCriteria
         null|string $order = null,
         bool $insightsAllowed = false,
         bool $predictionsAllowed = false,
+        null|string $solving = null,
     ): self {
         $defaultSource = self::defaultSourceFor($isAuthenticated);
         $sourceValue = $source !== null ? PuzzlePickerSource::tryFrom($source) ?? $defaultSource : $defaultSource;
@@ -257,6 +268,13 @@ final readonly class PuzzlePickerCriteria
             $gapValue = null;
             $gapMinValue = null;
             $orderValue = PuzzlePickerOrder::Random;
+            $solving = null;
+        }
+
+        $solving = $solving !== null ? strtolower($solving) : null;
+
+        if ($solving !== null && $solving !== self::SOLVING_SOLO && preg_match(self::SOLVING_TEAM_PATTERN, $solving) !== 1) {
+            $solving = null;
         }
 
         $collectionIdsValue = self::normalizeCollectionIds($collectionIds);
@@ -290,12 +308,21 @@ final readonly class PuzzlePickerCriteria
             isAuthenticated: $isAuthenticated,
             insightsAllowed: $insightsAllowed,
             predictionsAllowed: $predictionsAllowed,
+            solving: $solving,
         );
     }
 
     public function withSeed(null|string $seed): self
     {
         return $this->with(seed: $seed, replaceSeed: true);
+    }
+
+    /**
+     * Who's solving: `solo`, a team id, or null (the viewer's "Estimates for")
+     */
+    public function withSolving(null|string $solving): self
+    {
+        return $this->with(solving: $solving, replaceSolving: true);
     }
 
     public function isDefault(): bool
@@ -505,6 +532,10 @@ final readonly class PuzzlePickerCriteria
 
         if ($this->order !== PuzzlePickerOrder::Random) {
             $parameters['order'] = $this->order->value;
+        }
+
+        if ($this->solving !== null) {
+            $parameters['solving'] = $this->solving;
         }
 
         $seed = $seedOverride ?? $this->seed;
@@ -778,6 +809,8 @@ final readonly class PuzzlePickerCriteria
         bool $clearPredictedMax = false,
         null|string $seed = null,
         bool $replaceSeed = false,
+        null|string $solving = null,
+        bool $replaceSolving = false,
     ): self {
         return new self(
             source: $source ?? $this->source,
@@ -803,6 +836,7 @@ final readonly class PuzzlePickerCriteria
             isAuthenticated: $this->isAuthenticated,
             insightsAllowed: $this->insightsAllowed,
             predictionsAllowed: $this->predictionsAllowed,
+            solving: $replaceSolving ? $solving : $this->solving,
         );
     }
 

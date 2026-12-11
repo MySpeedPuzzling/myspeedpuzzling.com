@@ -69,4 +69,10 @@ alternative names, without the language (it does not matter for a person).
 - Shown: site search and header search add "Matched: <name>" / "· <name>" (escaped by `highlight()`), the picker option
   "Name (count) · other name", the artist page "Also known as: …" (`puzzle_detail.summary.facts.also_known_as`, all
   locales already) and JSON-LD `alternateName`. API v1 unchanged.
+- Picker (`artist_picker_controller.js`): searches `text` + `otherNamesText`; refreshes an option it already holds
+  (`updateOption`, else a removed-then-searched artist keeps no other names and stays hidden) and drops an answer for an
+  older query (the empty preload on focus must not wipe the "matched" name). Chosen artists show their puzzle count
+  "(12)" (Vroni's 6 Dec ask): `GetArtists::pickedByIds()` → `data-count` on the selected `<option>`.
+- Admin hint and the moderator guide's "An artist under another name" say: only names printed on a box or used
+  publicly by the artist.
 - Tests: `tests/MessageHandler/ArtistOtherNamesTest.php`, `ModeratorAccessTest::testModeratorGivesAnArtistOtherNamesAndThePagesFindIt`.

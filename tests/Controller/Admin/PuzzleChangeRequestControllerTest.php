@@ -530,6 +530,8 @@ final class PuzzleChangeRequestControllerTest extends WebTestCase
             json_decode((string) $card->attr('data-proposed'), true),
         );
         self::assertStringContainsString('Clara Brushwood, Hana Vodovková', $card->filter('[data-role="proposed-value"]')->text());
+        // A known artist keeps its puzzle count when chosen, a typed new name has none (Vroni: "is it an artist we have?")
+        self::assertSame(['1', null], $card->filter('select option[selected]')->each(static fn ($option): null|string => $option->attr('data-count')));
         self::assertSame(
             [ArtistFixture::ARTIST_CLARA, 'new:Hana Vodovková'],
             $card->filter('select option[selected]')->each(static fn ($option): string => (string) $option->attr('value')),

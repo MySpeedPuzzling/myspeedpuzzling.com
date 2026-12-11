@@ -42,7 +42,7 @@ final class ArtistPickerType extends AbstractType
         /** @var mixed $data null when the form was given no artists */
         $data = $form->getData();
         $values = ArtistChoices::fromSubmitted(is_array($data) ? $data : [])->toSubmitted();
-        $names = $this->getArtists->namesByIds(array_values(array_filter(
+        $picked = $this->getArtists->pickedByIds(array_values(array_filter(
             $values,
             static fn (string $value): bool => str_starts_with($value, ArtistChoices::NEW_PREFIX) === false,
         )));
@@ -52,8 +52,9 @@ final class ArtistPickerType extends AbstractType
         foreach ($values as $value) {
             if (str_starts_with($value, ArtistChoices::NEW_PREFIX)) {
                 $selected[] = ['value' => $value, 'text' => substr($value, strlen(ArtistChoices::NEW_PREFIX))];
-            } elseif (isset($names[$value])) {
-                $selected[] = ['value' => $value, 'text' => $names[$value]];
+            } elseif (isset($picked[$value])) {
+                // The count shows on the chosen artist like on the options - a known artist, not a name just typed
+                $selected[] = ['value' => $value, 'text' => $picked[$value]['name'], 'count' => $picked[$value]['count']];
             }
         }
 

@@ -31,7 +31,7 @@
             {# docs/features/artists/other-names.md - one row per name, × removes it, Save sends the whole list #}
             <div class="border rounded-3 p-3 mb-3 shadow-sm" data-artist-other-names-card>
                 <h2 class="h6">Other names</h2>
-                <p class="small text-muted">Pen names, other spellings, the name as another brand prints it. Every search finds the artist by them; the page shows the main name.</p>
+                <p class="small text-muted">Pen names, other spellings, the name as another brand prints it. Every search finds the artist by them, the artist's page shows them as "Also known as". Only names printed on a box or used publicly by the artist.</p>
                 <form method="post" action="{{ path('admin_artist_other_names', {artistId: artist.id}) }}"
                       data-controller="optional-rows"
                       data-optional-rows-index-value="{{ artist.otherNames|length }}"

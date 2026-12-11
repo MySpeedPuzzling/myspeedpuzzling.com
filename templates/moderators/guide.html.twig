@@ -43,6 +43,7 @@
     's-save-refused': {title: '“This puzzle was changed while you were editing it”', where: 'Edit and history', keywords: 'stale reload refused conflict'},
     's-artist-typo': {title: 'An artist\'s name is misspelled', where: 'Artists', keywords: 'rename spelling'},
     's-artist-twice': {title: 'The same artist exists twice', where: 'Artists', keywords: 'merge duplicate'},
+    's-artist-other-name': {title: 'An artist goes by another name or spelling', where: 'Artists', keywords: 'alias pen name other names spelling also known as'},
     's-artist-not-artist': {title: 'An “artist” is really a brand, a title or nonsense', where: 'Artists', keywords: 'delete wrong remove'},
     's-artist-page': {title: 'An artist page needs a photo, bio or links', where: 'Artists', keywords: 'edit page profile'},
     's-wrong-picture': {title: 'A picture to check', where: 'Needs improvement', keywords: 'image photo wrong picture check fine'},
@@ -394,7 +395,11 @@
                             <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <span class="mg-btn">Rename</span>. The old address redirects to the new one. A name another artist already has is refused - merge instead.</p>
                         </div></details>
                         {{ _self.situation_start(situations, 's-artist-twice') }}
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the one to remove → under <em>Merge into another artist</em> pick the right one → <span class="mg-btn is-reject">Merge</span>. Its puzzles move over. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the one to remove → under <em>Merge into another artist</em> pick the right one → <span class="mg-btn is-reject">Merge</span>. Its puzzles move over and its name stays findable as an other name of the right one - untick <em>Keep … as other names</em> when it was only a typo. <strong>This cannot be undone</strong> - be sure it is the same person.</p>
+                        </div></details>
+                        {{ _self.situation_start(situations, 's-artist-other-name') }}
+                            <p>The same person appears under another name: a pen name, a longer or shorter form, another spelling (“Tom Shifter Wood” for Tom Wood, “Eva Nikolskaia” for Eva Nikolskaya).</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the artist → <em>Other names</em> → <span class="mg-btn">+ Add name</span> → <span class="mg-btn">Save other names</span>. Every search then finds the artist by it, and the artist's page shows it as “Also known as”. <span class="mg-btn">Make main</span> swaps it with the main name. Only names printed on a box or used publicly by the artist.</p>
                         </div></details>
                         {{ _self.situation_start(situations, 's-artist-not-artist') }}
                             <p>A brand, a puzzle title or a typo got saved as an artist.</p>

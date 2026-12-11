@@ -172,6 +172,50 @@ SQL, [
     }
 
     /**
+     * The picked artists of a picker shown again (ArtistPickerType): name and how many puzzles each has, counted like
+     * the picker's options (never a secret puzzle) - so a reviewer sees "Tom Wood (12)" on a chosen artist too and
+     * can tell a known artist from a name just typed (Vroni, 2026-12-06). One statement, by lower-case id.
+     *
+     * @param array<string> $artistIds
+     *
+     * @return array<string, array{name: string, count: int}>
+     */
+    public function pickedByIds(array $artistIds): array
+    {
+        $artistIds = array_values(array_unique(array_map(strtolower(...), array_filter($artistIds, Uuid::isValid(...)))));
+
+        if ($artistIds === []) {
+            return [];
+        }
+
+        $hidden = PuzzleArtists::sqlHidden('puzzle');
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT artist.id, artist.name, COUNT(puzzle.id) FILTER (WHERE NOT {$hidden}) AS puzzles_count
+FROM artist
+LEFT JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
+LEFT JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
+WHERE artist.id = ANY(:artistIds::uuid[])
+GROUP BY artist.id
+SQL, [
+            'artistIds' => '{' . implode(',', $artistIds) . '}',
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ])->fetchAllAssociative();
+
+        $picked = [];
+
+        foreach ($rows as $row) {
+            assert(is_string($row['id']) && is_string($row['name']));
+            $picked[strtolower($row['id'])] = [
+                'name' => $row['name'],
+                'count' => is_numeric($row['puzzles_count']) ? (int) $row['puzzles_count'] : 0,
+            ];
+        }
+
+        return $picked;
+    }
+
+    /**
      * The public artist filters' options (/puzzle, artist_filter_options) and the global search's artists: only artists
      * with at least one puzzle that is not kept secret (PuzzleArtists::sqlHidden()) - the artists the public list shows,
      * never one only secret puzzles have, nor a name nobody's puzzle carries yet. The folded name contains the folded

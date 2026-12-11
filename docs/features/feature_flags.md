@@ -409,7 +409,10 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   answered questions with their answers, no names, private authors left out, on the puzzle page, the Q&A page and the
   question page, edge-cached 60 s; the sitemap's `lastmod` takes those entries' changes (`GetPuzzleIdsForSitemap::qaChange()`)
   only while the flag is on. A guest has no admin flag - while dark a guest sees exactly the page of before
-- **Switch on (Jan):** the sandbox first (`FEED_QA=1` for the sandbox only - the routing loop is walked there, the
+- **State: ON for everybody on production and the sandbox since 2026-12-11** (Jan: "run it for everyone publicly,
+  we will try it out on public"; lily.srv `apps/myspeedpuzzling/compose.yaml` every PHP service + the sandbox's
+  `x-app-env`)
+- **Switch on (Jan) - the plan before:** the sandbox first (`FEED_QA=1` for the sandbox only - the routing loop is walked there, the
   8-step checklist in docs/features/home-feed/phase-5-puzzle-qa.md "Rollout"); production after his walk (web, iOS,
   Android) - the privacy policy section and the data download's `puzzle_qa` section are live (2026-12-11) - after the
   mobile-apps UGC checklist names Q&A, and not while an iOS App Review runs. Kill switch

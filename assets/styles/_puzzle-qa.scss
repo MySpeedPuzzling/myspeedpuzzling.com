@@ -71,6 +71,49 @@ $qa-avatar: 28px;
     }
 }
 
+// Phone web: the third toggle "Tips and questions 8" next to Puzzle Insights and Details folds the section (the aside's
+// last block); from 992 px the toggle is gone and the section is always open under the box
+.puzzle-toggle-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 .4rem;
+    border-radius: 50rem;
+    background: $gray-200;
+    color: $gray-900;
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.puzzle-qa-collapse > .puzzle-qa {
+    margin-top: .5rem;
+}
+
+@include media-breakpoint-down(lg) {
+    // The toggle names it; the heading stays for screen readers
+    .puzzle-qa-collapse > .puzzle-qa > .puzzle-section-title {
+        @include visually-hidden;
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    // .puzzle-toggle (app.scss, later in the build) sets display
+    .puzzle-toggle.puzzle-toggle-qa {
+        display: none;
+    }
+
+    .puzzle-qa-collapse.collapse:not(.show) {
+        display: block;
+    }
+
+    .puzzle-qa-collapse > .puzzle-qa {
+        margin-top: 1.5rem;
+    }
+}
+
 // The section: below the leaderboard on phones; from 992 px under the aside, beside the leaderboard (explicit grid
 // lines - the leaderboard spans both rows, the flexible row takes its extra height, so no gap opens under the aside)
 .puzzle-qa {

@@ -215,7 +215,7 @@ see" (Jan 2026-12-07). So:
 | Width / platform | Where | Why |
 |---|---|---|
 | **Desktop web ≥ 992 px** | the section sits in the DOM **after `.puzzle-main`** (the leaderboard) and is placed by an explicit `grid-column: 1; grid-row: 2` - **under the aside, beside the leaderboard** (`.puzzle-main` gets `grid-column: 2; grid-row: 1 / span 2`). `.puzzle-layout` gets `grid-template-rows: auto 1fr` in `assets/styles/app.scss` (`@media (min-width: 992px)`), so the leaderboard's extra height goes into the flexible row 2 and no gap opens between the aside and the section. `.compact-bar` (the first, fixed child) is not counted - the section is placed by its own grid lines, never by "third child" | the left column ends after difficulty and is empty for the length of the leaderboard; the section fills dead space without pushing the leaderboard down; 340 px fits compact rows |
-| **Phones and tablets < 992 px (web)** | the section **after the leaderboard** (and, for guests, before "More … puzzles" and "About this puzzle") | the leaderboard keeps the top |
+| **Phones and tablets < 992 px (web)** | ~~the section after the leaderboard~~ - **superseded 2026-12-11**: folded under a third toggle "Tips and questions 3" next to Puzzle Insights and Details ("Phone web: the third toggle" below) | the leaderboard keeps the top; the section is one tap away instead of a screen of rows below |
 | **iOS / Android app** | the same place; the entry line (below) **pushes** the Q&A page (`puzzle_qa_list`) instead of scrolling | iOS HIG hierarchical navigation (drill down, swipe back) and Material 3 (a new screen, system Back) - a jump far down a long WebView page feels like a web page in a wrapper |
 
 **The entry line - Q&A items appended to the photos link** ([D-entry-line](#decisions)). The existing "N player photos"
@@ -459,7 +459,7 @@ A question routed to you, the beat card's shape (`GetBeatYourTime` → `HomeFeed
 
 | | iOS app | Android app | Web phone (< 992 px) | Web desktop (≥ 992 px) |
 |---|---|---|---|---|
-| Section | after the leaderboard; the entry line (photos + Q&A items) high up pushes the Q&A page | same | after the leaderboard; the entry line scrolls to it | left column under the aside (explicit grid lines, `auto 1fr` rows); the entry line in the aside scrolls to it |
+| Section | after the leaderboard; the entry line (photos + Q&A items) high up pushes the Q&A page | same | folded under the third toggle "Tips and questions N" (2026-12-11); no Q&A items in the entry line | the aside's last block, always open (2026-12-11; was explicit grid lines); the entry line in the aside scrolls to it |
 | Q&A page | pushed; segmented-control switch | pushed; M3 segmented buttons | page; `btn-check` toggle | page; `btn-check` toggle |
 | Question | pushed page, swipe back (HIG hierarchical navigation) | pushed page, system Back (Material 3) | full page | site modal `modal-lg` |
 | Ask / tip form | native modal (full-height sheet, swipe down closes) | native modal, Back closes | site modal | site modal |
@@ -968,7 +968,8 @@ The draft as written on 2026-12-10:
   bell text becomes "has answers"; (6) B leaves a tip, C marks it Helpful; (7) report, block (both ways), admin remove;
   (8) "Stop asking me?" and Customize Reset (stays off).
 - Production: after Jan's walk as admin (web, iOS, Android), the privacy lines approved and live, the UGC checklist
-  updated, and not during an iOS App Review.
+  updated, and not during an iOS App Review. **Done 2026-12-11: Jan "run it for everyone publicly, we will try it out
+  on public"** - `FEED_QA=1` on production and the sandbox (lily.srv), with the phone-web third toggle.
 - **No app build needed**: every surface is web; the `questions` Android channel joins the batched app build (until then
   the default channel).
 - Watch after a week: questions a day, share answered within 24 h, asks per receiver (the cap's distribution), fatigue
@@ -1150,6 +1151,24 @@ the coverage lists, `PushComposerTest`; after the review: `PuzzleQaQueryBudgetTe
 a day, 10 answers in 10 minutes - in-memory limiters of production's shape), `PrunePuzzleQaEntriesTest` (tombstone,
 removal, the cascade), the secret puzzle on every surface (`PuzzleQaGateTest`), and in `PuzzleQaTest` the answer's
 15-minute window, the tombstones, the card's limits and "Add your tip" with the gate's "solved".
+
+## Phone web: the third toggle
+
+Built 2026-12-11 (Jan: "lets try the third toggle"), the proposal's placement 1 (mock `s1-web`). **Web only** - the
+apps are unchanged (section after the leaderboard, `.puzzle-layout.has-qa`, the entry line pushes the Q&A page).
+
+- On the web the section is the **aside's last block** (after the difficulty section), wrapped in
+  `<div class="collapse puzzle-qa-collapse" id="puzzleQa">` - outside `#puzzle-qa`, so the morph of `_changed.stream`
+  keeps it open. One DOM order for both widths: below 992 px folded under the toggle, from 992 px always open under the
+  box (`.puzzle-qa-collapse.collapse:not(.show) { display: block }`, the toggle hidden) - the explicit grid lines are
+  not used on the web any more (`has-qa` only in the apps).
+- The toggle `.puzzle-toggle-qa` in `.puzzle-head-toggles`: `bi-chat-square-text` + "Tips and questions" +
+  `.puzzle-toggle-count` (tips + questions the viewer is shown; none = no pill) + the chevron; rendered whenever the
+  section is (a guest with nothing gets neither). Below 992 px the section's own `h2` is visually hidden (the toggle
+  names it). The info line under name/brand carries no Q&A items on the web (the toggle sits two lines below).
+- `#puzzle-qa` in the URL (the redirects after a delete / the no-JS answers) opens it: `puzzle_qa_open_controller.js`
+  (on connect and `hashchange`) adds `show`, flips the toggle and scrolls to the section.
+- Test: `PuzzleQaTest::testTheWebFoldsTheSectionUnderAToggleAndTheAppsKeepItAfterTheLeaderboard`.
 
 ## As built: the guest view
 

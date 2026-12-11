@@ -294,7 +294,8 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
 
 Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions, "As built").
 
-- **Own switch `FEED_QA`** (`PuzzleQaFeature`; Twig `puzzle_qa_visible()`): every
+- **Own switch `FEED_QA`** (`PuzzleQaFeature`; Twig `puzzle_qa_visible()`) - **ON for everybody on production since
+  2026-12-11** (Jan: "try it out on public"; `0` = kill switch): every
   `puzzle_qa_*` route 404s while hidden (`PuzzleQaGateTest` reads them from the router); **while dark only admins are
   routed to**. Stateless CSRF id `puzzle_qa`. No full opt-out: "Ask me about puzzles I solved" = the feed kind
   `questions` (Customize "Questions for you" + Edit profile, `FeedSettings::reset()` keeps it), "Answers to my
@@ -323,9 +324,11 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   recent solve → answered before → random. Wave 1 (≤ 5) is the ask controller's SECOND dispatch (not routed: own
   transaction; failure logged + re-queued to `async`); wave 2 (≤ 5 more, ≤ 10 total) after 24 h by `DelayStamp` +
   `TransportNamesStamp(['async'])` only without an answer. `recordAsk()` re-checks the caps under an advisory lock.
-- **Surfaces**: the puzzle page (`puzzle_qa/_section.html.twig` after `.puzzle-main`, from 992 px in the left column
-  by explicit grid lines - `.puzzle-layout.has-qa`; the Q&A items appended to the "N player photos" link - flag off =
-  today's markup), the Q&A page `puzzle_qa_list` (class B in the apps), the question page (site modal ≥ 992 px via
+- **Surfaces**: the puzzle page - web: the section is the aside's last block (`#puzzleQa` collapse), folded under the
+  third toggle "Tips and questions N" below 992 px and always open from 992 px (`puzzle_qa_open_controller.js` opens it
+  for `#puzzle-qa`; doc "Phone web: the third toggle"); apps: `puzzle_qa/_section.html.twig` after `.puzzle-main`
+  (`.puzzle-layout.has-qa` grid lines on a wide tablet) with the Q&A items appended to the "N player photos" link (on
+  the web only in the desktop aside) - flag off = today's markup, the Q&A page `puzzle_qa_list` (class B in the apps), the question page (site modal ≥ 992 px via
   `puzzle_qa_link_controller.js`, a page elsewhere), the ask / tip / edit form (site modal; the apps' native modal -
   `NativePathConfiguration::QA_FORM_ROUTES`, success → `/refresh_historical_location`), the feed card
   (`home_feed/cards/question.html.twig`, first page of All and Following, ≤ 2, done state in place, the apps' refresh

@@ -268,7 +268,12 @@
        two things people come to do (add a time, start the stopwatch) - and its rankings on the right, so a leaderboard
        row is not stretched across the whole page. Below 992 px it is one column in the same order as before: head,
        insights, rankings. Product codes, EANs and events are details, folded away (user feedback) #}
-    <div class="puzzle-layout{{ puzzle_qa is not null ? ' has-qa' }}" data-controller="compact-bar">
+    {#- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Phone web: the third toggle"): on the web the section
+        is the aside's last block - folded under "Tips and questions" on phones, always open under the box from 992 px;
+        in the apps it stays after the leaderboard (.has-qa places it beside the leaderboard on a wide tablet) -#}
+    {%- set qa_shown = puzzle_qa is not null and not (puzzle_qa.isGuest and puzzle_qa.isEmpty()) -%}
+    {%- set qa_in_aside = puzzle_qa is not null and not is_native_app() -%}
+    <div class="puzzle-layout{{ puzzle_qa is not null and not qa_in_aside ? ' has-qa' }}" data-controller="compact-bar">
         {# Takes the header's place once its buttons scroll away (compact_bar_controller.js): which puzzle this is, and ⋯
            with every action - the leaderboard below can be hundreds of rows long #}
         <div class="compact-bar" data-compact-bar-target="bar" inert>
@@ -422,7 +427,7 @@
                     />
 
                     {# Phones and tablets: after difficulty, XP and offers - they matter more here (Jan, 2026-12-07) #}
-                    {% if puzzle_qa is not null %}
+                    {% if puzzle_qa is not null and not qa_in_aside %}
                         {#- Puzzle Q&A visible: the photos link stays exactly as it is, the Q&A items follow it on the same
                             wrapping line (docs/features/home-feed/phase-5-puzzle-qa.md D-entry-line) -#}
                         <div class="qa-entry-line qa-entry-line-info">
@@ -500,6 +505,16 @@
                         <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
                     </button>
                 {% endif %}
+                {#- Phone web only: the section is open under the box from 992 px -#}
+                {% if qa_in_aside and qa_shown %}
+                    {% set qa_count = puzzle_qa.tipsCount + puzzle_qa.questionsCount %}
+                    <button class="puzzle-toggle puzzle-toggle-qa collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleQa" aria-expanded="false" aria-controls="puzzleQa">
+                        <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+                        {{ 'puzzle_qa.title'|trans }}
+                        {% if qa_count > 0 %}<span class="puzzle-toggle-count">{{ qa_count }}</span>{% endif %}
+                        <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
+                    </button>
+                {% endif %}
             </div>
 
             {% if has_codes or tags or has_other_names or has_used_at %}
@@ -555,6 +570,12 @@
                 puzzle_difficulty: puzzle_difficulty,
             }) }}
 
+            {#- The wrapper stays outside #puzzle-qa, so a morph of the section (_changed.stream) keeps it open -#}
+            {% if qa_in_aside and qa_shown %}
+                <div class="collapse puzzle-qa-collapse" id="puzzleQa" data-controller="puzzle-qa-open">
+                    {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_qa_solved}) }}
+                </div>
+            {% endif %}
         </aside>
 
         <div class="puzzle-main">
@@ -562,7 +583,7 @@
         </div>
         {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the
             DOM; from 992 px placed by its own grid lines under the aside, beside the leaderboard (.puzzle-layout.has-qa) -#}
-        {%- if puzzle_qa is not null %}
+        {%- if puzzle_qa is not null and not qa_in_aside %}
             {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_qa_solved}) }}
         {%- endif %}
     </div>

@@ -502,6 +502,38 @@ final class PuzzleQaTest extends WebTestCase
         self::assertStringContainsString('From the web', $content);
     }
 
+    /**
+     * "Phone web: the third toggle": on the web the section is the aside's last block, folded under "Tips and questions"
+     * with its count (open from 992 px by CSS); the info line carries no Q&A items. The apps keep it after the leaderboard
+     * with the entry items pushing the Q&A page, and no toggle.
+     */
+    public function testTheWebFoldsTheSectionUnderAToggleAndTheAppsKeepItAfterTheLeaderboard(): void
+    {
+        $this->seed('tip', PlayerFixture::PLAYER_WITH_STRIPE, 'A tip for the toggle.');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertResponseIsSuccessful();
+        $toggle = $crawler->filter('.puzzle-head-toggles .puzzle-toggle-qa');
+        self::assertCount(1, $toggle);
+        self::assertSame('puzzleQa', $toggle->attr('aria-controls'));
+        self::assertSame('1', $toggle->filter('.puzzle-toggle-count')->text());
+        self::assertCount(1, $crawler->filter('.puzzle-aside #puzzleQa.collapse #puzzle-qa'));
+        self::assertStringContainsString('A tip for the toggle.', $crawler->filter('#puzzle-qa')->text());
+        self::assertCount(0, $crawler->filter('.puzzle-layout > .puzzle-qa'));
+        self::assertCount(0, $crawler->filter('.qa-entry-line-info'));
+        self::assertCount(0, $crawler->filter('.puzzle-layout.has-qa'));
+
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE, server: [
+            'HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu]',
+        ]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('.puzzle-toggle-qa'));
+        self::assertCount(0, $crawler->filter('#puzzleQa'));
+        self::assertCount(1, $crawler->filter('.puzzle-layout.has-qa > .puzzle-qa'));
+        self::assertCount(1, $crawler->filter('.qa-entry-line-info .qa-entry-items a[href*="/questions"], .qa-entry-line-info .qa-entry-items a[href*="tips"]'));
+    }
+
     public function testReportAndBlockWorkByEntryButNeverOnOnesOwn(): void
     {
         $tip = $this->seed('tip', PlayerFixture::PLAYER_WITH_STRIPE, 'A tip to report.');

@@ -67,7 +67,7 @@
             {% for period in periods|filter(period => period.value != 'custom') %}
                 {% set target = f.withPeriod(period) %}
                 <a class="records-chip{{ f.period == period ? ' active' }}" {{ _self.filter_link(target) }}{% if f.period == period %} aria-current="page"{% endif %}>
-                    {{- ('records.period.' ~ period.value)|trans({'%year%': 'now'|date('Y'), '%last_year%': 'now'|date('Y') - 1}) -}}
+                    {{- ('records.period.' ~ period.value)|trans({'%year%': now()|date('Y'), '%last_year%': now()|date('Y') - 1}) -}}
                 </a>
             {% endfor %}
             {% if is_member %}
@@ -88,10 +88,10 @@
                             <input type="hidden" name="{{ name }}" value="{{ value }}">
                         {% endfor %}
                         <label class="form-label fs-sm mb-0">{{ 'records.custom.from'|trans }}
-                            <input class="form-control form-control-sm" type="date" name="from" value="{{ f.customFrom ? f.customFrom|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}">
+                            <input class="form-control form-control-sm" type="date" name="from" value="{{ f.customFrom ? f.customFrom|date('Y-m-d') }}" max="{{ now()|date('Y-m-d') }}">
                         </label>
                         <label class="form-label fs-sm mb-0">{{ 'records.custom.to'|trans }}
-                            <input class="form-control form-control-sm" type="date" name="to" value="{{ f.customTo ? f.customTo|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}">
+                            <input class="form-control form-control-sm" type="date" name="to" value="{{ f.customTo ? f.customTo|date('Y-m-d') }}" max="{{ now()|date('Y-m-d') }}">
                         </label>
                         <button type="submit" class="btn btn-primary btn-sm">{{ 'records.show'|trans }}</button>
                     </form>

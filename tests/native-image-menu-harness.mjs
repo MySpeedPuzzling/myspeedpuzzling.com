@@ -56,10 +56,11 @@ document.body.innerHTML = `
     <a href="/en/puzzle/1"><img id="linked" src="/img/b.jpg" alt="x"></a>
     <div data-native-image-menu="off"><img id="off" src="/img/c.jpg" alt="x"></div>
     <img id="loading" src="/img/d.jpg" alt="x">
+    <img id="inline" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="x">
     <p id="text">Some text</p>`;
 
 // jsdom loads no pictures: say which ones have arrived
-for (const id of ['card', 'described', 'elsewhere', 'linked', 'off']) {
+for (const id of ['card', 'described', 'elsewhere', 'linked', 'off', 'inline']) {
     Object.defineProperty(document.getElementById(id), 'complete', { value: true });
     Object.defineProperty(document.getElementById(id), 'naturalWidth', { value: 800 });
 }
@@ -78,7 +79,7 @@ function press(id) {
 
 try {
     facts.prevented = {};
-    for (const id of ['card', 'described', 'elsewhere', 'linked', 'off', 'loading', 'text']) {
+    for (const id of ['card', 'described', 'elsewhere', 'linked', 'off', 'loading', 'inline', 'text']) {
         facts.prevented[id] = press(id);
     }
     facts.sent = [...(globalThis.__sent ?? [])];

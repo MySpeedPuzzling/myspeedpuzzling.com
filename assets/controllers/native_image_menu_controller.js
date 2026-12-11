@@ -11,10 +11,12 @@ const REPEAT_MS = 1500;
  * The long-press image menu in the Android app (docs/features/mobile-apps/native-chrome.md "Image menu", bridge
  * component `image-menu`): Android's WebView shows nothing on a long press of a picture, where a browser offers to copy,
  * save or share it - a tester copies her result card into her own notes that way (2026-12-11). A long press makes the
- * WebView fire `contextmenu` on the picture; when it is a picture of this site outside a link (a link's long press is
- * the link menu's), the page keeps the event from the WebView and asks the shell for its menu (`show` {imageUrl, title}):
- * Share image, Save image, Copy image - the shell downloads it from the path itself, as `share` does.
- * `data-native-image-menu="off"` on a picture or around it opts out.
+ * WebView fire `contextmenu` on the picture; when it is a loaded picture outside a link (a link's long press is the link
+ * menu's), the page keeps the event from the WebView and asks the shell for its menu (`show` {imageUrl, title}):
+ * Share image, Save image, Copy image. A picture of this site goes as its path (as `share`), any other as its https
+ * URL - the shell downloads only from the site and from the images host (puzzle pictures, the gallery's full-size
+ * ones: a tester saves puzzle pictures for her sale listings, 2026-12-10) and shows nothing for the rest, which is
+ * what the WebView would have shown. `data-native-image-menu="off"` on a picture or around it opts out.
  */
 export default class extends BridgeComponent {
     static component = 'image-menu';
@@ -53,10 +55,10 @@ export default class extends BridgeComponent {
         this.lastPicture = picture;
         this.lastAt = now;
 
-        this.send('show', { imageUrl: this._path(picture), title: this._title(picture) });
+        this.send('show', { imageUrl: this._source(picture), title: this._title(picture) });
     }
 
-    // A loaded picture of this site, outside a link and outside anything that opted out
+    // A loaded picture outside a link and outside anything that opted out
     _menuPicture(target) {
         if (!(target instanceof HTMLImageElement) || target.closest('a[href], [data-native-image-menu="off"]')) {
             return null;
@@ -66,15 +68,19 @@ export default class extends BridgeComponent {
             return null;
         }
 
-        return this._path(target) ? target : null;
+        return this._source(target) ? target : null;
     }
 
-    // The picture's path on this site (the shell downloads only from there), else nothing
-    _path(picture) {
+    // The picture's path on this site, else its https URL (the shell decides whether it downloads from there)
+    _source(picture) {
         const source = picture.currentSrc || picture.src;
         const path = sitePathOf(source);
 
-        return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : null;
+        if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) {
+            return path;
+        }
+
+        return typeof source === 'string' && /^https?:\/\//.test(source) ? source : null;
     }
 
     // What the picture is: its description, else the page's title - one line, trimmed

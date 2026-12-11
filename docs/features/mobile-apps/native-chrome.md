@@ -2214,8 +2214,11 @@ link, so WebKit shows its own).
   (`NativeLinkMenuTest`). It hears `contextmenu` (the WebView fires it on a long press) on a loaded `<img>` of this
   site outside a link (a link's long press is the link menu's) and outside `[data-native-image-menu="off"]`, keeps
   the event from the WebView and sends `show` {imageUrl: the picture's path + query, title: its `alt`, else the page's
-  title}. Another site's picture (the image host) is left alone: the shells download only from the site's own paths.
-  Pinned by `NativeImageMenuScriptTest` (jsdom).
+  title}; a picture of another host goes as its https URL. The shell downloads only from the site's paths and from the
+  images host (`BuildConfig.IMAGES_URL`, img.myspeedpuzzling.com - `SiteImages.sourceOf()`, `SiteImagesTest`) and shows
+  nothing for anything else (what the WebView would have shown). So a puzzle's picture is saved from the gallery's
+  full-size view (tap the picture, then long press; on the page itself it is a link → the link menu) - an Android
+  tester asked to save puzzle pictures for her sale listings (2026-12-10). Pinned by `NativeImageMenuScriptTest` (jsdom).
 - **Shell** `ImageMenuComponent.kt`: a Material 3 bottom sheet like the link menu's (drag handle, the title, a divider,
   56 dp rows) - **Share image** (the system sheet, as `share`), **Save image** (MediaStore `Pictures/MySpeedPuzzling`,
   named after the title + time; Android 10+ only - 9 would ask for storage, so the row is hidden there), **Copy image**
@@ -2223,7 +2226,8 @@ link, so WebKit shows its own).
   a toast). Downloads go through `SiteImages.kt` (shared with `ShareComponent`, `cache/shared`, the copied picture in a
   file of its own so a later share does not change it). The long-press haptic tick, one sheet at a time.
 - Walked on the emulator (Android 16, 2026-12-11): a real long press (`adb shell input swipe` held 0.9 s) fires `contextmenu` on the picture, no drag shadow; the sheet, Copy (the system's clipboard preview shows the picture),
-  Save (the file is in `Pictures/MySpeedPuzzling`), Share (the system sheet with the picture).
+  Save (the file is in `Pictures/MySpeedPuzzling`), Share (the system sheet with the picture); a puzzle picture's
+  full-size view in the gallery: the menu, Save from the images host (debug: `adb reverse tcp:19100 tcp:19100`).
 
 **The same day, `share` with a full URL (server-side, live on deploy):** both shells take an image only as a path of
 the site (`ShareUrls.isSitePath`, iOS `downloadImage(path:)`), but the story card and the Puzzled card are built as

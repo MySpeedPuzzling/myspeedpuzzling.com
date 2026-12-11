@@ -31,9 +31,22 @@ object SiteImages {
 
     private const val SAVED_FOLDER = "MySpeedPuzzling"
 
-    /** Downloads the site's picture at [path] (ShareUrls.isSitePath) into the cache as [name] + its extension */
-    fun download(cacheDir: File, path: String, name: String): File? = try {
-        val connection = URL(BuildConfig.BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection
+    /**
+     * Where a picture the page names is downloaded from: a site path (ShareUrls.isSitePath) on the site, or a URL on the
+     * images host (puzzle pictures) as it is - nothing else, the page never makes the app fetch from anywhere
+     */
+    fun sourceOf(image: String, baseUrl: String = BuildConfig.BASE_URL, imagesUrl: String = BuildConfig.IMAGES_URL): String? {
+        if (ShareUrls.isSitePath(image)) return baseUrl.trimEnd('/') + image
+        if (image.contains("\\") || image.contains("@")) return null
+        val images = imagesUrl.trimEnd('/')
+
+        return if (image.startsWith("$images/") && image.length > images.length + 1) image else null
+    }
+
+    /** Downloads the picture [image] (a site path or an images-host URL - [sourceOf]) into the cache as [name] + its extension */
+    fun download(cacheDir: File, image: String, name: String): File? = try {
+        val source = sourceOf(image) ?: return null
+        val connection = URL(source).openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 20_000
         connection.setRequestProperty("User-Agent", Hotwire.config.userAgent)

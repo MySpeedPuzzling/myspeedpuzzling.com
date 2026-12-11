@@ -26,21 +26,24 @@ final class NativeImageMenuScriptTest extends TestCase
             'data' => ['imageUrl' => '/en/result-image/0193?v=2&e=k', 'title' => 'Added time - MySpeedPuzzling'],
         ], $facts['sent'][0]);
         self::assertSame(['imageUrl' => '/img/a.jpg', 'title' => 'Costco, the Treasure Hunt'], $facts['sent'][1]['data']);
+        // Another host's picture goes as its URL: the shell downloads from the images host only, else shows nothing
+        self::assertSame(['imageUrl' => 'https://img.elsewhere.test/a.jpg', 'title' => 'x'], $facts['sent'][2]['data']);
         self::assertTrue($facts['prevented']['card']);
         self::assertTrue($facts['prevented']['described']);
+        self::assertTrue($facts['prevented']['elsewhere']);
     }
 
     public function testAnythingElseIsLeftToTheWebView(): void
     {
         $facts = $this->facts();
 
-        // Another site's picture, a picture in a link (the link menu's), an opted-out one, one not loaded yet, text
-        foreach (['elsewhere', 'linked', 'off', 'loading', 'text'] as $id) {
+        // A picture in a link (the link menu's), an opted-out one, one not loaded yet, an inline data: one, text
+        foreach (['linked', 'off', 'loading', 'inline', 'text'] as $id) {
             self::assertFalse($facts['prevented'][$id], $id);
         }
-        self::assertCount(2, $facts['sent']);
+        self::assertCount(3, $facts['sent']);
         // Pressed again: one more menu; the same press heard twice: still one
-        self::assertSame(3, $facts['sentAfterRepeat']);
+        self::assertSame(4, $facts['sentAfterRepeat']);
     }
 
     /**

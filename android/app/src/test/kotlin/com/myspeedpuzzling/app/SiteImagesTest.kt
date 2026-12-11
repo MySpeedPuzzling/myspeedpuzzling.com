@@ -21,4 +21,24 @@ class SiteImagesTest {
         assertEquals("image/png", SiteImages.mimeType(File("a.png")))
         assertEquals("image/jpeg", SiteImages.mimeType(File("a.jpg")))
     }
+
+    @Test
+    fun picturesComeOnlyFromTheSiteAndTheImagesHost() {
+        val site = "https://myspeedpuzzling.com"
+        val images = "https://img.myspeedpuzzling.com"
+        assertEquals("$site/en/result-image/1?v=2", SiteImages.sourceOf("/en/result-image/1?v=2", site, images))
+        assertEquals("$images/preset/puzzle_large/a.jpg", SiteImages.sourceOf("$images/preset/puzzle_large/a.jpg", site, images))
+        // Another host, a look-alike host, userinfo tricks, a protocol-relative path, the bare host: never
+        for (refused in listOf(
+            "https://elsewhere.test/a.jpg",
+            "https://img.myspeedpuzzling.com.evil.test/a.jpg",
+            "https://img.myspeedpuzzling.com@evil.test/a.jpg",
+            "http://img.myspeedpuzzling.com/a.jpg",
+            "//evil.test/a.jpg",
+            "$images/",
+            "data:image/gif;base64,R0lGOD",
+        )) {
+            assertEquals(refused, null, SiteImages.sourceOf(refused, site, images))
+        }
+    }
 }

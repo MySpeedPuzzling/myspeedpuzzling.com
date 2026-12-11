@@ -44,7 +44,8 @@ class ImageMenuComponent(
         val fragment = delegate.destination.fragment
         val activity = fragment.activity ?: return
         // One menu at a time
-        if (!ShareUrls.isSitePath(path) || shown?.isShowing == true) return
+        // A picture the app may download (the site, the images host); any other gets nothing, as the WebView gives
+        if (SiteImages.sourceOf(path) == null || shown?.isShowing == true) return
 
         // The long press landed: the system's own long-press tick, as a native list's context menu gives
         fragment.view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)

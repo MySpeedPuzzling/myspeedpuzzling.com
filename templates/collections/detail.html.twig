@@ -172,6 +172,8 @@
                     logged_user: logged_user,
                     isOwnProfile: logged_user.profile is not null and logged_user.profile.playerId == collection.playerId,
                     viewer_puzzle_statuses: viewer_puzzle_statuses,
+                    owner_solved: owner_solved|default(null),
+                    owner_name: player_display_name(player.playerName, player.code),
                     source_collection_id: collection.collectionId ?? '__system_collection__',
                     currentCollectionId: collection.collectionId ?? '__system_collection__',
                 }) }}

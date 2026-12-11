@@ -1,6 +1,6 @@
 // Runs the real Stimulus controllers of a collection page (assets/controllers/collection_filter_controller.js and
 // collection_selection_controller.js, with the real @hotwired/stimulus) in jsdom for
-// tests/CollectionFilterScriptTest.php: the Solved / Lent chips, every sort, the sort remembered per collection, reset,
+// tests/CollectionFilterScriptTest.php: the Solved / Solved by the owner / Lent chips and a link's ?owner_solved, every sort, the sort remembered per collection, reset,
 // and 1,754 cards sorted with the selection controller on the same element. Tom Select is stubbed - the brand select is
 // not part of these scenarios. The scenarios' names come on stdin as a JSON list; one object of observed facts per
 // scenario is printed.
@@ -67,6 +67,7 @@ function card(c, selectable) {
         'data-manufacturer': c.brand,
         'data-solved': c.solved,
         'data-lent': c.lent,
+        'data-owner-solved': c.ownerSolved,
         'data-added': c.added,
         'data-name': c.name,
         'data-brand': c.brand,
@@ -79,14 +80,19 @@ function card(c, selectable) {
     return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox">` : ''}<span>${escape(c.name)}</span></div>`;
 }
 
-const chips = (target, name) => ['', '1', '0'].map((value) => `<input type="radio" name="${name}" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="${target}" data-action="change->collection-filter#filter">`).join('');
+// `urlParam` marks the group a link's parameter checks (collections/_filter_tools.html.twig: data-url-param)
+const chips = (target, name, urlParam = null) => ['', '1', '0'].map((value) => `<input type="radio" name="${name}" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="${target}"${urlParam ? ` data-url-param="${urlParam}"` : ''} data-action="change->collection-filter#filter">`).join('');
 
-async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
+// `page`: 'visitor' = "Solved by me" + "Solved by the owner" (marked for ?owner_solved), 'owner' = the owner's own
+// "Solved" marked for it, 'stranger' = "Solved by me" only (may not know the owner's solves)
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, page = null, query = '', sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
+    window.history.replaceState(null, '', `/en/collection/1${query}`);
     document.body.innerHTML = '';
     await settle();
     document.body.innerHTML = `
         <div data-controller="collection-filter${selection ? ' collection-selection' : ''}" data-collection-filter-sort-key-value="${sortKey}">
-            ${chips('solvedChip', 'solved')}
+            ${chips('solvedChip', 'solved', page === 'owner' ? 'owner_solved' : null)}
+            ${page === 'visitor' ? chips('ownerSolvedChip', 'ownerSolved', 'owner_solved') : ''}
             ${chips('lentChip', 'lent')}
             <select data-collection-filter-target="sortSelect" data-action="change->collection-filter#sort">${sortOptions.map((value) => `<option value="${value}">${value}</option>`).join('')}</select>
             <span data-collection-filter-target="visibleCount"></span>
@@ -132,7 +138,48 @@ const CARDS = [
     { id: 'p5', name: null, brand: null, pieces: 750, solved: null, lent: null, added: null, ean: null, score: null },
 ];
 
+// The owner's solves as a visitor who may know them gets them - p5 re-rendered by a stream carries none
+const OWNER_CARDS = CARDS.map((c, index) => ({ ...c, ownerSolved: c.id === 'p5' ? null : (index < 2 ? '1' : '0') }));
+const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:checked')].map((chip) => `${chip.name}=${chip.value}`);
+
 const scenarios = {
+    // "Solved by <owner>" chips with the viewer's own; a link's ?owner_solved checks the owner's group only
+    async ownerSolved() {
+        window.localStorage.clear();
+        await mount(OWNER_CARDS, { page: 'visitor' });
+        const none = shown();
+        pick('ownerSolved', '1');
+        const solvedByOwner = shown();
+        pick('ownerSolved', '0');
+        const notSolvedByOwner = shown();
+        // And not solved by me either
+        pick('solved', '0');
+        const neither = shown();
+        controller().reset();
+        const afterReset = { shown: shown(), chips: checkedChips() };
+
+        await mount(OWNER_CARDS, { page: 'visitor', query: '?owner_solved=1' });
+        const linkSolved = { shown: shown(), chips: checkedChips(), count: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent };
+
+        await mount(OWNER_CARDS, { page: 'visitor', query: '?owner_solved=0' });
+        const linkNotSolved = { shown: shown(), chips: checkedChips() };
+
+        // The owner opening their own link: their own "Solved" (data-solved)
+        await mount(OWNER_CARDS, { page: 'owner', query: '?owner_solved=1' });
+        const ownerPage = { shown: shown(), chips: checkedChips() };
+
+        // Somebody who may not know the owner's solves: no such group, the collection shows unfiltered
+        await mount(CARDS, { page: 'stranger', query: '?owner_solved=1' });
+        const stranger = { shown: shown(), chips: checkedChips() };
+
+        await mount(OWNER_CARDS, { page: 'visitor', query: '?owner_solved=yes&x=1' });
+        const junk = { shown: shown(), chips: checkedChips() };
+
+        window.history.replaceState(null, '', '/en/collection/1');
+
+        return { none, solvedByOwner, notSolvedByOwner, neither, afterReset, linkSolved, linkNotSolved, ownerPage, stranger, junk };
+    },
+
     // The viewer's Solved / Not solved and the owner's At home / Lent out - a card without the attribute stays
     async chips() {
         await mount(CARDS);

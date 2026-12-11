@@ -10200,6 +10200,13 @@ collection_tools:
         size: "Label size"
         small: "Small 64 × 38 mm (21 per sheet)"
         title: "Shelf labels"
+    owner_solved:
+        label: "Solved by %name% or not"
+        make_visible: "Show others which ones you solved"
+        marker: "Solved by %name%"
+        not_solved: "Not solved by %name%"
+        share: "Share the solved ones"
+        solved: "Solved by %name%"
     own:
         copies: "1 copy|%count% copies"
         in_collection: "In your collection"

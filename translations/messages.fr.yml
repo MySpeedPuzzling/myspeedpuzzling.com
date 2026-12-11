@@ -9947,6 +9947,13 @@ collection_tools:
         size: "Taille des étiquettes"
         small: "Petites 64 × 38 mm (21 par planche)"
         title: "Étiquettes d'étagère"
+    owner_solved:
+        label: "Résolus par %name% ou non"
+        make_visible: "Montrer aux autres lesquels vous avez résolus"
+        marker: "Résolu par %name%"
+        not_solved: "Pas résolus par %name%"
+        share: "Partager les résolus"
+        solved: "Résolus par %name%"
     own:
         copies: "%count% exemplaire|%count% exemplaires"
         in_collection: "Dans votre collection"

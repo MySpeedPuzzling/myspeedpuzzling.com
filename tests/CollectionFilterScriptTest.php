@@ -29,6 +29,28 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['solved=', 'lent='], $facts['chipsAfterReset']);
     }
 
+    public function testTheOwnersSolvesFilterAndALinkChecksOnlyTheOwnersGroup(): void
+    {
+        ['ownerSolved' => $facts] = $this->scenarios(['ownerSolved']);
+
+        $all = ['p1', 'p2', 'p3', 'p4', 'p5'];
+        self::assertSame($all, $facts['none']);
+        // p5 (re-rendered by a stream, no attribute) is never hidden by it
+        self::assertSame(['p1', 'p2', 'p5'], $facts['solvedByOwner']);
+        self::assertSame(['p3', 'p4', 'p5'], $facts['notSolvedByOwner']);
+        // Not solved by the owner and not by me: p1 / p4 are mine
+        self::assertSame(['p3', 'p5'], $facts['neither']);
+        self::assertSame(['shown' => $all, 'chips' => ['solved=', 'ownerSolved=', 'lent=']], $facts['afterReset']);
+
+        self::assertSame(['shown' => ['p1', 'p2', 'p5'], 'chips' => ['solved=', 'ownerSolved=1', 'lent='], 'count' => '3'], $facts['linkSolved']);
+        self::assertSame(['shown' => ['p3', 'p4', 'p5'], 'chips' => ['solved=', 'ownerSolved=0', 'lent=']], $facts['linkNotSolved']);
+        // The owner's own link on their own page: their own Solved
+        self::assertSame(['shown' => ['p1', 'p4', 'p5'], 'chips' => ['solved=1', 'lent=']], $facts['ownerPage']);
+        // Nobody else has the group: unfiltered, "Solved by me" untouched
+        self::assertSame(['shown' => $all, 'chips' => ['solved=', 'lent=']], $facts['stranger']);
+        self::assertSame(['shown' => $all, 'chips' => ['solved=', 'ownerSolved=', 'lent=']], $facts['junk']);
+    }
+
     public function testEverySortPutsCardsWithoutTheValueLast(): void
     {
         ['sorts' => $facts] = $this->scenarios(['sorts']);

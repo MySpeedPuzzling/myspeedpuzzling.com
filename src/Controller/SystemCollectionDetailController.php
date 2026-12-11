@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Services\CollectionAccess;
+use SpeedPuzzling\Web\Services\CollectionOwnerSolves;
 use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
 use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
@@ -38,6 +39,7 @@ final class SystemCollectionDetailController extends AbstractController
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
         readonly private CollectionAccess $collectionAccess,
         readonly private GetCollectionViewers $getCollectionViewers,
+        readonly private CollectionOwnerSolves $collectionOwnerSolves,
     ) {
     }
 
@@ -108,6 +110,8 @@ final class SystemCollectionDetailController extends AbstractController
             'viewer_puzzle_statuses' => $loggedPlayerProfile !== null && $loggedPlayerProfile->playerId !== $playerId
                 ? $this->getUserPuzzleStatuses->byPlayerId($loggedPlayerProfile->playerId)
                 : null,
+            // The owner's solves for somebody who may know them (CollectionOwnerSolves) - null for everybody else
+            'owner_solved' => $this->collectionOwnerSolves->forViewer($player, $loggedPlayerProfile, array_column($items, 'puzzleId')),
             'system_collection_id' => Collection::SYSTEM_ID,
             ...$display->templateParameters(),
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),

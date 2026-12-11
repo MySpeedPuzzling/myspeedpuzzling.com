@@ -4,8 +4,10 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
     </div>
     <div class="modal-body">
+        {# Saving goes back to the page it was opened from (the controller checks it again - ReturnUrl) #}
+        {% set return_path = safe_return_url(app.request.query.get('return')) %}
         {{ form_start(form, {
-            action: path('edit_solved_puzzles', {playerId: player.playerId}),
+            action: path('edit_solved_puzzles', return_path is not null ? {playerId: player.playerId, 'return': return_path} : {playerId: player.playerId}),
             attr: {'data-turbo': 'false'}
         }) }}
 

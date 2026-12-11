@@ -9914,6 +9914,13 @@ collection_tools:
         pages: "Páginas de etiquetas"
         empty: "No hay puzzles para los que imprimir etiquetas."
         pieces: "1 pieza|%count% piezas"
+    owner_solved:
+        label: "Resueltos por %name% o no"
+        make_visible: "Mostrar a otros cuáles has resuelto"
+        marker: "Resuelto por %name%"
+        not_solved: "No resueltos por %name%"
+        share: "Compartir los resueltos"
+        solved: "Resueltos por %name%"
     own:
         in_collection: "En tu colección"
         copies: "1 ejemplar|%count% ejemplares"

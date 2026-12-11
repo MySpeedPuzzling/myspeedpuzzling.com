@@ -47,6 +47,9 @@ The other four lists (wishlist, unsolved, solved, lend/borrow) have no sharing p
 refuses `Shared` (`ListCanNotBeShared`), their forms offer two choices only, and their gates are `!== Public` so a
 stray value fails closed. (No CHECK constraint on those columns: that would be a schema change.)
 
+So a chosen viewer sees the owner's solves on a shared collection ("Solved by Rodica", README "Owner tools", "Solved
+by the owner") only while her Solved puzzles list is public to everybody - a shared collection never opens that list.
+
 ## API v1
 
 - The owner sees `"shared"`; everybody else sees `"private"` for a shared collection they may open (the value never

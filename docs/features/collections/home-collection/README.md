@@ -256,7 +256,7 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   visitor's `viewer_puzzle_statuses`, none for a guest), `data-lent` (owner only), `data-added`, `data-name` /
   `data-brand` (folded), `data-ean` (the first one), `data-copies`. Chips "All / Solved / Not solved" ("Solved by me"
   for a visitor) and, for the owner, "All / At home / Lent out"; a card without the attribute (re-rendered by a stream)
-  is never hidden by them. Sort: Recently added (default), Oldest first, Name A–Z, Pieces ↑ / ↓, Brand A–Z, EAN, plus
+  is never hidden by them (the owner's solves for a visitor: "Solved by the owner" below). Sort: Recently added (default), Oldest first, Name A–Z, Pieces ↑ / ↓, Brand A–Z, EAN, plus
   the members' Easiest / Hardest; missing values last, equal pieces / brand / EAN by name. The sort is remembered per
   collection in `localStorage` (`collection-sort:<id>` / `collection-sort:main:<player>`; an option the page no longer
   offers is ignored; a throwing storage changes nothing) and Reset forgets it. One pass over the cards, display
@@ -267,6 +267,40 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   leaves the list), a new sort cancels the pending one; a list that is no flex / grid row moves the cards at once; the
   same order again writes nothing. `collection_selection_controller.js` recounts once per batch of disconnected
   checkboxes. The owner gets "Filter by my fields" → My data `?tab=puzzles&collection=<id|main>`.
+- **Solved by the owner** (2026-12-11, an Android tester who lends her puzzles to friends): on somebody else's
+  collection page a viewer who may know the owner's solves gets chips "All / Solved by Rodica / Not solved by Rodica"
+  (next to their own "Solved by me"; a guest gets only these), a quiet line "✓ Solved by Rodica" on each card she
+  solved and `data-owner-solved` on every card - and somebody who may not gets none of the three (no chips, no line,
+  no attribute in the HTML). **The rule** (`CollectionOwnerSolves`, the one place): the viewer sees the collection
+  (`CollectionAccess`, asked by the page before) **and** may see the owner's "Solved puzzles" list - that list is
+  public (it can never be shared with chosen people, `Player::changeSolvedPuzzlesVisibility()`), the owner is not
+  private to the viewer (`PlayerProfile::$isPrivate`, i.e. `PrivateProfileAccess`: a private owner only for a viewer
+  on the allow list), and no block either way (the viewer's own: `GetPlayerProfile::byId()` refuses the page; the
+  owner's of the viewer: read by the same statement). **Why:** which puzzles of a collection the owner solved is
+  derivable from the collection plus her Solved puzzles list, so a viewer who may open both learns nothing new; one
+  who may not open both learns nothing at all. It is stricter than the Solved puzzles page itself, which asks the
+  list's setting only (not the private profile, not the owner's block) - never more than any page shows. **"Solved"**
+  is exactly what that list shows this viewer: `GetPlayerSolvedPuzzles::solvedAmongForViewer()` shares
+  `allByPlayerId()`'s condition - alone or in a pair / team (`CountsAsSolve`, an unfinished result is none), a pair /
+  team with somebody the viewer blocked left out (`HiddenPlayers`), a result waiting for verification still a solve
+  (the list shows the puzzle, never a time - as the owner's own chips, `GetUserPuzzleStatuses`). Cost: **at most
+  one statement** (the owner's solves among the page's puzzles + her block of the viewer) - only once the list's
+  setting, the profile and the viewer's own blocks allow it (it also runs, and shows nothing, when she turns out to
+  have blocked the viewer); none for everybody else and none on the owner's own page (`CollectionOwnerSolvesTest`). Card re-rendered by a
+  stream: no attribute, never hidden by the chips. **A link with the filter on:** `?owner_solved=1` (or `0`) checks,
+  on connect, the chip group marked `data-url-param="owner_solved"` - "Solved by Rodica" for a visitor, the owner's
+  own "Solved" on her page (she opens her own link first), never a visitor's "Solved by me"; nobody else has such a
+  group (no access, or fewer than 4 puzzles - no filter bar), so the link opens the collection unfiltered, never an
+  error. **The owner shares it** from the filter bar: "Share the solved ones" (`_share_link_button.html.twig`:
+  the apps' native share sheet through the `share` bridge, Web Share on a phone's browser, copy + "Link copied" on
+  a desktop) - only where the link shows something: the collection is not private and her Solved puzzles list is
+  public. While that list is private she gets a quiet "Show others which ones you solved" opening its visibility
+  setting (the same modal as on the library; saving now goes back to the page it was opened from - `?return=`,
+  `ReturnUrl`, else the library as before) instead of a link that would filter nothing; a private collection gets
+  neither. Open: the Solved puzzles list can only be public or private, so friends see her solves only once she
+  makes that list public to everybody (`docs/TODO.md`). Guards: `CollectionOwnerSolvesTest`, `CollectionFilterScriptTest` (jsdom: chips, the parameter),
+  `PrivateProfileCanaryTest`, `BlocklistCanaryTest` (both directions + a team solve with a blocked member),
+  `SharedCollectionCanaryTest`.
 - **"Set a field…"** (selection bar, members; behind ⋯ on every screen): `SetFieldOnSelectedPuzzlesController`
   (`collection_selected_set_field`) - step 1 the owner's fields for collection puzzles (skipped with one), step 2 that
   field's input (`my_fields/_inputs.html.twig`), "Only where it is empty" (default) / "Overwrite", "Set for N puzzles".

@@ -73,7 +73,9 @@ reads reaction counts until Jan decides otherwise. The smart ranking (pick B) do
   (`player.wish_list_visibility` default `private`). The count is shown; the names are not ([D-q4](#decisions)).
 - **A filled ♡ means "on your wishlist"**, the same as the heart on the puzzle page (`_wishlist_toggle.html.twig`), not
   "I reacted here" ([D-want](#decisions)).
-- **Share is one tap in the apps, two on the web.** The proposal: "One tap makes a story-sized card … and opens the
+- **Share opens our own share sheet first, on every platform** (Jan 2026-12-11, [The share sheet](#the-share-sheet)
+  supersedes the next point): the card's preview, Square / Story, then Share, Copy image, Save image, Copy link.
+- *(Before 2026-12-11)* **Share is one tap in the apps, two on the web.** The proposal: "One tap makes a story-sized card … and opens the
   system share sheet". The apps do exactly that (⋯ → Share hands the image to the `share` bridge; the system sheet shows
   its own preview). The web opens a share page first (⋯ → Share → Share): Safari only counts a Web Share call as the
   user's when the file is already fetched before the tap, and the page shows whose name and photo go out
@@ -249,7 +251,44 @@ London Postcard                         38:41
   (`bi-download`) is the primary button and **Copy link** sits beside it (macOS Safari has `canShare({files})` and gets
   Share).
 
-### The share page (web)
+### The share sheet
+
+Built 2026-12-11 from Jan's decisions in `docs/features/mobile-apps/research/J-share-options.md` (end). One route
+(`result_social_share`, `ResultShareSheetController`), one body (`result_social/_share_sheet.html.twig`,
+`result_share_controller.js`) on every platform: the site modal (`share_modal.html.twig`, a bottom sheet on a phone)
+on the web, a page the apps present as their modal (`NativePathConfiguration::SHARE_SHEET_ROUTES`: Android bottom
+sheet, iOS large detent - the preview needs the height) - every Share entry links to it (`_share_button.html.twig`,
+`data-turbo-frame` `modal-frame` on the web, `_top` in the apps).
+
+- **Who:** the result's own people (`SolvedPuzzleDetail::isOwnedBy()` - the tracker or a registered pair/team member,
+  imported results included), 404 for everybody else. ⋯ on a feed row and the result detail: an owner gets "Share" (the
+  sheet - it has Copy link), everybody else only "Share link". The profile's ☰ "Share" and the recap's link open it too;
+  the recap's dead corner button is gone.
+- **Cards:** the **square card first** (`/result-image/{id}?v=…&e=<editor key>` - the owners' card with their photo);
+  the **story card** only where it was before (the tracker of a public result, `ReactableResult::canBeSharedBy`) - a
+  private owner and a pair member who did not track it get the square card only, never a story with a private name.
+  Square / Story is a segmented control (`btn-check`) shown only when both exist, with the "who sees" note under Story.
+- **The last choice is remembered** in the cookie `msp_share_format` (`ResultShareFormat`, a year, `SameSite=Lax`), read
+  by the server, so the sheet opens on it with no swap; a result without a story card opens on Square.
+- **Actions** (rendered by the server per platform, nothing pops in):
+  - web: Share (`navigator.share({files})`, shown when `canShare({files})`; the card is fetched when the sheet opens -
+    Safari's gesture rule), Copy image (`ClipboardItem` with a PNG, only where `ClipboardItem.supports('image/png')`),
+    Save image (a `download` link; primary when Share is missing), Copy link;
+  - apps with the `image-actions` bridge ([native-chrome.md "Image actions"](../mobile-apps/native-chrome.md#image-actions)):
+    Share (the `share` bridge, the system share sheet), Copy image, Save image (Photos add-only on iOS, Pictures on
+    Android 10+; Android 9 answers `unsupported` and the button goes), Copy link;
+  - **older app builds** (no `image-actions`): Share through today's `share` bridge + Copy link.
+  Every image handed to a shell is a site path (`sitePathOf`); the shells download from the site only. The page says
+  the answer in its own toast (`image_copied`, `image_saved`, `save_denied`, `action_failed`), except a copy Android
+  13+ confirms itself (`confirmed: true`).
+- **Room for later** (not built, Jan): a photo choice and Puzzled-like styles go under the format control.
+- **Layout:** the preview box has a fixed height (`clamp(12rem, min(48vh, 100dvh - 22rem), 26rem)`), the card is
+  contained in it (no jump between formats; the new card is decoded before the swap), a shimmer until it loads.
+- **Tests:** `ResultShareSheetTest` (who, cards, remembered format, every owner's Share entry opens a sheet, the apps'
+  buttons with/without `image-actions`), `ResultShareScriptTest` (the real controller in jsdom), `NativeContractTest`
+  (`image-actions` messages), `PrivateProfileCanaryTest` (private owner: square only; friend and strangers 404).
+
+### The share page (web, before 2026-12-11)
 
 - The preview is sized by the height available: an `aspect-ratio: 9 / 16` box with
   `max-height: calc(100dvh - <header> - <footer>)` and a shimmer behind it (no jump when the image arrives); the
@@ -478,7 +517,7 @@ EXIF/GPS from the photo), with Sentry spans `result_story` (photo read, draw, en
 (the share page opens, or the apps' bridge downloads) - never on a feed render. A reference image test like
 `GetResultImageTest` guards the drawing.
 
-**The share page** (`result_social_share`, GET, owner + public result only, 404 otherwise; the web's way in): the
+**The share page** (superseded 2026-12-11 by [The share sheet](#the-share-sheet); `result_social_share`, GET, owner + public result only, 404 otherwise; the web's way in): the
 preview (the very signed JPEG), the platform's buttons ([Per platform](#per-platform)), Copy link (the result detail's
 full-page URL, public for a public result). The shared text: "My finish of %puzzle% - MySpeedPuzzling".
 `story_share_controller.js` follows `puzzled_share_controller.js` (native bridge first; else `canShare({files})`; else
@@ -577,7 +616,7 @@ Endpoints (single-action controllers in `src/Controller/ResultSocial/`; localize
 | `result_social_react` | POST `kind`, `on`, `seq` | Turbo Stream ([D-react-answer](#decisions)): `replace` with `method="morph"` of every `.rx-<timeId>` (the feed card and an open detail modal at once), plus a `_toast_stream` for ♡ / errors; without the stream header a 303 back (`ReturnUrl`) |
 | `result_social_reactions` | GET `?offset=` (signed in) | the "who" list: native sheet page, site modal, or the inline frame (`Turbo-Frame` header) |
 | `result_social_counts` | GET `?ids=` (≤ 30) | JSON counts + own flags for the ids that pass `GetReactableResult` for the viewer; other ids are silently left out; `private, no-store` |
-| `result_social_share` | GET | the share page (owner + public result only) |
+| `result_social_share` | GET | the share sheet (the result's own people; the story card only for the tracker of a public result) |
 | `result_social_story_card` | GET | the image (owner-based gate, see above) |
 
 ### The react answer and stale state
@@ -610,7 +649,7 @@ comes back stale.
 | Rule | How | Canary / guard |
 |---|---|---|
 | Blocked players never show | the react gate and `result_social_counts` use the viewer's own blocks only (the result detail's rule); the "who" list filters `HiddenPlayers`; a reaction from a player the receiver blocks (either way) creates or bumps no notification; the bell row and the push name only a nameable applauder; "faster" checks blocks either way when sent and `notHidden()` (actor) when read | `BlocklistCanaryTest`: the who list (feed sheet + detail inline), the counts endpoint (a blocked owner's result id left out), **the blocked side reacting to the blocker's result gets the same response as anyone else** and writes no row for the blocker, the bell row of `ResultReactions` (a blocked applauder never named, no new row or reopen from them), a `FasterThanYou` row from a later-blocked finisher gone. `BlocklistQueryCoverageTest`: the new statements |
-| Private players masked | private reactors only in the closing count line, no name/code/avatar/link/id; the bell row names a private applauder only when `PrivateProfileAccess` reveals them to the owner; **the push never names a private applauder** (the worker reveals nobody); "faster" never from a private finisher; no Share, no card and no og tags for a private owner; a private member never on a pair's card; `result_social_counts` leaves out a private player's result the viewer may not see | `PrivateProfileCanaryTest` (grep the private player's id and code in the who list, bell row, push body, share page, card URL, counts JSON; memory `project_masked_rows_leak_ids`); `PrivateProfileQueryCoverageTest` |
+| Private players masked | private reactors only in the closing count line, no name/code/avatar/link/id; the bell row names a private applauder only when `PrivateProfileAccess` reveals them to the owner; **the push never names a private applauder** (the worker reveals nobody); "faster" never from a private finisher; no story card and no og tags for a private owner (her own share sheet offers the square card only); a private member never on a pair's card; `result_social_counts` leaves out a private player's result the viewer may not see | `PrivateProfileCanaryTest` (grep the private player's id and code in the who list, bell row, push body, share page, card URL, counts JSON; memory `project_masked_rows_leak_ids`); `PrivateProfileQueryCoverageTest` |
 | Times that need verification | no reactions row, no reacting, no card, no og tags; "faster" ignores them on both sides, waits an hour and re-checks (`suspicious`, a pending case, the scan's classifier), and its bell row disappears when the finisher's time is marked later | `SuspiciousTimeQueryCoverageTest` (new statements), handler tests |
 | Tracker-less results | no row, no reacting (no owner) | `TrackerlessTimeCanaryTest` adds the result detail of an imported result |
 | Secret puzzles | no row, no Want it (`SecretPuzzleAccess`), no card, no "faster" | `SecretPuzzleRouteCanaryTest` gets the `result_social_*` routes |
@@ -695,10 +734,10 @@ The entry to add (the `HOME_FEED` shape):
 - `src/Query/GetResultReactions.php`, `GetReactableResult.php`, `GetOvertakenPlayers.php`; results
   `src/Results/ResultSocial/ReactionCounts.php`, `Reactor.php`, `ReactableResult.php`.
 - `src/Controller/ResultSocial/`: `ReactToResultController`, `ResultReactionsController`,
-  `ResultReactionCountsController`, `ResultStoryShareController`, `ResultStoryCardController`.
+  `ResultReactionCountsController`, `ResultShareSheetController` (was `ResultStoryShareController`), `ResultStoryCardController`.
 - `templates/result_social/`: `_reactions.html.twig` (the row), `reactions.html.twig` + `_reactors.html.twig` (who),
   `share.html.twig` + `_share_buttons.html.twig`, `_react.stream.html.twig`, `_share_button.html.twig` (detail, recap).
-- `assets/controllers/reactions_controller.js`, `assets/controllers/story_share_controller.js`,
+- `assets/controllers/reactions_controller.js`, `assets/controllers/result_share_controller.js` (was `story_share_controller.js`),
   `assets/styles/_result-social.scss`.
 - Rate limiters `result_social_react`, `reaction_notify_per_reactor` (1 / 24 h per reactor + result),
   `push_reactions_per_result` (1 / 6 h), `push_reactions_per_player` (8 / 24 h).
@@ -737,7 +776,7 @@ The entry to add (the `HOME_FEED` shape):
   (record cards; the apps' image + link; Android channels), README (Status table: record cards as their own item;
   new-puzzler card with the smart ranking) + this file's "As built", `.claude/rules/features/home-feed.md` (summary +
   `paths:` for `src/**/ResultSocial/**`, `templates/result_social/**`, `assets/**/reactions*`,
-  `assets/**/story_share*`, `src/**/*Reaction*`, `src/Query/GetOvertakenPlayers.php`).
+  `assets/**/result_share*`, `src/**/*Reaction*`, `src/Query/GetOvertakenPlayers.php`).
 
 ## Translations (all 6: en, cs, de, es, fr, ja - none may fall back to English)
 
@@ -749,7 +788,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 | Block | Keys (en) |
 |---|---|
 | `reactions.*` | `applaud` Applaud · `applauded` You applauded · `want` Want it · `want_help` Want it - adds the puzzle to your wishlist · `count_applause` ICU "{count} applause" · `count_want` ICU "{count} want this puzzle" · `who_title` Applause · `who_more` Show more · `private_more` ICU "and {count} private puzzlers" · `added_wishlist` Added to your wishlist · `removed_wishlist` Removed from your wishlist · `undo` Undo · `failed` That didn't work - try again · `too_many` Too many taps - try again in a minute · `sign_in` Sign in to applaud |
-| `share_card.*` (page) | `title` Share your result · `share` Share (also the recap link's label since 2026-12-11 - `share_story` "Share to story" removed) · `save` Save image · `copy_link` Copy link · `copied` Link copied · `back` Back · `preview_alt` "Your finish of %puzzle%: %facts%" · `text` My finish of %puzzle% - MySpeedPuzzling · `failed` Sharing didn't work - try Save image |
+| `share_card.*` (page) | `title` Share your result · `share` Share (also the recap link's label since 2026-12-11 - `share_story` "Share to story" removed) · `save` Save image · `copy_link` Copy link · `copied` Link copied · `back` Back · `preview_alt` "Your finish of %puzzle%: %facts%" · `text` My finish of %puzzle% - MySpeedPuzzling · `failed` Sharing didn't work - try Save image · since the share sheet (2026-12-11; `story_image` removed): `format_label` Card format · `square` Square · `story` Story · `square_alt` Your result card of %puzzle% · `copy_image` Copy image · `image_copied` Image copied · `image_saved` Image saved · `save_denied` Saving needs access to your photos - allow it in Settings · `action_failed` That didn't work - please try again |
 | `share_card.*` (drawn) | `pieces` %count% pieces · `personal_best` Personal best · `rank` each locale's own pattern (see the card section) · `relax` Relax · `with` with %names% · `site` myspeedpuzzling.com (1st try / Unboxed reuse `first_attempt` / `unboxed`) |
 | `og.*` | `result_title` "%name%: %time% on %puzzle%" · `result_title_relax` "%name% finished %puzzle%" |
 | `notifications.reactions.*` | `applause_named` ICU "%name% and {others} others applauded your finish of %puzzle%" (0 others → "%name% applauded your finish of %puzzle%") · `applause_anonymous` ICU "{count} puzzlers applauded your finish of %puzzle%" · `and_want` ICU " · {count} want this puzzle" · `want_only` ICU "{count} puzzlers want %puzzle% after your finish" |
@@ -1174,7 +1213,8 @@ applause, and on the opened attempt also comments (the hook renders nothing on t
 thread to open), share and edit. The date stays on the attempt's first line as before (the same reason as the feed's
 time). The opened attempt's ✎ is in its footer; older attempts keep their inline ✎. The separate "Share" button is gone.
 
-**Share** (Jan, after the second look: "move the share under the 3 dots") - in ⋯, as menu items
+**Share** (Jan, after the second look: "move the share under the 3 dots"; since 2026-12-11 an owner's ⋯ has only
+"Share", the share sheet - [The share sheet](#the-share-sheet)) - in ⋯, as menu items
 (`result_social/_share_menu_items.html.twig`): "Share link" for everybody (`_share_link_button.html.twig`: the system share
 sheet, the apps' `share` bridge, else the link is copied) and "Story image" for the tracker of a public result (the
 existing story share: the share page on the web, the bridge with the image in the apps). A feed post's ⋯ is the one in

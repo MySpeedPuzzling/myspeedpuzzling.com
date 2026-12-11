@@ -115,6 +115,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             NavBadgesCapability.self,
             SystemBrowserComponent.self,
             ShareComponent.self,
+            // A result's share sheet: Copy image, Save image (ImageActionsComponent.swift, native-chrome.md "Image actions")
+            ImageActionsComponent.self,
             HapticComponent.self,
             PushComponent.self,
             AppSettingsComponent.self,

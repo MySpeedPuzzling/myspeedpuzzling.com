@@ -2499,11 +2499,20 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
         }
 
-        // Her own result: no counts for a stranger, no Share for her
+        // Her own result: no counts for a stranger, and no share sheet for anybody but her
         self::assertSame('{"counts":{}}', $this->get($browser, '/en/result-reactions/counts?ids=' . PuzzleSolvingTimeFixture::TIME_16));
-        TestingLogin::asPlayer($browser, self::OWNER);
         $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
         self::assertResponseStatusCodeSame(404);
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
+        self::assertResponseStatusCodeSame(404, 'Her friend opens the sheet of her result.');
+
+        // Her own sheet (Jan 2026-12-11): the square card as from her ☰ menu - never a story card, which would carry
+        // her name out
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $sheet = $this->get($browser, '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
+        self::assertStringContainsString('/result-image/' . PuzzleSolvingTimeFixture::TIME_16, $sheet);
+        self::assertStringNotContainsString('/story/', $sheet, 'A private owner\'s sheet offers a story card.');
     }
 
     /**

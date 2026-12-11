@@ -60,6 +60,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("link-menu", ::LinkMenuComponent), // = LinkMenuComponent.NAME
             // A long press on a picture of the site: Share, Save, Copy image (ImageMenuComponent.kt, native-chrome.md "Image menu")
             BridgeComponentFactory("image-menu", ::ImageMenuComponent), // = ImageMenuComponent.NAME
+            // A result's share sheet: Copy image, Save image (ImageActionsComponent.kt, native-chrome.md "Image actions")
+            BridgeComponentFactory("image-actions", ::ImageActionsComponent), // = ImageActionsComponent.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them

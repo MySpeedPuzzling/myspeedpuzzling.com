@@ -1,25 +1,17 @@
 {#
-    "Share" of a result's story card (docs/features/home-feed/phase-3-reactions-share.md "Per platform"): the caller
-    decides who may share (the tracker, a public result).
-    In the apps one tap: story_share_controller.js hands the signed image URL to the `share` bridge (iOS share sheet with
-    Instagram Stories, Android Sharesheet). On the web: the share page in the site modal (Safari counts a Web Share call
-    as the user's only when the file is fetched before the tap).
-    Inputs: time_id, puzzle_name, variant: 'menu' (a menu item - a post footer's share menu) | 'button' | 'link' (recap),
-    item_label (optional): the item's words instead of the variant's
+    "Share" of a result: opens its share sheet (docs/features/home-feed/phase-3-reactions-share.md "The share sheet", Jan
+    2026-12-11) - the caller decides who may share: the result's own people (its tracker, a pair/team member -
+    SolvedPuzzleDetail::isOwnedBy(); the sheet checks again and offers the story card only where it may).
+    The web: the site modal. The apps: a visit the path configuration presents as a native modal (SHARE_SHEET_ROUTES) -
+    every build, also those without `image-actions` (their sheet has Share + Copy link).
+    Inputs: time_id, variant: 'menu' (a menu item - a post's ⋯) | 'dropdown' (a Bootstrap dropdown's item - the ☰ menu) |
+    'button' | 'link' (recap), item_label (optional): the item's words instead of "Share", from_detail (optional): the
+    result detail's modal opens it (its Back link returns there)
 #}
 {% set tid = time_id|lower %}
 {#- The box with the arrow up on every platform (Jan 2026-12-09) -#}
 {% set icon = 'bi-box-arrow-up' %}
 {#- One word, "Share" (Jan 2026-12-11: "Share to story" puzzled a tester - an Instagram story or ours?); a menu names its item -#}
 {% set label = item_label is defined and item_label is not null ? item_label : 'share_card.share'|trans %}
-{% set classes = variant == 'menu' ? 'dropdown-item hf-menu-item' : (variant == 'button' ? 'btn btn-outline-primary btn-sm rx-share-button' : 'btn btn-link rx-share-link') %}
-{% if is_native_app() and native_bridge_component('share') %}
-    <button type="button" class="{{ classes }}" data-controller="story-share"
-            data-story-share-image-url-value="{{ result_story_card_url(tid) }}"
-            data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': puzzle_name}) }}"
-            data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
-            data-story-share-close-value="{{ 'forms.close'|trans }}"
-            data-action="story-share#share" data-testid="story-share"><i class="bi {{ icon }}{{ variant != 'menu' ? ' me-1' }}" aria-hidden="true"></i> {{ label }}</button>
-{% else %}
-    <a class="{{ classes }}" href="{{ result_story_share_url(tid) ~ (from_detail|default(false) ? '?from_detail=1') }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="story-share"><i class="bi {{ icon }}{{ variant != 'menu' ? ' me-1' }}" aria-hidden="true"></i> {{ label }}</a>
-{% endif %}
+{% set classes = {menu: 'dropdown-item hf-menu-item', dropdown: 'dropdown-item', button: 'btn btn-outline-primary btn-sm rx-share-button'}[variant] ?? 'btn btn-link rx-share-link' %}
+<a class="{{ classes }}" href="{{ result_story_share_url(tid) ~ (from_detail|default(false) ? '?from_detail=1') }}" data-turbo-frame="{{ is_web() ? 'modal-frame' : '_top' }}" rel="nofollow" data-testid="result-share-open"><i class="bi {{ icon }}{{ variant == 'menu' ? '' : ' me-' ~ (variant == 'dropdown' ? 2 : 1) }}" aria-hidden="true"></i> {{ label }}</a>

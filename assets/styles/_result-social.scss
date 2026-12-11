@@ -547,38 +547,46 @@ a.rx-count-link {
     font-size: .875rem;
 }
 
-// The share page: the preview sized by the height available, a shimmer behind it - no jump when the image arrives
-.story-share {
+// The share sheet (phase-3-reactions-share.md "The share sheet"): the chosen card in a box of ONE size for both formats
+// - its height from the space available, the card fitted inside it (a square or a 9:16 card), so switching the format
+// never moves the controls below; a shimmer until the picture is there
+.result-share {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: .75rem;
+    max-width: 30rem;
+    margin: 0 auto;
 }
 
-.story-share-preview {
+.result-share-preview {
     position: relative;
-    // Sized by its width, capped by the height available: a fixed height with `max-width` broke 9:16 in a narrow
-    // column (the image was cropped on both sides)
-    aspect-ratio: 9 / 16;
-    width: min(100%, calc(min(62vh, 100dvh - 14rem) * 9 / 16));
-    height: auto;
-    border-radius: $border-radius-lg;
-    overflow: hidden;
-    background: linear-gradient(100deg, $gray-200 30%, $gray-100 50%, $gray-200 70%);
-    background-size: 300% 100%;
-    animation: story-shimmer 1.4s linear infinite;
-    box-shadow: $box-shadow-sm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: clamp(12rem, min(48vh, 100dvh - 22rem), 26rem);
 
-    img {
+    .result-share-card {
         display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: $border-radius-lg;
+        box-shadow: $box-shadow-sm;
+        background: linear-gradient(100deg, $gray-200 30%, $gray-100 50%, $gray-200 70%);
+        background-size: 300% 100%;
+        animation: story-shimmer 1.4s linear infinite;
+        transition: opacity .15s ease;
     }
 
-    &.is-loaded {
+    &.is-loaded .result-share-card {
         animation: none;
         background: $gray-200;
+    }
+
+    // The other format is on its way: the shown card stays, dimmed a little
+    &.is-switching .result-share-card {
+        opacity: .6;
     }
 }
 
@@ -589,27 +597,62 @@ a.rx-count-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .story-share-preview {
+    .result-share-preview .result-share-card {
         animation: none;
+        transition: none;
     }
 }
 
-.story-share-actions {
-    display: flex;
-    gap: .5rem;
-    width: 100%;
-    justify-content: center;
+.result-share-formats {
+    margin: 0;
 
     .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         min-height: 44px;
     }
+}
 
-    @include media-breakpoint-down(sm) {
-        flex-direction: column;
+.result-share-note {
+    margin: 0;
+    text-align: center;
+    color: $text-muted;
+    font-size: $font-size-sm;
+}
 
-        .btn {
-            width: 100%;
-        }
+.result-share-options {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.result-share-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+}
+
+// Copy image, Save image, Copy link: side by side as far as they fit, each as wide as the others
+.result-share-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    > .btn {
+        flex: 1 1 8.5rem;
+        white-space: nowrap;
     }
 }
 

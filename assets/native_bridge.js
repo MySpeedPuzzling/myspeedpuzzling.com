@@ -29,8 +29,10 @@ export function hasNativeBridgeComponent(name) {
  * Sends one message to a bridge component of the shell, outside a BridgeComponent controller (e.g. `share` from the
  * share buttons). The bridge library loads only here, only in an app that has the component - never for web visitors.
  * Returns false when the shell does not advertise the component (the caller keeps its web behaviour).
+ * `onReply` (optional) gets the data of the shell's reply to this very message (e.g. `image-actions` answers `copy` /
+ * `save` with {result}) - the bridge library keeps the callback by the message's id.
  */
-export async function sendToNative(component, event, data = {}) {
+export async function sendToNative(component, event, data = {}, onReply = null) {
     if (!hasNativeBridgeComponent(component)) {
         return false;
     }
@@ -43,7 +45,9 @@ export async function sendToNative(component, event, data = {}) {
 
     const message = data.imageUrl === undefined ? data : { ...data, imageUrl: sitePathOf(data.imageUrl) };
 
-    window.HotwireNative.web.send({ component, event, data: { ...message, metadata: { url: window.location.href } } });
+    const callback = typeof onReply === 'function' ? (reply) => onReply(reply?.data ?? {}) : undefined;
+
+    window.HotwireNative.web.send({ component, event, data: { ...message, metadata: { url: window.location.href } }, callback });
 
     return true;
 }

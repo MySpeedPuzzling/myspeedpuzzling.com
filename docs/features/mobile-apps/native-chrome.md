@@ -46,7 +46,8 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials, tab, badge: unread count (0 = none)\|null, badgeLabel: spoken label with `%count%`\|null}]}` (an empty list clears the bar); `badges` → `{badges: [{id, badge}]}` (live counts, shells advertising `nav-badges`) | `connect` → `{id}` of the tapped button |
 | `nav-badges` | none (a name: `native_bridge_component('nav-badges')` in `_nav_buttons.html.twig`) | - | - | - |
 | `system-browser` | none (its presence is the signal) | - | - | - |
-| `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
+| `share` | `native_bridge.js` `sendToNative()` (share_link / share_image / result_share controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
+| `image-actions` | `result_share_controller.js` (a result's share sheet; the buttons only when advertised) | `copy`; `save` | `{imageUrl, title}` - `imageUrl` a path of this site | the same event → `{result: copied\|saved\|denied\|unsupported\|failed, confirmed?: true}` ("Image actions" below) |
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
 | `app-settings` | `barcode_scanner_controller.js` `openAppSettings` (the button only when advertised) | `open` | none | none - the shell opens the app's own page in the system settings ([rc-fixes.md](rc-fixes.md)) |
 | `tab-links` | none (a name: `native_bridge_component('tab-links')` in `native/welcome.html.twig`) | - | - | - (a link to another tab's start URL `/native/tab/<name>` selects that tab - "Open RC issues #8, #9, #11" below) |
@@ -2235,6 +2236,29 @@ absolute URLs (signed, fetched outside the page too) - their Share did nothing i
 `sendToNative()` (`assets/native_bridge.js`) now turns an `imageUrl` of this site into its path + query
 (`sitePathOf()`, `NativeBridgeShareScriptTest`); every installed build works with it. Confirmed on the emulator: the
 same message with the full URL shows nothing, with the path the share sheet - with a real signed story card (200 without a session).
+
+## Image actions (2026-12-11, both shells, needs new builds)
+
+**Why:** Jan's decisions on a result's share sheet (`research/J-share-options.md`, end; the sheet itself:
+[phase-3-reactions-share.md "The share sheet"](../home-feed/phase-3-reactions-share.md#the-share-sheet)): the apps get
+**Copy image** and **Save image** beside Share - a tester copies her card into her notes, others keep it in Photos.
+
+- **Bridge component `image-actions`** (both shells, `NativeContractTest::BRIDGE_COMPONENTS` +
+  `testTheImageActionsMessages`): the page sends `copy` or `save` `{imageUrl: a site path (sitePathOf), title}` and the
+  shell answers **the same event** (`sendToNative(…, onReply)` passes Hotwire Native's message callback through)
+  with `{result}`: `copied`, `saved`, `denied` (iOS: Photos access refused), `unsupported` (Android 9: saving would ask
+  for storage - the page hides Save), `failed`; Android 13+ adds `confirmed: true` to a copy (the system shows its own
+  clipboard preview, the page shows no toast). Every other answer becomes the page's own toast in the player's language
+  (`share_card.image_copied` / `image_saved` / `save_denied` / `action_failed`).
+- **The server renders the buttons per shell** (`native_bridge_component('image-actions')`): an older build shows only
+  Share (today's `share` bridge) + Copy link - nothing pops in, nothing dead.
+- **Android** `ImageActionsComponent.kt`: reuses `SiteImages.kt` (`sourceOf()` = the site's paths + the images host,
+  nothing else downloads; `download`, `copy` = a FileProvider content URI on the clipboard, `save` = MediaStore
+  `Pictures/MySpeedPuzzling`); the decisions in `object ImageActions` (`ImageActionsTest`).
+- **iOS** `ImageActionsComponent.swift`: downloads through `SiteImageDownload.swift` (only a path of the app's own
+  site - `siteURL(path:baseURL:)`, shared with `ShareComponent`), copy = `UIPasteboard` with the picture's bytes and
+  type, save = Photos **add-only** access (`NSPhotoLibraryAddUsageDescription`, already in Info.plist and the 6
+  `InfoPlist.strings`) + `PHAssetCreationRequest`; limited access still saves (`ImageActionsTests`).
 
 ## Sign in to continue (tester report 2026-12-09)
 

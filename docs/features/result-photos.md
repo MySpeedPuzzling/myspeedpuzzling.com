@@ -328,9 +328,10 @@ form, the time budget), against the isolated copy again:
   but somebody holding the exact URL can still open it. **Not purged yet** - a purge (Cloudflare by URL + the cache
   key on lily) is an open point for Jan (`docs/TODO.md`).
 - **Share card** (`/result-image/{timeId}`, public, no sign-in): two fixed variants (`ResultCardPhoto`). Whoever may edit
-  the result gets it over the cover as before - their pages (the recap, the ☰ menu of their rows) link it with
-  `?e=<key>` (an HMAC of the time id with the kernel secret, `result_card_editor_key()`), because the apps' share sheet
-  downloads the card without the web view's cookies. Everybody else (crawlers, a link passed on, a wrong key) gets the
+  the result gets it over the cover as before - their pages (the recap and the result's share sheet,
+  `ResultShareSheetController`, since 2026-12-11 the only places that mint it) link it with `?e=<key>` (an HMAC of the
+  time id with the kernel secret, `ResultCardPhoto::editorKey()`), because the apps' share sheet downloads the card
+  without the web view's cookies. Everybody else (crawlers, a link passed on, a wrong key) gets the
   cover only while `ResultPhotosVisibility::sqlShownToEveryone()` holds (switched on, not imported, the puzzle not
   hidden, nobody of the result private - the allow list does not count, the card is the same for whoever asks), else
   the box. `ResultImageVersion::of()` hashes the picture drawn, so the two variants are kept apart on the server and

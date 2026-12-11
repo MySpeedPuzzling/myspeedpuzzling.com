@@ -256,11 +256,13 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
         self::assertFalse($card->isEditorKey(PuzzleSolvingTimeFixture::TIME_01, $card->editorKey(self::TIME)));
         self::assertFalse($card->isEditorKey(self::TIME, ''));
 
-        // The owner's menu links their card; somebody else's page has no link with the key
+        // The owner's menu opens their share sheet, which shows their card; somebody else's page has no link with the key
         TestingLogin::asPlayer($browser, self::OWNER);
-        $link = (new Crawler($this->profileResults($browser)))->filter('[data-share-image-image-url-value*="' . self::TIME . '"]');
+        $link = (new Crawler($this->profileResults($browser)))->filter('[data-testid="result-share-open"][href*="' . strtolower(self::TIME) . '/share"]');
         self::assertCount(1, $link);
-        self::assertSame('/result-image/' . self::TIME . '?e=' . $card->editorKey(self::TIME), $link->attr('data-share-image-image-url-value'));
+        $sheet = $browser->request('GET', (string) $link->attr('href'));
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('e=' . $card->editorKey(self::TIME), (string) $sheet->filter('[data-result-share-target="preview"]')->attr('src'));
         TestingLogin::asPlayer($browser, self::VISITOR);
         self::assertStringNotContainsString($card->editorKey(self::TIME), $this->profileResults($browser));
     }

@@ -8214,6 +8214,11 @@ first_try:
     tolerated:
         body: "このパズルには初回としてマークされた記録が複数あります。変更はそのまま保存できます。都合のよいときに整理してください："
         review: "初回の重複を確認する"
+    earlier_result:
+        no_time: "タイムなし"
+        saved_by: "%name%が保存"
+        saved_by_other: "他の人が保存"
+        show: "記録を見る"
     earlier:
         title: "初回ではないかもしれません"
         body: "記録が初回になるのは、参加者全員がそのパズルを初めて組み立てた場合だけです。このまま保存することもできます。"
@@ -8222,7 +8227,6 @@ first_try:
         own_pair: "%date%の%names%とのペア記録"
         own_team: "%date%の%names%とのチーム記録"
         teammate_hold: "%name%はこのパズルの初回をすでに持っています（%date%）。"
-        own_earlier: "%date%にこのパズルをすでに組み立てています。"
         teammate_earlier: "%name%は%date%にこのパズルをすでに組み立てています。"
     page:
         title: "初回の重複"
@@ -8238,7 +8242,8 @@ first_try:
         team_with: "%names%とのチーム"
         late_title: "以前に組み立てた後に記録された初回（%count%）"
         late_intro: "これらの記録は初回としてマークされていますが、それより前の日にすでにパズルを組み立てています。以前の記録の日付が間違っているのかもしれません。判断はお任せします。"
-        late_row: "%date%にこのパズルをすでに組み立てています。"
+        late_earlier: "このパズルは以前にも組み立てています："
+        late_not_yours: "正しくない場合は、この記録を自分で編集できます（日付や参加者など）。削除できるのは保存した人だけです。"
         late_remove: "初回を外す"
         late_keep: "問題ないので非表示にする"
     flash:
@@ -8365,6 +8370,11 @@ review_results:
         row: "コピーの保存：%saved%、削除：%removed%"
         kept: "残っている記録"
         undo: "元に戻す"
+    settled:
+        title: "すでに解決済み"
+        intro: "以下の記録についてお尋ねしましたが、その後ペアまたはチームの別のメンバーが整理しました。"
+        row: "この記録の別のメンバーが%date%に自分のコピーを削除しました。プロフィールには1件だけ残っています。"
+        kept: "記録を見る"
     banner:
         duplicates: "重複しているかもしれない記録が%count%件あります。"
         auto_removed: "重複していた記録の余分なコピーを%count%件削除しました。"

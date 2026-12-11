@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\AutoRemovedResult;
 use SpeedPuzzling\Web\Results\DuplicateReviewCopy;
 use SpeedPuzzling\Web\Results\DuplicateReviewSet;
+use SpeedPuzzling\Web\Results\DuplicateSettledByOthers;
 use SpeedPuzzling\Web\Results\FirstTryPerson;
 use SpeedPuzzling\Web\Results\FirstTryPuzzle;
 use SpeedPuzzling\Web\Services\DuplicateResults\DuplicateSets;
@@ -34,6 +35,7 @@ use SpeedPuzzling\Web\Value\RemovedResultSnapshot;
 readonly final class GetPlayerDuplicateCases
 {
     public const int AUTO_REMOVED_DAYS = 90;
+    public const int SETTLED_BY_OTHERS_DAYS = 14;
 
     public function __construct(
         private Connection $database,
@@ -101,6 +103,80 @@ SQL;
                 keptTimeId: $row['kept_time_id'],
             );
         }, $rows);
+    }
+
+    /**
+     * The player's cases settled in the last days by somebody else deleting their copy: closed (copy deleted, or gone
+     * because a copy was deleted elsewhere), one of the two results no longer there, and the missing one saved by
+     * another person (only a copy's tracker can delete it). One per kept result - cases sharing it are one set.
+     * The suspicious flag plays no part: these are the player's own results, named to the player only.
+     *
+     * @return list<DuplicateSettledByOthers>
+     */
+    public function settledByOthersOf(string $playerId): array
+    {
+        $query = <<<SQL
+SELECT
+    c.time_a_id,
+    c.time_b_id,
+    c.resolved_at,
+    c.snapshot,
+    a.id IS NOT NULL AS a_exists
+FROM result_duplicate_case c
+LEFT JOIN puzzle_solving_time a ON a.id = c.time_a_id
+LEFT JOIN puzzle_solving_time b ON b.id = c.time_b_id
+WHERE c.player_id = :playerId
+    AND c.status IN (:statuses)
+    AND c.resolved_at > :since
+    AND (a.id IS NULL) <> (b.id IS NULL)
+ORDER BY c.resolved_at DESC, c.id
+SQL;
+
+        /** @var list<array{time_a_id: string, time_b_id: string, resolved_at: string, snapshot: string, a_exists: bool}> $rows */
+        $rows = $this->database->fetchAllAssociative($query, [
+            'playerId' => $playerId,
+            'statuses' => [DuplicateCaseStatus::CopyDeleted->value, DuplicateCaseStatus::Gone->value],
+            'since' => $this->clock->now()->modify('-' . self::SETTLED_BY_OTHERS_DAYS . ' days')->format('Y-m-d H:i:s'),
+        ], [
+            'statuses' => ArrayParameterType::STRING,
+        ]);
+
+        $settled = [];
+
+        foreach ($rows as $row) {
+            /** @var array<string, mixed> $snapshot */
+            $snapshot = json_decode($row['snapshot'], true, flags: JSON_THROW_ON_ERROR);
+            $deletedSide = $row['a_exists'] ? 'b' : 'a';
+            $keptTimeId = $row['a_exists'] ? $row['time_a_id'] : $row['time_b_id'];
+            $deletedTracker = $snapshot['tracker_' . $deletedSide] ?? null;
+            $deletedTrackerId = is_array($deletedTracker) && is_string($deletedTracker['id'] ?? null) ? $deletedTracker['id'] : null;
+
+            // Deleted by the player themselves (their own copy), or nobody we can tell: nothing to explain
+            if ($deletedTrackerId === null || strtolower($deletedTrackerId) === strtolower($playerId) || isset($settled[$keptTimeId])) {
+                continue;
+            }
+
+            $puzzleId = $snapshot['puzzle_id'] ?? null;
+            $puzzleName = $snapshot['puzzle_name'] ?? null;
+
+            if (!is_string($puzzleId) || !is_string($puzzleName)) {
+                continue;
+            }
+
+            $seconds = $snapshot['seconds'] ?? null;
+            $day = $snapshot['day_' . ($row['a_exists'] ? 'a' : 'b')] ?? null;
+
+            $settled[$keptTimeId] = new DuplicateSettledByOthers(
+                puzzleId: $puzzleId,
+                puzzleName: $puzzleName,
+                secondsToSolve: is_int($seconds) ? $seconds : null,
+                solvedDay: is_string($day) ? new DateTimeImmutable($day) : null,
+                settledAt: new DateTimeImmutable($row['resolved_at']),
+                keptTimeId: $keptTimeId,
+            );
+        }
+
+        return array_values($settled);
     }
 
     /**

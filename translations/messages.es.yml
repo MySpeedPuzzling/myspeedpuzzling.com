@@ -8225,6 +8225,11 @@ first_try:
     tolerated:
         body: "Este rompecabezas tiene más de un resultado marcado como primer intento. Puedes guardar tus cambios – y resolverlo cuando quieras:"
         review: "Revisar conflictos de primeros intentos"
+    earlier_result:
+        no_time: "sin tiempo"
+        saved_by: "guardado por %name%"
+        saved_by_other: "guardado por otra persona"
+        show: "Ver el resultado"
     earlier:
         title: "Puede que esto no sea un primer intento"
         body: "Un resultado es un primer intento solo si todos los que participan arman el rompecabezas por primera vez. Aun así puedes guardarlo tal cual."
@@ -8233,7 +8238,6 @@ first_try:
         own_pair: "Tu resultado en pareja con %names% del %date%"
         own_team: "Tu resultado en equipo con %names% del %date%"
         teammate_hold: "%name% ya tiene un primer intento de este rompecabezas (%date%)."
-        own_earlier: "Ya armaste este rompecabezas antes, el %date%."
         teammate_earlier: "%name% ya armó este rompecabezas antes, el %date%."
     page:
         title: "Conflictos de primeros intentos"
@@ -8249,7 +8253,8 @@ first_try:
         team_with: "equipo con %names%"
         late_title: "Primer intento registrado después de un armado anterior (%count%)"
         late_intro: "Estos resultados están marcados como primer intento, pero ya habías armado el rompecabezas un día anterior. Quizá la fecha del anterior esté mal – tú lo sabes mejor."
-        late_row: "Ya armaste este rompecabezas antes, el %date%."
+        late_earlier: "Ya armaste este rompecabezas antes:"
+        late_not_yours: "¿No es correcto? Puedes editar ese resultado tú mismo, por ejemplo la fecha o quién participó. Solo quien lo guardó puede eliminarlo."
         late_remove: "Quitar primer intento"
         late_keep: "Está bien, ocultar"
     flash:
@@ -8377,6 +8382,11 @@ review_results:
         row: "Copia guardada el %saved%, eliminada el %removed%."
         kept: "El resultado que se quedó"
         undo: "Deshacer"
+    settled:
+        title: "Ya resuelto"
+        intro: "Te preguntamos por estos resultados y desde entonces otra persona de la pareja o del equipo los ha resuelto."
+        row: "Otra persona de este resultado eliminó su copia el %date%. Queda una sola vez en tu perfil."
+        kept: "Ver el resultado"
     banner:
         duplicates: "%count% resultado quizá aparece dos veces.|%count% resultados quizá aparecen dos veces."
         auto_removed: "Eliminamos %count% copia sobrante de un resultado.|Eliminamos %count% copias sobrantes de resultados."

@@ -20,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * "Review your results" (docs/features/duplicate-results.md, "Review page"): results awaiting verification first
  * (docs/features/suspicious-time-review.md, "Where they see it"), results saved twice, copies removed
- * automatically, then the first-try conflicts and late first tries (docs/features/first-try-integrity.md) -
+ * automatically, cases somebody else of the pair or team settled lately, then the first-try conflicts and late first tries (docs/features/first-try-integrity.md) -
  * always the signed-in player's own.
  *
  * `?from=rc-<contactId>` = opened from a "Your results" e-mail; the visit is recorded for the admin funnel.
@@ -63,6 +63,7 @@ final class ReviewResultsController extends AbstractController
             'answered_suspicious_times' => $this->getPlayerSuspiciousTimes->recentlyAnsweredOf($player->playerId),
             'duplicates' => $this->getPlayerDuplicateCases->openOf($player->playerId),
             'auto_removals' => $this->getPlayerDuplicateCases->autoRemovalsOf($player->playerId),
+            'settled_by_others' => $this->getPlayerDuplicateCases->settledByOthersOf($player->playerId),
             'conflicts' => $this->getFirstTryTimes->conflictsOf($player->playerId),
             'late_first_tries' => $this->getFirstTryTimes->lateFirstTriesOf($player->playerId),
         ]);

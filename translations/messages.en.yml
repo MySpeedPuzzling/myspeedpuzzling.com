@@ -8745,6 +8745,11 @@ first_try:
     tolerated:
         body: "This puzzle has more than one result marked as a first try. You can save your changes – and sort it out whenever you like:"
         review: "Review first-try conflicts"
+    earlier_result:
+        no_time: "no time"
+        saved_by: "saved by %name%"
+        saved_by_other: "saved by somebody else"
+        show: "Show the result"
     earlier:
         title: "This might not be a first try"
         body: "A result is a first try only if everyone in it solves the puzzle for the first time. You can still save it as it is."
@@ -8753,7 +8758,6 @@ first_try:
         own_pair: "Your pair result with %names% from %date%"
         own_team: "Your team result with %names% from %date%"
         teammate_hold: "%name% already has a first try of this puzzle (%date%)."
-        own_earlier: "You solved this puzzle before, on %date%."
         teammate_earlier: "%name% solved this puzzle before, on %date%."
     page:
         title: "First-try conflicts"
@@ -8769,7 +8773,8 @@ first_try:
         team_with: "team with %names%"
         late_title: "First try logged after an earlier solve (%count%)"
         late_intro: "These results are marked as a first try, but you had solved the puzzle on an earlier day already. Maybe the date of the earlier one is wrong – you know best."
-        late_row: "You solved this puzzle earlier, on %date%."
+        late_earlier: "You solved this puzzle earlier:"
+        late_not_yours: "Not right? You can edit that result yourself, for example its date or who was in it. Only the person who saved it can delete it."
         late_remove: "Remove first try"
         late_keep: "It's fine, hide this"
     flash:
@@ -8895,6 +8900,11 @@ review_results:
         row: "Copy saved %saved%, removed %removed%."
         kept: "The result that stayed"
         undo: "Undo"
+    settled:
+        title: "Already sorted out"
+        intro: "We asked you about these results, and somebody else in the pair or team has sorted them out since."
+        row: "Another person in this result deleted their copy on %date%. It stays on your profile once."
+        kept: "Show the result"
     banner:
         duplicates: "%count% result may show up twice.|%count% results may show up twice."
         auto_removed: "We removed %count% extra copy of a result.|We removed %count% extra copies of results."

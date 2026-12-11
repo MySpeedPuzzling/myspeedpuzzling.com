@@ -19,6 +19,15 @@
     {%- endif -%}
 {%- endmacro -%}
 
+{#- An earlier solve of the player's: named in full - its people, its time or none, who saved it - with a link, so
+    they can find it and check it (a result somebody else saved is easy to forget) -#}
+{%- macro own_earlier(line) -%}
+    {{ _self.own_result(line) }}
+    {%- if line.time.secondsToSolve is null %} ({{ 'first_try.earlier_result.no_time'|trans }}){% endif -%}
+    {%- if line.savedBy is not null %} · {{ line.savedBy != '' ? 'first_try.earlier_result.saved_by'|trans({'%name%': line.savedBy}) : 'first_try.earlier_result.saved_by_other'|trans }}{% endif %}
+    · <a href="{{ path('puzzle_result_detail', {timeId: line.time.timeId}) }}" target="_blank" rel="noopener">{{ 'first_try.earlier_result.show'|trans }}</a>
+{%- endmacro -%}
+
 {#- The same time from the same day comes first: a copy of a first try is no case for "make this my first try" -#}
 {{ include('duplicate_check/_notice.html.twig', {duplicates: duplicates|default(null), confirmed: duplicate_confirmed|default(false)}) }}
 {% set duplicate_first = duplicates|default(null) is not null and duplicates.blocks(duplicate_confirmed|default(false)) %}
@@ -116,7 +125,7 @@
                 <ul class="mb-2 ps-3">
                     {% for line in assessment.earlierLines %}
                         {% if line.kind == 'own' %}
-                            <li>{{ 'first_try.line.own_earlier'|trans({'%date%': line.date|format_date('medium')}) }}</li>
+                            <li data-testid="first-try-own-earlier">{{ _self.own_earlier(line) }}</li>
                         {% else %}
                             <li>{{ 'first_try.line.teammate_earlier'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
                         {% endif %}

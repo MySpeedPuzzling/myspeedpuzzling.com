@@ -8291,6 +8291,11 @@ first_try:
     tolerated:
         body: "Ce puzzle a plusieurs résultats marqués comme première tentative. Vous pouvez enregistrer vos modifications – et régler cela quand vous voulez :"
         review: "Vérifier les conflits de premières tentatives"
+    earlier_result:
+        no_time: "sans temps"
+        saved_by: "enregistré par %name%"
+        saved_by_other: "enregistré par quelqu’un d’autre"
+        show: "Voir le résultat"
     earlier:
         title: "Ce n’est peut-être pas une première tentative"
         body: "Un résultat n’est une première tentative que si tous ses participants assemblent le puzzle pour la première fois. Vous pouvez tout de même l’enregistrer tel quel."
@@ -8299,7 +8304,6 @@ first_try:
         own_pair: "Votre résultat en duo avec %names% du %date%"
         own_team: "Votre résultat en équipe avec %names% du %date%"
         teammate_hold: "%name% a déjà une première tentative pour ce puzzle (%date%)."
-        own_earlier: "Vous avez déjà assemblé ce puzzle auparavant, le %date%."
         teammate_earlier: "%name% a déjà assemblé ce puzzle auparavant, le %date%."
     page:
         title: "Conflits de premières tentatives"
@@ -8315,7 +8319,8 @@ first_try:
         team_with: "équipe avec %names%"
         late_title: "Première tentative enregistrée après un assemblage antérieur (%count%)"
         late_intro: "Ces résultats sont marqués comme première tentative, alors que vous aviez déjà assemblé le puzzle un jour précédent. La date du précédent est peut-être erronée – vous le savez mieux que personne."
-        late_row: "Vous avez déjà assemblé ce puzzle auparavant, le %date%."
+        late_earlier: "Vous avez déjà assemblé ce puzzle auparavant :"
+        late_not_yours: "Ce n’est pas juste ? Vous pouvez modifier ce résultat vous-même, par exemple sa date ou qui y a participé. Seule la personne qui l’a enregistré peut le supprimer."
         late_remove: "Retirer la première tentative"
         late_keep: "C’est correct, masquer"
     flash:
@@ -8441,6 +8446,11 @@ review_results:
         row: "Copie enregistrée le %saved%, retirée le %removed%."
         kept: "Le résultat conservé"
         undo: "Annuler"
+    settled:
+        title: "Déjà réglé"
+        intro: "Nous vous avons interrogé sur ces résultats, et quelqu’un d’autre du duo ou de l’équipe les a réglés depuis."
+        row: "Une autre personne de ce résultat a supprimé sa copie le %date%. Il reste une seule fois sur votre profil."
+        kept: "Voir le résultat"
     banner:
         duplicates: "%count% résultat est peut-être en double.|%count% résultats sont peut-être en double."
         auto_removed: "Nous avons retiré %count% copie en trop d’un résultat.|Nous avons retiré %count% copies en trop de résultats."

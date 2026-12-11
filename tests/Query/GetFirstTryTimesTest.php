@@ -117,6 +117,27 @@ final class GetFirstTryTimesTest extends KernelTestCase
         self::assertSame([], $this->lateOnScenarioPuzzle(PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
+    public function testALateFirstTryNamesTheEarlierResultAndWhoSavedIt(): void
+    {
+        // Admin saved a pair with Sarah long ago; Sarah's own later solo is marked as her first try
+        $pair = $this->scenario->add(FirstTryScenario::ADMIN_USER_ID, ['#player4'], daysAgo: 10);
+        $late = $this->scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 5, firstTry: true);
+
+        $found = null;
+
+        foreach ($this->query->lateFirstTriesOf(PlayerFixture::PLAYER_WITH_STRIPE) as $lateFirstTry) {
+            if ($lateFirstTry->time->timeId === $late) {
+                $found = $lateFirstTry;
+            }
+        }
+
+        self::assertNotNull($found);
+        self::assertSame($pair, $found->earlier->timeId);
+        self::assertFalse($found->earlier->isTrackedBy(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame('Admin User', $found->earlier->tracker()?->label());
+        self::assertSame($this->scenario->daysAgo(10)->format('Y-m-d'), $found->earlier->solvedDay());
+    }
+
     public function testAPuzzleWithAConflictIsNotListedAsLate(): void
     {
         $this->scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 10);

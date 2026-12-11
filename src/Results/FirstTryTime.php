@@ -58,6 +58,14 @@ readonly final class FirstTryTime
         return null;
     }
 
+    /**
+     * Who saved the result, as the viewer may see them - null when that is nobody the viewer may be shown.
+     */
+    public function tracker(): null|FirstTryPerson
+    {
+        return $this->person($this->trackerPlayerId);
+    }
+
     public function isGroup(): bool
     {
         return count($this->people) > 1;

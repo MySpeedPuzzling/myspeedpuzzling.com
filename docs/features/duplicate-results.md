@@ -276,8 +276,14 @@ translated into all 6 locales like the rest of the player-facing UI (the first-t
    - Only the tracker can delete a copy. A teammate copy usually has two trackers → each sees "Delete my copy"; the
      first deletion closes the case for both. A copy tracked by someone else: "Only Petr can delete it." No "remove
      me from this group" here - it would turn the tracker's pair into a solo time (`group-time-editing.md`).
-2. **Removed automatically** (last 90 days) - each with **Undo**.
-3. First-try conflicts and late first tries as today. Deleting a twin often resolves a first-try conflict too.
+2. **Already sorted out** (last 14 days, `GetPlayerDuplicateCases::settledByOthersOf()`, added 2026-12-11) - a case
+   of the player closed because **somebody else** of the pair or team deleted their copy (`copy_deleted`, or `gone`
+   with one copy missing; the missing copy's tracker from the case snapshot is not the player), one row per kept
+   result with a link to it. Who deleted is not named (they may be private or blocked for the player). Why: the
+   e-mail goes out, a teammate deletes their copy an hour later, and the player who clicks the e-mail's button found
+   only "Nothing to review" with no word on what happened (a player's mail, 2026-12-10).
+3. **Removed automatically** (last 90 days) - each with **Undo**.
+4. First-try conflicts and late first tries as today. Deleting a twin often resolves a first-try conflict too.
 
 The recap after saving shows a twin straight away with the same actions. The player's results list marks open cases
 ("Possibly saved twice").

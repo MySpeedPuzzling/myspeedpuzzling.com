@@ -222,13 +222,16 @@ conflict AS (
 late AS (
     SELECT
         marked.id,
+        -- The earliest result from an earlier day: the row names it, so the player can find it (and see who saved it)
         (
-            SELECT MIN(earlier.solved_at)
+            SELECT earlier.id
             FROM mine earlier
             WHERE earlier.puzzle_id = marked.puzzle_id
                 AND earlier.id <> marked.id
                 AND CAST(earlier.solved_at AS DATE) < CAST(marked.solved_at AS DATE)
-        ) AS earlier_solved_at
+            ORDER BY earlier.solved_at, earlier.id
+            LIMIT 1
+        ) AS earlier_id
     FROM mine marked
     WHERE marked.first_attempt = true
         AND marked.puzzle_id NOT IN (SELECT puzzle_id FROM conflict)
@@ -240,13 +243,13 @@ late AS (
 SELECT
     {$this->timeColumns()},
     {$this->puzzleColumns()},
-    late.earlier_solved_at
+    late.earlier_id
 FROM late
 INNER JOIN puzzle_solving_time pst ON pst.id = late.id
 INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
 INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 {$this->participantsJoin()}
-WHERE late.earlier_solved_at IS NOT NULL
+WHERE late.earlier_id IS NOT NULL
 ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id, participant.position
 SQL;
 
@@ -256,20 +259,58 @@ SQL;
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ]);
 
+        if ($rows === []) {
+            return [];
+        }
+
         $times = $this->hydrateTimes($rows);
+        $earlierTimes = $this->byIds(array_values(array_unique(array_map(
+            fn (array $row): string => $this->string($row, 'earlier_id'),
+            $rows,
+        ))));
         $late = [];
 
         foreach ($rows as $row) {
             $timeId = $this->string($row, 'time_id');
+            $earlier = $earlierTimes[$this->string($row, 'earlier_id')] ?? null;
+
+            if ($earlier === null) {
+                continue;
+            }
 
             $late[$timeId] ??= new LateFirstTry(
                 $this->hydratePuzzle($row),
                 $times[$timeId],
-                new DateTimeImmutable($this->string($row, 'earlier_solved_at')),
+                $earlier,
             );
         }
 
         return array_values($late);
+    }
+
+    /**
+     * The given results with everybody who took part, as the signed-in player may see them.
+     *
+     * @param list<string> $timeIds
+     * @return array<string, FirstTryTime>
+     */
+    private function byIds(array $timeIds): array
+    {
+        if ($timeIds === []) {
+            return [];
+        }
+
+        $query = <<<SQL
+SELECT {$this->timeColumns()}
+FROM puzzle_solving_time pst
+{$this->participantsJoin()}
+WHERE pst.id IN (:timeIds)
+ORDER BY pst.id, participant.position
+SQL;
+
+        return $this->hydrateTimes($this->database->fetchAllAssociative($query, ['timeIds' => $timeIds], [
+            'timeIds' => ArrayParameterType::STRING,
+        ]));
     }
 
     /**

@@ -258,7 +258,14 @@ readonly final class FirstTryAssessor
                 $seen[$id] = true;
 
                 if ($id === $viewer) {
-                    $lines[] = new FirstTryNoticeLine(kind: FirstTryNoticeLine::OWN, date: $time->solvedAt, time: $time);
+                    // Named in full - who else was in it and who saved it - so the player can find it and check it
+                    $lines[] = new FirstTryNoticeLine(
+                        kind: FirstTryNoticeLine::OWN,
+                        date: $time->solvedAt,
+                        time: $time,
+                        with: $this->labelsOf($time, $viewer),
+                        savedBy: $time->isTrackedBy($viewer) ? null : ($time->tracker()?->label() ?? ''),
+                    );
                 } else {
                     $lines[] = new FirstTryNoticeLine(kind: FirstTryNoticeLine::TEAMMATE, date: $time->solvedAt, time: $time, person: $person);
                 }

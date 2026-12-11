@@ -112,6 +112,27 @@ final class HiddenPlayers implements ResetInterface
         return " AND ({$teamColumn} IS NULL OR NOT ({$puzzlers} @> ANY (ARRAY[{$members}])){$viewerTookPart})";
     }
 
+    /**
+     * {@see self::sqlExclude()} for a reader who is not the viewer of this request - their own blocks read in SQL
+     * (`$reader` = a bound parameter or column holding their id). For what is computed on somebody else's behalf, e.g.
+     * a player's bell count published from the request of the player who commented (GetNotifications::countUnreadForReader()).
+     */
+    public static function sqlExcludeBlockedBy(string $column, string $reader): string
+    {
+        return " AND ({$column} IS NULL OR {$column} NOT IN (SELECT reader_block.blocked_id FROM user_block reader_block WHERE reader_block.blocker_id = {$reader}))";
+    }
+
+    /**
+     * {@see self::sqlExcludeTeam()} for a reader who is not the viewer of this request (see sqlExcludeBlockedBy()):
+     * their pair/team times stay whole.
+     */
+    public static function sqlExcludeTeamBlockedBy(string $teamColumn, string $reader): string
+    {
+        $puzzlers = "({$teamColumn}::jsonb -> 'puzzlers')";
+
+        return " AND ({$teamColumn} IS NULL OR NOT EXISTS (SELECT 1 FROM user_block reader_block WHERE reader_block.blocker_id = {$reader} AND {$puzzlers} @> jsonb_build_array(jsonb_build_object('player_id', reader_block.blocked_id::text))) OR {$puzzlers} @> jsonb_build_array(jsonb_build_object('player_id', lower(CAST({$reader} AS text)))))";
+    }
+
     public function reset(): void
     {
         $this->resolved = false;

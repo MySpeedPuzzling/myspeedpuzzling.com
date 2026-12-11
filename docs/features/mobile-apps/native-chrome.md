@@ -275,8 +275,10 @@ minimum version compares `app.version` only; the minimum build compares the buil
     and `native_nav_buttons_controller.js` sends **only that badge** as `badges` (never the page's older notifications
     count - the store is shared by all tabs). Back in the foreground the page asks `GET /native/unread-counts`
     (`NativeUnreadCountsController`, JSON, 204 for a guest) and sends both fresh counts - at most every 15 s across all
-    the app's pages (`localStorage` `msp-unread-counts-at`). The notifications count is not pushed live (neither is
-    the web bell's) - it follows every page load and the foreground.
+    the app's pages (`localStorage` `msp-unread-counts-at`). The notifications count is live too since 2026-12-11: the
+    player's `/notifications-count/{player}` topic (`notifications/_unread_count_stream.html.twig`) replaces
+    `#native-nav-badge-notifications` the same way, and only that badge goes to the shell
+    (docs/features/notifications.md "Live badge").
   - Both shells keep the last counts in one store (`NavBadgeStore`), so every tab's bar follows the newest report.
     Shells without `nav-badges` keep the unread icons (`bell.badge`, `messages_unread`).
 - Older shells (no `top-bar`) keep the layouts below.

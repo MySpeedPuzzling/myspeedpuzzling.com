@@ -2,6 +2,7 @@
 paths:
   - "src/Controller/Native/**"
   - "templates/messaging/_unread_badge_stream.html.twig"
+  - "templates/notifications/_unread_count_stream.html.twig"
   - "src/Services/Native/**"
   - "src/Services/PlatformDetector.php"
   - "src/Value/NativeAuthHandoff.php"

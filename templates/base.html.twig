@@ -347,8 +347,9 @@
                         {% set notifications_count = notifications_count is defined ? notifications_count : (logged_user.profile is not null ? get_notifications.countUnreadForPlayer(logged_user.profile.playerId) : 0) %}
 
                         {% if logged_user.profile is not null %}
-                            {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them on the first open); the link still leads to the page for a middle click #}
-                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}">
+                            {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them on the first open); the link still leads to the page for a middle click. Live: the Mercure stream replaces the hidden count (notifications/_unread_count.html.twig), the controller redraws the badge and its label (docs/features/notifications.md "Live badge") #}
+                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}" data-notifications-dropdown-label-value="{{ 'accessibility.notifications_count'|trans({'%count%': '__COUNT__'}) }}">
+                                {{ include('notifications/_unread_count.html.twig', {count: notifications_count}) }}
                                 <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
                                     <div class="navbar-tool-icon-box {{ notifications_count > 0 ? 'bg-secondary' }}" data-notifications-dropdown-target="box">
                                         {# Counted up to GetNotifications::BADGE_CAP (100) only #}

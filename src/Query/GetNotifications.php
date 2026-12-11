@@ -43,7 +43,23 @@ readonly final class GetNotifications
      */
     public function countUnreadForPlayer(string $playerId): int
     {
-        $notHidden = $this->notHidden();
+        return $this->countUnread($playerId, $this->notHidden());
+    }
+
+    /**
+     * The same count for a reader who is not this request's viewer - the live bell (docs/features/notifications.md
+     * "Live badge") publishes a player's count from the request of whoever commented or applauded, or from a worker
+     * that has no viewer at all. The hidden-player rule then comes from the reader's own blocks, read in the same
+     * statement (HiddenPlayers::sqlExcludeBlockedBy()), never from the request's viewer: exactly what the reader's
+     * own page shows.
+     */
+    public function countUnreadForReader(string $playerId): int
+    {
+        return $this->countUnread($playerId, self::notHiddenForReader());
+    }
+
+    private function countUnread(string $playerId, string $notHidden): int
+    {
         $socialShown = $this->socialRowsShown();
         $cap = self::BADGE_CAP;
 
@@ -2987,10 +3003,33 @@ SQL;
             return '';
         }
 
-        $solvingTimeNotHidden = $this->hiddenPlayers->sqlExclude('COALESCE(notification.actor_player_id, pst.player_id)')
-            . $this->hiddenPlayers->sqlExcludeTeam('pst.team');
-        $initiatorNotHidden = $this->hiddenPlayers->sqlExclude('conv.initiator_id');
-        $partnerRequestNotHidden = $this->hiddenPlayers->sqlExclude('notification.actor_player_id');
+        return self::notHiddenBy(
+            $this->hiddenPlayers->sqlExclude(...),
+            $this->hiddenPlayers->sqlExcludeTeam(...),
+        );
+    }
+
+    /**
+     * notHidden() by the blocks of the reader bound as `:playerId` (countUnreadForReader())
+     */
+    private static function notHiddenForReader(): string
+    {
+        return self::notHiddenBy(
+            static fn (string $column): string => HiddenPlayers::sqlExcludeBlockedBy($column, ':playerId'),
+            static fn (string $teamColumn): string => HiddenPlayers::sqlExcludeTeamBlockedBy($teamColumn, ':playerId'),
+        );
+    }
+
+    /**
+     * @param \Closure(string): string $exclude
+     * @param \Closure(string): string $excludeTeam
+     */
+    private static function notHiddenBy(\Closure $exclude, \Closure $excludeTeam): string
+    {
+        $solvingTimeNotHidden = $exclude('COALESCE(notification.actor_player_id, pst.player_id)')
+            . $excludeTeam('pst.team');
+        $initiatorNotHidden = $exclude('conv.initiator_id');
+        $partnerRequestNotHidden = $exclude('notification.actor_player_id');
 
         return <<<SQL
  AND (notification.target_solving_time_id IS NULL OR EXISTS (

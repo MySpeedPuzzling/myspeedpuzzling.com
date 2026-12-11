@@ -89,10 +89,11 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('POST', '/en/result/' . self::TIME . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseIsSuccessful();
-        // 14 statements + 6 of transaction control (the doctrine_transaction middleware, two savepoints): the session's
+        // 15 statements + 6 of transaction control (the doctrine_transaction middleware, two savepoints): the session's
         // account and profile, the gate's reactable read and its re-check under the lock in the handler, the reaction,
-        // the receiver's player, blocks and settings, the bell row's find and write, and the answer's fresh counts
-        $this->assertQueryCountAtMost($browser, 20, 'the react POST');
+        // the receiver's player, blocks and settings, the bell row's find and write, the receiver's bell count after the
+        // commit (notifications.md "Live badge") and the answer's fresh counts
+        $this->assertQueryCountAtMost($browser, 21, 'the react POST');
 
         // As the site modal / the apps' sheet opens it: the session's account and profile, the reactable result, the
         // applauders in one statement

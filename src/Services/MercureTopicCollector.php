@@ -31,6 +31,8 @@ final class MercureTopicCollector implements ResetInterface
         $baseTopics = [
             '/unread-count/' . $playerId,
             '/conversations/' . $playerId,
+            // The bell's unread count (docs/features/notifications.md "Live badge")
+            MercureNotifier::notificationsCountTopic($playerId),
             // The progress of the player's spreadsheet imports (ImportProgress). One topic per player, not per
             // import: a topic of one page would be dropped whenever another request rewrites the subscribe cookie
             ImportProgress::topicOf($playerId),

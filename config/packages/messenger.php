@@ -7,6 +7,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use SpeedPuzzling\Web\Message\DeleteObsoletePuzzleImage;
 use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
+use SpeedPuzzling\Web\Message\PublishNotificationCounts;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
@@ -73,6 +74,9 @@ return App::config([
                         // that Sentry discards). See the class docblock.
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\UnwrapHttpExceptionMiddleware',
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\ClearEntityManagerMiddleware',
+                        // Outside the transaction (and the locks) on purpose: the live bell publishes the counts of
+                        // the players whose bell rows changed only after the outermost message committed
+                        'SpeedPuzzling\Web\Services\MessengerMiddleware\PublishNotificationCountsMiddleware',
                         // Outside doctrine_transaction on purpose: the per-key lock of a
                         // SerializedByLock message is released only after the commit.
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\LockUntilCommittedMiddleware',
@@ -201,6 +205,9 @@ return App::config([
                 // transaction (HandledOutsideTransaction); a busy provider is tried again by the transport's backoff, a push
                 // older than an hour is dropped instead. NotificationCreated rides the Events\* rule below
                 PushFollowedPlayerTime::class => 'async',
+                // The live bell of a time's followers (more than PublishNotificationCountsMiddleware::INLINE_LIMIT
+                // players) - never hundreds of counts in the request that saved the time
+                PublishNotificationCounts::class => 'async',
                 DeliverPush::class => 'async',
                 SendPlayerContentDigest::class => 'content_digest_emails',
                 // Home's feed log (docs/features/home-feed/phase-2-feed.md "Write path"): queued by the sync

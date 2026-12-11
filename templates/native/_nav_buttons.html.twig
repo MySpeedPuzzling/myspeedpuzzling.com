@@ -69,9 +69,9 @@
             {# The notifications page passes its count (0 - it has just marked everything read), like the web header #}
             {% set nav_unread = notifications_count is defined ? notifications_count : get_notifications.countUnreadForPlayer(nav_profile.playerId) %}
             {% if nav_badges %}
-                {# A shell drawing count badges (`nav-badges`): plain icons, the counts beside the buttons (live: the
-                   messages count by Mercure - messaging/_unread_badge_stream.html.twig - and both when the app comes
-                   back to the foreground, native_unread_counts) #}
+                {# A shell drawing count badges (`nav-badges`): plain icons, the counts beside the buttons (live: both
+                   counts by Mercure - messaging/_unread_badge_stream.html.twig, notifications/_unread_count_stream.html.twig -
+                   and both when the app comes back to the foreground, native_unread_counts) #}
                 <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
                    data-ios-image="bubble.left.and.bubble.right" data-android-image="messages"
                    data-badge-label="{{ 'native_chrome.buttons.messages_unread'|trans }}"></a>

@@ -1,0 +1,12 @@
+{# The live bell (MercureNotifier::notifyNotificationsCountChanged(), docs/features/notifications.md "Live badge"): numbers only #}
+<turbo-stream action="replace" target="notifications-unread-count">
+    <template>
+        {{ include('notifications/_unread_count.html.twig') }}
+    </template>
+</turbo-stream>
+{# The apps' native top bar (native/_nav_badge.html.twig; nothing to replace on the web) #}
+<turbo-stream action="replace" target="native-nav-badge-notifications">
+    <template>
+        {{ include('native/_nav_badge.html.twig', {for: 'notifications', count: count}) }}
+    </template>
+</turbo-stream>

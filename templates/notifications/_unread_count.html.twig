@@ -1,0 +1,6 @@
+{#
+    The bell's unread count as data (docs/features/notifications.md "Live badge"): the Mercure stream
+    notifications/_unread_count_stream.html.twig replaces it, and notifications_dropdown_controller.js redraws the
+    visible badge from it. Only a number - the stream is rendered in somebody else's request or on a worker.
+#}
+<data hidden id="notifications-unread-count" value="{{ count }}" data-notifications-dropdown-target="unread"></data>

@@ -193,18 +193,46 @@ final class MercureNotifier implements ResetInterface
     }
 
     /**
+     * The live bell (docs/features/notifications.md "Live badge"): the reader's unread count, on their own private
+     * topic. Only a number - rendered in somebody else's request or on a worker, so nothing translated nor personal.
+     *
+     * @return bool false = the hub did not take it (logged)
+     */
+    public function notifyNotificationsCountChanged(string $playerId, int $count): bool
+    {
+        $html = $this->twig->render('notifications/_unread_count_stream.html.twig', [
+            'count' => $count,
+        ]);
+
+        return $this->publish(new Update(
+            self::notificationsCountTopic($playerId),
+            $html,
+            private: true,
+        ));
+    }
+
+    public static function notificationsCountTopic(string $playerId): string
+    {
+        return '/notifications-count/' . strtolower($playerId);
+    }
+
+    /**
      * Fail-open: live updates are a convenience - a hub that is down or restarting must never fail the request or
      * roll back the handler that changed the data (e.g. a system message sent from a marketplace handler).
      */
-    private function publish(Update $update): void
+    private function publish(Update $update): bool
     {
         try {
             $this->hub->publish($update);
+
+            return true;
         } catch (\Throwable $exception) {
             $this->logger->warning('Could not publish a Mercure update', [
                 'topics' => $update->getTopics(),
                 'exception' => $exception,
             ]);
+
+            return false;
         }
     }
 

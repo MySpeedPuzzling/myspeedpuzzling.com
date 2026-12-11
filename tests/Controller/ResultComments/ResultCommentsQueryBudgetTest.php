@@ -99,9 +99,9 @@ final class ResultCommentsQueryBudgetTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // account, profile, gate, mute check, the handler's gate and author under the lock, insert, the shadow check,
         // the receivers' blocks, player and settings, the bell row's find and write, the answer's gate, summary and
-        // thread, the author's read mark (find + write: 22 → 24 with the unread mark, phase-4-comments.md "Unread mark")
-        // - plus transaction control
-        $this->assertQueryCountAtMost($browser, 24, 'the comment POST');
+        // thread, the author's read mark (find + write: 22 → 24 with the unread mark, phase-4-comments.md "Unread mark"),
+        // the receiver's bell count after the commit (24 → 25, notifications.md "Live badge") - plus transaction control
+        $this->assertQueryCountAtMost($browser, 25, 'the comment POST');
 
         $this->startCountingQueries($browser);
         $browser->request('POST', '/en/result/' . self::TIME . '/comments/seen', ['_token' => 'csrf-token'], server: ['HTTP_ORIGIN' => 'http://localhost']);

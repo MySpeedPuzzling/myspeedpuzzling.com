@@ -693,7 +693,9 @@
                             </div>
                         
                                                 
-                                                                                <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown">
+                                                                                <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="/en/notifications-dropdown" data-notifications-dropdown-label-value="Notifications (__COUNT__)">
+                                <data hidden id="notifications-unread-count" value="0" data-notifications-dropdown-target="unread"></data>
+
                                 <a class="navbar-tool " rel="nofollow" href="/en/notifications" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="Notifications (0)" data-notifications-dropdown-target="toggle">
                                     <div class="navbar-tool-icon-box " data-notifications-dropdown-target="box">
                                                                                 <span class="navbar-tool-label bg-secondary text-dark " aria-hidden="true" data-notifications-dropdown-target="count">0</span>
@@ -1381,7 +1383,7 @@
 
                     <div data-controller="mercure-hub"
                  data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
-                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;&#x5D;"
+                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000003&quot;&#x5D;"
                  style="display: none;"></div>
         
     </body>

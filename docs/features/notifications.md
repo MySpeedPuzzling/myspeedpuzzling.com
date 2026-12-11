@@ -5,7 +5,8 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
 ## What the reader sees
 
 - **Bell**: the unread count (`GetNotifications::countUnreadForPlayer()`, an index-only scan of
-  `custom_notification_unread` on every page). Guests get the plain bell, which leads to sign-in.
+  `custom_notification_unread` on every page), live over Mercure ("Live badge" below). Guests get the plain bell,
+  which leads to sign-in.
 - **Dropdown**: a click on the bell opens the newest 8 (`NotificationsDropdownController::SIZE`) with **Show all** under
   them. `notifications_dropdown_controller.js` loads them into `<turbo-frame id="notifications-dropdown">` on the first
   open only, so a page view that never opens it costs nothing. The answer marks everything read, like opening the
@@ -91,6 +92,50 @@ first 100 take 0.08 ms (production, 2026-10-26). An index-only scan of `custom_n
 as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of changed rows
 (`Version20261026235000`) instead of the server's 20 % / 10 %: at the defaults it went unvacuumed from 2026-09-11 and
 the count read every row from the table anyway (Heap Fetches = rows).
+
+## Live badge (2026-12-11)
+
+The bell's count follows without a reload, like the Messages count (Jan 2026-12-11: a reply to a comment reached the
+other player only after a refresh).
+
+- **Topic** `/notifications-count/<playerId>` (`MercureNotifier::notificationsCountTopic()`), private. It is one of
+  `MercureTopicCollector::getAllTopicsForPlayer()`'s base topics, so the chat's mechanism carries it: the subscribe
+  cookie (`MercureSubscribeCookieListener`, JWT with the signed-in player's topics only) and the layout's
+  `mercure-hub` controller (`match=` per topic). Guests have neither - no subscription. Costs no statement on a page.
+- **Update** = `notifications/_unread_count_stream.html.twig`: a Turbo Stream replacing the hidden
+  `<data id="notifications-unread-count" value="N">` beside the bell (`notifications/_unread_count.html.twig`) and the
+  apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
+  `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge, its colours and the bell's label
+  (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). A count
+  above 0 makes a list loaded before stale (the frame's `src` is dropped, the next open loads it again); a 0 - the
+  dropdown's own "everything read" - keeps it.
+- **The apps**: the same stream replaces their top bar's hidden notifications badge; `native_nav_buttons_controller.js`
+  sends a replaced badge to the shell (`badgeTargetConnected`), exactly as for Messages. The `native_unread_counts`
+  poll stays for a WebView that comes back from the background.
+- **One chokepoint, after the commit**: `PublishNotificationCountsMiddleware` (bus middleware outside the transaction
+  and the locks). While a handler writes, `NotificationCountChanges` collects the readers: `NotificationCountListener`
+  (Doctrine entity listener: every `Notification` persisted, updated - `happenedAgain()`, `readBy()`, the import's
+  reopen - or removed) and `NotificationRepository`'s bulk statements (`addForSolvingTime()`, the mark-read UPDATEs -
+  only when they changed a row). When the outermost message has committed (depth 0, no transaction open) each reader is
+  published once, however many rows and nested messages changed; a message that throws publishes nothing.
+- **The count** is `GetNotifications::countUnreadForReader()` - the badge's statement with the hidden-player rule taken
+  from the reader's own `user_block` rows in SQL (`HiddenPlayers::sqlExcludeBlockedBy()` / `sqlExcludeTeamBlockedBy()`),
+  never from the request's viewer (the commenter) and also right on a worker (no viewer). One COUNT per reader per
+  commit; "everything read" publishes 0 without one.
+- **On the worker**: a time's followers (`addForSolvingTime()`, written in the add-result request by the sync
+  `NotifyWhenPuzzleSolved` - `NotificationCountChanges::changedOnWorker()`), however few, and any batch of more than
+  `PublishNotificationCountsMiddleware::INLINE_LIMIT` (10) readers go out as `PublishNotificationCounts` (async, chunks
+  of 100, outside a transaction): the add-result request never waits for a count or the hub. Everything else is
+  published in the request that wrote the row - comment, applause, the seen beacon, the dropdown / page mark-read and
+  any handler writing a bell row inline make one hub call per reader (3 s cap, `mercure.php`).
+- **Fail-open**: a hub that is down (`MercureNotifier::publish()` logs a warning) or a failing count ends the batch and
+  is logged; the write is committed already and the request answers as usual.
+- **Not live** (the next page view or the apps' poll is right): changes with no bell-row write - a withdrawn applause,
+  a deleted comment, a new block, a row removed by a database cascade.
+- Guards: `LiveBellTest` (comment, applause, dropdown, seen beacon each publish once to the right topic with the
+  reader's count; the reader's blocks, never the requester's; rolled back = nothing; the followers' fan-out queued; hub
+  down; guest / own-topic subscription), `NotificationsLiveBadgeScriptTest` (the controller in jsdom: no redraw on
+  connect, a pushed count redraws badge + label, stale only above 0), `LiveUpdatesSubscriptionTest` (the base topics).
 
 ## Retention (`myspeedpuzzling:prune-read-notifications`)
 

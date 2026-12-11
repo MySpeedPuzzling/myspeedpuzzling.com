@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\PartnerListing;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\PuzzlingTeam;
+use SpeedPuzzling\Web\Services\NotificationCounts\NotificationCountChanges;
 use SpeedPuzzling\Web\Value\NotificationType;
 
 readonly final class NotificationRepository
@@ -25,6 +26,8 @@ readonly final class NotificationRepository
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        // The live bell: these statements pass no entity, so they note their readers themselves
+        private NotificationCountChanges $notificationCountChanges,
     ) {
     }
 
@@ -79,6 +82,11 @@ readonly final class NotificationRepository
                 $params,
                 $types,
             );
+        }
+
+        // Written in the add-result request (NotifyWhenPuzzleSolved): their counts always go out from the worker
+        foreach ($playerIds as $playerId) {
+            $this->notificationCountChanges->changedOnWorker($playerId);
         }
     }
 
@@ -241,7 +249,7 @@ readonly final class NotificationRepository
     {
         $qb = $this->entityManager->createQueryBuilder();
 
-        $qb->update(Notification::class, 'n')
+        $marked = $qb->update(Notification::class, 'n')
             ->set('n.readAt', ':time')
             ->where('n.player = :playerId')
             ->andWhere('n.readAt IS NULL')
@@ -249,6 +257,10 @@ readonly final class NotificationRepository
             ->setParameter('playerId', $playerId)
             ->getQuery()
             ->execute();
+
+        if ($marked > 0) {
+            $this->notificationCountChanges->allRead($playerId);
+        }
     }
 
     /**
@@ -264,7 +276,7 @@ readonly final class NotificationRepository
             return;
         }
 
-        $this->entityManager->createQueryBuilder()
+        $marked = $this->entityManager->createQueryBuilder()
             ->update(Notification::class, 'n')
             ->set('n.readAt', ':time')
             ->where('n.player = :playerId')
@@ -275,6 +287,10 @@ readonly final class NotificationRepository
             ->setParameter('types', array_map(static fn (NotificationType $type): string => $type->value, $types))
             ->getQuery()
             ->execute();
+
+        if ($marked > 0) {
+            $this->notificationCountChanges->changed($playerId);
+        }
     }
 
     /**

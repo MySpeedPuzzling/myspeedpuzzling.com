@@ -4,32 +4,29 @@ A player's 2026 as a short, Instagram-style story - pieces, hours, months, colou
 placing the last piece, the community's year - and a share image at the end. Free, no members-only number in it.
 The name **"Puzzled 2026"** is the brand and is never translated.
 
-Status (2026-12-08): built, ships **dark** behind the flag `PUZZLED_2026` (admins only, everybody else 404).
-Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/feature_flags.md` "PUZZLED_2026" and
-"PUZZLED_2026_ANNOUNCEMENT". Rule file for sessions: `.claude/rules/features/puzzled.md`.
+Status (2026-12-11): **live for everybody** - built dark behind `PUZZLED_2026` (2026-12-08), launched by removing the
+flag on 2026-12-11 (`docs/features/feature_flags.md` "Retired: `PUZZLED_2026`"). Loose ends and cuts: `docs/TODO.md`
+"Puzzled 2026". The announcement modal keeps its own switch: feature_flags.md "PUZZLED_2026_ANNOUNCEMENT". Rule file
+for sessions: `.claude/rules/features/puzzled.md`.
 
 ## The gate
 
 - **`PuzzledFeature`** (`src/Services/Puzzled/`) is the single decision point:
-  - `isVisibleTo(?PlayerProfile)`: an admin (`AdminAccessVoter::ADMIN_ACCESS`) always; anyone else signed in and only
-    with the flag on;
-  - `isOwnCardServed(PlayerProfile $owner)`: a card image is decided by its **owner**, never the session (the apps
-    download it without cookies - "Share images"): flag on → every owner's card, flag off → only an admin's own;
+  - `isVisibleTo(?PlayerProfile)`: every signed-in player (an admin too);
   - `isMosaicServedTo(?PlayerProfile $viewer, string $ownerId)`: the colour slide's picture, asked by the story page
-    with the session - an admin always (the `?as=` preview shows it too), the owner of the year once the flag is on;
-  - `isPublicPageVisible()`: the public page's gate - the flag on (anybody, guests too), or an admin while dark;
-    `isPublicPageOpenTo(PuzzledPublicPage)` adds the owner's opt-in and no block either way ("The public page").
-- **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
-  parameter, no `.env` line), bound as `$puzzled2026`.
-- **Twig:** `puzzled_visible()` (`PuzzledTwigExtension`) wraps every link - a viewer the gate keeps out gets no trace
-  in the HTML, not the URL, not the name.
-- **While dark:** everybody but an admin gets a **404** - a guest too, never a 403, never a sign-in redirect. With the
-  flag on, a guest opening the story goes through the sign-in and back.
-- **Admin preview `?as={code}`:** another player's story, read-only. Non-admins get a 404 before the code is looked up
-  (also with the flag on). An "Admin preview" bar, no share buttons, no phone QR code; the share step shows the
+    with the session - an admin always (the `?as=` preview shows it too), else the owner of the year;
+  - `isPublicPageOpenTo(PuzzledPublicPage)`: the owner's opt-in and no block either way ("The public page") - anybody,
+    guests too;
+  - `isAdmin()`: the `?as=` preview.
+- A card image needs no session: its signed URL is its gate (the apps download it without cookies - "Share images").
+- **Twig:** `puzzled_visible()` (`PuzzledTwigExtension`) wraps every link - a viewer the gate keeps out (a guest, a
+  player without a solve of the year) gets no trace in the HTML, not the URL, not the name.
+- A guest opening the story goes through the sign-in and back.
+- **Admin preview `?as={code}`:** another player's story, read-only. Non-admins get a 404 before the code is looked
+  up. An "Admin preview" bar, no share buttons, no phone QR code; the share step shows the
   player's card and style chips read-only with the note "Admin preview - sharing is off" (Jan 2026-12-09).
-- `PuzzledGateTest` reads every `puzzled_*` route from the router and asks each as a guest, a player and an admin with
-  the flag off and on - a new route fails it until it has its entry in `ROUTES`.
+- `PuzzledGateTest` reads every `puzzled_*` route from the router and asks each as a guest, a player and an admin - a
+  new route fails it until it has its entry in `ROUTES`.
 
 | Route | Path | What |
 |---|---|---|
@@ -426,14 +423,12 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
   hour of `SHARED_CACHE_SECONDS`, like a player who went private), and the switch's answer
   hands the share step the new URLs (`cards`, `applyCards()` in `puzzled_share_controller.js`).
 
-Per request: signature → owner → `isCardServedTo()` = `isOwnCardServed()` (dark: a non-admin's card 404s even when
-signed) or an admin's session (the preview; `private, no-store` while dark, so no cache keeps it) → recap → facts
-rebuilt, version + extension compared (any failure = 404): **an outdated URL is a 404 even when its file is still
+Per request: signature → owner → recap → facts rebuilt, version + extension compared (any failure = 404): **an outdated URL is a 404 even when its file is still
 kept** (a player who went private never keeps their name on an old card) → the kept file, or drawn.
 
-**Caching:** flag on - `public, max-age=3600` (`SHARED_CACHE_SECONDS`, never immutable: a shared cache keeps an old
-card at most an hour after its owner went private), not turned private for a signed-in browser; while dark -
-`private, no-store`. Kept on local disk by `CardCache` (kind `puzzled`, `cards/puzzled/<playerId>/<version>.<ext>`,
+**Caching:** `public, max-age=3600` (`SHARED_CACHE_SECONDS`, never immutable: a shared cache keeps an old card at most
+an hour after its owner went private), not turned private for a signed-in browser (while dark, until 2026-12-11:
+`private, no-store`). Kept on local disk by `CardCache` (kind `puzzled`, `cards/puzzled/<playerId>/<version>.<ext>`,
 `KEEP_HOURS` = 48). A cover storage cannot read becomes a colour tile (warning logged), never a failed card.
 
 ### The share slide
@@ -545,7 +540,7 @@ All behind `puzzled_visible()` (the gate AND a year with a solve):
   `Puzzled2026AnnouncementRule`: only when its own switch `PUZZLED_2026_ANNOUNCEMENT` is on **and**
   `PuzzledStoryAvailability::isStoryFor()` (the gate and a solve of the year); while off nothing is claimed.
 
-`PuzzledEntryPointsTest`: every entry point and the modal per flag/switch state and viewer.
+`PuzzledEntryPointsTest`: every entry point per viewer and the modal per switch state and viewer.
 
 ## Translations
 
@@ -593,8 +588,7 @@ Jan 2026-12-09: a player may open their whole story to anybody with the link - o
   a guest goes through the sign-in and back; shown also to a signed-in viewer with a story) or "Discover
   MySpeedPuzzling" (a signed-in viewer without a solve this year), and Watch again. Close leads to the homepage; the
   desktop QR code to the public page.
-- **Gate, one 404 for every refusal**, decided before anything says whether the code exists: `isPublicPageVisible()`
-  (dark: admins only - and they see only opted-in pages here; anybody else's story only through `?as=`); then
+- **Gate, one 404 for every refusal**, decided before anything says whether the code exists:
   `GetPuzzledPublicPage::byCode()` with the viewer → `isPublicPageOpenTo()` = opted in (+ confirmed when private) and
   no block between owner and viewer; then the owner by `GetPlayerProfile` and a solve of the year (`hasYear`).
   `X-Robots-Tag: noindex` + `<meta name="robots" content="noindex">`, `private, no-store`; not in the sitemap, no
@@ -676,11 +670,10 @@ answers) for "you"/"your", and the owner's own story for its own wording.
 dispatches the same messages a page does (community, then one player or everybody with a solve), each only while
 stale; a failing player is logged and skipped, the run then fails. **Not scheduled** - an optional warm-up.
 
-## Switching it on
+## Launch
 
-1. `PUZZLED_2026=1` in production's environment - the story, its cards and the entry points open for every signed-in
-   player. Nothing else (no migration, no cron, no app build).
-2. Optional: `PUZZLED_2026_ANNOUNCEMENT=1` for the web announcement modal.
+Launched 2026-12-11 by removing the flag `PUZZLED_2026` (no migration, no cron, no app build). Optional:
+`PUZZLED_2026_ANNOUNCEMENT=1` on production for the web announcement modal.
 
 ## Not built
 

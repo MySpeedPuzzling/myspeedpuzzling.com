@@ -54,26 +54,26 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
     {
         // The series, its occurrences, the going counts (2026-10-08: 3, the old page 4)
         yield 'series, guest' => [self::HARBOR, null, 3];
-        // + the viewer's going/follow rows, the permissions statement and the signed-in overhead (4)
-        yield 'series, player' => [self::HARBOR, PlayerFixture::PLAYER_REGULAR, 9];
+        // + the viewer's going/follow rows, the permissions statement and the signed-in overhead (5 since 2026-12-11:
+        // + the Puzzled 2026 menu row's solve check, PuzzledStoryAvailability - admins paid it from 2026-12-09)
+        yield 'series, player' => [self::HARBOR, PlayerFixture::PLAYER_REGULAR, 10];
         // The same for an admin: the navbar's XP ring reads the viewer's own profile row (no query of its own)
-        // The organiser rows are an admin: + the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability, 2026-12-09)
         yield 'series, organiser' => [self::HARBOR, PlayerFixture::PLAYER_ADMIN, 10];
         // Nothing coming: no going counts
         yield 'series without editions, guest' => [self::SUMMIT, null, 2];
-        yield 'series without editions, player' => [self::SUMMIT, PlayerFixture::PLAYER_REGULAR, 8];
+        yield 'series without editions, player' => [self::SUMMIT, PlayerFixture::PLAYER_REGULAR, 9];
         // The old edition page + results per round, + the Results block's top 3 of the latest finished round (Sprint 1,
         // solo times: GetRoundResults' one statement - detail-pages.md "Results on the event page", 2026-12)
         yield 'edition, guest' => [self::SEASON_ONE, null, 13];
-        // + the signed-in overhead (4), statuses, attendance and the permissions statement, and - Season One has begun -
+        // + the signed-in overhead (5), statuses, attendance and the permissions statement, and - Season One has begun -
         // "Were you there? Link my results" (LinkMyResultsEntry, one count over the viewer's own times; none for a guest
         // or an event that has not started - Hilltop below)
-        yield 'edition, player' => [self::SEASON_ONE, PlayerFixture::PLAYER_REGULAR, 21];
+        yield 'edition, player' => [self::SEASON_ONE, PlayerFixture::PLAYER_REGULAR, 22];
         yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 22];
         // Below the old wjpc-2024 page (16): round puzzles are no longer read a second time; the marketplace card's one.
         // Hilltop has a pairs round in person: a partner finder - its card's one statement for a signed-in player only
         yield 'event, guest' => [self::HILLTOP, null, 12];
-        yield 'event, player' => [self::HILLTOP, PlayerFixture::PLAYER_REGULAR, 20];
+        yield 'event, player' => [self::HILLTOP, PlayerFixture::PLAYER_REGULAR, 21];
         yield 'event, organiser' => [self::HILLTOP, PlayerFixture::PLAYER_ADMIN, 21];
     }
 
@@ -96,9 +96,9 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
     {
         // A non-admin organiser: maintainer of both series (Season One is edited through its series), creator of the
         // one-time event - the same statements as an admin, the permissions statement answers both
-        yield 'series, maintainer' => [self::HARBOR, 9];
-        yield 'edition, series maintainer' => [self::SEASON_ONE, 21];
-        yield 'event, creator' => [self::HILLTOP, 20];
+        yield 'series, maintainer' => [self::HARBOR, 10];
+        yield 'edition, series maintainer' => [self::SEASON_ONE, 22];
+        yield 'event, creator' => [self::HILLTOP, 21];
     }
 
     #[DataProvider('provideMaintainerPages')]
@@ -339,8 +339,8 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        self::assertSame(9, $this->measure($browser, '/en/series/' . $small['slug']), 'player, two editions');
-        self::assertSame(9, $this->measure($browser, '/en/series/' . $large['slug']), 'player, 203 editions');
+        self::assertSame(10, $this->measure($browser, '/en/series/' . $small['slug']), 'player, two editions');
+        self::assertSame(10, $this->measure($browser, '/en/series/' . $large['slug']), 'player, 203 editions');
         self::assertCount(1, $browser->getCrawler()->filter('[data-series-add-time]'));
     }
 

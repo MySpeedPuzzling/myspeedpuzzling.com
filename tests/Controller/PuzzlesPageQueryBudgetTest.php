@@ -57,7 +57,8 @@ final class PuzzlesPageQueryBudgetTest extends WebTestCase
     }
 
     /**
-     * The guest's statements + what every signed-in request loads (account, profile, unread messages + notifications)
+     * The guest's statements + what every signed-in request loads (account, profile, unread messages + notifications,
+     * the Puzzled 2026 menu row's solve check since 2026-12-11)
      * + the viewer's statuses and best times on the shown rows
      */
     #[DataProvider('provideWindows')]
@@ -72,7 +73,7 @@ final class PuzzlesPageQueryBudgetTest extends WebTestCase
         $browser->request('GET', $url);
 
         self::assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, $guestBudget + 6, $url);
+        $this->assertQueryCountAtMost($browser, $guestBudget + 7, $url);
         $this->assertNothingRankedPerRequest($this->executedSql($browser));
     }
 

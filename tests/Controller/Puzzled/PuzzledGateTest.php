@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardUrls;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
@@ -26,15 +25,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * Puzzled 2026 ships dark (docs/features/feature_flags.md "PUZZLED_2026"): while the flag is off every surface answers
- * 404 to everybody but an admin - a guest too, never a sign-in redirect, never a 403 - and the 404 carries no hint of
- * the feature. PuzzledFeature is the single decision point; this test asks every `puzzled_*` route, read from the
- * router, so a new route cannot be missed: it fails until the route has its entry in ROUTES.
+ * Who gets each Puzzled 2026 surface (live for everybody since 2026-12-11, docs/features/puzzled-2026.md): a guest, a
+ * player and an admin ask every `puzzled_*` route, read from the router, so a new route cannot be missed - it fails
+ * until the route has its entry in ROUTES. PuzzledFeature is the single decision point; a refused guest's 404 carries no
+ * hint of the feature.
  */
 final class PuzzledGateTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string ANONYMOUS = 'anonymous';
     private const string PLAYER = 'player';
     private const string ADMIN = 'admin';
@@ -53,8 +50,8 @@ final class PuzzledGateTest extends WebTestCase
      * Every `puzzled_*` route (canonical name) => its requests, each: the HTTP method, the route's parameters and the
      * query (name the fixture player whose page or card it asks for), optionally `by_viewer` - per viewer, parameters,
      * query and POST body merged over the shared ones (a viewer's own card version, a form's fields) - and the expected
-     * answer per flag state (`off` / `on`) and viewer: an HTTP status or SIGN_IN. While dark (`off`) only an admin
-     * passes: 200, or 303 for a POST (sent with `body` and a same-origin header - the stateless CSRF token).
+     * answer per viewer (`expected`): an HTTP status or SIGN_IN (a POST is sent with `body` and a same-origin header -
+     * the stateless CSRF token).
      *
      * A public page case names `public`: its owner is a made-up player with a solve of the year (code `GatePublic`,
      * asked as `gatepublic` - the code is case-insensitive), whether they turned the page on (`opted_in`), are private
@@ -63,10 +60,10 @@ final class PuzzledGateTest extends WebTestCase
      * A card case names `card`: whose card (a fixture player), which variant, and how its signed `{version}` is made
      * (`signed` = as the story hands it out - From my puzzles, `signed_dark` = the same in the Dark style,
      * `bad_signature`, `old_version` = signed, but not what the card is now, `other_locale` = signed for Czech, asked in
-     * English, `other_style` = signed for Dark, asked as Light). Its 200 is shared-cacheable once the flag is on
-     * (`shared_when_on`) - a card URL's bytes never change.
+     * English, `other_style` = signed for Dark, asked as Light). Its 200 is shared-cacheable (`shared`) - a card URL's
+     * bytes never change.
      *
-     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
+     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}>>
      */
     private const array ROUTES = [
         'puzzled_story' => [
@@ -74,187 +71,164 @@ final class PuzzledGateTest extends WebTestCase
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => self::SIGN_IN, self::PLAYER => 200, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => self::SIGN_IN, self::PLAYER => 200, self::ADMIN => 200],
             ],
             // The admin's read-only preview; the code in capitals - looked up case-insensitively
             'admin preview of another player' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => ['as' => 'PLAYER1'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
             ],
             'admin preview of an unknown code' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => ['as' => 'nobody-has-this-code'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
         ],
         // A player's own share image, by its signed URL (PuzzledCardSignature). Decided by the card's OWNER, never the
-        // session - the apps' share bridge downloads it without cookies (the anonymous viewer here): while dark only an
-        // admin's card is served, a non-admin's card is a 404 even with a valid signature
+        // session - the apps' share bridge downloads it without cookies (the anonymous viewer here): the signature is the
+        // gate
         'puzzled_card' => [
             "the admin's own Story, signed (cookieless for the anonymous viewer)" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'signed'],
-                'shared_when_on' => true,
-                'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'shared' => true,
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             "the admin's own og image, signed" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'og', 'version' => 'signed'],
-                'shared_when_on' => true,
-                'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'shared' => true,
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
-            // dark until the flag is on, for everybody but an admin's session (the read-only share step of an `?as=`
-            // preview, PuzzledFeature::isCardServedTo() - `private, no-store` while dark)
-            "a player's own Story, signed: dark until the flag is on, for everybody" => [
+            "a player's own Story, signed" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'variant' => 'story', 'version' => 'signed'],
-                'shared_when_on' => true,
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'shared' => true,
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             "the admin's own Story in another style, signed" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'signed_dark'],
-                'shared_when_on' => true,
-                'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'shared' => true,
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             'signed for another style' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'other_style'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             'a bad signature' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'bad_signature'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             'an old card version, validly signed' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'variant' => 'story', 'version' => 'old_version'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             'signed for another language' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'other_locale'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
         ],
         // The colour slide's picture: asked by the story page itself, so the SESSION decides - the owner's own story
-        // (once the flag is on) or an admin, whose ?as= preview shows it; a guest never. Always private, no-store.
+        // or an admin, whose ?as= preview shows it; a guest never. Always private, no-store.
         'puzzled_mosaic' => [
             "the admin's own mosaic" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'mosaic' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'version' => 'current'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
             ],
-            "a player's own mosaic: theirs once the flag is on, an admin's preview always" => [
+            "a player's own mosaic: theirs, and an admin's preview" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'mosaic' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'version' => 'current'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 200, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 200, self::ADMIN => 200],
             ],
             'an old mosaic version' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'mosaic' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'version' => 'old_version'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             // The owner's opt-in public page shows the colour slide to its visitors - asked again on every request
-            "the mosaic of an opened public page: anybody once the flag is on" => [
+            "the mosaic of an opened public page: anybody" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'mosaic' => ['owner' => PlayerFixture::PLAYER_WITH_STRIPE, 'version' => 'current', 'public' => true],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             "the mosaic of a page not turned on" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'mosaic' => ['owner' => PlayerFixture::PLAYER_WITH_STRIPE, 'version' => 'current'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
             ],
         ],
-        // The opt-in public page (docs/features/puzzled-2026.md "The public page"): anybody once the flag is on, only an
-        // admin while dark - and only a page its owner opened; every other case is the same 404, for an admin too (any
-        // year without opt-in only through the `?as=` preview)
+        // The opt-in public page (docs/features/puzzled-2026.md "The public page"): anybody, a guest too - only a page its
+        // owner opened; every other case is the same 404, for an admin too (any year without opt-in only through the
+        // `?as=` preview)
         'puzzled_public' => [
             'an opened page (the code in other letters)' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en', 'code' => 'gatepublic'],
                 'query' => [],
                 'public' => ['opted_in' => true, 'private' => false, 'confirmed' => false],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             'a page not turned on' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en', 'code' => 'GatePublic'],
                 'query' => [],
                 'public' => ['opted_in' => false, 'private' => false, 'confirmed' => false],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             "a private owner's page, warning not confirmed (went private after turning it on)" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en', 'code' => 'GatePublic'],
                 'query' => [],
                 'public' => ['opted_in' => true, 'private' => true, 'confirmed' => false],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
             "a private owner's page, warning confirmed" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'cs', 'code' => 'GatePublic'],
                 'query' => [],
                 'public' => ['opted_in' => true, 'private' => true, 'confirmed' => true],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
-                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             'an unknown code' => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en', 'code' => 'nobody-has-this-code'],
                 'query' => [],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
         ],
         // The owner's switch of their public page: always the signed-in player's own year; a guest has nothing to switch
@@ -264,18 +238,10 @@ final class PuzzledGateTest extends WebTestCase
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'body' => ['_token' => 'csrf-token', 'enabled' => '1'],
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 303],
-                'on' => [self::ANONYMOUS => 404, self::PLAYER => 303, self::ADMIN => 303],
+                'expected' => [self::ANONYMOUS => 404, self::PLAYER => 303, self::ADMIN => 303],
             ],
         ],
     ];
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testEveryPuzzledRouteHasItsGateCases(): void
     {
@@ -305,7 +271,7 @@ final class PuzzledGateTest extends WebTestCase
             self::assertArrayHasKey(
                 $name,
                 self::ROUTES,
-                "The route {$name} has no gate case. Add it to PuzzledGateTest::ROUTES (method, parameters, the expected status per viewer with the flag off and on) - every Puzzled 2026 surface must 404 for everybody but admins while the feature is dark.",
+                "The route {$name} has no gate case. Add it to PuzzledGateTest::ROUTES (method, parameters, the expected status per viewer) - every Puzzled 2026 surface must say who may open it.",
             );
         }
 
@@ -315,28 +281,25 @@ final class PuzzledGateTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, bool, string}>
+     * @return iterable<string, array{string, string, string}>
      */
     public static function gateCases(): iterable
     {
         foreach (self::ROUTES as $route => $cases) {
             foreach (array_keys($cases) as $case) {
-                foreach ([false, true] as $flag) {
-                    foreach (array_keys(self::VIEWERS) as $viewer) {
-                        yield sprintf('%s, %s, flag %s, %s', $route, $case, $flag ? 'on' : 'off', $viewer) => [$route, $case, $flag, $viewer];
-                    }
+                foreach (array_keys(self::VIEWERS) as $viewer) {
+                    yield sprintf('%s, %s, %s', $route, $case, $viewer) => [$route, $case, $viewer];
                 }
             }
         }
     }
 
     #[DataProvider('gateCases')]
-    public function testTheGate(string $route, string $case, bool $flag, string $viewer): void
+    public function testTheGate(string $route, string $case, string $viewer): void
     {
         $request = self::request($route, $case);
-        $expected = $request[$flag ? 'on' : 'off'][$viewer];
+        $expected = $request['expected'][$viewer];
 
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', $flag);
         // Not in debug: a 404 is the real error page, not the exception page naming the controller
         $browser = self::createClient(['debug' => false]);
 
@@ -379,15 +342,15 @@ final class PuzzledGateTest extends WebTestCase
 
         self::assertSame($expected, $response->getStatusCode(), $url);
 
-        // While dark nobody but an admin may learn the feature exists - nor may a guest, ever, from a refused URL
-        if ($expected === 404 && $viewer !== self::ADMIN && ($flag === false || $viewer === self::ANONYMOUS)) {
+        // A guest learns nothing from a refused URL (a signed-in player's 404 page has the menu row)
+        if ($expected === 404 && $viewer === self::ANONYMOUS) {
             self::assertStringNotContainsString('Puzzled', $body, "{$url}: the 404 hints at the feature");
         }
 
         if ($expected === 200) {
             self::assertSame('noindex', $response->headers->get('X-Robots-Tag'), $url);
 
-            if ($flag && ($request['shared_when_on'] ?? false)) {
+            if ($request['shared'] ?? false) {
                 // Signed in or not: the card is the same bytes for everybody, its URL never changes them
                 self::assertTrue($response->headers->hasCacheControlDirective('public'), $url . ' ' . $response->headers->get('Cache-Control'));
                 self::assertFalse($response->headers->hasCacheControlDirective('immutable'), $url);
@@ -488,7 +451,7 @@ final class PuzzledGateTest extends WebTestCase
     /**
      * One request of ROUTES, typed as the map allows (the constant's literal type has no optional keys)
      *
-     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}
+     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared?: bool, expected: array<string, int|string>}
      */
     private static function request(string $route, string $case): array
     {
@@ -497,7 +460,6 @@ final class PuzzledGateTest extends WebTestCase
 
     public function testTheAdminPreviewNamesThePlayerAndOwnStoryHasNoBar(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', false);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 

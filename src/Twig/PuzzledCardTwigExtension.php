@@ -19,10 +19,9 @@ use Twig\TwigFunction;
  * cards in the page's language ({style, story, og, styles: {<style>: {story, og}}} - the default style's pair at the
  * top, PuzzledCardUrls). Null without a recap, and null unless the owner IS the signed-in viewer - or, with `preview`,
  * the viewer is an admin (the `?as=` preview's read-only share step: the card and the style chips, never a share
- * button; the card controller serves them to an admin's session, PuzzledFeature::isCardServedTo()) - or, with
- * `publicPage`, the owner's opt-in public page is open to this viewer (asked again here, PuzzledFeature::
- * isPublicPageOpenTo(): the visitor's last slide shows the owner's Story card, the page's og:image is the og card; once
- * the flag is on the card controller serves every owner's card to anybody, while dark only to an admin's session):
+ * button) - or, with `publicPage`, the owner's opt-in public page is open to this viewer (asked again here,
+ * PuzzledFeature::isPublicPageOpenTo(): the visitor's last slide shows the owner's Story card, the page's og:image is
+ * the og card; the card controller serves a signed card to anybody, no session asked):
  * `{{ include('puzzled/_share_buttons.html.twig', {cardUrls: puzzled_card_urls(owner, recap), isAdminPreview: isAdminPreview}) }}`.
  */
 final class PuzzledCardTwigExtension extends AbstractExtension

@@ -18,20 +18,22 @@ paths:
 # Puzzled 2026 (the year-in-review story)
 
 Loaded automatically when you read or edit files of this area. Design of record (as built):
-`docs/features/puzzled-2026.md`; flags: `docs/features/feature_flags.md` "PUZZLED_2026" + "PUZZLED_2026_ANNOUNCEMENT";
+`docs/features/puzzled-2026.md`; live for everybody since 2026-12-11 (`docs/features/feature_flags.md` "Retired:
+`PUZZLED_2026`"); the announcement modal's switch: feature_flags.md "PUZZLED_2026_ANNOUNCEMENT";
 loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The icon copy script is `tools/puzzled-art/personality_icons.py`. Update
 the doc and this file when behaviour changes.
 
 ## Rules that must hold
 
-- **`PuzzledFeature` is the only gate.** Every controller, link, menu row, card URL and share link asks it
-  (`isVisibleTo()`, `isOwnCardServed()`; Twig `puzzled_visible()`) - never a role check, flag read or `is_granted` of
-  its own. While dark everybody but an admin gets a **404** (`NotFoundHttpException`): a guest too, never a 403, never
-  a sign-in redirect, and no trace in the HTML (no URL, no name). A new `puzzled_*` route fails `PuzzledGateTest` until
-  it has its entry in `ROUTES` (guest / player / admin × flag off / on).
-- **Never turn `PUZZLED_2026` or `PUZZLED_2026_ANNOUNCEMENT` on** - not in `.env`, `.env.test`, CI or any environment.
-  Both default to `0` as `env(...)` parameters in `config/services.php` (no `.env` line); tests switch them per test
-  only (`overrideFeatureFlagEnv`). Jan switches them on at the launch.
+- **`PuzzledFeature` is the only gate.** Every controller, link, menu row and share link asks it (`isVisibleTo()`,
+  `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isAdmin()`; Twig `puzzled_visible()`) - never a role check or
+  `is_granted` of its own. Refusals are a **404** (`NotFoundHttpException`), never a 403; a guest opening the story goes
+  through the sign-in and back; a viewer kept out (a guest, a player without a solve of the year) gets no trace in the
+  HTML (no URL, no name). A new `puzzled_*` route fails `PuzzledGateTest` until it has its entry in `ROUTES` (guest /
+  player / admin).
+- **Never turn `PUZZLED_2026_ANNOUNCEMENT` on** - not in `.env`, `.env.test`, CI or any environment. It defaults to `0`
+  as an `env(...)` parameter in `config/services.php` (no `.env` line); tests switch it per test only
+  (`overrideFeatureFlagEnv`). Jan switches it on.
 - **Privacy is resolved at read time.** `player_year_recap.payload` / `year_recap_community.payload` hold ids and
   numbers only (raw co-puzzler ids, blocked and private ones included). Only `GetYearRecap` reads a payload - it
   applies `HiddenPlayers`, `PrivateProfileAccess` (masked rows carry no id, code, name, link or avatar anywhere in the
@@ -46,11 +48,11 @@ the doc and this file when behaviour changes.
 - **Card URLs are signed** (`PuzzledCardSignature`) because the apps' `share` bridge downloads the image **without
   cookies** - the URL must say whose card it is and prove the server issued it. Only the owner gets them
   (`puzzled_card_urls()` is null for anybody else) - except an admin's `?as=` preview (`preview` argument: card and
-  chips read-only, never a button; served to an admin's session, `PuzzledFeature::isCardServedTo()`) and the visitor
+  chips read-only, never a button) and the visitor
   of an opened public page (`publicPage` argument, asks `isPublicPageOpenTo()`: the last slide's card + og meta). The controller rebuilds the
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private,
-  or a private owner who closed the public page, never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
-  `private, no-store` while dark.
+  or a private owner who closed the public page, never keeps their name on an old card). The signature is the card's
+  only gate (no session). Cache: `public, max-age=3600`, never immutable.
 - **Personality icons come only from `tools/badge-art`** (copied by `tools/puzzled-art/personality_icons.py`, no AI)
   and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
   blind reviewer, every score ≥ 4). An image that fails is cut, never shipped "almost good". Piece shapes come only
@@ -65,21 +67,19 @@ the doc and this file when behaviour changes.
 
 ## Gate and routes
 
-- `PuzzledFeature` (`src/Services/Puzzled/`): `isVisibleTo(?PlayerProfile)` = admin, or flag on and signed in;
-  `isOwnCardServed($owner)` = flag on, or the card's owner is an admin (decided by the owner, never the session);
-  `isCardServedTo($owner)` = that, or an admin's session (the preview's share step; `private, no-store` while dark);
-  `isMosaicServedTo($viewer, $ownerId)` = admin, or flag on and the viewer owns the year (the session decides - the
-  story page asks; also served to whoever may watch the owner's opened public page); `isOn()`, `isAdmin()`;
-  `isPublicPageVisible()` = flag on (guests too) or an admin; `isPublicPageOpenTo(PuzzledPublicPage)` = that AND the
-  owner opted in (a private owner also confirmed the warning) AND no block between owner and viewer, either way.
+- `PuzzledFeature` (`src/Services/Puzzled/`): `isVisibleTo(?PlayerProfile)` = signed in (an admin too);
+  `isMosaicServedTo($viewer, $ownerId)` = admin, or the viewer owns the year (the session decides - the story page
+  asks; also served to whoever may watch the owner's opened public page); `isAdmin()` (the `?as=` preview);
+  `isPublicPageOpenTo(PuzzledPublicPage)` = the owner opted in (a private owner also confirmed the warning) AND no
+  block between owner and viewer, either way - anybody, guests too.
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
-  flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
+  a guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
 - `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (`PuzzledPublicPageController`, code case-insensitive): the
   owner's opt-in public page (doc "The public page") - the same story via `PuzzledStoryPage` (mode `PublicPage`),
   read-only, bar "The year of NAME", never the owner's share controls. Every refusal is the same 404 before the code
-  is revealed: gate → `GetPuzzledPublicPage::byCode()` + `isPublicPageOpenTo()` → owner → `hasYear`. Admins while dark
-  see only opted-in pages here. `private, no-store`, `noindex` (header + meta), og meta with the og card, no JSON-LD.
+  is revealed: `GetPuzzledPublicPage::byCode()` + `isPublicPageOpenTo()` → owner → `hasYear`. Admins too see only
+  opted-in pages here. `private, no-store`, `noindex` (header + meta), og meta with the og card, no JSON-LD.
   Owner data as the owner sees it (their name even when private); everybody else by the VIEWER's rules; co-puzzlers
   the owner blocked are left out for everybody. **The slides speak about the owner by name, never to "you"**:
   `story.html.twig` sets `voice` (`puzzled.story.` / `puzzled.visitor.` on the public page) + `ownerName`; every text

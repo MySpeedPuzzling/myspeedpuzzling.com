@@ -294,7 +294,7 @@ final class LastPieceRevealPagesTest extends WebTestCase
         self::assertSame($small, $this->queryCount($browser), 'One read of the badge rows and one stats snapshot for any number of cards');
         // 2026-10-11: 18 = the page chrome 5, the XP profile, the badge rows, the shelf's own stats snapshot (9 - the
         // progress to the next tier), the rarity aggregate (cached 15 minutes outside tests) and the "level revealed"
-        // lookup. Once per player; a free player pays neither the snapshot nor the rarity. 19 since 2026-12-09: + an admin's Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability, while dark admins only)
+        // lookup. Once per player; a free player pays neither the snapshot nor the rarity. 19 since 2026-12-09: + the Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability - every signed-in player since 2026-12-11)
         $this->assertQueryCountAtMost($browser, 19, 'The launch reveal of a member');
     }
 

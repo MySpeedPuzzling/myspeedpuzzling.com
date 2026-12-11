@@ -24,10 +24,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * name too); everybody else in it follows THIS viewer's rules (GetYearRecap: a private co-puzzler stays masked for a
  * guest, the viewer's blocks hide) and the owner's blocks on top.
  *
- * One 404 for every refusal, and the first one before the code is even looked up: the pages are dark for everybody but
- * an admin (PuzzledFeature::isPublicPageVisible()); then an unknown code, a page not turned on (an admin too - any other
- * year only through the `?as=` preview), a private owner who did not confirm, a block between the owner and the viewer
- * either way, and a year without a solve all look the same.
+ * One 404 for every refusal: an unknown code, a page not turned on (an admin too - any other year only through the
+ * `?as=` preview), a private owner who did not confirm, a block between the owner and the viewer either way, and a year
+ * without a solve all look the same (PuzzledFeature::isPublicPageOpenTo()).
  *
  * `private, no-store` and `noindex` (PuzzledStoryPage): turning the page off takes effect with the next request. In the
  * apps it opens as the story does (NativePathConfiguration::FULL_SCREEN_STORY_ROUTES).
@@ -55,11 +54,6 @@ final class PuzzledPublicPageController extends AbstractController
     )]
     public function __invoke(string $code): Response
     {
-        // Before the code is read: while dark nobody but an admin learns whether it exists
-        if ($this->puzzledFeature->isPublicPageVisible() === false) {
-            throw new NotFoundHttpException();
-        }
-
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
         $page = $this->getPuzzledPublicPage->byCode($code, PuzzledStoryController::YEAR, $viewer?->playerId);
 

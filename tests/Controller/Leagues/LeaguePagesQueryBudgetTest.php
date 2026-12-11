@@ -48,7 +48,7 @@ final class LeaguePagesQueryBudgetTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $this->measure($browser, self::PAGE);
 
-        self::assertSame(8, $this->measure($browser, self::PAGE), 'page, signed in');
+        self::assertSame(9, $this->measure($browser, self::PAGE), 'page, signed in');
         self::assertSame(6, $this->measure($browser, self::FRAGMENT), 'fragment, signed in - no navbar');
     }
 

@@ -122,7 +122,7 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * Full-screen stories (Puzzled 2026, docs/features/feature_flags.md "PUZZLED_2026"): a full-screen modal over the
+     * Full-screen stories (Puzzled 2026, docs/features/puzzled-2026.md): a full-screen modal over the
      * tab - tapping and swiping belong to the story, so no swipe-down dismiss and no pull-to-refresh; the shell's own
      * close (iOS) and system Back (Android) end it. The owner's opt-in public page is the same story (read-only), so
      * it opens the same way. Matched by the whole path, so the card images and the colour picture under the same

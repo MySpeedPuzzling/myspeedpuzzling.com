@@ -158,14 +158,14 @@ final class ProfileSocialTest extends WebTestCase
     /**
      * One counts statement and one comments statement per list - Recent activity (the footer) and Solved puzzles (the
      * compact control) - for a guest and a signed-in player alike: + 4 over the page without the controls (guest 14,
-     * signed-in other 19 before 2026-12-11; PlayerProfileQueryBudgetTest pins 18 / 23); + 1 for a viewer who hid both
+     * signed-in other 20 with the Puzzled 2026 menu row; PlayerProfileQueryBudgetTest pins 18 / 24); + 1 for a viewer who hid both
      * (Recent activity still asks which of its results may be applauded - the feed's footer does the same)
      */
     public function testEachListAddsOneStatementForApplauseAndOneForComments(): void
     {
         PlayerProfileRenderCharacterizationTest::ratingsWorld();
 
-        foreach (['guest' => [null, 14 + 4], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 19 + 4]] as $who => [$viewerId, $budget]) {
+        foreach (['guest' => [null, 14 + 4], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 20 + 4]] as $who => [$viewerId, $budget]) {
             self::assertSame($budget, $this->measure($viewerId), $who);
         }
 
@@ -173,7 +173,7 @@ final class ProfileSocialTest extends WebTestCase
             'UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
-        self::assertSame(19 + 1, $this->measure(PlayerFixture::PLAYER_WITH_FAVORITES, footers: false), 'opted out of both');
+        self::assertSame(20 + 1, $this->measure(PlayerFixture::PLAYER_WITH_FAVORITES, footers: false), 'opted out of both');
     }
 
     /**

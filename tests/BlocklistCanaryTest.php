@@ -2282,31 +2282,25 @@ final class BlocklistCanaryTest extends WebTestCase
      */
     public function testThePuzzledStoryLeavesOutABlockedCoPuzzler(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        YearRecapSeeding::result($connection, self::BLOCKER, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::BLOCKED]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
 
-        try {
-            $browser = self::createClient();
-            $connection = self::getContainer()->get(Connection::class);
-            YearRecapSeeding::result($connection, self::BLOCKER, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::BLOCKED]);
-            $connection->executeStatement(
-                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
-                ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
-            );
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/puzzled/2026?as=player3');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The preview does not name the co-puzzler - it is no canary.');
 
-            TestingLogin::asPlayer($browser, self::BYSTANDER);
-            $browser->request('GET', '/en/puzzled/2026?as=player3');
-            self::assertResponseIsSuccessful();
-            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The preview does not name the co-puzzler - it is no canary.');
-
-            TestingLogin::asPlayer($browser, self::BLOCKER);
-            $browser->request('GET', '/en/puzzled/2026');
-            self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
-            self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker\'s story names a player they blocked.');
-            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker\'s story names a player they blocked.');
-        } finally {
-            $this->restoreFeatureFlagEnv();
-        }
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker\'s story names a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker\'s story names a player they blocked.');
     }
 
     /**
@@ -2316,42 +2310,36 @@ final class BlocklistCanaryTest extends WebTestCase
      */
     public function testThePuzzledPublicPageLeavesOutABlockedCoPuzzler(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $ownerId = YearRecapSeeding::player($connection, 'blockpubowner', name: 'Pia Pageowner');
+        YearRecapSeeding::result($connection, $ownerId, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::BLOCKED]);
+        self::getContainer()->get(EnsureYearRecap::class)->ensure($ownerId, 2026);
+        $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => $ownerId]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
 
-        try {
-            $browser = self::createClient();
-            $connection = self::getContainer()->get(Connection::class);
-            $ownerId = YearRecapSeeding::player($connection, 'blockpubowner', name: 'Pia Pageowner');
-            YearRecapSeeding::result($connection, $ownerId, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::BLOCKED]);
-            self::getContainer()->get(EnsureYearRecap::class)->ensure($ownerId, 2026);
-            $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => $ownerId]);
-            $connection->executeStatement(
-                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
-                ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
-            );
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/puzzled/2026/blockpubowner');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The bystander does not see the co-puzzler - it is no canary.');
 
-            TestingLogin::asPlayer($browser, self::BYSTANDER);
-            $browser->request('GET', '/en/puzzled/2026/blockpubowner');
-            self::assertResponseIsSuccessful();
-            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The bystander does not see the co-puzzler - it is no canary.');
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/puzzled/2026/blockpubowner');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'The public page names a player the viewer blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The public page names a player the viewer blocked.');
 
-            TestingLogin::asPlayer($browser, self::BLOCKER);
-            $browser->request('GET', '/en/puzzled/2026/blockpubowner');
-            self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
-            self::assertStringNotContainsString(self::BLOCKED, $content, 'The public page names a player the viewer blocked.');
-            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The public page names a player the viewer blocked.');
-
-            // A block between the owner and the viewer: no page for that viewer
-            $connection->executeStatement(
-                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
-                ['id' => Uuid::uuid7()->toString(), 'blocker' => $ownerId, 'blocked' => self::BLOCKER],
-            );
-            $browser->request('GET', '/en/puzzled/2026/blockpubowner');
-            self::assertResponseStatusCodeSame(404);
-        } finally {
-            $this->restoreFeatureFlagEnv();
-        }
+        // A block between the owner and the viewer: no page for that viewer
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $ownerId, 'blocked' => self::BLOCKER],
+        );
+        $browser->request('GET', '/en/puzzled/2026/blockpubowner');
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**

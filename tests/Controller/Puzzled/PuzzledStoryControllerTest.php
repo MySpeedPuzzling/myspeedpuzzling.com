@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use SpeedPuzzling\Web\Tests\TestDouble\PuzzledMosaicHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -24,23 +23,13 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class PuzzledStoryControllerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private KernelBrowser $browser;
     private Connection $database;
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', false);
         $this->browser = self::createClient();
         $this->database = self::getContainer()->get(Connection::class);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testAFullYear(): void
@@ -293,7 +282,6 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $this->browser->request('GET', '/en/puzzled/2026?as=storynone');
         self::assertResponseRedirects('/en/hub');
 
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
         self::ensureKernelShutdown();
         $this->browser = self::createClient();
         TestingLogin::asPlayer($this->browser, $playerId);
@@ -317,8 +305,7 @@ final class PuzzledStoryControllerTest extends WebTestCase
 
     /**
      * An admin's preview shows the previewed player's card and style chips read-only (Jan 2026-12-09) - no Share,
-     * Save or Copy, no phone code; the card images are served to an admin's session only, never to the player's
-     * signature alone while the feature is dark
+     * Save or Copy, no phone code; the card itself is the player's signed card, the same bytes for whoever asks
      */
     public function testTheAdminPreviewShowsTheCardButNothingToShare(): void
     {
@@ -340,23 +327,17 @@ final class PuzzledStoryControllerTest extends WebTestCase
 
         $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+        self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('public'));
 
-        // Without the admin's session (the apps' share bridge fetches without cookies) the dark card is no card
+        // Without the admin's session (the apps' share bridge fetches without cookies) the signature alone opens it
         self::ensureKernelShutdown();
         $this->browser = self::createClient();
         $this->browser->request('GET', $url);
-        self::assertResponseStatusCodeSame(404);
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
-        $this->browser->request('GET', $url);
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseIsSuccessful();
     }
 
     public function testTheOwnStoryHasTheShareButtonsAndThePhoneCode(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
-        self::ensureKernelShutdown();
-        $this->browser = self::createClient();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
         $crawler = $this->browser->request('GET', '/en/puzzled/2026');
@@ -378,9 +359,6 @@ final class PuzzledStoryControllerTest extends WebTestCase
      */
     public function testAnOldCardIsGoneOnceTheOwnerGoesPrivate(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
-        self::ensureKernelShutdown();
-        $this->browser = self::createClient();
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
         $url = (string) $this->browser->request('GET', '/en/puzzled/2026')

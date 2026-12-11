@@ -64,7 +64,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('Show 17 more', $crawler->filter('.lb-show-more')->text());
         self::assertCount(0, $crawler->filter('[data-testid="lb-not-on-board"], [data-controller="leaderboard-window"]'));
 
-        $this->assertQueryCountAtMost($browser, 12, 'Level board');
+        $this->assertQueryCountAtMost($browser, 13, 'Level board');
         self::assertCount(1, $this->boardStatements($browser), 'One window statement per board');
     }
 
@@ -227,7 +227,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertCount(1, $row->filter('.lb-value-achievements'));
         // 12 + the rows' rarest achievements (GetRarestAchievements, one for the rows on screen) + the rarity shares
         // (AchievementRarityProvider: cached 15 minutes in production, a cold cache here)
-        $this->assertQueryCountAtMost($browser, 14, 'Achievement Points board');
+        $this->assertQueryCountAtMost($browser, 15, 'Achievement Points board');
         self::assertCount(1, $this->boardStatements($browser));
     }
 
@@ -282,7 +282,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('7 karma', $row->text());
         self::assertCount(0, $row->filter('.lb-value-secondary'), 'Unfiltered: the value is the karma in total');
         self::assertCount(1, $row->filter('.lb-value-karma'));
-        $this->assertQueryCountAtMost($browser, 12, 'Karma board');
+        $this->assertQueryCountAtMost($browser, 13, 'Karma board');
         self::assertCount(1, $this->boardStatements($browser));
 
         // A kind the viewer has nothing of: not on that list (the stored total does not rank there)

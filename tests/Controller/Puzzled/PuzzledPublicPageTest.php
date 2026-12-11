@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -28,23 +27,13 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class PuzzledPublicPageTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private KernelBrowser $browser;
     private Connection $database;
 
     protected function setUp(): void
     {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
         $this->browser = self::createClient();
         $this->database = self::getContainer()->get(Connection::class);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
     }
 
     public function testAnOpenedPageShowsTheWholeStoryReadOnly(): void

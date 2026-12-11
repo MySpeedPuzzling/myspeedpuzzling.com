@@ -614,13 +614,13 @@ final class MyDataControllerTest extends WebTestCase
             $small[$tab] = $this->statementsOf($browser, $url);
         }
 
-        // Beside the 4 every signed-in page loads - results: the facts, the page, the fields, the page's values, the
+        // Beside the 5 every signed-in page loads (+ the Puzzled 2026 menu row since 2026-12-11) - results: the facts, the page, the fields, the page's values, the
         // chooser (5); puzzles: those + the solve summary + the collections of the filter (7) + the totals strip and
         // the sums of the owner's "Missing pieces" / "Price paid" (2, Owner tools); wish list: the facts, the page, the
         // solve summary, the chooser (4)
-        self::assertLessThanOrEqual(9, $small['results']);
-        self::assertLessThanOrEqual(13, $small['puzzles']);
-        self::assertLessThanOrEqual(8, $small['wishlist']);
+        self::assertLessThanOrEqual(10, $small['results']);
+        self::assertLessThanOrEqual(14, $small['puzzles']);
+        self::assertLessThanOrEqual(9, $small['wishlist']);
 
         // 120 more results with values, 5 more fields, values on every collection item
         for ($i = 0; $i < 5; $i++) {

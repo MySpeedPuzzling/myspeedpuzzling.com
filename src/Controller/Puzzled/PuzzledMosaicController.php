@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * sorted by colour inside one big jigsaw piece, a transparent WebP. Asked only by the story page itself, so the session
  * decides (PuzzledFeature::isMosaicServedTo()): the owner's own story, or an admin (the `?as=` preview) - or anybody the
  * owner's opt-in public page is open to (PuzzledFeature::isPublicPageOpenTo(), asked again on every request: a page
- * turned off takes its picture with it). Anybody else, and everybody while dark but an admin, gets a 404. `{version}` is the mosaic's hash (PuzzledMosaic::versionOf()):
+ * turned off takes its picture with it). Anybody else gets a 404. `{version}` is the mosaic's hash (PuzzledMosaic::versionOf()):
  * the facts are read on every request and an old version is a 404 even when its file is still kept (a puzzle whose
  * picture went secret never stays on an old mosaic). A GET never computes a recap (the story did).
  *
@@ -55,11 +55,6 @@ final class PuzzledMosaicController extends AbstractController
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($this->puzzledFeature->isMosaicServedTo($viewer, $playerId) === false) {
-            // Before anything is looked up: while dark nobody else learns whether the player or a recap exists
-            if ($this->puzzledFeature->isPublicPageVisible() === false) {
-                throw new NotFoundHttpException();
-            }
-
             $page = $this->getPuzzledPublicPage->byPlayerId($playerId, self::YEAR, $viewer?->playerId);
 
             if ($page === null || $this->puzzledFeature->isPublicPageOpenTo($page) === false) {

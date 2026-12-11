@@ -283,7 +283,7 @@ final class AchievementHoldersPageTest extends WebTestCase
         // Listed rows, counts, countries and the viewer's medal (GetAchievementMedal) - nothing else reads badge rows
         $badgeStatements = array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'FROM badge'));
         self::assertCount(4, $badgeStatements);
-        $this->assertQueryCountAtMost($browser, 8, 'achievement holders page (member)');
+        $this->assertQueryCountAtMost($browser, 9, 'achievement holders page (member)');
     }
 
     public function testAGuestPaysTheSameBudget(): void

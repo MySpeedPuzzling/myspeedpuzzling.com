@@ -24,7 +24,7 @@ use SpeedPuzzling\Web\Message\FinishHiddenResultRelease;
 use SpeedPuzzling\Web\Message\MarkHiddenResultNeedsAttention;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
-use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
+use SpeedPuzzling\Web\Services\CustomFields\CustomValuesOfAddedResult;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultPhotoStorage;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
@@ -60,7 +60,7 @@ readonly final class ReleaseHiddenResultHandler
         private HiddenResultRepository $hiddenResultRepository,
         private HiddenResultPhotoStorage $photoStorage,
         private PhotoStash $photoStash,
-        private AddFormCustomFields $addFormCustomFields,
+        private CustomValuesOfAddedResult $customValuesOfAddedResult,
         private ResultPhotosForm $resultPhotosForm,
         private MessageBusInterface $messageBus,
         private ManagerRegistry $doctrine,
@@ -211,7 +211,7 @@ readonly final class ReleaseHiddenResultHandler
      */
     private function replayExtras(string $id, string $playerId, HiddenResultPayload $payload): void
     {
-        $warnings = $this->addFormCustomFields->saveValues($playerId, $id, $payload->customValues);
+        $warnings = $this->customValuesOfAddedResult->save($playerId, $id, $payload->customValues);
 
         $submitted = [];
 

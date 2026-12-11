@@ -350,7 +350,8 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
    dispatches it with the row id. The add takes the player from `userId` and `tracked_at` from the clock: **own stats
    count from the release** (D1).
 3. `SolvingTimeAlreadySaved` = success (a retry, Show now racing the delayed message).
-4. Only for the result with the row's id: replays the custom field values (`AddFormCustomFields::saveValues()`) and the
+4. Only for the result with the row's id: replays the custom field values (`CustomValuesOfAddedResult::save()` - the add form's own save step, extracted so
+   `AddFormCustomFields` keeps taking no player id) and the
    photos (`ResultPhotosForm::saveSubmittedValues()` - photos 2-5 put back into the player's `PhotoStash` for fresh
    `upload:` tokens; `ArrangeResultPhotos` sets exactly the listed photos, so a replay never duplicates). Their warnings
    are logged (info), the owner is not told (open question).
@@ -377,7 +378,8 @@ A `needs_attention` row is never tried again by itself (only "Show now" / the no
   a round: "Hidden until <event> starts (…)"), the needs-attention note. The tracker's rows: **Show now**, **Change
   time** (a page of its own, `hidden_result_change_time`, the same field partial with `standalone`), **Delete**
   (confirm), **Show it as not a first try** after a first-try refusal. A registered co-puzzler's rows are read-only
-  ("Added by …", "a private player" when the tracker is private to them; a blocked tracker's rows are left out).
+  ("Added by …", "a private player" when the tracker is private to them; a blocked tracker's rows are left out;
+  a round of the tracker's draft event is shown to them as the moment only, without the event's name).
 - Owner actions: POST + stateless CSRF id `hidden_results`, always a 303 back to `my_profile#hidden-results`; somebody
   else's row = 404 (`HiddenResultNotFound`); a refused new time = 422.
 - **Notifications** (`NotificationType::HiddenResultShown`, `::HiddenResultNeedsAttention`, push category `events`):

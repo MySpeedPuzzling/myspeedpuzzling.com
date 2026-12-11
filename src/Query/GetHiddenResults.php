@@ -39,7 +39,9 @@ readonly final class GetHiddenResults
 
         $notHidden = $this->hiddenPlayers->sqlExclude('hidden.player_id');
         $trackerPrivate = $this->privateProfileAccess->sqlIsPrivate('tracker');
-        $roundZone = RoundTimezone::sqlResolve('round.timezone', 'competition.location_country_code', 'series.location_country_code');
+        $roundZone = RoundTimezone::sqlResolve('round.timezone', 'c.location_country_code', 'cs.location_country_code');
+        // A co-puzzler sees the event only when it is public: the tracker may have picked a round of their own draft
+        $eventShown = '(hidden.player_id = :playerId OR ' . IsCompetitionPubliclyVisible::SQL_CONDITION . ')';
 
         $query = <<<SQL
 SELECT
@@ -60,9 +62,9 @@ SELECT
     1 + jsonb_array_length(COALESCE(hidden.payload -> 'group_players', '[]'::jsonb)) AS group_size,
     COALESCE(round.starts_at, hidden.release_at) AS release_at,
     hidden.timezone,
-    round.id AS round_id,
-    round.name AS round_name,
-    competition.name AS competition_name,
+    CASE WHEN {$eventShown} THEN round.id END AS round_id,
+    CASE WHEN {$eventShown} THEN round.name END AS round_name,
+    CASE WHEN {$eventShown} THEN c.name END AS competition_name,
     CASE WHEN round.id IS NOT NULL THEN {$roundZone} END AS round_timezone,
     hidden.status,
     hidden.failure
@@ -71,8 +73,8 @@ INNER JOIN player tracker ON tracker.id = hidden.player_id
 INNER JOIN puzzle ON puzzle.id = hidden.puzzle_id
 LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 LEFT JOIN competition_round round ON round.id = hidden.release_round_id
-LEFT JOIN competition ON competition.id = round.competition_id
-LEFT JOIN competition_series series ON series.id = competition.series_id
+LEFT JOIN competition c ON c.id = round.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE (
         hidden.player_id = :playerId
         OR hidden.member_player_ids @> jsonb_build_array(CAST(:playerId AS text))

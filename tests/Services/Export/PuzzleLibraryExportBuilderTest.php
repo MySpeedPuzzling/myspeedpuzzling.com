@@ -37,7 +37,7 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame(
-            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions', 'comments', 'puzzle_qa', 'puzzle_qa_helpful'],
+            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions', 'comments', 'puzzle_qa', 'puzzle_qa_helpful', 'hidden_results'],
             array_map(static fn (ExportSection $section): string => $section->name, $document->sections),
         );
 

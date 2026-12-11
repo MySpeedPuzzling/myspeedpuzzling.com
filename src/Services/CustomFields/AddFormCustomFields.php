@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\CustomFields;
 
 use Psr\Log\LoggerInterface;
-use SpeedPuzzling\Web\Exceptions\InvalidCustomValue;
-use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
-use SpeedPuzzling\Web\Query\GetCustomFields;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\CustomValues;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -37,9 +32,7 @@ readonly final class AddFormCustomFields
     public function __construct(
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private ViewerResultFields $viewerResultFields,
-        private GetCustomFields $getCustomFields,
-        private CustomFieldLabels $customFieldLabels,
-        private MessageBusInterface $messageBus,
+        private CustomValuesOfAddedResult $customValuesOfAddedResult,
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
         #[Autowire(param: 'customFieldsInAddForm')]
@@ -110,7 +103,7 @@ readonly final class AddFormCustomFields
             return;
         }
 
-        foreach ($this->saveValues($playerId, $solvingTimeId, $submitted) as $warning) {
+        foreach ($this->customValuesOfAddedResult->save($playerId, $solvingTimeId, $submitted) as $warning) {
             $this->flash($request, $warning);
         }
     }
@@ -128,75 +121,6 @@ readonly final class AddFormCustomFields
         }
 
         return array_filter(SubmittedCustomValues::of($request), static fn (string $value): bool => trim($value) !== '');
-    }
-
-    /**
-     * The values the form would send (`my_fields[<id>]`, SubmittedCustomValues::of()), saved for $playerId - the
-     * caller vouches it is the player who added the result. A hidden result's release saves the values kept with it
-     * through here (docs/features/hidden-results.md §5). Never throws.
-     *
-     * @param array<string, string> $submitted keyed by (lower case) field id, as typed
-     * @return list<string> what the player must be told (translated)
-     */
-    public function saveValues(string $playerId, string $solvingTimeId, array $submitted): array
-    {
-        if ($this->enabled === false) {
-            return [];
-        }
-
-        try {
-            $submitted = array_filter($submitted, static fn (string $value): bool => trim($value) !== '');
-
-            if ($submitted === []) {
-                return [];
-            }
-
-            $fields = [];
-
-            foreach ($this->getCustomFields->usableOnResults($playerId) as $field) {
-                $fields[$field->fieldId] = $field;
-            }
-
-            $values = [];
-            $notSaved = [];
-            $unknown = false;
-
-            foreach ($submitted as $fieldId => $value) {
-                $field = $fields[strtolower($fieldId)] ?? null;
-
-                // Archived or removed since the form was opened
-                if ($field === null) {
-                    $unknown = true;
-
-                    continue;
-                }
-
-                try {
-                    CustomValues::normalise($field->type, $field->choices, $value);
-                    $values[$field->fieldId] = $value;
-                } catch (InvalidCustomValue) {
-                    $notSaved[] = $this->customFieldLabels->label($field);
-                }
-            }
-
-            if ($values !== []) {
-                $this->messageBus->dispatch(new SetSolvingTimeCustomValues($solvingTimeId, $playerId, $values));
-            }
-
-            if ($notSaved !== []) {
-                return [$this->translator->trans('my_fields.add_form.some_not_saved', [
-                    '%fields%' => implode(', ', $notSaved),
-                ])];
-            }
-
-            if ($unknown) {
-                return [$this->translator->trans('my_fields.add_form.not_saved')];
-            }
-
-            return [];
-        } catch (\Throwable $exception) {
-            return $this->notSaved($solvingTimeId, $exception);
-        }
     }
 
     private function tellNotSaved(Request $request, string $solvingTimeId, \Throwable $exception): void

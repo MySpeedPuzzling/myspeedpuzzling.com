@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\HiddenResults;
+
+use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
+use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * A hidden result is nowhere before its moment (docs/features/hidden-results.md): a guest, another player and a player
+ * the owner's group does not know see nothing of it on the puzzle page, the leaderboards, Records, the owner's
+ * profile, Home's feed, Recent activity, the result detail (404) and API v1 - the owner sees it in "Hidden for now"
+ * only. After the release it is a normal result everywhere. A new surface listing results belongs here too.
+ */
+final class HiddenResultCanaryTest extends WebTestCase
+{
+    use HiddenResultScenario;
+
+    private const string OWNER = PlayerFixture::PLAYER_WITH_FAVORITES;
+    private const string PUZZLE = PuzzleFixture::PUZZLE_500_04;
+    // A marker nothing else in the fixtures shows: the time as the pages print it
+    private const string MARKER = '13:57';
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+    }
+
+    public function testNowhereWhileWaitingEverywhereAfterTheRelease(): void
+    {
+        $surfaces = [
+            'puzzle page' => '/en/puzzle/' . self::PUZZLE,
+            'owner\'s profile' => '/en/player-profile/' . self::OWNER,
+            'recent activity' => '/en/recent-activity',
+            'solo 500 leaderboard' => '/en/ladder/solo/500-pieces',
+            // Records live on the Times boards (/en/records redirects here)
+            'solo 500 leaderboard, all time' => '/en/ladder/solo/500-pieces?period=all',
+        ];
+
+        // The marker is unique before anything happens - else the test proves nothing
+        foreach ($surfaces as $name => $url) {
+            self::assertStringNotContainsString(self::MARKER, $this->page($url), "Baseline: {$name}");
+        }
+
+        $until = $this->inDays(1);
+        $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: ['time' => '00:13:57', 'comment' => 'Quiet canary']);
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE] as $viewer) {
+            $this->viewAs($viewer);
+            $who = $viewer ?? 'guest';
+
+            foreach ($surfaces as $name => $url) {
+                $content = $this->page($url);
+                self::assertStringNotContainsString(self::MARKER, $content, "{$name} for {$who} while waiting");
+                self::assertStringNotContainsString($id, $content, "{$name} for {$who} while waiting");
+            }
+
+            $this->browser->request('GET', '/en/result/' . $id);
+            self::assertResponseStatusCodeSame(404, "result detail for {$who} while waiting");
+
+            if ($viewer !== null) {
+                $feed = $this->page('/en/hub/feed?chip=all');
+                self::assertStringNotContainsString($id, $feed, "Home feed for {$who} while waiting");
+                self::assertStringNotContainsString('Quiet canary', $feed, "Home feed for {$who} while waiting");
+            }
+        }
+
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+        self::assertStringNotContainsString($id, $this->apiResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 while waiting');
+
+        // The owner: in "Hidden for now" on their own profile, nowhere else
+        $this->viewAs(self::OWNER);
+        $own = $this->page('/en/player-profile/' . self::OWNER);
+        self::assertStringContainsString('id="hidden-results"', $own);
+        self::assertStringContainsString('data-hidden-result-id="' . $id . '"', $own);
+        self::assertStringNotContainsString($id, $this->page('/en/puzzle/' . self::PUZZLE));
+
+        // The moment comes
+        $this->moveClockTo($until->releaseAt->modify('+1 second'));
+        $this->bus()->dispatch(new ReleaseHiddenResult($id));
+
+        $this->viewAs(null);
+        self::assertStringContainsString(self::MARKER, $this->page('/en/puzzle/' . self::PUZZLE), 'puzzle page after the release');
+        self::assertStringContainsString(self::MARKER, $this->page('/en/player-profile/' . self::OWNER), 'owner\'s profile after the release');
+        self::assertStringContainsString(self::MARKER, $this->page('/en/result/' . $id), 'result detail after the release');
+
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+        self::assertStringContainsString($id, $this->apiResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 after the release');
+
+        $this->viewAs(self::OWNER);
+        self::assertStringNotContainsString('data-hidden-result-id="' . $id . '"', $this->page('/en/player-profile/' . self::OWNER));
+    }
+
+    private function viewAs(null|string $playerId): void
+    {
+        $this->browser->getCookieJar()->clear();
+        $this->browser->restart();
+
+        if ($playerId !== null) {
+            TestingLogin::asPlayer($this->browser, $playerId);
+        }
+    }
+
+    private function page(string $url): string
+    {
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(200, $url);
+
+        return (string) $this->browser->getResponse()->getContent();
+    }
+
+    private function apiResultsOf(string $viewer): string
+    {
+        $token = OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, $viewer, ['results:read']);
+        OAuth2TestHelper::addBearerToken($this->browser, $token);
+        $this->browser->request('GET', '/api/v1/players/' . self::OWNER . '/results');
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        $this->browser->setServerParameter('HTTP_AUTHORIZATION', '');
+
+        return $content;
+    }
+}

@@ -24,11 +24,18 @@ class PushChannelsTest {
     }
 
     @Test
+    fun commentsSoundWithoutAHeadsUpApplauseAndFasterArriveSilently() {
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, PushNotifications.importance("comments"))
+        assertEquals(NotificationManager.IMPORTANCE_LOW, PushNotifications.importance("reactions"))
+        assertEquals(NotificationManager.IMPORTANCE_LOW, PushNotifications.importance("faster"))
+    }
+
+    @Test
     fun theChannelIdsStayTheServersCategoryNames() {
         // FcmClient names the channel by PushCategory's value: a renamed id would put background pushes into the
         // manifest's default channel
         assertEquals(
-            listOf("messages", "marketplace", "together", "events", "catalogue", "followed"),
+            listOf("messages", "marketplace", "together", "events", "catalogue", "followed", "reactions", "comments", "faster"),
             PushNotifications.categories
         )
     }

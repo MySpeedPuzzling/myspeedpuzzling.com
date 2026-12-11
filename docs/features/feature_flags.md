@@ -97,7 +97,16 @@ cases of `PuzzledGateTest` / `PuzzledEntryPointsTest`. The menu row's solve chec
 every signed-in page view one indexed `EXISTS` (memoized per request; measured on production 0.07-0.4 ms), and the Hub
 and the own profile one statement more - the entry card's dismissed-hint lookup (`HintType::Puzzled2026Entry`); the
 query budget tests were raised by those 1 / 2 statements. A box `.env` that still sets the flag is harmless
-- nothing reads it. The announcement modal keeps its own switch (next section).
+- nothing reads it.
+
+## Retired: `PUZZLED_2026_ANNOUNCEMENT` (removed 2026-12-11)
+
+Removed 2026-12-11, Jan: no announcement modal for Puzzled 2026 - the Hub's (and the own profile's) Puzzled card
+announces the story. The switch was never on outside tests; production has no `puzzled_2026` row in
+`player_modal_impression` (checked before removal), so the enum case went with it. Gone: `AnnouncementModal::Puzzled2026`,
+`Puzzled2026AnnouncementRule`, `templates/modals/announcements/_puzzled_2026.html.twig`, the
+`puzzled2026Announcement` parameter and binding, the `puzzled.announcement.*` texts in all six locales and the modal's
+cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harmless - nothing reads it.
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
@@ -405,28 +414,6 @@ query budget tests were raised by those 1 / 2 statements. A box `.env` that stil
   `0`: the section, the card and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
-
-## Puzzled 2026 announcement (`PUZZLED_2026_ANNOUNCEMENT`)
-
-- **Feature:** the one-time announcement modal "Your Puzzled 2026 is ready" (docs/features/announcement-modals.md),
-  web only like every announcement modal - never in the apps
-- **Flag:** env var `PUZZLED_2026_ANNOUNCEMENT` → parameter `puzzled2026Announcement` (`config/services.php`, default `0`
-  as an `env(...)` parameter - **no `.env` line**), bound as `$puzzled2026Announcement` →
-  `Puzzled2026AnnouncementRule` (`src/Services/AnnouncementModals/`): eligible only when the switch is on **and**
-  the viewer has a story (`PuzzledStoryAvailability::isStoryFor()`: signed in - `PuzzledFeature::isVisibleTo()` - and a
-  solve in 2026, since #696). The story itself is live for everybody since 2026-12-11 (`PUZZLED_2026` retired)
-- **Default:** off. While off nothing is claimed - no player uses up the impression
-- **Gated files:**
-  - `src/Value/AnnouncementModal.php` - case `Puzzled2026` (`puzzled_2026`), before the free trial offer (the window is a
-    few weeks; the offer has no end). The 14-day pause between two modals holds it back like any other: a player shown
-    the free trial offer in the 14 days before the switch goes on gets it only after that pause
-  - `src/Services/AnnouncementModals/Puzzled2026AnnouncementRule.php` - the rule
-  - `templates/modals/announcements/_puzzled_2026.html.twig` - the modal
-- **Tests:** `tests/Controller/Puzzled/PuzzledEntryPointsTest.php::testTheAnnouncementModal` (switch off / on, a player
-  and an admin, both app user agents) - the only place the switch is ever on
-- **Switch on:** Jan, whenever the modal should go out (`PUZZLED_2026_ANNOUNCEMENT=1` on production)
-- **Remove when:** the switch goes when the recap window ends (off again on 1 Jan); the enum case and template stay, like
-  every announcement modal's
 
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 

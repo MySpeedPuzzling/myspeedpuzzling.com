@@ -19368,12 +19368,6 @@ puzzled:
     entry:
         card: "Your year in puzzles, in one short story."
         hide: "Hide - you'll find %name% in your menu"
-    announcement:
-        title: "Your %name% is ready"
-        text: "Your year in puzzles, told as a short story. Take a few minutes and look back."
-        watch: "Watch your year"
-        later: "Maybe later"
-        find_it_later: "You can find it any time in your menu."
     admin_preview: "Admin preview: the year of %player%. Read-only - nothing here can be shared or switched."
     public:
         title: "%player%'s %name%"

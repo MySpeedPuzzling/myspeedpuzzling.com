@@ -19392,12 +19392,6 @@ puzzled:
     entry:
         card: "Tu año de puzzles en una historia breve."
         hide: "Ocultar - encontrarás %name% en tu menú"
-    announcement:
-        title: "Tu %name% está listo"
-        text: "Tu año de puzzles contado como una historia breve. Tómate unos minutos y mira atrás."
-        watch: "Ver mi año"
-        later: "Quizás más tarde"
-        find_it_later: "Lo encontrarás cuando quieras en tu menú."
 participant_names:
     title: "Nombres en los resultados públicos"
     button: "Nombres en los resultados públicos"

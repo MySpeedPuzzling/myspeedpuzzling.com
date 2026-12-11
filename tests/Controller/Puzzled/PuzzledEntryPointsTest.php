@@ -7,27 +7,23 @@ namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The entry points of Puzzled 2026 (docs/features/puzzled-2026.md + feature_flags.md "PUZZLED_2026_ANNOUNCEMENT"): the
- * menu row (web avatar dropdown, the apps' "You" page and an older shell's More page - one list,
- * _account_menu_items.html.twig), the card on the Hub (the signed-in Home of the web and the apps), the banner on the
- * player's OWN profile and the web-only announcement modal. All of them ask puzzled_visible(): every signed-in player
+ * The entry points of Puzzled 2026 (docs/features/puzzled-2026.md): the menu row (web avatar dropdown, the apps' "You"
+ * page and an older shell's More page - one list, _account_menu_items.html.twig), the card on the Hub (the signed-in
+ * Home of the web and the apps) and the banner on the player's OWN profile - no announcement modal (removed
+ * 2026-12-11, the Hub card announces it). All of them ask puzzled_visible(): every signed-in player
  * with a solve of the year, a guest never. Whoever the gate keeps out gets no trace in the HTML - not a hidden element,
  * not the story's URL, not the name.
  */
 final class PuzzledEntryPointsTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
     private const string STORY_URL = '/en/puzzled/2026';
     private const string ORDINARY_PAGE = '/en/faq';
-    private const string MODAL = '#announcement-modal[data-autoshow-modal-name-value="puzzled_2026"]';
 
     private const string ANONYMOUS = 'anonymous';
     private const string PLAYER = 'player';
@@ -39,13 +35,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
         self::PLAYER => PlayerFixture::PLAYER_REGULAR,
         self::ADMIN => PlayerFixture::PLAYER_ADMIN,
     ];
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     /**
      * @return iterable<string, array{string, bool}>
@@ -179,63 +168,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-profile"]'));
         // Only the viewer's own menu row links to the story - nothing inside the page
         self::assertCount(0, $crawler->filter('main a[href="' . self::STORY_URL . '"]'));
-    }
-
-    /**
-     * The announcement modal: its own switch (PUZZLED_2026_ANNOUNCEMENT), off by default, AND the gate.
-     *
-     * @return iterable<string, array{bool, string, string|null, bool}>
-     */
-    public static function announcementCases(): iterable
-    {
-        $ios = NativeChromeTest::ios('button', 'auth-state', 'top-bar');
-
-        // Members (no free trial offer in the way); the XP launch modal they saw long ago (XpLaunchRevealSeenFixture)
-        yield 'switch off' => [false, PlayerFixture::PLAYER_WITH_STRIPE, null, false];
-        yield 'switch off, admin' => [false, PlayerFixture::PLAYER_ADMIN, null, false];
-        yield 'switch on' => [true, PlayerFixture::PLAYER_WITH_STRIPE, null, true];
-        yield 'switch on, admin' => [true, PlayerFixture::PLAYER_ADMIN, null, true];
-        yield 'switch on, the iOS app: never' => [true, PlayerFixture::PLAYER_WITH_STRIPE, $ios, false];
-        yield 'switch on, the Android app: never' => [true, PlayerFixture::PLAYER_WITH_STRIPE, NativeChromeTest::android('button', 'auth-state', 'top-bar'), false];
-    }
-
-    #[DataProvider('announcementCases')]
-    public function testTheAnnouncementModal(bool $switch, string $player, null|string $userAgent, bool $expected): void
-    {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026_ANNOUNCEMENT', $switch);
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, $player);
-        $server = $userAgent !== null ? ['HTTP_USER_AGENT' => $userAgent] : [];
-
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE, server: $server);
-        self::assertResponseIsSuccessful();
-        $modal = $crawler->filter(self::MODAL);
-
-        if ($expected === false) {
-            self::assertCount(0, $modal);
-
-            return;
-        }
-
-        self::assertCount(1, $modal);
-        self::assertSame(self::STORY_URL, $modal->filter('a[data-testid="puzzled-announcement-watch"]')->attr('href'));
-        self::assertStringContainsString('Puzzled 2026', $modal->filter('#announcement-modal-title')->text());
-
-        // Once per player, ever
-        $crawler = $browser->request('GET', '/en/hub', server: $server);
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('#announcement-modal'));
-    }
-
-    public function testNoAnnouncementForAGuest(): void
-    {
-        $this->overrideFeatureFlagEnv('PUZZLED_2026_ANNOUNCEMENT', true);
-        $browser = self::createClient();
-
-        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter(self::MODAL));
-        self::assertNoTraceOfTheFeature($crawler, $browser, self::ORDINARY_PAGE);
     }
 
     private static function assertNoTraceOfTheFeature(Crawler $crawler, KernelBrowser $browser, string $where): void

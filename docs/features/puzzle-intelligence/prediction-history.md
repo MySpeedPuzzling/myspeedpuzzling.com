@@ -754,14 +754,14 @@ Production runs v7 since ~2026-10-31 (`PREDICTION_SHOWN_MODEL: "v7"` on every se
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`
-on `puzzle_solving_time`. Two more predictors in `solving_time_prediction`, both of model version
-`Group\GroupPredictionModel::MODEL_VERSION` (1):
+on `puzzle_solving_time`. Two more predictors in `solving_time_prediction`, a row each per model version of
+`Group\GroupPredictionModel::VERSIONS` - since 2026-12-11 version 1 and version 2 side by side (README "Model v2"):
 
 - `group` - the model: first tries and repeats (`method = personal` for a repeat that starts from the same pair's/team's
   own earlier time on the puzzle, else `statistical`); `k_indices` = the puzzle's index count for a first try, null for
   a repeat (the gate's "repeat" bucket); `difficulty_used` / `difficulty_source` (solves / shrunk / image), `prior_log`
   = the picture estimate the difficulty rested on, `window_bucket` = `kind|e<experience>|u<unknown members>|source|size`
-  (the gate slices by it);
+  (the gate slices by it; version 2 adds `|rough` or `|firm` and sizes 2-6+);
 - `group_baseline` - the reference it is gated against: GroupExpectation's coordination rule as of the solve, only where
   that rule can predict (every member registered with a pace before the solve, a rated puzzle) - `predictable = false`
   elsewhere.
@@ -769,15 +769,25 @@ on `puzzle_solving_time`. Two more predictors in `solving_time_prediction`, both
 **Written only by the daily command** `myspeedpuzzling:fit-group-prediction-model` (message `FitGroupPredictionModel`,
 `Group\GroupModelRecalculator`), its own process: nothing on the add-time or edit path - adding a pair/team time costs
 no statement, switched on or off - and nothing of the shown model's jobs. While `PREDICTION_GROUP_ROWS=1` (or with
-`--rows`) one run:
+`--rows`) one run reads the stored state once (`GetGroupPredictionInputs`: each time's fingerprint and, per version,
+whether its row is live) and then, per version:
 1. predicts every time without rows, or whose **fingerprint** changed (`group_prediction_input`: pair/team, puzzle, solve
    moment, first-try flag, unboxed, a secret puzzle revealed - an edit moving a time to another pair/team, a guest
    merge), with **yesterday's fit** - a time tracked after that fit is written `live`: the fit has not seen it, its
    inputs are as of the solve, so it is out of sample (no row is made on the add itself; "live" here means "the first
-   daily run after the add, with the fit made before it"); everything else `reconstructed`;
-2. refits the model on everything (`group_prediction_fit`, one row per model version);
-3. on the first fill or with `--recompute`: makes every reconstructed row again with the new fit (live rows stay);
+   daily run after the add, with the fit made before it"); everything else `reconstructed`. A version without a fit yet
+   (version 2 on its first day) skips this step;
+2. refits the model on everything (`group_prediction_fit`, one row per model version; version 2 without the parts in
+   `GroupPredictionModel::KILLED_PARTS`);
+3. on the version's first fit or with `--recompute`: makes every reconstructed row again with the new fit (live rows
+   stay) - so version 2's first run writes all its rows as reconstructed, and from the next day on new times are live in
+   both versions;
 4. drops the rows of times that are no pair/team result to predict any more (now solo, suspicious, no seconds).
+
+`group_prediction_input` stays **one row per time** for all versions: the fingerprint is made with
+`GroupPredictionModel::FINGERPRINT_FORMAT` (1), never the model version, so version 1's stored fingerprints stay valid
+(a changed one would rewrite the time's rows, live ones as reconstructed); its `live` column is the last write's - read
+a version's own state from its rows.
 
 Writes are multi-row upserts of 500 times (`Group\GroupPredictionRowsWriter` - a documented bulk operation, the times
 are never loaded as entities); the rows go with their time (cascade), like every side-by-side row. Readers of the other

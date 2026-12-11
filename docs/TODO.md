@@ -2421,6 +2421,16 @@ First delivery = store + backfill; the UI comes after it.
 - [ ] The difficulty is the shown rule as of the solve; try the candidate v4 posterior when v4 is shown (expected small:
       a few thousandths against a pair's/team's 0.11-0.18 error)
 - [ ] Whether pair/team predictions are ever shown (add-time recap, pair/team page) - Jan's decision; nothing reads them now
+- [ ] Model v2 (`features/pair-team-predictions/evaluation.md`): Jan - keep H3 (the puzzle offset, −2.7 … −4.2 % on
+      first tries, killed by one slice of 70 results +1.9 %)? one constant, `GroupPredictionModel::KILLED_PARTS`
+- [ ] Model v2: H4 (members' shown v7 predictions as the base) not evaluated - kill it, or a step that gives
+      `CandidateModelFitter` an as-of "prediction of P for X at t" and refits it per cut
+- [ ] Model v2: first tries of a puzzle without any difficulty 35-39 % / 61-64 % in the windows (16 % of the recent
+      first tries, new puzzles waiting for their picture estimate) - estimate a new puzzle's picture soon after it is added
+- [ ] Model v2: the loader reads every member's earliest solve of each puzzle (H2's knowers, ~5 s of the daily job)
+      although `knowers` is killed - skip it while it is
+- [ ] Production: after the v2 deploy the first daily run writes all v2 rows as reconstructed (84k, ~28 s, 567 MB) -
+      run it once by hand with `--rows` and `SENTRY_DSN=` before the cron does
 
 ## Image estimates in the predictions (Insights 5d, `features/insights/image-estimate-gates.md`)
 

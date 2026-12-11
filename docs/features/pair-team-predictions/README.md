@@ -46,13 +46,13 @@ v1: **ln t̂ = ln c(size 2/3/4+, first/repeat, unknown 0/1/2+) + ln D + ln 1/Σ(
 What held (keep): rates add minus a coordination cost (after s no residual bias by the members' speed gap, every
 bucket within ±2 %), new line-ups unbiased (-1 % … +0.4 %), the as-of discipline and the time-split method.
 
-| Part | Evidence (prod 2026-12-11) | Change |
-|---|---|---|
-| H1 per-size c | residual by actual size: 5 → +0.112, 6 → +0.172 (live +0.117 / +0.170); size groups lump 4+ | c per actual size 2, 3, 4, 5, 6+ (or ln c = a + b ln n), unknown buckets kept |
-| H2 who knows the puzzle | pair results, not own repeats: "repeat" with 0 / 1 / 2 members who solved the puzzle before (any way) +0.045 / +0.019 / −0.020; "first try" with 1 knower −0.043 | bucket by the share of members who know the puzzle (none / some / all) instead of the first-try flag |
-| H3 "splits well" puzzle offset | non-event split-half of per-puzzle group residuals 0.55 (1,220 puzzles, 8+ results), sd 0.07, corr with the solo residual only 0.24; at events 0.88 / sd 0.13 | per-puzzle offset from earlier non-event group residuals, fading, shrunk toward 0 (κ fitted like the synergy's) |
-| H4 base = members' shown solo predictions | "Alone ≈" (shown solo model) next to "Together ≈" (pace × median D) can contradict; v7's gains (size curve, taste, personal repeats) are not in the group base | R = Σ 1/T̂ᵢ with T̂ᵢ the member's solo prediction as of the solve; **time-boxed** - see the kill criterion |
-| H5 honest windows | new line-up first tries 70.7 % in the 80 % window, own repeats 74.5 %; raking multiplies 5 one-factor scales, no interaction | add the interaction kind × experience (and size 5+), then a daily recalibration of the scale per gate slice on the live residuals |
+| Part | Evidence (prod 2026-12-11) | Change | Verdict ([evaluation.md](./evaluation.md), 2026-12-11) |
+|---|---|---|---|
+| H1 per-size c | residual by actual size: 5 → +0.112, 6 → +0.172 (live +0.117 / +0.170); size groups lump 4+ | c per actual size 2, 3, 4, 5, 6+ (or ln c = a + b ln n), unknown buckets kept | **kept** - first tries −0.96 / −1.43 / −4.61 %; size 6+ bias +0.19 → +0.02 (10-27) |
+| H2 who knows the puzzle | pair results, not own repeats: "repeat" with 0 / 1 / 2 members who solved the puzzle before (any way) +0.045 / +0.019 / −0.020; "first try" with 1 knower −0.043 | bucket by the share of members who know the puzzle (none / some / all) instead of the first-try flag | **killed** - first tries +0.00 / +0.00 / −0.14 % (redesigned: +0.24 / −0.08 / 0.00 %); repeats −1.1 … −1.9 % |
+| H3 "splits well" puzzle offset | non-event split-half of per-puzzle group residuals 0.55 (1,220 puzzles, 8+ results), sd 0.07, corr with the solo residual only 0.24; at events 0.88 / sd 0.13 | per-puzzle offset from earlier non-event group residuals, fading, shrunk toward 0 (κ fitted like the synergy's) | **killed by the bar** - first tries −3.67 / −4.23 / −2.74 %, but "first: size 5" (n 70) +1.9 % at 10-27; Jan's call |
+| H4 base = members' shown solo predictions | "Alone ≈" (shown solo model) next to "Together ≈" (pace × median D) can contradict; v7's gains (size curve, taste, personal repeats) are not in the group base | R = Σ 1/T̂ᵢ with T̂ᵢ the member's solo prediction as of the solve; **time-boxed** - see the kill criterion | **not evaluated** - no as-of v7 prediction outside the candidate fitter; not over the cost limit either |
+| H5 honest windows | new line-up first tries 70.7 % in the 80 % window, own repeats 74.5 %; raking multiplies 5 one-factor scales, no interaction | add the interaction kind × experience (and size 5+), then a daily recalibration of the scale per gate slice on the live residuals | levels **kept** (outside the bar 10 → 5, 9 → 6, 13 → 8); recalibration **killed** (worse on every split); the window bar is **not met** (5 / 6 / 8 slices, worst: puzzles without any difficulty) |
 
 **Pass criteria, fixed before running** (`myspeedpuzzling:evaluate-group-predictions --fit-before=`):
 - three splits: 2026-04-01, 2026-06-01 and 2026-10-27 (the third is compared also with v1's stored live rows);

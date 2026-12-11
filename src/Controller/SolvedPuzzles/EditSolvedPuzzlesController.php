@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\EditSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,6 +74,14 @@ final class EditSolvedPuzzlesController extends AbstractController
             );
 
             $this->addFlash('success', $this->translator->trans('solved_puzzles.flash.updated'));
+
+            // Back where the setting was opened from (a collection page's "Show others which ones you solved"), else
+            // the library - only a path of this site (ReturnUrl)
+            $return = ReturnUrl::tryFrom($request->query->getString('return'));
+
+            if ($return !== null) {
+                return $this->redirect((string) $return);
+            }
 
             return $this->redirectToRoute('puzzle_library', ['playerId' => $playerId]);
         }

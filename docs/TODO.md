@@ -332,6 +332,10 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
   keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
+- [ ] "Solved by <owner>" (README "Owner tools", "Solved by the owner", #754): friends see the owner's solves only
+  once her Solved puzzles list is public to everybody - the list has no "only people I choose". Jan to decide whether
+  it should (a chosen viewer of a shared collection would then see them without the list going public), and whether
+  the owner's quiet "Show others which ones you solved" link on every non-private collection stays
 
 ## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)
 

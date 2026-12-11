@@ -283,19 +283,22 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   is exactly what that list shows this viewer: `GetPlayerSolvedPuzzles::solvedAmongForViewer()` shares
   `allByPlayerId()`'s condition - alone or in a pair / team (`CountsAsSolve`, an unfinished result is none), a pair /
   team with somebody the viewer blocked left out (`HiddenPlayers`), a result waiting for verification still a solve
-  (the list shows the puzzle, never a time - as the owner's own chips, `GetUserPuzzleStatuses`). Cost: **one
-  statement** (the owner's solves among the page's puzzles + her block of the viewer) only when the rule allows it,
-  none for everybody else and none on the owner's own page (`CollectionOwnerSolvesTest`). Card re-rendered by a
+  (the list shows the puzzle, never a time - as the owner's own chips, `GetUserPuzzleStatuses`). Cost: **at most
+  one statement** (the owner's solves among the page's puzzles + her block of the viewer) - only once the list's
+  setting, the profile and the viewer's own blocks allow it (it also runs, and shows nothing, when she turns out to
+  have blocked the viewer); none for everybody else and none on the owner's own page (`CollectionOwnerSolvesTest`). Card re-rendered by a
   stream: no attribute, never hidden by the chips. **A link with the filter on:** `?owner_solved=1` (or `0`) checks,
   on connect, the chip group marked `data-url-param="owner_solved"` - "Solved by Rodica" for a visitor, the owner's
   own "Solved" on her page (she opens her own link first), never a visitor's "Solved by me"; nobody else has such a
-  group (no access, or 4 puzzles or fewer - no filter bar), so the link opens the collection unfiltered, never an
+  group (no access, or fewer than 4 puzzles - no filter bar), so the link opens the collection unfiltered, never an
   error. **The owner shares it** from the filter bar: "Share the solved ones" (`_share_link_button.html.twig`:
   the apps' native share sheet through the `share` bridge, Web Share on a phone's browser, copy + "Link copied" on
   a desktop) - only where the link shows something: the collection is not private and her Solved puzzles list is
   public. While that list is private she gets a quiet "Show others which ones you solved" opening its visibility
-  setting (the same modal as on the library) instead of a link that would filter nothing; a private collection gets
-  neither. Guards: `CollectionOwnerSolvesTest`, `CollectionFilterScriptTest` (jsdom: chips, the parameter),
+  setting (the same modal as on the library; saving now goes back to the page it was opened from - `?return=`,
+  `ReturnUrl`, else the library as before) instead of a link that would filter nothing; a private collection gets
+  neither. Open: the Solved puzzles list can only be public or private, so friends see her solves only once she
+  makes that list public to everybody (`docs/TODO.md`). Guards: `CollectionOwnerSolvesTest`, `CollectionFilterScriptTest` (jsdom: chips, the parameter),
   `PrivateProfileCanaryTest`, `BlocklistCanaryTest` (both directions + a team solve with a blocked member),
   `SharedCollectionCanaryTest`.
 - **"Set a field…"** (selection bar, members; behind ⋯ on every screen): `SetFieldOnSelectedPuzzlesController`

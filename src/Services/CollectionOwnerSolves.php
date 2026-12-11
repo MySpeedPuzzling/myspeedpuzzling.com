@@ -22,9 +22,10 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
  *   owner's of the viewer (read by the same statement as the solves).
  *
  * The solves are exactly the rows that list shows this viewer (GetPlayerSolvedPuzzles::solvedAmongForViewer()).
- * Null = nothing about the owner's solves reaches the page: no chips, no marker, no data attribute. Costs one
- * statement when the rule allows it, none otherwise; on the owner's own page nothing (their own chips read their
- * puzzle statuses).
+ * Null = nothing about the owner's solves reaches the page: no chips, no marker, no data attribute. Costs at most one
+ * statement - once the list's setting, the profile and the viewer's own blocks allow it (it also answers the owner's
+ * block of the viewer, then null); none otherwise, none on the owner's own page (their own chips read their puzzle
+ * statuses).
  */
 final readonly class CollectionOwnerSolves
 {

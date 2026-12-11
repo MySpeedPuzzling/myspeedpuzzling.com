@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -127,16 +128,43 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         $crawler = $browser->request('GET', self::MAIN_PAGE);
         self::assertResponseIsSuccessful();
 
-        $share = $crawler->filter('.collection-share-solved');
+        // Her main collection holds 5 puzzles: the filter bar
+        self::assertCount(1, $crawler->filter('[data-collection-filter-target="sortSelect"]'));
+        self::assertSame('http://localhost' . self::MAIN_PAGE . '?owner_solved=1', $crawler->filter('.collection-share-solved')->attr('data-share-link-url-value'));
+    }
 
-        if ($crawler->filter('[data-collection-filter-target="sortSelect"]')->count() === 0) {
-            // Up to 3 puzzles there is no filter bar - and so no link to a filter
-            self::assertCount(0, $share);
+    /**
+     * The way she actually goes (her Solved puzzles list is private by default): "Show others which ones you solved"
+     * opens the list's setting in the modal, saving "Public" brings her back to the collection, where "Share the
+     * solved ones" is now offered.
+     */
+    public function testTheOwnerMakesHerSolvedListPublicFromTheCollectionAndComesBackToShareIt(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::OWNER);
 
-            return;
-        }
+        $crawler = $browser->request('GET', self::PAGE);
+        $hint = (string) $crawler->filter('[data-testid="collection-share-solved-hint"]')->attr('href');
 
-        self::assertSame('http://localhost' . self::MAIN_PAGE . '?owner_solved=1', $share->attr('data-share-link-url-value'));
+        $modal = $browser->request('GET', $hint, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseIsSuccessful();
+        $form = $modal->filter('form')->form();
+        self::assertStringContainsString('return=' . self::PAGE, (string) $modal->filter('form')->attr('action'));
+        $form['edit_solved_puzzles_form[visibility]'] = '0'; // Public
+        $browser->submit($form);
+
+        self::assertResponseRedirects(self::PAGE);
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('.collection-share-solved'));
+        self::assertCount(0, $crawler->filter('[data-testid="collection-share-solved-hint"]'));
+
+        // A return that is no path of this site is ignored: the library, as before
+        $this->database()->executeStatement("UPDATE player SET solved_puzzles_visibility = 'private' WHERE id = :id", ['id' => self::OWNER]);
+        $modal = $browser->request('GET', '/en/edit-solved-puzzles/' . self::OWNER . '?return=https://evil.example/x', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $form = $modal->filter('form')->form();
+        $form['edit_solved_puzzles_form[visibility]'] = '0'; // Public
+        $browser->submit($form);
+        self::assertResponseRedirects('/en/puzzle-library/' . self::OWNER);
     }
 
     /**
@@ -161,6 +189,31 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         self::assertSame($visitorPrivate + 1, $this->measure($browser, self::PAGE), 'visitor');
         TestingLogin::asPlayer($browser, self::OWNER);
         self::assertSame($ownerPrivate, $this->measure($browser, self::PAGE), 'owner');
+
+        // Her block of the viewer is read by that one statement: it runs, nothing is rendered
+        $this->database()->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_random_uuid(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => self::OWNER, 'blocked' => self::VISITOR],
+        );
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::VISITOR);
+        self::assertSame($visitorPrivate + 1, $this->measure($browser, self::PAGE), 'visitor she blocked');
+        self::assertStringNotContainsString('data-owner-solved', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * A private owner hidden from the viewer: decided from the profile row the page has anyway - no statement
+     */
+    public function testAMaskedOwnersSolvesCostNothing(): void
+    {
+        $browser = self::createClient();
+        $this->database()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+
+        $listPrivate = $this->measure($browser, self::PAGE);
+        $this->makeSolvedListPublic();
+        $browser->restart();
+        self::assertSame($listPrivate, $this->measure($browser, self::PAGE));
+        self::assertStringNotContainsString('data-owner-solved', (string) $browser->getResponse()->getContent());
     }
 
     private function assertCardsCarryTheOwnersSolves(Crawler $crawler): void

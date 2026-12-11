@@ -375,8 +375,8 @@ still sets the flag is harmless - nothing reads it.
   reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
   category keeps its stored value when the page is saved
 - **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
-- **Switch on (Jan):** on the sandbox since 2026-12-10; on production after trying it as admin there (web, iOS,
-  Android) - the privacy policy lines are live since 2026-12-10 - and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
+- **On for everybody on production since 2026-12-11** (Jan: "publish it to everyone on prod", lily `0c1fdf1`, both
+  flags in every service of `apps/myspeedpuzzling/compose.yaml`); the sandbox since 2026-12-10. Kill switch: `0`
   (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
 - **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
   and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay
@@ -396,6 +396,7 @@ still sets the flag is harmless - nothing reads it.
   `isOn()`. Twig function `reactions_visible()` (`ResultSocialTwigExtension`)
 - **The only switch left:** the feed itself is always on (`HOME_FEED` retired 2026-12-09). With reactions off the feed
   shows no row, no Share and sends no new notification
+- **On for everybody on production since 2026-12-11**, together with `FEED_COMMENTS` (lily `0c1fdf1`)
 - **Default:** off. Every `result_social_*` route answers **404** to everybody but an admin (`ResultSocialGateTest`
   reads the routes from the router); no reactions row, no Share, no og tags, no recap link, no new notification, no new
   setting - a hidden push category keeps its stored value when the page is saved

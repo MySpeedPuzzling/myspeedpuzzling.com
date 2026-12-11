@@ -93,7 +93,7 @@ that would otherwise be forgotten. Newest section on top.
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
   the opt-outs, the `push_comments_*` limiters and the comment rate limits at their limit - written 2026-12-10
-- [ ] Switch on (Jan): `FEED_COMMENTS=1` on production after the iOS 1.0 review (on the sandbox since 2026-12-10)
+- [x] Switch on: `FEED_COMMENTS=1` on production for everybody 2026-12-11 (Jan; lily `0c1fdf1`)
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
@@ -104,12 +104,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Remove ♡ "Want it", release 2 (2026-12-09): production and the sandbox held no want rows, so no delete; the
   migration `Version20261209211239` drops `result_reaction.puzzle_id` (+ FK and index), with the entity field, the merge
   handler's rewrite and the FK coverage entry
-- [ ] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments): the post footer's comment bubble only
+- [x] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments) - 2026-12-11: the post footer's comment bubble only
   opens the result detail until the thread exists there (`result_social/_comments_entry.html.twig`)
-- [ ] The post footer on the other result lists (Jan 2026-12-09: "on the puzzle detail and/or results"): the profile's
-  results, the puzzle page's leaderboard rows and Recent activity show no applause yet, so they keep their layout; the
-  footer partial `result_social/_post_footer.html.twig` is the one to reuse
-- [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
+- [x] The post footer on the profile (Jan 2026-12-10: "on player profile i would add comments and applause here
+  too"): the footer on the profile's Recent activity rows, counts only on Solved puzzles (phase doc "On the profile");
+  the puzzle page and its leaderboards get nothing (Jan's call)
+- [ ] The global Recent activity page (`/recent-activity`, `RecentActivity` without `isOnProfile`) still shows no
+  applause - ask Jan whether it should get the footer too (its 100 rows auto-refresh every minute; the comment
+  summaries read 60 ids at most - `GetResultComments::MAX_IDS` - so that list would need its own read)
+- [x] Switch on: `FEED_REACTIONS=1` on production for everybody 2026-12-11 (Jan) - was: after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [x] `EXPLAIN` of the counts statement (25 ids) and the two notification branches with the heaviest reader -
   2026-12-10, phase-4-comments.md "Production EXPLAINs and the tests left out"
@@ -2234,9 +2237,9 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
 - [x] Personal estimates at the launch (§8): the "while hidden" branches removed with `INSIGHTS_PUBLIC` (#728) -
       the Insights panel's prediction block, the Picker card's prediction row and the `GetPlayerPrediction(s)` calls
       they needed
-- [ ] Jan: the collections "+ predictions" display mode (`collection_display_mode = times_predictions`) - its pill is
-      never drawn since the launch (the estimate line stands in for it); keep the mode as "my times" + estimate lines,
-      or fold it into "my times" (a stored player setting - a migration of the value)
+- [x] The collections "+ predictions" display mode is retired (Jan 2026-12-10): the menu is Off / My times; a stored
+      `times_predictions` reads as `times` (`CollectionDisplayMode::effective()`, no migration). Optional later: a
+      data migration of the stored value, then drop the enum case
 - [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
 - [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
       collage grid come from it; 88.7 % on 2026-12-10, the describe run on the M3 continues)

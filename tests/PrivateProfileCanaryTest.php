@@ -2605,4 +2605,45 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * Applause and comments on the profile (phase-3-reactions-share.md / phase-4-comments.md "On the profile"): her
+     * applause and her comment on her friend's result are counted on the friend's profile for a stranger - numbers only:
+     * neither the Recent activity footer nor the Solved puzzles counts carry her name, code or id
+     */
+    public function testTheProfileCountsNameNobody(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement(
+                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (:id, :time, :player, 'applause', " . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::OWNER],
+            );
+            $connection->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'time' => $friendsTime, 'player' => self::OWNER, 'content' => 'A word from her'],
+            );
+
+            TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+            $crawler = new Crawler($this->get($browser, '/en/player-profile/' . self::FRIEND));
+            $footer = $crawler->filter('#ra-social-' . $friendsTime);
+            self::assertCount(1, $footer, 'No footer on the friend\'s result - it is no canary.');
+            self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()), 'Her applause is not counted - it is no canary.');
+            self::assertSame('1', trim($footer->filter('.rc-entry-n-' . $friendsTime)->text()), 'Her comment is not counted - it is no canary.');
+            self::assertGreaterThan(0, $crawler->filter('.result-social-count')->count(), 'No Solved puzzles counts - it is no canary.');
+
+            $crawler->filter('.ra-post-footer, .result-social-count')->each(static function (Crawler $node): void {
+                self::assertStringNotContainsString(self::OWNER_NAME, $node->outerHtml(), 'The profile counts name her.');
+                self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), 'The profile counts carry her id.');
+                self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), 'The profile counts carry her code.');
+            });
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

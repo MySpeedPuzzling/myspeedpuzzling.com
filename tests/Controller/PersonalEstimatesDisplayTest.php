@@ -249,7 +249,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertSame(1, $count($sql['custom collection'], 'listed AS ('));
     }
 
-    public function testTheEstimateLineStandsInForThePredictionPillWithoutLoadingThePredictionsTwice(): void
+    public function testTheRetiredPredictionsModeShowsTheEstimateLineWithoutLoadingThePredictionsTwice(): void
     {
         $browser = $this->browser(player: self::MEMBER);
         /** @var Connection $connection */
@@ -264,7 +264,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(0, $page->filter('[data-testid="estimate-line"]')->count());
         self::assertGreaterThan(0, $page->filter('.collection-my-times')->count(), 'the display mode still shows the own times');
-        self::assertCount(0, $page->filter('.collection-prediction'), 'the line stands in for the pill');
+        self::assertCount(0, $page->filter('.collection-prediction'), 'no prediction pill any more');
 
         foreach ($this->executedSql($browser) as $statement) {
             self::assertStringNotContainsString('json_object_agg(from_attempt, median_ratio)', $statement, 'GetPlayerPredictions is not loaded a second time');

@@ -17,6 +17,9 @@ readonly final class ReactionCounts
         // The puzzle is secret (no applause - PuzzleSecrecy) / its picture is held back (no story card)
         public bool $secret = false,
         public bool $imageHeld = false,
+        // May be applauded at all (GetReactableResult::sqlReactable()) - a list that cannot ask the gate per row (the
+        // profile's Recent activity) shows the applause control only then
+        public bool $reactable = false,
     ) {
     }
 

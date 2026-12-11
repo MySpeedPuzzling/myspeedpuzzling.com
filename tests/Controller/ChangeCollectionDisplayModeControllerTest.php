@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
-use SpeedPuzzling\Web\Message\EditFeaturesOptions;
 use SpeedPuzzling\Web\Query\GetCollectionDisplayMode;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -12,7 +11,6 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 final class ChangeCollectionDisplayModeControllerTest extends WebTestCase
 {
@@ -36,7 +34,8 @@ final class ChangeCollectionDisplayModeControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $token = $this->csrfTokenFrom($browser);
 
-        foreach (['times' => CollectionDisplayMode::Times, 'times_predictions' => CollectionDisplayMode::TimesPredictions, 'off' => CollectionDisplayMode::Off] as $posted => $expected) {
+        // The retired "times_predictions" (an old form, a stale tab) is stored as "times"
+        foreach (['times' => CollectionDisplayMode::Times, 'times_predictions' => CollectionDisplayMode::Times, 'off' => CollectionDisplayMode::Off] as $posted => $expected) {
             $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => $posted, '_token' => $token]);
 
             $this->assertResponseRedirects(self::COLLECTION_PAGE);
@@ -44,42 +43,21 @@ final class ChangeCollectionDisplayModeControllerTest extends WebTestCase
         }
     }
 
-    public function testNonMemberAskingForPredictionsIsDowngradedToTimes(): void
+    public function testNonMemberChoosesTheSameTwoModes(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $token = $this->csrfTokenFrom($browser);
 
-        $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => 'times_predictions', '_token' => $token]);
-
+        $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => 'times', '_token' => $token]);
         $this->assertResponseRedirects(self::COLLECTION_PAGE);
         self::assertSame(CollectionDisplayMode::Times, $this->modeOf($browser, PlayerFixture::PLAYER_REGULAR));
 
-        // "My times" itself is free
-        $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => 'times', '_token' => $token]);
+        $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => 'times_predictions', '_token' => $token]);
         self::assertSame(CollectionDisplayMode::Times, $this->modeOf($browser, PlayerFixture::PLAYER_REGULAR));
 
         $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => 'off', '_token' => $token]);
         self::assertSame(CollectionDisplayMode::Off, $this->modeOf($browser, PlayerFixture::PLAYER_REGULAR));
-    }
-
-    public function testMemberWhoOptedOutOfPredictionsIsDowngradedToTimes(): void
-    {
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $token = $this->csrfTokenFrom($browser);
-
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new EditFeaturesOptions(
-            playerId: PlayerFixture::PLAYER_WITH_STRIPE,
-            streakOptedOut: false,
-            rankingOptedOut: false,
-            timePredictionsOptedOut: true,
-        ));
-
-        $browser->request('POST', self::ENDPOINT . '?return=' . rawurlencode(self::COLLECTION_PAGE), ['mode' => 'times_predictions', '_token' => $token]);
-
-        $this->assertResponseRedirects(self::COLLECTION_PAGE);
-        self::assertSame(CollectionDisplayMode::Times, $this->modeOf($browser, PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     public function testInvalidCsrfTokenChangesNothing(): void

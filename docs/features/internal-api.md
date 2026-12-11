@@ -1156,12 +1156,17 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends  
 
 - `200`, `Content-Type: application/x-ndjson`, `Cache-Control: no-store`: one JSON object per line, camelCase keys, ids
   as UUID strings, timestamps ISO-8601 UTC (`2026-12-11T09:30:00Z`, second precision). No paging, no parameters: an
-  export is read whole each run (a `since` parameter can come later).
+  export is read whole each run. Any query parameter is refused with `400` (rather than ignored), so a later `since`
+  can never silently return everything to an old client.
 - Streamed (`AiExportController` + `GetAiExportRows`): read from the database in keyset chunks of 5,000 rows (shelf: 500
   players), flushed every 1,000 lines - never the whole export in memory. One "now" per call decides secret puzzles.
 - **All or nothing.** A failure after the first byte cannot change the status any more: the stream then ends with the
   line `#export-failed` (not JSON), so a reader that parses every line fails and starts again rather than taking a
   shorter export as complete. A dropped connection also ends it early - the client restarts the export either way.
+  A PHP **fatal** (the stream's 900 s time limit - the web's own is 120 s -, memory) skips that line: the stream just
+  ends, so a reader should also check that the record count is plausible (e.g. not far below the previous run's).
+- Measured on the dev database (2026-12-11, a copy of production): `solves` 701k records ≈ 190 MB of NDJSON in ~6 s
+  of database reads, `shelf` 117k / 16 MB, `wishes` 11k, `lends` 8k - PHP memory flat (chunks).
 - **Visibility:** one info line per call on the `ai_export` monolog channel (`AI export {export}: {rows} rows in {ms}
   ms`) - its own stderr handler in production (→ Loki), excluded from `fingers_crossed` and every Sentry handler
   (`SentryMonologHandlersTest`). A failed export is logged on the default channel at error level and reaches Sentry.
@@ -1179,7 +1184,9 @@ What each export decides:
 - **`solves`:** a solo result → its tracking player; a pair/team result → one record per **registered** member of its
   `puzzling_team` (the same `id` once per member, so `(id, playerId)` is the key). Guests and a tracker-less imported
   result's anonymous slots never appear. **Suspicious** times and **unfinished** competition results
-  (`CountsAsSolve` - pieces placed, no time) are left out entirely. Competition results are included like any other.
+  (`CountsAsSolve` - pieces placed, no time) are left out entirely. Competition results are included like any other;
+  a relay team's result of one puzzle (`IsRelayResult` - only the relay's total is known) has `seconds: null` and reads
+  like an untimed team solve.
 - **`shelf`:** a puzzle in several of a player's collections is one record. Whether the player solved it is **not**
   exported - derive it from `solves` (one rule for "solved"). `copies` is not exported.
 - **`lends`:** the full history (the transfers stay after a lending ended). A side typed by hand (a borrower without an

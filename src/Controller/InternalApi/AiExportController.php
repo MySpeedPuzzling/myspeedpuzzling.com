@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
 use SpeedPuzzling\Web\Query\GetAiExportRows;
 use SpeedPuzzling\Web\Value\AiExport;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
@@ -32,6 +34,11 @@ final class AiExportController extends AbstractController
 
     private const int FLUSH_EVERY = 1000;
 
+    // The web's max_execution_time is 120 s; a whole export over a busy server may need longer. A limit still, so a
+    // stuck stream cannot hold a worker forever. A fatal error (this limit, memory) skips FAILURE_LINE - the stream
+    // then just ends, which is why a reader must also check the record count it expects is plausible
+    private const int TIME_LIMIT_SECONDS = 900;
+
     public function __construct(
         private readonly GetAiExportRows $getAiExportRows,
         #[Autowire(service: 'monolog.logger.ai_export')]
@@ -45,9 +52,21 @@ final class AiExportController extends AbstractController
         requirements: ['name' => new EnumRequirement(AiExport::class)],
         methods: ['GET'],
     )]
-    public function __invoke(AiExport $name): StreamedResponse
+    public function __invoke(Request $request, AiExport $name): StreamedResponse
     {
+        // No parameters yet - refused rather than ignored, so a future `since` never silently returns everything
+        if ($request->query->count() > 0) {
+            $errors = [];
+
+            foreach (array_keys($request->query->all()) as $parameter) {
+                $errors[(string) $parameter] = 'is not a parameter of this endpoint (it takes none).';
+            }
+
+            throw new InternalApiInvalidInput($errors);
+        }
+
         $response = new StreamedResponse(function () use ($name): void {
+            set_time_limit(self::TIME_LIMIT_SECONDS);
             $started = hrtime(true);
             $rows = 0;
 

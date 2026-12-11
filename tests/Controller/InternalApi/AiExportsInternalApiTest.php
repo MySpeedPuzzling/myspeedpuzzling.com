@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\InternalApi\AiExportController;
+use SpeedPuzzling\Web\Query\GetAiExportRows;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -71,6 +72,35 @@ final class AiExportsInternalApiTest extends WebTestCase
 
         $this->export($browser, 'players', self::AI_TOKEN);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testParametersAreRefusedAndDotSegmentsLeaveNothingOpen(): void
+    {
+        $browser = self::createClient();
+
+        $this->export($browser, 'solves?since=2026-01-01', self::AI_TOKEN);
+        self::assertResponseStatusCodeSame(400);
+
+        // The AI token's prefix check passes a dot segment - the router matches literally, so nothing is reached
+        $browser->request('GET', '/internal-api/ai/../puzzle-difficulty-labels', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . self::AI_TOKEN]);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * Every export read in chunks of 2 gives exactly what one default chunk gives - the keyset cursors neither skip
+     * nor repeat a record (the fixtures never fill a default chunk)
+     */
+    public function testSmallChunksGiveTheSameRecords(): void
+    {
+        self::bootKernel();
+        $rows = self::getContainer()->get(GetAiExportRows::class);
+
+        foreach (AiExport::cases() as $export) {
+            $whole = iterator_to_array($rows->rows($export), false);
+            $chunked = iterator_to_array($rows->rows($export, 2), false);
+            self::assertNotEmpty($whole, $export->value);
+            self::assertSame($whole, $chunked, $export->value);
+        }
     }
 
     public function testEveryExportIsNdjsonWithItsFieldsOnly(): void

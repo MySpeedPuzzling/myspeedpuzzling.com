@@ -28,8 +28,6 @@ readonly final class GetAiExportRows
 {
     public const int CHUNK_SIZE = 5000;
 
-    private const int SHELF_PLAYERS_PER_CHUNK = 500;
-
     private const string NIL_UUID = '00000000-0000-0000-0000-000000000000';
 
     private const string ISO_UTC = 'YYYY-MM-DD"T"HH24:MI:SS"Z"';
@@ -43,26 +41,29 @@ readonly final class GetAiExportRows
     /**
      * @return Generator<int, array<string, mixed>>
      */
-    public function rows(AiExport $export): Generator
+    public function rows(AiExport $export, int $chunkSize = self::CHUNK_SIZE): Generator
     {
         $now = $this->clock->now()->format('Y-m-d H:i:s');
+        $chunkSize = max(1, $chunkSize);
 
         return match ($export) {
-            AiExport::Solves => $this->solves($now),
-            AiExport::Shelf => $this->shelf($now),
-            AiExport::Wishes => $this->wishes($now),
-            AiExport::Lends => $this->lends($now),
+            AiExport::Solves => $this->solves($now, $chunkSize),
+            // A player's items come whole in one chunk - a tenth as many players as rows
+            AiExport::Shelf => $this->shelf($now, max(1, intdiv($chunkSize, 10))),
+            AiExport::Wishes => $this->wishes($now, $chunkSize),
+            AiExport::Lends => $this->lends($now, $chunkSize),
         };
     }
 
     /**
-     * One record per registered player of a timed or untimed solve: the tracking player of a solo result, every
+     * One record per registered player of a timed or untimed solve (a relay team's result of one puzzle has no time of
+     * its own - IsRelayResult - and reads like an untimed team solve): the tracking player of a solo result, every
      * registered member of a pair/team (guests left out), so (id, playerId) is unique and a group result appears
      * once per member. Suspicious and unfinished (pieces placed) results are left out entirely.
      *
      * @return Generator<int, array<string, mixed>>
      */
-    private function solves(string $now): Generator
+    private function solves(string $now, int $chunkSize): Generator
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
@@ -111,7 +112,7 @@ LEFT JOIN LATERAL (
 ) member ON true
 ORDER BY chunk.id, member.player_id
 SQL,
-                ['after' => $after, 'now' => $now, 'limit' => self::CHUNK_SIZE],
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
             )->fetchAllAssociative();
 
             $timesInChunk = [];
@@ -144,7 +145,7 @@ SQL,
                     },
                 ];
             }
-        } while (count($timesInChunk) === self::CHUNK_SIZE);
+        } while (count($timesInChunk) === $chunkSize);
     }
 
     /**
@@ -153,7 +154,7 @@ SQL,
      *
      * @return Generator<int, array<string, mixed>>
      */
-    private function shelf(string $now): Generator
+    private function shelf(string $now, int $playersPerChunk): Generator
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
@@ -165,7 +166,7 @@ SQL,
             /** @var list<string> $playerIds */
             $playerIds = $this->database->executeQuery(
                 'SELECT id::text FROM player WHERE id > :after ORDER BY id LIMIT :limit',
-                ['after' => $afterPlayer, 'limit' => self::SHELF_PLAYERS_PER_CHUNK],
+                ['after' => $afterPlayer, 'limit' => $playersPerChunk],
             )->fetchFirstColumn();
 
             if ($playerIds === []) {
@@ -199,13 +200,13 @@ SQL,
                     'addedAt' => $row['added_at'],
                 ];
             }
-        } while (count($playerIds) === self::SHELF_PLAYERS_PER_CHUNK);
+        } while (count($playerIds) === $playersPerChunk);
     }
 
     /**
      * @return Generator<int, array<string, mixed>>
      */
-    private function wishes(string $now): Generator
+    private function wishes(string $now, int $chunkSize): Generator
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
@@ -226,7 +227,7 @@ WHERE w.id > :after
 ORDER BY w.id
 LIMIT :limit
 SQL,
-                ['after' => $after, 'now' => $now, 'limit' => self::CHUNK_SIZE],
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
@@ -239,7 +240,7 @@ SQL,
                     'addedAt' => $row['added_at'],
                 ];
             }
-        } while (count($rows) === self::CHUNK_SIZE);
+        } while (count($rows) === $chunkSize);
     }
 
     /**
@@ -249,7 +250,7 @@ SQL,
      *
      * @return Generator<int, array<string, mixed>>
      */
-    private function lends(string $now): Generator
+    private function lends(string $now, int $chunkSize): Generator
     {
         $iso = self::ISO_UTC;
         $hidden = self::secretPuzzleExcluded('p');
@@ -274,7 +275,7 @@ WHERE t.id > :after
 ORDER BY t.id
 LIMIT :limit
 SQL,
-                ['after' => $after, 'now' => $now, 'limit' => self::CHUNK_SIZE],
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
@@ -290,7 +291,7 @@ SQL,
                     'type' => $row['transfer_type'],
                 ];
             }
-        } while (count($rows) === self::CHUNK_SIZE);
+        } while (count($rows) === $chunkSize);
     }
 
     /**

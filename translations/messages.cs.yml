@@ -3388,7 +3388,6 @@ recap_progress:
     "mode":
       "off": "Vypnuto"
       "times": "Moje časy"
-      "times_predictions": "Moje časy + predikce"
     "not_solved_yet": "Zatím nesloženo"
     "solved_times": "Složeno %count%×"
     "fastest": "nejrychleji %time%"

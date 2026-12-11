@@ -43,8 +43,9 @@ final class ChangeCollectionDisplayModeHandlerTest extends KernelTestCase
             ));
 
             self::assertSame($mode, $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR)->collectionDisplayMode);
-            // The read model sees the flushed value (the doctrine_transaction middleware flushes)
-            self::assertSame($mode, $this->getCollectionDisplayMode->forPlayer(PlayerFixture::PLAYER_REGULAR));
+            // The read model sees the flushed value (the doctrine_transaction middleware flushes); the retired
+            // "times + predictions" a player stored before the Insights launch reads as "times"
+            self::assertSame($mode->effective(), $this->getCollectionDisplayMode->forPlayer(PlayerFixture::PLAYER_REGULAR));
         }
 
         // Other players are untouched

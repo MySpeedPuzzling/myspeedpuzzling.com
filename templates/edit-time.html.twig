@@ -83,7 +83,10 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ 'edit_time.delete_modal_discard_button'|trans }}</button>
-                        <a data-turbo-prefetch="false" href="{{ path('delete_time', {timeId: solved_puzzle.timeId, context: return_context}) }}" class="btn btn-primary btn-sm">{{ 'edit_time.delete_modal_confirm_button'|trans }}</a>
+                        <form action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}" method="post" class="d-inline">
+                            <input type="hidden" name="context" value="{{ return_context }}">
+                            <button type="submit" class="btn btn-primary btn-sm">{{ 'edit_time.delete_modal_confirm_button'|trans }}</button>
+                        </form>
                     </div>
                 </div>
             </div>

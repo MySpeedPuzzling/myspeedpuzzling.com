@@ -3314,7 +3314,6 @@ badges:
     "mode":
       "off": "Desactivado"
       "times": "Mis tiempos"
-      "times_predictions": "Mis tiempos + predicciones"
     "not_solved_yet": "Aún sin armar"
     "solved_times": "Armado %count%×"
     "fastest": "más rápido %time%"

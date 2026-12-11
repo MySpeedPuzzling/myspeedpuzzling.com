@@ -24,6 +24,18 @@
                         {% set row_id_prefix = this.playerId is not null ? 'player' : 'all' %}
                         {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
                         {% set difficulty_tiers = this.difficultyTiers %}
+                        {#- On the profile each result gets the feed post's footer (FEED_REACTIONS visible -
+                            phase-3-reactions-share.md "On the profile", Jan 2026-12-10): one counts statement and one
+                            comment summaries statement for the whole list, never one per row; the global Recent activity
+                            page keeps its rows as they are -#}
+                        {%- set social = this.isOnProfile and reactions_visible() -%}
+                        {%- if social -%}
+                            {%- set social_ids = this.items|map(i => i.id) -%}
+                            {%- set rx_counts = result_reaction_counts(social_ids) -%}
+                            {%- set rc_summaries = result_comment_summaries(social_ids) -%}
+                            {%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
+                            {%- set profile_url = path('player_profile', {playerId: this.playerId}) -%}
+                        {%- endif %}
                         {% for item in this.items %}
                             {% set is_own_row = this.isOnProfile is same as false and logged_user.profile is not null and (
                                 item.players is null
@@ -87,6 +99,10 @@
                                     <div class="ps-tags">
                                         {{ include('_leaderboard_time_badges.html.twig', {time: item}) }}
                                     </div>
+                                    {%- if social %}
+                                    {{ include('result_social/_recent_activity_footer.html.twig', {item: item, rx: rx_counts[item.id|lower]|default(null), rc: rc_summaries[item.id|lower]|default(null), viewer_id: viewer_id, return_url: profile_url}) }}
+                                    {%- endif %}
+
                                 </td>
 
                                 <td class="ps-time">

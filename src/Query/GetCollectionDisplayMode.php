@@ -20,7 +20,7 @@ readonly final class GetCollectionDisplayMode
     }
 
     /**
-     * Off when the player does not exist (or the value is unknown).
+     * Off when the player does not exist (or the value is unknown); the retired "times + predictions" reads as "times".
      */
     public function forPlayer(string $playerId): CollectionDisplayMode
     {
@@ -33,6 +33,6 @@ readonly final class GetCollectionDisplayMode
             return CollectionDisplayMode::Off;
         }
 
-        return CollectionDisplayMode::tryFrom($value) ?? CollectionDisplayMode::Off;
+        return (CollectionDisplayMode::tryFrom($value) ?? CollectionDisplayMode::Off)->effective();
     }
 }

@@ -157,7 +157,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   (`GetReactableResult`, checked again under the lock in `SetResultReactionHandler`).
 - **Blocks**: the owner blocked the reactor → accepted with the same answer, never notified, never named (the blocked
   side can't tell). Counts are unfiltered aggregates; names are filtered (`HiddenPlayers`), private reactors are one
-  closing line "and N private puzzlers" with no id. Guests: counts as text, a tap signs in, no who list.
+  closing line "and N private puzzlers" with no id. Guests: the hands sign in, the count opens who applauded.
 - **Counts**: one statement per page of finish cards (`result_reaction_feed_counts(cards)` in `_cards.html.twig`, never
   inside the guest row cache) or per result detail; `result_social_counts` refreshes a held block (apps, bfcache).
   Budgets in `ResultSocialQueryBudgetTest`.
@@ -192,7 +192,17 @@ the post's footer" - Jan's round 2, 2026-12-09).
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
-- **Who applauded**: "You" first, then followed (★), then newest; header count from the same statement; phones the site
+- **On the profile** (Jan 2026-12-10, doc "On the profile"): Recent activity (`RecentActivity` with `isOnProfile` only)
+  rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
+  guest return = the profile) for results `ReactionCounts::$reactable` says may be applauded
+  (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`); Solved puzzles shows
+  counts only (`.result-social-count` facts, > 0, summed over the row's attempts) from `result_applause_totals()` /
+  `result_comment_totals()` (no id cap). One statement per list for each: + 4 on the profile with both flags on, + 0
+  off (markup byte-identical). Nothing on the puzzle page or leaderboards. Guards `ProfileSocialTest` + the canaries.
+  The feed's group rows (puzzle group, busy, more) show the same counts-only group (`result_social/_count_group.html.twig`,
+  every time of a "×N" row summed): ids of the inline groups read once per page in `_cards.html.twig`, a lazily opened
+  group reads its own in `group_frame.html.twig` (Jan 2026-12-11) - `HomeFeedGroupCountsTest`.
+- **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.
 - **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
@@ -232,7 +242,8 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   code, name, avatar or link in the DOM; report / block by comment id.
 - **Surfaces**: the result detail's thread after the attempt list (`result_comments/_thread.html.twig`, guests get the
   count + sign-in line), the 💬 + count in the post footer (phase 3's hook `result_social/_comments_entry.html.twig`:
-  the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>`, another attempt
+  the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>` (scrolled by `comments_jump_controller.js`, never followed: inside the
+  site modal Turbo would load the page under it into the frame and close the modal), another attempt
   opens its detail; no bubble for a viewer who hid comments; flag off = phase 3's bubble), "Your comments" (`/my-comments`, linked from Features
   options when the player wrote one). Every POST answers a stream that morphs the whole thread and every
   `.rc-entry-n-<time>` count on the page; without the stream header a 303. A refused **edit** answers only its

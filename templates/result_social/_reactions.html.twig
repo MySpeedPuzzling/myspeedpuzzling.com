@@ -6,7 +6,8 @@
     Inputs:
       - time_id (string)
       - counts (ReactionCounts)
-      - mode: 'react' (somebody else's result, signed in) | 'own' (counts only) | 'guest' (count as text, a tap signs in)
+      - mode: 'react' (somebody else's result, signed in) | 'own' (counts only) | 'guest' (the hands sign in; the count
+        opens who applauded like everybody's)
       - inline (bool): the result detail's bar - "who" opens inline under the attempt; else the feed post (under the
         64 px picture) - "who" opens the site modal (web phones), a popover (web desktop) or the apps' sheet
       - label (null|string): the hands' accessible name - "Applaud Anna's finish" (reactions.applaud_finish); null = a
@@ -46,7 +47,8 @@
     {%- else -%}
         <span class="rx-glyph rx-clap is-static" aria-hidden="true">{{ include('_applause_icon.html.twig') }}</span>
     {%- endif -%}
-    {%- if mode != 'guest' and applause > 0 -%}
+    {%- if applause > 0 -%}
+        {#- Anyone opens who applauded, guests too (Jan 2026-12-11) -#}
         {#- Web: the site modal (a sheet on phones), a popover on desktop (reactions_who_controller.js); the apps: their
             native sheet (data-turbo-frame="_top", NativePathConfiguration::REACTIONS_SHEET_ROUTES); the detail: inline -#}
         <a class="rx-count rx-count-link" href="{{ who_url }}" rel="nofollow" data-rx-count="applause"

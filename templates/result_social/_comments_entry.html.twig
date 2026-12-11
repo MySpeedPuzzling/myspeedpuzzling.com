@@ -17,9 +17,10 @@
 {%- if url|default(null) is not null -%}
     {%- set tid = time_id|lower -%}
     {%- set n = count|default(0) -%}
-    <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if in_modal|default(false) and not (url starts with '#') %} data-turbo-frame="modal-frame"{% endif %}
+    {#- An in-page "#comments-…" jumps by script - never followed: in the site modal Turbo would load the page under it -#}
+    <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if url starts with '#' %} data-turbo="false" data-action="comments-jump#jump"{% elseif in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
        data-rc-time="{{ tid }}"
-       {%- if count|default(null) is not null %} data-controller="result-comments-refresh" data-result-comments-refresh-url-value="{{ path('result_comments_counts') }}"{% endif %}
+       {%- if count|default(null) is not null %} data-controller="result-comments-refresh{{ url starts with '#' ? ' comments-jump' }}" data-result-comments-refresh-url-value="{{ path('result_comments_counts') }}"{% elseif url starts with '#' %} data-controller="comments-jump"{% endif %}
        aria-label="{{ n > 0 ? 'result_comments.entry_label'|trans({'%count%': n}) : 'reactions.comments'|trans }}" title="{{ 'reactions.comments'|trans }}">
         {{- include('_comment_icon.html.twig') -}}
         <span class="post-count rc-entry-n-{{ tid }}">{{ n > 0 ? n|format_number }}</span>

@@ -187,7 +187,7 @@ final class EventResultClaimControllersTest extends WebTestCase
         $this->browser->request('GET', '/en/edit-time/' . $timeId);
         self::assertResponseRedirects('/en/event-result/' . $timeId . '/remove-from-profile');
 
-        $this->browser->request('GET', '/en/delete-time/' . $timeId);
+        $this->browser->request('POST', '/en/delete-time/' . $timeId);
         self::assertResponseRedirects('/en/event-result/' . $timeId . '/remove-from-profile');
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->trackerOf($pals), 'Nothing was deleted');
 

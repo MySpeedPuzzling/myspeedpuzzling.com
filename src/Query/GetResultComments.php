@@ -239,10 +239,7 @@ SQL;
 
         $viewerSql = 'CAST(:viewer AS UUID)';
         $shown = ResultCommentRules::sqlShown('c', 'pst', $viewerSql, $this->hiddenPlayers->sqlExclude('c.player_id'));
-        $isOwner = ResultCommentRules::sqlIsOwner('pst', $viewerSql);
-        $secret = PuzzleSecrecy::sqlSecret('p');
-        $notRelay = IsRelayResult::notRelay('pst');
-        $admin = $viewerIsAdmin ? 'TRUE' : 'FALSE';
+        $threadShown = $this->sqlThreadShown($viewerSql, $viewerIsAdmin);
 
         $sql = <<<SQL
 SELECT
@@ -259,8 +256,7 @@ FROM (
     SELECT
         pst.id AS time_id,
         -- Rule 1: displayable, or closed only because the time needs verification and the viewer is an owner / admin
-        (pst.player_id IS NOT NULL AND pst.pieces_placed IS NULL AND {$notRelay} AND NOT {$secret}
-            AND (pst.suspicious = false OR {$admin} OR {$isOwner})) AS thread_shown
+        {$threadShown} AS thread_shown
     FROM puzzle_solving_time pst
         INNER JOIN puzzle p ON p.id = pst.puzzle_id
     WHERE pst.id IN (:ids)
@@ -287,6 +283,71 @@ SQL;
         }
 
         return $summaries;
+    }
+
+    /**
+     * The comments the viewer is shown on many results, as plain numbers - the profile's Solved puzzles list, which
+     * shows counts only (docs/features/home-feed/phase-4-comments.md "On the profile"): ONE grouped statement however
+     * many rows are shown (no id cap - "Show more" grows the list by 50), the same rules as summariesFor() (rule 1 per
+     * result, rules 2-4 per comment), results without any left out.
+     *
+     * @param list<string> $timeIds
+     * @return array<string, int> keyed by the time id (lower case); only counts above 0
+     */
+    public function shownTotals(array $timeIds, null|string $viewerId, bool $viewerIsAdmin): array
+    {
+        $ids = array_values(array_unique(array_map('strtolower', array_filter($timeIds, static fn (string $id): bool => Uuid::isValid($id)))));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $viewerSql = 'CAST(:viewer AS UUID)';
+        $shown = ResultCommentRules::sqlShown('c', 'pst', $viewerSql, $this->hiddenPlayers->sqlExclude('c.player_id'));
+        $threadShown = $this->sqlThreadShown($viewerSql, $viewerIsAdmin);
+
+        $sql = <<<SQL
+SELECT c.solving_time_id AS time_id, COUNT(c.id) AS shown_count
+FROM result_comment c
+    INNER JOIN puzzle_solving_time pst ON pst.id = c.solving_time_id
+    INNER JOIN puzzle p ON p.id = pst.puzzle_id
+WHERE c.solving_time_id IN (:ids)
+    AND {$threadShown}
+    AND {$shown}
+GROUP BY c.solving_time_id
+SQL;
+
+        /** @var list<array{time_id: string, shown_count: int}> $rows */
+        $rows = $this->database->executeQuery($sql, [
+            'ids' => $ids,
+            'viewer' => self::uuidOrNull($viewerId),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ], [
+            'ids' => ArrayParameterType::STRING,
+        ])->fetchAllAssociative();
+
+        $totals = [];
+
+        foreach ($rows as $row) {
+            $totals[strtolower($row['time_id'])] = (int) $row['shown_count'];
+        }
+
+        return $totals;
+    }
+
+    /**
+     * Rule 1 of a result (`pst`, its puzzle `p`): displayable, or closed only because the time needs verification and
+     * the viewer is an owner / admin
+     */
+    private function sqlThreadShown(string $viewerSql, bool $viewerIsAdmin): string
+    {
+        $isOwner = ResultCommentRules::sqlIsOwner('pst', $viewerSql);
+        $secret = PuzzleSecrecy::sqlSecret('p');
+        $notRelay = IsRelayResult::notRelay('pst');
+        $admin = $viewerIsAdmin ? 'TRUE' : 'FALSE';
+
+        return "(pst.player_id IS NOT NULL AND pst.pieces_placed IS NULL AND {$notRelay} AND NOT {$secret}"
+            . " AND (pst.suspicious = false OR {$admin} OR {$isOwner}))";
     }
 
     /**

@@ -3379,7 +3379,6 @@ competition_referees:
     "mode":
       "off": "Désactivé"
       "times": "Mes temps"
-      "times_predictions": "Mes temps + prédictions"
     "not_solved_yet": "Pas encore fait"
     "solved_times": "Fait %count%×"
     "fastest": "record %time%"

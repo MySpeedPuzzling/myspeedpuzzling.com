@@ -2,6 +2,11 @@
    deltas and the chart - in the modal, loaded on demand (docs/features/puzzle-result-detail.md).
    Same building blocks as the puzzle leaderboard (_leaderboard_player, _leaderboard_time_badges, monospace numbers):
    image · puzzle with its tags (takes the rest, truncates) · time - the table never scrolls sideways. #}
+{#- Applause and comments as counts only (phase-3-reactions-share.md / phase-4-comments.md "On the profile", Jan
+    2026-12-10): one statement each for every row shown, never one per row; empty while the feature is hidden from the
+    viewer (no statement then) -#}
+{%- set applause_totals = result_applause_totals(this.shownTimeIds) -%}
+{%- set comment_totals = result_comment_totals(this.shownTimeIds) %}
 <div class="custom-table-wrapper ps-wrapper">
     <table class="table table-hover ps-table mb-0">
         <tbody>
@@ -84,6 +89,15 @@
                                         </span>
                                     {%- endif -%}
                                 {%- endif -%}
+                                {#- The row's applause and comments: quiet icon items after the facts, only above 0 - a
+                                    tap on the row opens the result detail, where they are -#}
+                                {%- set row_applause = 0 -%}
+                                {%- set row_comments = 0 -%}
+                                {%- for attempt in solved_puzzle -%}
+                                    {%- set row_applause = row_applause + applause_totals[attempt.timeId|lower]|default(0) -%}
+                                    {%- set row_comments = row_comments + comment_totals[attempt.timeId|lower]|default(0) -%}
+                                {%- endfor -%}
+                                {{- include('result_social/_count_group.html.twig', {applause: row_applause, comments: row_comments}) -}}
                             {% endset %}
                             {{ include('_leaderboard_time_badges.html.twig', {
                                 time: puzzle,

@@ -18,7 +18,7 @@
         {%- set pad = i.nested|default(false) ? '                                        ' : '                                    ' -%}
 <li>
 {{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}{{ i.no_turbo|default(false) ? ' data-turbo="false"' }}>
-{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}{% if i.new|default(false) %} <span class="badge bg-primary ms-1">{{ 'new_badge'|trans }}</span>{% endif %}
+{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}{{ i.new|default(false) ? include('_account_menu_new_badge.html.twig') }}
 {{ i.spacer|default(false) ? pad ~ '       ' ~ '
 ' }}{{ pad }}    </a>
 {{ pad }}</li>

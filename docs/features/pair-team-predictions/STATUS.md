@@ -39,3 +39,10 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
 - **H3 (puzzle offset) default: stays killed** as the pre-registered bar says. Its gain (first tries −2.7 to −4.2 %)
   is re-tested honestly as a forward candidate (H3' = the offset on first tries only, repeats untouched, slices with
   n ≥ 200), judged on live rows after launch - Jan may overrule (one constant, `KILLED_PARTS`).
+
+## Production log
+
+- 2026-12-11 22:55 (Prague): #759 deployed; `fit-group-prediction-model` run by hand (same command as the cron,
+  `SENTRY_DSN=`): v2 fit + first fill - 84,271 v2 rows (68,242 predictable), v1 rows untouched (6,419 live, 77,852
+  reconstructed). 35 s, resident peak 393 MB (container limit 512 MB). v2 live rows start with the 04:56 run of
+  2026-12-12 (results added after this fit).

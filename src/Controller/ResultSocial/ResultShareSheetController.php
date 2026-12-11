@@ -92,7 +92,9 @@ final class ResultShareSheetController extends AbstractController
             $storyUrl = $facts !== null ? $this->resultStoryUrls->cardUrl($result->timeId) : null;
         }
 
-        $format = ResultShareFormat::remembered($request->cookies->getString(ResultShareFormat::COOKIE), storyOffered: $storyUrl !== null);
+        // all(), not getString(): a cookie sent as an array would make getString() answer 400
+        $remembered = $request->cookies->all()[ResultShareFormat::COOKIE] ?? null;
+        $format = ResultShareFormat::remembered(is_string($remembered) ? $remembered : '', storyOffered: $storyUrl !== null);
 
         $response = $this->render($request->headers->get('Turbo-Frame') === 'modal-frame' ? 'result_social/share_modal.html.twig' : 'result_social/share.html.twig', [
             'result' => $result,

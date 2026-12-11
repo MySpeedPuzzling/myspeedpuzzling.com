@@ -36,7 +36,11 @@ class ImageActionsComponent(
         }
         val path = data.optString("imageUrl")
         val title = data.optString("title").trim().ifEmpty { null }
-        val activity = delegate.destination.fragment.activity ?: return
+        val activity = delegate.destination.fragment.activity ?: run {
+            // The screen is going away: still answer, so the page never waits for nothing
+            replyTo(event, ImageActions.reply(ImageActions.FAILED))
+            return
+        }
 
         val refusal = ImageActions.refusal(event, SiteImages.sourceOf(path) != null, SiteImages.canSave())
         if (refusal != null) {

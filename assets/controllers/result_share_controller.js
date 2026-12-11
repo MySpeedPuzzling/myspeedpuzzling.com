@@ -97,6 +97,11 @@ export default class extends Controller {
         this.swapPreview(url, input.dataset.alt ?? '', input.dataset.width, input.dataset.height);
 
         if (!this.native && this.canShareFiles()) {
+            // Share waits for the new card's file: a tap meanwhile would have nothing to hand over
+            if (this.hasShareTarget && !this.shareTarget.hidden) {
+                this.shareTarget.disabled = true;
+            }
+
             this.prefetch();
         }
     }
@@ -179,6 +184,10 @@ export default class extends Controller {
             if (this.shareTarget.hidden) {
                 this.saveTakesShare();
             }
+        } finally {
+            if (url === this.imageUrlValue) {
+                this.shareTarget.disabled = false;
+            }
         }
     }
 
@@ -206,6 +215,8 @@ export default class extends Controller {
         }
 
         if (this.file === null) {
+            showToast(this.failedValue, 'danger', this.closeValue);
+
             return;
         }
 

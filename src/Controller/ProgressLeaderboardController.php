@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\KarmaGroup;
 use SpeedPuzzling\Web\Value\KarmaPeriod;
+use SpeedPuzzling\Web\Value\XpBoardPeriod;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use SpeedPuzzling\Web\Value\ProgressLeaderboardTab;
@@ -104,6 +105,8 @@ final class ProgressLeaderboardController extends AbstractController
         // Karma (docs/features/karma.md): filtered by kind and period
         $karmaGroup = KarmaGroup::tryFrom($request->query->getString('kind'));
         $karmaPeriod = KarmaPeriod::tryFrom($request->query->getString('period')) ?? KarmaPeriod::AllTime;
+        // Level: all time or this month (XpBoardPeriod)
+        $xpPeriod = $tab === ProgressLeaderboardTab::Xp ? (XpBoardPeriod::tryFrom($request->query->getString('period')) ?? XpBoardPeriod::AllTime) : XpBoardPeriod::AllTime;
 
         /*
          * The rows revealed by the gap row and "Show more" (design-spec §4). They belong to the list they were revealed
@@ -128,6 +131,7 @@ final class ProgressLeaderboardController extends AbstractController
             viewerPlayerId: $profile?->playerId,
             karmaGroup: $tab === ProgressLeaderboardTab::Karma ? $karmaGroup : null,
             karmaSince: $tab === ProgressLeaderboardTab::Karma ? $karmaPeriod->since($this->clock->now()) : null,
+            xpSince: $xpPeriod->since($this->clock->now()),
         );
 
         $window = LeaderboardWindow::board(
@@ -154,7 +158,11 @@ final class ProgressLeaderboardController extends AbstractController
             'country' => $country,
             'favorites' => $favoritesOnly ? 1 : null,
             'kind' => $tab === ProgressLeaderboardTab::Karma ? $karmaGroup?->value : null,
-            'period' => $tab === ProgressLeaderboardTab::Karma && $karmaPeriod !== KarmaPeriod::AllTime ? $karmaPeriod->value : null,
+            'period' => match (true) {
+                $tab === ProgressLeaderboardTab::Karma && $karmaPeriod !== KarmaPeriod::AllTime => $karmaPeriod->value,
+                $xpPeriod !== XpBoardPeriod::AllTime => $xpPeriod->value,
+                default => null,
+            },
         ];
 
         $entries = $board !== null ? $this->entries($board, $window) : [];
@@ -163,7 +171,7 @@ final class ProgressLeaderboardController extends AbstractController
             'tab' => $tab,
             'entries' => $entries,
             'revealed_now' => $this->revealedNow($request->query->getString('focus'), $entries, $window),
-            'not_on_board' => $ownRow === null && $loginRequired === false ? $this->notOnBoard($tab, $profile, $country, $karmaGroup !== null || $karmaPeriod !== KarmaPeriod::AllTime) : null,
+            'not_on_board' => $ownRow === null && $loginRequired === false ? $this->notOnBoard($tab, $profile, $country, $tab === ProgressLeaderboardTab::Karma && ($karmaGroup !== null || $karmaPeriod !== KarmaPeriod::AllTime), $xpPeriod !== XpBoardPeriod::AllTime) : null,
             'window' => $window,
             'position' => $position,
             'own_row' => $ownRow,
@@ -177,6 +185,7 @@ final class ProgressLeaderboardController extends AbstractController
             'favorites_only' => $favoritesOnly,
             'karma_group' => $karmaGroup,
             'karma_period' => $karmaPeriod,
+            'xp_period' => $xpPeriod,
             'karma_filtered' => $tab === ProgressLeaderboardTab::Karma && ($karmaGroup !== null || $karmaPeriod !== KarmaPeriod::AllTime),
             'viewer' => $profile,
         ]);
@@ -218,7 +227,7 @@ final class ProgressLeaderboardController extends AbstractController
      * Why a signed-in viewer is not on this board, for the one line that says what to do (design-spec §8.4) - checked
      * in the order the boards leave people out. Null when nothing explains it (a list the viewer just is not on).
      */
-    private function notOnBoard(ProgressLeaderboardTab $tab, null|PlayerProfile $viewer, null|string $country, bool $karmaFiltered): null|string
+    private function notOnBoard(ProgressLeaderboardTab $tab, null|PlayerProfile $viewer, null|string $country, bool $karmaFiltered, bool $xpThisMonth): null|string
     {
         if ($viewer === null) {
             return 'guest';
@@ -256,7 +265,11 @@ final class ProgressLeaderboardController extends AbstractController
             return 'other_country';
         }
 
-        return $karmaFiltered ? 'karma_filtered' : null;
+        return match (true) {
+            $karmaFiltered => 'karma_filtered',
+            $xpThisMonth => 'xp_month',
+            default => null,
+        };
     }
 
     /**

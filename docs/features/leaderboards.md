@@ -67,9 +67,25 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
 `membership.benefits.items.ladder_filters` = "Records filters: by country, first tries only, unboxed only and any dates
 you pick". It links to the 500-piece solo board.
 
+## Level this month
+
+The Level (XP) board has a period select next to its country filter: **All time** (the XP in total, the default)
+or **This month** (`?period=month`, `XpBoardPeriod`): the XP earned since the 1st of the month (UTC). The level stays
+the secondary line, and a line under the filters says "XP earned since 1 December". A long all-time list is hard to
+climb for a newcomer; a monthly list starts empty every month, so one busy month can top it (the reason fitness apps
+and language apps keep monthly or weekly boards next to the totals).
+
+- **What counts:** the ledger lines with `in_weekly_delta` (the live XP of solves, the same slice the weekly digest
+  reads), so neither the launch backfill nor the later difficulty/speed settlements land in "this month". One
+  statement, an index-only scan of `custom_xp_entry_weekly_delta`; 28 ms on production (2026-12-11, 27k lines and
+  2.1k players by the 11th).
+- **Who is on it:** the same rule as the all-time board (public, not opted out of levels and achievements, the
+  viewer's blocks left out). A viewer with nothing this month reads "Log a solve this month to get on this list."
+- **Not a tab:** the old weekly-delta tab was removed as noise next to the all-time boards
+  (docs/features/xp-levels/README.md). The month is a filter of the same board, all time by default.
+
 ## Not built yet (from the proposal)
 
-- "What counts" (the entries behind a rating, public in the rating card). It needs the hidden-puzzle rule
-  (`hide_until` / `hide_image_until`) and a comparison with what Insights shows members.
-- Polish of Karma / Achievements / Level (medals, a monthly Level board).
+- "What counts" on the rating card: separate PR (#740, docs/features/msp-rating-history.md "What counts").
+- Polish of Karma / Achievements boards (medals).
 - The rank model and seasons (deferred, see the top).

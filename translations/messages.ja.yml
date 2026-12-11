@@ -2060,6 +2060,12 @@ xp:
                 value: "%value%"
                 empty: "まだ誰もいません。"
         level: "レベル%level%"
+        period:
+          label: "期間"
+          all: "全期間"
+          month: "今月"
+        month_since: "%date%以降に獲得したXP"
+        month_empty: "今月はまだ誰もXPを獲得していません。パズルを記録して一番乗りしましょう。"
     history:
         meta_title: "マイXP履歴"
         title: "マイXP履歴"
@@ -10670,6 +10676,7 @@ leaderboards:
         settings: "プロフィール設定"
         membership: "メンバーシップ"
         sign_in: "サインイン"
+        xp_month: "今月パズルを記録すると、このリストに載ります。"
     gap:
         hidden: "⋯ あと%number%件"
         reveal: "%from%〜%to%位を表示（全%total%）"

@@ -10,7 +10,7 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 | Where | What |
 |---|---|
 | Puzzle page | The card above the actions (`insights/estimate/_card.html.twig`): what it rests on ("20 solves · measured"), "≈ 3h for you", the certainty bar, "Likely 2h 40min – 3h · half of solves land inside", "8 in 10 solves: 2h 30min – 3h 10min · Quite sure", what it rests on in a sentence, the tier chip, and a context line from the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The head's tier shows the estimated tier ("Hard?", dashed) in place of "not enough data" |
-| Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **≈ time · tiny certainty bar · tier chip**. In the collections' "times + predictions" display mode the line stands in for the prediction pill, so `ResolveCollectionDisplay` does not load `GetPlayerPredictions` a second time (`estimatesShowTimes`). In selection mode a tap on the line opens the sheet and never ticks the card |
+| Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **≈ time · tiny certainty bar · tier chip**. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
 | Puzzle Picker card | The same line in place of the card's prediction row. The "vs your best" line stays: measured from the raw prediction (never the rounded time) and said only when the difference is at least the shown time's rounding step - "≈ 3h" never "beats" a 3:04:00 best by 30 seconds (`PuzzlePickerCardEstimateTest`) |
 | Marketplace card | The same line under the puzzle's link; an estimated tier on the picture's corner (dashed ring + "?") |
 | The sheet | A tap on a line opens `#estimate-sheet` (one per page, `base.html.twig`): the time, the 50 % likely window, the 80 % range, what it rests on, how sure, the tier. A bottom sheet on phones |
@@ -160,8 +160,8 @@ on the production copy with synthetic picture estimates; they are not in the rep
 - **Done (#728, 2026-12-10):** the flag is removed and the "while hidden" branches with it - the Insights panel's own
   prediction block (`_difficulty_section.html.twig`), the Picker card's old prediction row and its
   `GetPlayerPredictions` call, the `GetPlayerPrediction` call of `PuzzleDetailController`. The collections
-  "+ predictions" display mode stays (a stored setting); its pill is never drawn now - the estimate line stands in
-  (Jan decides whether the mode goes, `docs/TODO.md`).
+  "+ predictions" display mode is retired (Jan, 2026-12-10): the menu is Off / My times, a stored
+  `times_predictions` reads as `times`.
 - The `MODEL_VERSION` bump that lets the image prior into the statistical predictor closes every gate until the new
   evaluation (`image-estimate-gates.md`); `first_solves` estimates then rest on the blend automatically.
 - The Picker's time-budget / gap filters still use the statistical centre in SQL (k ≥ 1): a picture-only estimate shows

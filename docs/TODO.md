@@ -2237,9 +2237,9 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
 - [x] Personal estimates at the launch (§8): the "while hidden" branches removed with `INSIGHTS_PUBLIC` (#728) -
       the Insights panel's prediction block, the Picker card's prediction row and the `GetPlayerPrediction(s)` calls
       they needed
-- [ ] Jan: the collections "+ predictions" display mode (`collection_display_mode = times_predictions`) - its pill is
-      never drawn since the launch (the estimate line stands in for it); keep the mode as "my times" + estimate lines,
-      or fold it into "my times" (a stored player setting - a migration of the value)
+- [x] The collections "+ predictions" display mode is retired (Jan 2026-12-10): the menu is Off / My times; a stored
+      `times_predictions` reads as `times` (`CollectionDisplayMode::effective()`, no migration). Optional later: a
+      data migration of the stored value, then drop the enum case
 - [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
 - [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
       collage grid come from it; 88.7 % on 2026-12-10, the describe run on the M3 continues)

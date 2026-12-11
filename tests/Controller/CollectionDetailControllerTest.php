@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Message\ChangeCollectionDisplayMode;
-use SpeedPuzzling\Web\Message\EditFeaturesOptions;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -265,7 +264,7 @@ final class CollectionDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.collection-my-times'));
         self::assertCount(0, $crawler->filter('[data-my-fastest-seconds]'));
 
-        // Non-member on somebody else's public collection: the control, "+ predictions" locked
+        // Non-member on somebody else's public collection: the control with two options, Off by default
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         $this->assertResponseIsSuccessful();
@@ -274,38 +273,18 @@ final class CollectionDetailControllerTest extends WebTestCase
         self::assertStringNotContainsString('My times', $crawler->filter('.collection-display-toggle')->text(), 'Off by default: the toggle shows no mode');
         self::assertCount(1, $crawler->filter('.collection-display button[type="submit"][value="off"]'));
         self::assertCount(1, $crawler->filter('.collection-display button[type="submit"][value="times"]'));
-        self::assertCount(0, $crawler->filter('.collection-display button[type="submit"][value="times_predictions"]'));
-        $locked = $crawler->filter('.collection-display .collection-display-locked');
-        self::assertCount(1, $locked);
-        self::assertSame('#membersExclusiveModal', $locked->attr('data-bs-target'));
-        self::assertCount(1, $locked->filter('.ci-locked'));
+        self::assertCount(2, $crawler->filter('.collection-display .dropdown-item'), 'Off / My times - "+ predictions" retired at the Insights launch');
         self::assertCount(0, $crawler->filter('.collection-my-times'), 'Off by default');
         self::assertSame('/en/collection-display-mode?return=/en/collection/' . CollectionFixture::COLLECTION_PUBLIC, $crawler->filter('.collection-display form')->attr('action'));
 
-        // Member: the third option is a real choice
+        // Member: the same two options - the estimate line on each row does not depend on them
         self::ensureKernelShutdown();
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.collection-display button[type="submit"][value="times_predictions"]'));
-        self::assertCount(0, $crawler->filter('.collection-display .collection-display-locked'));
-        self::assertCount(0, $crawler->filter('.collection-display .collection-display-opted-out'));
-
-        // Member who opted out of time predictions: the option is disabled, with the notice + settings link
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new EditFeaturesOptions(
-            playerId: PlayerFixture::PLAYER_WITH_STRIPE,
-            streakOptedOut: false,
-            rankingOptedOut: false,
-            timePredictionsOptedOut: true,
-        ));
-        $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
-        $this->assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.collection-display button[type="submit"][value="times_predictions"]'));
-        self::assertCount(0, $crawler->filter('.collection-display .collection-display-locked'));
-        self::assertCount(1, $crawler->filter('.collection-display .collection-display-opted-out'));
-        self::assertStringContainsString('You have opted out of time predictions', $crawler->filter('.collection-display')->text());
-        self::assertCount(1, $crawler->filter('.collection-display a[href="/en/edit-profile"]'));
+        self::assertCount(2, $crawler->filter('.collection-display .dropdown-item'));
+        self::assertCount(0, $crawler->filter('.collection-display button[value="times_predictions"]'));
     }
 
     public function testMyTimesModeShowsTheViewersOwnResultsNextToEveryItem(): void
@@ -374,26 +353,27 @@ final class CollectionDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-my-fastest-seconds]'));
     }
 
-    public function testPredictionsModeShowsTheEstimateLineForAnEligibleMemberOnly(): void
+    public function testTheRetiredPredictionsModeReadsAsMyTimes(): void
     {
+        // A member who picked "My times + predictions" before the Insights launch: served "My times", the personal
+        // estimate line on every row as for every member (docs/features/insights/estimates.md)
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->setDisplayMode($browser, PlayerFixture::PLAYER_WITH_STRIPE, CollectionDisplayMode::TimesPredictions);
 
-        // Own public collection: PUZZLE_500_01 solved once (2100) - the personal estimate line stands in for the old
-        // prediction pill (docs/features/insights/estimates.md)
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('Display: My times + predictions', $crawler->filter('.collection-display-toggle')->text());
-        self::assertCount(1, $crawler->filter('.collection-display button[value="times_predictions"].active'));
+        self::assertStringContainsString('Display: My times', $crawler->filter('.collection-display-toggle')->text());
+        self::assertStringNotContainsString('predictions', $crawler->filter('.collection-display-toggle')->text());
+        self::assertCount(1, $crawler->filter('.collection-display button[value="times"].active'));
 
         $item = $crawler->filter('#library-collection-' . PuzzleFixture::PUZZLE_500_01);
         self::assertSame('Solved 1×', $item->filter('.collection-my-times-solved')->text());
         self::assertSame('2100', $item->attr('data-my-fastest-seconds'));
-        self::assertCount(0, $item->filter('.collection-prediction'), 'the estimate line stands in for the pill');
+        self::assertCount(0, $item->filter('.collection-prediction'));
         self::assertCount(1, $item->filter('[data-testid="estimate-line"]'));
 
-        // A non-member with the same persisted value is served "My times" only
+        // A non-member with the same stored value: "My times", no estimates
         self::ensureKernelShutdown();
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -401,9 +381,8 @@ final class CollectionDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_FAVORITES);
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('Display: My times', $crawler->filter('.collection-display-toggle')->text());
-        self::assertStringNotContainsString('predictions', $crawler->filter('.collection-display-toggle')->text());
         self::assertCount(2, $crawler->filter('.collection-my-times'));
-        self::assertCount(0, $crawler->filter('.collection-prediction'));
+        self::assertCount(0, $crawler->filter('[data-testid="estimate-line"]'));
         self::assertCount(0, $crawler->filter('[data-predicted-seconds]:not([data-predicted-seconds=""])'));
     }
 

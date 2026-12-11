@@ -7,7 +7,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Filtering by own fields (`docs/features/own-field-filters.md`, 2026-12-11)
 
 - [ ] Walk My data, the own profile's filters menu and the statistics "My fields" card in the iOS and Android apps (chips in a dropdown on the profile; a native sheet may fit the apps better)
-- [ ] Reply to Riley (F266) once deployed - draft only, Jan sends
+- [x] Reply to Riley (F266) once deployed - drafted as MSP #630, Jan sends
 - [ ] Profile list: number / date ranges if anybody asks (today only the counted kinds, the rest via the link to My data)
 
 ## First tries and duplicates - results on another tab (`docs/features/first-try-integrity.md`, 2026-12-11)
@@ -1720,7 +1720,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       stored name. Promised to Sarah (MSP #544, follow-up F257).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
-- [ ] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
+- [x] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
       bought vs. traded for in a year. Promised to Riley (MSP #548, follow-up F266).
 - [x] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
       strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's

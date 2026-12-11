@@ -1692,6 +1692,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       story card, Copy image / Save image where the platform allows, done natively per platform - proposal in the
       2026-12-11 share-options research (corner Share button hidden behind the card since #338: remove or replace).
       Promised to Feifei (MSP #617, follow-up F292).
+- [ ] Android app: the ☰ menu becomes a real navigation drawer from the left (Material SideSheetDialog, scrim, closed by
+      Back / tap outside / drag, no ✕; ☰ on the left of tab-root screens), and native motion - Material shared-axis
+      screen transitions instead of Hotwire's 500 ms tweens, 'Remove animations' honoured in the shell and in the pages
+      (prefers-reduced-motion) - research 2026-12-11. Promised to Fredrik (MSP #618, follow-up F293).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -235,7 +235,8 @@ SQL;
 
         if ($condition->isRange()) {
             $type = $field->field->type === CustomFieldType::Date ? 'string' : 'number';
-            $compared = $type === 'string' ? "({$cv} ->> {$key})" : "({$cv} -> {$key})::numeric";
+            // The cast only under CASE: Postgres does not promise to test the type first in an AND
+            $compared = $type === 'string' ? "({$cv} ->> {$key})" : "(CASE WHEN jsonb_typeof({$cv} -> {$key}) = 'number' THEN ({$cv} -> {$key})::numeric END)";
             $parts = ["jsonb_typeof({$cv} -> {$key}) = '{$type}'"];
 
             if ($condition->from !== null) {

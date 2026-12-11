@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 
 readonly final class GetPuzzleIdsForSitemap
 {
@@ -30,7 +32,35 @@ readonly final class GetPuzzleIdsForSitemap
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private PuzzleQaFeature $puzzleQaFeature,
     ) {
+    }
+
+    /**
+     * The puzzle page's tips and questions changed it (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest
+     * view"): while puzzle Q&A is on for everybody (FEED_QA - guests read it), the newest write or edit of an entry a
+     * guest is shown (PuzzleQaRules - the puzzle open, the guest rule) - one correlated subquery per puzzle of the page
+     * over the puzzle_id index. While dark: nothing, the SQL is what it was (an admin's test entries never move lastmod).
+     */
+    private function qaChange(): string
+    {
+        if ($this->puzzleQaFeature->isOn() === false) {
+            return '';
+        }
+
+        $open = PuzzleQaRules::sqlPuzzleOpen('qa_puzzle');
+        $shown = PuzzleQaRules::sqlGuestShown('qa');
+
+        return <<<SQL
+, (
+    SELECT MAX(COALESCE(qa.edited_at, qa.created_at))
+    FROM puzzle_qa_entry qa
+        INNER JOIN puzzle qa_puzzle ON qa_puzzle.id = qa.puzzle_id
+    WHERE qa.puzzle_id = page.id
+        AND {$open}
+        AND {$shown}
+)
+SQL;
     }
 
     public function countApproved(): int
@@ -55,7 +85,8 @@ SQL;
     /**
      * `lastmod` is the day the puzzle page last changed in a way worth recrawling: the puzzle was
      * added, approved, its names changed (title, "Also known as" - names_changed_at), or somebody
-     * logged a time on it (the page shows every time) - never earlier than PAGE_LAST_REBUILT_AT, the last
+     * logged a time on it (the page shows every time), or - while puzzle Q&A is on - a tip or an answered question
+     * the page shows guests was written or edited (qaChange()) - never earlier than PAGE_LAST_REBUILT_AT, the last
      * change of every puzzle page at once (GREATEST skips the NULL dates). The page of
      * puzzles is cut first and only its rows are aggregated - one scan of the solving times,
      * 0.1-0.45 s per sitemap file (1 666 puzzles, or 20 000 for images) on the production copy,
@@ -68,7 +99,7 @@ SQL;
         $query = <<<SQL
 SELECT
     page.id,
-    to_char(GREATEST(page.added_at, page.approved_at, page.names_changed_at, MAX(puzzle_solving_time.tracked_at), CAST(:pageLastRebuiltAt AS timestamp)), 'YYYY-MM-DD') AS lastmod
+    to_char(GREATEST(page.added_at, page.approved_at, page.names_changed_at, MAX(puzzle_solving_time.tracked_at){$this->qaChange()}, CAST(:pageLastRebuiltAt AS timestamp)), 'YYYY-MM-DD') AS lastmod
 FROM (
     SELECT puzzle.id, puzzle.added_at, puzzle.approved_at, puzzle.names_changed_at
     FROM puzzle
@@ -126,7 +157,7 @@ SQL;
         $query = <<<SQL
 SELECT
     page.id,
-    to_char(GREATEST(page.added_at, page.approved_at, page.names_changed_at, MAX(puzzle_solving_time.tracked_at), CAST(:pageLastRebuiltAt AS timestamp)), 'YYYY-MM-DD') AS lastmod,
+    to_char(GREATEST(page.added_at, page.approved_at, page.names_changed_at, MAX(puzzle_solving_time.tracked_at){$this->qaChange()}, CAST(:pageLastRebuiltAt AS timestamp)), 'YYYY-MM-DD') AS lastmod,
     page.image
 FROM (
     SELECT puzzle.id, puzzle.added_at, puzzle.approved_at, puzzle.names_changed_at, puzzle.image

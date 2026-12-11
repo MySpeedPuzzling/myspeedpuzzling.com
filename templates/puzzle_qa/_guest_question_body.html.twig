@@ -1,0 +1,25 @@
+{#- One answered question as a guest reads it (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"):
+    "A puzzler asks", the question in full, its answers anonymous, one sign-in line - no composer, no menu, no Helpful
+    button, no time. `page`: PuzzleQaGuestQuestion -#}
+{%- set question = page.question -%}
+<div class="qa-question-body qa-anon">
+    <article class="qa-question">
+        <p class="qa-anon-label">{{ 'puzzle_qa.guest.puzzler_asks'|trans }}</p>
+        {%- if question.isEdited or question.language != app.request.locale|slice(0, 2) %}
+            <p class="qa-items">
+                {%- if question.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+                {{ include('puzzle_qa/_language.html.twig', {entry: question}) }}
+            </p>
+        {%- endif %}
+        <p class="qa-text qa-question-text"{% if question.language != app.request.locale|slice(0, 2) %} lang="{{ question.language }}"{% endif %}>{{ question.content|nl2br }}</p>
+    </article>
+
+    <h3 class="qa-answers-title" id="answers">{{ 'puzzle_qa.answers_count'|trans({'%count%': page.answers|length}) }}</h3>
+    <ol class="qa-list list-unstyled mb-0">
+        {% for entry in page.answers %}
+            {{ include('puzzle_qa/_guest_answer.html.twig', {entry: entry}) }}
+        {% endfor %}
+    </ol>
+
+    {{ include('puzzle_qa/_guest_sign_in.html.twig', {return: path('puzzle_qa_question', {puzzleId: question.puzzleId, questionId: question.id})}) }}
+</div>

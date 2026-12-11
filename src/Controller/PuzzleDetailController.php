@@ -146,7 +146,8 @@ final class PuzzleDetailController extends AbstractController
 
         // "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md): one statement while FEED_QA is visible to
         // the viewer and the puzzle is approved (D-unapproved) - otherwise null and the page is statement for statement
-        // what it was. A guest gets the counts only
+        // what it was. A guest reads tips and answered questions anonymously - the same for every guest, so the shared
+        // edge cache keeps the page as before ("As built: the guest view")
         $puzzleQa = null;
         $puzzleQaSolved = false;
         if ($puzzle->puzzleApproved && $this->puzzleQaFeature->isVisible()) {

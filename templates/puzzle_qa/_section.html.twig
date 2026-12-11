@@ -1,24 +1,38 @@
 {#- The puzzle page's "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "The puzzle page"): the header on
     the page, the content in a white card (shadow from 460 px up, an edge-to-edge white block on the grey band below).
-    Plain server HTML - no lazy frame, no composer (the apps refresh this kept page in place). Guests: one count line,
-    nothing when there is nothing. Signed in: up to 3 tips, up to 3 questions, the buttons.
+    Plain server HTML - no lazy frame, no composer (the apps refresh this kept page in place). Signed in: up to 3 tips, up
+    to 3 questions, the buttons. Guests ("As built: the guest view"): up to 3 tips and 3 answered questions, anonymous,
+    one sign-in line - the same for every guest (the shared edge cache keeps it); nothing when there is nothing.
     `section`: PuzzleQaSection, `solved`: the viewer solved the puzzle (the tip gate's GetPuzzleQaWriteContext::hasSolved()) -#}
 {%- if not (section.isGuest and section.isEmpty()) -%}
 <section class="puzzle-qa" id="puzzle-qa" aria-labelledby="puzzle-qa-title">
     {% if section.isGuest %}
-        {% if not section.isEmpty() %}
-            <h2 class="puzzle-section-title" id="puzzle-qa-title">{{ 'puzzle_qa.title'|trans }}</h2>
-            {%- set tips_words = 'puzzle_qa.entry.tips'|trans({'%count%': section.tipsCount}) -%}
-            {%- set questions_words = 'puzzle_qa.entry.questions'|trans({'%count%': section.questionsCount}) -%}
-            <p class="qa-guest-line">
-                {% if section.tipsCount > 0 and section.questionsCount > 0 %}
-                    {{ 'puzzle_qa.guest_line_both'|trans({'%tips%': tips_words, '%questions%': questions_words}) }}
-                {% else %}
-                    {{ 'puzzle_qa.guest_line_one'|trans({'%items%': section.tipsCount > 0 ? tips_words : questions_words}) }}
+        <h2 class="puzzle-section-title" id="puzzle-qa-title">{{ 'puzzle_qa.title'|trans }}</h2>
+        <div class="qa-card qa-anon">
+            {% if section.guestTips is not empty %}
+                <ol class="qa-list list-unstyled mb-0" aria-label="{{ 'puzzle_qa.tips'|trans }}">
+                    {% for entry in section.guestTips %}
+                        {{ include('puzzle_qa/_guest_tip.html.twig', {entry: entry}) }}
+                    {% endfor %}
+                </ol>
+                {% if section.tipsCount > section.guestTips|length %}
+                    <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'tips'}) }}">{{ 'puzzle_qa.all_tips'|trans({'%count%': section.tipsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                 {% endif %}
-                <a href="{{ path('login') }}" rel="nofollow">{{ 'puzzle_qa.guest_sign_in'|trans }}</a>
-            </p>
-        {% endif %}
+            {% endif %}
+            {% if section.guestQuestions is not empty %}
+                <ol class="qa-list qa-questions list-unstyled mb-0" aria-label="{{ 'puzzle_qa.questions'|trans }}">
+                    {% for entry in section.guestQuestions %}
+                        {{ include('puzzle_qa/_guest_question_row.html.twig', {entry: entry}) }}
+                    {% endfor %}
+                </ol>
+                {% if section.questionsCount > section.guestQuestions|length %}
+                    <a class="hf-link-more qa-more" href="{{ path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}) }}">{{ 'puzzle_qa.all_questions'|trans({'%count%': section.questionsCount}) }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                {% endif %}
+            {% endif %}
+            <div class="qa-actions">
+                {{ include('puzzle_qa/_guest_sign_in.html.twig', {return: path('puzzle_detail', {puzzleId: section.puzzleId})}) }}
+            </div>
+        </div>
     {% else %}
         <h2 class="puzzle-section-title" id="puzzle-qa-title">{{ 'puzzle_qa.title'|trans }}</h2>
         <div class="qa-card">

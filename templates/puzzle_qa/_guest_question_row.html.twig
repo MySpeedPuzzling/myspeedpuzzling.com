@@ -1,0 +1,15 @@
+{#- An answered question as a guest reads it in the section and the list (docs/features/home-feed/phase-5-puzzle-qa.md "As
+    built: the guest view"): "A puzzler asks", the question clamped to 3 lines, its answer count (answers a guest is
+    shown) and "Has a helpful answer". No time, name or avatar. The whole row opens the question page - a plain link (no
+    site modal for guests: one page, one cacheable answer). `entry`: PuzzleQaGuestEntry -#}
+<li class="qa-item qa-question-row">
+    <p class="qa-anon-label">{{ 'puzzle_qa.guest.puzzler_asks'|trans }}</p>
+    <p class="qa-text qa-clamp"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content }}</p>
+    <p class="qa-items">
+        <span class="qa-item-meta"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ 'puzzle_qa.answers_count'|trans({'%count%': entry.answerCount}) }}</span>{% if not entry.helpedAsker %}{{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}{% endif %}</span>
+        {%- if entry.helpedAsker -%}
+            <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.has_helpful_answer'|trans }}</span>{{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}</span>
+        {%- endif -%}
+    </p>
+    <a class="stretched-link qa-row-link" href="{{ path('puzzle_qa_question', {puzzleId: entry.puzzleId, questionId: entry.id}) }}"><span class="visually-hidden">{{ 'puzzle_qa.open_question'|trans }}</span></a>
+</li>

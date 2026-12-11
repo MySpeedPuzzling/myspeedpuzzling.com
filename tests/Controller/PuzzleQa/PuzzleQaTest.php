@@ -158,21 +158,173 @@ final class PuzzleQaTest extends WebTestCase
         self::assertSame(0, self::asInt($this->db()->fetchOne("SELECT COUNT(*) FROM puzzle_qa_entry WHERE kind = 'tip'")));
     }
 
-    public function testAGuestSeesTheCountsOnly(): void
+    /**
+     * The guest view (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): tips and answered
+     * questions with their answers, anonymous; an unanswered question, a private author's entry, a question whose only
+     * answer is private and a private asker's question are left out entirely - not masked
+     */
+    public function testAGuestReadsTipsAndAnsweredQuestionsAnonymously(): void
     {
-        $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'Secret strategy for members.');
-        $this->seed('question', PlayerFixture::PLAYER_PRIVATE, 'A question only signed-in players read?');
+        $tip = $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'Public tip text.');
+        $this->db()->executeStatement('INSERT INTO puzzle_qa_helpful (entry_id, player_id, created_at) VALUES (:e, :p, ' . TestClock::SQL_NOW . ')', ['e' => $tip, 'p' => PlayerFixture::PLAYER_ADMIN]);
+        $this->seed('tip', PlayerFixture::PLAYER_PRIVATE, 'Private tip text.');
+        $answered = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'Answered question text?');
+        // PLAYER_WITH_STRIPE solved the puzzle ("a puzzler who solved it"), PLAYER_WITH_FAVORITES did not
+        $this->seedAnswer($answered, PlayerFixture::PLAYER_WITH_STRIPE, '10 minutes', 'Answer by a solver.');
+        $this->seedAnswer($answered, PlayerFixture::PLAYER_WITH_FAVORITES, '5 minutes', 'Answer by somebody else.');
+        $this->seedAnswer($answered, PlayerFixture::PLAYER_PRIVATE, '4 minutes', 'Private answer text.');
+        $unanswered = $this->seed('question', PlayerFixture::PLAYER_REGULAR, 'Unanswered question text?');
+        $onlyPrivate = $this->seed('question', PlayerFixture::PLAYER_WITH_STRIPE, 'Only a private answer text?');
+        $this->seedAnswer($onlyPrivate, PlayerFixture::PLAYER_PRIVATE, '3 minutes', 'Private only answer.');
+        $privateAsker = $this->seed('question', PlayerFixture::PLAYER_PRIVATE, 'Private asker question text?');
+        $this->seedAnswer($privateAsker, PlayerFixture::PLAYER_WITH_STRIPE, '2 minutes', 'Answer under a private question.');
 
         $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertResponseIsSuccessful();
 
         $section = $crawler->filter('#puzzle-qa');
         self::assertCount(1, $section);
-        self::assertStringContainsString('1 tip and 1 question from puzzlers.', $section->text());
-        $html = (string) $this->browser->getResponse()->getContent();
-        self::assertStringNotContainsString('Secret strategy for members.', $html);
-        self::assertStringNotContainsString('A question only signed-in players read?', $html);
+        $text = $section->text();
+        self::assertStringContainsString('Public tip text.', $text);
+        self::assertStringContainsString('1 found it helpful', $text);
+        self::assertStringContainsString('Answered question text?', $text);
+        self::assertStringContainsString('2 answers', $text, 'answers a guest is shown - never the private one');
+        self::assertStringContainsString('A puzzler asks', $text);
+        self::assertStringContainsString('Sign in to ask a question, answer or add your tip', $text);
+        self::assertSame('nofollow', $section->filter('.qa-guest-line a')->attr('rel'));
+        foreach (['Private tip text.', 'Unanswered question text?', 'Only a private answer text?', 'Private asker question text?', 'Hidden Puzzler'] as $absent) {
+            self::assertStringNotContainsString($absent, $text);
+        }
+        $this->assertAnonymous($section->html(), 'the section');
         self::assertCount(0, $section->filter('img'), 'no avatar - the puzzle\'s own picture stays the preview candidate');
+        self::assertCount(0, $section->filter('script[type="application/ld+json"]'), 'no structured data');
+
+        // The entry line counts what a guest is shown
+        $entryLine = $crawler->filter('.qa-entry-line-aside')->text();
+        self::assertStringContainsString('1 question', $entryLine);
+        self::assertStringContainsString('1 tip', $entryLine);
+
+        // The question page: the answers anonymous, the solver labelled
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $answered);
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex', $this->browser->getResponse()->headers->get('X-Robots-Tag'));
+        $body = $crawler->filter('.qa-question-body');
+        self::assertStringContainsString('Answer by a solver.', $body->text());
+        self::assertStringContainsString('A puzzler who solved it', $body->text());
+        self::assertStringContainsString('Answer by somebody else.', $body->text());
+        self::assertStringNotContainsString('Private answer text.', $body->text());
+        self::assertCount(0, $body->filter('textarea'), 'no composer');
+        $this->assertAnonymous($body->html(), 'the question page');
+
+        // Any question a guest is not shown is the sign-in redirect it always was
+        foreach ([$unanswered, $onlyPrivate, $privateAsker] as $hidden) {
+            $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $hidden);
+            self::assertResponseRedirects();
+            self::assertStringContainsString('/login', (string) $this->browser->getResponse()->headers->get('Location'));
+        }
+
+        // The Q&A page, both panes
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=tips');
+        self::assertResponseIsSuccessful();
+        $list = $crawler->filter('.qa-page');
+        self::assertStringContainsString('Public tip text.', $list->text());
+        self::assertStringNotContainsString('Private tip text.', $list->text());
+        self::assertCount(0, $list->filter('.qa-buttons'), 'no buttons for a guest');
+        $this->assertAnonymous($list->filter(".qa-card")->html(), 'the tips pane');
+
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=questions');
+        self::assertResponseIsSuccessful();
+        $list = $crawler->filter('.qa-page');
+        self::assertStringContainsString('Answered question text?', $list->text());
+        foreach (['Unanswered question text?', 'Only a private answer text?', 'Private asker question text?'] as $absent) {
+            self::assertStringNotContainsString($absent, $list->text());
+        }
+        $this->assertAnonymous($list->filter(".qa-card")->html(), 'the questions pane');
+    }
+
+    /**
+     * The shadow rule for guests has no author exception: an answer whose author the asker blocks is never shown to a
+     * guest, and a question answered only that way counts as unanswered
+     */
+    public function testAGuestNeverSeesAShadowedAnswer(): void
+    {
+        $this->db()->executeStatement("INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')", [
+            'blocker' => PlayerFixture::PLAYER_ADMIN,
+            'blocked' => PlayerFixture::PLAYER_WITH_STRIPE,
+        ]);
+        $question = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'Question of the blocker?');
+        $this->seedAnswer($question, PlayerFixture::PLAYER_WITH_STRIPE, '10 minutes', 'Shadowed answer text.');
+
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertCount(0, $crawler->filter('#puzzle-qa'), 'answered only in the shadow = unanswered for a guest');
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
+        self::assertResponseRedirects();
+
+        $this->seedAnswer($question, PlayerFixture::PLAYER_REGULAR, '5 minutes', 'Visible answer text.');
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertStringContainsString('1 answer', $crawler->filter('#puzzle-qa')->text());
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('Visible answer text.', $content);
+        self::assertStringNotContainsString('Shadowed answer text.', $content);
+    }
+
+    /**
+     * Every guest gets the same answer, so the shared edge cache may keep it (AnonymousCacheHeadersSubscriber, 60 s):
+     * public, no cookie, no CSRF token, byte for byte the same Q&A markup for two guests
+     */
+    public function testTwoGuestsGetTheSameCacheableAnswer(): void
+    {
+        $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'Cached tip.');
+        $question = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'Cached question?');
+        $this->seedAnswer($question, PlayerFixture::PLAYER_WITH_STRIPE, '10 minutes', 'Cached answer.');
+
+        foreach (
+            [
+                '/en/puzzle/' . self::PUZZLE => '#puzzle-qa',
+                '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=tips' => '.qa-page',
+                '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=questions' => '.qa-page',
+                '/en/puzzle/' . self::PUZZLE . '/questions/' . $question => '.qa-page',
+            ] as $url => $selector
+        ) {
+            $markup = [];
+
+            foreach ([1, 2] as $guest) {
+                $this->browser->restart();
+                $crawler = $this->browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $response = $this->browser->getResponse();
+                $cacheControl = (string) $response->headers->get('Cache-Control');
+                self::assertStringContainsString('public', $cacheControl, $url);
+                self::assertStringContainsString('s-maxage=60', $cacheControl, $url);
+                self::assertSame([], $response->headers->getCookies(), $url);
+                $html = $crawler->filter($selector)->html();
+                self::assertStringNotContainsString('_token', $html, $url);
+                $markup[$guest] = $html;
+            }
+
+            self::assertSame($markup[1], $markup[2], $url);
+        }
+    }
+
+    public function testTheGuestViewIsDarkWhileTheFlagIsOff(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', false);
+        $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'Dark tip.');
+        $question = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'Dark question?');
+        $this->seedAnswer($question, PlayerFixture::PLAYER_WITH_STRIPE, '10 minutes', 'Dark answer.');
+
+        $crawler = $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#puzzle-qa'));
+        self::assertCount(0, $crawler->filter('.qa-entry-line'));
+        self::assertStringNotContainsString('Dark tip.', (string) $this->browser->getResponse()->getContent());
+
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/tips-and-questions');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testAGuestSeesNothingWhenThereIsNothing(): void
@@ -516,6 +668,20 @@ final class PuzzleQaTest extends WebTestCase
             "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), 'answer', :puzzle, :player, :question, 'en', :text, " . TestClock::SQL_NOW . ' - CAST(:ago AS INTERVAL)) RETURNING id::text',
             ['puzzle' => self::PUZZLE, 'player' => $playerId, 'question' => $questionId, 'ago' => $ago, 'text' => $text],
         ));
+    }
+
+    /**
+     * No name, avatar, player code, player id, profile link, time or form in a guest's Q&A markup
+     */
+    private function assertAnonymous(string $html, string $where): void
+    {
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES] as $id) {
+            self::assertStringNotContainsString($id, $html, "{$where} carries a player id");
+        }
+
+        foreach (['Jane Smith', 'Admin User', 'Michael Johnson', PlayerFixture::PLAYER_REGULAR_NAME, PlayerFixture::PLAYER_WITH_STRIPE_NAME, 'player1', 'player2', 'player4', '/player/', '<time', '<form', '<img', 'qa-avatar', 'Hidden Puzzler'] as $absent) {
+            self::assertStringNotContainsStringIgnoringCase($absent, $html, "{$where} carries {$absent}");
+        }
     }
 
     private function notifications(string $type): int

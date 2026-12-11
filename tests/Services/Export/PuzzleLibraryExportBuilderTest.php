@@ -37,7 +37,7 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame(
-            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions', 'comments'],
+            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions', 'comments', 'puzzle_qa', 'puzzle_qa_helpful'],
             array_map(static fn (ExportSection $section): string => $section->name, $document->sections),
         );
 
@@ -330,6 +330,63 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
 
         // The result's owner gets none of the comments on their result
         self::assertSame([], $this->section($this->build(PlayerFixture::PLAYER_WITH_FAVORITES), 'comments')->rows);
+    }
+
+    /**
+     * The puzzle_qa sections (docs/features/data-export.md "puzzle_qa", the privacy policy's "part of your data
+     * download"): the player's own questions, answers and tips - a deleted one too, its erased text null - and their
+     * Helpful marks; never another player's words or id
+     */
+    public function testPuzzleQaHoldsThePlayersOwnEntriesAndHelpfulMarks(): void
+    {
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+        $puzzle = PuzzleFixture::PUZZLE_1000_02;
+        $question = Uuid::uuid7()->toString();
+        $answer = Uuid::uuid7()->toString();
+        $erased = Uuid::uuid7()->toString();
+        $othersTip = Uuid::uuid7()->toString();
+
+        $insert = static function (string $id, string $kind, string $player, string $content, null|string $questionId = null, bool $deleted = false) use ($database, $puzzle): void {
+            $database->executeStatement(
+                'INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at, deleted_at, deleted_by) VALUES (:id, :kind, :puzzle, :player, :question, :language, :content, ' . TestClock::SQL_NOW . ', ' . ($deleted ? TestClock::SQL_NOW . ", 'author'" : 'NULL, NULL') . ')',
+                ['id' => $id, 'kind' => $kind, 'puzzle' => $puzzle, 'player' => $player, 'question' => $questionId, 'language' => 'de', 'content' => $content],
+            );
+        };
+        $insert($question, 'question', PlayerFixture::PLAYER_ADMIN, 'Somebody else asks');
+        $insert($answer, 'answer', PlayerFixture::PLAYER_WITH_STRIPE, 'My own answer', $question);
+        $insert($erased, 'tip', PlayerFixture::PLAYER_WITH_STRIPE, '', deleted: true);
+        $insert($othersTip, 'tip', PlayerFixture::PLAYER_ADMIN, 'Somebody else\'s tip');
+        $database->executeStatement(
+            'INSERT INTO puzzle_qa_helpful (entry_id, player_id, created_at) VALUES (:entry, :player, ' . TestClock::SQL_NOW . ')',
+            ['entry' => $othersTip, 'player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+
+        $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
+        $rows = $this->section($document, 'puzzle_qa')->rows;
+        $byId = array_column($rows, null, 'entry_id');
+
+        self::assertEqualsCanonicalizing([$answer, $erased], array_keys($byId));
+        self::assertSame('answer', $byId[$answer]['kind']);
+        self::assertSame($question, $byId[$answer]['question_id']);
+        self::assertSame($puzzle, $byId[$answer]['puzzle_id']);
+        self::assertSame('de', $byId[$answer]['language']);
+        self::assertSame('My own answer', $byId[$answer]['text']);
+        self::assertNull($byId[$answer]['deleted_at']);
+        self::assertNull($byId[$erased]['text'], 'erased text is null');
+        self::assertIsString($byId[$erased]['deleted_at']);
+        self::assertSame('author', $byId[$erased]['deleted_by']);
+
+        $marks = $this->section($document, 'puzzle_qa_helpful')->rows;
+        self::assertSame([$othersTip], array_column($marks, 'entry_id'));
+        self::assertSame('tip', $marks[0]['entry_kind']);
+
+        $json = (string) json_encode([$rows, $marks]);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_ADMIN, $json, 'never another player\'s id');
+        self::assertStringNotContainsString('Somebody else', $json, 'never another player\'s words');
+
+        // The asker gets none of the answers to their question
+        self::assertEqualsCanonicalizing([$question, $othersTip], array_column($this->section($this->build(PlayerFixture::PLAYER_ADMIN), 'puzzle_qa')->rows, 'entry_id'));
     }
 
     private function build(string $playerId): ExportDocument

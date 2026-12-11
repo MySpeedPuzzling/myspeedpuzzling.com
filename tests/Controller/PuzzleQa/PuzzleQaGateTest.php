@@ -121,6 +121,44 @@ final class PuzzleQaGateTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#puzzle-qa'));
     }
 
+    /**
+     * With the flag on, a guest reads (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): the
+     * Q&A page; the question page for an answered question (an unknown one is the sign-in redirect - next test); the ask
+     * and tip forms send a guest to sign in; every write is a 404. route => expected status
+     *
+     * @return array<string, int>
+     */
+    private static function guestRules(): array
+    {
+        return [
+            'puzzle_qa_list' => 200,
+            'puzzle_qa_question' => 302,
+            'puzzle_qa_ask' => 302,
+            'puzzle_qa_tip' => 302,
+            'puzzle_qa_answer' => 404,
+            'puzzle_qa_edit' => 404,
+            'puzzle_qa_delete' => 404,
+            'puzzle_qa_helpful' => 404,
+        ];
+    }
+
+    public function testEveryRouteHasItsGuestRule(): void
+    {
+        self::assertSame(array_keys(self::routes()), array_keys(self::guestRules()));
+    }
+
+    #[DataProvider('provideRoutes')]
+    public function testWhatAGuestMayOpenWhileOn(string $route): void
+    {
+        [$method, $path] = self::routes()[$route];
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $browser = self::createClient();
+
+        $browser->request($method, $path, $method === 'POST' ? ['_token' => 'csrf-token', 'text' => 'Hi'] : [], server: ['HTTP_ORIGIN' => 'http://localhost']);
+
+        self::assertResponseStatusCodeSame(self::guestRules()[$route], $route);
+    }
+
     public function testAGuestIsSentToSignInFromAQuestionLink(): void
     {
         $this->overrideFeatureFlagEnv('FEED_QA', true);

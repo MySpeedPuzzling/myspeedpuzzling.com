@@ -92,6 +92,32 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         self::assertSame(3, $state, 'the apps\' card refresh');
     }
 
+    /**
+     * The guest's Q&A pages (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view") - small and
+     * pinned; the puzzle page's guest section is the "+ 1" above
+     */
+    public function testTheGuestQaPagesBudgets(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $question = $this->seedQa();
+        // The seeded answer is a private player's - a public one makes the question a guest's
+        self::bootKernel();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), 'answer', :puzzle, :p, :q, 'en', 'Public budget answer', " . TestClock::SQL_NOW . ')',
+            ['puzzle' => self::PUZZLE, 'p' => PlayerFixture::PLAYER_WITH_STRIPE, 'q' => $question],
+        );
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+
+        // the question with its puzzle, its answers
+        self::assertSame(2, $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question), 'the guest question page');
+
+        foreach (['questions', 'tips'] as $pane) {
+            // the open check, the puzzle's header, the guest section's counts, the list
+            self::assertSame(4, $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=' . $pane), "the guest Q&A list ({$pane})");
+        }
+    }
+
     public function testHomeCostsOneStatementMoreAndTheBellNone(): void
     {
         $this->seedQa();

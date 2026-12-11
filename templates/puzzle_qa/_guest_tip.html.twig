@@ -1,0 +1,12 @@
+{#- A tip as a guest reads it (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): "A puzzler", the
+    text in full (auto-escape + nl2br, never |raw), the Helpful count as plain text, "edited", the language code. No name,
+    avatar, link, time, id, form or menu - the same for every guest. `entry`: PuzzleQaGuestEntry -#}
+<li class="qa-item qa-tip">
+    <p class="qa-anon-label">{{ 'puzzle_qa.guest.puzzler'|trans }}</p>
+    <p class="qa-text"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content|nl2br }}</p>
+    <div class="qa-foot">
+        {{- include('puzzle_qa/_guest_helpful.html.twig', {entry: entry}) -}}
+        {%- if entry.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+        {{ include('puzzle_qa/_language.html.twig', {entry: entry}) }}
+    </div>
+</li>

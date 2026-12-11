@@ -232,6 +232,16 @@ text, the result's id and puzzle (name, pieces), whether it is a reply, written 
 player wrote (deleted ones until the prune removes them),
 never another player's comment or id, nor who commented on the player's results.
 
+#### `puzzle_qa` and `puzzle_qa_helpful` (2026-12-11)
+
+The privacy policy's "Your questions, answers and tips are part of your data download" (`GetExportablePuzzleQa`,
+docs/features/home-feed/phase-5-puzzle-qa.md). `puzzle_qa`: every question, answer and tip the player wrote - `entry_id`,
+`kind`, `question_id` (an answer's question), `puzzle_id`, `puzzle_name`, `pieces_count`, `language`, `text` (null once
+erased: 30 days after a delete), `written_at`, `edited_at`, `deleted_at`, `deleted_by` (author / moderator / account /
+merge); deleted ones too. `puzzle_qa_helpful`: the player's Helpful marks - `entry_id`, `entry_kind`, the puzzle,
+`marked_at`. Never another player's words or id, nor who answered the player's questions or marked their entries.
+One statement each.
+
 #### `reactions` (2026-12-09)
 
 The player's own applause (`GetExportableReactions`, applause rows only - "Want it" was removed 2026-12-09): puzzle, kind, date - never another player's

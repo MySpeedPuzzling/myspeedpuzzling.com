@@ -2649,6 +2649,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
                 self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
             }
+
+            // A guest ("As built: the guest view"): her words are left out entirely, not masked - also her question once
+            // the member answered it (so it is no "unanswered" rule), and the member's answer under it. The member's own
+            // tip is there (no canary otherwise).
+            $browser->request('POST', '/en/puzzle/' . $puzzle . '/tip', ['_token' => 'csrf-token', 'text' => 'The member tip', 'language' => 'en'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $browser->request('POST', '/en/puzzle-qa/' . $question . '/answer', ['_token' => 'csrf-token', 'text' => 'The member answer'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $browser->restart();
+
+            $page = $this->get($browser, '/en/puzzle/' . $puzzle);
+            self::assertStringContainsString('The member tip', $page, 'A guest does not read the member\'s tip - it is no canary.');
+
+            foreach (
+                [
+                'the guest puzzle page' => $page,
+                'the guest tips pane' => $this->get($browser, '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=tips'),
+                'the guest questions pane' => $this->get($browser, '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=questions'),
+                ] as $where => $content
+            ) {
+                self::assertStringNotContainsString('Her tip', $content, "{$where} shows her tip.");
+                self::assertStringNotContainsString('Her question', $content, "{$where} shows her question.");
+                self::assertStringNotContainsString('The member answer', $content, "{$where} shows the answer under her question.");
+                self::assertStringNotContainsString('Hidden Puzzler', $content, "{$where} masks instead of leaving out.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+            }
+
+            $browser->request('GET', '/en/puzzle/' . $puzzle . '/questions/' . $question);
+            self::assertResponseRedirects(null, null, 'A guest opens her question.');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

@@ -110,7 +110,8 @@ final class ExportPuzzleLibraryDownloadControllerTest extends WebTestCase
         $large = $this->countExportQueries(PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame($small, $large, 'A larger library must not cost more queries.');
-        self::assertLessThanOrEqual(25, $large);
+        // + 2 since 2026-12-11: the puzzle_qa and puzzle_qa_helpful sections, one statement each
+        self::assertLessThanOrEqual(26, $large);
     }
 
     private function countExportQueries(string $playerId): int

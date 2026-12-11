@@ -394,8 +394,33 @@ $qa-avatar: 28px;
     color: $gray-700;
 }
 
+// The guest view (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): anonymous rows, no avatar
+// column - the same rows with the avatar's space taken out by this one class
+.qa-anon {
+    .qa-text,
+    .qa-items,
+    .qa-foot {
+        padding-left: 0;
+    }
+}
+
+.qa-anon-label {
+    margin: 0;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: $font-weight-semibold;
+    overflow-wrap: anywhere;
+}
+
 .qa-guest-line {
+    margin: 0;
     color: $gray-700;
+
+    a {
+        position: relative;
+        z-index: 1;
+        font-weight: $font-weight-semibold;
+    }
 }
 
 // The question: puzzle mini header, the question, its answers, the composer

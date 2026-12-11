@@ -9,6 +9,8 @@ use Nette\Utils\Json;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaEntryView;
+use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaGuestEntry;
+use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaGuestQuestion;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaQuestionPage;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaSection;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -37,15 +39,17 @@ readonly final class GetPuzzleQa
     }
 
     /**
-     * The puzzle page's section - ONE statement. A guest (null viewer) gets the counts only, by the rules that need no
-     * viewer (not deleted, not shadowed - no author exception).
+     * The puzzle page's section - ONE statement. A guest (null viewer) reads the anonymous view (guestSectionOf()).
      */
     public function sectionOf(string $puzzleId, null|string $viewerId, string $language): PuzzleQaSection
     {
+        if ($viewerId === null) {
+            return $this->guestSectionOf($puzzleId, $language);
+        }
+
         $columns = $this->columns('e', 'a');
         $shown = $this->shown('e');
         $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
-        $guest = $viewerId === null ? 'TRUE' : 'FALSE';
 
         $sql = <<<SQL
 WITH open_puzzle AS (
@@ -63,19 +67,19 @@ entries AS (
 SELECT
     (SELECT COUNT(t.id) FROM entries t WHERE t.kind = 'tip') AS tips_count,
     (SELECT COUNT(q.id) FROM entries q WHERE q.kind = 'question') AS questions_count,
-    CASE WHEN {$guest} THEN NULL ELSE (SELECT json_agg(top_tip) FROM (
+    (SELECT json_agg(top_tip) FROM (
         SELECT * FROM entries t
         WHERE t.kind = 'tip'
         ORDER BY t.is_own DESC, (t.language = :language) DESC, t.helpful_count DESC, t.created_at DESC, t.id DESC
         LIMIT :shown
-    ) top_tip) END AS tips,
-    CASE WHEN {$guest} THEN NULL ELSE (SELECT json_agg(top_question) FROM (
+    ) top_tip) AS tips,
+    (SELECT json_agg(top_question) FROM (
         SELECT * FROM entries q
         WHERE q.kind = 'question'
             AND (q.is_own OR q.answer_count > 0 OR q.created_at >= :unansweredSince)
         ORDER BY (q.is_own AND q.answer_count = 0) DESC, (q.language = :language) DESC, q.last_activity_at DESC, q.id DESC
         LIMIT :shown
-    ) top_question) END AS questions,
+    ) top_question) AS questions,
     (SELECT t.id FROM entries t WHERE t.kind = 'tip' AND t.is_own LIMIT 1) AS own_tip_id
 SQL;
 
@@ -88,7 +92,7 @@ SQL;
         ])->fetchAssociative();
 
         if ($row === false) {
-            return new PuzzleQaSection($puzzleId, 0, 0, isGuest: $viewerId === null);
+            return new PuzzleQaSection($puzzleId, 0, 0);
         }
 
         return new PuzzleQaSection(
@@ -98,7 +102,6 @@ SQL;
             tips: self::entries($row['tips']),
             questions: self::entries($row['questions']),
             ownTipId: is_string($row['own_tip_id']) ? $row['own_tip_id'] : null,
-            isGuest: $viewerId === null,
         );
     }
 
@@ -209,6 +212,159 @@ SQL, [
         ])->fetchAllAssociative();
 
         return array_map(PuzzleQaEntryView::fromRow(...), $rows);
+    }
+
+    /**
+     * The puzzle page's section for a guest (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view") -
+     * ONE statement: the counts of what a guest is shown (PuzzleQaRules::sqlGuestShown()), up to 3 tips (the page's
+     * language first, then most Helpful, then newest) and up to 3 answered questions (the page's language first, then the
+     * newest activity). The same for every guest of the page.
+     */
+    public function guestSectionOf(string $puzzleId, string $language): PuzzleQaSection
+    {
+        $columns = $this->guestColumns('e');
+        $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
+        $shown = PuzzleQaRules::sqlGuestShown('e');
+
+        $row = $this->database->executeQuery(<<<SQL
+WITH open_puzzle AS (
+    SELECT puzzle.id FROM puzzle WHERE puzzle.id = :puzzleId AND {$open}
+),
+entries AS (
+    SELECT {$columns}
+    FROM puzzle_qa_entry e
+        INNER JOIN open_puzzle ON open_puzzle.id = e.puzzle_id
+    WHERE e.puzzle_id = :puzzleId
+        AND e.kind IN ('tip', 'question')
+        AND {$shown}
+)
+SELECT
+    (SELECT COUNT(t.id) FROM entries t WHERE t.kind = 'tip') AS tips_count,
+    (SELECT COUNT(q.id) FROM entries q WHERE q.kind = 'question') AS questions_count,
+    (SELECT json_agg(top_tip) FROM (
+        SELECT * FROM entries t
+        WHERE t.kind = 'tip'
+        ORDER BY (t.language = :language) DESC, t.helpful_count DESC, t.created_at DESC, t.id DESC
+        LIMIT :shown
+    ) top_tip) AS tips,
+    (SELECT json_agg(top_question) FROM (
+        SELECT * FROM entries q
+        WHERE q.kind = 'question'
+        ORDER BY (q.language = :language) DESC, q.last_activity_at DESC, q.id DESC
+        LIMIT :shown
+    ) top_question) AS questions
+SQL, [
+            'puzzleId' => $puzzleId,
+            'language' => $language,
+            'shown' => PuzzleQaSection::SHOWN,
+            'now' => $this->now(),
+        ])->fetchAssociative();
+
+        if ($row === false) {
+            return new PuzzleQaSection($puzzleId, 0, 0, isGuest: true);
+        }
+
+        return new PuzzleQaSection(
+            puzzleId: $puzzleId,
+            tipsCount: self::int($row['tips_count']),
+            questionsCount: self::int($row['questions_count']),
+            isGuest: true,
+            guestTips: self::guestEntries($row['tips']),
+            guestQuestions: self::guestEntries($row['questions']),
+        );
+    }
+
+    /**
+     * The Q&A page's one list for a guest, LIST_PAGE a page plus one to tell whether there is more - the guest section's
+     * rule and order
+     *
+     * @return list<PuzzleQaGuestEntry>
+     */
+    public function guestList(string $puzzleId, PuzzleQaKind $kind, string $language, int $offset): array
+    {
+        $columns = $this->guestColumns('e');
+        $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
+        $shown = PuzzleQaRules::sqlGuestShown('e');
+        $order = $kind === PuzzleQaKind::Tip
+            ? '(e.language = :language) DESC, e.helpful_count DESC, e.created_at DESC, e.id DESC'
+            : '(e.language = :language) DESC, e.last_activity_at DESC, e.id DESC';
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT * FROM (
+    SELECT {$columns}
+    FROM puzzle_qa_entry e
+        INNER JOIN puzzle ON puzzle.id = e.puzzle_id
+    WHERE e.puzzle_id = :puzzleId
+        AND e.kind = :kind
+        AND {$open}
+        AND {$shown}
+) e
+ORDER BY {$order}
+LIMIT :limit OFFSET :offset
+SQL, [
+            'puzzleId' => $puzzleId,
+            'kind' => $kind->value,
+            'language' => $language,
+            'limit' => self::LIST_PAGE + 1,
+            'offset' => max(0, $offset),
+            'now' => $this->now(),
+        ])->fetchAllAssociative();
+
+        return array_map(PuzzleQaGuestEntry::fromRow(...), $rows);
+    }
+
+    /**
+     * One question as a guest reads it - null unless a guest is shown it (open puzzle, live public asker, at least one
+     * answer a guest is shown): an unknown, unanswered, deleted or private one is the same null. Two statements: the
+     * question with its puzzle, its answers.
+     */
+    public function guestQuestion(string $questionId): null|PuzzleQaGuestQuestion
+    {
+        if (Uuid::isValid($questionId) === false) {
+            return null;
+        }
+
+        $columns = $this->guestColumns('e');
+        $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
+        $shown = PuzzleQaRules::sqlGuestShown('e');
+
+        /** @var false|array<string, mixed> $row */
+        $row = $this->database->executeQuery(<<<SQL
+SELECT {$columns},
+    puzzle.name AS puzzle_name,
+    manufacturer.name AS manufacturer_name,
+    puzzle.pieces_count,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image
+FROM puzzle_qa_entry e
+    INNER JOIN puzzle ON puzzle.id = e.puzzle_id
+    INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+WHERE e.id = :questionId
+    AND e.kind = 'question'
+    AND {$open}
+    AND {$shown}
+SQL, ['questionId' => $questionId, 'now' => $this->now()])->fetchAssociative();
+
+        if ($row === false) {
+            return null;
+        }
+
+        $answerShown = PuzzleQaRules::sqlGuestAnswerShown('e', 'CAST(:questionId AS UUID)');
+
+        $answers = $this->database->executeQuery(<<<SQL
+SELECT {$columns}
+FROM puzzle_qa_entry e
+WHERE {$answerShown}
+ORDER BY marked_by_asker DESC, solved_it DESC, helpful_count DESC, e.created_at ASC, e.id ASC
+SQL, ['questionId' => $questionId])->fetchAllAssociative();
+
+        return new PuzzleQaGuestQuestion(
+            question: PuzzleQaGuestEntry::fromRow($row),
+            answers: array_map(PuzzleQaGuestEntry::fromRow(...), $answers),
+            puzzleName: self::string($row['puzzle_name']),
+            manufacturerName: self::string($row['manufacturer_name']),
+            piecesCount: self::int($row['pieces_count']),
+            puzzleImage: is_string($row['puzzle_image']) ? $row['puzzle_image'] : null,
+        );
     }
 
     /**
@@ -340,6 +496,45 @@ SQL;
     }
 
     /**
+     * An entry's columns as a guest reads it, over `$entry` (puzzle_qa_entry) - no author, no player id, no time leaves
+     * the statement but what orders the rows (created_at, last_activity_at: PuzzleQaGuestEntry has no field for them).
+     * Counts of answers are counts of answers a guest is shown.
+     */
+    private function guestColumns(string $entry): string
+    {
+        $answerShown = PuzzleQaRules::sqlGuestAnswerShown('ans', "{$entry}.id");
+        $solved = PuzzleQaRules::sqlSolved("{$entry}.player_id", "{$entry}.puzzle_id");
+
+        return <<<SQL
+{$entry}.id::text AS id,
+    {$entry}.kind,
+    {$entry}.puzzle_id::text AS puzzle_id,
+    {$entry}.language,
+    {$entry}.content,
+    {$entry}.created_at,
+    ({$entry}.edited_at IS NOT NULL) AS is_edited,
+    (SELECT COUNT(h.player_id) FROM puzzle_qa_helpful h WHERE h.entry_id = {$entry}.id) AS helpful_count,
+    ({$entry}.kind = 'answer' AND EXISTS (
+        SELECT 1 FROM puzzle_qa_helpful h
+            INNER JOIN puzzle_qa_entry hq ON hq.id = {$entry}.question_id
+        WHERE h.entry_id = {$entry}.id AND h.player_id = hq.player_id
+    )) AS marked_by_asker,
+    ({$entry}.kind = 'answer' AND {$entry}.player_id IS NOT NULL AND {$solved}) AS solved_it,
+    CASE WHEN {$entry}.kind = 'question' THEN (
+        SELECT COUNT(ans.id) FROM puzzle_qa_entry ans WHERE {$answerShown}
+    ) ELSE 0 END AS answer_count,
+    ({$entry}.kind = 'question' AND EXISTS (
+        SELECT 1 FROM puzzle_qa_entry ans
+            INNER JOIN puzzle_qa_helpful h ON h.entry_id = ans.id AND h.player_id = {$entry}.player_id
+        WHERE {$answerShown}
+    )) AS helped_asker,
+    CASE WHEN {$entry}.kind = 'question' THEN GREATEST({$entry}.created_at, (
+        SELECT MAX(ans.created_at) FROM puzzle_qa_entry ans WHERE {$answerShown}
+    )) END AS last_activity_at
+SQL;
+    }
+
+    /**
      * Rules 2-4 for the session's viewer (:viewer, may be NULL)
      */
     private function shown(string $entry): string
@@ -373,6 +568,21 @@ SQL;
         $rows = Json::decode($json, forceArrays: true);
 
         return array_map(PuzzleQaEntryView::fromRow(...), $rows);
+    }
+
+    /**
+     * @return list<PuzzleQaGuestEntry>
+     */
+    private static function guestEntries(mixed $json): array
+    {
+        if (is_string($json) === false || $json === '') {
+            return [];
+        }
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = Json::decode($json, forceArrays: true);
+
+        return array_map(PuzzleQaGuestEntry::fromRow(...), $rows);
     }
 
     private static function int(mixed $value): int

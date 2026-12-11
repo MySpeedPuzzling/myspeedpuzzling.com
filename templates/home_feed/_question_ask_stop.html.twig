@@ -1,0 +1,13 @@
+{# "Not now" on a question card (docs/features/home-feed/phase-5-puzzle-qa.md "The feed card"): in its place, inline -
+   "Stop asking me?" switches "Questions for you" off (the same setting as Edit profile's "Ask me about puzzles I solved") #}
+<div class="hf-card hf-card-note hf-beaten-ask" id="{{ card_id }}">
+    <p class="mb-2">{{ 'home_feed.question.stop_asking_ask'|trans }}</p>
+    <div class="d-flex gap-2">
+        <form method="post" action="{{ path('hub_feed_stop_questions') }}" data-action="submit->home-feed#cardAction">
+            <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
+            <input type="hidden" name="card" value="{{ card_id }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'home_feed.question.stop_asking'|trans }}</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-link" data-action="home-feed#removeCard">{{ 'home_feed.beaten.keep'|trans }}</button>
+    </div>
+</div>

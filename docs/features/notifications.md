@@ -71,6 +71,17 @@ Two more types of the solving-time branch (docs/features/home-feed/phase-4-comme
 - Left out of list and badge while the reader does not see comments (flag, "Hide comments"), with the switches
   `feed_settings.notify_comments` / `notify_comment_replies` off for new rows only.
 
+## Puzzle Q&A (FEED_QA, 2026-12-10)
+
+`PuzzleQuestionAsked` (a routed solver - one per question, never reopened; "You solved X. Can you help Kate?", "… has
+answers" once the question no longer needs help), `PuzzleQuestionAnswered` (the asker - one per question, reopened per
+answer, the newest answer with its own author) and `PuzzleAnswerHelpful` (in-app only) target
+`notification.target_puzzle_qa_entry_id` (partial index `custom_notification_fk_target_puzzle_qa_entry_id`). One more
+UNION branch (`FROM page notification`, reusing the comment columns for the named person, the count and the text) and
+one more arm in `socialRowsShown()` (flag or admin, the puzzle open, the question live, no block either way) - list,
+badge and oldest-unread alike. Push category `questions` (tab `home`); limiters `push_qa_per_question` (10 min) and
+`push_qa_per_player` (20 a day). docs/features/home-feed/phase-5-puzzle-qa.md "Notifications".
+
 ## The bell's count
 
 `countUnreadForPlayer()` runs on every page a signed-in player opens (~720k times a day). It counts up to

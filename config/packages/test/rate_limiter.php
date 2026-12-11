@@ -92,6 +92,58 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '24 hours',
             ],
+            // Puzzle Q&A: out of reach for the fixture players (PuzzleQaLimitsTest swaps in in-memory limiters of production's shape)
+            'puzzle_question_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
+            'puzzle_question_per_player_week' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '7 days',
+            ],
+            // Answers per player - 10 in 10 minutes and 100 a day
+            'puzzle_answer_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'puzzle_answer_per_player_day' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
+            // Tips (written or changed) per player - 10 a day
+            'puzzle_tip_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
+            // Helpful toggles per player - 60 in 10 minutes (the asker's mark writes a bell row, once per answer ever)
+            'puzzle_qa_helpful' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            // Edits per player
+            'puzzle_qa_edit_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            // An "answered" push at most every 10 minutes per question (the bell row carries the rest) ...
+            'push_qa_per_question' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            // ... and at most 20 Q&A pushes per receiver a day
+            'push_qa_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
             'push_register' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

@@ -47,7 +47,8 @@ final readonly class PushComposer
 
         // "New community photos at …" stays in the app's list: no push in v1 (docs/features/galleries.md §4.8, Q 9) -
         // every Notification records NotificationCreated, and no composition is how a type says "no push"
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded) {
+        // "<Kate> found your answer helpful" too - a thank-you is no reason to buzz a phone (phase-5-puzzle-qa.md)
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful) {
             return null;
         }
 
@@ -246,6 +247,16 @@ final readonly class PushComposer
                         : ['timeId' => $n->resultTimeId, 'focus' => 'comments'])
                     : $notifications,
             ],
+            // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): titled by the puzzle; the bell's
+            // words + the question's start (asked) or the newest answer with its own author (answered); opens the question
+            NotificationType::PuzzleQuestionAsked,
+            NotificationType::PuzzleQuestionAnswered,
+            NotificationType::PuzzleAnswerHelpful => [
+                $this->puzzleQaText($type, $n),
+                $n->qaQuestionId !== null && $n->puzzleId !== null
+                    ? $this->path('puzzle_qa_question', ['puzzleId' => $n->puzzleId, 'questionId' => $n->qaQuestionId])
+                    : $notifications,
+            ],
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
             NotificationType::EventCommunityPhotosAdded => [
                 $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),
@@ -264,6 +275,7 @@ final readonly class PushComposer
                 NotificationType::ResultReactions => $this->trans('native_app.push.title.reactions'),
                 NotificationType::FasterThanYou => $n->puzzleName ?? $this->trans('native_app.push.title.faster'),
                 NotificationType::ResultComments, NotificationType::ResultCommentReplies => $n->puzzleName ?? $this->trans('native_app.push.title.comments'),
+                NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered, NotificationType::PuzzleAnswerHelpful => $n->puzzleName ?? $this->trans('native_app.push.title.questions'),
                 default => $this->trans('native_app.push.title.' . $category->value),
             },
             body: self::shorten($body),
@@ -273,6 +285,8 @@ final readonly class PushComposer
                 NotificationType::ResultReactions => 'reactions-' . ($n->resultTimeId ?? $notificationId),
                 NotificationType::FasterThanYou => 'faster-' . ($n->puzzleId ?? $notificationId),
                 NotificationType::ResultComments, NotificationType::ResultCommentReplies => 'comments-' . ($n->resultTimeId ?? $notificationId),
+                // The lock screen groups one question
+                NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered, NotificationType::PuzzleAnswerHelpful => 'qa-' . ($n->qaQuestionId ?? $notificationId),
                 default => 'notification-' . $notificationId,
             },
         );
@@ -329,6 +343,37 @@ final readonly class PushComposer
             '%name%' => $named ?? $this->trans('native_app.push.someone'),
             '%text%' => $text,
         ]);
+    }
+
+    /**
+     * The bell row's words, plain (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): "You solved Hello
+     * Vinyl. Can you help Kate?" + the question's start; "Petr answered your question about Hello Vinyl" + "Petr: …".
+     * The named person comes from the read model, which in the worker reveals nobody (the asker only when public by
+     * their own setting, never one blocked either way).
+     */
+    private function puzzleQaText(NotificationType $type, PlayerNotification $n): string
+    {
+        $puzzle = $n->puzzleName ?? '';
+        $named = $n->commentNamedPlayerDisplayName();
+        $text = trim((string) preg_replace('/\s+/u', ' ', (string) $n->commentText));
+        $answerers = max(1, $n->commentCount);
+
+        $line = match (true) {
+            $type === NotificationType::PuzzleQuestionAsked && $n->qaNeedsHelp => $this->trans($named !== null ? 'notifications.puzzle_question_asked.open' : 'notifications.puzzle_question_asked.open_masked', ['%name%' => $named ?? '', '%puzzle%' => $puzzle]),
+            $type === NotificationType::PuzzleQuestionAsked => $this->trans($named !== null ? 'notifications.puzzle_question_asked.has_answers' : 'notifications.puzzle_question_asked.has_answers_masked', ['%name%' => $named ?? '', '%puzzle%' => $puzzle]),
+            $type === NotificationType::PuzzleQuestionAnswered && $named !== null && $answerers === 1 => $this->trans('notifications.puzzle_question_answered.named_alone', ['%name%' => $named, '%puzzle%' => $puzzle]),
+            $type === NotificationType::PuzzleQuestionAnswered && $named !== null => $this->trans('notifications.puzzle_question_answered.named', ['%count%' => $answerers - 1, '%name%' => $named, '%puzzle%' => $puzzle]),
+            $type === NotificationType::PuzzleQuestionAnswered => $this->trans('notifications.puzzle_question_answered.anonymous', ['%count%' => $answerers, '%puzzle%' => $puzzle]),
+            default => $this->trans($named !== null ? 'notifications.puzzle_answer_helpful.named' : 'notifications.puzzle_answer_helpful.masked', ['%name%' => $named ?? '', '%puzzle%' => $puzzle]),
+        };
+
+        if ($text === '') {
+            return $line;
+        }
+
+        return $type === NotificationType::PuzzleQuestionAnswered
+            ? $line . ' - ' . $this->trans('native_app.push.comment_body', ['%name%' => $named ?? $this->trans('native_app.push.someone'), '%text%' => $text])
+            : $line . ' - ' . $text;
     }
 
     private function lendingText(NotificationType $type, PlayerNotification $n): string

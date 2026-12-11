@@ -28,6 +28,10 @@ final class MessagingSettingsFormData
     // FEED_COMMENTS (docs/features/home-feed/phase-4-comments.md "Settings") - filled by the controller from feed_settings
     public bool $notifyComments = true;
     public bool $notifyCommentReplies = true;
+    // FEED_QA (docs/features/home-feed/phase-5-puzzle-qa.md): "Ask me about puzzles I solved" (= Customize feed's
+    // "Questions for you", the kind `questions`) and "Answers to my questions" - filled by the controller
+    public bool $askMeQuestions = true;
+    public bool $notifyQuestionAnswers = true;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {

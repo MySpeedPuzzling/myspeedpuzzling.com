@@ -451,6 +451,8 @@ function createCustomIndexes(): void
         'target_competition_participant_id' => 'idx_bf5476ca12667544',
         // Event Community photos notifications (Version20261208102106, docs/features/galleries.md §4.8)
         'target_competition_id' => 'idx_bf5476cac743dc3b',
+        // Puzzle Q&A notifications (Version20261210131636, docs/features/home-feed/phase-5-puzzle-qa.md)
+        'target_puzzle_qa_entry_id' => 'idx_bf5476ca3de356e2',
     ];
 
     foreach ($notificationPartialIndexes as $column => $replacedIndex) {

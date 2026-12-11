@@ -1,0 +1,17 @@
+{#- The Q&A items of the puzzle page's entry line (docs/features/home-feed/phase-5-puzzle-qa.md D-entry-line), appended
+    after the "N player photos" link on the same wrapping line - icon items, no " · ", each nowrap. "N questions" and
+    "N tips" only when there are some; signed in with nothing yet, "Ask a question". On the web they scroll to the
+    section (#puzzle-qa - also the skip link past the leaderboard); in the apps they push the Q&A page. Guests get the
+    counts only, and they scroll to the count line. `section`: PuzzleQaSection -#}
+{%- set native = is_native_app() and not section.isGuest -%}
+{%- set questions_url = native ? path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'questions'}) : '#puzzle-qa' -%}
+{%- set tips_url = native ? path('puzzle_qa_list', {puzzleId: section.puzzleId, kind: 'tips'}) : '#puzzle-qa' -%}
+{%- if section.questionsCount > 0 -%}
+    <a class="qa-entry-item" href="{{ questions_url }}"{% if not native %} data-turbo="false"{% endif %}><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ 'puzzle_qa.entry.questions'|trans({'%count%': section.questionsCount}) }}</span></a>
+{%- endif -%}
+{%- if section.tipsCount > 0 -%}
+    <a class="qa-entry-item" href="{{ tips_url }}"{% if not native %} data-turbo="false"{% endif %}><i class="bi bi-signpost" aria-hidden="true"></i><span>{{ 'puzzle_qa.entry.tips'|trans({'%count%': section.tipsCount}) }}</span></a>
+{%- endif -%}
+{%- if section.isEmpty() and not section.isGuest -%}
+    <a class="qa-entry-item" href="{{ native ? path('puzzle_qa_list', {puzzleId: section.puzzleId}) : '#puzzle-qa' }}"{% if not native %} data-turbo="false"{% endif %}><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ 'puzzle_qa.ask'|trans }}</span></a>
+{%- endif -%}

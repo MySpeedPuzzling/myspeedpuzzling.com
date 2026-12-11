@@ -19,6 +19,9 @@ enum ModerationActionType: string
     case EventPhotoRemoved = 'event_photo_removed';
     // A comment on a result removed by an admin (docs/features/home-feed/phase-4-comments.md) - soft, kept 30 days
     case ResultCommentRemoved = 'result_comment_removed';
+    // A question, answer or tip about a puzzle removed by an admin (docs/features/home-feed/phase-5-puzzle-qa.md) - soft,
+    // kept 30 days
+    case PuzzleQaEntryRemoved = 'puzzle_qa_entry_removed';
     case MuteLifted = 'mute_lifted';
     case BanLifted = 'ban_lifted';
 }

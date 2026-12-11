@@ -9,7 +9,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
   **this file wins** (the decisions below were taken after the proposal was written, see "Where the proposal is
   overruled").
 - Phase 1 plan: [`phase-1-community.md`](phase-1-community.md). Phase 2: [`phase-2-feed.md`](phase-2-feed.md). Phase 3:
-  [`phase-3-reactions-share.md`](phase-3-reactions-share.md). Phase 4: [`phase-4-comments.md`](phase-4-comments.md).
+  [`phase-3-reactions-share.md`](phase-3-reactions-share.md). Phase 4: [`phase-4-comments.md`](phase-4-comments.md). Phase 5: [`phase-5-puzzle-qa.md`](phase-5-puzzle-qa.md).
 
 ## Status
 
@@ -18,8 +18,8 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | shipped 2026-12-09 (#680); fixes since straight to main |
 | 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | merged 2026-12-09 (#691), on for everybody the same day (`HOME_FEED` removed); follow-ups (compact cards, "Nothing new") on main |
 | 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | merged 2026-12-09 (#706), dark behind its own flag `FEED_REACTIONS` (on in the sandbox only); privacy policy lines live (applause only); ♡ Want it being removed with the reactions redesign |
-| 4 | Comments on results + per-player opt-out of comments and of applause | `phase-4-comments.md` | built 2026-12-09, draft PR #716 (branch `home-feed-p4-comments`), own flag `FEED_COMMENTS` (dark); questions for Jan in the PR |
-| 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
+| 4 | Comments on results + per-player opt-out of comments and of applause | `phase-4-comments.md` | merged 2026-12-10 (#716), dark behind its own flag `FEED_COMMENTS` (on in the sandbox only); Jan 2026-12-10: the opt-outs only hide and silence for the player; privacy policy lines live |
+| 5 | Puzzle Q&A (questions routed to solvers, tips, the puzzle page's "Tips and questions") | `phase-5-puzzle-qa.md` | built 2026-12-10 (branch `home-feed-p5-puzzle-qa`), dark behind its own flag `FEED_QA`; questions for Jan in the PR ("As built") |
 | later | Community posts (the community blog), Challenges | - | deferred |
 | later | Community follow-ups (proposal items Phase 1 leaves out): Records this period, Fastest this month (incl. "fastest, people you follow"), rotation of facts (a first view that changes daily), most-finished brand, first tries and personal bests per period, a country's fastest 500 | - | not started |
 
@@ -253,6 +253,15 @@ Changes against this summary:
 - Size estimate from the proposal: 3-4 weeks with moderation and notifications.
 
 ### Phase 5 - Puzzle Q&A
+
+Plan: [`phase-5-puzzle-qa.md`](phase-5-puzzle-qa.md) (built 2026-12-10 behind `FEED_QA`, decisions in the plan; its
+"As built" wins). It **wins over this summary where they differ**. Changes against this summary:
+- **No photos in the new section**: Jan's 2026-12-07 photo decision ("link only, never a gallery back onto the puzzle
+  page without asking") is later than this summary's "every photo" - the "N player photos" link stays as it is.
+- **Its own switch, `FEED_QA`** (admins always, `1` = everybody); while dark only admins are routed to.
+- **Routing**: 5 solvers at once, 5 more after 24 h without an answer, at most 2 asks per player a week; one "Helpful"
+  mark ranks answers and tips; guests see the counts only plus "sign in to read them" (D-guests; the anonymous FAQ is
+  parked, Jan decides).
 
 - Questions about a puzzle routed to the players who solved it ("You solved Hello Vinyl. Can you help Kate?"), tips,
   and the puzzle page's new community section: every photo, the questions and answers, the tips.

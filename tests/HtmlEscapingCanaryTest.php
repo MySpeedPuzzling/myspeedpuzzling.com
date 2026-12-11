@@ -150,6 +150,92 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Text"): a question, an answer and a tip on the puzzle
+     * page, the question page, the stream answers; the bell rows (printed with raw - escaped by hand) name the asker /
+     * answerer and the puzzle and quote the text
+     */
+    public function testPuzzleQuestionsAnswersTipsAndTheirBellRows(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $puzzleId = '018d0003-0000-0000-0000-000000000007';
+            $connection->executeStatement('UPDATE player SET name = :name WHERE id IN (:regular, :stripe)', ['name' => self::PAYLOAD, 'regular' => PlayerFixture::PLAYER_REGULAR, 'stripe' => PlayerFixture::PLAYER_WITH_STRIPE]);
+            $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+            // The ask and tip forms answer with a stream from the site modal only
+            $modal = [...$stream, 'HTTP_TURBO_FRAME' => 'modal-frame'];
+
+            // A question by PLAYER_REGULAR (routed to PLAYER_WITH_STRIPE, who solved the puzzle) and a tip
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('POST', '/en/puzzle/' . $puzzleId . '/questions/ask', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $modal);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the ask stream answer');
+            $browser->request('POST', '/en/puzzle/' . $puzzleId . '/tip', ['_token' => 'csrf-token', 'text' => self::PAYLOAD, 'language' => 'en'], server: $modal);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the tip stream answer');
+
+            $questionId = self::asText($connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
+
+            // The puzzle page before its name carries the payload (the box picture's alt prints it, escaped)
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+            $browser->request('GET', '/en/puzzle/' . $puzzleId);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the puzzle page section');
+
+            // The routed solver: the bell row names the asker and quotes the question, then answers
+            $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => $puzzleId]);
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+            $browser->request('GET', '/en/notifications');
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('data-notification-kind="puzzle-qa"', $content, 'No Q&A row - no canary.');
+            $this->assertEscaped($content, 'the "asked" bell row');
+            self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The row does not name its puzzle - no canary.');
+
+            // The question card on Home quotes the question and names the puzzle
+            $crawler = $browser->request('GET', '/en/hub');
+            self::assertCount(1, $crawler->filter('#feed-question-' . $questionId), 'No question card on Home - no canary.');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the Home question card');
+            self::assertStringContainsString('Puzzle ' . self::ESCAPED, (string) $browser->getResponse()->getContent(), 'The card does not name its puzzle - no canary.');
+
+            // The Q&A list page, both panes
+            foreach (['questions', 'tips'] as $pane) {
+                $browser->request('GET', '/en/puzzle/' . $puzzleId . '/tips-and-questions?kind=' . $pane);
+                self::assertResponseIsSuccessful();
+                $this->assertEscaped((string) $browser->getResponse()->getContent(), "the Q&A list ({$pane})");
+            }
+
+            $browser->request('POST', '/en/puzzle-qa/' . $questionId . '/answer', ['_token' => 'csrf-token', 'text' => self::PAYLOAD], server: $stream);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the answer stream answer');
+
+            $browser->request('GET', '/en/puzzle/' . $puzzleId . '/questions/' . $questionId);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the question page');
+
+            // The asker's "answered" row names the answerer and quotes the answer
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', '/en/notifications');
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('answered your question about', $content, 'No "answered" row - no canary.');
+            $this->assertEscaped($content, 'the "answered" bell row');
+
+            // The asker marks the answer "This helped": the answerer's "helpful" row, and the routed solver's "asked" row
+            // turns into its "has answers" variant - both name the asker and the puzzle
+            $answerId = self::asText($connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'answer'"));
+            $browser->request('POST', '/en/puzzle-qa/' . $answerId . '/helpful', ['_token' => 'csrf-token', 'on' => '1'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+            self::assertSame(1, (int) self::asText($connection->fetchOne('SELECT COUNT(*)::text FROM puzzle_qa_helpful WHERE entry_id = :id', ['id' => $answerId])), 'Not marked - no canary.');
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+            $browser->request('GET', '/en/notifications');
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('found your answer about', $content, 'No "helpful" row - no canary.');
+            self::assertStringContainsString('has answers', $content, 'No "has answers" row - no canary.');
+            $this->assertEscaped($content, 'the "helpful" and "has answers" bell rows');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
      * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
      * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
      */
@@ -629,5 +715,12 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertStringContainsString(self::ESCAPED, $html, "$surface does not print the typed text at all - it is no canary.");
         // A pattern, not the literal payload: the e-mails' CSS inliner re-serialises markup (`<img src="x" onerror="…">`)
         self::assertDoesNotMatchRegularExpression('~<img\b[^>]*\bonerror\b~i', $html, "$surface prints typed text as markup (stored XSS).");
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

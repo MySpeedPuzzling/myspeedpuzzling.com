@@ -1,0 +1,11 @@
+{#- "Ask a question" and "Add your tip" / "Edit your tip" (docs/features/home-feed/phase-5-puzzle-qa.md "Buttons"): outline
+    primary at normal height on touch (btn-sm only from 992 px with a pointer, the .qa-buttons rule), a wrapping row; the
+    site modal on the web, a native modal in the apps (QA_FORM_ROUTES). "Add your tip" only for a viewer who solved the
+    puzzle - a hint, the handler decides. `puzzle_id`, `has_own_tip`, `solved` -#}
+<div class="qa-buttons">
+    <a class="btn btn-outline-primary" href="{{ path('puzzle_qa_ask', {puzzleId: puzzle_id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'puzzle_qa.ask'|trans }}</a>
+    {% if solved or has_own_tip %}
+        <a class="btn btn-outline-primary" href="{{ path('puzzle_qa_tip', {puzzleId: puzzle_id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow"><i class="bi bi-signpost me-1" aria-hidden="true"></i>{{ (has_own_tip ? 'puzzle_qa.edit_tip' : 'puzzle_qa.add_tip')|trans }}</a>
+    {% endif %}
+</div>
+<p class="qa-muted mb-0">{{ 'puzzle_qa.routing_line'|trans }}</p>

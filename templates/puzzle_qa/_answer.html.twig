@@ -1,0 +1,25 @@
+{#- One answer on the question page (docs/features/home-feed/phase-5-puzzle-qa.md "The question"): author, "Solved it" (it
+    says nothing about who - also on a masked author), time, "edited", text, the Helpful footer and the asker's mark
+    ("Helped Kate"). `entry`, `page`: PuzzleQaQuestionPage -#}
+{%- set name = entry.isMasked ? 'secret_puzzler_name'|trans : player_display_name(entry.authorName, entry.authorCode) -%}
+{%- set asker = page.question -%}
+{%- set asker_name = asker.isMasked ? null : player_display_name(asker.authorName, asker.authorCode) -%}
+<li class="qa-item qa-answer" id="qa-entry-{{ entry.id }}">
+    <div class="qa-head">
+        {{ include('puzzle_qa/_author.html.twig', {entry: entry, label_id: 'qa-a-' ~ entry.id, verb: null}) }}
+        {{ include('puzzle_qa/_menu.html.twig', {entry: entry, can_edit: entry.isAnswerEditableAt(now()), return: path('puzzle_qa_question', {puzzleId: page.question.puzzleId, questionId: page.question.id})}) }}
+    </div>
+    <p class="qa-items qa-answer-facts">
+        {%- if entry.solvedIt -%}<span class="qa-item-meta qa-solved"><i class="bi bi-puzzle" aria-hidden="true"></i><span>{{ 'puzzle_qa.solved_it'|trans }}</span></span>{%- endif -%}
+        <time class="qa-time" datetime="{{ entry.createdAt|date('c') }}" data-relative-time>{{ entry.createdAt|ago }}</time>
+        {%- if entry.isEdited %}<span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+    </p>
+    <p class="qa-text"{% if entry.language != app.request.locale|slice(0, 2) %} lang="{{ entry.language }}"{% endif %}>{{ entry.content|nl2br }}</p>
+    <div class="qa-foot">
+        {{ include('puzzle_qa/_helpful.html.twig', {entry: entry, name: name, asker_view: asker.isOwn}) }}
+        {#- The asker sees their own "This helped" on the toggle - the fact is for everybody else -#}
+        {%- if entry.markedByAsker and not asker.isOwn -%}
+            <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ asker_name is not null ? 'puzzle_qa.helped'|trans({'%name%': asker_name}) : 'puzzle_qa.helped_masked'|trans }}</span></span>
+        {%- endif -%}
+    </div>
+</li>

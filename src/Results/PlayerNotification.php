@@ -157,6 +157,12 @@ readonly final class PlayerNotification
         public null|string $commentNamedPlayerAvatar = null,
         public null|string $commentText = null,
         public null|string $commentNewestId = null,
+        // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications") - the comment fields above carry the
+        // named person, the count of answerers and the text: the target (question or answer), the question, and whether
+        // a routed question still needs help
+        public null|string $qaEntryId = null,
+        public null|string $qaQuestionId = null,
+        public bool $qaNeedsHelp = false,
     ) {
     }
 
@@ -329,6 +335,9 @@ readonly final class PlayerNotification
             commentNamedPlayerAvatar: is_string($row['comment_named_player_avatar'] ?? null) ? $row['comment_named_player_avatar'] : null,
             commentText: is_string($row['comment_text'] ?? null) ? $row['comment_text'] : null,
             commentNewestId: is_string($row['comment_newest_id'] ?? null) ? $row['comment_newest_id'] : null,
+            qaEntryId: is_string($row['qa_entry_id'] ?? null) ? $row['qa_entry_id'] : null,
+            qaQuestionId: is_string($row['qa_question_id'] ?? null) ? $row['qa_question_id'] : null,
+            qaNeedsHelp: ($row['qa_needs_help'] ?? false) === true,
         );
     }
 
@@ -368,6 +377,14 @@ readonly final class PlayerNotification
         }
 
         return PlayerDisplayName::orNull($this->commentNamedPlayerName, $this->commentNamedPlayerCode);
+    }
+
+    /**
+     * The three puzzle Q&A rows (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications")
+     */
+    public function isPuzzleQaNotification(): bool
+    {
+        return in_array($this->notificationType, [NotificationType::PuzzleQuestionAsked, NotificationType::PuzzleQuestionAnswered, NotificationType::PuzzleAnswerHelpful], true);
     }
 
     public function isResultReactionsNotification(): bool

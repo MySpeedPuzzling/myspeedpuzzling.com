@@ -51,6 +51,7 @@ use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EditProfileController extends AbstractController
@@ -79,6 +80,7 @@ final class EditProfileController extends AbstractController
         readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
         readonly private FeedSettingsRepository $feedSettingsRepository,
+        readonly private PuzzleQaFeature $puzzleQaFeature,
     ) {
     }
 
@@ -191,14 +193,18 @@ final class EditProfileController extends AbstractController
         // their notification switches are hidden otherwise, the stored values kept
         $reactionsShown = $this->reactionsVisibility->forViewer();
         $commentsShown = $this->commentsVisibility->forViewer();
+        $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
 
-        if ($reactionsVisible || $commentsShown) {
+        if ($reactionsVisible || $commentsShown || $puzzleQaVisible) {
             $feedSettings = $this->feedSettingsRepository->find($player->playerId);
             $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;
             $messagingSettingsFormData->notifyFaster = $feedSettings?->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut)
                 ?? FeedCardKind::BeatYourTime->enabledByDefault($player->rankingOptedOut);
             $messagingSettingsFormData->notifyComments = $feedSettings->notifyComments ?? true;
             $messagingSettingsFormData->notifyCommentReplies = $feedSettings->notifyCommentReplies ?? true;
+            $messagingSettingsFormData->askMeQuestions = $feedSettings?->isKindOn(FeedCardKind::Questions, $player->rankingOptedOut)
+                ?? FeedCardKind::Questions->enabledByDefault($player->rankingOptedOut);
+            $messagingSettingsFormData->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
         }
 
         $messagingSettingsForm = $this->createForm(MessagingSettingsFormType::class, $messagingSettingsFormData, [
@@ -206,6 +212,7 @@ final class EditProfileController extends AbstractController
             'show_reactions' => $reactionsVisible,
             'show_reactions_notify' => $reactionsShown,
             'show_comments' => $commentsShown,
+            'show_puzzle_qa' => $puzzleQaVisible,
         ]);
         $messagingSettingsForm->handleRequest($request);
 
@@ -228,6 +235,8 @@ final class EditProfileController extends AbstractController
                     $reactionsVisible ? $messagingSettingsFormData->notifyFaster : null,
                     $commentsShown ? $messagingSettingsFormData->notifyComments : null,
                     $commentsShown ? $messagingSettingsFormData->notifyCommentReplies : null,
+                    $puzzleQaVisible ? $messagingSettingsFormData->askMeQuestions : null,
+                    $puzzleQaVisible ? $messagingSettingsFormData->notifyQuestionAnswers : null,
                 )
             );
 

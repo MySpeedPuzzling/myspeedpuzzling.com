@@ -1,0 +1,16 @@
+{#- The ask / tip / edit form in the site modal on the web (explicit action - CLAUDE.md Turbo gotcha 1); success closes
+    the modal and refreshes the section underneath (PuzzleQaResponder) -#}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-lg">
+        <div class="modal-header">
+            <h5 class="modal-title">{{ (is_edit ? 'puzzle_qa.page_title.edit' : 'puzzle_qa.page_title.form_' ~ kind)|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
+            <div class="mt-3">
+                {{ include('puzzle_qa/_form_body.html.twig', {in_modal: true}) }}
+            </div>
+        </div>
+    </div>
+</turbo-frame>

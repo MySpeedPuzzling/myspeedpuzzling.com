@@ -37,6 +37,10 @@ readonly final class EditMessagingSettings
         public null|bool $notifyComments = null,
         /** Null = not on the form (comments hidden for the player), keep (feed_settings.notify_comment_replies) */
         public null|bool $notifyCommentReplies = null,
+        /** Null = not on the form (puzzle Q&A hidden), keep - the same stored switch as Customize feed's "Questions for you" */
+        public null|bool $askMeQuestions = null,
+        /** Null = not on the form (puzzle Q&A hidden), keep (feed_settings.notify_question_answers) */
+        public null|bool $notifyQuestionAnswers = null,
     ) {
     }
 }

@@ -66,7 +66,7 @@ readonly final class EditMessagingSettingsHandler
             $player->changeImportEmails($message->importEmails);
         }
 
-        if ($message->notifyReactions !== null || $message->notifyFaster !== null || $message->notifyComments !== null || $message->notifyCommentReplies !== null) {
+        if ($message->notifyReactions !== null || $message->notifyFaster !== null || $message->notifyComments !== null || $message->notifyCommentReplies !== null || $message->askMeQuestions !== null || $message->notifyQuestionAnswers !== null) {
             $settings = $this->feedSettingsRepository->forPlayer($player);
             $now = $this->clock->now();
 
@@ -84,6 +84,15 @@ readonly final class EditMessagingSettingsHandler
 
             if ($message->notifyCommentReplies !== null && $settings->notifyCommentReplies !== $message->notifyCommentReplies) {
                 $settings->changeNotifyCommentReplies($message->notifyCommentReplies, $now);
+            }
+
+            // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md): being asked is the feed kind `questions`
+            if ($message->askMeQuestions !== null && $settings->isKindOn(FeedCardKind::Questions, $player->rankingOptedOut) !== $message->askMeQuestions) {
+                $settings->switchKind(FeedCardKind::Questions, $message->askMeQuestions, $now);
+            }
+
+            if ($message->notifyQuestionAnswers !== null && $settings->notifyQuestionAnswers !== $message->notifyQuestionAnswers) {
+                $settings->changeNotifyQuestionAnswers($message->notifyQuestionAnswers, $now);
             }
         }
 

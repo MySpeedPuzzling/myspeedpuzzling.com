@@ -1287,6 +1287,10 @@ competition_referees:
   notify_comments_help: "Když ostatní skládači okomentují tvoje výsledky"
   notify_comment_replies: "Odpovědi na moje komentáře"
   notify_comment_replies_help: "Když někdo odpoví pod tvůj komentář"
+  ask_me_questions: "Ptát se mě na puzzle, která jsem složil(a)"
+  ask_me_questions_help: "Otázku k puzzle, které jsi složil(a), pošleme několika hráčům, kteří ho složili - nejvýš dvě týdně."
+  notify_question_answers: "Odpovědi na mé otázky"
+  notify_question_answers_help: "Když někdo odpoví na otázku, kterou jsi položil(a) k puzzle"
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
@@ -1772,6 +1776,18 @@ competition_referees:
     named_alone: "%name% odpověděl(a) na tvůj komentář ke složení puzzle %puzzle%"
     named: "%name% a %count% další odpověděli na tvůj komentář ke složení puzzle %puzzle%|%name% a %count% další odpověděli na tvůj komentář ke složení puzzle %puzzle%|%name% a %count% dalších odpovědělo na tvůj komentář ke složení puzzle %puzzle%"
     anonymous: "%count% skládač odpověděl na tvůj komentář ke složení puzzle %puzzle%|%count% skládači odpověděli na tvůj komentář ke složení puzzle %puzzle%|%count% skládačů odpovědělo na tvůj komentář ke složení puzzle %puzzle%"
+  puzzle_question_asked:
+    open: "Složil(a) jsi %puzzle%. %name% se ptá – pomůžeš?"
+    open_masked: "Složil(a) jsi %puzzle%. Pomůžeš skládači s otázkou?"
+    has_answers: "Otázka od %name% k puzzle %puzzle% už má odpovědi"
+    has_answers_masked: "Otázka k puzzle %puzzle% už má odpovědi"
+  puzzle_question_answered:
+    named_alone: "%name% odpověděl(a) na tvou otázku k puzzle %puzzle%"
+    named: "%name% a %count% další odpověděli na tvou otázku k puzzle %puzzle%|%name% a %count% další odpověděli na tvou otázku k puzzle %puzzle%|%name% a %count% dalších odpovědělo na tvou otázku k puzzle %puzzle%"
+    anonymous: "%count% skládač odpověděl na tvou otázku k puzzle %puzzle%|%count% skládači odpověděli na tvou otázku k puzzle %puzzle%|%count% skládačů odpovědělo na tvou otázku k puzzle %puzzle%"
+  puzzle_answer_helpful:
+    named: "%name% označil(a) tvou odpověď k puzzle %puzzle% jako užitečnou"
+    masked: "Skládač, který se ptal, označil tvou odpověď k puzzle %puzzle% jako užitečnou"
 
 xp:
     level_chip: "Lv %level%"
@@ -3280,6 +3296,7 @@ recap_progress:
     "gallery": "Nahlásit galerii"
     "event_photo": "Nahlásit fotku"
     result_comment: "Nahlásit"
+    puzzle_qa_entry: "Nahlásit"
   "title":
     "player": "Nahlásit hráče"
     "result": "Nahlásit výsledek"
@@ -3288,6 +3305,7 @@ recap_progress:
     "gallery": "Nahlásit galerii"
     "event_photo": "Nahlásit tuto fotku"
     result_comment: "Nahlásit tento komentář"
+    puzzle_qa_entry: "Nahlásit otázku, odpověď nebo tip"
   "intro":
     "player": "Dejte nám vědět, co je špatně na profilu tohoto hráče - jméno, obrázek, popis nebo odkazy."
     "result": "Dejte nám vědět, co je špatně na tomto výsledku nebo jeho komentáři."
@@ -3296,6 +3314,7 @@ recap_progress:
     "gallery": "Dejte nám vědět, co je s touto galerií špatně - její název nebo popis. Fotku z ní nahlásíte přes „Nahlásit fotku“ v prohlížeči fotek."
     "event_photo": "Napište nám, co je na této fotce z akce špatně."
     result_comment: "Napište nám, co je s tímto komentářem špatně."
+    puzzle_qa_entry: "Napište nám, co je s touto otázkou, odpovědí nebo tipem špatně."
   "form":
     "reason": "Proč to nahlašujete?"
     "details": "Chcete nám ještě něco sdělit? (nepovinné)"
@@ -17703,6 +17722,7 @@ native_app:
             reactions: "Potlesk"
             faster: "Někdo byl rychlejší než ty"
             comments: "Komentáře"
+            questions: "Otázky"
         categories:
             messages:
                 label: "Zprávy"
@@ -17731,6 +17751,9 @@ native_app:
             comments:
                 label: "Komentáře"
                 help: "Komentáře k tvým výsledkům a odpovědi na tvoje komentáře"
+            questions:
+                label: "Otázky k puzzle"
+                help: "Otázky k puzzle, která jsi složil(a), a odpovědi na ty tvoje"
         settings:
             title: "Push notifikace"
             intro: "Vyber si, o čem ti má telefon dát vědět. Na stránce Notifikace zůstane všechno tak jako tak."
@@ -19483,6 +19506,10 @@ home_feed:
         beat_your_time_meta: "%time% vs. tvých %yours%"
         beat_your_time_by: "o %delta% rychleji"
         beat_your_time_more: "{1}Tento týden byl rychlejší než ty ještě 1 člověk|[2,4]Tento týden byli rychlejší než ty ještě %count% lidé|[0,Inf[Tento týden bylo rychlejších než ty ještě %count% lidí"
+        question_asks_about: "se ptá na"
+        question_your_time: "Ty: %time%"
+        question_you_solved: "Složil(a) jsi ho"
+        question_open: "Otevřít otázku od %name% k puzzle %puzzle%"
     menu:
         hide_card: "Skrýt tuto kartu"
         stop_beaten: "Tyto karty už neukazovat"
@@ -19493,6 +19520,8 @@ home_feed:
         open_listing: "Otevřít nabídku"
         open_event: "Otevřít akci"
         nothing: "Tady není co měnit"
+        question_not_now: "Teď ne"
+        question_stop_asking: "Už se mě neptat"
     toast:
         fewer:
             country: "Teď uvidíš složení z tvé země"
@@ -19528,6 +19557,7 @@ home_feed:
             wishlist: "Tržiště: shody se seznamem přání"
             events: "Akce a výsledky"
             beat_your_time: "Někdo byl rychlejší než já"
+            questions: "Otázky pro tebe"
         kind_help:
             photos: "Velké fotky složených puzzle"
             records: "Rekordy puzzle, top 3 a osobní rekordy"
@@ -19536,6 +19566,7 @@ home_feed:
             events: "Výsledky kol na akcích"
             beat_your_time: "Když někdo složí puzzle rychleji než tvůj nejlepší čas"
             beat_your_time_notification: "Také jako oznámení."
+            questions: "Otázky k puzzle, která jsi složil(a) - nejvýš dvě týdně. Také jako upozornění."
         pieces: "Počet dílků"
         pieces_bucket:
             under_500: "Do 500"
@@ -19572,6 +19603,12 @@ home_feed:
         day: "%count% d"
         now: "teď"
         delta_seconds: "%count% s"
+    question:
+        stop_asking_ask: "Přestat se tě ptát na puzzle, která jsi složil(a)?"
+        stop_asking: "Přestat"
+        answered: "Odpověděl(a) jsi na otázku od %name%"
+        answered_masked: "Odpověděl(a) jsi"
+        done: "Tahle otázka už má odpovědi"
 reactions:
     applaud: "Zatleskat"
     applaud_finish: "Potlesk pro %name%"
@@ -19917,6 +19954,99 @@ online_join:
         invited: "%name% si vás vybral(a) na %event%."
         invited_push: "%name% si vás vybral(a) na %event% - přijměte, nebo odmítněte."
         answer: "Odpovědět"
+
+puzzle_qa:
+    title: "Tipy a otázky"
+    tips: "Tipy"
+    questions: "Otázky"
+    ask: "Zeptat se"
+    add_tip: "Přidat tip"
+    edit_tip: "Upravit tip"
+    asks: "se ptá"
+    all_tips: "Všechny tipy (%count%)"
+    all_questions: "Všechny otázky (%count%)"
+    entry:
+        tips: "%count% tip|%count% tipy|%count% tipů"
+        questions: "%count% otázka|%count% otázky|%count% otázek"
+    answers_count: "%count% odpověď|%count% odpovědi|%count% odpovědí"
+    no_answers: "Zatím bez odpovědi"
+    empty: "Zatím tu nejsou žádné tipy ani otázky."
+    no_tips: "Zatím žádné tipy."
+    no_questions: "Zatím žádné otázky."
+    routing_line: "Otázka půjde několika skládačům, kteří puzzle složili."
+    public_line: "Zobrazí se na stránce puzzle přihlášeným skládačům."
+    private_line: "Máš soukromý profil: lidem, kteří tvůj profil nevidí, se zobrazíš jako Utajený Puzzler."
+    guest_line_both: "%tips% a %questions% od skládačů."
+    guest_line_one: "%items% od skládačů."
+    guest_sign_in: "Přihlas se a přečti si je"
+    answer: "Odpovědět"
+    answer_label: "Tvoje odpověď"
+    this_helped: "Tohle pomohlo"
+    helped: "%name% označil(a) jako užitečné"
+    helped_masked: "Pomohlo tazateli"
+    has_helpful_answer: "Má užitečnou odpověď"
+    back_to_puzzle: "Zpět na puzzle"
+    solved_it: "Složil(a) ho"
+    edited: "upraveno"
+    question_deleted: "Otázka byla smazána"
+    question_hidden: "Skrytá otázka"
+    helpful_count: "Pomohlo %count% skládači|Pomohlo %count% skládačům|Pomohlo %count% skládačům"
+    helpful_label_tip: "Tip od %name% pomohl"
+    helpful_label_answer: "Odpověď od %name% pomohla"
+    actions: "Akce"
+    edit: "Upravit"
+    delete: "Smazat"
+    delete_confirm:
+        question: "Smazat tvou otázku? Odpovědi na ni na stránce zůstanou."
+        answer: "Smazat tvou odpověď?"
+        tip: "Smazat tvůj tip?"
+    remove: "Odstranit"
+    remove_confirm: "Odstranit pro všechny? Uchová se 30 dní jen pro účely moderace."
+    open_question: "Otevřít otázku"
+    open_your_question: "Otevřít tvou otázku"
+    show_more: "Zobrazit další"
+    state:
+        finding: "Hledáme skládače, kteří ho složili…"
+        sent: "Posláno skládačům, kteří ho složili"
+        nobody: "Teď se nemůžeme zeptat nikoho, kdo ho složil - otázka zůstává na stránce puzzle"
+    form:
+        label:
+            question: "Tvoje otázka"
+            tip: "Tvůj tip: strategie, třídění, nejtěžší část"
+            answer: "Tvoje odpověď"
+        edit_label:
+            question: "Tvoje otázka"
+            tip: "Tvůj tip"
+            answer: "Tvoje odpověď"
+        written_in: "Jazyk"
+        submit:
+            question: "Zeptat se"
+            tip: "Přidat tip"
+        save: "Uložit"
+        already_asked: "Už se někdo ptal"
+    page_title:
+        question: "Otázka"
+        form_question: "Zeptat se"
+        form_tip: "Tvůj tip"
+        edit: "Upravit"
+    error:
+        empty: "Nejdřív něco napiš."
+        too_long: "To je moc dlouhé - nejvýš %max% znaků."
+        failed: "Něco se nepovedlo. Zkus to prosím znovu."
+        muted: "Teď nemůžeš psát."
+        open_question: "Tvoje otázka k tomuto puzzle zatím nemá odpověď - pořád ji můžeš upravit."
+        tip_needs_solve: "Tip můžou přidat jen hráči, kteří tohle puzzle složili."
+        not_editable: "Tohle už nejde upravit."
+        too_many: "Za krátkou dobu jsi toho napsal(a) hodně. Zkus to prosím později."
+    toast:
+        asked: "Tvoje otázka je na stránce puzzle."
+        answered: "Tvoje odpověď je zveřejněná."
+        tip_added: "Tvůj tip je na stránce puzzle."
+        tip_changed: "Tvůj tip je upravený."
+        saved: "Uloženo."
+        deleted: "Smazáno."
+        removed: "Odstraněno."
+
 records:
   heading:
   subtitle: "Nejlepší čas každého, od nejrychlejšího. Vyber počet dílků a období a najdi rekord, který tě zajímá."

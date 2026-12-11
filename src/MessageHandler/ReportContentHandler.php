@@ -16,7 +16,9 @@ use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetReactableResult;
+use SpeedPuzzling\Web\Query\GetPuzzleQa;
 use SpeedPuzzling\Web\Query\GetResultComments;
+use SpeedPuzzling\Web\Repository\PuzzleQaEntryRepository;
 use SpeedPuzzling\Web\Repository\ResultCommentRepository;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
@@ -63,6 +65,8 @@ readonly final class ReportContentHandler
         private GetResultComments $getResultComments,
         private GetReactableResult $getReactableResult,
         private ResultCommentRepository $resultCommentRepository,
+        private GetPuzzleQa $getPuzzleQa,
+        private PuzzleQaEntryRepository $puzzleQaEntryRepository,
     ) {
     }
 
@@ -142,6 +146,7 @@ readonly final class ReportContentHandler
                 ReportedContentType::Gallery => [...$this->gallery($subjectId, $reporter, $galleryProof), null],
                 ReportedContentType::EventPhoto => $this->eventPhoto($subjectId, $reporter),
                 ReportedContentType::ResultComment => [...$this->resultComment($subjectId, $reporter), null],
+                ReportedContentType::PuzzleQaEntry => [...$this->puzzleQaEntry($subjectId, $reporter), null],
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();
@@ -321,6 +326,30 @@ readonly final class ReportContentHandler
             'On the result of' => $comment->solvingTime->player !== null ? self::playerLabel($comment->solvingTime->player) : null,
             'Result' => $comment->solvingTime->id->toString(),
             'Puzzle' => sprintf('%s (%d pieces)', $comment->solvingTime->puzzle->name, $comment->solvingTime->puzzle->piecesCount),
+        ])];
+    }
+
+    /**
+     * A question, answer or tip (docs/features/home-feed/phase-5-puzzle-qa.md): only one the reporter is shown, never
+     * their own. The copy keeps its kind, text, the question's text for an answer and the puzzle; the reported player is
+     * the author, found by the entry id (null for a deleted account's tombstone).
+     *
+     * @return array{null|Player, string}
+     */
+    private function puzzleQaEntry(string $entryId, Player $reporter): array
+    {
+        if ($this->getPuzzleQa->isReportableBy($entryId, $reporter->id->toString()) === false) {
+            throw new ReportedContentNotFound();
+        }
+
+        $entry = $this->puzzleQaEntryRepository->get($entryId);
+
+        return [$entry->player, self::lines([
+            ucfirst($entry->kind->value) . ' by' => $entry->player !== null ? self::playerLabel($entry->player) : null,
+            ucfirst($entry->kind->value) => $entry->content,
+            'Question' => $entry->question?->content,
+            'Entry' => $entry->id->toString(),
+            'Puzzle' => sprintf('%s (%d pieces, %s)', $entry->puzzle->name, $entry->puzzle->piecesCount, $entry->puzzle->id->toString()),
         ])];
     }
 

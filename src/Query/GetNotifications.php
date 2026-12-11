@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
 
 readonly final class GetNotifications
 {
@@ -22,6 +24,7 @@ readonly final class GetNotifications
         private HiddenPlayers $hiddenPlayers,
         private ReactionsFeature $reactionsFeature,
         private CommentsFeature $commentsFeature,
+        private PuzzleQaFeature $puzzleQaFeature,
     ) {
     }
 
@@ -59,6 +62,8 @@ SQL;
         $count = $this->database
             ->executeQuery($query, [
                 'playerId' => $playerId,
+                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchOne();
         assert(is_int($count));
@@ -83,6 +88,8 @@ SQL;
         $result = $this->database
             ->executeQuery($query, [
                 'playerId' => $playerId,
+                // The puzzle Q&A arm reads whether the question's puzzle is secret now (socialRowsShown())
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchOne();
 
@@ -128,6 +135,15 @@ SQL;
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
         $commenterIsPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
         $commentsForReader = self::commentsForReader('c', 'puzzle_solving_time');
+        $qaAnswersForReader = self::qaAnswersForReader('qa_ans', 'qa_question');
+        $qaAnswersForReaderPerson = self::qaAnswersForReader('qa_person', 'qa_question');
+        $qaAnswerShownToReader = PuzzleQaRules::sqlShown('qa_ans', 'notification.player_id', '') . ' AND ' . PuzzleQaRules::sqlNoBlockEitherWay('qa_ans.player_id', 'notification.player_id');
+        $qaRetiredAt = GetQuestionsForYou::RETIRED_AT;
+        // Asked: the asker is named only when public by their OWN setting (the push reveals nobody - the "faster than
+        // you" precedent); answered / helpful: the viewer's usual masking. Never somebody blocked either way
+        $qaPersonHidden = "(qa_player.id IS NULL OR (notification.type = 'PuzzleQuestionAsked' AND NOT " . PrivateProfileAccess::sqlPublicByOwnSetting('qa_player') . ")"
+            . " OR (notification.type <> 'PuzzleQuestionAsked' AND {$this->privateProfileAccess->sqlIsPrivate('qa_player')})"
+            . ' OR NOT ' . PuzzleQaRules::sqlNoBlockEitherWay('qa_player.id', 'notification.player_id') . ')';
 
         $notHidden = $this->notHidden();
         $socialShown = $this->socialRowsShown();
@@ -304,7 +320,10 @@ SELECT * FROM (
         newest_comment.named_code AS comment_named_player_code,
         newest_comment.named_avatar AS comment_named_player_avatar,
         newest_comment.content AS comment_text,
-        newest_comment.id AS comment_newest_id
+        newest_comment.id AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     LEFT JOIN puzzle_solving_time ON notification.target_solving_time_id = puzzle_solving_time.id
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
@@ -478,7 +497,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN lent_puzzle_transfer lpt ON notification.target_transfer_id = lpt.id
     LEFT JOIN lent_puzzle lp ON lpt.lent_puzzle_id = lp.id
@@ -617,7 +639,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN puzzle_change_request pcr ON notification.target_change_request_id = pcr.id
     INNER JOIN puzzle ON pcr.puzzle_id = puzzle.id
@@ -751,7 +776,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN puzzle_merge_request pmr ON notification.target_merge_request_id = pmr.id
     INNER JOIN puzzle source_puzzle ON pmr.source_puzzle_id = source_puzzle.id
@@ -891,7 +919,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN sold_swapped_item ssi ON notification.target_sold_swapped_item_id = ssi.id
     INNER JOIN puzzle ON ssi.puzzle_id = puzzle.id
@@ -1027,7 +1058,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN conversation conv ON notification.target_conversation_id = conv.id
     INNER JOIN player initiator ON conv.initiator_id = initiator.id
@@ -1163,7 +1197,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound')
@@ -1296,7 +1333,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN competition_round ON competition_round.id = notification.target_competition_round_id
     INNER JOIN competition ON competition.id = competition_round.competition_id
@@ -1431,7 +1471,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN puzzling_team ON puzzling_team.id = notification.target_puzzling_team_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1566,7 +1609,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN guest_link_request ON guest_link_request.id = notification.target_guest_link_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1703,7 +1749,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN partner_request ON partner_request.id = notification.target_partner_request_id
     INNER JOIN partner_listing ON partner_listing.id = partner_request.listing_id
@@ -1849,7 +1898,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN partner_listing ON partner_listing.id = notification.target_partner_listing_id
     INNER JOIN competition ON competition.id = partner_listing.competition_id
@@ -1987,7 +2039,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2128,7 +2183,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN listing_request ON listing_request.id = notification.target_listing_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2271,7 +2329,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     LEFT JOIN data_import_batch import_batch ON import_batch.id = notification.target_data_import_batch_id
     LEFT JOIN data_import_undo import_undo ON import_undo.id = notification.target_data_import_undo_id
@@ -2421,7 +2482,10 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     LEFT JOIN participant_link_request ON participant_link_request.id = notification.target_participant_link_request_id
     INNER JOIN competition_participant ON competition_participant.id = COALESCE(participant_link_request.participant_id, notification.target_competition_participant_id)
@@ -2560,11 +2624,178 @@ SELECT * FROM (
         NULL::varchar AS comment_named_player_code,
         NULL::varchar AS comment_named_player_avatar,
         NULL::text AS comment_text,
-        NULL::uuid AS comment_newest_id
+        NULL::uuid AS comment_newest_id,
+        NULL::uuid AS qa_entry_id,
+        NULL::uuid AS qa_question_id,
+        NULL::boolean AS qa_needs_help
     FROM page notification
     INNER JOIN competition ON competition.id = notification.target_competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_competition_id IS NOT NULL
+    UNION ALL
+
+    -- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): target = the question (asked, answered)
+    -- or the answer (helpful); no actor - the named person is read now (qa_named), never blocked either way
+    SELECT
+        notification.id AS notification_id,
+        notification.notified_at,
+        notification.read_at,
+        notification.type AS notification_type,
+        NULL::uuid AS target_player_id,
+        NULL::varchar AS target_player_name,
+        NULL::varchar AS target_player_code,
+        NULL::varchar AS target_player_country,
+        NULL::varchar AS target_player_avatar,
+        NULL::boolean AS target_player_is_private,
+        puzzle.id AS puzzle_id,
+        puzzle.name AS puzzle_name,
+        manufacturer.name AS manufacturer_name,
+        puzzle.pieces_count,
+        NULL::int AS time,
+        NULL::int AS pieces_placed,
+        NULL::int AS finished_later_seconds,
+        NULL::boolean AS first_attempt,
+        NULL::boolean AS unboxed,
+        CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
+        CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
+        NULL::varchar AS team_id,
+        NULL::varchar AS team_name,
+        NULL::uuid AS guest_link_request_id,
+        NULL::varchar AS guest_link_guest_name,
+        NULL::json AS players,
+        -- Lending fields (NULL)
+        NULL::uuid AS transfer_id,
+        NULL::varchar AS transfer_type,
+        NULL::uuid AS from_player_id,
+        NULL::varchar AS from_player_name,
+        NULL::varchar AS from_player_avatar,
+        NULL::uuid AS to_player_id,
+        NULL::varchar AS to_player_name,
+        NULL::varchar AS to_player_avatar,
+        NULL::uuid AS owner_player_id,
+        NULL::varchar AS owner_player_name,
+        NULL::uuid AS lending_puzzle_id,
+        NULL::varchar AS lending_puzzle_name,
+        NULL::varchar AS lending_puzzle_image,
+        NULL::numeric AS lending_puzzle_image_ratio,
+        NULL::varchar AS lending_manufacturer_name,
+        NULL::int AS lending_pieces_count,
+        -- Puzzle report fields (NULL)
+        NULL::uuid AS change_request_id,
+        NULL::uuid AS change_request_puzzle_id,
+        NULL::varchar AS change_request_puzzle_name,
+        NULL::varchar AS change_request_puzzle_image,
+        NULL::varchar AS change_request_rejection_reason,
+        NULL::uuid AS merge_request_id,
+        NULL::uuid AS merge_request_puzzle_id,
+        NULL::varchar AS merge_request_puzzle_name,
+        NULL::varchar AS merge_request_puzzle_image,
+        NULL::varchar AS merge_request_rejection_reason,
+        -- Rating notification fields (NULL)
+        NULL::uuid AS sold_swapped_item_id,
+        NULL::varchar AS rating_puzzle_name,
+        NULL::varchar AS rating_puzzle_image,
+        NULL::varchar AS rating_other_player_name,
+        NULL::uuid AS rating_other_player_id,
+        -- Conversation request fields (NULL)
+        NULL::uuid AS conversation_id,
+        NULL::uuid AS conversation_initiator_id,
+        NULL::varchar AS conversation_initiator_name,
+        NULL::varchar AS conversation_initiator_avatar,
+        NULL::boolean AS conversation_is_marketplace,
+        NULL::varchar AS conversation_puzzle_name,
+        NULL::varchar AS conversation_puzzle_image,
+        -- Official results fields (NULL)
+        NULL::uuid AS round_id,
+        NULL::varchar AS round_name,
+        NULL::varchar AS round_slug,
+        NULL::varchar AS round_competition_name,
+        NULL::varchar AS round_competition_slug,
+        NULL::varchar AS round_series_slug,
+        -- Partner finder request fields (NULL)
+        NULL::uuid AS partner_request_id,
+        NULL::varchar AS partner_request_kind,
+        NULL::varchar AS partner_request_note,
+        NULL::boolean AS partner_request_replied,
+        NULL::varchar AS partner_competition_name,
+        NULL::varchar AS partner_competition_slug,
+        NULL::varchar AS partner_series_slug,
+        NULL::boolean AS partner_reader_listed,
+        -- Borrow request fields (NULL)
+        NULL::uuid AS borrow_request_id,
+        NULL::int AS borrow_items_total,
+        NULL::int AS borrow_items_yes,
+        -- Listing request fields (NULL)
+        NULL::uuid AS listing_request_id,
+        NULL::int AS listing_items_total,
+        NULL::int AS listing_items_yes,
+        -- Spreadsheet import fields (NULL)
+        NULL::uuid AS import_id,
+        NULL::varchar AS import_file_name,
+        NULL::int AS import_rows_added,
+        NULL::int AS import_rows_already_yours,
+        NULL::int AS import_rows_not_added,
+        NULL::int AS import_results_taken_back,
+        NULL::varchar AS import_taken_back_reason,
+        -- Participant link fields (NULL)
+        NULL::uuid AS participant_link_competition_id,
+        NULL::varchar AS participant_link_competition_name,
+        NULL::varchar AS participant_link_competition_slug,
+        NULL::varchar AS participant_link_series_slug,
+        NULL::uuid AS participant_link_participant_id,
+        NULL::varchar AS participant_link_participant_name,
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id,
+        -- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications") reuses the comment fields: how many
+        -- other people answered (PuzzleQuestionAnswered), the person the row names - the asker (asked: public by their
+        -- OWN setting, the push reveals nobody; helpful) or the newest answer's own author (answered) - and the text of
+        -- the question / the newest answer / the answer marked
+        CASE WHEN notification.type = 'PuzzleQuestionAnswered' THEN (
+            SELECT COUNT(DISTINCT qa_ans.player_id) FROM puzzle_qa_entry qa_ans WHERE {$qaAnswersForReader}
+        ) END AS comment_count,
+        qa_named.named_id AS comment_named_player_id,
+        qa_named.named_name AS comment_named_player_name,
+        qa_named.named_code AS comment_named_player_code,
+        qa_named.named_avatar AS comment_named_player_avatar,
+        CASE WHEN notification.type = 'PuzzleQuestionAnswered' THEN qa_named.content ELSE qa_target.content END AS comment_text,
+        NULL::uuid AS comment_newest_id,
+        qa_target.id AS qa_entry_id,
+        qa_question.id AS qa_question_id,
+        -- PuzzleQuestionAsked: the question still needs help (D-card-retire) - else the row says it "has answers"
+        (notification.type = 'PuzzleQuestionAsked' AND NOT EXISTS (
+            SELECT 1 FROM puzzle_qa_entry qa_marked
+                INNER JOIN puzzle_qa_helpful qa_h ON qa_h.entry_id = qa_marked.id AND qa_h.player_id = qa_question.player_id
+            WHERE qa_marked.question_id = qa_question.id AND qa_marked.deleted_at IS NULL
+        ) AND (SELECT COUNT(qa_ans.id) FROM puzzle_qa_entry qa_ans WHERE qa_ans.question_id = qa_question.id AND {$qaAnswerShownToReader}) < {$qaRetiredAt}) AS qa_needs_help
+    FROM page notification
+    INNER JOIN puzzle_qa_entry qa_target ON qa_target.id = notification.target_puzzle_qa_entry_id
+    INNER JOIN puzzle_qa_entry qa_question ON qa_question.id = COALESCE(qa_target.question_id, qa_target.id)
+    INNER JOIN puzzle ON puzzle.id = qa_question.puzzle_id
+    INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+    LEFT JOIN LATERAL (
+        SELECT
+            qa_person.content,
+            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.id END AS named_id,
+            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.name END AS named_name,
+            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.code END AS named_code,
+            CASE WHEN {$qaPersonHidden} THEN NULL ELSE qa_player.avatar END AS named_avatar
+        FROM puzzle_qa_entry qa_person
+            LEFT JOIN player qa_player ON qa_player.id = qa_person.player_id
+        WHERE (notification.type = 'PuzzleQuestionAnswered' AND qa_person.question_id = qa_question.id AND {$qaAnswersForReaderPerson})
+            OR (notification.type <> 'PuzzleQuestionAnswered' AND qa_person.id = qa_question.id)
+        ORDER BY qa_person.created_at DESC, qa_person.id DESC
+        LIMIT 1
+    ) qa_named ON true
+    WHERE notification.target_puzzle_qa_entry_id IS NOT NULL
+
 ) AS combined_notifications
 -- The page's own order: notified_at alone ties (a burst of notifications in one second), and a tie must not move a row
 -- past the one more asked for "Show more"
@@ -2618,6 +2849,12 @@ SQL;
         // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
         // changed, a block since) - the row quotes the reply and names the puzzle
         $resultOpenToReader = PrivateProfileAccess::sqlResultOpenTo('spst', 'notification.player_id');
+        $qaFlagOn = $this->puzzleQaFeature->isOn() ? 'TRUE' : 'FALSE';
+        $qaPuzzleOpen = PuzzleQaRules::sqlPuzzleOpen('qa_puzzle');
+        $qaQuestionShown = PuzzleQaRules::sqlShown('qa_sq', 'notification.player_id', '');
+        $qaQuestionNoBlock = PuzzleQaRules::sqlNoBlockEitherWay('qa_sq.player_id', 'notification.player_id');
+        $qaAnswersForReader = self::qaAnswersForReader('qa_sa', 'qa_sq');
+        $qaAnswerShown = PuzzleQaRules::sqlShown('qa_st', 'notification.player_id', '') . ' AND ' . PuzzleQaRules::sqlNoBlockEitherWay('qa_sq.player_id', 'notification.player_id');
 
         return <<<SQL
  AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
@@ -2654,6 +2891,26 @@ SQL;
                         AND before.tracked_at < fpst.tracked_at
                 )
         ))
+    ))
+    -- Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): FEED_QA on for the reader (or an admin),
+    -- the puzzle open, the question live with no block either way between reader and asker; an answered row while an
+    -- answer is still shown to the asker; a helpful row while the answer is live and the asker no block away
+    AND (notification.type NOT IN ('PuzzleQuestionAsked', 'PuzzleQuestionAnswered', 'PuzzleAnswerHelpful') OR (
+        EXISTS (SELECT 1 FROM player reader WHERE reader.id = :playerId AND ({$qaFlagOn} OR reader.is_admin))
+        AND EXISTS (
+            SELECT 1
+            FROM puzzle_qa_entry qa_st
+                INNER JOIN puzzle_qa_entry qa_sq ON qa_sq.id = COALESCE(qa_st.question_id, qa_st.id)
+                INNER JOIN puzzle qa_puzzle ON qa_puzzle.id = qa_sq.puzzle_id
+            WHERE qa_st.id = notification.target_puzzle_qa_entry_id
+                AND {$qaPuzzleOpen}
+                AND {$qaQuestionShown}
+                AND {$qaQuestionNoBlock}
+                AND (notification.type <> 'PuzzleAnswerHelpful' OR ({$qaAnswerShown}))
+                AND (notification.type <> 'PuzzleQuestionAnswered' OR EXISTS (
+                    SELECT 1 FROM puzzle_qa_entry qa_sa WHERE {$qaAnswersForReader}
+                ))
+        )
     ))
     AND (notification.type NOT IN ('ResultComments', 'ResultCommentReplies') OR (
         EXISTS (
@@ -2699,6 +2956,24 @@ SQL;
         SELECT mine.parent_id FROM result_comment mine
         WHERE mine.solving_time_id = {$pst}.id AND mine.player_id = notification.player_id AND mine.parent_id IS NOT NULL AND mine.deleted_at IS NULL
     ))
+SQL;
+    }
+
+    /**
+     * The answers a PuzzleQuestionAnswered row is about, for its reader - the asker: under the question, by somebody
+     * else, live, not by somebody the reader blocks or is blocked by (the shadow rule needs no more: the asker IS the
+     * reader)
+     */
+    private static function qaAnswersForReader(string $answer, string $question): string
+    {
+        $noBlock = PuzzleQaRules::sqlNoBlockEitherWay("{$answer}.player_id", 'notification.player_id');
+
+        return <<<SQL
+{$answer}.question_id = {$question}.id
+    AND {$answer}.deleted_at IS NULL
+    AND {$answer}.player_id IS NOT NULL
+    AND {$answer}.player_id <> notification.player_id
+    AND {$noBlock}
 SQL;
     }
 

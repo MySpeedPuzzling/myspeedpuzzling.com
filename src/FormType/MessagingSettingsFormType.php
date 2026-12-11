@@ -124,6 +124,20 @@ final class MessagingSettingsFormType extends AbstractType
             ]);
         }
 
+        // Puzzle Q&A (FEED_QA, docs/features/home-feed/phase-5-puzzle-qa.md "The decision points")
+        if ($options['show_puzzle_qa'] === true) {
+            $builder->add('askMeQuestions', CheckboxType::class, [
+                'label' => 'edit_profile.ask_me_questions',
+                'help' => 'edit_profile.ask_me_questions_help',
+                'required' => false,
+            ]);
+            $builder->add('notifyQuestionAnswers', CheckboxType::class, [
+                'label' => 'edit_profile.notify_question_answers',
+                'help' => 'edit_profile.notify_question_answers_help',
+                'required' => false,
+            ]);
+        }
+
         if ($options['show_reactions'] === true) {
             $builder->add('notifyFaster', CheckboxType::class, [
                 'label' => 'edit_profile.notify_faster',
@@ -151,11 +165,13 @@ final class MessagingSettingsFormType extends AbstractType
             'show_reactions' => false,
             'show_reactions_notify' => false,
             'show_comments' => false,
+            'show_puzzle_qa' => false,
         ]);
 
         $resolver->setAllowedTypes('show_content_digest', 'bool');
         $resolver->setAllowedTypes('show_reactions', 'bool');
         $resolver->setAllowedTypes('show_reactions_notify', 'bool');
         $resolver->setAllowedTypes('show_comments', 'bool');
+        $resolver->setAllowedTypes('show_puzzle_qa', 'bool');
     }
 }

@@ -1,0 +1,9 @@
+{#- The puzzle a Q&A page is about (docs/features/home-feed/phase-5-puzzle-qa.md "The question"): 64 px picture, the
+    name, brand and pieces - never cut, they wrap; a link to the puzzle. `puzzle_id`, `name`, `brand`, `pieces`, `image` -#}
+<a class="qa-puzzle" href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" data-turbo-frame="_top">
+    {{- lazy_puzzle_image(image, 'puzzle_small', '', 10, 64, 'rounded-2', 64, null, hiDpiFilter: 'puzzle_medium') -}}
+    <span class="qa-puzzle-text">
+        <span class="qa-puzzle-name">{{ name }}</span>
+        <span class="qa-puzzle-meta">{{ include('_pieces_brand.html.twig', {pieces: pieces, brand: brand}) }}</span>
+    </span>
+</a>

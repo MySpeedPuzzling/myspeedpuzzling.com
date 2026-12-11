@@ -660,6 +660,58 @@
                     </a>
                 {% endif %}
             </td>
+        {% elseif notification.isPuzzleQaNotification %}
+            {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"): asked ("You solved X. Can you help
+               Kate?" - "has answers" once the question no longer needs help), answered (the asker; the newest answer with
+               its own author), helpful (the asker marked the reader's answer). The named person is one the reader may
+               see - never blocked either way; the asker of a routed question only when public by their own setting.
+               Names, the puzzle and the text are escaped by hand: the translation prints with raw #}
+            {% set question_url = path('puzzle_qa_question', {puzzleId: notification.puzzleId, questionId: notification.qaQuestionId}) %}
+            {% set named = notification.commentNamedPlayerDisplayName %}
+            {% set puzzle_html = '<a class="text-decoration-underline" href="' ~ question_url ~ '">' ~ notification.puzzleName|e ~ '</a>' %}
+            {% set name_html = named is not null ? '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.commentNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' : null %}
+            <td class="text-center" style="width: 60px;">
+                {% if named is not null and notification.commentNamedPlayerAvatar is not null %}
+                    <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="" src="{{ notification.commentNamedPlayerAvatar|thumbnail('puzzle_small') }}">
+                {% else %}
+                    <span class="avatar-name rounded-circle notification-reaction-icon" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
+                {% endif %}
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-notification-kind="puzzle-qa">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {% if notification.notificationType.value == 'PuzzleQuestionAsked' %}
+                    {% if notification.qaNeedsHelp %}
+                        {{ (name_html is not null ? 'notifications.puzzle_question_asked.open' : 'notifications.puzzle_question_asked.open_masked')|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                    {% else %}
+                        {{ (name_html is not null ? 'notifications.puzzle_question_asked.has_answers' : 'notifications.puzzle_question_asked.has_answers_masked')|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                    {% endif %}
+                {% elseif notification.notificationType.value == 'PuzzleQuestionAnswered' %}
+                    {% set answerers = max(1, notification.commentCount) %}
+                    {% if name_html is not null %}
+                        {% if answerers == 1 %}
+                            {{ 'notifications.puzzle_question_answered.named_alone'|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                        {% else %}
+                            {{ 'notifications.puzzle_question_answered.named'|trans({'%count%': answerers - 1, '%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                        {% endif %}
+                    {% else %}
+                        {{ 'notifications.puzzle_question_answered.anonymous'|trans({'%count%': answerers, '%puzzle%': puzzle_html})|raw }}
+                    {% endif %}
+                {% else %}
+                    {{ (name_html is not null ? 'notifications.puzzle_answer_helpful.named' : 'notifications.puzzle_answer_helpful.masked')|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                {% endif %}
+                {% if notification.commentText is not null and notification.commentText != '' %}
+                    <span class="notification-comment-text">{{ notification.commentText }}</span>
+                {% endif %}
+            </td>
+
+            <td class="" style="width: 80px;">
+                {% if notification.puzzleImage is not null %}
+                    <a href="{{ question_url }}">
+                        {{ include('_puzzle_row_image.html.twig', {image: notification.puzzleImage, alt: notification.puzzleName, position: (position_offset ?? 0) + loop.index, ratio: notification.puzzleImageRatio}) }}
+                    </a>
+                {% endif %}
+            </td>
         {% elseif notification.isFasterThanYouNotification %}
             {# "Someone was faster than you" (FasterThanYou): shown only while it is still true (GetNotifications); never
                "beat you" (.claude/rules/translations.md). The finisher's own result detail #}

@@ -1,0 +1,26 @@
+{#- After a Q&A write (PuzzleQaResponder): the section and the entry-line items of the puzzle page, the question body
+    (morphed - focus stays), a feed card's done state, the modal closed, a toast. A target the page lacks is a no-op. -#}
+{% if section is not null %}
+    <turbo-stream action="replace" method="morph" target="puzzle-qa">
+        <template>{{ include('puzzle_qa/_section.html.twig', {section: section, solved: solved}) }}</template>
+    </turbo-stream>
+    <turbo-stream action="update" targets=".qa-entry-items-{{ puzzle_id }}">
+        <template>{{ include('puzzle_qa/_entry_items.html.twig', {section: section}) }}</template>
+    </turbo-stream>
+{% endif %}
+{% if question_page is not null %}
+    <turbo-stream action="replace" method="morph" target="puzzle-qa-question-{{ question_page.question.id }}">
+        <template>{{ include('puzzle_qa/_question_body.html.twig', {page: question_page}) }}</template>
+    </turbo-stream>
+{% endif %}
+{% if card.done_question|default(null) is not null and question_page is not null %}
+    <turbo-stream action="replace" target="feed-question-{{ card.done_question }}">
+        <template>{{ include('home_feed/_question_done.html.twig', {card_id: 'feed-question-' ~ card.done_question, name: question_page.question.isMasked ? null : player_display_name(question_page.question.authorName, question_page.question.authorCode)}) }}</template>
+    </turbo-stream>
+{% endif %}
+{% if close_modal %}
+    {{ include('_modal_close_stream.html.twig') }}
+{% endif %}
+{% if toast is not null %}
+    {{ include('_toast_stream.html.twig', {message: toast|trans}) }}
+{% endif %}

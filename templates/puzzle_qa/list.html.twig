@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+{# No Compare pill over the composer, the form or the last row (the apps have no footer to scroll past) #}
+{% set hide_comparison_launcher = true %}
+
+{# "Tips and questions" of one puzzle (docs/features/home-feed/phase-5-puzzle-qa.md "The Q&A page"): one list at a time,
+   a switch per platform look - the site's btn-check toggle on the web, a segmented control on iOS (HIG), Material 3
+   segmented buttons on Android; each pane its own URL (replace), so Back, the class B refresh and deep links stay
+   right. Signed in only, noindex. #}
+{% block title %}{{ 'puzzle_qa.title'|trans }}{% endblock %}
+{% block title_suffix %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    <div class="py-3 qa-page">
+        {% if is_web() %}
+            <a class="qa-back" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.back_to_puzzle'|trans }}</a>
+        {% endif %}
+        {{ include('puzzle_qa/_mini_header.html.twig', {puzzle_id: puzzle.puzzleId, name: puzzle.puzzleName, brand: puzzle.manufacturerName, pieces: puzzle.piecesCount, image: puzzle.puzzleImage}) }}
+        {% if is_web() %}
+            <h1 class="h4 mt-3 mb-2">{{ 'puzzle_qa.title'|trans }}</h1>
+        {% endif %}
+
+        {%- set switch_class = is_ios() ? 'qa-switch-ios' : (is_android() ? 'qa-switch-android' : 'qa-switch-web') -%}
+        <nav class="qa-switch {{ switch_class }}" aria-label="{{ 'puzzle_qa.title'|trans }}">
+            {% for pane in ['tips', 'questions'] %}
+                {%- set count = pane == 'tips' ? section.tipsCount : section.questionsCount -%}
+                <a class="qa-switch-item{{ kind == pane ? ' is-active' }}" href="{{ path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: pane}) }}" data-turbo-action="replace"{% if kind == pane %} aria-current="page"{% endif %}>
+                    {{ ('puzzle_qa.' ~ pane)|trans }}<span class="qa-switch-count tabular-nums">{{ count }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+
+        <div class="qa-card mt-3">
+            <div class="qa-actions qa-actions-top">
+                {{ include('puzzle_qa/_buttons.html.twig', {puzzle_id: puzzle.puzzleId, has_own_tip: section.ownTipId is not null, solved: viewer_solved}) }}
+            </div>
+            {% if entries is empty %}
+                <p class="qa-empty">{{ (kind == 'tips' ? 'puzzle_qa.no_tips' : 'puzzle_qa.no_questions')|trans }}</p>
+            {% else %}
+                <ol class="qa-list list-unstyled mb-0{{ kind == 'questions' ? ' qa-questions' }}">
+                    {{ include('puzzle_qa/_list_rows.html.twig') }}
+                </ol>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedMember;
+use SpeedPuzzling\Web\Results\HomeFeed\QuestionForYou;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
+
+/**
+ * The questions routed to a player that still need help (docs/features/home-feed/phase-5-puzzle-qa.md "The feed card"):
+ * the player's asks of the last CARD_DAYS, not dismissed ("Not now"), the question live and on an open puzzle, no block
+ * either way with the asker, the asker not muted in the feed, not answered by the player, and still needing help - the
+ * asker marked no answer "This helped" and fewer than RETIRED_AT answers are shown to the player (D-card-retire).
+ */
+readonly final class GetQuestionsForYou
+{
+    public const int CARD_DAYS = 14;
+    public const int CARDS = 2;
+    public const int RETIRED_AT = 3;
+
+    public function __construct(
+        private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * Home's cards: at most CARDS, newest first
+     *
+     * @param list<string> $hiddenPlayerIds the viewer's feed mutes
+     * @return list<QuestionForYou>
+     */
+    public function forViewer(string $viewerId, array $hiddenPlayerIds): array
+    {
+        $rows = $this->database->executeQuery($this->sql('', true), [
+            ...$this->parameters($viewerId),
+            'muted' => json_encode(array_map('strtolower', $hiddenPlayerIds), JSON_THROW_ON_ERROR),
+        ])->fetchAllAssociative();
+
+        return array_map(self::fromRow(...), $rows);
+    }
+
+    /**
+     * Which of these question cards still need the viewer (the apps' card refresh - the rest turn into their done state)
+     *
+     * @param list<string> $questionIds
+     * @return list<string>
+     */
+    public function stillOpen(string $viewerId, array $questionIds): array
+    {
+        $ids = array_values(array_filter(array_map('strtolower', $questionIds), static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $list = implode(', ', array_map(static fn (string $id): string => "'{$id}'::uuid", array_slice($ids, 0, self::CARDS)));
+        $rows = $this->database->executeQuery($this->sql(" AND q.id IN ({$list})", false), [
+            ...$this->parameters($viewerId),
+            'muted' => '[]',
+        ])->fetchAllAssociative();
+
+        return array_map(static fn (array $row): string => is_string($row['question_id']) ? $row['question_id'] : '', $rows);
+    }
+
+    private function sql(string $extra, bool $limited): string
+    {
+        $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
+        $askerPrivate = $this->privateProfileAccess->sqlIsPrivate('asker');
+        $answerShown = PuzzleQaRules::sqlShown('ans', 'CAST(:viewer AS UUID)', ' AND NOT EXISTS (SELECT 1 FROM user_block own_block WHERE own_block.blocker_id = CAST(:viewer AS UUID) AND own_block.blocked_id = ans.player_id)');
+        $limit = $limited ? 'LIMIT ' . self::CARDS : '';
+        $retiredAt = self::RETIRED_AT;
+
+        return <<<SQL
+SELECT
+    q.id::text AS question_id,
+    q.content,
+    q.language,
+    a.asked_at,
+    puzzle.id::text AS puzzle_id,
+    puzzle.name AS puzzle_name,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
+    {$askerPrivate} AS asker_is_private,
+    CASE WHEN {$askerPrivate} THEN NULL ELSE asker.id::text END AS asker_id,
+    CASE WHEN {$askerPrivate} THEN NULL ELSE asker.name END AS asker_name,
+    CASE WHEN {$askerPrivate} THEN NULL ELSE asker.code END AS asker_code,
+    CASE WHEN {$askerPrivate} THEN NULL ELSE asker.avatar END AS asker_avatar,
+    CASE WHEN {$askerPrivate} THEN NULL ELSE asker.country END AS asker_country,
+    (SELECT COUNT(ans.id) FROM puzzle_qa_entry ans WHERE ans.question_id = q.id AND {$answerShown}) AS answer_count,
+    (
+        SELECT MIN(mine.seconds_to_solve)
+        FROM puzzle_solving_time mine
+        WHERE mine.player_id = CAST(:viewer AS UUID)
+            AND mine.puzzle_id = q.puzzle_id
+            AND mine.puzzling_type = 'solo'
+            AND mine.seconds_to_solve IS NOT NULL
+            AND mine.suspicious = false
+            AND mine.pieces_placed IS NULL
+    ) AS viewer_seconds
+FROM puzzle_question_ask a
+    INNER JOIN puzzle_qa_entry q ON q.id = a.question_id
+    INNER JOIN puzzle ON puzzle.id = q.puzzle_id
+    INNER JOIN player asker ON asker.id = q.player_id
+WHERE a.player_id = CAST(:viewer AS UUID)
+    AND a.asked_at >= :since
+    AND a.dismissed_at IS NULL
+    AND q.deleted_at IS NULL
+    AND {$open}
+    AND NOT (:muted::jsonb @> jsonb_build_array(CAST(q.player_id AS TEXT)))
+    AND NOT EXISTS (
+        SELECT 1 FROM user_block ub
+        WHERE (ub.blocker_id = CAST(:viewer AS UUID) AND ub.blocked_id = q.player_id)
+            OR (ub.blocker_id = q.player_id AND ub.blocked_id = CAST(:viewer AS UUID))
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM puzzle_qa_entry mine
+        WHERE mine.question_id = q.id AND mine.player_id = CAST(:viewer AS UUID) AND mine.deleted_at IS NULL
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM puzzle_qa_entry ans
+            INNER JOIN puzzle_qa_helpful h ON h.entry_id = ans.id AND h.player_id = q.player_id
+        WHERE ans.question_id = q.id AND ans.deleted_at IS NULL
+    )
+    AND (SELECT COUNT(ans.id) FROM puzzle_qa_entry ans WHERE ans.question_id = q.id AND {$answerShown}) < {$retiredAt}
+    {$extra}
+ORDER BY a.asked_at DESC, q.id DESC
+{$limit}
+SQL;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function parameters(string $viewerId): array
+    {
+        $now = $this->clock->now();
+
+        return [
+            'viewer' => $viewerId,
+            'now' => $now->format('Y-m-d H:i:s'),
+            'since' => $now->modify('-' . self::CARD_DAYS . ' days')->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function fromRow(array $row): QuestionForYou
+    {
+        $private = (bool) $row['asker_is_private'];
+        $string = static fn (mixed $value): null|string => is_string($value) ? $value : null;
+        assert(is_string($row['question_id']) && is_string($row['puzzle_id']) && is_string($row['puzzle_name']) && is_string($row['content']) && is_string($row['language']) && is_string($row['asked_at']));
+
+        return new QuestionForYou(
+            questionId: $row['question_id'],
+            asker: $private
+                ? FeedMember::masked()
+                : new FeedMember($string($row['asker_id']), $string($row['asker_name']), $string($row['asker_code']), $string($row['asker_avatar']), $string($row['asker_country']), false),
+            puzzleId: $row['puzzle_id'],
+            puzzleName: $row['puzzle_name'],
+            puzzleImage: $string($row['puzzle_image']),
+            content: $row['content'],
+            language: $row['language'],
+            answerCount: is_numeric($row['answer_count']) ? (int) $row['answer_count'] : 0,
+            viewerSeconds: is_numeric($row['viewer_seconds']) ? (int) $row['viewer_seconds'] : null,
+            askedAt: new DateTimeImmutable($row['asked_at']),
+        );
+    }
+}

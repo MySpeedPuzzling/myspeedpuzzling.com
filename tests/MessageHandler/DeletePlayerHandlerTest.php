@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -94,6 +95,34 @@ final class DeletePlayerHandlerTest extends KernelTestCase
             ['id' => $userAccount->id->toString()],
         );
         self::assertSame(0, (int) $auditCount, 'Audit rows must cascade with the account');
+    }
+
+    /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Account deletion"): answers and tips go, a question with
+     * somebody else's answer stays as an empty tombstone, one without is deleted
+     */
+    public function testErasesPuzzleQuestionsAnswersAndTips(): void
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        $insert = static fn (string $kind, string $player, null|string $question = null): string => self::asText($connection->fetchOne(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), :kind, :puzzle, :p, :q, 'en', 'Text', " . TestClock::SQL_NOW . ') RETURNING id::text',
+            ['kind' => $kind, 'puzzle' => PuzzleFixture::PUZZLE_1000_02, 'p' => $player, 'q' => $question],
+        ));
+        $answered = $insert('question', PlayerFixture::PLAYER_REGULAR);
+        $othersAnswer = $insert('answer', PlayerFixture::PLAYER_WITH_STRIPE, $answered);
+        $lonely = $insert('question', PlayerFixture::PLAYER_REGULAR);
+        $tip = $insert('tip', PlayerFixture::PLAYER_REGULAR);
+        $ownAnswer = $insert('answer', PlayerFixture::PLAYER_REGULAR, $insert('question', PlayerFixture::PLAYER_WITH_STRIPE));
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+
+        $row = $connection->fetchAssociative('SELECT player_id, content, deleted_by FROM puzzle_qa_entry WHERE id = :id', ['id' => $answered]);
+        self::assertSame(['player_id' => null, 'content' => '', 'deleted_by' => 'account'], $row, 'a tombstone - the answers keep their place');
+        self::assertNotFalse($connection->fetchOne('SELECT 1 FROM puzzle_qa_entry WHERE id = :id', ['id' => $othersAnswer]));
+
+        foreach ([$lonely, $tip, $ownAnswer] as $gone) {
+            self::assertFalse($connection->fetchOne('SELECT 1 FROM puzzle_qa_entry WHERE id = :id', ['id' => $gone]));
+        }
     }
 
     public function testTransfersTeamOwnershipWhenOwnerIsDeleted(): void
@@ -662,5 +691,12 @@ SQL,
         );
 
         return $id;
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 }

@@ -2580,6 +2580,60 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Private players"): her tip and her question show as
+     * "Hidden Puzzler" with no id, code or name to a stranger - on the puzzle page, the Q&A page, the question page and
+     * in the bell of the solver her question was routed to (named only when public by her OWN setting: never); her
+     * friend sees her name. The asker is never told who was asked.
+     */
+    public function testHerQuestionsAndTipsNameHerToNobodyButHerFriend(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+
+        try {
+            $browser = self::createClient();
+            $member = self::STRANGERS['member'];
+            $puzzle = PuzzleFixture::PUZZLE_1000_02;
+            $origin = ['HTTP_ORIGIN' => 'http://localhost'];
+
+            // She solved PUZZLE_1000_02 (TIME_20): a tip and a question, routed to the member who solved it too
+            TestingLogin::asPlayer($browser, self::OWNER);
+            $browser->request('POST', '/en/puzzle/' . $puzzle . '/tip', ['_token' => 'csrf-token', 'text' => 'Her tip', 'language' => 'en'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $browser->request('POST', '/en/puzzle/' . $puzzle . '/questions/ask', ['_token' => 'csrf-token', 'text' => 'Her question', 'language' => 'en'], server: $origin);
+            self::assertResponseStatusCodeSame(303);
+            $question = self::asText(self::getContainer()->get(Connection::class)->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question' AND player_id = :p", ['p' => self::OWNER]));
+            $mine = $this->get($browser, '/en/puzzle/' . $puzzle . '/questions/' . $question);
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $mine, 'The asker is told who was asked.');
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/puzzle/' . $puzzle), 'Her friend does not see her name - it is no canary.');
+
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringContainsString('data-notification-kind="puzzle-qa"', $bell, 'Her question was not routed to the member - it is no canary.');
+            self::assertStringContainsString('Can you help a puzzler?', $bell);
+            $home = $this->get($browser, '/en/hub');
+            self::assertStringContainsString('id="feed-question-' . $question . '"', $home, 'The member has no question card on Home - it is no canary.');
+
+            foreach (
+                [
+                'the member\'s bell' => $bell,
+                'the puzzle page' => $this->get($browser, '/en/puzzle/' . $puzzle),
+                'the Q&A page' => $this->get($browser, '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=tips'),
+                'the question page' => $this->get($browser, '/en/puzzle/' . $puzzle . '/questions/' . $question),
+                'Home' => $home,
+                ] as $where => $content
+            ) {
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
      * The "Someone was faster than you" bell row (docs/features/home-feed/phase-3-reactions-share.md "FasterThanYou")
      * names the finisher in a place nobody is revealed in: written while she was public, it goes from every bell once
      * she turns private - her friend's included - and once she opts out of rankings (the feed card's rule).
@@ -2642,6 +2696,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
         } finally {
             $this->restoreFeatureFlagEnv();
         }
+    }
+
+    private static function asText(mixed $value): string
+    {
+        self::assertIsString($value);
+
+        return $value;
     }
 
     /**

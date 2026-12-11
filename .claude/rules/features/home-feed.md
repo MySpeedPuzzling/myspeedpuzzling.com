@@ -28,11 +28,23 @@ paths:
   - "src/**/*CommentsFeature*"
   - "src/**/*CommentsVisibility*"
   - "src/**/*ReactionsVisibility*"
+  - "src/**/PuzzleQa/**"
+  - "src/**/*PuzzleQa*"
+  - "src/**/*PuzzleQuestion*"
+  - "src/**/*QuestionForYou*"
+  - "src/**/*QuestionsForYou*"
+  - "src/**/*PuzzleTip*"
+  - "templates/puzzle_qa/**"
+  - "assets/**/puzzle_qa*"
+  - "assets/styles/_puzzle-qa.scss"
+  - "assets/**/feed_question*"
+  - "tests/**/PuzzleQa/**"
   - "templates/result_comments/**"
   - "assets/**/result_comments*"
   - "assets/styles/_result-comments.scss"
   - "tests/**/ResultComments/**"
   - "docs/features/home-feed/phase-4-comments.md"
+  - "docs/features/home-feed/phase-5-puzzle-qa.md"
   - "templates/home_feed/**"
   - "assets/**/home_feed*"
   - "assets/styles/_home-feed.scss"
@@ -272,4 +284,51 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   and unread per viewer kind, through `TestingViewer`), `GetReactableResultAgreementTest` (the gate opens exactly what the result detail opens),
   `ResultCommentRateLimitsTest` / `CommentPushLimitsTest` (own in-memory limiters - never drain the shared ones), the
   canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
+
+## Phase 5: puzzle Q&A - questions routed to solvers, tips, the puzzle page's "Tips and questions"
+
+Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions, "As built").
+
+- **Own switch `FEED_QA`** (`PuzzleQaFeature`, the `CommentsFeature` shape; Twig `puzzle_qa_visible()`): every
+  `puzzle_qa_*` route 404s while hidden (`PuzzleQaGateTest` reads them from the router); **while dark only admins are
+  routed to**. Stateless CSRF id `puzzle_qa`. No full opt-out: "Ask me about puzzles I solved" = the feed kind
+  `questions` (Customize "Questions for you" + Edit profile, `FeedSettings::reset()` keeps it), "Answers to my
+  questions" = `feed_settings.notify_question_answers`.
+- **One table `puzzle_qa_entry`** (kind question / answer / tip, `language` on every kind, an answer carries its
+  question's puzzle and language, soft delete + 30-day prune in `PruneDeletedResultCommentsHandler`), `puzzle_qa_helpful`
+  (count only; the asker's mark = "This helped"), `puzzle_question_ask` (the routing log: caps, never twice, fatigue,
+  the card, "Not now"). Limits: question 500 / answer 1,000 / tip 280; edit a question until its first answer, an answer
+  15 min, a tip any time; one unanswered question per puzzle and asker; a tip needs a solve (checked when written).
+- **One predicate** `PuzzleQaRules` (puzzle approved + not secret, not deleted, author not hidden, the shadow rule: an
+  answer whose author the ASKER blocks is shown to its author only and notifies nobody) for section, list, question,
+  card and bell; private authors "Hidden Puzzler" with no id (`PrivateProfileAccess`); guests get counts only.
+- **Routing** `PuzzleQaRouting` (one ordered statement): solved (`CountsAsSolve`, not relay, not suspicious, tracker or
+  registered member), active 60 days (newsworthy sources), switch on, no block either way, not muted, caps 2/week,
+  1/day, never twice per question, once per puzzle per 30 days, fatigue 3 ignored (an ask settled by somebody else -
+  the asker's "This helped", 3 answers, deleted - never counts); order language → followed →
+  recent solve → answered before → random. Wave 1 (≤ 5) is the ask controller's SECOND dispatch (not routed: own
+  transaction; failure logged + re-queued to `async`); wave 2 (≤ 5 more, ≤ 10 total) after 24 h by `DelayStamp` +
+  `TransportNamesStamp(['async'])` only without an answer. `recordAsk()` re-checks the caps under an advisory lock.
+- **Surfaces**: the puzzle page (`puzzle_qa/_section.html.twig` after `.puzzle-main`, from 992 px in the left column
+  by explicit grid lines - `.puzzle-layout.has-qa`; the Q&A items appended to the "N player photos" link - flag off =
+  today's markup), the Q&A page `puzzle_qa_list` (class B in the apps), the question page (site modal ≥ 992 px via
+  `puzzle_qa_link_controller.js`, a page elsewhere), the ask / tip / edit form (site modal; the apps' native modal -
+  `NativePathConfiguration::QA_FORM_ROUTES`, success → `/refresh_historical_location`), the feed card
+  (`home_feed/cards/question.html.twig`, first page of All and Following, ≤ 2, done state in place, the apps' refresh
+  `hub_feed_question_state`). Every POST answers `PuzzleQaResponder` (stream: section + entry items + question body
+  morphed + card done state + modal closed + toast).
+- **Bell** `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target
+  `notification.target_puzzle_qa_entry_id`, one UNION branch reusing the comment columns, one `socialRowsShown()` arm);
+  the asker named in "asked" only when public by own setting; push category `questions` (tab `home`), helpful in-app
+  only. Merge moves every entry (bulk, questions + tips in the audit; a player's older second live tip is dropped as
+  `deleted_by = 'merge'`, listed as `puzzleQaDuplicateTips`, restored by the revert), the revert moves them back with
+  every answer; an old link with the merged-away puzzle answers 302, never 301 (reversible);
+  account deletion deletes answers and tips, erases questions (tombstone while others' answers hang on them).
+- **"Add your tip"** uses the tip gate's own "solved" (`GetPuzzleQaWriteContext::hasSolved()`, one statement only for a
+  viewer whose statuses say solved), never `puzzle_statuses` alone (a relay leg or a time waiting for verification).
+- **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
+  `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 6, list 9,
+  Home + 1, bell + 0), `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping, PrivateProfile, Blocklist, HomeFeed),
+  `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy lines drafted (6 locales in the phase doc),
+  not added.
 

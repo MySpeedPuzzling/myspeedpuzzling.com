@@ -75,6 +75,18 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Asking a question about a puzzle, leaving a tip and editing either (docs/features/home-feed/phase-5-puzzle-qa.md
+     * D-app-forms): creating an item is a modal task (HIG, Material 3) - a full-height modal at the default detent, never
+     * refreshed by a pull (the draft would go); success answers /refresh_historical_location, the modal closes and the
+     * page below refreshes in place. Fallback if a device walk finds trouble: drop a route here and it is a pushed page.
+     */
+    public const array QA_FORM_ROUTES = [
+        'puzzle_qa_ask',
+        'puzzle_qa_tip',
+        'puzzle_qa_edit',
+    ];
+
+    /**
      * "Who applauded" from a feed card (docs/features/home-feed/phase-3-reactions-share.md): a short, dismissible list -
      * iOS a sheet at the medium detent with a grabber, dragged to large; Android the modal bottom sheet, Back closes it
      * first. A tap on a name is a default-context visit (the sheet closes, the profile opens).
@@ -136,7 +148,7 @@ final readonly class NativePathConfiguration
     /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::PREDICTION_SHEET_ROUTES, ...self::SHARE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::QA_FORM_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::PREDICTION_SHEET_ROUTES, ...self::SHARE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -435,6 +447,8 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->exactPatternsFor(self::SHARE_SHEET_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // Customize feed: a modal at the default detent, never refreshed by a pull (a switch could be mid-save)
                 ['patterns' => $this->exactPatternsFor(self::FEED_SETTINGS_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
+                // Puzzle Q&A forms: the same - a modal at the default detent, never refreshed by a pull (the typed text)
+                ['patterns' => $this->exactPatternsFor(self::QA_FORM_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // The native search screen: full screen over the tab (no backdrop, no sheet), a tapped result is a
                 // default-context visit - Hotwire closes the screen and pushes the page on the tab it was opened from
                 [

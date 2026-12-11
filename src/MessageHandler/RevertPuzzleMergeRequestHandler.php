@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
+use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
@@ -564,6 +565,27 @@ readonly final class RevertPuzzleMergeRequestHandler
 
             return true;
         });
+
+        // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Puzzle merges and reverts"): the questions and tips the
+        // merge moved go back while they are still on the survivor, and every answer follows its question - also one
+        // written on the survivor after the merge (an answer's puzzle is always its question's). A genuine bulk move
+        // (the merge's own was one): the entries are never loaded one by one. Newer questions and tips stay
+        $movedBack['puzzleQaEntries'] = $this->each(PuzzleQaEntry::class, self::movedIds($migrated, 'puzzleQaEntries'), function (PuzzleQaEntry $entry) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($entry->puzzle) === false) {
+                return false;
+            }
+
+            $entry->movedBackTo($restored);
+
+            foreach ($this->entityManager->getRepository(PuzzleQaEntry::class)->findBy(['question' => $entry]) as $answer) {
+                $answer->movedBackTo($restored);
+            }
+
+            return true;
+        });
+
+        // The older tips the merge dropped as a player's second live tip come back (unless deleted otherwise meanwhile)
+        $movedBack['puzzleQaDuplicateTips'] = $this->each(PuzzleQaEntry::class, self::movedIds($migrated, 'puzzleQaDuplicateTips'), static fn (PuzzleQaEntry $tip): bool => $tip->restoredAfterMergeRevert());
 
         // The inventory lists the tags the merge added to the survivor - a tag both puzzles had stays on the survivor
         $movedBack['tags'] = $this->each(Tag::class, self::movedIds($migrated, 'tags'), static function (Tag $tag) use ($survivor, $restored): bool {

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -19,6 +20,15 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class HomeFeedGateTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
+    }
+
     private const string OPEN = 'open';
     private const string SIGN_IN = 'sign-in';
     private const string NOT_FOUND = 'not-found';
@@ -38,6 +48,10 @@ final class HomeFeedGateTest extends WebTestCase
         'hub_feed_show_player' => ['POST', '/en/hub/feed/show', self::NOT_FOUND],
         'hub_feed_dismiss_beaten' => ['POST', '/en/hub/feed/beaten/dismiss', self::NOT_FOUND],
         'hub_feed_stop_beaten' => ['POST', '/en/hub/feed/beaten/stop', self::NOT_FOUND],
+        // Puzzle Q&A's question card (docs/features/home-feed/phase-5-puzzle-qa.md): personal - a guest gets 404
+        'hub_feed_dismiss_question' => ['POST', '/en/hub/feed/question/dismiss', self::NOT_FOUND],
+        'hub_feed_stop_questions' => ['POST', '/en/hub/feed/question/stop', self::NOT_FOUND],
+        'hub_feed_question_state' => ['GET', '/en/hub/feed/question/state?ids=018d0000-0000-7000-8000-000000000001', self::NOT_FOUND],
         'hub_feed_seen' => ['POST', '/en/hub/feed/seen', self::OPEN],
     ];
 
@@ -99,6 +113,8 @@ final class HomeFeedGateTest extends WebTestCase
     #[DataProvider('providePlayerRoutes')]
     public function testReachableForPlayers(string $method, string $path): void
     {
+        // The question card's routes are puzzle Q&A's (FEED_QA) - dark they 404 for everybody but admins (PuzzleQaGateTest)
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
         $browser = self::createClient();
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

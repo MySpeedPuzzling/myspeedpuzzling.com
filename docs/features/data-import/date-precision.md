@@ -181,6 +181,9 @@ Not possible this way: saying "it really was the 1st" (the date is unchanged, so
 - `insights/*` templates (`solvedAt|format_date`): the Insights page (public since 2026-12-10); its counting is
   done (above), its dates are not routed yet.
 - API v0 (`GetPlayerResultsController`): deprecated, unchanged.
+- Puzzle Q&A routing (`PuzzleQaRouting`, docs/features/home-feed/phase-5-puzzle-qa.md): orders the solvers it asks by their
+  newest solve of the puzzle - the first day of a month or a year is a coarse recency signal, fine for an order; no date
+  is shown.
 - The puzzle library export's `my_first_solved_at` / `my_last_solved_at`: minimum / maximum of the stored dates.
 - "… ago" of an aggregated last date (puzzle library "last solved", the picker card, the Players card, "last together"):
   relative wording from the anchor; for anything older than a few weeks it reads the same on any day of the month.

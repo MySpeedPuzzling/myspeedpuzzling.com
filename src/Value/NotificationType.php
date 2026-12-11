@@ -134,4 +134,15 @@ enum NotificationType: string
     // Replies in a sub-thread the reader is part of - their comment, or a reply under the same comment ("ResultCommentReplies").
     // One row per reader and result, reopened per reply, no actor. Target = the result
     case ResultCommentReplies = 'ResultCommentReplies';
+
+    // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications"), no actor - the text is built when read.
+    // Asked: the reader solved the puzzle and was routed the question ("You solved X. Can you help Kate?"), one per
+    // reader and question, never reopened. Target = the question
+    case PuzzleQuestionAsked = 'PuzzleQuestionAsked';
+
+    // Answers to the reader's question: one row per question, reopened by every answer. Target = the question
+    case PuzzleQuestionAnswered = 'PuzzleQuestionAnswered';
+
+    // The asker marked the reader's answer "This helped": one per answer, never reopened, in-app only. Target = the answer
+    case PuzzleAnswerHelpful = 'PuzzleAnswerHelpful';
 }

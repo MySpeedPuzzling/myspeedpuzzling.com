@@ -134,6 +134,8 @@ final class CommentPushLimitsTest extends KernelTestCase
             self::limiter('push_reactions_per_player', self::OUT_OF_REACH),
             $perResult ?? self::limiter('push_comments_per_result', self::OUT_OF_REACH),
             $perPlayer ?? self::limiter('push_comments_per_player', self::OUT_OF_REACH),
+            self::limiter('push_qa_per_question', self::OUT_OF_REACH),
+            self::limiter('push_qa_per_player', self::OUT_OF_REACH),
             $clock,
         );
     }

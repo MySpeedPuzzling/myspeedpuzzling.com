@@ -1,0 +1,15 @@
+{#- One page of the Q&A list, then its "Show more" frame (`next_offset`) -#}
+{% for entry in entries %}
+    {% if kind == 'tips' %}
+        {{ include('puzzle_qa/_tip.html.twig', {entry: entry, return: path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: 'tips'})}) }}
+    {% else %}
+        {{ include('puzzle_qa/_question_row.html.twig', {entry: entry}) }}
+    {% endif %}
+{% endfor %}
+{% if next_offset is not null %}
+    <li class="qa-list-more">
+        <turbo-frame id="qa-list-more" class="d-block">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_list', {puzzleId: puzzle.puzzleId, kind: kind, offset: next_offset}) }}" data-turbo-frame="qa-list-more" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a>
+        </turbo-frame>
+    </li>
+{% endif %}

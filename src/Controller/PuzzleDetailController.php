@@ -10,6 +10,10 @@ use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
+use SpeedPuzzling\Web\Query\GetPuzzleQa;
+use SpeedPuzzling\Web\Query\GetPuzzleQaWriteContext;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
+use SpeedPuzzling\Web\Value\PuzzleQaLanguage;
 use SpeedPuzzling\Web\Query\GetPuzzleRedirect;
 use SpeedPuzzling\Web\Query\GetPuzzleSummary;
 use SpeedPuzzling\Web\Query\GetPuzzlesNeedingImprovement;
@@ -53,6 +57,9 @@ final class PuzzleDetailController extends AbstractController
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
         readonly private GetPuzzlesNeedingImprovement $getPuzzlesNeedingImprovement,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
+        readonly private PuzzleQaFeature $puzzleQaFeature,
+        readonly private GetPuzzleQa $getPuzzleQa,
+        readonly private GetPuzzleQaWriteContext $getPuzzleQaWriteContext,
     ) {
     }
 
@@ -137,6 +144,20 @@ final class PuzzleDetailController extends AbstractController
         // the page without it, the one a shared cache may keep (AnonymousCacheHeadersSubscriber)
         $hasPendingProposals = $loggedPlayer !== null && $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId);
 
+        // "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md): one statement while FEED_QA is visible to
+        // the viewer and the puzzle is approved (D-unapproved) - otherwise null and the page is statement for statement
+        // what it was. A guest gets the counts only
+        $puzzleQa = null;
+        $puzzleQaSolved = false;
+        if ($puzzle->puzzleApproved && $this->puzzleQaFeature->isVisible()) {
+            $puzzleQa = $this->getPuzzleQa->sectionOf($puzzleId, $loggedPlayer?->playerId, PuzzleQaLanguage::ofLocale($request->getLocale()));
+            // "Add your tip" uses the tip gate's own "solved" (no relay leg, no time waiting for verification) - one
+            // statement, and only for a player whose statuses already say solved (the gate is the stricter of the two)
+            $puzzleQaSolved = $loggedPlayer !== null
+                && $puzzleStatuses->isSolved($puzzleId)
+                && $this->getPuzzleQaWriteContext->hasSolved($loggedPlayer->playerId, $puzzleId);
+        }
+
         return $this->render('puzzle_detail.html.twig', [
             'puzzle' => $puzzle,
             'puzzle_statuses' => $puzzleStatuses,
@@ -159,6 +180,8 @@ final class PuzzleDetailController extends AbstractController
             // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement counts them
             // for the link under the puzzle's box
             'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
+            'puzzle_qa' => $puzzleQa,
+            'puzzle_qa_solved' => $puzzleQaSolved,
         ]);
     }
 }

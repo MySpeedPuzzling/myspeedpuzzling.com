@@ -228,6 +228,12 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(FEED_COMMENTS)', '0');
     $parameters->set('feedComments', '%env(bool:FEED_COMMENTS)%');
 
+    // Puzzle Q&A - questions routed to the players who solved the puzzle, tips, the puzzle page's "Tips and questions"
+    // (docs/features/feature_flags.md "FEED_QA", docs/features/home-feed/phase-5-puzzle-qa.md): its own switch - ships
+    // dark, admins always, and while dark only admins are routed to (PuzzleQaFeature). No .env line.
+    $parameters->set('env(FEED_QA)', '0');
+    $parameters->set('feedQa', '%env(bool:FEED_QA)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -285,6 +291,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
         ->bind('$feedReactions', '%feedReactions%')
         ->bind('$feedComments', '%feedComments%')
+        ->bind('$feedQa', '%feedQa%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

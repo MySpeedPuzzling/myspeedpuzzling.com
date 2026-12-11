@@ -268,7 +268,7 @@
        two things people come to do (add a time, start the stopwatch) - and its rankings on the right, so a leaderboard
        row is not stretched across the whole page. Below 992 px it is one column in the same order as before: head,
        insights, rankings. Product codes, EANs and events are details, folded away (user feedback) #}
-    <div class="puzzle-layout" data-controller="compact-bar">
+    <div class="puzzle-layout{{ puzzle_qa is not null ? ' has-qa' }}" data-controller="compact-bar">
         {# Takes the header's place once its buttons scroll away (compact_bar_controller.js): which puzzle this is, and ⋯
            with every action - the leaderboard below can be hundreds of rows long #}
         <div class="compact-bar" data-compact-bar-target="bar" inert>
@@ -302,7 +302,16 @@
                        (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each. Under the box on a
                        wide screen; a phone's box is a 112 px thumbnail, so there it is the last line of the text beside
                        it, under difficulty, XP and offers #}
-                    {% if result_photos.hasAny() %}
+                    {% if puzzle_qa is not null %}
+                        {#- Puzzle Q&A visible: the photos link stays exactly as it is, the Q&A items follow it on the same
+                            wrapping line (docs/features/home-feed/phase-5-puzzle-qa.md D-entry-line) -#}
+                        <div class="qa-entry-line qa-entry-line-aside">
+                            {%- if result_photos.hasAny() -%}
+                                {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'aside'}, with_context = false) }}
+                            {%- endif -%}
+                            <span class="qa-entry-items qa-entry-items-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_entry_items.html.twig', {section: puzzle_qa}) }}</span>
+                        </div>
+                    {% elseif result_photos.hasAny() %}
                         {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'aside'}, with_context = false) }}
                     {% endif %}
                 </div>
@@ -413,7 +422,16 @@
                     />
 
                     {# Phones and tablets: after difficulty, XP and offers - they matter more here (Jan, 2026-12-07) #}
-                    {% if result_photos.hasAny() %}
+                    {% if puzzle_qa is not null %}
+                        {#- Puzzle Q&A visible: the photos link stays exactly as it is, the Q&A items follow it on the same
+                            wrapping line (docs/features/home-feed/phase-5-puzzle-qa.md D-entry-line) -#}
+                        <div class="qa-entry-line qa-entry-line-info">
+                            {%- if result_photos.hasAny() -%}
+                                {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
+                            {%- endif -%}
+                            <span class="qa-entry-items qa-entry-items-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_entry_items.html.twig', {section: puzzle_qa}) }}</span>
+                        </div>
+                    {% elseif result_photos.hasAny() %}
                         {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
                     {% endif %}
                 </div>
@@ -542,6 +560,11 @@
         <div class="puzzle-main">
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" />
         </div>
+        {#- "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md "Placement"): after the leaderboard in the
+            DOM; from 992 px placed by its own grid lines under the aside, beside the leaderboard (.puzzle-layout.has-qa) -#}
+        {%- if puzzle_qa is not null %}
+            {{ include('puzzle_qa/_section.html.twig', {section: puzzle_qa, solved: puzzle_qa_solved}) }}
+        {%- endif %}
     </div>
 
     {# Same brand and piece count (GetRelatedPuzzles): the three most solved plus three picked for this page, so the

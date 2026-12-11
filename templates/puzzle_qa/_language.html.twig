@@ -1,0 +1,6 @@
+{#- The language code of an entry written in another language than the page (D-language): a small code in an ink that
+    passes AA as text, the full language name for screen readers (no title tooltip - touch screens and the apps never
+    show one); the text element itself carries lang="…" -#}
+{%- if entry.language != app.request.locale|slice(0, 2) -%}
+    <span class="qa-lang"><span aria-hidden="true">{{ entry.language|upper }}</span><span class="visually-hidden">{{ entry.language|language_name(app.request.locale) }}</span></span>
+{%- endif -%}

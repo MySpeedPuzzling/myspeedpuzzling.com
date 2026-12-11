@@ -126,6 +126,8 @@ return App::config([
                 'result_social',
                 // Comments on results (docs/features/home-feed/phase-4-comments.md)
                 'result_comments',
+                // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md)
+                'puzzle_qa',
             ],
         ],
     ],

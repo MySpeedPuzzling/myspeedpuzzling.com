@@ -27,6 +27,9 @@ enum PushCategory: string
     // Comments on the player's results and replies to their comments (docs/features/home-feed/phase-4-comments.md) -
     // listed only while comments are shown to the player (FEED_COMMENTS, not opted out)
     case Comments = 'comments';
+    // Puzzle questions routed to the player and answers to their own (docs/features/home-feed/phase-5-puzzle-qa.md) -
+    // listed only while puzzle Q&A is visible (FEED_QA); on by default (asks are capped at 2 a week)
+    case Questions = 'questions';
 
     public function enabledByDefault(): bool
     {
@@ -38,12 +41,13 @@ enum PushCategory: string
      * stored value when the page is saved: "faster" with the FEED_REACTIONS flag, "reactions" while applause is shown
      * (flag + not opted out), "comments" while comments are shown (docs/features/home-feed/phase-4-comments.md)
      */
-    public function shownFor(bool $reactionsFlag, bool $reactionsShown, bool $commentsShown): bool
+    public function shownFor(bool $reactionsFlag, bool $reactionsShown, bool $commentsShown, bool $puzzleQaVisible = false): bool
     {
         return match ($this) {
             self::Faster => $reactionsFlag,
             self::Reactions => $reactionsShown,
             self::Comments => $commentsShown,
+            self::Questions => $puzzleQaVisible,
             default => true,
         };
     }
@@ -55,7 +59,7 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events, self::Reactions, self::Faster, self::Comments => 'home',
+            self::Events, self::Reactions, self::Faster, self::Comments, self::Questions => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -122,6 +126,11 @@ enum PushCategory: string
 
             NotificationType::ResultComments,
             NotificationType::ResultCommentReplies => self::Comments,
+
+            NotificationType::PuzzleQuestionAsked,
+            NotificationType::PuzzleQuestionAnswered,
+            // In-app only - PushComposer composes no push for it
+            NotificationType::PuzzleAnswerHelpful => self::Questions,
         };
     }
 }

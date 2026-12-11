@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Message\EditPushSettings;
+use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -38,6 +39,7 @@ final class PushNotificationSettingsController extends AbstractController
         readonly private ReactionsFeature $reactionsFeature,
         readonly private ReactionsVisibility $reactionsVisibility,
         readonly private CommentsVisibility $commentsVisibility,
+        readonly private PuzzleQaFeature $puzzleQaFeature,
     ) {
     }
 
@@ -53,10 +55,12 @@ final class PushNotificationSettingsController extends AbstractController
         // Applause / comments shown to the player (flag + not opted out - docs/features/home-feed/phase-4-comments.md)
         $reactionsShown = $this->reactionsVisibility->forViewer();
         $commentsShown = $this->commentsVisibility->forViewer();
+        // Questions about puzzles while puzzle Q&A is visible (docs/features/home-feed/phase-5-puzzle-qa.md)
+        $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
 
         return array_values(array_filter(
             PushCategory::cases(),
-            static fn (PushCategory $category): bool => $category->shownFor($reactionsFlag, $reactionsShown, $commentsShown),
+            static fn (PushCategory $category): bool => $category->shownFor($reactionsFlag, $reactionsShown, $commentsShown, $puzzleQaVisible),
         ));
     }
 

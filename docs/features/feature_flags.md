@@ -381,6 +381,32 @@ still sets the flag is harmless - nothing reads it.
 - **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
   and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay
 
+## Puzzle Q&A (`FEED_QA`)
+
+- **Feature:** puzzle Q&A - the puzzle page's "Tips and questions" section and its entry-line items, the Q&A page
+  (`puzzle_qa_list`), the question page, asking / answering / tips / Helpful, routing a question to the players who
+  solved the puzzle, the feed's question card and its Customize kind "Questions for you", the three notification types
+  (`PuzzleQuestionAsked`, `PuzzleQuestionAnswered`, `PuzzleAnswerHelpful`) and the `questions` push category, the two
+  switches in Edit profile, the `puzzle_qa_entry` report type (docs/features/home-feed/phase-5-puzzle-qa.md)
+- **Flag:** env var `FEED_QA` → parameter `feedQa` (`config/services.php`, default `0` as an `env(...)` parameter -
+  **no `.env` line**), bound as `$feedQa` → `PuzzleQaFeature` (`src/Services/PuzzleQa/`): `isVisible()` (the session:
+  `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a routed receiver, a notification's reader - no
+  session), `isOn()` (SQL); Twig `puzzle_qa_visible()`
+- **Independent** of `FEED_REACTIONS` and `FEED_COMMENTS`
+- **Default:** off. Every `puzzle_qa_*` route and the question card's `hub_feed_*` routes answer **404** to everybody but
+  an admin (`PuzzleQaGateTest`, `HomeFeedGateTest`); the puzzle page, Home and the bell are statement for statement
+  today's (no section, no entry-line items, no card, the three types dropped from list and badge); **only admins are
+  routed to** - an admin's question on production reaches only admins who solved the puzzle. A hidden push category
+  keeps its stored value when the page is saved
+- **Switch on (Jan):** the sandbox first (`FEED_QA=1` for the sandbox only - the routing loop is walked there, the
+  8-step checklist in docs/features/home-feed/phase-5-puzzle-qa.md "Rollout"); production after his walk (web, iOS,
+  Android), after the privacy policy lines are approved and live, after the data download's `puzzle_qa` section (and the
+  "Your questions and tips" page `/my-questions`, if the drafts keep naming it) has shipped - or the drafts were changed
+  to stop promising them (both are not built yet, docs/TODO.md) - after the mobile-apps UGC checklist names Q&A, and not
+  while an iOS App Review runs. Kill switch
+  `0`: the section, the card and the rows disappear at once; routing stops; data stays
+- **Remove when:** a few weeks after on for everybody
+
 ## Reactions, the story share card and "faster than you" notifications (`FEED_REACTIONS`)
 
 - **Feature:** applause on results (♡ Want it was removed 2026-12-09), the post's footer (applause, comments entry,

@@ -1,0 +1,42 @@
+{#- ⋯ of a question, answer or tip (docs/features/home-feed/phase-5-puzzle-qa.md "The question"): Edit and Delete for its
+    author (Edit only inside the kind's window: `can_edit`), Report and "Block this puzzler" for everybody else (by the
+    entry's id - a masked author too), Remove for admins. A fixed popper (the comments' dropdown). `entry`, `can_edit`,
+    `return` (where Block and Delete come back to) -#}
+{%- set is_admin = logged_user.profile and logged_user.profile.isAdmin -%}
+<div class="dropdown qa-menu">
+    <button type="button" class="qa-menu-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'puzzle_qa.actions'|trans }}">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        {% if entry.isOwn %}
+            {% if can_edit|default(false) %}
+                <li><a class="dropdown-item" href="{{ path('puzzle_qa_edit', {entryId: entry.id}) }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} rel="nofollow"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'puzzle_qa.edit'|trans }}</a></li>
+            {% endif %}
+            <li>
+                <form method="post" action="{{ path('puzzle_qa_delete', {entryId: entry.id}) }}" data-turbo-confirm="{{ ('puzzle_qa.delete_confirm.' ~ entry.kind.value)|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_qa.delete'|trans }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>{{ 'puzzle_qa.delete'|trans }}</button>
+                </form>
+            </li>
+        {% else %}
+            <li><a class="dropdown-item" href="{{ path('report_content', {type: 'puzzle_qa_entry', subjectId: entry.id}) }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'content_report.action.puzzle_qa_entry'|trans }}</a></li>
+            {% if not entry.isDeleted %}
+                <li>
+                    <form method="post" action="{{ path('block_by_content', {type: 'puzzle_qa_entry', subjectId: entry.id}) }}" data-turbo-frame="_top" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('block_by_content') }}">
+                        <input type="hidden" name="return" value="{{ return }}">
+                        <button type="submit" class="dropdown-item"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                    </form>
+                </li>
+            {% endif %}
+            {% if is_admin %}
+                <li>
+                    <form method="post" action="{{ path('admin_remove_puzzle_qa_entry', {entryId: entry.id}) }}" data-turbo-confirm="{{ 'puzzle_qa.remove_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_qa.remove'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-shield-x me-2" aria-hidden="true"></i>{{ 'puzzle_qa.remove'|trans }}</button>
+                    </form>
+                </li>
+            {% endif %}
+        {% endif %}
+    </ul>
+</div>

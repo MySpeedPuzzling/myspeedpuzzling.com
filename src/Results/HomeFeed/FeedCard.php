@@ -22,6 +22,8 @@ readonly final class FeedCard
     public const string ROUND_RESULTS = 'round_results';
     public const string BEAT = 'beat';
     public const string BEAT_MORE = 'beat_more';
+    // A puzzle question routed to the viewer (docs/features/home-feed/phase-5-puzzle-qa.md) - $question
+    public const string QUESTION = 'question';
     public const string CAUGHT_UP = 'caught_up';
     public const string EARLIER_DAY = 'earlier_day';
     public const string END = 'end';
@@ -57,6 +59,7 @@ readonly final class FeedCard
         public string $reason = '',
         public array $extra = [],
         public null|BeatYourTime $beat = null,
+        public null|QuestionForYou $question = null,
     ) {
     }
 

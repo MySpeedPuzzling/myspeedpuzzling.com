@@ -13,6 +13,7 @@ another.
 | A result's comment (the owner's own caption) | under the comment in the result detail (`puzzle_result/_body.html.twig`), only for somebody else's result | whoever tracked it (null for an imported event result) |
 | A result's photo (since 2026-12-07) | "Report photo" in the photo viewer's ⋯ / ⋮ menu (`result_photos/_viewer.html.twig`; the same viewer on the puzzle's and the player's "See all" photo grids - result-photos.md "As built: phase 3"), only for somebody else's result shown to others | whoever tracked it |
 | Another player's comment on a result (since 2026-12-09, docs/features/home-feed/phase-4-comments.md, type `result_comment`, by the comment's id) | "Report comment" in the comment's ⋯ menu in the thread (`result_comments/_comment.html.twig`), only for a comment shown to the reporter that is not their own - a Hidden Puzzler's too; own, unseen or shadowed = 404 (`ReportContentController::checkResultComment()`) | the comment's author (named to the moderators even when masked for the reporter) |
+| A question, answer or tip about a puzzle (since 2026-12-10, docs/features/home-feed/phase-5-puzzle-qa.md, type `puzzle_qa_entry`, by the entry's id) | "Report" in the entry's ⋯ menu (`puzzle_qa/_menu.html.twig`), only for an entry shown to the reporter that is not their own - a Hidden Puzzler's too (`GetPuzzleQa::isReportableBy()`); the copy keeps the kind, the text, the question's text for an answer and the puzzle | the entry's author (a deleted account's tombstone has none) |
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
 | A gallery's words - title, description (since 2026-12-08, docs/features/galleries.md "As built (G3)") | "Report gallery" in the footer of the gallery page (`gallery/page.html.twig`), next to "Block this player"; its photos are reported as their results ("Report photo") | the gallery's owner |
 | A photo uploaded to an event - Community or Official (since 2026-12-08, docs/features/galleries.md "As built (E3)") | "Report photo" in the ⋯ menu under each Community upload and in the photo viewer's ⋯ / ⋮ menu (Community and Official tabs of `event_photos/page.html.twig`), only for a photo the player sees that is not their own; a guest's leads to sign in, and the page's footer names the support e-mail for people in a photo without an account | the Community uploader (nobody for an Official photo - it is the event's) |
@@ -28,7 +29,7 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 
 ## Flow
 
-- `GET|POST /{_locale}/report/{player|result|result_comment|listing|gallery|event_photo}/{id}` (`ReportContentController`, route `report_content`): the form
+- `GET|POST /{_locale}/report/{player|result|result_comment|puzzle_qa_entry|listing|gallery|event_photo}/{id}` (`ReportContentController`, route `report_content`): the form
   opens in the shared modal (`modal-frame`) - links need no id, so the player menu works in the header and the compact
   bar; a full page otherwise (`?return=` through `ReturnUrl`). Reason (`ContentReportReason`; "Inappropriate picture"
   for a profile and a result, not a listing) + optional details ≤ 1000. `?photo=1..5` on a result (the viewer sends the

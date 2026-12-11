@@ -291,10 +291,20 @@ a.rx-count-link {
     margin-top: .375rem;
 }
 
+// The row's applause + comments as one group (never split across lines), a fact's gap from what is before it
+.result-social-counts {
+    display: inline-flex;
+    gap: .5rem;
+    margin-left: .3125rem;
+    white-space: nowrap;
+}
+
 // The profile's Solved puzzles: a row's applause and comments as quiet facts (icon + number) after its pills - counts
 // only, no controls (the row opens the result detail, where they are)
 .result-social-count {
     position: relative;
+    // The size of the facts beside it ("#3 of 5")
+    font-size: .8125rem;
 
     > [aria-hidden] {
         display: inline-flex;
@@ -304,7 +314,7 @@ a.rx-count-link {
 
     .rx-clap-icon,
     .post-icon {
-        font-size: 1.125em;
+        font-size: 1em;
         color: $gray-600;
     }
 }

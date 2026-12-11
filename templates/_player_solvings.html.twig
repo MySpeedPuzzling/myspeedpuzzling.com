@@ -97,12 +97,15 @@
                                     {%- set row_applause = row_applause + applause_totals[attempt.timeId|lower]|default(0) -%}
                                     {%- set row_comments = row_comments + comment_totals[attempt.timeId|lower]|default(0) -%}
                                 {%- endfor -%}
+                                {#- One group, so "👏 2 💬 1" never splits across lines -#}
+                                {%- if row_applause > 0 or row_comments > 0 -%}<span class="result-social-counts">{%- endif -%}
                                 {%- if row_applause > 0 -%}
                                     <span class="result-fact result-social-count" data-testid="row-applause"><span aria-hidden="true">{{ include('_applause_icon.html.twig') }}{{ row_applause|format_number }}</span><span class="visually-hidden">{{ 'reactions.count_applause'|trans({'%count%': row_applause}) }}</span></span>
                                 {%- endif -%}
                                 {%- if row_comments > 0 -%}
                                     <span class="result-fact result-social-count" data-testid="row-comments"><span aria-hidden="true">{{ include('_comment_icon.html.twig') }}{{ row_comments|format_number }}</span><span class="visually-hidden">{{ 'result_comments.entry_label'|trans({'%count%': row_comments}) }}</span></span>
                                 {%- endif -%}
+                                {%- if row_applause > 0 or row_comments > 0 -%}</span>{%- endif -%}
                             {% endset %}
                             {{ include('_leaderboard_time_badges.html.twig', {
                                 time: puzzle,

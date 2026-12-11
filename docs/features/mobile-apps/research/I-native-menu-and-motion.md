@@ -206,3 +206,18 @@ Current state [src]: `MENU_SHEET_ROUTES = ['native_menu']` → Android `$modal` 
   page reload) still answers `false`. A CSS reset therefore covers a fresh start; the shell can tell the page sooner
   (it sees the scale itself - `ValueAnimator.areAnimatorsEnabled()`) if that matters.
 - The emulator's WebView answers `(hover: hover)` and `(any-hover: hover)` false.
+
+## Jan's decisions (2026-12-11)
+
+1. **Menu build: A1**, a Material `SideSheetDialog` from the left (scrim, Back with predictive animation, a tap outside, a
+   drag; no ✕). iOS keeps its half-height sheet.
+2. **No custom edge swipe** - the left edge is gesture Back; ☰ opens it, Back / scrim / drag close it.
+3. **Deep pages (Jan's idea): ← Back on the left and ☰ right next to it**, on every pushed page; on tab roots ☰ takes the
+   leading slot with the logo after it. ☰ is therefore always on the left, the side the drawer comes from. Our own
+   second leading icon (Material's bar has one leading slot): each 48 dp, nothing conflicts with gesture Back. No ☰ on
+   the right any more for shells with the capability.
+4. **Menu content: two columns, native look** (Jan: many items, scrolling) - M3-styled tiles (icon + label, ripple, the
+   current page marked) in two columns inside the drawer (≤ 360 dp); long de/fr labels wrap to two lines - check all
+   locales.
+5. **Transitions: Material shared axis X**; the system animation scale applies ("Remove animations"), predictive Back.
+   Plus the global `prefers-reduced-motion` reset in the pages.

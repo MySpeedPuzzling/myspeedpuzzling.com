@@ -96,3 +96,15 @@ server-side first (works in today's builds once the bridge path fix is live), an
 6. **Photo choice** (which of up to 5 photos the card is drawn over) and Puzzled-like styles: later phase, or part
    of this?
 7. **Corner button**: remove it (dead since #338 on every screen size) - confirm.
+
+## Jan's decisions (2026-12-11)
+
+1. **Format**: Square first, the sheet remembers the player's last choice.
+2. **Apps**: Share opens our sheet first (card preview, Square/Story, Share, Copy image, Copy link, Save image).
+3. **Square card**: only the result's own people (tracker, pair/team members), as today.
+4. **⋯ menu (feed, result detail)**: on the player's own result (tracker or member) the same share sheet (images + link);
+   for everybody else only the link to the result.
+5. **Copy image / Save image in the apps: built now** (new bridge component, next Android + iOS builds), reusing the image
+   menu's downloads (Android `SiteImages`).
+6. **Photo choice and Puzzled-like styles**: a later phase.
+7. **The corner Share button** (dead behind the card since #338): removed.

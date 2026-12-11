@@ -20110,3 +20110,9 @@ records:
     unboxed: "Unboxed"
   locked_note: "Země, první pokusy, unboxed a vlastní data jsou filtry pro členy - tady je žebříček bez nich."
   locked_note_link: "O členství"
+event_day_hint:
+    round: "Na akci %event% se tohle puzzle skládalo %day%. Skládal(a) jsi ho ten den?"
+    event: "Akce %event% proběhla %day%. Skládal(a) jsi ten den?"
+    results: "Ostatní skládali tohle puzzle na akci %event% %day%. Bylo to i u tebe ten den?"
+    use: "Použít %day%"
+    keep: "Nechat moje datum"

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Results\PopularEventStrip;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesList;
 use SpeedPuzzling\Web\Results\PopularRankingPayload;
@@ -322,6 +323,124 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         self::assertSame(array_slice($puzzles, 0, PopularPuzzles::EVENT_PUZZLES_SHOWN), $this->idsOfCards($events[0]->puzzles), 'Its first 3 puzzles by players.');
     }
 
+    public function testAPastEventLoggedThisWeekIsNotAtEventsThisWeekNorAChip(): void
+    {
+        // A championship of last year, backfilled now by six new players who left the solve date at today
+        $eventId = self::seedPopularEvent('Old Mill Championship', day: '-400 days');
+        $puzzleId = self::seedPopularPuzzle('Old Mill Waterwheel');
+        self::seedPopularResults($puzzleId, $this->players(6), competitionId: $eventId);
+
+        self::assertSame([], $this->popular->strips()->eventsThisWeek);
+        self::assertNotSame(PopularChipKind::Event, $this->entry($this->week(), $puzzleId)->chip?->kind);
+    }
+
+    public function testAnEventCountsWhenItsDaysTouchTheWindowWithADaySpare(): void
+    {
+        $edge = self::seedPopularEvent('Edge Day Open', day: '-8 days');
+        self::seedPopularResults(self::seedPopularPuzzle('Edge Day'), $this->players(6), competitionId: $edge);
+
+        $before = self::seedPopularEvent('Day Before Edge Open', day: '-9 days');
+        self::seedPopularResults(self::seedPopularPuzzle('Day Before Edge'), $this->players(6), competitionId: $before);
+
+        self::assertSame(['Edge Day Open'], $this->eventNames(), 'The window\'s first day minus one still counts, the day before not.');
+    }
+
+    public function testAnUndatedEventIsDatedByItsRounds(): void
+    {
+        $thisWeek = self::seedPopularEvent('Lantern Hall Sprint', day: null);
+        $puzzleId = self::seedPopularPuzzle('Lantern Hall');
+        self::seedPopularRoundPuzzle($thisWeek, $puzzleId, '-1 day');
+        self::seedPopularResults($puzzleId, $this->players(6), competitionId: $thisWeek);
+
+        $lastMonth = self::seedPopularEvent('Copper Bell Sprint', day: null);
+        $oldPuzzleId = self::seedPopularPuzzle('Copper Bell');
+        self::seedPopularRoundPuzzle($lastMonth, $oldPuzzleId, '-30 days');
+        self::seedPopularResults($oldPuzzleId, $this->players(6), competitionId: $lastMonth);
+
+        self::assertSame(['Lantern Hall Sprint'], $this->eventNames());
+    }
+
+    public function testAnUndatedEventShowsOnlyThePuzzlesItUsedThisWeek(): void
+    {
+        $eventId = self::seedPopularEvent('Riverside Virtual Events', day: null);
+
+        $new = self::seedPopularPuzzle('Riverside December');
+        self::seedPopularResults($new, $this->players(6), competitionId: $eventId);
+
+        // Used by the event weeks ago - two late entries this week are not this week's
+        $old = self::seedPopularPuzzle('Riverside October');
+        self::seedPopularResults($old, array_slice($this->players, 10, 5), trackedAgo: '-50 days', finishedAgo: '-50 days', competitionId: $eventId);
+        self::seedPopularResults($old, array_slice($this->players, 15, 2), competitionId: $eventId);
+
+        $events = $this->popular->strips()->eventsThisWeek;
+
+        self::assertCount(1, $events);
+        self::assertSame([$new], $this->idsOfCards($events[0]->puzzles));
+        self::assertSame(6, $events[0]->players, 'Only the puzzles shown count.');
+    }
+
+    public function testASeriesLevelPickShowsOnlyThePuzzlesTheSeriesUsedThisWeek(): void
+    {
+        $seriesId = self::seedPopularSeries('Starlight Weekly Jam');
+
+        $new = self::seedPopularPuzzle('Starlight This Week');
+        self::seedPopularResults($new, $this->players(5), seriesId: $seriesId);
+
+        $old = self::seedPopularPuzzle('Starlight Last Month');
+        self::seedPopularResults($old, array_slice($this->players, 10, 6), trackedAgo: '-35 days', finishedAgo: '-35 days', seriesId: $seriesId);
+        self::seedPopularResults($old, array_slice($this->players, 16, 3), seriesId: $seriesId);
+
+        $events = $this->popular->strips()->eventsThisWeek;
+
+        self::assertCount(1, $events);
+        self::assertSame(PopularEventKind::Series, $events[0]->event->kind);
+        self::assertSame([$new], $this->idsOfCards($events[0]->puzzles));
+    }
+
+    public function testTheUndatedRuleComparesPlayersOfUndatedRowsOnly(): void
+    {
+        $seriesId = self::seedPopularSeries('Copperleaf Weekly');
+        $lastMonth = self::seedPopularEvent('Copperleaf #7', day: '-35 days', seriesId: $seriesId);
+
+        // Used by a dated edition last month (judged by its own days) and picked at the series level by 3 this week
+        $again = self::seedPopularPuzzle('Copperleaf Again');
+        self::seedPopularResults($again, array_slice($this->players, 10, 6), trackedAgo: '-35 days', finishedAgo: '-35 days', competitionId: $lastMonth);
+        self::seedPopularResults($again, $this->players(3), seriesId: $seriesId);
+
+        // 2 earlier players against 2 players this week, one of them logging it twice (3 results): players, not results
+        $twice = self::seedPopularPuzzle('Copperleaf Twice');
+        self::seedPopularResults($twice, array_slice($this->players, 16, 2), trackedAgo: '-35 days', finishedAgo: '-35 days', seriesId: $seriesId);
+        self::seedPopularResults($twice, array_slice($this->players, 3, 2), seriesId: $seriesId);
+        self::seedPopularResults($twice, array_slice($this->players, 3, 1), trackedAgo: '-1 day', finishedAgo: '-1 day', seriesId: $seriesId);
+
+        self::seedPopularResults(self::seedPopularPuzzle('Copperleaf New'), $this->players(5), seriesId: $seriesId);
+
+        $events = $this->popular->strips()->eventsThisWeek;
+
+        self::assertCount(1, $events);
+        self::assertContains($again, $this->idsOfCards($events[0]->puzzles), 'A dated edition\'s results of last month do not outvote this week\'s series-level players.');
+        self::assertNotContains($twice, $this->idsOfCards($events[0]->puzzles), 'A player logging it twice is one player: 2 this week do not outnumber 2 before.');
+    }
+
+    public function testAPuzzleNeedsTwoPlayersAtTheEvent(): void
+    {
+        $eventId = self::seedPopularEvent('Maple Square Open');
+        $main = self::seedPopularPuzzle('Maple Square');
+        self::seedPopularResults($main, $this->players(5), competitionId: $eventId);
+
+        $stray = self::seedPopularPuzzle('Maple Stray');
+        self::seedPopularResults($stray, array_slice($this->players, 10, 1), competitionId: $eventId);
+
+        $pair = self::seedPopularPuzzle('Maple Pair');
+        self::seedPopularResults($pair, array_slice($this->players, 11, 2), competitionId: $eventId);
+
+        $events = $this->popular->strips()->eventsThisWeek;
+
+        self::assertCount(1, $events);
+        self::assertSame([$main, $pair], $this->idsOfCards($events[0]->puzzles));
+        self::assertSame(7, $events[0]->players, 'The stray result counts nowhere.');
+    }
+
     public function testARowMovesAgainstThePreviousWindowOfTheSameLength(): void
     {
         // This week: Riser 5, Faller 4, Newcomer 3. The week before: Faller 8, Riser 3 (the 7 days before this week)
@@ -506,6 +625,14 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
     private function idsOf(array $entries): array
     {
         return array_map(static fn (PopularPuzzle $entry): string => $entry->puzzle->puzzleId, $entries);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function eventNames(): array
+    {
+        return array_map(static fn (PopularEventStrip $strip): string => $strip->event->name, $this->popular->strips()->eventsThisWeek);
     }
 
     /**

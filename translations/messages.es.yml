@@ -20115,3 +20115,9 @@ records:
     unboxed: "Unboxed"
   locked_note: "País, primeros intentos, unboxed y tus propias fechas son filtros para miembros: esta es la clasificación sin ellos."
   locked_note_link: "Sobre la membresía"
+event_day_hint:
+    round: "%event% usó este puzle el %day%. ¿Lo hiciste ese día?"
+    event: "%event% fue el %day%. ¿Lo hiciste ese día?"
+    results: "Otros hicieron este puzle en %event% el %day%. ¿El tuyo también fue ese día?"
+    use: "Usar %day%"
+    keep: "Mantener mi fecha"

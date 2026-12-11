@@ -38,6 +38,15 @@ readonly final class SeriesEditionMatch
     public const string DATE_FORMAT = 'Y-m-d H:i:s';
 
     /**
+     * A round's local day: its start (stored in UTC) in its own zone, COALESCE(timezone, 'Europe/Prague') - the day an
+     * edition's span is made of, here and in GetPopularPuzzles' "took place in the window" rule
+     */
+    public static function sqlRoundLocalDay(string $roundAlias): string
+    {
+        return "CAST(({$roundAlias}.starts_at AT TIME ZONE 'UTC') AT TIME ZONE COALESCE({$roundAlias}.timezone, 'Europe/Prague') AS DATE)";
+    }
+
+    /**
      * Two CTEs to follow WITH: series_match_edition (competition_id, series_id, span_from, span_to, categories - NULL
      * for an edition without rounds) and series_match_round_puzzle (competition_id, series_id, round_id, category,
      * puzzle_id - revealed round puzzles only). $seriesScope narrows the editions, on alias c (competition).
@@ -47,6 +56,7 @@ readonly final class SeriesEditionMatch
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $hidden = RoundPuzzleReveal::sqlHidden('crp', 'cr', ':' . self::NOW_PARAMETER);
         $now = ':' . self::NOW_PARAMETER;
+        $roundDay = self::sqlRoundLocalDay('cr');
 
         return <<<SQL
 series_match_edition AS (
@@ -58,8 +68,8 @@ series_match_edition AS (
     FROM competition c
     INNER JOIN competition_series cs ON cs.id = c.series_id
     LEFT JOIN LATERAL (
-        SELECT MIN(CAST((cr.starts_at AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(cr.timezone, 'Europe/Prague') AS DATE)) AS first_day,
-            MAX(CAST((cr.starts_at AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(cr.timezone, 'Europe/Prague') AS DATE)) AS last_day,
+        SELECT MIN({$roundDay}) AS first_day,
+            MAX({$roundDay}) AS last_day,
             array_agg(DISTINCT CAST(cr.category AS VARCHAR)) AS categories
         FROM competition_round cr
         WHERE cr.competition_id = c.id

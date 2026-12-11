@@ -1698,26 +1698,12 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
       strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's
       screenshot. Promised to Allison (MSP #602, follow-up F278).
-- [ ] Puzzle database 'At events this week' (Jan 2026-12-11, decided on prod data) = events that took place this week
-      and the puzzles they used - never a past event because new players backfill it now. Layered rule per result's
-      event (GetPopularPuzzles::eventsThisWeek): (1) the competition / matched series edition has dates or rounds -> it
-      counts only when its span (date_from..date_to and its rounds' local days, widened by one day each side as in the
-      series matching rule) overlaps this week's window; (2) no dates (an undated listing like CJPA's, a series-level
-      pick) -> the puzzle counts for that event only when most of its results there are from this week, not earlier
-      weeks; (3) at least 2 players per puzzle. The card's 'N puzzlers this week' and the event's 5-player bar count only
-      those puzzles; an event left with none drops off. Prod check 2026-12-11, last 12 weeks: backfills/late logs of
-      dated past events (WJPC 2024/2025, Canada Championship 2023, a 2025 10-hour marathon with 9 puzzles from one
-      player, Malaysian/Swiss 2025...), 12 old puzzles of undated events with 3-12 players (WJPC 2026 the week after,
-      old EJJ puzzles, OJPC Goldrake), this week The EJJ Experience 1 vs 110 earlier and The Kitchen Buffet at CJPA 1 vs
-      15. Known effect: the 'Puzzle Rush' competition dated 2026-06-29 that players still tag weekly drops out - data
-      fix (a series / the edition), not an exception. Promised to Allison (MSP #616, follow-up F291).
-- [ ] Add form: when the player picks an event (competition or series) and that puzzle's results at that event are from
-      an earlier day (or the event / its matched edition is dated before today), offer the day ("Others solved this at CJPA on 24 Oct - was yours that day? [Use 24 Oct]") so a late
-      entry keeps its real date (today it becomes today's solve: leaderboards, event pages and the events strip). Time
-      zone decided automatically: a round's start converted to the player's zone (player.timezone, else the country's
-      main zone, else the browser's), without a round the day most results at that event carry; never shift a day through
-      UTC. Never blocks or changes the save (feedback: the add form must never break) - browser-test on all platforms.
-      Ships with the events-strip fix above (Jan 2026-12-11). Promised to Allison (MSP #616, follow-up F291).
+- [x] Puzzle database "At events this week" = events that took place this week and the puzzles they used, never a past
+      event backfilled now (dated events by their days, undated ones by this week's results, 2 players per puzzle) -
+      `docs/features/puzzle-overview/popular-puzzles.md` "Events that took place in the window". Promised to Allison
+      (MSP #616, follow-up F291) - tell her once it is deployed.
+- [x] Add form "When was it?": the event's earlier day for the puzzle offered under the event picker, in the player's
+      time zone (`docs/features/event-day-hint.md`). Same promise (F291).
 - [x] Share a result with more options (recap, result detail, feed ⋯): offer the square result card besides the 9:16
       story card, Copy image / Save image where the platform allows, done natively per platform - built 2026-12-11 as
       the share sheet (phase-3-reactions-share.md "The share sheet"; corner button removed). Copy / Save image in the

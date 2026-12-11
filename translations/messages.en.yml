@@ -20368,3 +20368,9 @@ records:
     unboxed: "Unboxed"
   locked_note: "Country, first tries, unboxed and your own dates are members' filters - this is the board without them."
   locked_note_link: "About membership"
+event_day_hint:
+    round: "%event% used this puzzle on %day%. Did you solve it that day?"
+    event: "%event% was on %day%. Did you solve it that day?"
+    results: "Others solved this puzzle at %event% on %day%. Was yours that day too?"
+    use: "Use %day%"
+    keep: "Keep my date"

@@ -105,3 +105,30 @@
     font-size: $font-size-xs;
     overflow-wrap: anywhere;
 }
+
+// "When was it?" - the event's day offered under the picker (event_day_hint_controller.js, docs/features/event-day-hint.md)
+.event-day-hint-output:empty {
+    display: none;
+}
+
+.event-day-hint-output {
+    margin-top: 0.75rem;
+}
+
+.event-day-hint {
+    padding: 0.75rem;
+    border-radius: $border-radius;
+    background-color: tint-color($primary, 92%);
+    font-size: $font-size-sm;
+}
+
+.event-day-hint-text {
+    margin-bottom: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.event-day-hint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}

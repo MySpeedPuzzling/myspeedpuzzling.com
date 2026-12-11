@@ -34,7 +34,10 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   no "Used at N competitions"; the chip shows the event's shortcut (full name in `title`).
 - **One ranking definition** `PopularPuzzles` (`GetPopularPuzzles` SQL): distinct players whose result was entered AND
   solved in the window, ≥ 3 players, top 100 per window, chip event > trending (≥ 10 players, ≥ 3 × its usual week;
-  "New this week" with nobody before) > new. Payloads `popular_puzzles_cache` (`popular_puzzles_v3_week|month` hold
+  "New this week" with nobody before) > new. **Events count only where they took place in the window**
+  (`sqlTookPlaceInWindow()`, doc "Events that took place in the window", Jan 2026-12-11): a dated event (its dates + rounds'
+  local days, ±1 day) must overlap it; an undated one / a series-level pick keeps a puzzle only while more players
+  solved it there (undated rows) in the window than before; an event card's puzzle needs ≥ 2 players (`EVENT_PUZZLE_MIN_PLAYERS`). Payloads `popular_puzzles_cache` (`popular_puzzles_v3_week|month` hold
   the chip enum and the previous window's places, `popular_strips_v3` Trending's baseline + the events' logo, place,
   day, online - bump the key whenever a payload's shape changes): 2 h lifetime, refreshed every 10 min by cron (lily.srv
   `5-59/10`, `myspeedpuzzling:refresh-popular-puzzles` → `RefreshPopularPuzzles`, overwrites in place), a request never

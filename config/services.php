@@ -207,6 +207,9 @@ return static function (ContainerConfigurator $configurator): void {
     // still shows its switch; the API and the import are not affected)
     $parameters->set('env(UNFINISHED_RESULTS_FORM)', '1');
     $parameters->set('unfinishedResultsForm', '%env(bool:UNFINISHED_RESULTS_FORM)%');
+    // The add/edit form's "When was it?" day suggestion (docs/features/event-day-hint.md) - 0 = the form suggests nothing
+    $parameters->set('env(EVENT_DAY_HINT)', '1');
+    $parameters->set('eventDayHint', '%env(bool:EVENT_DAY_HINT)%');
 
     // Puzzle Q&A - questions routed to the players who solved the puzzle, tips, the puzzle page's "Tips and questions"
     // (docs/features/feature_flags.md "FEED_QA", docs/features/home-feed/phase-5-puzzle-qa.md): its own switch - ships

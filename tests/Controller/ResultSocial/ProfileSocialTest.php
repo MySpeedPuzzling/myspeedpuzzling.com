@@ -82,14 +82,14 @@ final class ProfileSocialTest extends WebTestCase
         $this->assertNoPlayerIdInTheNewMarkup($crawler);
     }
 
-    public function testTheOwnerGetsCountsAndEditAndGuestsASignIn(): void
+    public function testTheOwnerGetsCountsAndGuestsASignIn(): void
     {
         TestingLogin::asPlayer($this->browser, self::PROFILE);
         $footer = $this->browser->request('GET', self::URL)->filter('#ra-social-' . self::TIME);
         self::assertCount(1, $footer);
         self::assertCount(0, $footer->filter('button.rx-clap'), 'An applause toggle on the owner\'s own result');
         self::assertCount(1, $footer->filter('.rx-clap.is-static'));
-        self::assertStringContainsString('context=profile', (string) $footer->filter('a.post-edit')->attr('href'));
+        self::assertCount(0, $footer->filter('.post-edit'), 'Edit stays in the row\'s ⋯ only');
 
         self::ensureKernelShutdown();
         $this->browser = self::createClient();

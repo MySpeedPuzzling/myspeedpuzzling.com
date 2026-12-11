@@ -2,7 +2,7 @@
     The post's footer of a row of the profile's Recent activity (docs/features/home-feed/phase-3-reactions-share.md "On
     the profile", Jan 2026-12-10: "on player profile i would add comments and applause here too"): THE footer
     (_post_footer.html.twig) with the feed post's inputs (home_feed/cards/finish.html.twig) - applause + count, 💬 +
-    count to the result detail's thread, edit for whoever may change the result. Only for a result that may be applauded
+    count to the result detail's thread (no edit: the row's ⋯ has it). Only for a result that may be applauded
     at all (rx.reactable - GetReactableResult::sqlReactable(), as the result detail shows its footer); applause only while
     it is shown to the viewer, the bubble only while comments are. Carries the time id only - never a player id.
 
@@ -24,9 +24,9 @@
         ? (comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: item.id, focus: 'comments'}) : null)
         : path('puzzle_result_detail', {timeId: item.id}) -%}
     {%- set rx_shown = reactions_shown() and (not rx_own or rx.applause > 0) -%}
-    {%- set edit_url = item.isEditableBy(viewer_id) ? path('edit_time', {timeId: item.id, context: 'profile'}) : null -%}
+    {#- No ✏️ here: the row's ⋯ already has Edit - one way to edit a row, and the footer fits 320 px with room to spare -#}
     {#- Nothing to show (a viewer who hid both, on somebody else's result): no empty footer -#}
-    {%- if rx_shown or rc_url is not null or edit_url is not null -%}
+    {%- if rx_shown or rc_url is not null -%}
     <div class="ra-post-footer" id="ra-social-{{ tid }}" data-live-ignore data-row-link-ignore>
         {{- include('result_social/_post_footer.html.twig', {
             time_id: item.id,
@@ -37,7 +37,7 @@
             return_url: return_url,
             comments_url: rc_url,
             comments_count: rc is not null ? rc.count : null,
-            edit_url: edit_url,
+            edit_url: null,
         }) -}}
     </div>
     {%- endif -%}

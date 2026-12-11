@@ -35,6 +35,17 @@
         display: contents;
     }
 
+    // A form that wraps the header, body and footer (form_start around them - gallery form, partner finder listing)
+    // sits between .modal-content's flex column and .modal-body: it must be a shrinkable flex column itself, or the
+    // body never gets a bounded height, never scrolls, and .modal-content's overflow: hidden clips the rest of the
+    // form and its submit button on a short screen (a laptop)
+    #modal-frame > [data-modal-size] > form {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+    }
+
     .modal-body {
         overscroll-behavior: contain;
     }

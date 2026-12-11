@@ -136,11 +136,13 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         /** @var Connection $connection */
         $connection = self::getContainer()->get(Connection::class);
 
-        foreach ([
+        foreach (
+            [
             [PuzzleFixture::PUZZLE_500_02, 'best_time', 0.874, 1.12, 1.2, true],
             [PuzzleFixture::PUZZLE_500_03, 'first_attempt', 0.5, 1.0, 0.3, false],
             [PuzzleFixture::PUZZLE_500_04, 'first_attempt', 0.99, 1.3, 1.5, true],
-        ] as [$puzzleId, $portfolio, $percentile, $weight, $points, $inTop]) {
+            ] as [$puzzleId, $portfolio, $percentile, $weight, $points, $inTop]
+        ) {
             $connection->executeStatement(
                 "INSERT INTO player_rating_entry (player_id, pieces_count, puzzle_id, portfolio, seconds, solved_at, percentile, difficulty_weight, decay, points, in_top, computed_at)
                  VALUES (:player, 500, :puzzle, :portfolio, 2400, '2026-06-10', :percentile, :weight, 1.0, :points, :inTop, " . TestClock::SQL_NOW . ')',

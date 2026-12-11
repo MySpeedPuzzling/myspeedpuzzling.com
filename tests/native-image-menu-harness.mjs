@@ -81,7 +81,7 @@ try {
     for (const id of ['card', 'described', 'elsewhere', 'linked', 'off', 'loading', 'text']) {
         facts.prevented[id] = press(id);
     }
-    facts.sent = globalThis.__sent ?? [];
+    facts.sent = [...(globalThis.__sent ?? [])];
     // The same picture pressed again: a new menu; a second event of that one press: none
     press('card');
     press('card');

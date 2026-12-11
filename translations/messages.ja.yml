@@ -12509,6 +12509,14 @@ msp_rating:
     qualify:
       picker: "カウントされるパズルを探す"
       fold: "折りたたむ"
+    what_counts:
+      title: "カウントされる結果"
+      count: "%count%件の結果"
+      first_attempt: "初挑戦"
+      best_time: "ベストタイム"
+      faster_than: "%percent%%より速い"
+      difficulty: "難易度で%percent%%"
+      more: "ほか%count%件"
 
 rank_share:
     fastest: "最速"

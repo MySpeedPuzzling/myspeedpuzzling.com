@@ -12518,6 +12518,14 @@ msp_rating:
     qualify:
       picker: "Puzzles finden, die zählen"
       fold: "Einklappen"
+    what_counts:
+      title: "Was zählt"
+      count: "1 Ergebnis|%count% Ergebnisse"
+      first_attempt: "Erster Versuch"
+      best_time: "Bestzeit"
+      faster_than: "schneller als %percent% %"
+      difficulty: "%percent% % für die Schwierigkeit"
+      more: "und 1 weiteres|und %count% weitere"
 
 rank_share:
     fastest: "Bestzeit"

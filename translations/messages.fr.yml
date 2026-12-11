@@ -12513,6 +12513,14 @@ msp_rating:
     qualify:
       picker: "Trouver des puzzles qui comptent"
       fold: "Replier"
+    what_counts:
+      title: "Ce qui compte"
+      count: "1 résultat|%count% résultats"
+      first_attempt: "Premier essai"
+      best_time: "Meilleur temps"
+      faster_than: "plus rapide que %percent% %"
+      difficulty: "%percent% % pour la difficulté"
+      more: "et 1 autre|et %count% autres"
 
 rank_share:
     fastest: "le plus rapide"

@@ -33,6 +33,7 @@ readonly final class GetPopularPuzzles
 {
     public const int MIN_PLAYERS = 3;
     public const int EVENT_MIN_PLAYERS = 5;
+    public const int EVENT_PUZZLE_MIN_PLAYERS = 2;
     public const int TRENDING_MIN_PLAYERS = 10;
     public const int TRENDING_MIN_LIFT = 3;
     public const int TRENDING_BASELINE_DAYS = 28;
@@ -125,7 +126,8 @@ SQL;
     /**
      * Per puzzle the public event or series most of its players of the window came through, with at least
      * EVENT_MIN_PLAYERS of them (the "at least a third of the puzzle's players" part is the caller's - it knows the
-     * puzzle's players). Ties by the event's id.
+     * puzzle's players). Ties by the event's id. Only results of an event that took place in the window count
+     * (sqlTookPlaceInWindow()) - a past event logged now names no chip.
      *
      * @param list<string> $puzzleIds
      * @return array<string, array{event: PopularEvent, players: int}>
@@ -137,24 +139,31 @@ SQL;
         }
 
         $counted = self::sqlCounted('pst');
-        $players = self::sqlPlayers('pst');
+        $players = self::sqlPlayers('event_rows');
         $publicEvent = self::sqlPublicEvent();
         $series = PopularEventKind::Series->value;
         $competition = PopularEventKind::Competition->value;
+        $tookPlace = self::sqlTookPlaceInWindow();
 
         $query = <<<SQL
-WITH via AS MATERIALIZED (
+WITH counted_rows AS MATERIALIZED (
     SELECT
         pst.puzzle_id,
+        pst.player_id,
         CASE WHEN cs.id IS NOT NULL THEN '{$series}' ELSE '{$competition}' END AS kind,
         COALESCE(cs.id, c.id) AS event_id,
-        {$players} AS players
+        pst.competition_id
     FROM puzzle_solving_time pst
     LEFT JOIN competition c ON c.id = pst.competition_id
     LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition_series_id)
     WHERE pst.puzzle_id IN (:puzzleIds)
       AND {$counted}
       AND {$publicEvent}
+),
+{$tookPlace},
+via AS MATERIALIZED (
+    SELECT event_rows.puzzle_id, event_rows.kind, event_rows.event_id, {$players} AS players
+    FROM event_rows
     GROUP BY 1, 2, 3
     HAVING {$players} >= :minPlayers
 ),
@@ -270,10 +279,11 @@ SQL;
     }
 
     /**
-     * "At events this week": the public events and series with at least EVENT_MIN_PLAYERS counted players this week
-     * (over the puzzles the view may show), by players, the first $eventLimit - each with its first $puzzleLimit puzzles
-     * by players. One row per event and puzzle, the events in order, their puzzles in order. With the card's logo, online,
-     * location and - a one-time event only - its first day.
+     * "At events this week": the public events and series that took place this week (sqlTookPlaceInWindow()) with the
+     * puzzles they used - a puzzle with at least EVENT_PUZZLE_MIN_PLAYERS counted players there, the event with at least
+     * EVENT_MIN_PLAYERS over those puzzles (over the puzzles the view may show), by players, the first $eventLimit - each
+     * with its first $puzzleLimit puzzles by players. One row per event and puzzle, the events in order, their puzzles in
+     * order. With the card's logo, online, location and - a one-time event only - its first day.
      *
      * @return list<array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, date_from: null|string, event_players: int, puzzle_id: string, puzzle_players: int}>
      */
@@ -281,33 +291,49 @@ SQL;
     {
         $counted = self::sqlCounted('pst');
         $publicEvent = self::sqlPublicEvent();
+        $tookPlace = self::sqlTookPlaceInWindow();
         $visible = PopularPuzzleVisibility::sqlVisible('p');
         $players = self::sqlPlayers('via');
         $series = PopularEventKind::Series->value;
         $competition = PopularEventKind::Competition->value;
 
         $query = <<<SQL
-WITH via AS MATERIALIZED (
+WITH counted_rows AS MATERIALIZED (
     SELECT
         pst.puzzle_id,
         pst.player_id,
         CASE WHEN cs.id IS NOT NULL THEN '{$series}' ELSE '{$competition}' END AS kind,
-        COALESCE(cs.id, c.id) AS event_id
+        COALESCE(cs.id, c.id) AS event_id,
+        pst.competition_id
     FROM puzzle_solving_time pst
     LEFT JOIN competition c ON c.id = pst.competition_id
     LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition_series_id)
     WHERE {$counted}
       AND {$publicEvent}
 ),
+{$tookPlace},
 shown AS MATERIALIZED (
-    SELECT via.*
-    FROM via
-    INNER JOIN puzzle p ON p.id = via.puzzle_id
+    SELECT event_rows.*
+    FROM event_rows
+    INNER JOIN puzzle p ON p.id = event_rows.puzzle_id
     WHERE {$visible}
+),
+used_puzzles AS (
+    SELECT via.kind, via.event_id, via.puzzle_id
+    FROM shown via
+    GROUP BY via.kind, via.event_id, via.puzzle_id
+    HAVING {$players} >= :minPuzzlePlayers
+),
+kept AS MATERIALIZED (
+    SELECT shown.*
+    FROM shown
+    INNER JOIN used_puzzles ON used_puzzles.kind = shown.kind
+        AND used_puzzles.event_id = shown.event_id
+        AND used_puzzles.puzzle_id = shown.puzzle_id
 ),
 events AS (
     SELECT via.kind, via.event_id, {$players} AS players
-    FROM shown via
+    FROM kept via
     GROUP BY via.kind, via.event_id
     HAVING {$players} >= :minPlayers
     ORDER BY players DESC, via.event_id
@@ -320,7 +346,7 @@ event_puzzles AS (
         via.puzzle_id,
         {$players} AS players,
         ROW_NUMBER() OVER (PARTITION BY via.kind, via.event_id ORDER BY {$players} DESC, via.puzzle_id) AS position
-    FROM shown via
+    FROM kept via
     INNER JOIN events ON events.kind = via.kind AND events.event_id = via.event_id
     GROUP BY via.kind, via.event_id, via.puzzle_id
 )
@@ -350,15 +376,100 @@ SQL;
             'since' => PopularWindow::Week->since($now)->format('Y-m-d H:i:s'),
             'now' => $now->format('Y-m-d H:i:s'),
             'minPlayers' => self::EVENT_MIN_PLAYERS,
+            'minPuzzlePlayers' => self::EVENT_PUZZLE_MIN_PLAYERS,
             'eventLimit' => $eventLimit,
             'puzzleLimit' => $puzzleLimit,
         ], [
             'minPlayers' => ParameterType::INTEGER,
+            'minPuzzlePlayers' => ParameterType::INTEGER,
             'eventLimit' => ParameterType::INTEGER,
             'puzzleLimit' => ParameterType::INTEGER,
         ]);
 
         return $rows;
+    }
+
+    /**
+     * Which counted results of an event belong to the window: the event took place in it (docs/features/puzzle-overview/
+     * popular-puzzles.md "Events that took place in the window"), so a past event logged now - late entries left at
+     * today's date, new players backfilling a championship of last year - never shows as this week's.
+     *
+     * Needs a CTE `counted_rows` (puzzle_id, player_id, kind, event_id, competition_id = the time's competition: the
+     * explicit link or a series pick's matched edition; NULL for a series-level pick) and the parameters :since/:now of
+     * the window. Defines `event_rows` (puzzle_id, player_id, kind, event_id), the rows that took place:
+     *
+     * 1. The competition has a day span (its dates and its rounds' local days, SeriesEditionMatch's span) - the row
+     *    counts only when the span, widened by one day each side, overlaps the window's days.
+     * 2. No span (an undated listing without rounds, a series-level pick) - the puzzle counts for that event only when
+     *    more of its results there are from the window than from before it (solved before the window's first day):
+     *    a puzzle the event used weeks ago does not come back with a late entry.
+     */
+    private static function sqlTookPlaceInWindow(): string
+    {
+        $roundDay = SeriesEditionMatch::sqlRoundLocalDay('cr');
+        $countsAsSolve = CountsAsSolve::condition('earlier');
+        $series = PopularEventKind::Series->value;
+        $competition = PopularEventKind::Competition->value;
+
+        return <<<SQL
+event_span AS MATERIALIZED (
+    SELECT
+        c.id AS competition_id,
+        LEAST(CAST(COALESCE(c.date_from, c.date_to) AS DATE), rd.first_day) AS span_from,
+        GREATEST(CAST(COALESCE(c.date_to, c.date_from) AS DATE), rd.last_day) AS span_to
+    FROM competition c
+    LEFT JOIN LATERAL (
+        SELECT MIN({$roundDay}) AS first_day, MAX({$roundDay}) AS last_day
+        FROM competition_round cr
+        WHERE cr.competition_id = c.id
+    ) rd ON true
+    WHERE c.id IN (SELECT counted_rows.competition_id FROM counted_rows)
+),
+spanned_rows AS MATERIALIZED (
+    SELECT
+        counted_rows.*,
+        event_span.span_from IS NOT NULL AS dated,
+        COALESCE(
+            event_span.span_to >= CAST(:since::timestamp AS DATE) - 1
+                AND event_span.span_from <= CAST(:now::timestamp AS DATE) + 1,
+            false
+        ) AS in_window
+    FROM counted_rows
+    LEFT JOIN event_span ON event_span.competition_id = counted_rows.competition_id
+),
+undated_pairs AS MATERIALIZED (
+    SELECT spanned_rows.kind, spanned_rows.event_id, spanned_rows.puzzle_id, COUNT(*) AS results
+    FROM spanned_rows
+    WHERE spanned_rows.dated = false
+    GROUP BY 1, 2, 3
+),
+undated_earlier AS MATERIALIZED (
+    SELECT undated_pairs.kind, undated_pairs.event_id, undated_pairs.puzzle_id, COUNT(*) AS results
+    FROM undated_pairs
+    INNER JOIN puzzle_solving_time earlier ON earlier.puzzle_id = undated_pairs.puzzle_id
+    LEFT JOIN competition earlier_c ON earlier_c.id = earlier.competition_id
+    WHERE COALESCE(earlier_c.series_id, earlier.competition_series_id, earlier.competition_id) = undated_pairs.event_id
+      AND (CASE WHEN COALESCE(earlier_c.series_id, earlier.competition_series_id) IS NOT NULL THEN '{$series}' ELSE '{$competition}' END) = undated_pairs.kind
+      AND COALESCE(earlier.finished_at, earlier.tracked_at) < date_trunc('day', :since::timestamp)
+      AND earlier.suspicious = false
+      AND {$countsAsSolve}
+    GROUP BY 1, 2, 3
+),
+event_rows AS MATERIALIZED (
+    SELECT spanned_rows.puzzle_id, spanned_rows.player_id, spanned_rows.kind, spanned_rows.event_id
+    FROM spanned_rows
+    LEFT JOIN undated_pairs ON undated_pairs.kind = spanned_rows.kind
+        AND undated_pairs.event_id = spanned_rows.event_id
+        AND undated_pairs.puzzle_id = spanned_rows.puzzle_id
+    LEFT JOIN undated_earlier ON undated_earlier.kind = spanned_rows.kind
+        AND undated_earlier.event_id = spanned_rows.event_id
+        AND undated_earlier.puzzle_id = spanned_rows.puzzle_id
+    WHERE CASE
+        WHEN spanned_rows.dated THEN spanned_rows.in_window
+        ELSE undated_pairs.results > COALESCE(undated_earlier.results, 0)
+    END
+)
+SQL;
     }
 
     /**

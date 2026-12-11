@@ -146,7 +146,8 @@ only compares as a date). About 16 % of a week's results are late entries; they 
 ### Why chip (at most one per row; priority event > trending > new)
 - **Event:** the event or series (series pick: `COALESCE(c.series_id, pst.competition_series_id)`) that at least 5
   players AND at least a third of the puzzle's players in the window came through. Only publicly visible events/series
-  (`IsCompetitionPubliclyVisible`, `IsSeriesPubliclyVisible`). Text = the event/series name, linked to its page.
+  (`IsCompetitionPubliclyVisible`, `IsSeriesPubliclyVisible`), and only results of an event that took place in the window
+  ("Events that took place in the window" below). Text = the event/series name, linked to its page.
 - **Trending** (week only; "Rising" until 2026-12-07): players this week ≥ 10 and ≥ 3 × the weekly average of the 4
   weeks before (`players / ((prev28 + 4) / 4.0)` style smoothing so 0 → 0 is not infinite). Text "New this week" when
   prev = 0, else "Trending".
@@ -161,10 +162,36 @@ In page order, on top of the starting view:
 | Strip | Rule | Size |
 |---|---|---|
 | Trending | trending rule above, ordered by lift; identical (brand, name) collapsed to one (advent calendars); never one of the default view's first 10 rows | ≤ 12 |
-| At events this week | events/series with ≥ 5 counted players this week, ordered by players; each with its puzzles (≤ 3 shown, 8 stored) | ≤ 6 events |
+| At events this week | events/series that **took place this week** (below) with ≥ 5 counted players over the puzzles they used, ordered by players; each with its puzzles of ≥ 2 players there (≤ 3 shown, 8 stored) | ≤ 6 events |
 | From your favourite puzzlers (PR 2) | signed-in only: puzzles the viewer's favourite puzzlers solved in the last 7 days (count rule above), by how many favourites | ≤ 12 |
 
 Removed 2026-12-07 (Jan: not useful): New in the catalogue, Most wanted.
+
+### Events that took place in the window (Jan 2026-12-11)
+
+"At events this week" means the events that happened this week and the puzzles they used - never a past event because
+somebody logs it now: a late entry left at today's date, or new players backfilling a championship of last year. A
+tester saw an undated online listing and a series show a third puzzle each that they had used weeks before (one result
+each, logged with today's date). Production, last 12 weeks: backfills of dated past events (world championships of earlier
+years, a national championship from 2023, one player logging nine puzzles of a year-old marathon) and a dozen old
+puzzles of undated events with 3-12 players each (a championship's puzzles the week after it).
+
+One rule, `GetPopularPuzzles::sqlTookPlaceInWindow()`, over the counted results of the window - the strip and the
+event chip alike:
+
+1. **The event has a day span** - the competition of the result (an explicit link, or a series pick's matched edition):
+   its dates and its rounds' local days, the span of the series matching rule (`SeriesEditionMatch::sqlRoundLocalDay()`).
+   The result counts only when the span, widened by one day each side, overlaps the window's days. A past event never
+   comes back, however many players log it now.
+2. **No span** - an undated listing without rounds, a series-level pick (most online series' results): the puzzle counts
+   for that event only when more of its results there are from the window than from before it (solved before the
+   window's first day). An event's puzzle of weeks ago stays out; a new one is in from its first result.
+3. **A puzzle on an event's card needs ≥ 2 players there** (`EVENT_PUZZLE_MIN_PLAYERS`) - one stray result is never a
+   cover; the card's "N puzzlers this week" and the event's 5-player bar count only the puzzles kept, so an event left
+   with none drops off.
+
+Known effect (Jan accepted): a one-day competition that players keep tagging weekly instead of its series' editions
+drops out - fixed in the data (make it a series, pick the edition), never by an exception.
 
 A puzzle strip with fewer than 4 items is not shown. "From your favourite puzzlers" is per viewer: favourites the viewer may not
 see are skipped (`HiddenPlayers` both ways, `PrivateProfileAccess`); it shows a count ("2 of your favourites"), no names.

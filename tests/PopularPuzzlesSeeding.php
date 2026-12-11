@@ -148,23 +148,45 @@ trait PopularPuzzlesSeeding
     }
 
     /**
-     * A public (approved, published) standalone event
+     * A public (approved, published) standalone event - or an edition of $seriesId - dated $day (relative to the test
+     * clock; null = undated)
      */
-    protected static function seedPopularEvent(string $name, bool $draft = false): string
+    protected static function seedPopularEvent(string $name, bool $draft = false, null|string $day = '-2 days', null|string $seriesId = null): string
     {
         $id = Uuid::uuid7()->toString();
 
         self::getContainer()->get(Connection::class)->executeStatement(
-            'INSERT INTO competition (id, name, slug, approved_at, is_draft, date_from, date_to) VALUES (:id, :name, :slug, :approvedAt, :draft, :day, :day)',
+            'INSERT INTO competition (id, name, slug, approved_at, is_draft, date_from, date_to, series_id) VALUES (:id, :name, :slug, :approvedAt, :draft, :day, :day, :seriesId)',
             [
                 'id' => $id,
                 'name' => $name,
                 'slug' => 'popular-' . substr(str_replace('-', '', $id), -12),
                 'approvedAt' => TestClock::now()->modify('-60 days')->format('Y-m-d H:i:s'),
                 'draft' => $draft,
-                'day' => TestClock::now()->modify('-2 days')->format('Y-m-d'),
+                'day' => $day !== null ? TestClock::now()->modify($day)->format('Y-m-d') : null,
+                'seriesId' => $seriesId,
             ],
             ['draft' => ParameterType::BOOLEAN],
+        );
+
+        return $id;
+    }
+
+    /**
+     * A public (approved) series - its results come as series picks (seedPopularResults' $seriesId)
+     */
+    protected static function seedPopularSeries(string $name): string
+    {
+        $id = Uuid::uuid7()->toString();
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO competition_series (id, name, slug, is_online, created_at, approved_at) VALUES (:id, :name, :slug, true, :approvedAt, :approvedAt)',
+            [
+                'id' => $id,
+                'name' => $name,
+                'slug' => 'popular-series-' . substr(str_replace('-', '', $id), -12),
+                'approvedAt' => TestClock::now()->modify('-60 days')->format('Y-m-d H:i:s'),
+            ],
         );
 
         return $id;

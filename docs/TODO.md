@@ -51,6 +51,17 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
 - [x] iOS: App Store Connect warned "Upload Symbols Failed … no dSYM for Sentry.framework" (TestFlight 1302) - fixed
   by the `Sentry-Dynamic` product, which ships its dSYM (crash-reporting.md "As built", iOS)
+- [x] "Page does not scroll" (tester reports 2026-12-09/10, crash-reporting.md "Page does not scroll"): a picture
+  viewer left open when its page went kept `html.lg-on` on the tab's document - fixed in the web code (all platforms),
+  Android signal `DeadScroll` added (needs a new build)
+- [ ] After the web fix deploys: ask the two testers whether the page still freezes; after the next Android build, look
+  for `Page does not scroll` in Sentry `android` (a report means another lock: its tags say page-made or shell-made)
+- [ ] Android Back after leaving the app with a web modal open (e.g. the puzzle page's locked difficulty → "Members
+  exclusive"): HOME, open the app again, Back pops the page instead of closing the modal (reproduced twice on the
+  emulator 2026-12-11). Likely cause: Hotwire's activity Back callback (`HotwireActivityDelegate`, owner = the
+  activity) is removed on stop and added again on start after our `overlay` callback (owner = the page's view), so it
+  runs first; fix idea: `OverlayComponent.onStart` re-registers its callback a moment later. No scroll lock is left
+  (the body goes with the page)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 

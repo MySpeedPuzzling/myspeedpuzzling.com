@@ -49,6 +49,7 @@ import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installViewerLockRelease } from './viewer_lock.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 
@@ -106,6 +107,10 @@ if (window.isNativeApp) {
     // The add form after a save (Back from the recap, a re-tap of Add) starts at the top too (native_add_form_scroll.js)
     installNativeAddFormScroll();
 }
+
+// A photo viewer left open when its page went (Back in the apps, a tapped push) leaves no scroll lock on the next page:
+// <html> outlives Turbo's visits (viewer_lock.js)
+installViewerLockRelease(document);
 
 // A sideways swipe on a strip (Trending, Your events, chips) is not taken by Android's pull-to-refresh at the top of a
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers

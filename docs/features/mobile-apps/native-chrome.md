@@ -2373,6 +2373,19 @@ itself), sign-in / sign-out start-over and profile sub-tab replaces (need an acc
 `ScreenMotionTest` - replace and replace_root have no motion, clear_all is untouched). A stale-tile glitch on the Events
 list after leaving a sheet shows on main's build too (emulator WebView raster), not caused by this change.
 
+## Page does not scroll (tester reports 2026-12-09/10, Android, web fix + a new build for the signal)
+
+Two Samsung testers: a page that no longer moved under the finger, its buttons still working, until the app was
+closed. Cause: a picture viewer (lightGallery of a page's `.gallery`, e.g. the puzzle's picture on its page) left open
+when the page went (top bar ←, a tapped push, the drawer, a tab starting over) kept `html.lg-on` (overflow hidden) on
+the tab's document - Turbo replaces `<body>`, never `<html>`. Fixed in the web code (iOS has the same paths by reading; the web practically never - a browser Back loads in full):
+`gallery_controller.js` closes its viewers when its page goes and answers `msp:close-viewer` (Android Back did nothing
+while the puzzle's picture was open - now it closes it, as it does the result photos' viewer; the event is cancelable
+and a viewer nobody answers for releases Back), `assets/viewer_lock.js` takes off a lock no shown viewer
+owns on every render, and the `overlay` component no longer holds Back for such a lock. The Android shell reports the
+next lock of any kind as `Page does not scroll` (`DeadScroll.kt`). Evidence, trigger matrix and the signal's rules:
+[crash-reporting.md](crash-reporting.md) "Page does not scroll".
+
 ## Verified
 
 **iOS simulator** (iPhone 17, iOS 26.1, Debug build against a local server on fixtures data, 2026-12-02; screenshots

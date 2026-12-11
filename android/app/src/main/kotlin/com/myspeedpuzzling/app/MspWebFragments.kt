@@ -139,6 +139,28 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         },
     )
 
+    // A page taller than the screen that does not move under the finger is reported once (DeadScroll, crash-reporting.md
+    // "Page does not scroll"); MainActivity hands it the window's touches while this screen is in front
+    val deadScroll = DeadScroll.Tracker(
+        webView = { attachedWebView },
+        covered = { shows(dev.hotwire.navigation.R.id.hotwire_screenshot) || shows(dev.hotwire.navigation.R.id.hotwire_progress_container) },
+        report = { facts ->
+            DeadScroll.Report(
+                path = ReportScrubber.pathTemplate(location),
+                tab = navigator.configuration.name,
+                facts = facts,
+                screenshotShown = shows(dev.hotwire.navigation.R.id.hotwire_screenshot),
+                progressShown = shows(dev.hotwire.navigation.R.id.hotwire_progress_container),
+                webView = WebViewHandOver.holder(this, navigator.session.webView).name.lowercase(),
+                pageStage = ShellTrail.lastPageStage(navigator.configuration.name),
+                appInFront = RenderProcessWatch.appInFront(),
+            )
+        },
+    )
+
+    // Hotwire's screenshot / loading view over this screen's WebView (hotwire_view.xml)
+    private fun shows(id: Int): Boolean = view?.findViewById<View>(id)?.isVisible == true
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         ScreenMotion.asOneGroup(view)
@@ -218,6 +240,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         errorState.rendered()
         ShellTrail.visitRendered(navigator.configuration.name, location)
         stuck.settle("rendered")
+        deadScroll.newPage()
         FirstPaint.pageShown()
         // The first page in front starts the tab preload (TabPreload)
         (activity as? MainActivity)?.pageRendered(navigator)

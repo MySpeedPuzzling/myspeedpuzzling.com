@@ -304,8 +304,10 @@ form, the time budget), against the isolated copy again:
   shown). iOS app: swipe down or the round buttons (frosted, 36 px; `.msp-photo-viewer-ios .lg-toolbar .lg-icon` -
   lightGallery's own CSS loads later, so every selector names `.lg-toolbar`); Android app: system Back closes the viewer
   first - `native_overlay_controller.js` counts `html.lg-on` as an open overlay (watching the root's class) and sends
-  `msp:close-viewer` to the open viewer; `pwa_lifecycle_controller.js` starts no pull-to-refresh over it and
-  `native_page_cache.js` keeps no page copy while it is open. Over the result detail's Bootstrap modal it stands above
+  `msp:close-viewer` (cancelable; the controller answers with `preventDefault()`, else Back is released) to the open viewer; `pwa_lifecycle_controller.js` starts no pull-to-refresh over it and
+  `native_page_cache.js` keeps no page copy while it is open. A `lg-on` no shown viewer owns (its page went while it
+  was open) is taken off on every render (`assets/viewer_lock.js`) and never counts as open (crash-reporting.md
+  "Page does not scroll"). Over the result detail's Bootstrap modal it stands above
   it (z-index 1070/1075) and pauses the modal's focus trap; Esc closes the viewer only (`dynamic_modal_controller.js`
   leaves Esc alone while `html.lg-on`, the viewer's capturing `escape()` takes it wherever the focus is) and the focus
   goes back to the modal.

@@ -82,3 +82,39 @@ bucket within ±2 %), new line-ups unbiased (-1 % … +0.4 %), the as-of discipl
 4. **Surfaces** - puzzle page card (Solo · Pair · Team, D3), chooser (iOS sheet, Android modal bottom sheet, web
    popover / bottom sheet), the estimate sheet (D4), lists + Picker + marketplace ("Estimates for"), recap card (D6),
    Insights synergy, methodology, membership benefits, API v1 POST (additive).
+
+## Storage of the shown pair/team prediction (decided 2026-12-11, from the readers audit)
+
+The shown prediction of a pair/team result is **not** written into the time's solo columns (`predictable`,
+`predicted_*`, `prediction_model_version`): those carry solo model versions (1-3, 7) that readers interpret without
+the result type (`GetSolvingTimePrediction` "calibrated from version 3", `GetPredictionBasis` joining `statistical` at
+the time's version, `RecapPredictionCardBuilder` "v7 = tuned"), so a group version 1/2 there would be misread. Group
+times keep those columns NULL ("not evaluated"), as today.
+
+Instead: a `solving_time_prediction` row with its own predictor **`group_shown`** (`PredictorKind`), one per time,
+written on add before `persist()` in its own savepoint (a failure never loses the time), **frozen** - never rewritten by
+a fit, a model bump or `--recompute`; only a change of what it was made for removes it: line-up, puzzle, day, first-try
+flag, unboxed, secret (the `group_prediction_input` fingerprint - it also catches the raw line-up rewrites of
+`PuzzlingTeamMemberConversion`), checked in the edit handlers and by the daily run. Back-dated adds get none (no
+verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's side-by-side rows.
+
+## Contract between the forward path (step 2) and the UI (steps 4-5)
+
+Built against these names so both can be developed in parallel (`src/Results`, `src/Value`, `src/Services/Insights`):
+
+- `LineUp` (value): `teamId` (null = a line-up built in "Choose people…" that never solved together), `playerIds`
+  (sorted, the viewer included), `guestCount`, `size`, `name` (team name or null), `members` (display rows, already
+  masked by `PrivateProfileAccess`, never a player id for a masked row), `resultsTogether`, `lastTogetherAt`.
+- `ViewerLineUps::forViewer(PlayerProfile $viewer)` → `ViewerLineUpChoices { list<LineUp> lineUps (picker order: last
+  30 days latest first, then how often - D2), ?LineUp defaultPair, ?LineUp defaultTeam, string defaultTab
+  ('solo'|'pair'|'team' - D3: the kind of most of the viewer's last 30 days' results, solo on a tie / no results) }`.
+  Excludes line-ups with a blocked member (either way); `GetCoPuzzlers` is the source of the order.
+- `ResolveLineUpEstimates::forViewer(?PlayerProfile $viewer, LineUp $lineUp, list<string> $puzzleIds)` → null for a
+  guest, `LineUpEstimates::locked()` / `optedOut()` (the VIEWER's membership / opt-out - D8: partners' opt-out does not
+  matter), else `LineUpEstimates` with `of(puzzleId): ?LineUpEstimate` - **one statement** per call.
+- `LineUpEstimate`: `puzzleId`, `predictedSeconds`, `range50Low/High`, `range80Low/High`, `rough` (bool - D5 low
+  confidence: new line-up, guests, teams until their slice proves itself), `basis` (`LineUpEstimateBasis`:
+  `together` = from N results together, `members` = a new line-up from the members' own speeds, `own_time` = your
+  earlier time together on this puzzle), `resultsTogether`.
+- Player setting **"Estimates for"**: `player.estimates_line_up_team_id` (null = Solo), changed by message
+  `ChangeEstimatesLineUp` (null or a team the viewer is in); read with the page's existing player row where possible.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Component;
 
+use SpeedPuzzling\Web\Component\PlayerStatistics;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
@@ -48,6 +49,29 @@ final class PlayerStatisticsTest extends WebTestCase
         // The filter is shown as a pill, and the numbers answer it
         self::assertStringContainsString('1st tries only', $filtered);
         self::assertLessThanOrEqual($solvesBefore, $this->solvesTile($filtered));
+    }
+
+    public function testMemberPicksOwnDatesOneByOne(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);
+
+        // Each date input is a request of its own: the first one waits for the second
+        $component->set('from', '2025-01-01');
+        $waiting = $component->component();
+        self::assertInstanceOf(PlayerStatistics::class, $waiting);
+        self::assertSame('2025-01-01', $waiting->from);
+        self::assertNull($waiting->to);
+
+        $component->set('to', '2025-12-31');
+        $range = $component->component();
+        self::assertInstanceOf(PlayerStatistics::class, $range);
+        self::assertSame('2025-01-01', $range->from);
+        self::assertSame('2025-12-31', $range->to);
+        self::assertNull($range->showAll);
+        self::assertSame(200, $component->response()->getStatusCode());
     }
 
     public function testFreeViewerGetsCountsAndAMadeUpPreviewOnly(): void

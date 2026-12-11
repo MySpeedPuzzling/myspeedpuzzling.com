@@ -503,8 +503,17 @@ final class PlayerStatistics
         $this->showAll = $period->kind === StatisticsPeriod::ALL ? true : null;
         $this->year = in_array($period->kind, [StatisticsPeriod::MONTH, StatisticsPeriod::YEAR], true) ? (int) $period->from->format('Y') : null;
         $this->month = $period->kind === StatisticsPeriod::MONTH ? (int) $period->from->format('n') : null;
-        $this->from = $period->kind === StatisticsPeriod::RANGE ? $period->from->format('Y-m-d') : null;
-        $this->to = $period->kind === StatisticsPeriod::RANGE ? $period->to->format('Y-m-d') : null;
+        if ($period->kind === StatisticsPeriod::RANGE) {
+            $this->from = $period->from->format('Y-m-d');
+            $this->to = $period->to->format('Y-m-d');
+        } elseif ($this->isMember && ($this->from === null) !== ($this->to === null)) {
+            // A member picks the two dates one by one, each a request of its own: keep the first until the second comes
+            $this->from = $this->from !== null && self::date($this->from) !== null ? $this->from : null;
+            $this->to = $this->to !== null && self::date($this->to) !== null ? $this->to : null;
+        } else {
+            $this->from = null;
+            $this->to = null;
+        }
         $this->scope = $scope->queryValue();
         $this->pieces = array_map(static fn (int $pieces): string => (string) $pieces, $filters->pieces);
         $this->brands = $filters->brands;

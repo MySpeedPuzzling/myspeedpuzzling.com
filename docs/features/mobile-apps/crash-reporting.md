@@ -121,14 +121,24 @@ else), Sentry Android Gradle plugin 6.28.0.
 
   `RenderProcessWatch` sits in front of Hotwire's logger, because Hotwire 1.4.1 reports a dead renderer only in its log
   line `onRenderProcessGone`. It sends an error event "WebView render process gone" (tag `webview.did_crash`), at most
-  one per 10 s, because every tab's WebView hears the same death. Hotwire's own recovery is unchanged.
+  one per 10 s, because every tab's WebView hears the same death, and **only for a crash or while the app is in front**
+  (`isWorthAnEvent`, the process importance): Android ending the renderer of an app in the background for memory is
+  ordinary, Hotwire reloads every tab (checked on the emulator 2026-12-11, in front and in the background) and it stays a
+  breadcrumb - Sentry carries what players feel (Jan 2026-12-11, ANDROID-3). Hotwire's own recovery is unchanged.
+  The same watcher turns a page's own loading stages into breadcrumbs `app.page` (`page started` / `page visible` /
+  `page finished` / `turbo ready` / `turbo failed to load` / `page error` / `page http error`, with the tab and only
+  `isReady` / `progress` / `errorCode` / `statusCode` - never the location): full page loads only (cold boots), so a
+  few per tab. They tell "the network never brought the document" from "it came but the page never started"
+  (ANDROID-8 said only "visit started").
 - `StuckScreen.kt`: the watchdog of `MspWebFragment` only (sheets and the search screen are not watched).
   - Every second while the screen is started, it asks whether the screen is in front: resumed, the tab selected
     (`MainActivity.isFrontNavigator`), and the screen is its navigator's `currentDestination` (no sheet or pushed
     screen over it). Hidden and preloaded tabs are resumed too, so the lifecycle alone cannot tell.
   - It counts only time in front, and `onStop` pauses it. After 15 s it fires once, the warning "Screen stuck without
     a page". Fingerprint `screen-stuck` + path template; tags `screen.path` / `.tab` / `.visit` / `.webview`; context
-    `stuck_screen` with the seconds waited, the session's ready state, and the tab's last proposal.
+    `stuck_screen` with the seconds waited, the session's ready state, the tab's last proposal and `page_stage` - the
+    page's own last loading stage and how long ago (`ShellTrail.lastPageStage`, e.g. "page started 14 s ago"; tag
+    `screen.page` without the seconds).
   - These settle it: rendered, completed, an error screen (also the one with a snapshot shown), or the screen being
     destroyed.
   - Logcat `StuckScreen` logs armed / cleared / fired, also in release builds.

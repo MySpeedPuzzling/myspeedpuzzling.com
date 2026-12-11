@@ -52,6 +52,24 @@ object ShellTrail {
     /** A bridge message from the page: its component and event name, never its data */
     fun bridge(message: Message) = add { crumb("app.bridge", "${message.component}: ${message.event}") }
 
+    /** The last loading stage of each tab's page and when it came (StuckScreen: where a stuck page stopped) */
+    private val lastPageStages = mutableMapOf<String, Pair<String, Long>>()
+
+    fun lastPageStage(tab: String, now: Long = android.os.SystemClock.elapsedRealtime()): String =
+        lastPageStages[tab]?.let { (stage, at) -> "$stage ${(now - at) / 1000} s ago" } ?: "none"
+
+    /**
+     * A page's own loading stage, from Hotwire's log (RenderProcessWatch): the document started arriving, became
+     * visible, finished, Turbo answered - the difference between "the network never brought the page" and "the page
+     * came but never started" (ANDROID-8). Only full page loads log them (cold boots), so a few per tab at most.
+     */
+    fun pageStage(tab: String, stage: String, detail: String?) = add {
+        lastPageStages[tab] = stage to android.os.SystemClock.elapsedRealtime()
+        crumb("app.page", stage, "tab" to tab, "detail" to detail).apply {
+            if (stage.contains("error") || detail == "isReady: false") level = SentryLevel.WARNING
+        }
+    }
+
     fun renderProcessGone(didCrash: Boolean?) =
         add { crumb("app.webview", "WebView render process gone", "did_crash" to didCrash).apply { level = SentryLevel.ERROR } }
 
@@ -83,7 +101,11 @@ object ShellTrail {
  * sits in front of Hotwire's own and watches for that line; everything else goes on to Hotwire's logger unchanged.
  * One renderer serves every tab's WebView, so one death reaches several sessions: one event per [DEDUPE_MS].
  */
-class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -> Long = System::currentTimeMillis) : HotwireLogger {
+class RenderProcessWatch(
+    private val inner: HotwireLogger,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val appInFront: () -> Boolean = Companion::appInFront,
+) : HotwireLogger {
     override var logLevel: HotwireLogLevel
         get() = inner.logLevel
         set(value) {
@@ -107,9 +129,18 @@ class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -
         // Only while reporting: the line is built just to look at it
         if (!Sentry.isEnabled()) return
         val line = msg()
+        pageStage(line)?.let { (tab, stage, detail) ->
+            ShellTrail.pageStage(tab, stage, detail)
+            return
+        }
         if (!isRenderProcessGone(line)) return
         val didCrash = didCrash(line)
         ShellTrail.renderProcessGone(didCrash)
+        // Android ending the renderer of an app in the background (memory) is ordinary: Hotwire reloads the pages and
+        // the player never sees it (checked on the emulator 2026-12-11, every tab back). Only a crash, or an end while
+        // the app is in front (the page reloads under the player's eyes), is an event; the rest stays a breadcrumb
+        // (Jan: Sentry is for what players feel - ANDROID-3)
+        if (!isWorthAnEvent(didCrash, appInFront())) return
         if (!shouldReport(now(), lastReportedAt)) return
         lastReportedAt = now()
         Log.w("RenderProcessWatch", "WebView render process gone (crash: $didCrash): reported")
@@ -135,6 +166,39 @@ class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -
 
         fun didCrash(line: String): Boolean? =
             Regex("""didCrash\W+(true|false)""").find(line)?.groupValues?.get(1)?.toBooleanStrictOrNull()
+
+        /** Hotwire's lines for a page's own loading stages (Session.TurboWebViewClient / the JS adapter) */
+        private val PAGE_STAGES = mapOf(
+            "onPageStarted" to "page started",
+            "onPageCommitVisible" to "page visible",
+            "onPageFinished" to "page finished",
+            "turboIsReady" to "turbo ready",
+            "turboFailedToLoad" to "turbo failed to load",
+            "onReceivedError" to "page error",
+            "onReceivedHttpError" to "page http error",
+        )
+
+        private val SESSION = Regex("""session: ([a-z-]+)""")
+
+        // Only these attributes leave the phone: never a location (it may carry a query) or a message text
+        private val DETAIL = Regex("""(isReady|progress|errorCode|statusCode): ([A-Za-z0-9_-]+)""")
+
+        /** (tab, stage, detail) of a stage line, null for any other line */
+        fun pageStage(line: String): Triple<String, String, String?>? {
+            val stage = PAGE_STAGES[line.trimStart().takeWhile { it.isLetter() }] ?: return null
+            val tab = SESSION.find(line)?.groupValues?.get(1) ?: return null
+            val detail = DETAIL.findAll(line).joinToString(", ") { "${it.groupValues[1]}: ${it.groupValues[2]}" }.ifEmpty { null }
+            return Triple(tab, stage, detail)
+        }
+
+        fun isWorthAnEvent(didCrash: Boolean?, appInFront: Boolean): Boolean = didCrash == true || appInFront
+
+        /** The process's own importance: no lifecycle library needed, and right even before an activity exists */
+        fun appInFront(): Boolean {
+            val state = android.app.ActivityManager.RunningAppProcessInfo()
+            android.app.ActivityManager.getMyMemoryState(state)
+            return state.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        }
 
         fun shouldReport(now: Long, lastReportedAt: Long?): Boolean = lastReportedAt == null || now - lastReportedAt >= DEDUPE_MS
     }

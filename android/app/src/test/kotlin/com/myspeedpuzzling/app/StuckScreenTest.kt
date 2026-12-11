@@ -86,6 +86,26 @@ class StuckScreenTest {
     }
 
     @Test
+    fun theEventSaysWhereThePageItselfStopped() {
+        val event = StuckScreen.event(
+            StuckScreen.Report(
+                path = "/en/puzzle/:id",
+                tab = "home",
+                progress = Progress.VISIT_STARTED,
+                secondsWaited = 15,
+                webView = "self",
+                sessionReady = false,
+                lastProposal = null,
+                pageStage = "page started 14 s ago",
+            )
+        )
+        // Groupable without the seconds; the context keeps them
+        assertEquals("page started", event.getTag("screen.page"))
+        @Suppress("UNCHECKED_CAST")
+        assertEquals("page started 14 s ago", (event.contexts["stuck_screen"] as Map<String, Any>)["page_stage"])
+    }
+
+    @Test
     fun theEventCarriesTheFactsAndGroupsByPathTemplate() {
         val event = StuckScreen.event(
             StuckScreen.Report(

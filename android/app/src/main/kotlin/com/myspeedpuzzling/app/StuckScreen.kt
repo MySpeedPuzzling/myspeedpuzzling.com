@@ -79,6 +79,8 @@ object StuckScreen {
         val webView: String,
         val sessionReady: Boolean,
         val lastProposal: String?,
+        /** The page's own last loading stage in this tab (ShellTrail.pageStage), e.g. "page started 14 s ago" */
+        val pageStage: String = "none",
     )
 
     /** The Sentry event of a stuck screen; its fingerprint groups by the path template */
@@ -90,6 +92,7 @@ object StuckScreen {
         setTag("screen.tab", report.tab)
         setTag("screen.visit", report.progress.key)
         setTag("screen.webview", report.webView)
+        setTag("screen.page", report.pageStage.substringBefore(" ago").replace(Regex(""" \d+ s$"""), ""))
         contexts.put(
             "stuck_screen",
             mapOf(
@@ -100,6 +103,7 @@ object StuckScreen {
                 "webview" to report.webView,
                 "session_ready" to report.sessionReady,
                 "last_proposal_in_tab" to (report.lastProposal ?: "none"),
+                "page_stage" to report.pageStage,
             )
         )
     }

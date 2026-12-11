@@ -30,6 +30,25 @@ class CrashReportingTest {
     @Test
     fun oneRendererDeathIsOneEvent() {
         // Every tab's WebView hears the same death: the first one reports
+        // A page's loading stages come out of Hotwire's log with the tab and safe attributes only - never the location
+        assertEquals(
+            Triple("home", "page started", null),
+            RenderProcessWatch.pageStage("onPageStarted ........ [session: home, location: https://myspeedpuzzling.com/en/puzzle/1?x=secret]"),
+        )
+        assertEquals(
+            Triple("puzzles", "page finished", "progress: 70"),
+            RenderProcessWatch.pageStage("onPageFinished ..... [session: puzzles, location: https://myspeedpuzzling.com/en/puzzle, progress: 70]"),
+        )
+        assertEquals(
+            Triple("home", "turbo ready", "isReady: false"),
+            RenderProcessWatch.pageStage("turboIsReady ............... [session: home, isReady: false]"),
+        )
+        assertEquals(null, RenderProcessWatch.pageStage("visitProposedToLocation .. [session: home, location: https://x]"))
+        // A background end for memory is a breadcrumb only; a crash, or any end with the app in front, is an event
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = false, appInFront = false))
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = null, appInFront = false))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = true, appInFront = false))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = false, appInFront = true))
         assertTrue(RenderProcessWatch.shouldReport(now = 1_000, lastReportedAt = null))
         assertFalse(RenderProcessWatch.shouldReport(now = 1_200, lastReportedAt = 1_000))
         assertTrue(RenderProcessWatch.shouldReport(now = 1_000 + RenderProcessWatch.DEDUPE_MS, lastReportedAt = 1_000))

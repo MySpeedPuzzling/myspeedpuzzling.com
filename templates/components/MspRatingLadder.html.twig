@@ -95,7 +95,7 @@
                            and no JavaScript follow the name to the profile #}
                         <tr id="{{ this.rowId(entry) }}" class="lb-row-card{{ is_current_player ? ' table-active-player' }}" tabindex="-1"
                             data-action="click->players-card#open" data-players-card-url-param="{{ path('msp_rating_card', {playerId: entry.playerId}) }}">
-                            <td class="rank"><span class="lb-rank">{{ entry.rank|plain_number }}</span>{{ include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'places'}) }}</td>
+                            <td class="rank"><span class="lb-rank{{ entry.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ entry.rank }}">{{ entry.rank|plain_number }}</span>{{ include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'places'}) }}</td>
                             <td class="lb-solver">
                                 {# The Skill tier is the icon next to the name, like on the other boards (members; a lock for others) #}
                                 {{ include('_leaderboard_player.html.twig', {

@@ -1770,9 +1770,10 @@ xp:
                 empty: "Noch nichts hier — erfasse ein Ergebnis und eröffne die Rangliste!"
                 login_required: "Melde dich an, um die Erfolgspunkte-Rangliste zu sehen."
                 subtitle: "Mitglieder, gereiht nach ihren Erfolgspunkten, seit Beginn."
-                tab: "Erfolgspunkte"
+                tab: "Erfolge"
                 title: "Erfolgspunkte-Rangliste"
                 value: "%value% AP"
+                heading: "Erfolgspunkte"
             karma:
                 column: "Karma"
                 empty: "Noch niemand hier."
@@ -1780,13 +1781,15 @@ xp:
                 tab: "Karma"
                 title: "Wer der Datenbank am meisten hilft"
                 value: "%value%"
+                heading: "Karma"
             xp:
                 column: "XP"
                 empty: "Noch nichts hier — erfasse ein Ergebnis und eröffne die Rangliste!"
                 subtitle: "Nach Gesamt-XP gereiht: wie viel jeder Puzzler gepuzzelt hat, seit Beginn."
-                tab: "Level (XP)"
+                tab: "Level"
                 title: "Level-Rangliste"
                 value: "%value% XP"
+                heading: "Level"
         level: "Level %level%"
         period:
           label: "Zeitraum"
@@ -1794,6 +1797,7 @@ xp:
           month: "Diesen Monat"
         month_since: "Seit dem %date% verdiente XP"
         month_empty: "Diesen Monat hat noch niemand XP verdient. Trag ein Puzzle ein und sei die oder der Erste."
+        rarest: "Seltenster Erfolg: %achievement% · %tier% · %rarity%"
     history:
         meta_title: "Mein XP-Verlauf"
         title: "Mein XP-Verlauf"

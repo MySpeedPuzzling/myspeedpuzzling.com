@@ -11,7 +11,7 @@
         : logged_user.profile.playerId in solving_time.players|map(member => member.playerId)
 ) %}
 <tr{% if row_id is not null %} id="{{ row_id }}" tabindex="-1"{% endif %} class="{{ is_own_row ? 'table-active-player' }}" data-controller="row-link" data-action="click->row-link#open">
-    <td class="rank"><span class="lb-rank">{{ rank|plain_number }}</span></td>
+    <td class="rank"><span class="lb-rank{{ rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ rank }}">{{ rank|plain_number }}</span></td>
 
     <td class="ps-image">
         <div class="diff-corner-host">

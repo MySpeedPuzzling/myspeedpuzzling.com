@@ -1776,20 +1776,22 @@ xp:
         player: "Puzzlero"
         board:
             xp:
-                tab: "Nivel (XP)"
+                tab: "Nivel"
                 title: "Clasificación de niveles"
                 subtitle: "Ordenados por XP total: cuánto ha armado cada puzzlero, desde siempre."
                 column: "XP"
                 value: "%value% XP"
                 empty: "Aquí aún no hay nada — ¡registra una resolución y estrena la clasificación!"
+                heading: "Nivel"
             achievement-points:
-                tab: "Puntos de Logro"
+                tab: "Logros"
                 title: "Clasificación de Puntos de Logro"
                 subtitle: "Miembros ordenados por sus Puntos de Logro, desde siempre."
                 column: "AP"
                 value: "%value% AP"
                 empty: "Aquí aún no hay nada — ¡registra una resolución y estrena la clasificación!"
                 login_required: "Inicia sesión para ver la clasificación de Puntos de Logro."
+                heading: "Puntos de Logro"
             karma:
                 tab: "Karma"
                 title: "Quién ayuda más a la base de datos"
@@ -1797,6 +1799,7 @@ xp:
                 column: "Karma"
                 value: "%value%"
                 empty: "Aquí aún no hay nadie."
+                heading: "Karma"
         level: "Nivel %level%"
         period:
           label: "Periodo"
@@ -1804,6 +1807,7 @@ xp:
           month: "Este mes"
         month_since: "XP ganados desde el %date%"
         month_empty: "Este mes todavía nadie ha ganado XP. Registra un puzzle y sé el primero."
+        rarest: "Logro más raro: %achievement% · %tier% · %rarity%"
     history:
         meta_title: "Mi historial de XP"
         title: "Mi historial de XP"

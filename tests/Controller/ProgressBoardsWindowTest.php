@@ -225,8 +225,45 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertStringContainsString('40 AP', $row->text());
         self::assertStringContainsString('2 achievements', $row->text());
         self::assertCount(1, $row->filter('.lb-value-achievements'));
-        $this->assertQueryCountAtMost($browser, 12, 'Achievement Points board');
+        // 12 + the rows' rarest achievements (GetRarestAchievements, one for the rows on screen) + the rarity shares
+        // (AchievementRarityProvider: cached 15 minutes in production, a cold cache here)
+        $this->assertQueryCountAtMost($browser, 14, 'Achievement Points board');
         self::assertCount(1, $this->boardStatements($browser));
+    }
+
+    public function testEachAchievementPointsRowShowsTheRarestTieredAchievementHeld(): void
+    {
+        $browser = self::createClient();
+        $database = $browser->getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET achievement_points = 0');
+        $database->executeStatement('UPDATE player SET achievement_points = 40 WHERE id = :id', ['id' => self::VIEWER]);
+        $database->executeStatement('DELETE FROM badge');
+        // Rarity = share of puzzlers, and a puzzler is a player with XP (GetAchievementRarity)
+        $database->executeStatement('UPDATE player SET xp_total = 100');
+
+        // Silver puzzles solved is held by two players, Bronze speed by the viewer alone: rarer wins over a higher tier.
+        // Supporter (single-tier, membership) never counts
+        $badges = [
+            [self::VIEWER, 'puzzles_solved', 2],
+            [self::VIEWER, 'speed_500_pieces', 1],
+            [self::VIEWER, 'supporter', null],
+            [PlayerFixture::PLAYER_REGULAR, 'puzzles_solved', 2],
+        ];
+
+        foreach ($badges as [$player, $type, $tier]) {
+            $database->executeStatement(
+                'INSERT INTO badge (id, player_id, type, earned_at, tier) VALUES (:id, :player, :type, ' . TestClock::SQL_NOW . ', :tier)',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $player, 'type' => $type, 'tier' => $tier],
+            );
+        }
+
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $crawler = $browser->request('GET', '/en/ladder/achievement-points');
+
+        self::assertResponseIsSuccessful();
+        $rarest = $crawler->filter('#board-row-' . self::VIEWER . ' [data-testid="lb-rarest"]');
+        self::assertCount(1, $rarest);
+        self::assertStringStartsWith('Rarest achievement: Speed Demon (500pc) · Bronze · ', (string) $rarest->attr('title'));
     }
 
     public function testAFilteredKarmaBoardRanksTheFilteredCountAndShowsTheKarmaInTotal(): void
@@ -291,7 +328,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertSame([self::VIEWER, PlayerFixture::PLAYER_REGULAR], $this->rowIds($crawler));
         self::assertStringContainsString('40 XP', $crawler->filter('#board-row-' . self::VIEWER)->text());
         self::assertStringContainsString('since 1 October', $crawler->filter('[data-testid="xp-month-since"]')->text());
-        self::assertCount(1, $crawler->filter('[data-testid="xp-period"] option[value="month"][selected]'));
+        self::assertCount(1, $crawler->filter('[data-testid="xp-period"] input[value="month"][checked]'));
         self::assertCount(1, $this->boardStatements($browser));
 
         // All time stays the XP in total
@@ -383,12 +420,12 @@ final class ProgressBoardsWindowTest extends WebTestCase
         $pills = $this->pillHrefs($crawler);
         self::assertSame('/en/ladder/solo/500-pieces', $pills['Records']);
         self::assertSame('/en/msp-rating', $pills['MSP Rating']);
-        self::assertSame('/en/ladder/achievement-points?country=cz', $pills['Achievement Points']);
+        self::assertSame('/en/ladder/achievement-points?country=cz', $pills['Achievements']);
 
         // From a Records country page to the progress boards
         TestingLogin::asPlayer($browser, self::VIEWER);
         $crawler = $browser->request('GET', '/en/ladder/solo/500-pieces/country/de');
-        self::assertSame('/en/ladder/level?country=de', $this->pillHrefs($crawler)['Level (XP)']);
+        self::assertSame('/en/ladder/level?country=de', $this->pillHrefs($crawler)['Level']);
     }
 
     /**

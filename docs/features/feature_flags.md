@@ -73,7 +73,7 @@ queried). The "while hidden" branches went with it: the puzzle page Insights pan
 `PuzzleDetailController`'s `GetPlayerPrediction` call, the Picker card's old prediction row and its
 `GetPlayerPredictions` call, `PersonalEstimates::predictions()`. The membership benefits list Insights for everybody.
 Not gated by the flag and unchanged: `ImageEstimateGate` (picture-only estimates only where it passed) and
-`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (still `true` - flipped once `describe` is complete). A box `.env` that
+`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` (`false` since 2026-12-11 - image traits count like every other group). A box `.env` that
 still sets the flag is harmless - nothing reads it.
 
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)

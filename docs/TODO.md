@@ -2246,8 +2246,8 @@ Shipped: [`features/first-try-integrity.md`](features/first-try-integrity.md).
       `times_predictions` reads as `times` (`CollectionDisplayMode::effective()`, no migration). Optional later: a
       data migration of the stored value, then drop the enum case
 - [ ] Decide whether the Picker's budget / gap filters read picture estimates at k = 0 (measure the Picker then)
-- [ ] Flip `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` to `false` once `describe` is complete (Photo / Drawn and
-      collage grid come from it; 88.7 % on 2026-12-10, the describe run on the M3 continues)
+- [x] `SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` flipped to `false` on 2026-12-11 (Jan; `describe` at 98.1 %, the
+      rest lands within hours): image traits can now be strengths / weak spots
 - [ ] `_insights.scss` into its own Encore entry now that the page is public (see above)
 - [ ] Jan: an announcement modal for the Insights launch? (`docs/features/announcement-modals.md`, plan §8.4)
 

@@ -559,9 +559,9 @@ the whole range lies below −1.5 %, weak spot above +1.5 %, else about usual; u
 **Skill map** (`SkillMapBuilder`): groups brand (the 9 with most results; label = brand name), piece count (only with ≥ 2
 classes in the selection), difficulty (tier, 0 = not rated yet), situation, personality (§1) and image traits (§1). Each
 segment carries its 10 fastest results against your usual (`drillDownTimeIds` - hydrate them when the drill-down opens).
-Strengths / weak spots: every segment with that verdict, clearest first. **Image traits are a preview group** until
-the picture backfill is complete (`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW`): shown, never a strength, weak spot or
-finding.
+Strengths / weak spots: every segment with that verdict, clearest first. Image traits were a preview group (shown,
+never a strength, weak spot or finding) while the picture backfill ran; since 2026-12-11
+`SkillMapBuilder::IMAGE_TRAITS_ARE_PREVIEW` is `false` and they count like every other group.
 
 ### 7. Expected vs actual and prediction accuracy
 

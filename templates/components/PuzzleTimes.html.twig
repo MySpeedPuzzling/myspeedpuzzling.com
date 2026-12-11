@@ -419,6 +419,11 @@
         {% endif %}
 
         {% set rowsBelowCount = this.rowsBelowCount %}
+        {#- The compact applause + comments control of the rows on screen (ranked and relax - docs/features/home-feed/
+            phase-3-reactions-share.md "Everywhere", Jan 2026-12-11): one statement each for the render, none while
+            hidden from the viewer; a guest's sign-in returns to the puzzle, never to the component's endpoint -#}
+        {%- set lb_social = result_social_for(this.socialTimeIds) -%}
+        {%- set lb_social_return = path('puzzle_detail', {puzzleId: this.puzzleId}) %}
 
         {# The table never scrolls sideways: the name column takes what rank and time leave and names truncate.
            A row opens the result detail (date, PPM, every attempt, chart) in the modal, loaded on demand
@@ -477,10 +482,22 @@
                             {%~ endif %}
                             {#~ An imported result nobody has claimed already shows its team's name in the people cell - no badge repeating it #}
                             {%~ set nobody_claimed = best.players is defined and best.players|filter(p => p.anonymousSlot is null) is empty %}
+                            {#~ The row's result: applause + comments after the pills (none on a masked row) #}
+                            {%~ set row_social %}
+                                {{- include('result_social/_compact_social.html.twig', {
+                                    time_id: best.timeId,
+                                    rx: lb_social.rx[best.timeId|lower]|default(null),
+                                    rc: lb_social.rc[best.timeId|lower]|default(null),
+                                    people: best.players is defined ? best.players : [best],
+                                    return_url: lb_social_return,
+                                    surface: 'lb',
+                                }) -}}
+                            {% endset %}
                             {{~ include('_leaderboard_time_badges.html.twig', {
                                 time: best,
                                 attempts: aggregated_solver|length,
                                 photos: this.photoCounts[best.timeId] ?? 0,
+                                facts: row_social,
                             }|merge(nobody_claimed ? {} : {team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
                         </td>
 
@@ -640,7 +657,18 @@
                                             {%~ endif %}
                                             {#~ The camera as on a ranked row: photos of the result the row opens that the viewer may see #}
                                             {%~ set relax_photos = this.relaxPhotoCounts[lead.timeId] ?? 0 %}
-                                            {%~ if relax_row|length > 1 or relax_photos > 0 %}
+                                            {#~ The newest solve's applause + comments (the result the row opens) #}
+                                            {%~ set relax_social %}
+                                                {{- include('result_social/_compact_social.html.twig', {
+                                                    time_id: lead.timeId,
+                                                    rx: lb_social.rx[lead.timeId|lower]|default(null),
+                                                    rc: lb_social.rc[lead.timeId|lower]|default(null),
+                                                    people: lead.players,
+                                                    return_url: lb_social_return,
+                                                    surface: 'relax',
+                                                }) -}}
+                                            {% endset %}
+                                            {%~ if relax_row|length > 1 or relax_photos > 0 or relax_social|trim is not empty %}
                                                 <span class="lb-relax-extras">
                                                     {%- if relax_row|length > 1 -%}
                                                         {{ include('_result_pill.html.twig', {kind: 'attempts', label: '×' ~ relax_row|length, title: 'relax_solvers.solved_times'|trans({'%count%': relax_row|length})}) }}
@@ -648,6 +676,7 @@
                                                     {%- if relax_photos > 0 -%}
                                                         {{ include('_result_pill.html.twig', {kind: 'photos', count: relax_photos, testid: 'result-photos-count'}) }}
                                                     {%- endif -%}
+                                                    {{- relax_social -}}
                                                 </span>
                                             {%~ endif %}
                                         </td>

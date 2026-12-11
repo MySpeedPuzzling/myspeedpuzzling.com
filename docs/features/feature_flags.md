@@ -438,7 +438,11 @@ still sets the flag is harmless - nothing reads it.
   (the link), `templates/edit-profile.html.twig` + `PushNotificationSettingsController` (the switches),
   `templates/home_feed/_settings_form.html.twig` (the "Also as a notification" line under Customize feed's
   beat_your_time), `GetNotifications::socialRowsShown()` (which bell rows the list, badge and dropdown show) and the
-  receivers (`ReactionNotifications`, `NotifyFasterThanYouHandler`)
+  receivers (`ReactionNotifications`, `NotifyFasterThanYouHandler`); since 2026-12-11 also every list's compact
+  control (`result_social/_compact_social.html.twig` through `result_social_for()`: the feed's group rows, the puzzle
+  page's leaderboard + relax board, the Times boards + their added rows, Solved puzzles) and the Recent activity page's
+  footer - docs/features/home-feed/phase-3-reactions-share.md "Everywhere" (no flag of its own; `FEED_COMMENTS` gates
+  their 💬 the same way)
 - **Switch on:** Jan, after trying it as admin on production (web, iOS, Android) **and after approving the privacy
   policy lines for reactions and after they are live** (the PR's draft, D-legal). Kill switch: `0`
 - **Kill switch:** `0` empties the two types from a non-admin's list, bell badge, dropdown and the apps' badge at once

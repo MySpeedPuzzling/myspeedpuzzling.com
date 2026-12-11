@@ -92,53 +92,6 @@ SQL;
     }
 
     /**
-     * The applause of many results as plain numbers - the profile's Solved puzzles list, which shows counts only
-     * (docs/features/home-feed/phase-3-reactions-share.md "On the profile"): ONE grouped statement however many rows
-     * are shown (no id cap - "Show more" grows the list by 50), applause on results that may be applauded only
-     * (GetReactableResult::sqlReactable()), results without any left out. Unfiltered aggregates like countsFor().
-     *
-     * @param list<string> $timeIds
-     * @return array<string, int> keyed by the time id (lower case); only counts above 0
-     */
-    public function applauseTotals(array $timeIds): array
-    {
-        $ids = array_values(array_unique(array_map('strtolower', array_filter($timeIds, static fn (string $id): bool => Uuid::isValid($id)))));
-
-        if ($ids === []) {
-            return [];
-        }
-
-        $reactable = GetReactableResult::sqlReactable('pst', 'p');
-
-        $sql = <<<SQL
-SELECT r.solving_time_id AS time_id, COUNT(r.id) AS applause
-FROM result_reaction r
-    INNER JOIN puzzle_solving_time pst ON pst.id = r.solving_time_id
-    INNER JOIN puzzle p ON p.id = pst.puzzle_id
-WHERE r.solving_time_id IN (:ids)
-    AND r.kind = 'applause'
-    AND {$reactable}
-GROUP BY r.solving_time_id
-SQL;
-
-        /** @var list<array{time_id: string, applause: int}> $rows */
-        $rows = $this->database->executeQuery($sql, [
-            'ids' => $ids,
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ], [
-            'ids' => ArrayParameterType::STRING,
-        ])->fetchAllAssociative();
-
-        $totals = [];
-
-        foreach ($rows as $row) {
-            $totals[strtolower($row['time_id'])] = (int) $row['applause'];
-        }
-
-        return $totals;
-    }
-
-    /**
      * "Who applauded": the viewer first ("You"), then the people they follow (their favourites), then newest first.
      * Players the viewer blocks are left out (one way, the viewer's own blocks - the list never says how many); a player
      * private to the viewer is never a row - only counted for the closing line of the last page - except the viewer

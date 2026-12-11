@@ -88,6 +88,10 @@ final class HomeFeedCanaryTest extends WebTestCase
     #[DataProvider('provideSurfaces')]
     public function testABlockedPlayerIsNowhere(string $url): void
     {
+        // Applause and comments on (production since 2026-12-11): the finish cards' footers and the group rows' compact
+        // control (phase-3-reactions-share.md "Everywhere") are part of every surface
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $browser = self::createClient();
         $url = $this->seedBlockedPlayerEverywhere($url);
 
@@ -247,6 +251,9 @@ final class HomeFeedCanaryTest extends WebTestCase
 
     public function testAPrivatePlayerIsNamedToHerFriendOnly(): void
     {
+        // Applause and comments on: the footers and the group rows' compact control must not carry her either
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
         $browser = self::createClient();
         self::seedHomeFeed(self::getContainer(), [self::PRIVATE]);
 
@@ -258,6 +265,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         $groupRows = self::groupRowsOfTheWholeLog();
         $browser->request('GET', $groupRows);
         self::assertStringContainsString(self::PRIVATE_NAME, (string) $browser->getResponse()->getContent(), 'Her friend does not see her in a group\'s rows - no canary.');
+        self::assertStringContainsString('social-compact', (string) $browser->getResponse()->getContent(), 'The group\'s rows have no applause + comments control - no canary.');
 
         foreach ([self::STRANGER, self::BYSTANDER] as $viewer) {
             TestingLogin::asPlayer($browser, $viewer);

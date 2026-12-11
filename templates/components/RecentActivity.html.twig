@@ -24,17 +24,18 @@
                         {% set row_id_prefix = this.playerId is not null ? 'player' : 'all' %}
                         {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
                         {% set difficulty_tiers = this.difficultyTiers %}
-                        {#- On the profile each result gets the feed post's footer (FEED_REACTIONS visible -
-                            phase-3-reactions-share.md "On the profile", Jan 2026-12-10): one counts statement and one
-                            comment summaries statement for the whole list, never one per row; the global Recent activity
-                            page keeps its rows as they are -#}
-                        {%- set social = this.isOnProfile and reactions_visible() -%}
+                        {#- Each result gets the feed post's footer (FEED_REACTIONS visible - phase-3-reactions-share.md
+                            "On the profile", Jan 2026-12-10; the Recent activity page too since "Everywhere", 2026-12-11):
+                            one counts statement and one comment summaries statement for the whole list, never one per
+                            row. A guest's sign-in returns to the page - the profile or Recent activity - never to the
+                            component's endpoint (the page refreshes itself through it) -#}
+                        {%- set social = reactions_visible() -%}
                         {%- if social -%}
                             {%- set social_ids = this.items|map(i => i.id) -%}
                             {%- set rx_counts = result_reaction_counts(social_ids) -%}
                             {%- set rc_summaries = result_comment_summaries(social_ids) -%}
                             {%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
-                            {%- set profile_url = path('player_profile', {playerId: this.playerId}) -%}
+                            {%- set profile_url = this.isOnProfile ? path('player_profile', {playerId: this.playerId}) : path('recent_activity') -%}
                         {%- endif %}
                         {% for item in this.items %}
                             {% set is_own_row = this.isOnProfile is same as false and logged_user.profile is not null and (

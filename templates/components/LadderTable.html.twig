@@ -52,6 +52,11 @@
             {% set ranks = this.ranks %}
             {% set gaps_before = this.gapsBefore %}
             {% set all_gaps = this.gaps %}
+            {#- The rows' compact applause + comments control (phase-3-reactions-share.md "Everywhere"): one statement each
+                for the table, none while hidden from the viewer; a guest's sign-in returns to the page, never to the
+                component's endpoint -#}
+            {% set board_social = result_social_for(items|map(i => i.timeId)) %}
+            {% set board_return_url = app.request.attributes.get('_route') == 'ux_live_component' ? path('records') : app.request.requestUri %}
             {% for solving_time in items %}
                 {# Full board: "⋯ N more" reveals exactly the rows it counts. Overview: a quiet "⋯" before the viewer's own row #}
                 {% if gaps_before[loop.index0] is defined %}

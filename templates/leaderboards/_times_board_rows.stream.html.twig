@@ -5,6 +5,10 @@
 -#}
 {%- set component = 'SpeedPuzzling\\Web\\Component\\LadderTable::' -%}
 {%- set gap_id = constant(component ~ 'GAP_ROW_ID') -%}
+{#- The new rows' compact applause + comments control: one statement each for the answer (phase-3-reactions-share.md
+    "Everywhere"); a guest's sign-in returns to the Records page, never to this endpoint -#}
+{%- set board_social = result_social_for(rows|map(r => r.timeId)) -%}
+{%- set board_return_url = path('records') -%}
 {%- set rows_html -%}
     {%- for solving_time in rows -%}
         {{ include('leaderboards/_times_board_row.html.twig', {

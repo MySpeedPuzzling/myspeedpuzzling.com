@@ -204,16 +204,20 @@ the post's footer" - Jan's round 2, 2026-12-09).
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
-- **On the profile** (Jan 2026-12-10, doc "On the profile"): Recent activity (`RecentActivity` with `isOnProfile` only)
+- **Recent activity** (Jan 2026-12-10, doc "On the profile"; the global page too since 2026-12-11): `RecentActivity`
   rows get THE footer (`result_social/_recent_activity_footer.html.twig`, `data-live-ignore` + `data-row-link-ignore`,
-  guest return = the profile) for results `ReactionCounts::$reactable` says may be applauded
-  (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`); Solved puzzles shows
-  counts only (`.result-social-count` facts, > 0, summed over the row's attempts) from `result_applause_totals()` /
-  `result_comment_totals()` (no id cap). One statement per list for each: + 4 on the profile with both flags on, + 0
-  off (markup byte-identical). Nothing on the puzzle page or leaderboards. Guards `ProfileSocialTest` + the canaries.
-  The feed's group rows (puzzle group, busy, more) show the same counts-only group (`result_social/_count_group.html.twig`,
-  every time of a "×N" row summed): ids of the inline groups read once per page in `_cards.html.twig`, a lazily opened
-  group reads its own in `group_frame.html.twig` (Jan 2026-12-11) - `HomeFeedGroupCountsTest`.
+  guest return = the profile / `/recent-activity`) for results `ReactionCounts::$reactable` says may be applauded
+  (`GetReactableResult::sqlReactable()` = the gate as SQL, `GetReactableResultAgreementTest`).
+- **Everywhere** (Jan 2026-12-11, doc "Everywhere", no flag of its own): every other list row of a result carries the
+  compact control `result_social/_compact_social.html.twig` (the footer's `_reactions` + `_comments_entry` unchanged in
+  `.social-compact` - the react / comment answers morph it like any copy; toggle at 0 for signed-in others, guests and
+  own rows counts only above 0; `people` → own, label, masked = no control; id `sc-<surface>-<time>`, `data-live-ignore`,
+  return = the page): feed group rows (inline `_cards.html.twig`, opened `group_frame.html.twig`), puzzle leaderboard +
+  relax board (`PuzzleTimes::getSocialTimeIds()`), Times boards + `LadderRowsController` rows, Solved puzzles. One row =
+  one result's own counts ("×N" = its best time, Solved puzzles = the result it opens; never summed). Data
+  `result_social_for(ids)` = `countsFor()` + `summariesFor(max: null)`, one statement each per list, none while hidden.
+  Skipped: rating / XP boards (rows are players). Guards `ListSocialQueryBudgetTest`, `PuzzleDetailQueryBudgetTest`,
+  `ProfileSocialTest`, `HomeFeedGroupSocialTest`, `PuzzleTimesSocialTest`, the canaries.
 - **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.

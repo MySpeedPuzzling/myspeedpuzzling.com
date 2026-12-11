@@ -147,6 +147,45 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The lists' applause + comments control (docs/features/home-feed/phase-3-reactions-share.md "Everywhere"): an
+     * imported result's leaderboard row carries none (no tracker - GetReactableResult::sqlReactable()), while the
+     * tracked rows of the same board do
+     */
+    public function testAnImportedResultsLeaderboardRowHasNoSocialControl(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            self::ensureKernelShutdown();
+            $this->browser = self::createClient();
+            [$pals, $crew] = $this->seed();
+            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+            $this->page('/en/puzzle/' . self::PUZZLE);
+
+            $teams = $this->createLiveComponent('PuzzleTimes', [
+                'puzzleId' => self::PUZZLE,
+                'piecesCount' => 1000,
+                'category' => 'group',
+            ], $this->browser);
+            $teams->setRouteLocale('en');
+            $html = $teams->render()->toString();
+            self::assertStringContainsString(self::PALS, $html, 'The imported results are not on the board - no canary.');
+
+            foreach ([$pals, $crew] as $result) {
+                self::assertStringNotContainsString('sc-lb-' . $result->id->toString(), $html, 'An imported result carries the applause + comments control.');
+                self::assertStringNotContainsString('rx-' . $result->id->toString(), $html);
+            }
+
+            $solo = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'piecesCount' => 500, 'category' => 'solo'], $this->browser);
+            $solo->setRouteLocale('en');
+            self::assertStringContainsString('social-compact', $solo->render()->toString(), 'The tracked rows carry no control - no canary.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
     public function testPagesShowEveryAnonymousTeamAsItsOwnResult(): void
     {
         [$pals, $crew] = $this->seed();

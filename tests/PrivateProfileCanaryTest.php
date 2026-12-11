@@ -134,7 +134,73 @@ final class PrivateProfileCanaryTest extends WebTestCase
     #[DataProvider('providePagesWhereFriendsSeeThePrivatePlayer')]
     public function testOnlyTheAllowedFriendSeesThePrivatePlayer(string $url, string $needle = self::OWNER_NAME): void
     {
-        $this->assertOnlyTheFriendSees(self::createClient(), $url, $needle);
+        // Applause and comments on (production since 2026-12-11): the rows' controls name nobody the viewer may not see
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $this->assertOnlyTheFriendSees(self::createClient(), $url, $needle);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * The lists' applause + comments control (phase-3-reactions-share.md "Everywhere", 2026-12-11) - the puzzle page's
+     * leaderboard (her solo row and her pair's row), the pairs board, the Recent activity page: a stranger gets controls on
+     * the rows but none on her masked row and nothing of her in any of them (the hands' label names the people shown
+     * only); her friend's label names her
+     */
+    public function testTheListControlsNameHerForTheFriendOnly(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $pages = [
+                '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01 => '.social-compact',
+                '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01 => '.social-compact',
+                '/en/ladder/pairs/1000-pieces' => '.social-compact',
+                '/en/recent-activity' => '.ra-post-footer',
+            ];
+            $friendSees = false;
+
+            foreach ([...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
+                TestingLogin::asPlayer($browser, $viewerId);
+
+                foreach ($pages as $url => $selector) {
+                    $crawler = new Crawler($this->get($browser, $url));
+                    $controls = $crawler->filter($selector);
+                    self::assertGreaterThan(0, $controls->count(), "{$url}: no applause + comments control - it is no canary.");
+
+                    // A row whose every person is masked ("Hidden Puzzler") carries no control at all
+                    $crawler->filter('tr')->each(static function (Crawler $row) use ($url): void {
+                        $names = $row->filter('.lb-name');
+
+                        if ($names->count() > 0 && $names->count() === $row->filter('.lb-name.text-muted')->count()) {
+                            self::assertCount(0, $row->filter('.social-compact'), "{$url}: a masked row carries the applause + comments control.");
+                        }
+                    });
+
+                    $controls->each(function (Crawler $control) use ($viewerId, $url, &$friendSees): void {
+                        if ($viewerId === self::FRIEND) {
+                            $friendSees = $friendSees || str_contains($control->outerHtml(), self::OWNER_NAME);
+
+                            return;
+                        }
+
+                        self::assertStringNotContainsString(self::OWNER_NAME, $control->outerHtml(), "{$url}: a control names her.");
+                        self::assertStringNotContainsString(self::OWNER, $control->outerHtml(), "{$url}: a control carries her id.");
+                        self::assertStringNotContainsStringIgnoringCase('player2', $control->outerHtml(), "{$url}: a control carries her code.");
+                    });
+                }
+            }
+
+            self::assertTrue($friendSees, 'No control names her to her friend - the label is no canary.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     /**
@@ -2708,7 +2774,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
     /**
      * Applause and comments on the profile (phase-3-reactions-share.md / phase-4-comments.md "On the profile"): her
      * applause and her comment on her friend's result are counted on the friend's profile for a stranger - numbers only:
-     * neither the Recent activity footer nor the Solved puzzles counts carry her name, code or id
+     * neither the Recent activity footer nor the Solved puzzles row's compact control ("Everywhere") carry her name, code
+     * or id
      */
     public function testTheProfileCountsNameNobody(): void
     {
@@ -2734,9 +2801,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertCount(1, $footer, 'No footer on the friend\'s result - it is no canary.');
             self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()), 'Her applause is not counted - it is no canary.');
             self::assertSame('1', trim($footer->filter('.rc-entry-n-' . $friendsTime)->text()), 'Her comment is not counted - it is no canary.');
-            self::assertGreaterThan(0, $crawler->filter('.result-social-count')->count(), 'No Solved puzzles counts - it is no canary.');
+            self::assertSame('1', trim($crawler->filter('#sc-solved-solo-' . $friendsTime . ' .rc-entry-n-' . $friendsTime)->text()), 'No Solved puzzles control counting her comment - it is no canary.');
 
-            $crawler->filter('.ra-post-footer, .result-social-count')->each(static function (Crawler $node): void {
+            $crawler->filter('.ra-post-footer, .social-compact')->each(static function (Crawler $node): void {
                 self::assertStringNotContainsString(self::OWNER_NAME, $node->outerHtml(), 'The profile counts name her.');
                 self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), 'The profile counts carry her id.');
                 self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), 'The profile counts carry her code.');

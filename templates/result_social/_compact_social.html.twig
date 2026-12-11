@@ -1,0 +1,66 @@
+{#
+    The compact social control of a result in a list (docs/features/home-feed/phase-3-reactions-share.md "Everywhere",
+    Jan 2026-12-11: "I would do it everywhere i think, lets try it"): applause + count and 💬 + count on one quiet line -
+    the puzzle page's leaderboard and relax board, the times boards, the profile's Solved puzzles, the feed's group rows.
+    The same parts as THE footer, unchanged (_reactions.html.twig = the toggle the react answer morphs by its
+    `rx-<time id>.rx-sheet` classes, _comments_entry.html.twig = the `rc-entry-n-` / `rc-entry-unread-` counts the comment
+    answers and the refresh hooks update) - only smaller, by the wrapper's class (.social-compact, _result-social.scss).
+
+    Who sees what (the footer's rules):
+      - a signed-in viewer on somebody else's result: the toggle and the bubble, also at 0 (so one can applaud)
+      - a guest: each only above 0 (the hands sign in, the count opens who applauded)
+      - the viewer's own result: counts only, nothing at 0 (a bare 💬 invites others, never yourself)
+      - applause only while reactions_shown(), comments only while comments_shown(); nothing for a result that may not be
+        applauded (rx.reactable = GetReactableResult::sqlReactable(): needs verification, unfinished, relay, tracker-less,
+        secret puzzle), nothing for a masked row (nobody of its people shown to the viewer) or a row without a result
+    Carries the time id only - never a player id (the canaries).
+
+    The wrapper is `data-live-ignore` (a Live re-render neither undoes an applause the stream answer morphed in nor keeps
+    a node twice) with an id of its surface and result, so a morph never keeps one row's control on another row;
+    `data-row-link-ignore`: a near miss between the icons never opens the row.
+
+    Inputs:
+      - time_id (null|string)
+      - rx (null|ReactionCounts), rc (null|CommentSummary): from result_social_for() - one statement each for the list
+      - people (list): the result's people as the row has them - PuzzleSolver, Puzzler, FeedMember, SolvedPuzzle (any
+        object with playerId, playerName, playerCode, isPrivate = private to this viewer, and optionally anonymousSlot).
+        From them: own (the viewer is one of them), the hands' label ("Applaud Anna's finish" - the names the viewer is
+        shown; none = "Applaud") and masked (nobody of them shown to the viewer, and not the viewer's own: no control)
+      - return_url (string): where a guest's sign-in returns - the page, never a component's or a fragment's endpoint
+      - surface (string): a short word for the wrapper's id (lb, relax, ladder, solved, feed)
+#}
+{%- set rx = rx|default(null) -%}
+{%- if time_id|default(null) is not null and rx is not null and rx.reactable -%}
+    {%- set tid = time_id|lower -%}
+    {%- set rc = rc|default(null) -%}
+    {%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
+    {%- set people = people|default([])|filter(p => p is not null and p.playerId is not null and (p.anonymousSlot ?? null) is null) -%}
+    {%- set own = viewer_id is not null and viewer_id in people|map(p => p.playerId) -%}
+    {%- set names = people|filter(p => not p.isPrivate or p.playerId is same as viewer_id)|map(p => player_display_name(p.playerName, p.playerCode)) -%}
+    {%- set mode = viewer_id is null ? 'guest' : (own ? 'own' : 'react') -%}
+    {%- set show_rx = reactions_shown() and (mode == 'react' or rx.applause > 0) -%}
+    {%- set show_rc = comments_shown() and rc is not null and rc.threadShown and (mode == 'react' or rc.count > 0) -%}
+    {%- if (show_rx or show_rc) and (own or names is not empty) -%}
+        <span class="social-compact{{ is_android() ? ' is-android' }}" id="sc-{{ surface }}-{{ tid }}" data-live-ignore data-row-link-ignore>
+            {%- if show_rx -%}
+                {{ include('result_social/_reactions.html.twig', {
+                    time_id: tid,
+                    counts: rx,
+                    mode: mode,
+                    inline: false,
+                    label: names is not empty ? 'reactions.applaud_finish'|trans({'%name%': names|join(', ')}) : null,
+                    return_url: return_url,
+                }) }}
+            {%- endif -%}
+            {%- if show_rc -%}
+                {{ include('result_social/_comments_entry.html.twig', {
+                    time_id: tid,
+                    url: path('puzzle_result_detail', {timeId: tid, focus: 'comments'}),
+                    count: rc.count,
+                    unread: rc.unread,
+                    in_modal: is_web(),
+                }) }}
+            {%- endif -%}
+        </span>
+    {%- endif -%}
+{%- endif -%}

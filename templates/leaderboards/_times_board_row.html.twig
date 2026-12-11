@@ -2,7 +2,9 @@
     One row of a Times board (LadderTable - the /ladder overview's tables and the full board) and of the rows the full
     board's "Show more" and gap row add (LadderRowsController): rank · image · whoever solved it with the puzzle · time.
     Inputs: solving_time (SolvedPuzzle), rank (int), gaps ({leader, faster}, LadderTable::gapsOf()), row_id (null on the
-    overview), difficulty_tiers (null|array, members only), position (1-based place in the table, for the image's loading)
+    overview), difficulty_tiers (null|array, members only), position (1-based place in the table, for the image's loading),
+    board_social (result_social_for() of the rows - one statement each per table or per "Show more" answer),
+    board_return_url (the board's page - a guest's sign-in returns there)
 -#}
 {# The viewer's own row - solo, or a pair/team they are a member of (not only the one who tracked it) #}
 {% set is_own_row = logged_user.profile is not null and (
@@ -44,7 +46,18 @@
         <div class="ps-puzzle-sub">{{ solving_time.manufacturerName }}</div>
 
         <div class="ps-tags">
-            {{ include('_leaderboard_time_badges.html.twig', {time: solving_time, attempts: solving_time.solvedTimes}) }}
+            {#- The row's result: applause + comments after the pills (phase-3-reactions-share.md "Everywhere") -#}
+            {% set row_social %}
+                {{- include('result_social/_compact_social.html.twig', {
+                    time_id: solving_time.timeId,
+                    rx: (board_social.rx|default({}))[solving_time.timeId|lower]|default(null),
+                    rc: (board_social.rc|default({}))[solving_time.timeId|lower]|default(null),
+                    people: solving_time.players is null ? [solving_time] : solving_time.players,
+                    return_url: board_return_url,
+                    surface: 'ladder',
+                }) -}}
+            {% endset %}
+            {{ include('_leaderboard_time_badges.html.twig', {time: solving_time, attempts: solving_time.solvedTimes, facts: row_social}) }}
         </div>
     </td>
 

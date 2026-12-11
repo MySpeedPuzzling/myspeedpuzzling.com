@@ -1237,7 +1237,8 @@ features gets none on somebody else's result) and only for a result that may be 
 the gate's rule as SQL, pinned to `forViewer()` by `GetReactableResultAgreementTest` (the list cannot ask the gate per
 row). The wrapper is `data-live-ignore` (a Live re-render neither undoes an applause the stream answer morphed in nor
 keeps a node it added twice) and `data-row-link-ignore`; a guest's sign-in returns to the profile, never to the
-component's endpoint. **Solved puzzles** (`_player_solvings.html.twig`) shows counts only: the applause and comment icons
+component's endpoint. **Solved puzzles** (`_player_solvings.html.twig`; superseded 2026-12-11 by the compact control -
+"Everywhere" below - as is "nothing on the puzzle page or the leaderboards") shows counts only: the applause and comment icons
 with a number as quiet `.result-fact` items after the row's pills, only above 0, summed over the row's attempts (the
 ones its result detail lists), no controls. Statements: Recent activity `result_reaction_counts()` +
 `result_comment_summaries()`, Solved puzzles `result_applause_totals()` (`GetResultReactions::applauseTotals()`,
@@ -1246,3 +1247,48 @@ cap ("Show more" grows the list by 50): the profile costs + 4 with both flags on
 23), + 1 for a viewer who hid both, + 0 with the flags off (the markup byte-identical). Nothing on the puzzle page or the
 leaderboards. Guards: `ProfileSocialTest` (per viewer kind, opt-outs, flags off, Live re-render and "Show more", no
 player id in the new markup, the budget), `BlocklistCanaryTest` / `PrivateProfileCanaryTest` (the profile counts).
+
+### Everywhere (2026-12-11)
+
+Jan, looking at a busy feed card ("Charlène finished 40 puzzles", rows of relax solves that show nothing - the
+counts-only group hid at 0, so nobody could applaud a grouped finish from the feed): "I would do it everywhere i think,
+lets try it", and on another player's Solved puzzles: "on player profile neither solved puzzle i still cant see it
+there". No switch of its own ("you do not need to add the switch, do it for everyone"): it follows `reactions_shown()` /
+`comments_shown()` (the live `FEED_REACTIONS` / `FEED_COMMENTS` flags and the viewer's opt-outs) and the gate.
+
+- **The compact control** `result_social/_compact_social.html.twig`: applause + count and 💬 + count on one quiet line
+  after a list row's pills - THE footer's own parts, unchanged (`_reactions.html.twig` keeps its `rx-<time>.rx-sheet`
+  classes, so the react answer morphs every copy on the page; `_comments_entry.html.twig` keeps `rc-entry-n-` /
+  `rc-entry-unread-` and the "N new" pill), only smaller by the wrapper `.social-compact` (`_result-social.scss`: icons
+  1 rem, numbers .75 rem grey, applauded = the primary fill; 44 px / 48 dp targets from padding hanging around the 16 px
+  line - the hands' extra padding hangs left so the icon starts on the wrapper's edge). The rules are the footer's: a
+  signed-in viewer on somebody else's result gets the toggle and the bubble at 0 too; a guest each only above 0 (the
+  hands sign in, the count opens who applauded); the viewer's own result counts only, nothing at 0; nothing for a result
+  `ReactionCounts::$reactable` refuses (needs verification, unfinished, relay, tracker-less, secret puzzle) and nothing on
+  a masked row - the partial takes the row's `people` and derives own, the hands' label ("Applaud Anna's finish" - names
+  shown to the viewer only) and masked (nobody of them shown). The wrapper is `data-live-ignore` + `data-row-link-ignore`
+  with the id `sc-<surface>-<time>`, so a Live morph never keeps one row's control on another row; every caller passes
+  the page as the guest's return address (never a component's or a fragment's endpoint). Carries the time id only.
+- **Data**: `result_social_for(timeIds)` (`ResultSocialTwigExtension::listSocial()`) = `GetResultReactions::countsFor()`
+  + `GetResultComments::summariesFor(…, max: null)` - one statement each per list, no id cap (the counts endpoint keeps
+  `MAX_IDS`); none while neither applause nor comments are shown to the viewer, the comments one only while comments
+  are. `applauseTotals()` / `shownTotals()`, `result_applause_totals()` / `result_comment_totals()` and
+  `_count_group.html.twig` are gone.
+- **Surfaces**: the feed's group rows (puzzle group, busy, more; inline from `_cards.html.twig`, a lazily opened group
+  from `group_frame.html.twig`); the puzzle page's leaderboard and "Solved in relax mode" (`PuzzleTimes::getSocialTimeIds()`
+  = the rows on screen, one read per render for both tables); the Times boards on Records (`LadderTable`) and each
+  "Show more" / gap answer (`LadderRowsController`'s stream); the profile's Solved puzzles (`PlayerSolvedPuzzles`, Solo /
+  Pair / Team, "Show more"); the global Recent activity page gets THE footer like the profile's
+  (`_recent_activity_footer.html.twig`, return = `/recent-activity`). Skipped: the MSP Rating and XP / AP / Karma
+  boards (their rows are players, not results) and the result detail (has the full footer).
+- **One result per row, its own counts** (never summed): a "×N" feed row carries the control of its best time, a Solved
+  puzzles row the one of the result it opens (its first attempt) - the react answer and the refresh hooks write that one
+  result's numbers, so a sum would jump after a tap. Applause or comments on a row's other attempts show on the result
+  detail, no longer on the row.
+- **Statements** (both flags on): puzzle page + 2 when it has results (guest 13 → 15, player 21 → 23, member 23 → 25;
+  a puzzle without results + 0), a Times board + 2 and each added-rows answer + 2, the Recent activity page + 2, a lazily
+  opened group + 2, Solved puzzles + 2 as before (the profile still + 4); + 0 with the flags off (no control in the
+  markup). Guards: `PuzzleDetailQueryBudgetTest`, `ListSocialQueryBudgetTest`, `ProfileSocialTest`,
+  `HomeFeedGroupSocialTest`, `PuzzleTimesSocialTest` (a tab switch keeps every control on its row), the canaries
+  (`BlocklistCanaryTest` page and added-rows cases with the flags on, `PrivateProfileCanaryTest`
+  `testTheListControlsNameHerForTheFriendOnly`, `TrackerlessTimeCanaryTest`, `HomeFeedCanaryTest`).

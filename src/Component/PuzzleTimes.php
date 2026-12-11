@@ -622,6 +622,32 @@ final class PuzzleTimes
     }
 
     /**
+     * The results the rows on screen link - each ranked row's best time and each relax row's newest solve - for their
+     * compact applause + comments control (result_social_for(), docs/features/home-feed/phase-3-reactions-share.md
+     * "Everywhere"): one statement each for the whole render, never per row
+     *
+     * @return list<string>
+     */
+    public function getSocialTimeIds(): array
+    {
+        $timeIds = [];
+
+        foreach ($this->visibleTimes as $rows) {
+            $best = $rows[0] ?? null;
+
+            if ($best !== null) {
+                $timeIds[] = $best->timeId;
+            }
+        }
+
+        foreach ($this->relaxRows as $rows) {
+            $timeIds[] = $rows[0]->timeId;
+        }
+
+        return $timeIds;
+    }
+
+    /**
      * @param list<int> $sortedTimes
      * @return array<string, int>
      */

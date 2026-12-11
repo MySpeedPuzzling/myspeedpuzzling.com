@@ -531,8 +531,9 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * Every attempt of the rows rendered - a row's applause and comment counts are those of all its attempts, the ones
-     * its result detail lists (docs/features/home-feed/phase-3-reactions-share.md "On the profile")
+     * The result each rendered row links (its first attempt - the one the row shows and opens) - the row's compact
+     * applause + comments control is that result's (docs/features/home-feed/phase-3-reactions-share.md "Everywhere"):
+     * one statement each for every row shown, never per row
      *
      * @return list<string>
      */
@@ -541,8 +542,10 @@ final class PlayerSolvedPuzzles
         $timeIds = [];
 
         foreach ($this->getShownRows() as $group) {
-            foreach ($group as $solvedPuzzle) {
-                $timeIds[] = $solvedPuzzle->timeId;
+            $shown = $group[0] ?? null;
+
+            if ($shown !== null) {
+                $timeIds[] = $shown->timeId;
             }
         }
 

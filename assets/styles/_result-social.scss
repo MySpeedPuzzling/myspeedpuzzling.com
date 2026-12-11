@@ -310,32 +310,131 @@ a.rx-count-link {
     margin-top: .375rem;
 }
 
-// The row's applause + comments as one group (never split across lines), a fact's gap from what is before it
-.result-social-counts {
-    display: inline-flex;
-    gap: .5rem;
-    margin-left: .3125rem;
-    white-space: nowrap;
-}
-
-// The profile's Solved puzzles: a row's applause and comments as quiet facts (icon + number) after its pills - counts
-// only, no controls (the row opens the result detail, where they are)
-.result-social-count {
+// --- The compact control (lists) -------------------------------------------------------------------------------------
+// docs/features/home-feed/phase-3-reactions-share.md "Everywhere" (Jan 2026-12-11): the footer's own parts
+// (_reactions.html.twig + _comments_entry.html.twig, unchanged - the react answer and the comment answers morph them as
+// anywhere) in a quieter, smaller wrapper on the line of a list row's pills: icons 1 rem, numbers in the facts' size,
+// grey; applauded = the primary fill as in the footer. One group that never splits across lines. Every target stays
+// 44 px (48 dp) from padding hanging around the 16 px line, never visible height: the hands' extra padding hangs to the
+// left (24 + 16 + 4 = 44), so the icon starts on the wrapper's edge; the bubble's target hangs 14 px into its neighbours.
+.social-compact {
+    --post-icon: 1rem;
+    --post-hang: calc((var(--post-icon) - 44px) / 2);
     position: relative;
-    // The size of the facts beside it ("#3 of 5")
-    font-size: .8125rem;
+    z-index: 2;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: var(--post-icon);
+    margin-left: .5rem;
+    font-size: .75rem;
+    line-height: 1;
+    white-space: nowrap;
+    color: $gray-600;
+    vertical-align: middle;
 
-    > [aria-hidden] {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
+    &:first-child {
+        margin-left: 0;
     }
 
-    .rx-clap-icon,
-    .post-icon {
-        font-size: 1em;
+    .rx-row {
+        height: var(--post-icon);
+        margin-right: 0;
+        font-size: inherit;
+        color: inherit;
+    }
+
+    .rx-glyph {
+        width: 44px;
+        margin: var(--post-hang) 0 var(--post-hang) -24px;
+        padding: 0 4px 0 24px;
         color: $gray-600;
     }
+
+    .rx-clap.is-on {
+        color: $primary;
+    }
+
+    .rx-count {
+        padding-right: 8px;
+        color: $gray-600;
+
+        &:empty {
+            width: 8px;
+            padding: 0;
+        }
+    }
+
+    a.rx-count-link {
+        color: $gray-700;
+    }
+
+    .rx-clap.is-on + .rx-count {
+        color: $gray-900;
+    }
+
+    .post-action {
+        gap: 3px;
+        min-width: 44px;
+        height: 44px;
+        margin: var(--post-hang) -14px var(--post-hang) -10px;
+        padding: 0 14px;
+        color: $gray-600;
+    }
+
+    // Your own result's comments without applause shown: the bubble on the wrapper's edge
+    .post-action:first-child {
+        margin-left: -14px;
+    }
+
+    .post-count {
+        font-weight: $font-weight-medium;
+        color: $gray-600;
+    }
+
+    .post-unread {
+        padding: 2px 5px;
+        font-size: .625rem;
+    }
+
+    @media (hover: hover) {
+        .post-action:hover {
+            background: transparent;
+            color: $primary;
+        }
+    }
+
+    // Android: 48 dp targets, the same visible spacing
+    &.is-android {
+        --post-hang: calc((var(--post-icon) - 48px) / 2);
+
+        .rx-glyph {
+            width: 48px;
+            margin: var(--post-hang) 0 var(--post-hang) -28px;
+            padding: 0 4px 0 28px;
+        }
+
+        .rx-count {
+            height: 48px;
+        }
+
+        .post-action {
+            min-width: 48px;
+            height: 48px;
+            margin: var(--post-hang) -16px var(--post-hang) -12px;
+            padding: 0 16px;
+        }
+
+        .post-action:first-child {
+            margin-left: -16px;
+        }
+    }
+}
+
+// The feed's group rows: on the muted line under the puzzle / beside the people
+.hf-compact-sub .social-compact,
+.hf-compact-people .social-compact {
+    margin-left: .25rem;
 }
 
 // --- Who applauded ----------------------------------------------------------------------------------------------------

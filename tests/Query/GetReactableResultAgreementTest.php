@@ -93,7 +93,7 @@ final class GetReactableResultAgreementTest extends KernelTestCase
 
     /**
      * The profile's lists cannot ask the gate per row: they read "may be applauded" in their counts statement
-     * (GetReactableResult::sqlReactable() through GetResultReactions::countsFor() / applauseTotals()). It must say what
+     * (GetReactableResult::sqlReactable() through GetResultReactions::countsFor()). It must say what
      * the gate says of every time of the test database - a relay leg or a time without a brand (the gate does not open
      * them at all) is not reactable either.
      */
@@ -161,19 +161,20 @@ final class GetReactableResultAgreementTest extends KernelTestCase
         self::assertGreaterThan(0, $seen[true], 'The data must contain a reactable result');
         self::assertGreaterThan(0, $seen[false], 'The data must contain a result that is not reactable');
 
-        // applauseTotals() counts applause on reactable results only: one applause on every time, every id at once
+        // countsFor() reads every id at once (the lists' compact control - leaderboards, times boards, Solved puzzles):
+        // one applause on every time, each counted
         $connection->executeStatement('DELETE FROM result_reaction');
         $connection->executeStatement(
             "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at)
              SELECT gen_uuid_v7(), pst.id, (SELECT id FROM player ORDER BY id LIMIT 1), 'applause', " . TestClock::SQL_NOW . ' FROM puzzle_solving_time pst',
         );
-        $totals = $reactions->applauseTotals($timeIds);
+        $totals = $reactions->countsFor($timeIds, null);
 
         foreach ($timeIds as $timeId) {
-            self::assertSame($counts[$timeId]->reactable ? 1 : null, $totals[$timeId] ?? null, 'time ' . $timeId);
+            self::assertSame(1, $totals[$timeId]->applause, 'time ' . $timeId);
         }
 
-        self::assertGreaterThan(GetReactableResult::MAX_IDS, count($timeIds), 'The data must hold more results than the gate\'s id cap - applauseTotals() has none');
+        self::assertGreaterThan(GetReactableResult::MAX_IDS, count($timeIds), 'The data must hold more results than the gate\'s id cap - countsFor() has none');
     }
 
     /**

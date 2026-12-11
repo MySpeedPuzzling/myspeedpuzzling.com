@@ -1,10 +1,9 @@
 {# A group card's rows, opened (HomeFeedGroupController): the frame of _group_body.html.twig; nothing left = an empty list.
    Members see the difficulty corners and skill tiers here too - read for these rows only (two statements, none for others) #}
 {% set feed_tiers = home_feed_tiers([card]) %}
-{# The rows' applause and comment counts (one statement each, none while hidden from the viewer) #}
+{# The rows' compact applause + comments control (one statement each, none while hidden from the viewer) #}
 {% set group_time_ids = card.rows|filter(r => r.timeId is not null)|map(r => r.timeId) %}
-{% set group_applause = result_applause_totals(group_time_ids) %}
-{% set group_comments = result_comment_totals(group_time_ids) %}
+{% set group_social = result_social_for(group_time_ids) %}
 <turbo-frame id="{{ frame_id }}" class="d-block" target="_top">
     {{- include('home_feed/_group_rows.html.twig', {card: card}) -}}
 </turbo-frame>

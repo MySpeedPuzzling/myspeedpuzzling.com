@@ -9865,6 +9865,13 @@ collection_tools:
         size: "Etikettengröße"
         small: "Klein 64 × 38 mm (21 pro Bogen)"
         title: "Regaletiketten"
+    owner_solved:
+        label: "Von %name% gelegt oder nicht"
+        make_visible: "Anderen zeigen, welche du gelegt hast"
+        marker: "Von %name% gelegt"
+        not_solved: "Nicht von %name% gelegt"
+        share: "Gelegte teilen"
+        solved: "Von %name% gelegt"
     own:
         copies: "1 Exemplar|%count% Exemplare"
         in_collection: "In deiner Sammlung"

@@ -10,7 +10,9 @@ import { searchKeyMatcher } from '../search_fold.js';
  * difficulty tier chips + difficulty sort (members), listing type filter, price range filter,
  * and on a collection page (docs/features/collections/home-collection/README.md "Owner tools") the viewer's
  * Solved / Not solved and the owner's At home / Lent out chips plus the sorts of collections/_filter_tools.html.twig,
- * the chosen sort remembered per collection (sortKey value) in localStorage.
+ * the chosen sort remembered per collection (sortKey value) in localStorage. On somebody else's collection a viewer who
+ * may know the owner's solves also gets "Solved by <owner>" chips; a link's `?owner_solved=1|0` checks the chip group
+ * marked data-url-param="owner_solved" on connect (the owner's solves - nobody else has such a group, so it is ignored).
  *
  * All targets are optional - the controller gracefully handles missing elements. An item without the attribute a
  * filter reads (re-rendered by a turbo stream) is never hidden by that filter.
@@ -36,6 +38,8 @@ export default class extends Controller {
                              // pieces_asc, pieces_desc, brand, ean (collection cards' data-name / data-brand / data-ean);
                              // easiest / hardest (members) by data-difficulty-score, empty = not rated yet
         "solvedChip",        // Collection page: "" all, "1" solved, "0" not solved - items carry data-solved (the viewer's own)
+        "ownerSolvedChip",   // Somebody else's collection page: "" all, "1" / "0" solved by the owner - items carry
+                             // data-owner-solved, only for a viewer who may know them (CollectionOwnerSolves)
         "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
         "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
                              // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
@@ -59,6 +63,7 @@ export default class extends Controller {
 
         this.initializeFilters();
         this.updateVisibleCount();
+        this.applyUrlChips();
 
         if (this.hasSortSelectTarget) {
             // The sort chosen last time on this collection - only one this page still offers
@@ -72,6 +77,38 @@ export default class extends Controller {
             if (this.sortSelectTarget.value !== '') {
                 this.sort();
             }
+        }
+    }
+
+    // A shared link's chips (`?owner_solved=1`): checks the chip of that value in the group marked with the parameter's
+    // name. No such group on this page (a viewer who may not know the owner's solves, fewer than 4 puzzles) or another
+    // value: nothing happens - the collection shows unfiltered.
+    applyUrlChips() {
+        let params;
+
+        try {
+            params = new URLSearchParams(window.location.search);
+        } catch (e) {
+            return;
+        }
+
+        let applied = false;
+
+        [...this.solvedChipTargets, ...this.ownerSolvedChipTargets].forEach((chip) => {
+            const name = chip.dataset.urlParam;
+
+            if (!name || !params.has(name)) return;
+
+            const wanted = params.get(name);
+
+            if ((wanted === '1' || wanted === '0') && chip.value === wanted) {
+                chip.checked = true;
+                applied = true;
+            }
+        });
+
+        if (applied) {
+            this.filter();
         }
     }
 
@@ -285,6 +322,7 @@ export default class extends Controller {
         const priceRange = this.getPriceRange();
         this.availability = this.availabilityTargets.filter(checkbox => checkbox.checked).map(checkbox => checkbox.value);
         this.solved = this.checkedChip(this.solvedChipTargets);
+        this.ownerSolved = this.checkedChip(this.ownerSolvedChipTargets);
         this.lent = this.checkedChip(this.lentChipTargets);
 
         // Decide every item first, write afterwards - and only the styles that change
@@ -335,6 +373,11 @@ export default class extends Controller {
 
         // Solved / Not solved (the viewer's own), At home / Lent out (the owner's)
         if (this.solved && item.dataset.solved !== undefined && item.dataset.solved !== this.solved) {
+            return false;
+        }
+
+        // Solved by the owner (somebody else's collection, a viewer who may know it)
+        if (this.ownerSolved && item.dataset.ownerSolved !== undefined && item.dataset.ownerSolved !== this.ownerSolved) {
             return false;
         }
 
@@ -604,8 +647,8 @@ export default class extends Controller {
             checkbox.checked = false;
         });
 
-        // Solved / lent chips back to "All"
-        [...this.solvedChipTargets, ...this.lentChipTargets].forEach(chip => {
+        // Solved / solved by the owner / lent chips back to "All"
+        [...this.solvedChipTargets, ...this.ownerSolvedChipTargets, ...this.lentChipTargets].forEach(chip => {
             chip.checked = chip.value === '';
         });
 

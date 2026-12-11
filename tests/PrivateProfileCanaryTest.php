@@ -1071,6 +1071,42 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
     }
 
+    /**
+     * Her solves on her own collection page ("Solved by …" chips, the card's line and data-owner-solved -
+     * docs/features/collections/home-collection/README.md "Solved by the owner"): with her collection AND her Solved
+     * puzzles list public, a guest and strangers still learn nothing of her solves - she is private to them - while
+     * the friend gets them (her main collection holds PUZZLE_1000_03, which she solved in a team).
+     */
+    public function testHerSolvesOnHerCollectionShowForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE player SET puzzle_collection_visibility = 'public', solved_puzzles_visibility = 'public' WHERE id = :id",
+            ['id' => self::OWNER],
+        );
+        $url = '/en/puzzle-collection/' . self::OWNER;
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $content = $this->get($browser, $url);
+            // The collection itself is public - only her solves are not
+            self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_03, $content, 'No canary: her collection is not shown.');
+            self::assertStringNotContainsString('data-owner-solved', $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('collection-owner-solved', $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('ownerSolvedChip', $content, $viewer ?? 'guest');
+        }
+
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $content = $this->get($browser, $url);
+        self::assertMatchesRegularExpression('/data-puzzle-id="' . PuzzleFixture::PUZZLE_1000_03 . '"[^>]*data-owner-solved="1"/s', $content, 'No canary: the friend does not get her solves.');
+        self::assertStringContainsString('collection-owner-solved', $content);
+    }
+
     public function testRemovingTheFriendHidesThePlayerAgain(): void
     {
         $browser = self::createClient();

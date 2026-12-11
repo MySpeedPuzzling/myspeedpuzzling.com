@@ -15,6 +15,9 @@
       menu renders (it holds the owner's actions and the owner's list states)
     - viewer_puzzle_statuses: UserPuzzleStatuses of a signed-in visitor (collection pages of somebody else):
       their own wishlist heart in place of the owner's menu (puzzle/_wishlist_toggle.html.twig)
+    - owner_solved: puzzle id => true map of the owner's solves on somebody else's collection page, only for a viewer
+      who may know them (CollectionOwnerSolves), else null: the card's data-owner-solved and its "Solved by …" line
+    - owner_name: the owner's display name for that line
     - settings: SellSwapListSettings object (for 'sell-swap' context, currency display)
     - source_collection_id: For collection move action (collection context)
     - currentCollectionId: Current collection being viewed (collection context)
@@ -114,6 +117,7 @@
      {% set solved_statuses = isOwnProfile ? puzzle_statuses : viewer_puzzle_statuses|default(null) %}
      {% if solved_statuses is not null %}data-solved="{{ solved_statuses.isSolved(item.puzzleId) ? 1 : 0 }}"{% endif %}
      {% if isOwnProfile %}data-lent="{{ isLent ? 1 : 0 }}"{% endif %}
+     {% if owner_solved|default(null) is not null %}data-owner-solved="{{ owner_solved[item.puzzleId] is defined ? 1 : 0 }}"{% endif %}
      data-added="{{ item.addedAt|date('Y-m-d\\TH:i:s') }}"
      data-name="{{ item.puzzleName|search_fold }}"
      data-brand="{{ (item.manufacturerName ?? '')|search_fold }}"
@@ -187,6 +191,11 @@
                         <div class="fs-sm text-muted">
                             {{ item.manufacturerName ?? '-' }}
                         </div>
+
+                        {# The owner's solve, for somebody who may know it (CollectionOwnerSolves) - a quiet line, not a badge #}
+                        {% if page_context == 'collection' and owner_solved|default(null) is not null and owner_solved[item.puzzleId] is defined %}
+                            <small class="d-block text-muted collection-owner-solved" data-testid="collection-owner-solved"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'collection_tools.owner_solved.marker'|trans({'%name%': owner_name|default('')}) }}</small>
+                        {% endif %}
 
                         {% if insight is not null %}
                             <small class="d-block puzzle-solved-times">{{ 'puzzle_solved_times'|trans({'%count%': insight.solvedTimes})|capitalize|raw }}</small>

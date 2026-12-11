@@ -937,9 +937,7 @@ SQL;
             throw new PlayerNotFound();
         }
 
-        $notHidden = $this->hiddenPlayers->sqlExcludeTeam('puzzle_solving_time.team');
-        // The "Solved puzzles" list - an unfinished result is not a solve (CountsAsSolve)
-        $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        $solvedBy = $this->sqlSolvedListCondition();
 
         $query = <<<SQL
 SELECT DISTINCT ON (puzzle.name, puzzle.id)
@@ -957,12 +955,7 @@ SELECT DISTINCT ON (puzzle.name, puzzle.id)
 FROM puzzle_solving_time
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
     INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
-WHERE
-    (
-        puzzle_solving_time.player_id = :playerId{$notHidden}
-        OR (puzzle_solving_time.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))){$notHidden}
-    )
-    AND {$countsAsSolve}
+WHERE {$solvedBy}
 ORDER BY puzzle.name ASC, puzzle.id, COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC
 SQL;
 
@@ -1004,6 +997,92 @@ SQL;
                 datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
             );
         }, $data);
+    }
+
+    /**
+     * Which of `$puzzleIds` the owner has solved, exactly as the owner's "Solved puzzles" list shows them to the
+     * current viewer (allByPlayerId(): the same condition) - for the owner's solves on a collection page somebody else
+     * opens (docs/features/collections/home-collection/README.md "Owner tools", "Solved by the owner"). The caller
+     * has already decided that the viewer may see both the collection and that list.
+     *
+     * One statement, which also answers the block the viewer cannot see in their own profile row: the owner blocked
+     * the viewer (the viewer's own blocks never get this far - GetPlayerProfile::byId() refuses the owner). Then null
+     * = nothing about the owner's solves, not even that there are none. `$viewerId` null = a guest.
+     *
+     * @param list<string> $puzzleIds
+     * @return null|array<string, true> puzzle id => true
+     */
+    public function solvedAmongForViewer(string $ownerId, null|string $viewerId, array $puzzleIds): null|array
+    {
+        if (Uuid::isValid($ownerId) === false || ($viewerId !== null && Uuid::isValid($viewerId) === false)) {
+            return null;
+        }
+
+        $puzzleIds = array_values(array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id)));
+        $solvedBy = $this->sqlSolvedListCondition();
+        $ownerBlockedViewer = $viewerId === null
+            ? 'false'
+            : 'EXISTS (SELECT 1 FROM user_block WHERE user_block.blocker_id = :playerId AND user_block.blocked_id = :viewerId)';
+
+        $query = <<<SQL
+SELECT
+    {$ownerBlockedViewer} AS blocked,
+    (
+        SELECT json_agg(DISTINCT puzzle_solving_time.puzzle_id)
+        FROM puzzle_solving_time
+        WHERE puzzle_solving_time.puzzle_id IN (:puzzleIds)
+            AND {$solvedBy}
+    ) AS solved
+SQL;
+
+        /** @var false|array{blocked: bool, solved: null|string} $row */
+        $row = $this->database
+            ->executeQuery(
+                $query,
+                [
+                    'playerId' => $ownerId,
+                    // An empty list still binds one value that is no puzzle
+                    'puzzleIds' => $puzzleIds === [] ? [Uuid::NIL] : $puzzleIds,
+                    ...($viewerId === null ? [] : ['viewerId' => $viewerId]),
+                ],
+                ['puzzleIds' => ArrayParameterType::STRING],
+            )
+            ->fetchAssociative();
+
+        if ($row === false || $row['blocked'] === true) {
+            return null;
+        }
+
+        $solved = [];
+        $decoded = $row['solved'] !== null ? json_decode($row['solved'], true) : [];
+
+        foreach (is_array($decoded) ? $decoded : [] as $puzzleId) {
+            if (is_string($puzzleId)) {
+                $solved[$puzzleId] = true;
+            }
+        }
+
+        return $solved;
+    }
+
+    /**
+     * The rows of the "Solved puzzles" list (`puzzle_solving_time` unaliased, the owner as `:playerId`): the player's
+     * own and their pairs' / teams' results, a pair / team with somebody the viewer blocked left out (HiddenPlayers),
+     * an unfinished result is not a solve (CountsAsSolve). A result waiting for verification still is one - the list
+     * shows the puzzle, never a time, as the player's own chips do (GetUserPuzzleStatuses).
+     */
+    private function sqlSolvedListCondition(): string
+    {
+        $notHidden = $this->hiddenPlayers->sqlExcludeTeam('puzzle_solving_time.team');
+        $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+
+        return <<<SQL
+(
+        puzzle_solving_time.player_id = :playerId{$notHidden}
+        OR (puzzle_solving_time.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))){$notHidden}
+    )
+    AND {$countsAsSolve}
+SQL;
     }
 
     /**

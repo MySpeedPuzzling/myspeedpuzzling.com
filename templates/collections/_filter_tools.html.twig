@@ -4,15 +4,23 @@
 
     - "Solved / Not solved": the VIEWER's own solves - the owner's on their own page, a signed-in visitor's on somebody
       else's; a guest has none to filter by.
+    - "Solved by Rodica / Not solved by Rodica": the OWNER's solves on somebody else's page, only for a viewer who may
+      know them (owner_solved from CollectionOwnerSolves, else null - then nothing of it is rendered). A guest gets
+      only these.
+    - `?owner_solved=1|0` (the owner's "Share the solved ones" link) checks the chip group marked with
+      data-url-param="owner_solved": the owner's solves - "Solved by Rodica" for a visitor, the owner's own "Solved"
+      on their page; never a visitor's "Solved by me". Nobody else has such a group, so the link opens unfiltered.
     - "At home / Lent out": the owner's page only.
     - The sort, for everybody (Easiest / Hardest only where the cards carry a difficulty - members), remembered per
       collection in this browser.
     - "Filter by my fields": the owner's own fields live in My data, never on this page.
 
-    Expects: collection (CollectionOverview), logged_user, viewer_puzzle_statuses, insights_with_difficulty
+    Expects: collection (CollectionOverview), player (the owner's PlayerProfile), logged_user, viewer_puzzle_statuses,
+    owner_solved, insights_with_difficulty
 #}
 {% set own_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
 {% set solved_known = own_page or viewer_puzzle_statuses|default(null) is not null %}
+{% set owner_solved_known = not own_page and owner_solved|default(null) is not null %}
 
 <div class="col-12 mb-2">
     <div class="d-flex flex-wrap align-items-center gap-2 collection-filter-tools">
@@ -23,8 +31,25 @@
                         <input type="radio" class="form-check-input" name="collection-solved-filter" id="collection-solved-{{ value == '' ? 'all' : value }}" value="{{ value }}"
                                {{ value == '' ? 'checked' }}
                                data-collection-filter-target="solvedChip"
+                               {% if own_page %}data-url-param="owner_solved"{% endif %}
                                data-action="change->collection-filter#filter">
                         <label class="form-option-label" for="collection-solved-{{ value == '' ? 'all' : value }}">{{ label|trans }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if owner_solved_known %}
+            {% set owner_name = player_display_name(player.playerName, player.code) %}
+            <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.owner_solved.label'|trans({'%name%': owner_name}) }}" data-testid="collection-owner-solved-chips">
+                {% for value, label in {'': 'collection_tools.filter.all', '1': 'collection_tools.owner_solved.solved', '0': 'collection_tools.owner_solved.not_solved'} %}
+                    <div class="form-check form-option form-check-inline mb-0">
+                        <input type="radio" class="form-check-input" name="collection-owner-solved-filter" id="collection-owner-solved-{{ value == '' ? 'all' : value }}" value="{{ value }}"
+                               {{ value == '' ? 'checked' }}
+                               data-collection-filter-target="ownerSolvedChip"
+                               data-url-param="owner_solved"
+                               data-action="change->collection-filter#filter">
+                        <label class="form-option-label" for="collection-owner-solved-{{ value == '' ? 'all' : value }}">{{ label|trans({'%name%': owner_name}) }}</label>
                     </div>
                 {% endfor %}
             </div>
@@ -62,6 +87,26 @@
                 {% endif %}
             </select>
         </div>
+
+        {# The owner sends the solved ones to the people who see this collection: only where the link shows them -
+           the collection is not private and the Solved puzzles list is public (CollectionOwnerSolves). While that list is
+           private, a quiet link to its setting instead of a share that would filter nothing #}
+        {% if own_page and collection.visibility.value != 'private' %}
+            {% if player.solvedPuzzlesVisibility.value == 'public' %}
+                {{ include('_share_link_button.html.twig', {
+                    url: collection.collectionId ? url('collection_detail', {collectionId: collection.collectionId, owner_solved: 1}) : url('system_collection_detail', {playerId: collection.playerId, owner_solved: 1}),
+                    title: collection.name,
+                    label: 'collection_tools.owner_solved.share'|trans,
+                    class: 'btn btn-link btn-sm p-0 fs-sm text-nowrap collection-share-solved',
+                    icon: 'box-arrow-up',
+                }) }}
+            {% else %}
+                <a class="fs-sm text-muted text-nowrap" data-testid="collection-share-solved-hint" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame"
+                   href="{{ path('edit_solved_puzzles', {playerId: collection.playerId, 'return': collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: collection.playerId}), 'return_title': collection.name}) }}">
+                    <i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'collection_tools.owner_solved.make_visible'|trans }}
+                </a>
+            {% endif %}
+        {% endif %}
 
         {% if own_page %}
             <a class="fs-sm text-nowrap" data-testid="collection-filter-by-fields" rel="nofollow"

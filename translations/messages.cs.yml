@@ -9953,6 +9953,13 @@ collection_tools:
         size: "Velikost štítku"
         small: "Malé 64 × 38 mm (21 na arch)"
         title: "Štítky na police"
+    owner_solved:
+        label: "%name%: složené, nebo ne"
+        make_visible: "Ukázat ostatním, které máš složené"
+        marker: "%name%: složené"
+        not_solved: "%name%: nesložené"
+        share: "Sdílet složené"
+        solved: "%name%: složené"
     own:
         copies: "1 kus|%count% kusy|%count% kusů"
         in_collection: "Ve tvé sbírce"

@@ -225,6 +225,60 @@ final class SharedCollectionCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The owner's solves on her shared collection ("Solved by …" chips, the card's line and data-owner-solved -
+     * docs/features/collections/home-collection/README.md "Solved by the owner"), her Solved puzzles list public: the
+     * chosen player gets them (she solved MAIN_SENTINEL); a guest and a stranger get the private page; a block or her
+     * private profile without the allow list take them away with the collection.
+     */
+    public function testTheOwnersSolvesReachOnlyTheChosenPlayer(): void
+    {
+        $browser = self::createClient();
+        $this->share();
+        $database = $this->database();
+        $database->executeStatement("UPDATE player SET solved_puzzles_visibility = 'public' WHERE id = :id", ['id' => self::OWNER]);
+        $solvedCard = '/data-puzzle-id="' . self::MAIN_SENTINEL . '"[^>]*data-owner-solved="1"/s';
+
+        $this->signIn($browser, self::CHOSEN);
+        self::assertMatchesRegularExpression($solvedCard, $this->page($browser, self::MAIN_URL), 'No canary: the chosen player does not get her solves.');
+        self::assertStringContainsString('data-owner-solved', $this->page($browser, self::CUSTOM_URL));
+
+        $this->assertNoOwnerSolves($browser, null);
+        $this->assertNoOwnerSolves($browser, self::STRANGER);
+
+        // Her private profile, the chosen player not on its allow list: nothing - then on it: her solves again
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+        $this->assertNoOwnerSolves($browser, self::CHOSEN);
+        $database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => self::CHOSEN],
+        );
+        $this->signIn($browser, self::CHOSEN);
+        self::assertMatchesRegularExpression($solvedCard, $this->page($browser, self::MAIN_URL));
+
+        $this->block(self::OWNER, self::CHOSEN);
+        $this->assertNoOwnerSolves($browser, self::CHOSEN);
+    }
+
+    private function assertNoOwnerSolves(KernelBrowser $browser, null|string $viewer): void
+    {
+        if ($viewer !== null) {
+            $this->signIn($browser, $viewer);
+        } else {
+            $browser->setServerParameters([]);
+            $browser->restart();
+        }
+
+        foreach ([self::CUSTOM_URL, self::MAIN_URL] as $url) {
+            $browser->request('GET', $url);
+            $content = (string) $browser->getResponse()->getContent();
+
+            foreach (['data-owner-solved', 'collection-owner-solved', 'ownerSolvedChip'] as $needle) {
+                self::assertStringNotContainsString($needle, $content, ($viewer ?? 'guest') . ' ' . $url . ': ' . $needle);
+            }
+        }
+    }
+
     private function share(): void
     {
         $database = $this->database();

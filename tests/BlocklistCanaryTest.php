@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -358,6 +359,86 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('board-row-' . self::BYSTANDER, $page, 'The blocker\'s list must show the others.');
         self::assertStringNotContainsString(self::BLOCKED, $page, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $page, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * The owner's solves on her collection page ("Solved by …" chips, the card's line and data-owner-solved -
+     * docs/features/collections/home-collection/README.md "Solved by the owner"): a block either way = nothing of
+     * them. Here the BLOCKED player (PLAYER_WITH_STRIPE) is the owner of the public "My Ravensburger Collection", her
+     * Solved puzzles list public; the bystander keeps seeing her solves throughout.
+     */
+    public function testABlockEitherWayHidesTheOwnersSolvesOnHerCollection(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET solved_puzzles_visibility = 'public' WHERE id = :id", ['id' => self::BLOCKED]);
+        $url = '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC;
+
+        $solvesShownTo = function (string $viewer) use ($browser, $url): string {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        self::assertStringContainsString('data-owner-solved="1"', $solvesShownTo(self::BLOCKER), 'No canary: the viewer does not get her solves before any block.');
+
+        // She blocks the viewer: her public collection still opens for them, her solves do not
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => self::BLOCKER],
+        );
+        $content = $solvesShownTo(self::BLOCKER);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('data-collection-filter-target="item"', $content, 'No canary: her collection is not shown to the viewer she blocked.');
+        foreach (['data-owner-solved', 'collection-owner-solved', 'ownerSolvedChip'] as $needle) {
+            self::assertStringNotContainsString($needle, $content, 'The owner blocked the viewer: ' . $needle);
+        }
+        self::assertStringContainsString('data-owner-solved="1"', $solvesShownTo(self::BYSTANDER));
+
+        // The viewer blocks her: her pages are not there for them at all (GetPlayerProfile::byId())
+        $connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker', ['blocker' => self::BLOCKED]);
+        $this->block();
+        self::assertStringContainsString('data-owner-solved="1"', $solvesShownTo(self::BYSTANDER));
+        // (the test environment's error page quotes this test's source - the status is the proof)
+        $solvesShownTo(self::BLOCKER);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The owner solved a puzzle of her collection only in a team with somebody the viewer blocked: her Solved puzzles
+     * list leaves that result out for the viewer, and so does her collection page - "not solved", no line. PLAYER_REGULAR
+     * solved PUZZLE_1000_03 only with PLAYER_PRIVATE (TIME_41).
+     */
+    public function testATeamSolveWithABlockedMemberIsNoSolveOfTheOwnerForTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $owner = PlayerFixture::PLAYER_REGULAR;
+        $connection->executeStatement("UPDATE player SET solved_puzzles_visibility = 'public', puzzle_collection_visibility = 'public' WHERE id = :id", ['id' => $owner]);
+        $connection->executeStatement(
+            'INSERT INTO collection_item (id, added_at, collection_id, player_id, puzzle_id) SELECT :id, ' . TestClock::SQL_NOW . ', NULL, :owner, :puzzle
+             WHERE NOT EXISTS (SELECT 1 FROM collection_item WHERE player_id = :owner AND puzzle_id = :puzzle AND collection_id IS NULL)',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => $owner, 'puzzle' => PuzzleFixture::PUZZLE_1000_03],
+        );
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => PlayerFixture::PLAYER_PRIVATE],
+        );
+        $url = '/en/puzzle-collection/' . $owner;
+        $card = '/data-puzzle-id="' . PuzzleFixture::PUZZLE_1000_03 . '"[^>]*data-owner-solved="%s"/s';
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression(sprintf($card, '1'), (string) $browser->getResponse()->getContent(), 'No canary: the bystander does not see the team solve.');
+
+        $browser->restart();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression(sprintf($card, '0'), (string) $browser->getResponse()->getContent());
     }
 
     private function block(): void

@@ -9856,6 +9856,13 @@ collection_tools:
         size: "ラベルのサイズ"
         small: "小 64 × 38 mm（1シート21枚）"
         title: "棚ラベル"
+    owner_solved:
+        label: "%name%さんの完成状況"
+        make_visible: "どれを完成したか他の人に見せる"
+        marker: "%name%さんは完成済み"
+        not_solved: "%name%さんは未完成"
+        share: "完成済みを共有"
+        solved: "%name%さんは完成済み"
     own:
         copies: "%count%個"
         in_collection: "コレクションにあります"

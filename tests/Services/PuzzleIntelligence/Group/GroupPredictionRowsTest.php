@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\Evaluation\RecordPath;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -105,7 +106,7 @@ final class GroupPredictionRowsTest extends KernelTestCase
     {
         $this->runJob(new FitGroupPredictionModel(writeRows: true));
         // As if TIME_12 were tracked after the fits: no rows, no fingerprint yet
-        $this->database->executeStatement("UPDATE puzzle_solving_time SET tracked_at = NOW() + INTERVAL '1 hour' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . " + INTERVAL '1 hour' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
         $this->database->executeStatement("DELETE FROM solving_time_prediction WHERE time_id = :id AND predictor IN ('group', 'group_baseline')", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
         $this->database->executeStatement('DELETE FROM group_prediction_input WHERE time_id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
 

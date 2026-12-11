@@ -614,7 +614,9 @@ final class DraftCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString($name, (string) $browser->getResponse()->getContent());
 
-        $browser->request('GET', '/en/join/' . substr($token, 0, -1) . 'x');
+        // Base58 includes 'x' and 'y': swap the last character for whichever of the two it is not, or a token
+        // ending in 'x' would be "tampered" into itself (1 run in 58).
+        $browser->request('GET', '/en/join/' . substr($token, 0, -1) . (str_ends_with($token, 'x') ? 'y' : 'x'));
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
         self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
 

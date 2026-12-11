@@ -69,7 +69,9 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         // "Were you there? Link my results" (LinkMyResultsEntry, one count over the viewer's own times; none for a guest
         // or an event that has not started - Hilltop below)
         yield 'edition, player' => [self::SEASON_ONE, PlayerFixture::PLAYER_REGULAR, 22];
-        yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 22];
+        // + an organiser of an online event: which of its rounds use online timing, for their "Start timer" (one statement
+        // per event - OnlineRoundTools, join-link.md "As built: Start timer where organisers look")
+        yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 23];
         // Below the old wjpc-2024 page (16): round puzzles are no longer read a second time; the marketplace card's one.
         // Hilltop has a pairs round in person: a partner finder - its card's one statement for a signed-in player only
         yield 'event, guest' => [self::HILLTOP, null, 12];
@@ -97,7 +99,7 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         // A non-admin organiser: maintainer of both series (Season One is edited through its series), creator of the
         // one-time event - the same statements as an admin, the permissions statement answers both
         yield 'series, maintainer' => [self::HARBOR, 10];
-        yield 'edition, series maintainer' => [self::SEASON_ONE, 22];
+        yield 'edition, series maintainer' => [self::SEASON_ONE, 23];
         yield 'event, creator' => [self::HILLTOP, 21];
     }
 

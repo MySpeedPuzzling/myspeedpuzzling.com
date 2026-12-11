@@ -13,7 +13,8 @@ paths:
 # Database, migrations and custom indexes
 
 ## Database
-- Database runs in Docker on port 5432 (postgres/postgres): **Postgres 18.7** (`postgres:18.7`, Debian) in development
+- Database runs in Docker on port 5432 (postgres/postgres): **Postgres 18.7 + pgvector 1.0.0**
+  (`ghcr.io/myspeedpuzzling/postgres-pgvector`, the official 18.7 Debian image + the extension, lily.srv D119) in development
   (`compose.yml`), in CI and on production (upgraded from 16.14 on 2026-11-16, data checksums on).
 - The data lives in the volume `postgres18-data`, mounted at `/var/lib/postgresql` (the 18 image refuses a mount at the
   old `/var/lib/postgresql/data`). One volume per major version: the Postgres 16 volume `postgres-data` of a checkout

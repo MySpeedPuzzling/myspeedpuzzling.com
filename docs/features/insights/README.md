@@ -42,6 +42,7 @@ mock-ups, among them the estimate display options (Plan tab → "Image predictio
 | [`finished-photos.md`](./finished-photos.md) | Players' photos of the finished puzzle as a second view for the picture estimate: the `finished_photo` analyzer (registration, straightening, measures, embeddings), privacy rules, storage, measurements |
 | [`vision-analysis.md`](./vision-analysis.md) | The vision proof of concept: finding/cropping the artwork (mIoU 0.915), the first difficulty signals |
 | [`data-opportunities.md`](./data-opportunities.md) | The data-warehouse brainstorm (puzzle science, handicap, year in review, brand reports, retention) - follow-up features, not this plan |
+| [`ai-opportunities/`](./ai-opportunities/README.md) | AI research of 2026-12-11 (picture data, vision features, all-data models, servers + benchmarks, pgvector) and the **tracker of every AI proposal** (implement / defer / decline) |
 | [`prototype.html`](./prototype.html) | Prototype + plan (artifact export) |
 
 Prerequisites already live: player time zone (#254, `docs/features/player-timezone.md`), image-analysis internal API with 14 analyzers, claims and bulk read (#255, `docs/features/internal-api.md` § "Puzzle image analysis").

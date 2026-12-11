@@ -88,6 +88,8 @@ final class PuzzleQaListController extends AbstractController
             'guest' => $viewer === null,
             'viewer_solved' => $viewer !== null && $this->context->hasSolved($viewer->playerId, $puzzle->puzzleId),
         ]);
+        // The page and its "Show more" frame share the URL (a guest's page is publicly cacheable)
+        $response->setVary('Turbo-Frame', false);
 
         return $viewer === null ? PuzzleQaResponder::guest($response) : PuzzleQaResponder::private($response);
     }

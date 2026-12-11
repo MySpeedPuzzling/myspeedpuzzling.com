@@ -27,7 +27,7 @@ alternative names, without the language (it does not matter for a person).
   name" (`optional_rows_controller`, like the brand codes), one Save. Each row has "Make main": the name becomes the
   main name and the old main name becomes an other name (a rename - the slug follows, the old slug redirects).
   Message `ChangeArtistOtherNames` (lock, `PuzzleModerationAction::ArtistOtherNamesChanged` in the decisions log).
-  A name another artist has is refused with its name and a link: "…is <artist> - merge instead".
+  A name another artist has is refused with that artist's name: "…is the artist <name> already - merge instead".
 - **Rename** to one of the artist's own other names swaps them (old main → other names). To another artist's name or
   other name: refused, merge instead (as today).
 - **Merge keeps the names**: the survivor gains the merged artist's main name and other names as other names (the

@@ -66,10 +66,9 @@ export default class extends Controller {
         return {
             valueField: 'value',
             labelField: 'text',
-            searchField: ['text'],
-            // The server matched every option it sent - by the main name or one of the artist's other names
-            // (docs/features/artists/other-names.md): never filter them out again here by the main name alone
-            score: () => () => 1,
+            // The artist's other names too (docs/features/artists/other-names.md) - an option the server found by one of
+            // them stays when TomSelect filters the loaded options by what was typed
+            searchField: ['text', 'otherNamesText'],
             // Most puzzles first, like the server orders them; what the visitor typed decides among the loaded ones
             sortField: [{ field: '$score', direction: 'desc' }, { field: 'count', direction: 'desc' }, { field: 'text', direction: 'asc' }],
             mode: 'multi',
@@ -112,6 +111,7 @@ export default class extends Controller {
                         text: artist.name,
                         count: artist.count,
                         otherNames: artist.otherNames || [],
+                        otherNamesText: (artist.otherNames || []).join('\n'),
                         matched: artist.matched || null,
                     }))))
                     .catch(() => callback());

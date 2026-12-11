@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Value\TimePredictionSource;
 
 /**
  * Writes the pair/team predictions of a replay into solving_time_prediction (predictors `group` and `group_baseline`,
- * GroupPredictionModel::MODEL_VERSION) and what they were made for into group_prediction_input. A genuine bulk
+ * the replay's model version - v1 and v2 side by side) and what they were made for into group_prediction_input (one
+ * fingerprint per time, shared by the versions; its `live` = the last write's, the readers take each version's from its
+ * rows - GetGroupPredictionInputs). A genuine bulk
  * operation (CLAUDE.md "The write model works with PHP objects" - the exception): ~75k times on the first fill, a few
  * hundred a day afterwards, never loaded as entities - multi-row upserts of BATCH times, the rows' columns exactly the
  * ones SolvingTimePredictionRecord maps. Touches no row of another predictor and no column of puzzle_solving_time.
@@ -37,12 +39,12 @@ readonly final class GroupPredictionRowsWriter
     }
 
     /**
-     * @param array<string, array{0: string, 1: bool}> $stored time id => fingerprint, live (GetGroupPredictionInputs)
+     * @param array<string, array{0: string, 1: array<int, bool>}> $stored time id => fingerprint, version => live (GetGroupPredictionInputs)
      * @param null|DateTimeImmutable $fittedAt when the replay's fit was made: a time first predicted after it was
      *                                         tracked later than that is a live (out-of-sample) row
      * @return int times written
      */
-    public function write(GroupResultSet $set, GroupReplay $replay, array $stored, string $mode, null|DateTimeImmutable $fittedAt, DateTimeImmutable $now): int
+    public function write(GroupResultSet $set, GroupReplay $replay, array $stored, string $mode, null|DateTimeImmutable $fittedAt, DateTimeImmutable $now, int $modelVersion): int
     {
         $batch = [];
         $written = 0;
@@ -51,23 +53,26 @@ readonly final class GroupPredictionRowsWriter
         for ($i = 0, $count = $set->count(); $i < $count; $i++) {
             $id = $set->id[$i];
             $previous = $stored[$id] ?? null;
-            $changed = $previous === null || $previous[0] !== $set->fingerprint[$i];
+            $fingerprintChanged = $previous !== null && $previous[0] !== $set->fingerprint[$i];
+            // null = this version has no row of the time yet
+            $previousLive = $previous[1][$modelVersion] ?? null;
 
-            if (!$changed && ($mode === self::CHANGED || $previous[1])) {
+            if (!$fingerprintChanged && $previousLive !== null && ($mode === self::CHANGED || $previousLive)) {
                 continue;
             }
 
-            $live = $mode === self::CHANGED && $previous === null && $fittedTs !== null && $set->tracked[$i] > $fittedTs;
+            // Out of sample: never predicted by this version, nothing about it changed since, tracked after the fit
+            $live = $mode === self::CHANGED && $previousLive === null && !$fingerprintChanged && $fittedTs !== null && $set->tracked[$i] > $fittedTs;
             $batch[] = [$i, $live];
 
             if (count($batch) >= self::BATCH) {
-                $written += $this->flushBatch($set, $replay, $batch, $now);
+                $written += $this->flushBatch($set, $replay, $batch, $now, $modelVersion);
                 $batch = [];
             }
         }
 
         if ($batch !== []) {
-            $written += $this->flushBatch($set, $replay, $batch, $now);
+            $written += $this->flushBatch($set, $replay, $batch, $now, $modelVersion);
         }
 
         return $written;
@@ -96,7 +101,7 @@ readonly final class GroupPredictionRowsWriter
     /**
      * @param list<array{0: int, 1: bool}> $batch
      */
-    private function flushBatch(GroupResultSet $set, GroupReplay $replay, array $batch, DateTimeImmutable $now): int
+    private function flushBatch(GroupResultSet $set, GroupReplay $replay, array $batch, DateTimeImmutable $now, int $modelVersion): int
     {
         $computedAt = $now->format('Y-m-d H:i:s');
         $predictionTuples = [];
@@ -108,7 +113,7 @@ readonly final class GroupPredictionRowsWriter
             $source = $live ? TimePredictionSource::Live : TimePredictionSource::Reconstructed;
 
             foreach ([PredictorKind::Group, PredictorKind::GroupBaseline] as $predictor) {
-                $values = self::row($set, $replay, $i, $predictor, $source, $computedAt);
+                $values = self::row($set, $replay, $i, $predictor, $source, $computedAt, $modelVersion);
                 $predictionTuples[] = '(' . implode(', ', array_fill(0, count($values), '?')) . ')';
                 array_push($predictionParams, ...$values);
             }
@@ -146,7 +151,7 @@ readonly final class GroupPredictionRowsWriter
      *
      * @return list<null|int|float|string>
      */
-    private static function row(GroupResultSet $set, GroupReplay $replay, int $i, PredictorKind $predictor, TimePredictionSource $source, string $computedAt): array
+    private static function row(GroupResultSet $set, GroupReplay $replay, int $i, PredictorKind $predictor, TimePredictionSource $source, string $computedAt, int $modelVersion): array
     {
         $group = $predictor === PredictorKind::Group;
         $centre = $group ? $replay->centre[$i] : $replay->baselineCentre[$i];
@@ -162,7 +167,7 @@ readonly final class GroupPredictionRowsWriter
             Uuid::uuid7()->toString(),
             $set->id[$i],
             $predictor->value,
-            GroupPredictionModel::MODEL_VERSION,
+            $modelVersion,
             $source->value,
             $predictable ? 'true' : 'false',
             match (true) {

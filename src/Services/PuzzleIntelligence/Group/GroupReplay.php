@@ -14,6 +14,12 @@ final class GroupReplay
     public const string KIND_REPEAT = 'repeat';
     // A repeat after the same pair/team's own earlier time on the puzzle
     public const string KIND_OWN = 'own';
+    // Model v2 (H2): a repeat by who of the members had solved the puzzle before
+    public const string KIND_NONE = 'none';
+    public const string KIND_SOME = 'some';
+    public const string KIND_ALL = 'all';
+    // Model v2 (H2): a first try one of the members had solved before (by another way)
+    public const string KIND_FIRST_KNOWN = 'first_known';
 
     /** @var array<int, null|float> the group model's centre */
     public array $centre = [];
@@ -37,4 +43,10 @@ final class GroupReplay
     public array $baselineCentre = [];
     /** @var array<int, null|array{0: float, 1: float, 2: float, 3: float}> */
     public array $baselineWindow = [];
+    /** @var array<int, null|float> v2 (H3): the puzzle's "splits well" offset as of the result (null for an own earlier time) */
+    public array $puzzleOffset = [];
+    /** @var array<int, null|float> v2: the expected error of the prediction (mean |scaled residual| of its kind × its scale) */
+    public array $expectedError = [];
+    /** @var array<int, null|bool> v2: the expected error above GroupPredictionModel::ROUGH_ERROR */
+    public array $rough = [];
 }

@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Value;
  * picture estimate alone (`image`) and the statistical model shrunk toward it (`blend`) - Insights 5d, never shown -
  * and the candidate model (`candidate`, model version CandidatePredictionCalculator::MODEL_VERSION), never shown.
  * Pair and team results (README "Pair and team predictions"): the group model (`group`) and the coordination rule it
- * is gated against (`group_baseline`), both GroupPredictionModel::MODEL_VERSION, never shown.
+ * is gated against (`group_baseline`), a row each per GroupPredictionModel::VERSIONS (side by side), never shown.
  */
 enum PredictorKind: string
 {

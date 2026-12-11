@@ -1571,6 +1571,55 @@ history before and after). Peak resident (prod settings, production copy): the e
 251-296 MB, 37 s loading + 10 s fitting; the daily job's first fill 293 MB, 68 s (74,354 times, both predictors) -
 under the ~350 MB the 512 MB container leaves.
 
+#### Model v2 (2026-12-11) - side by side with v1, not shown yet
+
+Design, hypotheses and the pass criteria fixed before running: [pair-team-predictions/README.md](../pair-team-predictions/README.md);
+every number: [pair-team-predictions/evaluation.md](../pair-team-predictions/evaluation.md).
+`GroupPredictionModel::MODEL_VERSION` 2 = v1 + five parts, each switchable (`GroupModelParameters::V2_PARTS`; a v1 fit
+has none of them, so v1 = v2 with every part off - reproduced bit for bit). Parts the evaluation did not keep are in
+`GroupPredictionModel::KILLED_PARTS` and off in the daily v2 fit; the evaluator can still switch them on.
+
+- **sizes (H1, kept):** c per actual size 2 / 3 / 4 / 5 / 6+ (× first try / repeat × unknown members), a bucket with
+  fewer than 30 results from **ln c = a + b ln size** fitted per first try / repeat × unknown members (weighted least
+  squares over the buckets), then the bucket without unknown members, then the seed. Size 6+ first tries were +19-21 %
+  slow in v1 (50 % hits 25-29 %); now +2 % at 10-27, 51 % hits.
+- **window levels (H5, kept):** the window scale gets size 2 / 3 / 4 / 5+ (v1: 2 / 3 / 4+) and kind × experience as
+  raking levels; the tails (10 / 25 / 75 / 90 % quantiles of the scaled residual) per kind **and tercile of the scale**
+  (`scaleBands`), so an uncertain prediction gets the tails of uncertain ones. A puzzle without any difficulty stays
+  scaled like a picture-only one (a level of its own fitted narrower: the fit only sees old puzzles that never got an
+  estimate).
+- **rough:** every v2 prediction carries its expected error (mean |scaled residual| of its kind and band × its scale,
+  `meanAbsoluteZ`); rough = above 0.15 (21-28 % of first tries, error 0.19-0.21 against 0.11-0.12) - the forward
+  contract's `LineUpEstimate::rough`. In the window bucket as a sixth part (`kind|eX|uN|source|size|rough|firm`).
+- **knowers (H2, killed):** members who had solved the puzzle before the solve, any way (`GroupResultSetLoader::knowers()`
+  - strictly before by (solved, tracked), never the solve itself), as kinds none / some / all (and "first try somebody
+  knew"). Neutral on first tries; helps repeats 1-2 %.
+- **puzzle (H3, killed by the bar - Jan's call):** a per-puzzle "splits well" offset from earlier non-event pair/team
+  residuals after synergy and offsets, strictly earlier by (solved, tracked), fading with the synergy's half-life, shrunk
+  with κp fitted on the validation window. −2.7 … −4.2 % on first tries, but one slice of 70 results +1.9 % (and
+  repeats +1.0 % at 10-27).
+- **calibration (H5, killed):** the scale's out-of-period factor per slice level from the same model fitted 91 days
+  earlier - noise, worse windows on every split.
+- **H4** (base from the members' shown v7 predictions as of the solve) **killed on cost**: the only as-of path,
+  `PredictionReconstructor::reconstructUnsaved()`, costs 300 ms per member and result (~95 s a day, the limit 18 s).
+
+Measured (fit before 2026-04-01 / 06-01 / 10-27, first tries): v1 0.1295 / 0.1318 / 0.1488 → v2 **0.1280 / 0.1301 /
+0.1424**; windows: slices with n ≥ 200 outside 47-53 % / 77-83 %: v1 8 / 12 / 14 → v2 5 / 6 / 8 (the bar - none - is
+not met; worst: first tries of a puzzle without any difficulty, 35-39 % / 61-64 %). Against v1's stored live rows
+(Nov-Dec): first tries 0.1498 → 0.1416, 46.7 / 75.8 → 48.6 / 77.3 %.
+
+**Both versions side by side.** The daily job reads the stored state once, then per version (`GroupPredictionModel::VERSIONS`):
+writes what changed with that version's previous fit, refits (`GroupModelRecalculator::partsOff()`), and on a version's
+first fit writes all its rows as reconstructed. One `group_prediction_fit` row per version; one
+`group_prediction_input` row per time (the fingerprint carries `FINGERPRINT_FORMAT`, not the model version, so v1's
+stored fingerprints stay valid); live or reconstructed per version is read from that version's own rows
+(`GetGroupPredictionInputs`). Cost (prod settings, a dev copy, warm cache): the daily job 8.5-8.9 s / 364 MB (v1
+alone) → 19 s / 394 MB (both; the first run 28-46 s / 397 MB with 84,083 v2 rows) - in `messenger-consumer`'s 512 MB.
+
+`evaluate-group-predictions`: `--fit-before` takes several dates (one load), `--variant` (`v1`, `v2`, `shipped`, each
+with `-part` suffixes), `--ablation` (v1, v2 and v2 without each v2 part), `--live` (the same times' stored v1 live
+rows next to the replay), `--json`.
+
 ### Requirements
 
 - Personal: At least 1 prior solo solve on the same puzzle

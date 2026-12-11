@@ -26,7 +26,7 @@ final class GroupPredictionModelTest extends TestCase
         [$set, $synergies] = self::synthetic(teams: 60, resultsPerTeam: 24);
         $cut = self::START + 360 * self::DAY;
         $model = new GroupPredictionModel();
-        $parameters = $model->fit($set, $cut, self::TAU);
+        $parameters = $model->fit($set, $cut, self::TAU, GroupPredictionModel::KILLED_PARTS);
         $replay = $model->replay($set, $parameters);
 
         $model0 = 0.0;
@@ -116,7 +116,7 @@ final class GroupPredictionModelTest extends TestCase
         self::add($set, team: 0, puzzle: 7, seconds: 4000, day: 1);
         self::add($set, team: 1, puzzle: 7, seconds: 5000, day: 2, first: false);
         self::add($set, team: 0, puzzle: 7, seconds: 3500, day: 3, first: false);
-        $parameters = self::parameters(repeatLogRatio: log(0.9));
+        $parameters = self::parameters(repeatLogRatio: log(0.9), version: 1);
         $replay = (new GroupPredictionModel())->replay($set, $parameters);
 
         self::assertSame(GroupReplay::KIND_FIRST, $replay->kind[0]);
@@ -124,8 +124,13 @@ final class GroupPredictionModelTest extends TestCase
         self::assertSame(GroupReplay::KIND_OWN, $replay->kind[2]);
         self::assertEqualsWithDelta(log(4000 * 0.9), $replay->centre[2], 1e-9);
 
-        $off = (new GroupPredictionModel())->replay($set, self::parameters(repeatLogRatio: log(0.9), off: [GroupModelParameters::PART_OWN_REPEAT]));
+        $off = (new GroupPredictionModel())->replay($set, self::parameters(repeatLogRatio: log(0.9), off: [GroupModelParameters::PART_OWN_REPEAT], version: 1));
         self::assertSame(GroupReplay::KIND_REPEAT, $off->kind[2]);
+
+        // v2 (H2): another team's repeat is bucketed by who of its members knew the puzzle - none of them here
+        $version2 = (new GroupPredictionModel())->replay($set, self::parameters(repeatLogRatio: log(0.9)));
+        self::assertSame(GroupReplay::KIND_NONE, $version2->kind[1]);
+        self::assertSame(GroupReplay::KIND_OWN, $version2->kind[2]);
     }
 
     public function testResultsThatCannotBePredictedGetNothing(): void
@@ -182,6 +187,144 @@ final class GroupPredictionModelTest extends TestCase
         self::assertNotSame($base, GroupPredictionModel::fingerprint('team', 'puzzle', 500, 1000.0, false, false, false));
         self::assertNotSame($base, GroupPredictionModel::fingerprint('team', 'puzzle', 500, 1000.0, true, false, true));
         self::assertSame(['size 2', 'experience 3-9', 'unknown members 1', 'own earlier time'], GroupPredictionModel::slicesOfBucket('own|e3-9|u1|solves|2'));
+        self::assertSame(['size 6+', 'experience 0', 'unknown members 2', 'knowers some', 'rough'], GroupPredictionModel::slicesOfBucket('some|e0|u2|image|6+|rough'));
+        self::assertSame(['size 2', 'experience 10+', 'unknown members 0'], GroupPredictionModel::slicesOfBucket('first|e10+|u0|solves|2|firm'));
+    }
+
+    /**
+     * Both versions share group_prediction_input: v1's stored fingerprints (made with its model version 1 in the hash)
+     * must stay what they were, or the next daily run would rewrite every v1 row - its live ones as reconstructed.
+     */
+    public function testTheFingerprintIsStillVersionOnes(): void
+    {
+        self::assertSame(md5('1|team|puzzle|500|1000|1|0|0'), GroupPredictionModel::fingerprint('team', 'puzzle', 500, 1000.0, true, false, false));
+    }
+
+    /**
+     * A fit of version 1 - stored before v2 existed, its `off` empty - has every v2 part off; v2's own parts switch.
+     */
+    public function testVersionOneHasNoneOfVersionTwosParts(): void
+    {
+        $version1 = GroupModelParameters::fromArray(['model_version' => 1, 'off' => []]);
+        $version2 = GroupModelParameters::fromArray(['model_version' => 2, 'off' => [GroupModelParameters::PART_PUZZLE]]);
+
+        foreach (GroupModelParameters::V2_PARTS as $part) {
+            self::assertFalse($version1->isOn($part), $part);
+            self::assertSame($part !== GroupModelParameters::PART_PUZZLE, $version2->isOn($part), $part);
+        }
+
+        self::assertTrue($version1->isOn(GroupModelParameters::PART_SYNERGY));
+    }
+
+    /**
+     * The fit sees nothing from the cut on - its parameters (the v2 calibration's earlier fit and its 91 days included)
+     * are the same whatever happened after it; and every prediction before a result stays the same when the result and
+     * every later one change (the synergy, the puzzle offset, the knowers).
+     */
+    public function testVersionTwosFitAndPredictionsUseNothingLater(): void
+    {
+        [$set] = self::synthetic(teams: 60, resultsPerTeam: 24, sharedPuzzles: 30);
+        $cut = self::START + 400 * self::DAY;
+        $model = new GroupPredictionModel();
+        $parameters = $model->fit($set, $cut, self::TAU);
+        self::assertNotSame('-', $parameters->summary['puzzle_kappa']);
+        $before = $model->replay($set, $parameters);
+
+        $changed = clone $set;
+        $changed->seconds = array_map(static fn (int $seconds, float $solved): int => $solved >= $cut ? 3 * $seconds : $seconds, $set->seconds, $set->solved);
+        $changed->knowers = array_map(static fn (int $knowers, int $members, float $solved): int => $solved >= $cut ? $members : $knowers, $set->knowers, $set->members, $set->solved);
+
+        $refitted = $model->fit($changed, $cut, self::TAU);
+        self::assertEquals($parameters->toArray(), $refitted->toArray(), 'Nothing from the cut on is fitted');
+
+        $after = $model->replay($changed, $parameters);
+
+        for ($i = 0; $i < $set->count(); $i++) {
+            if ($set->solved[$i] < $cut) {
+                self::assertSame($before->centre[$i], $after->centre[$i], "Result {$i} before the cut is predicted as before");
+                self::assertSame($before->window[$i], $after->window[$i]);
+            }
+        }
+
+        self::assertNotSame($before->centre[$set->count() - 1], $after->centre[$set->count() - 1], 'A later result does see the slower ones before it');
+    }
+
+    /**
+     * H3: a puzzle's "splits well" offset learns from its earlier results elsewhere - never from a result of the same
+     * moment (an event import), never from a result at an event, and fades toward 0 with shrinkage.
+     */
+    public function testThePuzzleOffsetLearnsOnlyFromEarlierResultsElsewhere(): void
+    {
+        $set = new GroupResultSet();
+        $moment = self::START + 10 * self::DAY;
+        // Puzzle 7: three earlier results elsewhere 30 % faster than the rule, then two at the same moment, then one at an event
+        self::add($set, team: 1, puzzle: 7, seconds: (int) round(1500 * exp(0.2) * 0.7), day: 1, players: [1, 2]);
+        self::add($set, team: 2, puzzle: 7, seconds: (int) round(1500 * exp(0.2) * 0.7), day: 2, players: [3, 4]);
+        self::add($set, team: 3, puzzle: 7, seconds: (int) round(1500 * exp(0.2) * 0.7), day: 3, players: [5, 6]);
+        self::add($set, team: 4, puzzle: 7, seconds: 100, day: 0, players: [7, 8], solvedAt: $moment);
+        self::add($set, team: 5, puzzle: 7, seconds: 100, day: 0, players: [9, 10], solvedAt: $moment);
+        self::add($set, team: 6, puzzle: 7, seconds: 100, day: 11, players: [11, 12], competition: true);
+        self::add($set, team: 7, puzzle: 7, seconds: 1500, day: 12, players: [13, 14]);
+        $parameters = new GroupModelParameters(2, self::TAU, [GroupModelParameters::PART_SYNERGY, GroupModelParameters::PART_CALIBRATION], ['2|1|0' => 0.2], 3.0, 1.0, null, 5.0, [], [], [], 0.0, [], [], [], [], puzzleKappa: 1.0);
+        $replay = (new GroupPredictionModel())->replay($set, $parameters, withWindows: false);
+
+        self::assertSame(0.0, $replay->puzzleOffset[0], 'Nothing before the first result');
+        $three = 3 * log(0.7) / (3 + 1.0);
+        self::assertEqualsWithDelta($three, $replay->puzzleOffset[3], 1e-3, 'Three earlier results, shrunk with κ = 1');
+        self::assertSame($replay->puzzleOffset[3], $replay->puzzleOffset[4], 'A result of the same moment does not feed it');
+        // The two same-moment results (10× too fast) do feed later ones; the event result does not
+        $five = (3 * log(0.7) + 2 * log(100 / (1500 * exp(0.2)))) / (5 + 1.0);
+        self::assertEqualsWithDelta($five, $replay->puzzleOffset[5], 1e-3);
+        self::assertEqualsWithDelta($five, $replay->puzzleOffset[6], 1e-3, 'The result at an event does not feed it');
+
+        $off = (new GroupPredictionModel())->replay($set, new GroupModelParameters(2, self::TAU, [GroupModelParameters::PART_SYNERGY, GroupModelParameters::PART_PUZZLE], ['2|1|0' => 0.2], 3.0, 1.0, null, 5.0, [], [], [], 0.0, [], [], [], []), withWindows: false);
+        self::assertSame($off->base[6], $off->centre[6], 'Switched off: the rule alone');
+    }
+
+    /**
+     * H1: a coordination constant per actual size; a size without enough results from ln c = a + b ln size of its kind.
+     * H2: a first try somebody knew, and a repeat by who knew the puzzle, have buckets of their own.
+     */
+    public function testCoordinationPerActualSizeAndByWhoKnewThePuzzle(): void
+    {
+        $set = new GroupResultSet();
+        $day = 0;
+
+        foreach ([2 => 0.2, 3 => 0.3, 4 => 0.4, 5 => 0.5] as $members => $logC) {
+            for ($r = 0; $r < ($members === 5 ? 40 : 60); $r++) {
+                // rate = members / 3000 (everybody 3000 s), D = 1: t = c × 3000 / members
+                self::add($set, team: 100 * $members + $r, puzzle: $r, seconds: (int) round(exp($logC) * 3000 / $members), day: ++$day, members: $members, rate: $members / 3000);
+            }
+        }
+
+        // Repeats all of whose members knew the puzzle: 10 % faster than first tries
+        for ($r = 0; $r < 40; $r++) {
+            self::add($set, team: 900 + $r, puzzle: $r, seconds: (int) round(exp(0.1) * 1500), day: ++$day, first: false, rate: 2 / 3000, knowers: 2);
+        }
+
+        // A team of 7: no bucket, the curve; a first try somebody knew: no bucket of its own, the first tries'
+        self::add($set, team: 7000, puzzle: 1, seconds: 1000, day: ++$day, members: 7, rate: 7 / 3000);
+        self::add($set, team: 7001, puzzle: 2, seconds: 1000, day: ++$day, rate: 2 / 3000, knowers: 1);
+        $model = new GroupPredictionModel();
+        $cut = self::START + ($day + 1) * self::DAY;
+        $parameters = $model->fit($set, $cut, self::TAU, [GroupModelParameters::PART_CALIBRATION]);
+
+        self::assertEqualsWithDelta(0.5, $parameters->coordination['5|1|0'], 1e-3, 'Size 5 has its own constant');
+        self::assertEqualsWithDelta(0.1, $parameters->coordination['2|a|0'], 1e-3, 'A repeat everybody knew');
+        self::assertArrayHasKey('1|0', $parameters->coordinationCurve);
+        [$a, $b] = $parameters->coordinationCurve['1|0'];
+        $replay = $model->replay($set, $parameters, withWindows: false);
+        $last = $set->count() - 1;
+        self::assertEqualsWithDelta($a + $b * log(6), (float) $replay->base[$last - 1] - log(3000 / 7), 1e-9, 'A team of 7 from the curve at 6+');
+        self::assertEqualsWithDelta(0.2, (float) $replay->base[$last] - log(1500), 1e-3, "A first try somebody knew: the first tries' pair constant");
+        self::assertSame(GroupReplay::KIND_FIRST_KNOWN, $replay->kind[$last]);
+
+        // v1: GroupExpectation's sizes 2 / 3 / 4+ and first / repeat
+        $version1 = $model->fit($set, $cut, self::TAU, [], 1);
+        self::assertArrayNotHasKey('5|1|0', $version1->coordination);
+        self::assertArrayHasKey('4|1|0', $version1->coordination);
+        self::assertArrayHasKey('2|0|0', $version1->coordination);
+        self::assertSame([], $version1->coordinationCurve);
     }
 
     /**
@@ -189,7 +332,7 @@ final class GroupPredictionModelTest extends TestCase
      *
      * @return array{0: GroupResultSet, 1: array<int, float>}
      */
-    private static function synthetic(int $teams, int $resultsPerTeam): array
+    private static function synthetic(int $teams, int $resultsPerTeam, null|int $sharedPuzzles = null): array
     {
         mt_srand(42);
         $results = [];
@@ -203,7 +346,7 @@ final class GroupPredictionModelTest extends TestCase
                 $day = 730 * mt_rand() / mt_getrandmax();
                 $score = exp(0.2 * self::normal());
                 $seconds = (int) round(exp(log(1.2) + log($score) + log($pace / 2) + $synergies[$team] + 0.1 * self::normal()));
-                $results[] = [$team, $team * 1000 + $r, $seconds, $day, 2 / $pace, $score];
+                $results[] = [$team, $sharedPuzzles !== null ? mt_rand(0, $sharedPuzzles - 1) : $team * 1000 + $r, $seconds, $day, 2 / $pace, $score];
             }
         }
 
@@ -236,6 +379,9 @@ final class GroupPredictionModelTest extends TestCase
         null|float $imageLog = null,
         int $notPredictable = 0,
         array $players = [],
+        int $knowers = 0,
+        bool $competition = false,
+        null|float $solvedAt = null,
     ): void {
         $set->memberStart[] = count($set->memberPlayers);
         array_push($set->memberPlayers, ...$players);
@@ -244,11 +390,12 @@ final class GroupPredictionModelTest extends TestCase
         $set->puzzle[] = $puzzle;
         $set->pieces[] = 500;
         $set->seconds[] = $seconds;
-        $set->solved[] = self::START + $day * self::DAY;
-        $set->tracked[] = self::START + $day * self::DAY;
+        $set->solved[] = $solvedAt ?? self::START + $day * self::DAY;
+        $set->tracked[] = $solvedAt ?? self::START + $day * self::DAY;
         $set->first[] = $first;
-        $set->competition[] = false;
+        $set->competition[] = $competition;
         $set->members[] = $members;
+        $set->knowers[] = $knowers;
         $set->unknown[] = $unknown;
         $set->rate[] = $rate;
         $set->rateWithoutDrift[] = $rate;
@@ -264,11 +411,12 @@ final class GroupPredictionModelTest extends TestCase
      * @param array<string, float> $coordination
      * @param list<string> $off
      */
-    private static function parameters(array $coordination = [], float $repeatLogRatio = 0.0, array $off = []): GroupModelParameters
+    private static function parameters(array $coordination = [], float $repeatLogRatio = 0.0, array $off = [], int $version = GroupPredictionModel::MODEL_VERSION): GroupModelParameters
     {
-        $quantiles = ['first' => [-0.2, -0.1, 0.1, 0.2], 'repeat' => [-0.2, -0.1, 0.1, 0.2], 'own' => [-0.2, -0.1, 0.1, 0.2]];
+        $quantile = [-0.2, -0.1, 0.1, 0.2];
+        $quantiles = ['first' => $quantile, 'repeat' => $quantile, 'own' => $quantile, 'none' => $quantile, 'some' => $quantile, 'all' => $quantile, 'first_known' => $quantile];
 
-        return new GroupModelParameters(GroupPredictionModel::MODEL_VERSION, self::TAU, $off, $coordination, 3.0, 1.0, null, 5.0, [], [], [], $repeatLogRatio, [], $quantiles, [], ['2' => [-0.2, -0.1, 0.1, 0.2]]);
+        return new GroupModelParameters($version, self::TAU, $off, $coordination, 3.0, 1.0, null, 5.0, [], [], [], $repeatLogRatio, [], $quantiles, [], ['2' => $quantile]);
     }
 
     private static function normal(): float

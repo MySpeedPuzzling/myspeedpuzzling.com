@@ -132,7 +132,9 @@ by that; `Services\Insights\GroupExpectation` is the one rule both use).
   as-of paces together with the synergy (stream 4a measured 1.2067 / 1.0844 … before 3a, both sides biased alike).
   Slightly more results can be compared (13,388 vs 12,534 pair first tries): the as-of lookup finds a pace wherever
   the difficulty's does.
-- Read: `GetGroupCoordinationConstants::all()` (seed for any bucket not stored).
+- Read: `GetGroupCoordinationConstants::all()` (seed for any bucket not stored) - by the fit's own tests only since step 6
+  of the pair/team predictions: Insights' best results together measure against the pair/team model's c
+  (`GroupPredictionModel::coordination()`, §4c.1), the one "How you do together" names.
 - The pair/team prediction model (never shown - puzzle-intelligence/README.md "Pair and team predictions") fits its own
   constants with this rule as of the solve (paces strictly before it, no first pace from later rows) and stores the
   rule's predictions as its reference `group_baseline`; nothing here reads them.

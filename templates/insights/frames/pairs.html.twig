@@ -68,7 +68,7 @@
                                                 </span>
                                                 <span class="ins-row__meta">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
                                                 {% if context.predictionsAllowed and line.ruleSeconds is not null %}
-                                                    <span class="ins-row__meta" data-testid="insights-together-paces">{{ 'insights.pairs.synergy.paces'|trans({'%time%': line.ruleSeconds|puzzlingTime, '%pieces%': line.piecesCount}) }}</span>
+                                                    <span class="ins-row__meta" data-testid="insights-together-paces">{{ 'insights.pairs.synergy.paces'|trans({'%time%': line.ruleSeconds|estimate_time, '%pieces%': line.piecesCount}) }}</span>
                                                 {% endif %}
                                             </span>
                                             <span class="ins-row__num{{ verdict == 'great_match' ? ' ins-row__num--faster' : '' }}" data-testid="insights-together-verdict">

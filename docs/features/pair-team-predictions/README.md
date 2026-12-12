@@ -235,8 +235,11 @@ Built against these names so both can be developed in parallel (`src/Results`, `
 - **Where**: the existing Insights section 13 "Pairs & teams" (lazy frame `insights_pairs`), not a second section -
   two different "x % faster together" numbers on one page would contradict. Its per-pair number and verdict now come
   from the pair/team model; the period-filtered parts stay (`PairsTeamsSynergy`: the counts for the free lock, "Together
-  vs. you alone", the best results together against the rule, `group_coordination_constant`'s c as before - a decision:
-  those are per-result comparisons inside the filters, the synergy list is the model's).
+  vs. you alone", the best results together against the rule - per-result comparisons inside the filters). **One c in
+  the whole section**: the best results' expected time = the model's c (`GroupPredictionModel::coordination()`: a first
+  try = nobody knew the puzzle, a repeat = every member had seen it, read by `GetGroupModelParameters` in place of the
+  old `group_coordination_constant` statement - still 4 statements) × the Insights difficulty ÷ the as-of paces; the
+  seeds without a fit. The note's "pairs +18 %" is the c a best result's "x % faster" is measured against.
 - **Read**: `Services\Insights\LineUpSynergies::forViewer()` = ONE statement (`Query\GetLineUpSynergyInputs`) for every
   pair/team of the viewer with a result together (not waiting for verification), none with a member blocked **either
   way** (D7), members masked by `PrivateProfileAccess` (a hidden one = "Hidden Puzzler", no id). It reads the stored
@@ -269,7 +272,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   (`InsightsFramesBudgetTest`); `InsightsCacheKey::FORMAT` 3 (`InsightsPairsFrame`, `GroupSynergy` without the
   ShrunkEffect / verdict).
 - **Platforms**: plain HTML/CSS text rows (`.ins-row--together`, no picture column; the verdict wraps under the percent
-  at 320 px), the same on the web and in both apps; a row links to the pair's/team's page.
+  at 320 px), the same on the web and in both apps; a row links to the pair's/team's page. What the paces predict is
+  printed like the estimate cards (`|estimate_time`: EstimateTime's rounding, "≈ 25min"), never as a stopwatch time.
 - **Methodology** (`templates/methodology/index.html.twig`, section 5, anchor `#pair-team-estimates`, texts
   `puzzle_intelligence.methodology.prediction_group_*`): the paces combined, a coordination factor per size (fitted
   nightly, first try and repeat), the history together fading over 180 days (leaning on the other pairs/teams when

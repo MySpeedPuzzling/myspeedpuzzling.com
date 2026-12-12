@@ -9,7 +9,11 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Query\GetGroupCoordinationConstants;
+use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\Query\GetGroupModelParameters;
+use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Value\GroupCoordination;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Results\Insights\GroupSynergy;
 use SpeedPuzzling\Web\Services\Insights\PairsTeamsSynergy;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -145,6 +149,34 @@ final class PairsTeamsSynergyTest extends KernelTestCase
         self::assertSame((int) round($this->coordination(2) * 1800), $score->expectedSeconds);
     }
 
+    /**
+     * With the pair/team model fitted, a result's expected time uses the model's c - the same c "How you do together"
+     * lists per size (docs/features/pair-team-predictions/README.md "As built (step 6)"), so the section never measures
+     * "faster" by two rules
+     */
+    public function testBestResultsMeasureAgainstThePairTeamModelsCoordination(): void
+    {
+        /** @var MessageBusInterface $bus */
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new FitGroupPredictionModel());
+        // The test's few results leave the pairs' first-try bucket to the seed: give it a fitted value of its own
+        $this->connection->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(parameters, '{coordination}', (CASE WHEN jsonb_typeof(parameters->'coordination') = 'object' THEN parameters->'coordination' ELSE '{}'::jsonb END) || jsonb_build_object('2|1|0', ln(1.5))) WHERE model_version = :version",
+            ['version' => GroupPredictionModel::MODEL_VERSION],
+        );
+
+        $parameters = (new GetGroupModelParameters($this->connection))->ofVersion(GroupPredictionModel::MODEL_VERSION);
+        self::assertNotNull($parameters, 'No canary: the model has no fit');
+        $c = exp(GroupPredictionModel::coordination($parameters, 2, true));
+        self::assertEqualsWithDelta(1.5, $c, 1e-9, 'The fit\'s c of a pair\'s first try');
+
+        $pair = $this->team([$this->me, $this->anna]);
+        $this->time($pair, $this->puzzle, 2000);
+
+        $score = $this->synergy()->build($this->me)->bestPairResults[0];
+        self::assertSame((int) round($c * 1800), $score->expectedSeconds);
+    }
+
     public function testPrivatePartnersAreNotNamedAndPairsBlockedEitherWayAreLeftOut(): void
     {
         // The fixture pair: PLAYER_REGULAR + PLAYER_PRIVATE (private, not on his allow list), and he blocks her
@@ -190,9 +222,17 @@ final class PairsTeamsSynergyTest extends KernelTestCase
         self::assertCount(4, is_array($queries) ? $queries : []);
     }
 
+    /**
+     * The first-try c the best results measure against: the pair/team model's (the one "How you do together" names),
+     * the seed while there is no fit
+     */
     private function coordination(int $size): float
     {
-        return (new GetGroupCoordinationConstants($this->connection))->all()[$size]['first'];
+        $parameters = (new GetGroupModelParameters($this->connection))->ofVersion(GroupPredictionModel::MODEL_VERSION);
+
+        return $parameters !== null
+            ? exp(GroupPredictionModel::coordination($parameters, $size, true))
+            : GroupCoordination::seed($size, true);
     }
 
     private function synergy(): PairsTeamsSynergy

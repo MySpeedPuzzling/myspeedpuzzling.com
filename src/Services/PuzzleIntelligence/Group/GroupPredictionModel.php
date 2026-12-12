@@ -671,7 +671,16 @@ final class GroupPredictionModel
      */
     public static function firstTryCoordination(GroupModelParameters $parameters, int $members): float
     {
-        return self::coordinationFor($members, 0, true, 0, $parameters);
+        return self::coordination($parameters, $members, true);
+    }
+
+    /**
+     * ln c of $members people who all have a pace: a first try (nobody knew the puzzle), or a repeat (every member has
+     * seen it) - what Insights' best results together measure against, so they and "How you do together" share one c.
+     */
+    public static function coordination(GroupModelParameters $parameters, int $members, bool $firstTry): float
+    {
+        return self::coordinationFor($members, 0, $firstTry, $firstTry ? 0 : $members, $parameters);
     }
 
     /**

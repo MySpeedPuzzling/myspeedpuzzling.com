@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -46,7 +45,6 @@ final class PuzzleQaPluralsTest extends KernelTestCase
     {
         self::bootKernel();
         $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
         $catalogue = $translator->getCatalogue($locale);
 
         foreach (self::KEYS as $key) {

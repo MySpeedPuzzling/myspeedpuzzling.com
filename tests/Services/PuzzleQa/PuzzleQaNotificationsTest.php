@@ -99,7 +99,7 @@ final class PuzzleQaNotificationsTest extends KernelTestCase
         $this->database()->executeStatement('UPDATE notification SET read_at = ' . TestClock::SQL_NOW . ' WHERE player_id = :p', ['p' => PlayerFixture::PLAYER_REGULAR]);
         // The next answer is another request: nothing of this one's unit of work is held
         $this->entityManager()->clear();
-        self::assertSame(0,$this->unread(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $this->unread(PlayerFixture::PLAYER_REGULAR));
 
         $this->answer(PlayerFixture::PLAYER_ADMIN, $question, 'Border first, then sky.');
         self::assertSame(1, $this->stored(PlayerFixture::PLAYER_REGULAR, NotificationType::PuzzleQuestionAnswered), 'one row per question, reopened');
@@ -293,7 +293,7 @@ final class PuzzleQaNotificationsTest extends KernelTestCase
         $notificationId = $this->idOf($readerId, $type, $questionId);
         TestingViewer::signIn(self::getContainer(), $readerId);
         $notifications = self::getContainer()->get(GetNotifications::class);
-        $unreadBefore = (int) $this->database()->fetchOne('SELECT COUNT(*) FROM notification WHERE id = :id AND read_at IS NULL', ['id' => $notificationId]);
+        $unreadBefore = self::asInt($this->database()->fetchOne('SELECT COUNT(*) FROM notification WHERE id = :id AND read_at IS NULL', ['id' => $notificationId]));
 
         self::assertSame([], array_values(array_filter(
             $notifications->forPlayer($readerId, 200),
@@ -336,7 +336,7 @@ final class PuzzleQaNotificationsTest extends KernelTestCase
 
     private function stored(string $playerId, NotificationType $type): int
     {
-        return (int) $this->database()->fetchOne('SELECT COUNT(*) FROM notification WHERE player_id = :p AND type = :t', ['p' => $playerId, 't' => $type->value]);
+        return self::asInt($this->database()->fetchOne('SELECT COUNT(*) FROM notification WHERE player_id = :p AND type = :t', ['p' => $playerId, 't' => $type->value]));
     }
 
     private function asked(string $questionId, string ...$receiverIds): void
@@ -433,5 +433,12 @@ final class PuzzleQaNotificationsTest extends KernelTestCase
     private function database(): Connection
     {
         return self::getContainer()->get(Connection::class);
+    }
+
+    private static function asInt(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
     }
 }

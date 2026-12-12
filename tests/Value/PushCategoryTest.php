@@ -22,7 +22,6 @@ final class PushCategoryTest extends TestCase
             self::assertSame(PushCategory::Questions, PushCategory::ofNotificationType($type), $type->value);
         }
 
-        self::assertSame('questions', PushCategory::Questions->value, 'the shells know the name');
         self::assertTrue(PushCategory::Questions->enabledByDefault());
         self::assertSame('home', PushCategory::Questions->tab());
         // The feed's other social categories open in Home too

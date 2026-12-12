@@ -25,7 +25,7 @@ import java.io.IOException
 /**
  * A camera that works in the web view's file picker (docs/features/result-photos.md "Camera on Android").
  *
- * Hotwire 1.4.1's FileChooserDelegate puts a Camera entry into its chooser for an image input (`accept="image/*"`), but
+ * Hotwire 1.4.1's FileChooserDelegate puts a Camera entry into its chooser for an image input, but
  * Android refuses ACTION_IMAGE_CAPTURE to an app that declares the CAMERA permission (we do - the web barcode scanner)
  * and was never granted it: the camera failed silently. And for `capture` ("take a photo now") Hotwire still opens a
  * chooser, where Chrome opens the camera at once. So, before Hotwire's picker:

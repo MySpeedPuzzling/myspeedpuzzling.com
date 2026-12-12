@@ -11,8 +11,8 @@ paths:
 
 # Hidden results ("Don't show this result yet")
 
-Design of record: `docs/features/hidden-results.md` (§15 = as built). P1 (web) built 2026-12-11; P2 API v1, P3 secret
-puzzles, P4 "My attempts" not yet.
+Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §8 = as built P3). P1 (web) built 2026-12-11,
+P3 (secret puzzles) 2026-12-12; P2 API v1, P4 "My attempts" not yet.
 
 - **The model:** a hidden result is **no result** until its moment - a `hidden_result` row (versioned JSON payload
   `Value\HiddenResultPayload`, `v: 1`; id = the add form's `time_id` = the future result's id), its photos in
@@ -32,7 +32,7 @@ puzzles, P4 "My attempts" not yet.
   precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every
   15 min (lily `4-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):
   the normal add with the stored id, `SolvingTimeAlreadySaved` = success, extras replayed (custom values, photos 2-5,
-  "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting; first try taken →
+  "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting (P3 below); first try taken →
   `needs_attention` + `HiddenResultNeedsAttention` (one tap "Show it as not a first try"); a final refusal listed in
   `PERMANENT_REFUSALS` → `needs_attention`; anything else → waits (warning). Before the add: unreadable payload →
   `needs_attention`; the id in `solving_time_graveyard` (deleted since) → row goes, nothing re-added; a kept photo that
@@ -47,3 +47,14 @@ puzzles, P4 "My attempts" not yet.
   `hidden_results`; puzzle merge moves rows (`hiddenResults` in the audit, revert moves back).
 - **Kill switch** `HIDDEN_RESULTS` (feature_flags.md): 0 = no field (a stale page asking to hide = 422, never a public
   save); the block, actions and both release paths keep working.
+- **Secret round puzzles (P3, §8):** a player who sees the puzzle before its reveal (`SecretPuzzleAccess`: admins, its
+  adder, the competition's maintainers) saves it hidden - the add form's notice is the offer
+  (`secret_puzzle.save_hidden_until_reveal`), a submit with the switch skips the puzzle refusal, `SaveHiddenResultHandler`
+  uses `assertPuzzleUsableBy()` (anybody else `PuzzleNotFound`); the add handlers still refuse everybody. **Any valid
+  moment is kept as chosen - shown at the later of it and the reveal**, enforced only at the release (never refused,
+  never stored raised: reveals move, a round's start is before its automatic reveal). Owner told by one rule,
+  `HiddenUntil::waitsForReveal()` + `SecretPuzzleAccess` (flash `saved_reveal`, badge `until_reveal`, never computed
+  elsewhere). Release: `waitsForReveal()` before the photos are read → `WaitingForReveal` (quiet: no bell, no log);
+  `ReleaseHiddenResultWhenDueHandler` alone chains one message for a stored reveal + 1 s; manual / stopwatch / an
+  earlier "Reveal now" = the sweep (≤ 15 min). Block: `secretStateAmongFor()` - seen = named + reveal badge, hidden from
+  the viewer = masked without the reveal moment. A puzzle typed as new is public at once - the field's help says so.

@@ -316,8 +316,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
   value is `v3`**. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
-  its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`). Production: `v7`; `v8`
-  after the deploy, the candidate's fit and the backfill of the v8 rows (README "Candidate v8", "Production run")
+  its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`). Production: `v8` since
+  2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
+  175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
 - **Rollback:** set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so

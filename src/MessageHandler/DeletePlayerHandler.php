@@ -71,6 +71,7 @@ use SpeedPuzzling\Web\Services\EventResultsImport\EventResultSlotRelease;
 use SpeedPuzzling\Web\Repository\ResultClaimLogRepository;
 use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinksOfDeletedAccount;
 use SpeedPuzzling\Web\Services\PuzzlingTeamMemberConversion;
@@ -91,6 +92,7 @@ final class DeletePlayerHandler
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly HiddenResultRepository $hiddenResultRepository,
+        private readonly SecretPuzzleHides $secretPuzzleHides,
         private readonly ResultPhotoRepository $resultPhotoRepository,
         private readonly ResultMediaRepository $resultMediaRepository,
         private readonly PlayerRepository $playerRepository,
@@ -155,7 +157,7 @@ final class DeletePlayerHandler
         // Their waiting hidden results go with the account (foreign key): a new puzzle one of them keeps secret stays
         // secret to its date, never stuck in the far future (docs/features/hidden-results.md §18)
         foreach ($this->hiddenResultRepository->trackedBy($playerId) as $hiddenResult) {
-            $hiddenResult->letGoOfPuzzleSecrecy();
+            $hiddenResult->letGoOfPuzzleSecrecy($this->secretPuzzleHides->rowsOf($hiddenResult->puzzle) !== []);
         }
 
         $storedFiles = [...$storedFiles, ...$this->handlePuzzleSolvingTimes($player, $playerName)];

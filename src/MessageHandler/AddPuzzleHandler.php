@@ -21,7 +21,6 @@ use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
-use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Services\ManufacturerResolver;
 use SpeedPuzzling\Web\Services\PuzzleImageNamer;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
@@ -64,23 +63,21 @@ readonly final class AddPuzzleHandler
 
         if ($existingPuzzle !== null) {
             // Created by this form with "Don't show this result yet" and the save refused since (docs/features/
-            // hidden-results.md §18): the player's own unapproved puzzle that no round and no waiting hidden result
-            // keeps, nothing uses it yet - the corrected form decides. With the switch still on it stays (or becomes)
-            // secret under a secret file name; switched off it becomes the normal new puzzle the form now asks for
+            // hidden-results.md §18): the player's own unapproved puzzle still carrying exactly the date AddPuzzle gave
+            // it (never a competition's), that no round and no waiting hidden result keeps, nothing uses it yet - the
+            // corrected form decides. With the switch still on it stays secret under a secret file name; switched off
+            // it becomes the normal new puzzle the form now asks for
             if (
                 $existingPuzzle->addedByUser?->id->equals($player->id) === true
                 && $existingPuzzle->approved === false
-                && ($message->keepSecret || $existingPuzzle->isHiddenAt($this->clock->now()))
+                && $existingPuzzle->isSecretAsCreatedWithHiddenResult()
                 && $this->secretPuzzleHides->rowsOf($existingPuzzle) === []
                 && $this->hiddenResultRepository->isPuzzleSecrecyKept($existingPuzzle->id->toString()) === false
             ) {
                 if ($this->isPuzzleInUse->check($existingPuzzle->id->toString()) === false) {
                     $this->correct($existingPuzzle, $message, $player, secret: $message->keepSecret);
 
-                    if ($message->keepSecret) {
-                        $until = HiddenUntil::latestAllowed($this->clock->now())->modify('+1 day');
-                        $existingPuzzle->keepSecretUntil($until, $until);
-                    } else {
+                    if ($message->keepSecret === false) {
                         $existingPuzzle->stopKeepingSecretForRefusedHiddenResult();
                     }
                 }
@@ -130,7 +127,7 @@ readonly final class AddPuzzleHandler
         // this - comes out by itself after the longest wait a hidden result may have, never earlier; the save moves
         // the dates to the far future while its row owns the puzzle
         if ($message->keepSecret) {
-            $until = HiddenUntil::latestAllowed($now)->modify('+1 day');
+            $until = Puzzle::secretUntilWhenCreatedWithHiddenResult($now);
             $puzzle->keepSecretUntil($until, $until);
         }
 

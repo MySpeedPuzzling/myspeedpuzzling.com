@@ -21,6 +21,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\LanguageTag;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
@@ -411,6 +412,30 @@ class Puzzle
             $this->hideUntil = null;
             $this->hideImageUntil = null;
         }
+    }
+
+    /**
+     * The date a puzzle created secret with "Don't show this result yet" gets in its insert (§18) - the latest moment a
+     * hidden result may have from its creation + 1 day.
+     */
+    public static function secretUntilWhenCreatedWithHiddenResult(DateTimeImmutable $now): DateTimeImmutable
+    {
+        return HiddenUntil::latestAllowed($now)->modify('+1 day');
+    }
+
+    /**
+     * Still exactly as AddPuzzle created it secret for a hidden result (§18) - a competition's dates never match, so a
+     * form's resend can never touch a competition puzzle that looks the same (unapproved, hidden, no round row).
+     */
+    public function isSecretAsCreatedWithHiddenResult(): bool
+    {
+        if ($this->addedAt === null || $this->hideUntil === null || $this->hideImageUntil === null) {
+            return false;
+        }
+
+        $created = self::secretUntilWhenCreatedWithHiddenResult($this->addedAt);
+
+        return $this->hideUntil == $created && $this->hideImageUntil == $created;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\DeleteHiddenResult;
@@ -22,6 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 
 /**
@@ -139,6 +141,24 @@ final class HiddenResultNewPuzzleSecretFlowsTest extends KernelTestCase
         self::assertIsString($image);
         self::assertTrue(PuzzleImageNamer::isSecretFilename($image));
         self::assertSame(1000, $this->db()->fetchOne('SELECT pieces_count FROM puzzle WHERE id = :id', ['id' => $puzzleId]));
+    }
+
+    public function testAResendNeverRevealsACompetitionsPuzzleThatLooksTheSame(): void
+    {
+        // The organiser's own puzzle a competition keeps secret, removed from its round: unapproved, hidden, no round
+        // row - but with the competition's date, never the one AddPuzzle gives
+        $puzzleId = $this->newSecretPuzzle();
+        $this->db()->executeStatement("UPDATE puzzle SET hide_until = '2026-11-20 09:00:00', hide_image_until = '2026-11-20 09:00:00' WHERE id = :id", ['id' => $puzzleId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        try {
+            $this->addPuzzle($puzzleId, keepSecret: false, piecesCount: 1000);
+            self::fail('A crafted resend must not take the puzzle');
+        } catch (HandlerFailedException) {
+        }
+
+        self::assertSame('2026-11-20 09:00:00', $this->hideUntil($puzzleId));
+        self::assertSame(500, $this->db()->fetchOne('SELECT pieces_count FROM puzzle WHERE id = :id', ['id' => $puzzleId]));
     }
 
     private function newSecretPuzzle(): string

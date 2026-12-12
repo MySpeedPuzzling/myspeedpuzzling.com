@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\HiddenResultNotFound;
 use SpeedPuzzling\Web\Message\DeleteHiddenResult;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -23,6 +24,7 @@ readonly final class DeleteHiddenResultHandler
         private HiddenResultRepository $hiddenResultRepository,
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
+        private SecretPuzzleHides $secretPuzzleHides,
     ) {
     }
 
@@ -61,7 +63,7 @@ readonly final class DeleteHiddenResultHandler
             if ($heir !== null) {
                 $heir->takeOverPuzzleSecrecy();
             } else {
-                $hiddenResult->letGoOfPuzzleSecrecy();
+                $hiddenResult->letGoOfPuzzleSecrecy($this->secretPuzzleHides->rowsOf($hiddenResult->puzzle) !== []);
             }
         }
 

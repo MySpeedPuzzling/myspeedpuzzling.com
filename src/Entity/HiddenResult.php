@@ -194,9 +194,17 @@ class HiddenResult
      * secrecy (§18): the puzzle stays secret to the later of the row's moment and the longest wait it could have had,
      * then it is a normal unapproved puzzle.
      */
-    public function letGoOfPuzzleSecrecy(): void
+    public function letGoOfPuzzleSecrecy(bool $roundKeepsPuzzleSecret): void
     {
         if ($this->keepsPuzzleSecret === false) {
+            return;
+        }
+
+        // The puzzle was put into a round meanwhile: its dates are the round's (a manual reveal looks like the far
+        // future too) - never touched here
+        if ($roundKeepsPuzzleSecret) {
+            $this->keepsPuzzleSecret = false;
+
             return;
         }
 

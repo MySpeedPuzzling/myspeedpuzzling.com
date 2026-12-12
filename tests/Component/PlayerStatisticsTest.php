@@ -148,6 +148,24 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertMatchesRegularExpression('~<span>Since [A-Z][a-z]+ \d{4}</span>~', $component->render()->toString());
     }
 
+    public function testAFilterMatchingNothingKeepsTheScopeChipsAndOffersClearing(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);
+        $before = $component->render()->toString();
+        $chipsBefore = substr_count($before, 'data-testid="scope-');
+
+        // No brand of that name: nothing matches
+        $component->set('brands', ['No such brand']);
+        $html = $component->render()->toString();
+
+        self::assertStringContainsString('Nothing matches these filters in this period.', $html);
+        self::assertStringContainsString('data-testid="statistics-empty-clear"', $html);
+        self::assertSame($chipsBefore, substr_count($html, 'data-testid="scope-'));
+    }
+
     private function statistics(KernelBrowser $client, string $playerId): TestLiveComponent
     {
         $component = $this->createLiveComponent('PlayerStatistics', [

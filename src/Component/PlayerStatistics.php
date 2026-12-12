@@ -366,9 +366,10 @@ final class PlayerStatistics
     }
 
     /**
-     * The chart's data for the Stimulus controller: labels, the three series and the bars that open a month
+     * The chart's data for the Stimulus controller: labels, the three series, the bars that open a month, and whether
+     * the last bar is still running (today, this month, this year - drawn lighter, so it never reads as a slump)
      *
-     * @return array{granularity: string, labels: list<string>, keys: list<string>, puzzles: list<int>, time: list<int>, pieces: list<int>}
+     * @return array{granularity: string, partial: bool, labels: list<string>, keys: list<string>, puzzles: list<int>, time: list<int>, pieces: list<int>}
      */
     public function chartData(): array
     {
@@ -376,6 +377,7 @@ final class PlayerStatistics
 
         return [
             'granularity' => $this->report?->period->granularity() ?? 'day',
+            'partial' => $this->lastBucketIsRunning(),
             'labels' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->formatBucket($bucket, ['day' => 'd', 'month' => 'LLL', 'year' => 'y']), $activity),
             'keys' => array_map(static fn (StatisticsActivityBucket $bucket): string => $bucket->key(), $activity),
             'puzzles' => array_map(static fn (StatisticsActivityBucket $bucket): int => $bucket->solves, $activity),
@@ -394,12 +396,23 @@ final class PlayerStatistics
         $activity = $this->report->activity ?? [];
         $patterns = ['day' => 'EEE d MMM', 'month' => 'LLLL y', 'year' => 'y'];
 
+        $titles = array_map(fn (StatisticsActivityBucket $bucket): string => $this->formatBucket($bucket, $patterns), $activity);
+
+        if ($titles !== [] && $this->lastBucketIsRunning()) {
+            $titles[count($titles) - 1] .= ' · ' . $this->translator->trans('statistics.page.activity.so_far');
+        }
+
         return [
-            'titles' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->formatBucket($bucket, $patterns), $activity),
+            'titles' => $titles,
             'puzzles' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.puzzles_count', ['%count%' => $bucket->solves, '%number%' => RoundedDownCount::inLocale($bucket->solves)]), $activity),
             'time' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->duration($bucket->seconds), $activity),
             'pieces' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.pieces_count', ['%count%' => $bucket->pieces, '%number%' => RoundedDownCount::inLocale($bucket->pieces)]), $activity),
         ];
+    }
+
+    private function lastBucketIsRunning(): bool
+    {
+        return $this->report !== null && $this->report->activity !== [] && $this->report->period->to > $this->clock->now();
     }
 
     /**

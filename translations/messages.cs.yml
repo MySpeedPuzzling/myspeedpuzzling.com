@@ -1704,7 +1704,8 @@ competition_referees:
     "scope_team": "Týmy"
     "filters": "Filtry"
     "clear_filters": "Zrušit filtry"
-    "show_results": "Zobrazit výsledky"
+    "filtered": "Vyfiltrováno: %filters%"
+    "done": "Hotovo"
     "filter":
       "solves": "Která složení"
       "first_tries": "Jen první pokusy"
@@ -1717,6 +1718,7 @@ competition_referees:
       "timing_any": "Na čas i relax"
       "timing_timed": "Jen na čas"
       "timing_relax": "Jen relax"
+      "more_brands": "Další značky (%count%)"
     "pieces_short": "%pieces% dílků"
     "pieces_count": "%number% dílek|%number% dílky|%number% dílků"
     "puzzles_count": "%number% puzzle|%number% puzzle|%number% puzzlí"
@@ -1730,6 +1732,8 @@ competition_referees:
       "all": "za celou dobu"
     "vs": "oproti %period%"
     "vs_days_before": "oproti předchozímu dni|oproti předchozím %count% dnům|oproti předchozím %count% dnům"
+    "vs_month_so_far": "vs. %month% (1.–%day%.)"
+    "vs_year_so_far": "oproti stejnému období %year%"
     "delta":
       "up": "Více"
       "down": "Méně"
@@ -1756,8 +1760,9 @@ competition_referees:
       "metric_time": "Čas"
       "metric_pieces": "Dílky"
       "aria": "Sloupcový graf aktivity ve zvoleném období"
-      "tap_month": "Klepnutím na sloupec otevřeš daný měsíc."
-      "tap_year": "Klepnutím na sloupec otevřeš daný rok."
+      "tap_month": "Výběrem sloupce otevřeš daný měsíc."
+      "tap_year": "Výběrem sloupce otevřeš daný rok."
+      "so_far": "zatím"
     "sizes":
       "title": "Velikosti puzzlí"
       "times": "nejlepší · průměr"
@@ -1769,6 +1774,7 @@ competition_referees:
       "average": "Průměr"
       "pieces": "Dílků"
       "no_time": "jen relax"
+      "no_solo_time": "bez času jednotlivce"
       "show_all": "Zobrazit všech %count% velikostí"
     "brands":
       "title": "Značky"
@@ -1779,6 +1785,8 @@ competition_referees:
       "title": "Osobní rekordy %period%"
       "before": "předtím %time%"
       "first": "první složení na čas"
+      "more": "Zobrazit další (%count%)"
+      "firsts": "První složení na čas u %number% nové velikosti|První složení na čas u %number% nových velikostí|První složení na čas u %number% nových velikostí"
     "mix":
       "title": "Jak se skládalo"
       "first_tries": "První pokusy"
@@ -1786,7 +1794,7 @@ competition_referees:
       "at_events": "Na akcích"
       "relax": "Relax"
       "with_photo": "S fotkou"
-      "hint": "Klepnutím na řádek podle něj stránku vyfiltruješ."
+      "hint": "Výběrem řádku podle něj stránku vyfiltruješ."
     "records":
       "title": "Rekordy"
       "biggest": "Největší puzzle"
@@ -1806,7 +1814,7 @@ competition_referees:
       "activity_month": "puzzle, čas a dílky za měsíc|puzzle, čas a dílky za každý z %number% měsíců|puzzle, čas a dílky za každý z %number% měsíců"
       "activity_year": "puzzle, čas a dílky za rok|puzzle, čas a dílky za každý z %number% let|puzzle, čas a dílky za každý z %number% let"
       "changes": "Změny"
-      "changes_sub": "oproti předchozímu měsíci nebo roku u každého čísla"
+      "changes_sub": "oproti předchozímu měsíci nebo roku u puzzlí, dílků, času a dní"
       "bests": "Osobní rekordy"
       "bests_sub": "z daného období, i s předchozím časem"
       "mix": "Jak se skládalo"
@@ -2706,7 +2714,7 @@ recap_progress:
         "text": "Jak dlouho by ti puzzle mělo trvat, samotnému nebo s tvým párem či týmem, a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
-        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a každé číslo proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
+        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a puzzle, dílky, čas a dny proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
         "short": "Grafy, rekordy a filtry"
       "leaderboard_chart":
         "title": "Kde stojíš u každého puzzle"

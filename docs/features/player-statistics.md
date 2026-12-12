@@ -23,12 +23,21 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 | Sizes | top 3, counts only | every size: count bar, relax, best, average, pieces |
 | Brands | top 3 | every brand with bars and the brands new to the player |
 | Activity chart | - | puzzles / time / pieces per day, month or year; a bar opens its month/year |
-| Personal bests | - | new fastest times per size in the period, with the time they beat and the puzzle's picture |
+| Personal bests | - | new fastest times per size in the period, with the time they beat and the puzzle's picture: the ones that beat an earlier time first (5, the rest behind "Show N more"), the first timed solves of a size folded into one line; when only first timed solves exist they are listed the same way |
 | How the puzzles were solved | - | 1st tries, unboxed, at events, relax, with a photo; a row filters the page |
-| Records | - | biggest puzzle, busiest day, most solved puzzle (with its picture), different puzzles |
-| Filters | - (locked button opens the members modal) | size, brand, 1st tries, unboxed, events/home, timed/relax |
+| Records | - | biggest puzzle, busiest day, most solved puzzle (with its picture), different puzzles - from 3 solves in the period (`PlayerStatisticsReportBuilder::RECORDS_FROM_SOLVES`) |
+| Filters | - (locked button opens the members modal) | size, brand, 1st tries, unboxed, events/home, timed/relax - every chip with its count |
 
-- Deltas (D2) only on the volume tiles: more is not always "better" for times, so no colours on times.
+- Deltas (D2) only on the volume tiles: more is not always "better" for times, so no colours on times. No delta when
+  the period before had 0 of it (a "+19" from nothing says nothing).
+- **A running month or year is compared with the same days of the one before** (`StatisticsPeriod::comparison()`):
+  12 December against 1-12 November ("vs November 1–12"), 2026 so far against 2025 up to the same date ("vs same time
+  2025"). The window is built from the previous period's start + the days so far, clamped to its end (31 March
+  against all of February - never `now - 1 month`). A finished period is compared with all of the one before;
+  `isCut()` tells the template which label to print. The activity chart's running bar is drawn lighter and its
+  tooltip title says "so far".
+- While filters are on, every member card says so under its title ("Filtered: 1st tries, 500 pc"); the activity
+  card's title carries the period.
 - **The members' teaser is made up** (`_member_preview.html.twig`): fixed bars and rows, blurred, `aria-hidden`.
   Never the viewer's real data behind a blur - the HTML of a free view holds none of it (pinned by
   `PlayerStatisticsTest`).
@@ -49,10 +58,16 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 ## Scope and filters (D3, D5)
 
 - `StatisticsScope` (All/Solo/Pair/Team) narrows every number. Sizes' times come from the scope's own times (All and
-  Solo = solo times, Pair = duo, Team = team). The chips show only when the player has more than one kind.
+  Solo = solo times, Pair = duo, Team = team) - so on "All" a size solved timed only in a pair or a team says "no solo
+  time", and "relax only" is kept for a size without any time. The chips show only when the period has more than one
+  kind (`PlayerStatisticsReport::$typesInPeriod`, before any filter - so filters that match nothing keep them, next to
+  the empty state's Clear filters).
 - `StatisticsFilters` (members): sizes and brands (by name) as chips, first tries, unboxed, where (events/home),
-  timing (timed/relax). Their options come from the period before any filter. Sheet `#pstats-filters-modal`
-  (fullscreen on phones), changes apply live, the active ones show as pills over the tiles.
+  timing (timed/relax). Their options and counts come from the period before any filter, in every scope
+  (`PlayerStatisticsReport::$optionCounts`, the same basis as the sizes and brands); a chip at 0 is greyed out and
+  disabled unless it is on. Over 20 brands: the 12 most solved and every chosen one, the rest behind "More brands".
+  Sheet `#pstats-filters-modal` (fullscreen on phones, "Done" closes it), changes apply live, the active ones show
+  as pills over the tiles.
 - **The owner's own fields** (members, the signed-in owner only - `own-field-filters.md` F5, F6): `?f[<field id>]=…`
   keeps only the results `OwnFieldMatches` returns (`StatisticsFilters::$onlyResults`, never from the URL itself);
   the "My fields" card after "How the puzzles were solved" counts each countable field's values over the period's
@@ -75,8 +90,11 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 
 ## Platforms
 
-- Mobile-first: 2×2 tiles, sizes as rows, a fullscreen filter sheet on phones. From md up: 4 tiles, a sizes table next
-  to brands, bests next to the mix.
+- Mobile-first: 2×2 tiles (values sized to the tile, a long time breaks as "15 Std." / "51 Min."), sizes as rows, the
+  scope chips and Filters in one row (the chips scroll sideways with a fade), a fullscreen filter sheet on phones. From
+  md up: 4 tiles, a sizes table next to brands (fixed column floors, so rows line up in the half-width card), bests
+  next to a column of the mix and records; without bests, mix and records side by side. The period picker closes
+  after a choice (`statistics_picker_controller.js`: Live would re-open a menu Bootstrap opened).
 - The apps use the same in-page sheet for filters (a native sheet is a TODO). The chart draws without animation under
   reduced motion.
 

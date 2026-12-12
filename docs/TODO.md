@@ -145,6 +145,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)
+- [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
+- [ ] Time format on the page follows the site (`01:13:21`); dropping the leading zero ("1:13:21") would be a site-wide change - decide for every page at once, not here
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)

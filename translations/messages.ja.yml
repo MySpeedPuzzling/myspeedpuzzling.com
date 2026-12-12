@@ -2017,7 +2017,8 @@ competition_referees:
     "scope_team": "チーム"
     "filters": "フィルター"
     "clear_filters": "フィルターを解除"
-    "show_results": "結果を表示"
+    "filtered": "絞り込み中: %filters%"
+    "done": "完了"
     "filter":
       "solves": "対象の完成"
       "first_tries": "初回のみ"
@@ -2030,6 +2031,7 @@ competition_referees:
       "timing_any": "タイム計測とリラックス"
       "timing_timed": "タイム計測のみ"
       "timing_relax": "リラックスのみ"
+      "more_brands": "ほかのブランド（%count%）"
     "pieces_short": "%pieces%ピース"
     "pieces_count": "%number%ピース"
     "puzzles_count": "%number%個のパズル"
@@ -2043,6 +2045,8 @@ competition_referees:
       "all": "全期間"
     "vs": "%period%比"
     "vs_days_before": "前の%count%日間比"
+    "vs_month_so_far": "%month%1〜%day%日比"
+    "vs_year_so_far": "%year%年の同時期比"
     "delta":
       "up": "増加"
       "down": "減少"
@@ -2069,8 +2073,9 @@ competition_referees:
       "metric_time": "時間"
       "metric_pieces": "ピース"
       "aria": "選択した期間のアクティビティの棒グラフ"
-      "tap_month": "バーをタップするとその月を開きます。"
-      "tap_year": "バーをタップするとその年を開きます。"
+      "tap_month": "バーを選ぶとその月を開きます。"
+      "tap_year": "バーを選ぶとその年を開きます。"
+      "so_far": "途中"
     "sizes":
       "title": "パズルのサイズ"
       "times": "ベスト · 平均"
@@ -2082,6 +2087,7 @@ competition_referees:
       "average": "平均"
       "pieces": "ピース"
       "no_time": "リラックスのみ"
+      "no_solo_time": "個人タイムなし"
       "show_all": "全%count%サイズを表示"
     "brands":
       "title": "ブランド"
@@ -2092,6 +2098,8 @@ competition_referees:
       "title": "%period%の自己ベスト"
       "before": "以前 %time%"
       "first": "初のタイム計測"
+      "more": "さらに%count%件を表示"
+      "firsts": "新しい%number%サイズで初タイム"
     "mix":
       "title": "完成の内訳"
       "first_tries": "初回"
@@ -2099,7 +2107,7 @@ competition_referees:
       "at_events": "イベント"
       "relax": "リラックス"
       "with_photo": "写真あり"
-      "hint": "行をタップするとページをその条件で絞り込みます。"
+      "hint": "行を選ぶとページをその条件で絞り込みます。"
     "records":
       "title": "記録"
       "biggest": "最大のパズル"
@@ -2119,7 +2127,7 @@ competition_referees:
       "activity_month": "%number%か月それぞれのパズル・時間・ピース"
       "activity_year": "%number%年それぞれのパズル・時間・ピース"
       "changes": "変化"
-      "changes_sub": "すべての数字で前月・前年と比較"
+      "changes_sub": "パズル数・ピース数・時間・日数で前月・前年と比較"
       "bests": "自己ベスト"
       "bests_sub": "期間中に更新した記録と以前のタイム"
       "mix": "完成の内訳"

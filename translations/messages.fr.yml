@@ -1693,7 +1693,8 @@ competition_referees:
     "scope_team": "Équipe"
     "filters": "Filtres"
     "clear_filters": "Effacer les filtres"
-    "show_results": "Voir les résultats"
+    "filtered": "Filtré : %filters%"
+    "done": "Terminé"
     "filter":
       "solves": "Quelles résolutions"
       "first_tries": "Premiers essais uniquement"
@@ -1706,6 +1707,7 @@ competition_referees:
       "timing_any": "Chronométrées et relax"
       "timing_timed": "Chronométrées uniquement"
       "timing_relax": "Relax uniquement"
+      "more_brands": "Plus de marques (%count%)"
     "pieces_short": "%pieces% pièces"
     "pieces_count": "%number% pièce|%number% pièces"
     "puzzles_count": "%number% puzzle|%number% puzzles"
@@ -1719,6 +1721,8 @@ competition_referees:
       "all": "depuis le début"
     "vs": "vs %period%"
     "vs_days_before": "vs la veille|vs les %count% jours précédents"
+    "vs_month_so_far": "vs 1–%day% %month%"
+    "vs_year_so_far": "vs même période %year%"
     "delta":
       "up": "Plus"
       "down": "Moins"
@@ -1745,8 +1749,9 @@ competition_referees:
       "metric_time": "Temps"
       "metric_pieces": "Pièces"
       "aria": "Graphique en barres de l’activité sur la période choisie"
-      "tap_month": "Touchez une barre pour ouvrir ce mois."
-      "tap_year": "Touchez une barre pour ouvrir cette année."
+      "tap_month": "Choisissez une barre pour ouvrir ce mois."
+      "tap_year": "Choisissez une barre pour ouvrir cette année."
+      "so_far": "pour l’instant"
     "sizes":
       "title": "Tailles de puzzle"
       "times": "meilleur · moyenne"
@@ -1758,6 +1763,7 @@ competition_referees:
       "average": "Moyenne"
       "pieces": "Pièces"
       "no_time": "relax uniquement"
+      "no_solo_time": "pas de temps en solo"
       "show_all": "Voir les %count% tailles"
     "brands":
       "title": "Marques"
@@ -1768,6 +1774,8 @@ competition_referees:
       "title": "Records personnels %period%"
       "before": "avant %time%"
       "first": "première résolution chronométrée"
+      "more": "Voir %count% de plus"
+      "firsts": "Premier temps sur %number% nouvelle taille|Premiers temps sur %number% nouvelles tailles"
     "mix":
       "title": "Comment les puzzles ont été résolus"
       "first_tries": "Premiers essais"
@@ -1775,7 +1783,7 @@ competition_referees:
       "at_events": "En événement"
       "relax": "Relax"
       "with_photo": "Avec photo"
-      "hint": "Touchez une ligne pour filtrer la page."
+      "hint": "Choisissez une ligne pour filtrer la page."
     "records":
       "title": "Records"
       "biggest": "Plus grand puzzle"
@@ -1795,7 +1803,7 @@ competition_referees:
       "activity_month": "puzzles, temps et pièces du mois|puzzles, temps et pièces pour chacun des %number% mois"
       "activity_year": "puzzles, temps et pièces de l’année|puzzles, temps et pièces pour chacune des %number% années"
       "changes": "Évolutions"
-      "changes_sub": "par rapport au mois ou à l’année précédente, sur chaque chiffre"
+      "changes_sub": "par rapport au mois ou à l’année précédente, sur les puzzles, les pièces, le temps et les jours"
       "bests": "Records personnels"
       "bests_sub": "établis sur la période, avec le temps précédent"
       "mix": "Comment les puzzles ont été résolus"
@@ -2698,7 +2706,7 @@ competition_referees:
         "text": "Le temps qu'un puzzle devrait vous prendre, seul ou avec votre duo ou équipe, et si vous l'avez battu une fois votre temps ajouté."
       "statistics":
         "title": "Statistiques avec graphiques et filtres"
-        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et chaque chiffre face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
+        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et puzzles, pièces, temps et jours face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
         "short": "Graphiques, records et filtres"
       "leaderboard_chart":
         "title": "Votre place sur chaque puzzle"

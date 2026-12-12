@@ -1,8 +1,11 @@
 {#
     The members' filter sheet of the statistics page (Insights' pattern: an in-page modal, full screen on a phone, in the
     apps too). Every input is a Live model - a change re-renders the page behind the sheet right away. Sizes and brands
-    are the ones the period has in every scope.
+    are the ones the period has in every scope, and every chip carries its count over the same (the period, every scope,
+    before any filter - PlayerStatisticsReport::$optionCounts); a chip at 0 is greyed out unless it is on, so it can be
+    taken off again.
 #}
+{% set option_counts = report.optionCounts %}
 <div class="modal fade" id="pstats-filters-modal" tabindex="-1" aria-labelledby="pstats-filters-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content">
@@ -29,14 +32,16 @@
                 <fieldset class="pstats-sheet__group">
                     <legend class="pstats-sheet__title">{{ 'statistics.page.filter.solves'|trans }}</legend>
                     <div class="pstats-sheet__options">
-                        <label class="pstats-chip">
-                            <input type="checkbox" class="visually-hidden" data-model="firstTries" value="1" {{ filters.onlyFirstTries ? 'checked' }}>
-                            <span>{{ 'statistics.page.filter.first_tries'|trans }}</span>
-                        </label>
-                        <label class="pstats-chip">
-                            <input type="checkbox" class="visually-hidden" data-model="unboxed" value="1" {{ filters.onlyUnboxed ? 'checked' }}>
-                            <span>{{ 'statistics.page.filter.unboxed'|trans }}</span>
-                        </label>
+                        {% for option in [
+                            {model: 'firstTries', key: 'first_tries', on: filters.onlyFirstTries},
+                            {model: 'unboxed', key: 'unboxed', on: filters.onlyUnboxed},
+                        ] %}
+                            {% set count = option_counts[option.key] %}
+                            <label class="pstats-chip{{ count == 0 and not option.on ? ' is-empty' }}">
+                                <input type="checkbox" class="visually-hidden" data-model="{{ option.model }}" value="1" {{ option.on ? 'checked' }} {{ count == 0 and not option.on ? 'disabled' }}>
+                                <span>{{ ('statistics.page.filter.' ~ option.key)|trans }} <span class="pstats-chip__count">{{ count|locale_number }}</span></span>
+                            </label>
+                        {% endfor %}
                     </div>
                 </fieldset>
 
@@ -44,9 +49,11 @@
                     <legend class="pstats-sheet__title">{{ 'statistics.page.filter.where'|trans }}</legend>
                     <div class="pstats-sheet__options">
                         {% for value in ['', 'events', 'home'] %}
-                            <button type="button" class="pstats-chip" aria-pressed="{{ (filters.where ?? '') == value ? 'true' : 'false' }}"
+                            {% set on = (filters.where ?? '') == value %}
+                            {% set empty = value != '' and option_counts[value] == 0 and not on %}
+                            <button type="button" class="pstats-chip{{ empty ? ' is-empty' }}" aria-pressed="{{ on ? 'true' : 'false' }}" {{ empty ? 'disabled' }}
                                     data-action="live#action" data-live-action-param="choose" data-live-filter-param="where" data-live-value-param="{{ value }}">
-                                <span>{{ ('statistics.page.filter.where_' ~ (value ?: 'any'))|trans }}</span>
+                                <span>{{ ('statistics.page.filter.where_' ~ (value ?: 'any'))|trans }}{% if value != '' %} <span class="pstats-chip__count">{{ option_counts[value]|locale_number }}</span>{% endif %}</span>
                             </button>
                         {% endfor %}
                     </div>
@@ -56,9 +63,11 @@
                     <legend class="pstats-sheet__title">{{ 'statistics.page.filter.timing'|trans }}</legend>
                     <div class="pstats-sheet__options">
                         {% for value in ['', 'timed', 'relax'] %}
-                            <button type="button" class="pstats-chip" aria-pressed="{{ (filters.timing ?? '') == value ? 'true' : 'false' }}"
+                            {% set on = (filters.timing ?? '') == value %}
+                            {% set empty = value != '' and option_counts[value] == 0 and not on %}
+                            <button type="button" class="pstats-chip{{ empty ? ' is-empty' }}" aria-pressed="{{ on ? 'true' : 'false' }}" {{ empty ? 'disabled' }}
                                     data-action="live#action" data-live-action-param="choose" data-live-filter-param="timing" data-live-value-param="{{ value }}">
-                                <span>{{ ('statistics.page.filter.timing_' ~ (value ?: 'any'))|trans }}</span>
+                                <span>{{ ('statistics.page.filter.timing_' ~ (value ?: 'any'))|trans }}{% if value != '' %} <span class="pstats-chip__count">{{ option_counts[value]|locale_number }}</span>{% endif %}</span>
                             </button>
                         {% endfor %}
                     </div>
@@ -89,12 +98,11 @@
                     <fieldset class="pstats-sheet__group">
                         <legend class="pstats-sheet__title">{{ 'statistics.page.brands.title'|trans }}</legend>
                         <div class="pstats-sheet__options">
+                            {# Many brands: the 12 most solved and every chosen one, the rest behind "More brands" #}
                             {% set listed = report.brandOptions|map(option => option.name) %}
-                            {% for option in report.brandOptions %}
-                                <label class="pstats-chip">
-                                    <input type="checkbox" class="visually-hidden" data-model="brands[]" value="{{ option.name }}" {{ option.name in filters.brands ? 'checked' }}>
-                                    <span>{{ option.name }} <span class="pstats-chip__count">{{ option.solves|locale_number }}</span></span>
-                                </label>
+                            {% set many = report.brandOptions|length > 20 %}
+                            {% for option in report.brandOptions|filter((option, index) => not many or index < 12 or option.name in filters.brands) %}
+                                {{ _self.brand_chip(option, filters) }}
                             {% endfor %}
                             {% for brand in filters.brands|filter(brand => brand not in listed) %}
                                 <label class="pstats-chip">
@@ -103,13 +111,29 @@
                                 </label>
                             {% endfor %}
                         </div>
+                        {% if many %}
+                            {% set rest = report.brandOptions|filter((option, index) => index >= 12 and option.name not in filters.brands) %}
+                            <details class="pstats-more">
+                                <summary>{{ 'statistics.page.filter.more_brands'|trans({'%count%': rest|length}) }}</summary>
+                                <div class="pstats-sheet__options mt-2">
+                                    {% for option in rest %}{{ _self.brand_chip(option, filters) }}{% endfor %}
+                                </div>
+                            </details>
+                        {% endif %}
                     </fieldset>
                 {% endif %}
             </div>
             <div class="modal-footer justify-content-between">
                 <button type="button" class="btn btn-link btn-sm" data-action="live#action" data-live-action-param="clearFilters">{{ 'statistics.page.clear_filters'|trans }}</button>
-                <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">{{ 'statistics.page.show_results'|trans }}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">{{ 'statistics.page.done'|trans }}</button>
             </div>
         </div>
     </div>
 </div>
+
+{% macro brand_chip(option, filters) -%}
+    <label class="pstats-chip">
+        <input type="checkbox" class="visually-hidden" data-model="brands[]" value="{{ option.name }}" {{ option.name in filters.brands ? 'checked' }}>
+        <span>{{ option.name }} <span class="pstats-chip__count">{{ option.solves|locale_number }}</span></span>
+    </label>
+{%- endmacro %}

@@ -85,6 +85,29 @@ final class PlayerStatisticsReportBuilderTest extends KernelTestCase
 
             self::assertTrue($period->contains($best->solvedAt));
         }
+
+        // The ones that beat an earlier time come first, the first timed solves of a size after them
+        $kinds = array_map(static fn ($best): bool => $best->previousBest === null, $report->personalBests);
+        $sorted = $kinds;
+        sort($sorted);
+        self::assertSame($sorted, $kinds);
+    }
+
+    public function testARunningYearIsComparedWithTheSameDaysOfTheYearBefore(): void
+    {
+        $now = TestClock::now();
+        $period = StatisticsPeriod::year((int) $now->format('Y'));
+        $report = $this->builder()->build(PlayerFixture::PLAYER_REGULAR, $period, StatisticsScope::All, StatisticsFilters::none(), withHistory: true);
+
+        $comparison = $report->comparisonPeriod;
+        self::assertNotNull($comparison);
+        self::assertTrue($comparison->isCut());
+        self::assertSame(((int) $now->format('Y') - 1) . $now->format('-m-d'), $comparison->to->format('Y-m-d'));
+
+        // A finished year: all of the year before
+        $finished = $this->builder()->build(PlayerFixture::PLAYER_REGULAR, StatisticsPeriod::year((int) $now->format('Y') - 1), StatisticsScope::All, StatisticsFilters::none(), withHistory: true);
+        self::assertNotNull($finished->comparisonPeriod);
+        self::assertFalse($finished->comparisonPeriod->isCut());
     }
 
     public function testFreeViewersReportReadsNoHistory(): void
@@ -115,6 +138,30 @@ final class PlayerStatisticsReportBuilderTest extends KernelTestCase
         self::assertNotNull($before);
         self::assertSame('2026-02-28', $before->from->format('Y-m-d'));
         self::assertSame('2026-03-09', $before->to->format('Y-m-d'));
+
+        // A running month or year is compared with the same days of the one before, a finished one with all of it
+        $running = StatisticsPeriod::month(2026, 12)->comparison(new \DateTimeImmutable('2026-12-12 10:00'));
+        self::assertNotNull($running);
+        self::assertSame('2026-11-01', $running->from->format('Y-m-d'));
+        self::assertSame('2026-11-12', $running->to->format('Y-m-d'));
+        self::assertTrue($running->isCut());
+
+        $finished = StatisticsPeriod::month(2026, 11)->comparison(new \DateTimeImmutable('2026-12-12 10:00'));
+        self::assertNotNull($finished);
+        self::assertSame('2026-10-31', $finished->to->format('Y-m-d'));
+        self::assertFalse($finished->isCut());
+
+        // 31 March against February: the whole of February, never days of March
+        $endOfMarch = StatisticsPeriod::month(2026, 3)->comparison(new \DateTimeImmutable('2026-03-31 08:00'));
+        self::assertNotNull($endOfMarch);
+        self::assertSame('2026-02-28', $endOfMarch->to->format('Y-m-d'));
+        self::assertFalse($endOfMarch->isCut());
+
+        $runningYear = StatisticsPeriod::year(2026)->comparison(new \DateTimeImmutable('2026-12-12 10:00'));
+        self::assertNotNull($runningYear);
+        self::assertSame('2025-01-01', $runningYear->from->format('Y-m-d'));
+        self::assertSame('2025-12-12', $runningYear->to->format('Y-m-d'));
+        self::assertTrue($runningYear->isCut());
 
         $long = StatisticsPeriod::allTime(new \DateTimeImmutable('2019-05-01'), new \DateTimeImmutable('2026-03-01'));
         self::assertSame('year', $long->granularity());

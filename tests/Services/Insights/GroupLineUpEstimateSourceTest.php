@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\UserBlockFixture;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -189,8 +190,63 @@ final class GroupLineUpEstimateSourceTest extends KernelTestCase
         self::assertSame([], $source->estimatesForLineUps($viewer, [$this->pair()], PuzzleFixture::PUZZLE_500_01));
 
         $this->database->executeStatement('DELETE FROM user_block');
+        self::assertNotSame([], $this->rows(PlayerFixture::PLAYER_REGULAR, $this->pair(), $puzzles));
+        $this->database->executeStatement('DELETE FROM group_prediction_member_state WHERE model_version = :v', ['v' => GroupPredictionModel::MODEL_VERSION]);
+        self::assertSame([], $this->rows(PlayerFixture::PLAYER_REGULAR, $this->pair(), $puzzles), 'A fit without its stored state (before the first run after the deploy): nothing');
         $this->database->executeStatement('DELETE FROM group_prediction_fit WHERE model_version = :v', ['v' => GroupPredictionModel::MODEL_VERSION]);
         self::assertSame([], $this->rows(PlayerFixture::PLAYER_REGULAR, $this->pair(), $puzzles), 'No v2 fit: nothing, never v1');
+    }
+
+    /**
+     * The chooser's call: several line-ups, one puzzle, one statement - keyed by the line-up's index, a line-up without
+     * an answer left out; each estimate's window ordered and its basis and results together from the inputs.
+     */
+    public function testEstimatesForSeveralLineUpsKeyedByTheirIndex(): void
+    {
+        $this->database->executeStatement('DELETE FROM user_block');
+        // The fixtures' few results fit no windows: give the stored fit some (the source shows nothing without one)
+        $this->database->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
+            ['v' => GroupPredictionModel::MODEL_VERSION],
+        );
+
+        /** @var LineUpEstimateSource $source */
+        $source = self::getContainer()->get(LineUpEstimateSource::class);
+        /** @var GetPlayerProfile $profiles */
+        $profiles = self::getContainer()->get(GetPlayerProfile::class);
+        $viewer = $profiles->byId(PlayerFixture::PLAYER_REGULAR);
+
+        $lineUps = [
+            $this->pair(),
+            LineUp::create(null, [PlayerFixture::PLAYER_REGULAR], 1, null, []),
+            LineUp::create(null, [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN], 0, null, []),
+            LineUp::create(null, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES], 0, null, []),
+        ];
+        $estimates = $source->estimatesForLineUps($viewer, $lineUps, PuzzleFixture::PUZZLE_1000_01);
+
+        self::assertSame([0, 1, 3], array_keys($estimates), 'The line-up without the viewer has no answer, the others keep their index');
+
+        foreach ($estimates as $estimate) {
+            self::assertSame(PuzzleFixture::PUZZLE_1000_01, $estimate->puzzleId);
+            self::assertGreaterThan(0, $estimate->range80Low);
+            self::assertLessThanOrEqual($estimate->range50Low, $estimate->range80Low);
+            self::assertLessThanOrEqual($estimate->predictedSeconds, $estimate->range50Low);
+            self::assertLessThanOrEqual($estimate->range50High, $estimate->predictedSeconds);
+            self::assertLessThanOrEqual($estimate->range80High, $estimate->range50High);
+            self::assertLessThan($estimate->range80High, $estimate->range80Low);
+        }
+
+        $together = $this->number("SELECT results FROM group_prediction_team_state WHERE model_version = " . GroupPredictionModel::MODEL_VERSION . " AND team_id = '{$this->teamId}'");
+        self::assertGreaterThan(0, $together);
+        self::assertSame(LineUpEstimateBasis::OwnTime, $estimates[0]->basis, 'The pair solved PUZZLE_1000_01 together (TIME_12)');
+        self::assertSame($together, $estimates[0]->resultsTogether);
+        self::assertSame(LineUpEstimateBasis::Members, $estimates[1]->basis, 'A player with a guest has no results together');
+        self::assertSame(0, $estimates[1]->resultsTogether);
+        self::assertSame(LineUpEstimateBasis::Members, $estimates[3]->basis);
+        self::assertSame(0, $estimates[3]->resultsTogether);
+
+        // The same line-up through estimatesFor(): the same estimate
+        self::assertEquals([PuzzleFixture::PUZZLE_1000_01 => $estimates[0]], $source->estimatesFor($viewer, $this->pair(), [PuzzleFixture::PUZZLE_1000_01]));
     }
 
     private static function integer(mixed $value): int

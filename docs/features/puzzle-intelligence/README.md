@@ -1680,15 +1680,18 @@ replay's own end state). |Δ ln| of the centre and of every window edge:
 | own earlier time | 960 | 51 | 175 | 25 | 65 | 0 / 0 / 0 | 0 |
 
 Rough never differs; nothing is missing on one side. With H3 on (a v2 fit without `puzzle` in the off list, its
-10,690 puzzle sums stored) the table is the same. The ≤ 3e-10 is float noise (the scaling exponent and member sums
+10,690 puzzle sums stored; 2,493 of the probes carry a puzzle offset) the table is the same. The ≤ 3e-10 is float noise (the scaling exponent and member sums
 read back from SQL).
 
 Forward population (the 20 most active pairs of the last year × up to 200 unsolved puzzles of their members'
 collections and wishlists - 647 estimates, all first tries): every one shown, none rough, 2.8 % without any difficulty
 (the average puzzle), 16.7 % from the picture alone; nothing missing (no secret puzzle among them). The statement
-(EXPLAIN ANALYZE, planning + execution, a dev copy on a host with load 10-15): 1 puzzle 13 ms, 50 puzzles 18.5 ms
-(max 27 ms), 200 puzzles 44 ms - the members' pace rows, their known puzzles and the line-up's own earlier results are
-read by player / team, so the cost grows slowly with the puzzles.
+(EXPLAIN ANALYZE, planning + execution, a dev copy, warm; median of 12 pairs): 1 puzzle 2.1 ms, 50 puzzles 3.7 ms
+(max 7.2), 200 puzzles 9.1 ms; the chooser's call (one viewer's 8 most recent line-ups × 1 puzzle, 12 players) 4.4 ms
+(max 5.6). On the same copy under a host load of 15-19 an earlier run measured 13 / 18.5 / 44 ms - the members' pace
+rows, their known puzzles and the line-up's own earlier results are read by player / team, so the cost grows slowly
+with the puzzles and the line-ups. A fit without its stored state (the deploy, before the job's first run) answers
+nothing.
 
 Cost: the daily job with the state write (prod settings, the copy): the state write 0.8-1.8 s (10,913 teams, 3,696
 members, with H3 10,690 puzzles), resident peak 370-416 MB over four runs (394 MB before) - in `messenger-consumer`'s

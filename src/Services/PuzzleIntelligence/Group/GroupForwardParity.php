@@ -333,15 +333,62 @@ readonly final class GroupForwardParity
 
             foreach (array_keys($timings) as $size) {
                 $ids = array_slice(array_values(array_unique([...$puzzleIds, ...$padding])), 0, $size);
-                $timings[$size][] = $this->explainMilliseconds($lineUp, $ids, $now);
+                $timings[$size][] = $this->explainMilliseconds($lineUp->playerIds[0], [$lineUp], $ids, $now);
             }
         }
+
+        // The chooser's call: one viewer's 8 most recent line-ups (any size) × 1 puzzle, for the players with the most
+        // pair/team results of the last year
+        $chooser = [];
+        /** @var list<string> $viewers */
+        $viewers = $this->connection->fetchFirstColumn("
+            SELECT CAST(m.player_id AS text)
+            FROM puzzle_solving_time pst
+            JOIN puzzling_team_member m ON m.team_id = pst.puzzling_team_id
+            WHERE m.player_id IS NOT NULL AND COALESCE(pst.finished_at, pst.tracked_at) >= CAST(:from AS timestamp)
+            GROUP BY m.player_id
+            ORDER BY count(*) DESC
+            LIMIT :limit
+        ", ['from' => $now->modify('-365 days')->format('Y-m-d H:i:s'), 'limit' => $lineUps]);
+        /** @var string $anyPuzzle */
+        $anyPuzzle = $this->connection->fetchOne('SELECT CAST(id AS text) FROM puzzle ORDER BY id LIMIT 1');
+
+        foreach ($viewers as $viewer) {
+            /** @var list<array{team_id: string, players: string, guests: int|string}> $recent */
+            $recent = $this->connection->fetchAllAssociative('
+                SELECT CAST(t.team_id AS text) AS team_id,
+                    (SELECT json_agg(x.player_id) FROM puzzling_team_member x WHERE x.team_id = t.team_id AND x.player_id IS NOT NULL) AS players,
+                    (SELECT count(*) FROM puzzling_team_member x WHERE x.team_id = t.team_id AND x.player_id IS NULL) AS guests
+                FROM (
+                    SELECT pst.puzzling_team_id AS team_id, max(COALESCE(pst.finished_at, pst.tracked_at)) AS last
+                    FROM puzzle_solving_time pst
+                    JOIN puzzling_team_member m ON m.team_id = pst.puzzling_team_id AND m.player_id = CAST(:viewer AS uuid)
+                    GROUP BY pst.puzzling_team_id
+                ) t
+                ORDER BY t.last DESC
+                LIMIT 8
+            ', ['viewer' => $viewer]);
+            $chooserLineUps = [];
+
+            foreach ($recent as $team) {
+                /** @var list<string> $players */
+                $players = json_decode($team['players'], true, flags: JSON_THROW_ON_ERROR);
+                $chooserLineUps[] = LineUp::create($team['team_id'], $players, (int) $team['guests'], null, []);
+            }
+
+            if (count($chooserLineUps) === 8) {
+                $chooser[] = $this->explainMilliseconds($viewer, $chooserLineUps, [$anyPuzzle], $now);
+            }
+        }
+
+        sort($chooser);
+        $timings['8 line-ups × 1 puzzle'] = $chooser;
 
         $timingSummary = [];
 
         foreach ($timings as $size => $values) {
             sort($values);
-            $timingSummary[$size . ' puzzles'] = $values === [] ? '-' : sprintf('median %.1f ms, max %.1f ms (n %d)', GroupPredictionModel::median($values), max($values), count($values));
+            $timingSummary[is_int($size) ? $size . ' puzzles' : $size] = $values === [] ? '-' : sprintf('median %.1f ms, max %.1f ms (n %d)', GroupPredictionModel::median($values), max($values), count($values));
         }
 
         return [
@@ -358,11 +405,12 @@ readonly final class GroupForwardParity
     }
 
     /**
+     * @param list<LineUp> $lineUps
      * @param list<string> $puzzleIds
      */
-    private function explainMilliseconds(LineUp $lineUp, array $puzzleIds, DateTimeImmutable $now): float
+    private function explainMilliseconds(string $viewerId, array $lineUps, array $puzzleIds, DateTimeImmutable $now): float
     {
-        $parameters = GetLineUpEstimateInputs::parameters($lineUp->playerIds[0], [$lineUp], $puzzleIds, $now, GroupPredictionModel::MODEL_VERSION);
+        $parameters = GetLineUpEstimateInputs::parameters($viewerId, $lineUps, $puzzleIds, $now, GroupPredictionModel::MODEL_VERSION);
         // Warm it once, then measure
         $this->connection->fetchAllAssociative(GetLineUpEstimateInputs::statement(), $parameters);
         /** @var string $plan */

@@ -7,10 +7,12 @@ that would otherwise be forgotten. Newest section on top.
 ## Pair/team predictions - forward path (`docs/features/puzzle-intelligence/README.md` "the forward path", step 2, 2026-12-12)
 
 - [ ] After the deploy: run `fit-group-prediction-model` once by hand (1G, `SENTRY_DSN=`) so the forward state tables
-  are filled before step 4 reads them (until then every estimate is missing - fails closed)
+  are filled before step 4 reads them (until then every estimate is missing: the statement needs the fit's state)
 - [ ] Production check of `check-group-forward-parity` after the first nightly run (expect 0 above 1e-6 apart from a
-  difficulty the 15-minute batch moved), and the statement's time for 50 puzzles on lily (dev copy: 18.5 ms median on a
-  loaded host)
+  difficulty the 15-minute batch moved), and the statement's time for 50 puzzles and for 8 line-ups on lily (dev
+  copy: 3.7 ms / 4.4 ms median, 18.5 ms for 50 on a loaded host)
+- [ ] Re-measure the daily job's wall time on a quiet host or on lily (the dev copy's runs were on a host with load
+  10-19: 114-214 s; in one process the fit costs +3-12 % and the replay ×1.3-2 against main's code)
 - [ ] Decide the first-try rule (open question in the step 2 PR): the forward path says "first" when no member has any
   result of the puzzle; the stored flag disagrees on 575 first tries (somebody knew) and 6,057 repeats (nobody had
   logged it) of 68k predictable results

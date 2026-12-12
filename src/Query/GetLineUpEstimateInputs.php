@@ -97,6 +97,9 @@ readonly final class GetLineUpEstimateInputs
                 SELECT CAST(f.parameters AS text) AS parameters
                 FROM group_prediction_fit f
                 WHERE f.model_version = :version
+                    -- A fit without its state (written by an older job, before the deploy's first run) answers nothing:
+                    -- every line-up would read as strangers (no synergy, no member sums) - fail closed instead
+                    AND EXISTS (SELECT 1 FROM group_prediction_member_state s WHERE s.model_version = f.model_version)
             ),
             build AS MATERIALIZED (
                 SELECT COALESCE(b.scaling_exponent, {$defaultExponent}) AS scaling_exponent

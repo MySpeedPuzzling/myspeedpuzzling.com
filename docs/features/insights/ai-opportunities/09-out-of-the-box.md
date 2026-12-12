@@ -69,6 +69,37 @@ as an input to the picture difficulty estimate on the time split.
 | Lap times (80k stopwatch laps) | split-based models beat constant-pace extrapolation in marathons | **promising for a live estimate during a solve** ("at this pace you'll finish around 2:14"), marginal before the start |
 | Gradient boosting on v8's residuals with lag/recency/count features | engineered features beat deep models at our size | **promising** - the residual lab (07 O1); the `predictions` export is merged (MSP #800) |
 
+## 4b. Measured: can a small learned model beat v8? (residual lab, 2026-12-12)
+
+The honest test of "own small model learning": LightGBM (Huber loss) trained on **v8's own residuals** - every
+stored prediction of the current model (v8 where it exists, else v7 = what v8 shows), 481,323 solo times from the
+`predictions` export (MSP #800) - with 25 facts known at prediction time: the prediction's own fields (difficulty and
+its source, k, pace source, window, prior, image estimate kind), the player's history before the solve (counts, days
+since the last solve, solves in the last 7 / 30 days, earlier attempts on this puzzle and when, group solves), the
+puzzle (pieces, brand, approval, EAN, artists), owning / wishing before, unboxed, weekday. Fitted before
+2026-09-01 (355,210; early-stopped on the 45 days before), measured on the 90,187 after.
+
+| Slice | v8 (MAE ln time) | v8 + learned correction |
+|---|---|---|
+| All | 0.0831 | 0.0816 (−1.8 %) |
+| First tries | 0.0876 | 0.0881 (no gain) |
+| Repeats | 0.0776 | **0.0737 (−5.0 %)** |
+
+What it means:
+
+- **First tries are at the limit of the information we have.** A flexible model with 355k examples and every
+  as-of fact we store cannot correct v8's first tries. What is left there is mostly day-to-day human variation -
+  only **new information** can move it: what the picture is made of (piece ambiguity, §3), a personalised picture
+  vector for new puzzles (§2), real start times and lap times (stopwatch).
+- **Repeats still have ~5 % to win.** The correction leans on v8's window bucket, brand, earlier attempts on the
+  puzzle, days since the last attempt, the player's overall and group history - the repeat model (fitted per attempt
+  group with a gap term) does not use all of these yet. Concrete candidate terms for v9 repeats.
+- **Brand is the second strongest feature** - a brand-level offset (cut style, piece shape) beyond the puzzle's own
+  difficulty is worth testing as an explicit term.
+- Liking (owned / wished before) is last in importance again.
+
+Report: `msp-ai residual-lab` (`reports/<snapshot>/residual-lab.json` on lily), 109 s, 34 MB.
+
 ## 5. Ranked: what to build, in order
 
 1. **Residual lab** on the `predictions` export (merged): measures every idea below against v8 itself.

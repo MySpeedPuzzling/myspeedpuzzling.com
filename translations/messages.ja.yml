@@ -19121,6 +19121,7 @@ result_photos:
     drop: "ここに写真をドロップするか"
     choose: "選択してください"
     add: "写真を追加"
+    take_photo: "写真を撮る"
     cover: "カバー"
     make_cover: "カバーにする"
     retry: "タップして再試行"

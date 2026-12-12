@@ -19153,6 +19153,7 @@ result_photos:
     drop: "Dépose tes photos ici ou"
     choose: "choisis-les"
     add: "Ajouter une photo"
+    take_photo: "Prendre une photo"
     cover: "Couverture"
     make_cover: "En faire la couverture"
     retry: "Touche pour réessayer"

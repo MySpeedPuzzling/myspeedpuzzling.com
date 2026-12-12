@@ -1,0 +1,248 @@
+package com.myspeedpuzzling.app
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient.FileChooserParams
+import android.webkit.WebView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import dev.hotwire.core.bridge.BridgeComponent
+import dev.hotwire.core.bridge.BridgeDelegate
+import dev.hotwire.core.bridge.Message
+import dev.hotwire.core.files.util.HotwireFileProvider
+import dev.hotwire.core.security.isTrustedForNativeAccess
+import dev.hotwire.core.turbo.session.Session
+import dev.hotwire.core.turbo.webview.HotwireWebChromeClient
+import dev.hotwire.navigation.destinations.HotwireDestination
+import java.io.File
+import java.io.IOException
+
+/**
+ * A camera that works in the web view's file picker (docs/features/result-photos.md "Camera on Android").
+ *
+ * Hotwire 1.4.1's FileChooserDelegate puts a Camera entry into its chooser for an image input (`accept="image/*"`), but
+ * Android refuses ACTION_IMAGE_CAPTURE to an app that declares the CAMERA permission (we do - the web barcode scanner)
+ * and was never granted it: the camera failed silently. And for `capture` ("take a photo now") Hotwire still opens a
+ * chooser, where Chrome opens the camera at once. So, before Hotwire's picker:
+ * - an image input with `capture` opens the camera straight away (the add form's "Take photo" tile);
+ * - an input whose picker offers the camera asks for the CAMERA permission first (as Chrome does);
+ * - refused: the picker without the camera (no dead entry), so photos can still be picked.
+ */
+enum class FileChooserStep { PICKER, PICKER_WITHOUT_CAMERA, CAMERA, ASK_CAMERA_PERMISSION }
+
+object FileChooserCamera {
+    /** `capture` on an image-only input: the camera, nothing else (W3C HTML Media Capture; Chrome's captureImage()) */
+    fun takesPhotoDirectly(acceptTypes: List<String>, capture: Boolean): Boolean {
+        val types = acceptTypes.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+
+        return capture && types.isNotEmpty() && types.all { it.startsWith("image/") }
+    }
+
+    /** Hotwire 1.4.1's CameraCaptureDelegate.allowsCameraCapture(), copied: when its chooser carries a Camera entry */
+    fun pickerOffersCamera(acceptTypes: List<String>, capture: Boolean): Boolean {
+        val first = acceptTypes.firstOrNull()?.takeIf { it.isNotBlank() } ?: "*/*"
+        val images = first == "image/*" || acceptTypes.contains("image/jpeg") || acceptTypes.contains("image/jpg")
+
+        return images || (capture && first == "*/*")
+    }
+
+    fun firstStep(acceptTypes: List<String>, capture: Boolean, cameraGranted: Boolean): FileChooserStep {
+        val direct = takesPhotoDirectly(acceptTypes, capture)
+
+        return when {
+            !direct && !pickerOffersCamera(acceptTypes, capture) -> FileChooserStep.PICKER
+            !cameraGranted -> FileChooserStep.ASK_CAMERA_PERMISSION
+            direct -> FileChooserStep.CAMERA
+            else -> FileChooserStep.PICKER
+        }
+    }
+
+    fun afterAsking(acceptTypes: List<String>, capture: Boolean, granted: Boolean): FileChooserStep = when {
+        !granted -> FileChooserStep.PICKER_WITHOUT_CAMERA
+        takesPhotoDirectly(acceptTypes, capture) -> FileChooserStep.CAMERA
+        else -> FileChooserStep.PICKER
+    }
+}
+
+/**
+ * Advertises, by its name in the user agent's `bridge-components: [...]`, that this shell's camera works in the file
+ * picker (WebPhotoCamera): only then does the add form show its "Take photo" tile in the app - an older binary keeps its
+ * file picker. Handles no message.
+ */
+class PhotoCameraCapability(
+    name: String,
+    delegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, delegate) {
+    override fun onReceive(message: Message) {}
+
+    companion object {
+        const val NAME = "photo-camera"
+    }
+}
+
+/** Hotwire's chrome client with WebPhotoCamera in front of its file picker */
+class MspWebChromeClient(session: Session, private val camera: WebPhotoCamera) : HotwireWebChromeClient(session) {
+    override fun onShowFileChooser(
+        webView: WebView,
+        filePathCallback: ValueCallback<Array<Uri>>,
+        fileChooserParams: FileChooserParams
+    ): Boolean = camera.show(session, filePathCallback, fileChooserParams) { callback, params ->
+        super.onShowFileChooser(webView, callback, params)
+    }
+}
+
+/**
+ * The permission prompt and the camera of one web screen. Created with the fragment (its launchers must be registered
+ * before the fragment is created, like PushPermission's). Every request gets an answer - the WebView opens no picker
+ * again until the last one was answered.
+ */
+class WebPhotoCamera(private val fragment: Fragment) {
+    private var waitingCallback: ValueCallback<Array<Uri>>? = null
+    private var photoFile: File? = null
+    private var afterPermission: ((Boolean) -> Unit)? = null
+
+    private val permission = fragment.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val next = afterPermission
+        afterPermission = null
+        next?.invoke(granted)
+    }
+
+    private val takePicture = fragment.registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val callback = waitingCallback
+        val file = photoFile
+        val context = fragment.context
+        waitingCallback = null
+        photoFile = null
+
+        // Like Hotwire's own camera: a photo only when the camera wrote one
+        val photo = if (saved && file != null && file.length() > 0L && context != null) {
+            HotwireFileProvider.contentUriForFile(context, file)
+        } else {
+            null
+        }
+
+        callback?.onReceiveValue(photo?.let { arrayOf(it) })
+    }
+
+    fun show(
+        session: Session,
+        callback: ValueCallback<Array<Uri>>,
+        params: FileChooserParams,
+        picker: (ValueCallback<Array<Uri>>, FileChooserParams) -> Boolean
+    ): Boolean {
+        answerWaiting()
+
+        val context = fragment.context
+        // Not our site, or no screen: Hotwire's picker decides (it refuses an untrusted page)
+        if (context == null || !isTrustedForNativeAccess(session.webView.url)) {
+            return picker(callback, params)
+        }
+
+        val acceptTypes = params.acceptTypes?.toList().orEmpty()
+        val capture = params.isCaptureEnabled
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+        val step = FileChooserCamera.firstStep(acceptTypes, capture, granted)
+
+        if (step != FileChooserStep.ASK_CAMERA_PERMISSION) {
+            return run(step, callback, params, picker)
+        }
+
+        waitingCallback = callback
+        afterPermission = { allowed ->
+            val waiting = waitingCallback
+            waitingCallback = null
+
+            // Answered after the prompt: the WebView waits for the callback (Hotwire answers it when its picker fails)
+            if (waiting != null) {
+                run(FileChooserCamera.afterAsking(acceptTypes, capture, allowed), waiting, params, picker)
+            }
+        }
+
+        return try {
+            permission.launch(Manifest.permission.CAMERA)
+            true
+        } catch (e: IllegalStateException) {
+            afterPermission = null
+            waitingCallback = null
+            picker(callback, PickerWithoutCamera(params))
+        }
+    }
+
+    /**
+     * Hotwire's picker answers the callback itself whenever it returns false (FileChooserDelegate.handleCancellation) -
+     * never answer it a second time (the WebView throws on a duplicate answer)
+     */
+    private fun run(
+        step: FileChooserStep,
+        callback: ValueCallback<Array<Uri>>,
+        params: FileChooserParams,
+        picker: (ValueCallback<Array<Uri>>, FileChooserParams) -> Boolean
+    ): Boolean = when (step) {
+        FileChooserStep.CAMERA -> takePhoto(callback) || picker(callback, PickerWithoutCamera(params))
+        FileChooserStep.PICKER_WITHOUT_CAMERA -> picker(callback, PickerWithoutCamera(params))
+        else -> picker(callback, params)
+    }
+
+    private fun takePhoto(callback: ValueCallback<Array<Uri>>): Boolean {
+        val context = fragment.context ?: return false
+        val file = try {
+            File.createTempFile("Capture_", ".jpg", HotwireFileProvider.directory(context))
+        } catch (e: IOException) {
+            return false
+        }
+
+        waitingCallback = callback
+        photoFile = file
+
+        return try {
+            takePicture.launch(HotwireFileProvider.contentUriForFile(context, file))
+            true
+        } catch (e: ActivityNotFoundException) {
+            forgetPhoto(file)
+            false
+        } catch (e: IllegalStateException) {
+            forgetPhoto(file)
+            false
+        } catch (e: IllegalArgumentException) {
+            forgetPhoto(file)
+            false
+        }
+    }
+
+    private fun forgetPhoto(file: File) {
+        waitingCallback = null
+        photoFile = null
+        file.delete()
+    }
+
+    private fun answerWaiting() {
+        waitingCallback?.onReceiveValue(null)
+        waitingCallback = null
+        afterPermission = null
+        photoFile = null
+    }
+}
+
+/**
+ * The same request with no Camera entry in Hotwire's chooser (its rule: no image type, no `capture`) - the picker shows
+ * every file, the page takes the photos only (result_photos_controller.js says so for anything else)
+ */
+private class PickerWithoutCamera(private val params: FileChooserParams) : FileChooserParams() {
+    override fun getMode(): Int = params.mode
+
+    override fun getAcceptTypes(): Array<String> = arrayOf("*/*")
+
+    override fun isCaptureEnabled(): Boolean = false
+
+    override fun getTitle(): CharSequence? = params.title
+
+    override fun getFilenameHint(): String? = params.filenameHint
+
+    override fun createIntent(): Intent = params.createIntent()
+}

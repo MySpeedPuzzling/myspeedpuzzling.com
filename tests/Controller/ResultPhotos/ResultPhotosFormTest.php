@@ -62,13 +62,23 @@ final class ResultPhotosFormTest extends WebTestCase
         $input = $crawler->filter('input[name="puzzle_add_form[finishedPuzzlesPhoto]"]');
         self::assertSame('image/*', $input->attr('accept'));
         self::assertNotNull($input->attr('multiple'));
+        // "Take photo" for Chrome on Android, whose photo picker for image/* has no camera (the script shows it there):
+        // the camera straight away, never sent itself
+        $camera = $crawler->filter('[data-result-photos-target="cameraInput"]');
+        self::assertCount(1, $camera);
+        self::assertSame('image/*', $camera->attr('accept'));
+        self::assertSame('environment', $camera->attr('capture'));
+        self::assertNull($camera->attr('name'));
+        self::assertNull($camera->attr('multiple'));
+        self::assertSame('false', $crawler->filter('[data-controller="result-photos"]')->attr('data-result-photos-camera-value'));
         // The row's inputs are written by the script only - without it the form saves one photo, as before
         self::assertCount(0, $crawler->filter('input[name="result_photos_present"]'));
     }
 
     /**
      * In the Android app `accept="image/*"` makes Hotwire 1.4.1 offer a camera that fails silently while the app has no
-     * CAMERA permission (Android refuses the capture) - the app keeps its file picker; iOS gets Take Photo
+     * CAMERA permission (Android refuses the capture) - the app keeps its file picker; a shell whose camera works
+     * (`photo-camera`, PhotoCamera.kt) gets the "Take photo" tile beside it; iOS gets Take Photo in its own menu
      */
     public function testTheAndroidAppKeepsItsFilePicker(): void
     {
@@ -79,10 +89,24 @@ final class ResultPhotosFormTest extends WebTestCase
         $input = $crawler->filter('input[name="puzzle_add_form[finishedPuzzlesPhoto]"]');
         self::assertNull($input->attr('accept'));
         self::assertNotNull($input->attr('multiple'));
+        // An older binary: its camera would fail - no "Take photo"
+        self::assertCount(0, $crawler->filter('[data-result-photos-target="cameraInput"]'));
 
-        $crawler = $browser->request('GET', '/en/puzzle-add', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; build/1300; Hotwire Native iOS; bridge-components: []']);
+        $crawler = $browser->request('GET', '/en/puzzle-add', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Linux; Android 16) MySpeedPuzzling Android/1.4.0; build/1400; Hotwire Native Android; bridge-components: [button photo-camera]']);
+        $input = $crawler->filter('input[name="puzzle_add_form[finishedPuzzlesPhoto]"]');
+        self::assertNull($input->attr('accept'));
+        self::assertNotNull($input->attr('multiple'));
+        $camera = $crawler->filter('[data-result-photos-target="cameraInput"]');
+        self::assertCount(1, $camera);
+        self::assertSame('image/*', $camera->attr('accept'));
+        self::assertSame('environment', $camera->attr('capture'));
+        self::assertNull($camera->attr('name'));
+        self::assertSame('true', $crawler->filter('[data-controller="result-photos"]')->attr('data-result-photos-camera-value'));
+
+        $crawler = $browser->request('GET', '/en/puzzle-add', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; build/1300; Hotwire Native iOS; bridge-components: [photo-camera]']);
         self::assertSame('image/*', $crawler->filter('input[name="puzzle_add_form[finishedPuzzlesPhoto]"]')->attr('accept'));
         self::assertCount(1, $crawler->filter('.result-photos-add .bi-camera'));
+        self::assertCount(0, $crawler->filter('[data-result-photos-target="cameraInput"]'));
     }
 
     public function testTheKillSwitchShowsTheSinglePhotoFieldAndIgnoresTheRow(): void

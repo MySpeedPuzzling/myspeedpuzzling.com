@@ -26,6 +26,7 @@ import dev.hotwire.core.turbo.errors.HttpError
 import dev.hotwire.core.turbo.errors.VisitError
 import dev.hotwire.core.turbo.nav.PresentationContext
 import dev.hotwire.core.turbo.visit.VisitAction
+import dev.hotwire.core.turbo.webview.HotwireWebChromeClient
 import dev.hotwire.core.turbo.webview.HotwireWebView
 import dev.hotwire.navigation.destinations.HotwireDestinationDeepLink
 import dev.hotwire.navigation.fragments.HotwireWebBottomSheetFragment
@@ -83,6 +84,11 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     // title into the toolbar after every visit, also behind a sheet. NavButtonComponent sets a title itself where a
     // page still asks for one (an older layout).
     override fun shouldObserveTitleChanges() = false
+
+    // The file picker's camera asks for its permission first and `capture` opens the camera at once (PhotoCamera.kt)
+    private val photoCamera = WebPhotoCamera(this)
+
+    override fun createWebChromeClient(): HotwireWebChromeClient = MspWebChromeClient(navigator.session, photoCamera)
 
     // Material's shared axis instead of Hotwire's tweens (ScreenMotion): this screen enters as the screen it came from
     // announced, and leaves by Back along its own axis
@@ -318,6 +324,11 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
 open class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScreen {
     final override var showsErrorScreen = false
         private set
+
+    // The file picker's camera asks for its permission first and `capture` opens the camera at once (PhotoCamera.kt)
+    private val photoCamera = WebPhotoCamera(this)
+
+    override fun createWebChromeClient(): HotwireWebChromeClient = MspWebChromeClient(navigator.session, photoCamera)
 
     // A dialog has no fragment transition of its own (Material animates its window): only the next screen's entry
     override fun customNavigationOptions(

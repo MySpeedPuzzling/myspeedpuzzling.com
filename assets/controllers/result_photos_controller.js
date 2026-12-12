@@ -31,11 +31,12 @@ const SLOW_UPLOAD_AFTER_MS = 10000;
  * photo can be cropped / turned like the form's single photo always could (image_editor_controller.js, not in the modal).
  */
 export default class extends Controller {
-    static targets = ['list', 'tile', 'addTile', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch'];
+    static targets = ['list', 'tile', 'addTile', 'cameraTile', 'cameraInput', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch'];
 
     static values = {
         max: { type: Number, default: 5 },
         editing: { type: Boolean, default: false },
+        camera: { type: Boolean, default: false },
         maxFileBytes: { type: Number, default: 0 },
         uploadUrl: { type: String, default: '' },
         uploadCsrfToken: { type: String, default: '' },
@@ -77,11 +78,17 @@ export default class extends Controller {
         this.inputTarget.classList.add('d-none');
         this.addTileTarget.classList.remove('d-none');
 
+        // "Take photo" where the picker has no camera (the template says where): the Android app's shell when its
+        // camera works, and Chrome on Android, whose photo picker for image/* has none (docs/features/result-photos.md)
+        this.camera = this.hasCameraTileTarget && this.hasCameraInputTarget
+            && (this.cameraValue || /Android/i.test(navigator.userAgent || ''));
+
         if (this.pointer) {
             this.dropzoneTarget.classList.remove('d-none');
         }
 
         this.onPicked = (event) => this.picked(event);
+        this.onPhotoTaken = (event) => this.photoTaken(event);
         this.onCollect = (event) => this.collect(event);
         this.onCommit = (event) => this.commit(event);
         this.onSubmit = () => this.commit();
@@ -90,6 +97,9 @@ export default class extends Controller {
         this.onDrop = (event) => this.dropped(event);
 
         this.inputTarget.addEventListener('change', this.onPicked);
+        if (this.hasCameraInputTarget) {
+            this.cameraInputTarget.addEventListener('change', this.onPhotoTaken);
+        }
         this.element.addEventListener('dragover', this.onDragOver);
         this.element.addEventListener('dragleave', this.onDragLeave);
         this.element.addEventListener('drop', this.onDrop);
@@ -105,6 +115,9 @@ export default class extends Controller {
 
     disconnect() {
         this.inputTarget.removeEventListener('change', this.onPicked);
+        if (this.hasCameraInputTarget) {
+            this.cameraInputTarget.removeEventListener('change', this.onPhotoTaken);
+        }
         this.element.removeEventListener('dragover', this.onDragOver);
         this.element.removeEventListener('dragleave', this.onDragLeave);
         this.element.removeEventListener('drop', this.onDrop);
@@ -132,6 +145,29 @@ export default class extends Controller {
     choose(event) {
         event?.preventDefault();
         this.inputTarget.click();
+    }
+
+    takePhoto(event) {
+        event?.preventDefault();
+
+        if (this.hasCameraInputTarget) {
+            this.cameraInputTarget.click();
+        }
+    }
+
+    /** A photo from the camera joins the row like a picked one - the camera's input itself is never sent (no name) */
+    photoTaken(event) {
+        event.stopPropagation();
+
+        const files = [...(this.cameraInputTarget.files || [])];
+
+        try {
+            this.cameraInputTarget.value = '';
+        } catch (error) {
+            // An old browser keeps the photo - the input has no name, nothing of it is sent
+        }
+
+        this.addFiles(files);
     }
 
     picked(event) {
@@ -683,6 +719,10 @@ export default class extends Controller {
     render() {
         this.tiles.forEach((tile, index) => this.renderTile(tile, index));
         this.addTileTarget.classList.toggle('d-none', this.tiles.length >= this.maxValue);
+
+        if (this.hasCameraTileTarget) {
+            this.cameraTileTarget.classList.toggle('d-none', !this.camera || this.tiles.length >= this.maxValue);
+        }
 
         // "Show to others" only once a photo is in (smart forms) - its value goes with the form either way
         if (this.hasPublicSwitchTarget) {

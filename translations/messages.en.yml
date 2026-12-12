@@ -19411,6 +19411,7 @@ result_photos:
     drop: "Drop photos here or"
     choose: "choose them"
     add: "Add photo"
+    take_photo: "Take photo"
     cover: "Cover"
     make_cover: "Make it the cover"
     retry: "Tap to try again"

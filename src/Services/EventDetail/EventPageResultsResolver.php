@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\EventTitle;
  * - **Two or more rounds**: the top 3 of the latest finished round with results (RoundResultsPageBuilder::preview()).
  *
  * Only what the timeline links: a round gets either only while it has a results URL (TimelineRound::$resultsUrl - a
- * public page, a slugged round with something to show) and shows a puzzle (a secret one is dropped by the read model,
+ * public page or a draft's page for its team, a slugged round with something to show) and shows a puzzle (a secret one is dropped by the read model,
  * so nothing is shown before its reveal). Without that nothing is read - the page costs what it cost before.
  */
 readonly final class EventPageResultsResolver
@@ -34,8 +34,10 @@ readonly final class EventPageResultsResolver
 
     /**
      * @param list<EditionRoundDetail> $rounds GetEditionRounds::forCompetition() - by start
+     * @param bool $draftPreview the caller checked that the event is hidden as a draft and the viewer may edit it - the
+     *     team previews the results like on the round results page (no "add my time": no time is linked to a draft)
      */
-    public function resolve(CompetitionEvent $event, EventTitle $eventTitle, array $rounds, RoundsTimeline $timeline, bool $isOnline): EventPageResults
+    public function resolve(CompetitionEvent $event, EventTitle $eventTitle, array $rounds, RoundsTimeline $timeline, bool $isOnline, bool $draftPreview = false): EventPageResults
     {
         if (count($timeline->rounds) === 1) {
             $item = $timeline->rounds[0];
@@ -50,6 +52,7 @@ readonly final class EventPageResultsResolver
                     eventTitle: $eventTitle,
                     round: $item->round,
                     rounds: array_values(array_filter($rounds, static fn (EditionRoundDetail $round): bool => $round->slug !== null)),
+                    draftPreview: $draftPreview,
                 ),
                 inlineRound: $item,
             );

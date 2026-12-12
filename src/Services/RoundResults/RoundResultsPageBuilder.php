@@ -95,7 +95,7 @@ readonly final class RoundResultsPageBuilder
      * The page of a round the caller already loaded - the event and edition pages show a single round's results inline
      * (docs/features/events-page/detail-pages.md "Results on the event page") with exactly what this page shows, without
      * reading the event, its rounds and its visibility a second time. The caller has checked that the event is publicly
-     * visible.
+     * visible - or that it is a draft the viewer may edit (`$draftPreview`, docs/features/organizations/README.md "Drafts").
      *
      * @param list<EditionRoundDetail> $rounds the competition's rounds that have a result page, by start
      */
@@ -168,7 +168,8 @@ readonly final class RoundResultsPageBuilder
      * published official results when there are some, else its relay teams or the list of its first puzzle with
      * results. One statement for a round of player times (two when teams need their members), the published results'
      * own for a published round. Null when the round shows no puzzle (a secret one is dropped by GetEditionRounds) or
-     * nothing to rank. The caller has checked that the event is publicly visible.
+     * nothing to rank. The caller has checked that the event is publicly visible, or that it is a draft its viewer may
+     * edit (the team's preview, EventPageResultsResolver).
      */
     public function preview(string $competitionId, bool $isOnline, EditionRoundDetail $round, string $url, null|string $eventName = null): null|RoundResultsPreview
     {

@@ -1177,6 +1177,69 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * The results a draft's event page shows inline (one round with results, detail-pages.md "Results on the event page")
+     * follow its round results page: its team and admins preview them under the draft banner, never with "add my time";
+     * a guest and a player off its team get the page's 404. Once published everybody reads them without the banner (the
+     * canary), and an event waiting for approval (published, not a draft) shows its team none - as its results page.
+     */
+    public function testADraftsInlineResultsOnItsEventPageAreOnlyItsTeamsPreview(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $draftNight = OrganizationFixture::COMPETITION_DRAFT_NIGHT;
+        $participantId = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO competition_participant (id, name, country, competition_id, source, registration_status) VALUES (:id, 'Nora Nightowl', 'cz', :competition, 'imported', 'registered')",
+            ['id' => $participantId, 'competition' => $draftNight],
+        );
+        $connection->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds, result_did_not_start) VALUES (:id, :participant, :round, 3000, false)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => OrganizationFixture::ROUND_DRAFT_NIGHT],
+        );
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OrganizationFixture::ROUND_DRAFT_NIGHT]);
+        $url = '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG;
+        $inline = '[data-event-results-inline]';
+
+        $this->setDraft(self::COMPETITION, $draftNight, true);
+
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN] as $editor) {
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $editor);
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('[data-draft-banner]');
+            self::assertSelectorTextContains($inline, 'Nora Nightowl', 'The draft\'s team does not see its results on the event page');
+            self::assertCount(0, $crawler->filter($inline . ' [data-round-add-time]'));
+        }
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s event page with its results is public');
+        }
+
+        $this->setDraft(self::COMPETITION, $draftNight, false);
+        $browser->restart();
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-draft-banner]');
+        self::assertSelectorTextContains($inline, 'Nora Nightowl', 'No canary: the inline results are not there once published');
+
+        // Published but waiting for approval: not public, no draft - no results for its team either
+        $connection->executeStatement('UPDATE competition SET approved_at = NULL WHERE id = :id', ['id' => $draftNight]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        // (her name may stand in the participant list - not her result)
+        self::assertSelectorNotExists($inline);
+        self::assertSelectorNotExists('[data-round-results-inline]');
+    }
+
+    /**
      * The final classification across the bracket (`stages`, competition toolkit v2 S5) of an event turned into a draft:
      * its page, table fragment and JSON answer 404 and the sitemap leaves it out - for a guest and a player off its team.
      */

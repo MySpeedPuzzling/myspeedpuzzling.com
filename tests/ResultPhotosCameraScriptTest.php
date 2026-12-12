@@ -83,6 +83,7 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
         });
 
         self::assertSame(['cover:stored', 'camera', 'add'], $facts['order']);
+        self::assertIsArray($facts['afterPhoto']);
         self::assertSame(['cover:stored', 'photo', 'camera', 'add'], $facts['afterPhoto']['order']);
         self::assertSame(['cover', 'photo:stored', 'camera', 'add'], $facts['afterCover']);
         self::assertSame(['upload:tok-0', 'stored:players/camera-walk/cover.jpg'], $facts['committed']);

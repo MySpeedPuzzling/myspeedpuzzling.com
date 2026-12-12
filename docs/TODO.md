@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Pair/team predictions - Insights "How you do together" + methodology (`docs/features/pair-team-predictions/README.md` "As built (step 6)", 2026-12-12)
+
+- [ ] Methodology: quote the share of pair/team results inside the "likely" windows only once live `group_shown` rows confirm them (STATUS.md "Gate verdict") - the section says "will be shown once enough real results are in" until then.
+- [ ] Section 13's "best results together" still measure against the old Insights `group_coordination_constant` (sizes 2/3/4+), not the v2 coordination the list above them names - move them to the v2 c (one source) or say why not.
+- [ ] Synergy list ignores the page's period / pieces filters (the note says so); decide whether a filtered synergy is wanted (it would need the faded sums per filter - not stored).
+- [ ] Watch the first week on production: how many members see a number (≥ 5 compared results, known paces) vs "Not sure yet" / "No solo pace"; the 3 % "as expected" band and the "early read" (< κ) wording.
+
 ## Solo repeats v8 - skill change and forgetting (`docs/features/puzzle-intelligence/README.md` "Candidate v8", 2026-12-12)
 
 - [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` (its fit then carries `repeat_skill`), then

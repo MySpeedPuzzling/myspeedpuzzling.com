@@ -96,12 +96,19 @@ final class InsightsCacheTest extends KernelTestCase
         self::assertSame(11, $this->part($player));
         self::assertSame(11, $this->part($player));
 
+        // Somebody blocks the player (the pairs section leaves their pairs/teams out - blocked either way)
+        $this->connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => $player],
+        );
+        self::assertSame(12, $this->part($player));
+
         // Another player's change does not touch this player's entries
         $this->connection->executeStatement(
             "UPDATE puzzle_solving_time SET seconds_to_solve = seconds_to_solve + 1 WHERE player_id = :other AND puzzling_type = 'solo'",
             ['other' => PlayerFixture::PLAYER_WITH_STRIPE],
         );
-        self::assertSame(11, $this->part($player));
+        self::assertSame(12, $this->part($player));
     }
 
     public function testThePerGenerationPartIgnoresTheResultsButNotTheGeneration(): void

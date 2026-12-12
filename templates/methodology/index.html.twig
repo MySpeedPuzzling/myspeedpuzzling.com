@@ -483,6 +483,32 @@ Display: rating &times; 1000 (e.g., 0.85 &rarr; 850)</code></pre>
                     <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_range'|trans }}</p>
                 </div>
             </div>
+
+            {#
+                Pairs and teams (docs/features/pair-team-predictions/README.md): the four parts of the pair/team model in
+                plain words, rough estimates, the freeze. No hit rate and no "1 in 2" claim until live group_shown rows
+                confirm the windows (STATUS.md "Gate verdict"). Our own HTML only (strong, the Insights link) - no value
+                goes into it but our own URL.
+            #}
+            <div class="card bg-light border-0 mb-0 methodology-anchor" id="pair-team-estimates" data-testid="methodology-pair-team">
+                <div class="card-body py-2 fs-sm">
+                    <p class="mb-1 fw-medium"><i class="bi bi-people me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_group_title'|trans }}</p>
+                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_desc'|trans }}</p>
+                    <ol class="ps-3 mb-2 text-muted">
+                        <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_paces'|trans|raw }}</li>
+                        <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_coordination'|trans|raw }}</li>
+                        <li class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_group_history'|trans|raw }}</li>
+                        <li>{{ 'puzzle_intelligence.methodology.prediction_group_own_time'|trans|raw }}</li>
+                    </ol>
+                    <div class="bg-white rounded p-2 text-center mb-2">
+                        <code class="fs-sm">together = coordination &times; puzzle_difficulty &divide; (1/pace&#8321; + 1/pace&#8322; + &hellip;) &times; your_history_together</code>
+                    </div>
+                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_rough'|trans }}</p>
+                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_frozen'|trans }}</p>
+                    <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_windows'|trans }}</p>
+                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_group_insights'|trans({'%url%': path('insights')|e('html_attr')})|raw }}</p>
+                </div>
+            </div>
         </div>
     </div>
 

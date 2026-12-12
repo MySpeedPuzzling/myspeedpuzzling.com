@@ -399,23 +399,26 @@ a.ins-srow {
 }
 
 
-// The pairs axis sits in the narrower half of .ins-two and its labels are longer than the skill map's: both labels
-// wrap (the right one onto its own line when they do not fit side by side) instead of being cut. From md up only
-// (_insights.scss).
-#insights-pairs .ins-saxis__scale {
-    flex-wrap: wrap;
-    overflow: visible;
+// "How you do together" (pair/team model synergy): text rows without a picture - name, results, the paces' time, and
+// the verdict on the right (green only when faster; slower stays the calm ink - encouraging, never red). The verdict
+// line wraps under the percent on a 320 px phone instead of pushing the name out.
+.ins-row--together .ins-row__link {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ins-row--together .ins-row__num {
+    max-width: 9.5rem;
     white-space: normal;
 
-    span:last-child {
-        margin-left: auto;
-        text-align: right;
+    &--faster {
+        color: darken($ins-faster, 6%);
     }
 }
 
-// The pair/team verdicts are longer than the skill map's ("+21 % · Skvělá souhra"): they wrap in their column
-a.ins-srow .ins-stag {
-    white-space: normal;
+.ins-listh--sub {
+    margin-top: .25rem;
+    font-weight: 500;
+    color: $ins-muted;
 }
 
 // --- Top row: the lazy finding cards sit in 6a's findings grid as its own items ----------------------------------------

@@ -4739,6 +4739,16 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Dificultad del puzzle:"
         prediction_statistical_example_predicted: "Antes de afinar:"
         prediction_statistical_range: "El rango es la ventana probable: la mitad de las resoluciones caen dentro. Su anchura depende de lo constantes que sean tus tiempos recientes, de lo seguros que estemos de tu ritmo y de la dificultad del puzzle, de lo distinto que lo viven los jugadores, de lo bien que conocemos tus gustos y, en un puzzle que nadie ha resuelto aún, de lo parecidas que se ven sus piezas; las competiciones y las resoluciones sin la imagen de la caja tienen su propia anchura calculada. Se ajusta cada noche para que de verdad la mitad de las resoluciones reales caigan dentro. Se muestra redondeado: a 10 segundos en predicciones de menos de 3 minutos y, si no, al minuto; una ventana de 20 minutos o más, a 5 minutos, o a 10 minutos en predicciones de una hora o más."
+        prediction_group_title: "Parejas y equipos"
+        prediction_group_desc: "Una pareja o un equipo recibe su propia estimación, hecha a partir de las personas que lo forman: la formación exacta, invitados incluidos. Tiene cuatro partes:"
+        prediction_group_paces: "<strong>Los ritmos combinados.</strong> El ritmo en solitario de cada uno se suma como velocidades: dos personas que tardan una hora cada una tardarían media hora si no se perdiera nada."
+        prediction_group_coordination: "<strong>Un factor de coordinación por tamaño.</strong> Al compartir la mesa siempre se pierde algo. Cuánto se ajusta cada noche con los resultados de todos: por separado para parejas y para equipos de 3, 4, 5 y 6 o más, y para un primer intento y una repetición."
+        prediction_group_history: "<strong>La historia juntos.</strong> Cómo le ha ido a esta formación exacta frente a sus ritmos combinados. Los resultados recientes cuentan más; uno de hace 6 meses, la mitad. Con pocos resultados juntos se apoya en cómo le va a cada uno en sus otras parejas y equipos."
+        prediction_group_own_time: "<strong>El tiempo anterior juntos.</strong> En un puzzle que esta formación ya ha resuelto, la estimación parte de ese tiempo."
+        prediction_group_rough: "Cuando hay poco en qué basarse (una formación nueva, un invitado sin ritmo en solitario, un equipo grande o un puzzle aún sin dificultad), la estimación se marca como aproximada y no muestra ventana probable."
+        prediction_group_frozen: "Una estimación se guarda tal como se dio: la que se guarda con un resultado que añades el mismo día (o el siguiente) nunca cambia después, aunque el modelo aprenda más."
+        prediction_group_windows: "Con qué frecuencia los resultados en pareja y en equipo caen dentro de sus ventanas se mostrará aquí cuando se hayan reunido suficientes resultados reales."
+        prediction_group_insights: "En tu página de <a href=\"%url%\">Insights</a>, «Parejas y equipos» muestra cada una de tus parejas y equipos frente a los ritmos combinados."
         section_data_quality_title: "Calidad de Datos"
         section_data_quality_solo: "<strong>Solo en solitario:</strong> Las resoluciones en pareja y en equipo se excluyen"
         section_data_quality_first: "<strong>Primeros intentos:</strong> Solo los primeros encuentros con cada puzzle cuentan para dificultad y líneas base"
@@ -12591,7 +12601,7 @@ insights:
             free: "{0}En esta selección no armaste ningún puzzle en pareja o equipo.|{1}En esta selección armaste <b>1</b> puzzle en pareja o equipo. Los miembros ven quién saca lo mejor de ti.|]1,Inf[En esta selección armaste <b>%count%</b> puzzles en pareja o equipo. Los miembros ven quién saca lo mejor de ti."
             best: "Tu mejor combinación es %name%: juntos, un <b>%percent% % más rápido</b> de lo que predicen los ritmos en solitario."
             alone: "Eso es %times%× más rápido que tú en solitario."
-            none_stands_out: "En esta selección aún no destaca ninguna pareja ni equipo."
+            none_stands_out_yet: "Aún no destaca ninguna pareja ni equipo."
             apart: "Con %name%, cada uno por su lado va más rápido que juntos."
         lock:
             title: "{0}Tus parejas y equipos|{1}1 pareja o equipo analizado|]1,Inf[%count% parejas y equipos analizados"
@@ -12599,9 +12609,18 @@ insights:
         list:
             pairs: "Parejas"
             teams: "Equipos"
-        axis:
-            slower: "← más lento de lo esperado"
-            faster: "más rápido →"
+        synergy:
+            title: "Cómo rinden juntos"
+            none: "«Cómo rinden juntos» aparecerá aquí tras la próxima actualización nocturna de las estimaciones en pareja y en equipo."
+            results: "{0}Aún sin resultados juntos|{1}1 resultado juntos|]1,Inf[%count% resultados juntos"
+            paces: "Ritmos combinados: ≈ %time% para un puzzle medio de %pieces% piezas"
+            early: "primera lectura"
+            note: "Ritmos combinados = el ritmo en solitario de cada uno sumado como velocidades, más lo que cuesta compartir la mesa en un primer intento (%costs%, con los resultados de todos). El porcentaje indica cuánto más rápido o más lento va todo juntos que eso, con todos los resultados juntos: los recientes cuentan más; uno de hace 6 meses, la mitad. Los filtros de la página no lo cambian. Con menos de 5 resultados comparables aún no está claro; un invitado no tiene ritmo en solitario con el que comparar. Es el mismo número que entra en las estimaciones en pareja y en equipo."
+            early_note: "Una primera lectura aún se apoya en cómo le va a cada uno en sus otras parejas y equipos, y se afina con más resultados juntos."
+            cost:
+                pair: "parejas +%percent% %"
+                team: "equipos de %size% +%percent% %"
+                team_more: "equipos de %size% o más +%percent% %"
         team_of: "equipo de %count%"
         verdict:
             great_match: "Gran combinación"

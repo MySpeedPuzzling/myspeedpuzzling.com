@@ -4738,6 +4738,16 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Puzzle-Schwierigkeit:"
         prediction_statistical_example_predicted: "Vor den Verfeinerungen:"
         prediction_statistical_range: "Der Bereich ist das wahrscheinliche Fenster: Die Hälfte der Lösungen landet darin. Seine Breite hängt davon ab, wie gleichmäßig deine letzten Zeiten sind, wie sicher wir uns bei deinem Tempo und der Schwierigkeit des Puzzles sind, wie unterschiedlich Spieler das Puzzle erleben, wie gut wir deine Vorlieben kennen und, bei einem Puzzle, das noch niemand gelöst hat, wie ähnlich seine Teile aussehen; Wettbewerbe und Lösungen ohne Schachtelbild bekommen eine eigene angepasste Breite. Er wird jede Nacht so angepasst, dass wirklich die Hälfte der echten Lösungen darin landet. Angezeigt gerundet: bei Vorhersagen unter 3 Minuten auf 10 Sekunden, sonst auf die Minute – ein Fenster ab 20 Minuten Breite auf 5 Minuten, bei Vorhersagen ab einer Stunde auf 10 Minuten."
+        prediction_group_title: "Paare und Teams"
+        prediction_group_desc: "Ein Paar oder Team bekommt eine eigene Schätzung aus den Menschen darin – genau dieser Besetzung, Gäste eingeschlossen. Sie hat vier Teile:"
+        prediction_group_paces: "<strong>Eure Tempos zusammen.</strong> Die Solo-Tempos aller werden wie Geschwindigkeiten addiert: Zwei Leute, die jeweils eine Stunde brauchen, bräuchten eine halbe Stunde, wenn nichts verloren ginge."
+        prediction_group_coordination: "<strong>Ein Abstimmungsfaktor je Größe.</strong> Wer sich einen Tisch teilt, verliert immer etwas. Wie viel, wird jede Nacht an den Ergebnissen aller angepasst – getrennt für Paare und für Teams aus 3, 4, 5 und 6 oder mehr, und für einen ersten Versuch und eine Wiederholung."
+        prediction_group_history: "<strong>Eure gemeinsame Geschichte.</strong> Wie genau diese Besetzung gegenüber ihren Tempos zusammen abgeschnitten hat. Neuere Ergebnisse zählen am meisten – ein Ergebnis von vor 6 Monaten halb so viel. Mit wenigen gemeinsamen Ergebnissen stützt sie sich darauf, wie es jedem von euch in euren anderen Paaren und Teams geht."
+        prediction_group_own_time: "<strong>Eure frühere gemeinsame Zeit.</strong> Bei einem Puzzle, das diese Besetzung schon gelöst hat, geht die Schätzung stattdessen von dieser Zeit aus."
+        prediction_group_rough: "Wenn es wenig gibt, worauf sie sich stützen kann – eine neue Besetzung, ein Gast ohne Solo-Tempo, ein größeres Team oder ein Puzzle noch ohne Schwierigkeit –, ist die Schätzung als grob markiert und zeigt kein wahrscheinliches Fenster."
+        prediction_group_frozen: "Eine Schätzung bleibt genau so, wie sie gezeigt wurde: Die mit einem Ergebnis gespeicherte, das du am selben Tag (oder am Tag danach) einträgst, ändert sich später nie, auch wenn das Modell dazulernt."
+        prediction_group_windows: "Wie oft Paar- und Team-Ergebnisse in ihren Fenstern landen, zeigen wir hier, sobald genug echte Ergebnisse zusammengekommen sind."
+        prediction_group_insights: "Auf deiner Seite <a href=\"%url%\">Insights</a> zeigt „Paare und Teams“ jedes deiner Paare und Teams im Vergleich zu euren Tempos zusammen."
         section_data_quality_title: "Datenqualität"
         section_data_quality_solo: "<strong>Nur Solo:</strong> Paar- und Team-Lösungen sind ausgeschlossen"
         section_data_quality_first: "<strong>Erstversuche:</strong> Nur erste Begegnungen mit jedem Puzzle zählen für Schwierigkeit und Baselines"
@@ -12591,7 +12601,7 @@ insights:
             free: "{0}In dieser Auswahl hast du kein Puzzle als Paar oder Team gelegt.|{1}In dieser Auswahl hast du <b>1</b> Puzzle als Paar oder Team gelegt. Mitglieder sehen, wer das Beste aus dir herausholt.|]1,Inf[In dieser Auswahl hast du <b>%count%</b> Puzzles als Paar oder Team gelegt. Mitglieder sehen, wer das Beste aus dir herausholt."
             best: "Am besten passt %name%: Zusammen seid ihr <b>%percent% % schneller</b>, als eure Solo-Tempos vorhersagen."
             alone: "Das ist %times%× so schnell wie du allein."
-            none_stands_out: "In dieser Auswahl sticht noch kein Paar und kein Team heraus."
+            none_stands_out_yet: "Noch sticht kein Paar und kein Team heraus."
             apart: "Mit %name% seid ihr getrennt schneller als zusammen."
         lock:
             title: "{0}Deine Paare und Teams|{1}1 Paar oder Team ausgewertet|]1,Inf[%count% Paare und Teams ausgewertet"
@@ -12599,9 +12609,18 @@ insights:
         list:
             pairs: "Paare"
             teams: "Teams"
-        axis:
-            slower: "← langsamer als erwartet"
-            faster: "schneller →"
+        synergy:
+            title: "Wie ihr zusammen abschneidet"
+            none: "„Wie ihr zusammen abschneidet“ erscheint hier nach der nächsten nächtlichen Aktualisierung der Paar- und Team-Schätzungen."
+            results: "{0}Noch keine gemeinsamen Ergebnisse|{1}1 gemeinsames Ergebnis|]1,Inf[%count% gemeinsame Ergebnisse"
+            paces: "Eure Tempos zusammen: ≈ %time% für ein durchschnittliches %pieces%-Teile-Puzzle"
+            early: "erster Eindruck"
+            note: "Eure Tempos zusammen = die Solo-Tempos aller wie Geschwindigkeiten addiert, plus was das Teilen des Tisches beim ersten Versuch kostet (%costs%, aus den Ergebnissen aller). Die Prozentzahl sagt, wie viel schneller oder langsamer ihr zusammen seid, aus all euren gemeinsamen Ergebnissen – neuere zählen am meisten, ein Ergebnis von vor 6 Monaten halb so viel. Die Filter der Seite ändern sie nicht. Unter 5 vergleichbaren Ergebnissen ist es noch unsicher; ein Gast hat kein Solo-Tempo zum Vergleichen. Es ist dieselbe Zahl, die in eure Paar- und Team-Schätzungen einfließt."
+            early_note: "Ein erster Eindruck stützt sich noch darauf, wie es jedem von euch in euren anderen Paaren und Teams geht, und wird mit mehr gemeinsamen Ergebnissen genauer."
+            cost:
+                pair: "Paare +%percent% %"
+                team: "Teams aus %size% +%percent% %"
+                team_more: "Teams aus %size% oder mehr +%percent% %"
         team_of: "Team aus %count%"
         verdict:
             great_match: "Passt super"

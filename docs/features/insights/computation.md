@@ -241,18 +241,20 @@ the members' pace history (`PaceTimelineLoader::forPlayers()`, one statement) an
 - **Per result:** expected = c(size, first try / repeat) × difficulty ÷ Σ 1/paceᵢ with every pace **as of the solve**
   (`GroupExpectation`, the rule of the fit in §5); ratio = actual ÷ expected. Scored only when nobody is a guest, every
   member has a pace then, the puzzle is rated, boxed and not secret.
-- **Per pair/team** (one `puzzling_team` = the exact set of people): `Value\ShrunkEffect` of the ratios - the median of
-  the log ratios shrunk by n / (n + 8), its 95 % range from the order statistics of the median (never a bootstrap),
-  shrunk alike - and a verdict (`Value\SynergyVerdict`): `great_match` when the whole range is beyond 1.5 % faster,
-  `faster_apart` beyond 1.5 % slower, `as_expected` otherwise, `not_sure_yet` below 5 scored results, `no_solo_pace`
-  with a guest (listed with its results count, never a score). `speedVsAlone` = median of (the player's pace ×
-  difficulty) ÷ the time together ("together 1.8× as fast as you alone").
-- **Like with like:** `pairs` (size 2) and `teams` (3+) are separate lists, best effect first, unscored ones last by
-  results; `bestPairResults` / `bestTeamResults` = the 5 results most under expected. Solo results never enter.
+- **Per pair/team** (one `puzzling_team` = the exact set of people): its results in the filters and `speedVsAlone` =
+  median of (the player's pace × difficulty) ÷ the time together ("together 1.8× as fast as you alone"). **How much
+  faster together** (the synergy) is no longer computed here: since step 6 of the pair/team predictions it is the
+  pair/team model's own synergy from its stored state, with the rule part c × D ÷ R next to it - `LineUpSynergies`,
+  all results together (the filters do not apply), `docs/features/pair-team-predictions/README.md` "As built (step 6)".
+  The ShrunkEffect-of-ratios effect and its verdict were removed (two different numbers on one page would contradict).
+- **Like with like:** `pairs` (size 2) and `teams` (3+) are separate lists, most results first (the model's list:
+  most faster first); `bestPairResults` / `bestTeamResults` = the 5 results most under expected. Solo results never enter.
 - **People:** a private member the viewer may not see (`PrivateProfileAccess`) is `hidden` - player id, name and code
   null, shown as a hidden puzzler (the id stays inside the query result, `InsightsGroupResults::$memberIdsByTime`, for
-  the pace lookup only); a pair/team with a member **the viewer blocks** is left out of everything here (the player's
-  own history keeps such results - HiddenPlayers - but a "who you solve best with" list never names a blocked person).
+  the pace lookup only); a pair/team with a member blocked **either way** (the viewer blocks them, or they blocked the
+  viewer - D7 of the pair/team predictions) is left out of everything here (the player's own history keeps such
+  results - HiddenPlayers - but a "who you solve best with" list never names a blocked person); the cache fingerprint
+  includes who blocked the player (§4c.8).
 
 ### 4c.2 Rating opportunities
 
@@ -394,7 +396,7 @@ parts are disposable - a miss is one recompute - so never redis-state. Tests use
   pair/team results through `puzzling_team_member`, whoever tracked them - over id, puzzle, seconds, dates, suspicious,
   unboxed, first try, type, team, event links; their pairs/teams as shown - the team name and every member's key, id,
   name, code and viewer-aware private flag, so a teammate turning private (or public) or a rename is never served from
-  the cache; their collection items and lending; any add, delete, edit or flag set by SQL changes it), and the viewer (a hash of their blocks and private-profile allow list, "all" for nearly
+  the cache; their collection items and lending; who blocked them; any add, delete, edit or flag set by SQL changes it), and the viewer (a hash of their blocks and private-profile allow list, "all" for nearly
   everybody).
 - `get(key, part, context, compute)`: key `insights.<part>.<player>.<generation>.<fingerprint>.<viewer>.<context hash>`;
   the context carries the part's own inputs (filters, membership). TTL 45 min: the 15-minute batch moves the generation,
@@ -419,9 +421,11 @@ All `readonly` in `src/Results/Insights/`; rating numbers in ladder points (× 1
 (−0.05 = 5 % faster), times in seconds, puzzles as `InsightsPuzzleRef` (id, name, image, brand name, pieces).
 - `PairsTeamsSynergyResult`: `pairResultsCount`, `teamResultsCount`, `pairs` / `teams` (`GroupSynergy`: team id + name,
   size, `partners` (`GroupResultMember`: player id / guest name / name / code / `hidden` / `blocked`), results and
-  scored counts, `effect` (`Value\ShrunkEffect`: n, effect, low, high), `verdict` (great_match / as_expected /
-  faster_apart / not_sure_yet / no_solo_pace = a guest in it), `speedVsAlone`), `bestPairResults` /
-  `bestTeamResults` (`GroupResultScore`: the `InsightsGroupResult`, expected seconds, ratio).
+  scored counts, `speedVsAlone`), `bestPairResults` /
+  `bestTeamResults` (`GroupResultScore`: the `InsightsGroupResult`, expected seconds, ratio). The frame carries it
+  in `InsightsPairsFrame` next to `LineUpSynergyList` (`LineUpSynergy`: team, size, partners, results together and
+  compared, `verdict` (great_match / as_expected / faster_apart / not_sure_yet / no_solo_pace), `effect` = e^s − 1,
+  `earlyRead`, `ruleSeconds`, `piecesCount`; per size the first-try coordination c − 1).
 - `RatingOpportunitiesResult`: piece count, `standing` (`Value\RatingStanding`: on_ladder / near_ladder / off_ladder /
   opted_out / no_entries / private), rating, place, ladder size, the two
   averages, entries leaving within 60 days, `movesCount`, `moves` / `movesByGainPerHour` (`RatingMove`: kind, puzzle,

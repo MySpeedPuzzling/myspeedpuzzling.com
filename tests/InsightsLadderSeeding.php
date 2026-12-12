@@ -7,8 +7,10 @@ namespace SpeedPuzzling\Web\Tests;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * A small rating ladder for the insights batch tests (fixture players never reach a rating: it needs 20+ solvers per
@@ -59,7 +61,8 @@ trait InsightsLadderSeeding
      * A signed-in fixture player joins the insights ladder (for the Insights page and its frames): first tries on
      * ladder puzzles 1-40 over the last 19 months, faster lately, puzzles 41-45 on the shelf, and a pair named $pairName
      * with $partnerId (default ladder player 2, who has a pace - so the pair gets a score and the takeaway names it) on
-     * 8 first tries of puzzles 46-53 - then the 15-minute batch runs. $beforeRecalculating changes the data first.
+     * 8 first tries of puzzles 46-53 - then the 15-minute batch runs (and with $fitGroupModel the pair/team model's daily
+     * fit). $beforeRecalculating changes the data first.
      *
      * @param null|callable(Connection): void $beforeRecalculating
      * @return string the pair's team id
@@ -70,6 +73,7 @@ trait InsightsLadderSeeding
         string $pairName,
         null|callable $beforeRecalculating = null,
         null|string $partnerId = null,
+        bool $fitGroupModel = false,
     ): string {
         $connection = $browser->getContainer()->get(Connection::class);
         $now = TestClock::now()->modify('today 12:00:00');
@@ -124,6 +128,13 @@ trait InsightsLadderSeeding
         /** @var PuzzleIntelligenceRecalculator $recalculator */
         $recalculator = $browser->getContainer()->get(PuzzleIntelligenceRecalculator::class);
         $recalculator->recalculate();
+
+        if ($fitGroupModel) {
+            // The pair/team model's daily fit + state: Insights "How you do together" reads them (LineUpSynergies)
+            /** @var MessageBusInterface $bus */
+            $bus = $browser->getContainer()->get(MessageBusInterface::class);
+            $bus->dispatch(new FitGroupPredictionModel());
+        }
 
         return $team;
     }

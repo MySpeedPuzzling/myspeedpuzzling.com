@@ -4804,6 +4804,16 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Difficulté du puzzle :"
         prediction_statistical_example_predicted: "Avant les ajustements :"
         prediction_statistical_range: "La plage est la fenêtre probable : la moitié des résolutions y tombent. Sa largeur dépend de la régularité de vos temps récents, de notre certitude sur votre rythme et sur la difficulté du puzzle, de la façon dont les joueurs le vivent différemment, de notre connaissance de vos goûts et, pour un puzzle que personne n'a encore résolu, de la ressemblance entre ses pièces ; les compétitions et les résolutions sans l'image de la boîte ont leur propre largeur ajustée. Elle est ajustée chaque nuit pour que la moitié des résolutions réelles y tombent vraiment. Affichée arrondie : à 10 secondes pour les prédictions de moins de 3 minutes, sinon à la minute – une fenêtre de 20 minutes ou plus à 5 minutes, ou à 10 minutes pour les prédictions d'une heure ou plus."
+        prediction_group_title: "Duos et équipes"
+        prediction_group_desc: "Un duo ou une équipe a sa propre estimation, construite à partir des personnes qui le composent – la composition exacte, invités compris. Elle a quatre parties :"
+        prediction_group_paces: "<strong>Vos rythmes combinés.</strong> Le rythme en solo de chacun s'additionne comme des vitesses : deux personnes qui mettent chacune une heure mettraient une demi-heure si rien ne se perdait."
+        prediction_group_coordination: "<strong>Un facteur de coordination par taille.</strong> Partager une table fait toujours perdre un peu. Combien, c'est ajusté chaque nuit sur les résultats de tous – séparément pour les duos et pour les équipes de 3, 4, 5 et 6 ou plus, et pour un premier essai et une répétition."
+        prediction_group_history: "<strong>Votre historique ensemble.</strong> Comment cette composition exacte s'en est sortie face à ses rythmes combinés. Les résultats récents comptent le plus – un résultat d'il y a 6 mois moitié moins. Avec peu de résultats ensemble, elle s'appuie sur la façon dont chacun de vous s'en sort dans ses autres duos et équipes."
+        prediction_group_own_time: "<strong>Votre temps précédent ensemble.</strong> Sur un puzzle que cette composition a déjà fait, l'estimation part plutôt de ce temps."
+        prediction_group_rough: "Quand il y a peu d'éléments – une nouvelle composition, un invité sans rythme en solo, une équipe plus grande ou un puzzle encore sans difficulté –, l'estimation est marquée comme approximative et n'affiche pas de fenêtre probable."
+        prediction_group_frozen: "Une estimation reste exactement telle qu'elle a été donnée : celle enregistrée avec un résultat ajouté le jour même (ou le lendemain) ne change plus jamais ensuite, même quand le modèle en apprend davantage."
+        prediction_group_windows: "La fréquence à laquelle les résultats en duo et en équipe tombent dans leurs fenêtres sera affichée ici dès que suffisamment de résultats réels seront réunis."
+        prediction_group_insights: "Sur votre page <a href=\"%url%\">Insights</a>, « Duos et équipes » montre chacun de vos duos et équipes face à vos rythmes combinés."
         section_data_quality_title: "Qualité des données"
         section_data_quality_solo: "<strong>Solo uniquement :</strong> Les résolutions en duo et en équipe sont exclues"
         section_data_quality_first: "<strong>Premières tentatives :</strong> Seules les premières rencontres avec chaque puzzle comptent pour la difficulté et les références"
@@ -12586,7 +12596,7 @@ insights:
             free: "{0}Dans cette sélection, vous n'avez fait aucun puzzle en duo ou en équipe.|{1}Dans cette sélection, vous avez fait <b>1</b> puzzle en duo ou en équipe. Les membres voient avec qui vous donnez le meilleur de vous-même.|]1,Inf[Dans cette sélection, vous avez fait <b>%count%</b> puzzles en duo ou en équipe. Les membres voient avec qui vous donnez le meilleur de vous-même."
             best: "Votre meilleure association : %name% – ensemble, <b>%percent% % plus rapide</b> que ce que prédisent les rythmes en solo."
             alone: "Soit %times%× plus vite que vous seul."
-            none_stands_out: "Aucun duo ni aucune équipe ne se démarque encore dans cette sélection."
+            none_stands_out_yet: "Aucun duo ni aucune équipe ne se démarque encore."
             apart: "Avec %name%, chacun de son côté va plus vite qu'ensemble."
         lock:
             title: "{0}Vos duos et équipes|{1}1 duo ou équipe analysé|]1,Inf[%count% duos et équipes analysés"
@@ -12594,9 +12604,18 @@ insights:
         list:
             pairs: "Duos"
             teams: "Équipes"
-        axis:
-            slower: "← plus lent que prévu"
-            faster: "plus rapide →"
+        synergy:
+            title: "Comment ça se passe ensemble"
+            none: "« Comment ça se passe ensemble » apparaîtra ici après la prochaine mise à jour nocturne des estimations en duo et en équipe."
+            results: "{0}Aucun résultat ensemble pour l'instant|{1}1 résultat ensemble|]1,Inf[%count% résultats ensemble"
+            paces: "Vos rythmes combinés : ≈ %time% pour un puzzle moyen de %pieces% pièces"
+            early: "première impression"
+            note: "Vos rythmes combinés = le rythme en solo de chacun additionné comme des vitesses, plus ce que coûte le partage de la table lors d'un premier essai (%costs%, d'après les résultats de tous). Le pourcentage indique combien vous êtes plus rapides ou plus lents ensemble, d'après tous vos résultats ensemble – les récents comptent le plus, un résultat d'il y a 6 mois moitié moins. Les filtres de la page ne le changent pas. En dessous de 5 résultats comparables, ce n'est pas encore sûr ; un invité n'a pas de rythme en solo auquel se comparer. C'est le même chiffre qui entre dans vos estimations en duo et en équipe."
+            early_note: "Une première impression s'appuie encore sur la façon dont chacun de vous s'en sort dans ses autres duos et équipes, et s'affine avec plus de résultats ensemble."
+            cost:
+                pair: "duos +%percent% %"
+                team: "équipes de %size% +%percent% %"
+                team_more: "équipes de %size% ou plus +%percent% %"
         team_of: "équipe de %count%"
         verdict:
             great_match: "Super association"

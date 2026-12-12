@@ -57,7 +57,7 @@ morphing it. The skill map strips, the profile bars and the pace bars are plain 
 | 10b | Try next from your shelf | lazy frame `insights_shelf` (`ShelfPicks`) | lock: "N unsolved puzzles on your shelf" | up to 12 picks: stream 6c's estimate line (≈ time, certainty bar, tier chip, the shared sheet), share of solvers beaten |
 | 11 | Re-solve radar | lazy frame `insights_resolve` (`ResolveRadar`) | lock: "N old puzzles you would likely beat now" | scatter + best candidates + Puzzle Picker link |
 | 12 | Learning curve | `learningCurve` | lock: "your learning curve across N repeated puzzles" | chart you vs all solvers + puzzles improved most |
-| 13 | Pairs & teams | lazy frame `insights_pairs` (`PairsTeamsSynergy`) | takeaway with the count of results together; lock: "N pairs and teams analysed" | pairs and teams apart, synergy rows, together vs. alone, best results together |
+| 13 | Pairs & teams | lazy frame `insights_pairs` (`PairsTeamsSynergy` + `LineUpSynergies`) | takeaway with the count of results together; lock: "N pairs and teams analysed" | "How you do together" (the pair/team model's synergy per pair/team + what your paces predict - pair-team-predictions README "As built (step 6)"), pairs and teams apart, together vs. alone, best results together |
 | 14 | Habits | `habits` | results per weekday (counts only); lock with the long-break count | + pace in the weekday tooltip, pace after a break, by the time you logged (with a time zone) |
 | 15 | Improvement curve + rating over time | lazy frame `insights_improvement` (`ImprovementCurve` + `RatingOverTime`) | lock: "N big jumps in your pace over M first tries" | pace curve (+ typical newcomer at 500), biggest jumps, plateau, other piece counts, MSP rating day by day |
 | 16 | Make your insights sharper | `nudges` (`NudgesBuilder`) | yes | yes |
@@ -166,7 +166,7 @@ response is unchanged by them: the placeholders cost no statement (`InsightsPage
 | `top` | `insights_top`, `GET /{_locale}/insights/top-findings` | `InsightsTopFrameController` | the top row's "Try next" + "MSP rating" finding cards (in the findings grid, eager) | pieces (the shelf pick) | key 1 + rating ≤ 10 + shelf ≤ 5 = ≤ 16 member / ≤ 10 free; predictions off = 0 and no frame |
 | `shelf` | `insights_shelf`, `GET /{_locale}/insights/shelf` | `InsightsShelfFrameController` | "Try next from your shelf" (anchor `insights-try-next` - `insights-shelf` is the members' shelf filter) | pieces | key 1 + ShelfPicks ≤ 5 = ≤ 6 member / 2 free, + 1 per request for the picks' estimate lines (`ResolvePersonalEstimates`, + the gate record when a picture estimate is listed) - the whole frame request: 7 (route-level budget in `InsightsFramesControllerTest`); predictions off = 0 |
 | `resolve` | `insights_resolve`, `GET /{_locale}/insights/re-solve` | `InsightsResolveFrameController` | 11 re-solve radar | pieces | key 1 + ≤ 4 = ≤ 5; predictions off = 0 |
-| `pairs` | `insights_pairs`, `GET /{_locale}/insights/pairs-and-teams` | `InsightsPairsFrameController` | 13 pairs & teams | period, pieces | key 1 + ≤ 4 = ≤ 5 |
+| `pairs` | `insights_pairs`, `GET /{_locale}/insights/pairs-and-teams` | `InsightsPairsFrameController` | 13 pairs & teams | period, pieces ("How you do together" reads none) | key 1 + ≤ 4 (+ 1 "How you do together", members) = ≤ 6 member / ≤ 5 free |
 | `improvement` | `insights_improvement`, `GET /{_locale}/insights/improvement` | `InsightsImprovementFrameController` | 15 improvement curve + rating over time | period (rating over time), pieces (which curves) | key 1 + 1 (+ rating over time 1, members) = ≤ 3 |
 
 Pinned by `tests/Services/Insights/InsightsFramesBudgetTest.php` on the insights ladder fixture (also < 100 ms per part,
@@ -233,7 +233,7 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
   entries, pending puzzles and the pace milestones stay (they are no predictions).
 - Pairs and teams are separate lists and never mix into solo. A private teammate who has not let the viewer see them
   is "Hidden Puzzler" (no player id reaches the page); a guest is shown by name, without a score (no solo pace); a
-  pair/team with a blocked member is left out (`PairsTeamsSynergy`).
+  pair/team with a member blocked either way is left out (`PairsTeamsSynergy`, `LineUpSynergies`).
 - Secret puzzles (`hide_until` / `hide_image_until`) are never named: the builders leave them out of every suggestion;
   an entry or a jump on one keeps its number without the puzzle ("A puzzle kept secret for now").
 - Free players get one lock per section with real counts and the free-trial button - no moves, strips, charts, times,
@@ -253,9 +253,9 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 
 ## Phone layout notes
 
-- The strips' axis (`.ins-saxis`, skill map and pairs) shows from md up only: in a phone's narrow strip column its
-  labels were cut off (6a) or overlapped (pairs), and every row's tag says faster or slower in words. The pairs axis
-  wraps its two labels in the narrower half of `.ins-two`.
+- The strips' axis (`.ins-saxis`, skill map) shows from md up only: in a phone's narrow strip column its labels were
+  cut off (6a), and every row's tag says faster or slower in words. The pairs section has no strips since step 6 of the
+  pair/team predictions: "How you do together" is text rows (`.ins-row--together`) whose verdict wraps under the percent.
 - The question chips' row scrolls sideways on a phone; it is `position: relative`, so the locked chips'
   visually-hidden labels stay inside it instead of widening the page.
 - Checked 2026-10-19: no text overflow and no sideways page scroll in 6 locales × member / free × 320, 375, 390, 414,

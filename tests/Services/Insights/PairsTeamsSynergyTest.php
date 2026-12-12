@@ -16,15 +16,15 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\InsightsPaceSeeding;
 use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\PiecesRange;
-use SpeedPuzzling\Web\Value\SynergyVerdict;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 
 /**
- * Pair/team synergy (docs/features/insights/computation.md §4c.1): expected = c × difficulty ÷ Σ 1/paceᵢ with every
- * pace as of the solve; pairs and teams apart; guests listed without a score; private partners never named; a partner
- * the viewer blocks left out.
+ * Pairs & teams in the page's filters (docs/features/insights/computation.md §4c.1): expected = c × difficulty ÷
+ * Σ 1/paceᵢ with every pace as of the solve (best results together, together vs. alone); pairs and teams apart; guests
+ * listed without a score; private partners never named; a partner blocked either way left out. The synergy itself is
+ * the pair/team model's (LineUpSynergiesTest).
  */
 final class PairsTeamsSynergyTest extends KernelTestCase
 {
@@ -57,7 +57,7 @@ final class PairsTeamsSynergyTest extends KernelTestCase
         $this->puzzle = $this->puzzle(1.0);
     }
 
-    public function testExpectedTimesFromPacesAsOfTheSolveAndVerdicts(): void
+    public function testExpectedTimesFromPacesAsOfTheSolveMostResultsFirst(): void
     {
         $pairCoordination = $this->coordination(2);
         $withAnna = $this->team([$this->me, $this->anna]);
@@ -101,22 +101,20 @@ final class PairsTeamsSynergyTest extends KernelTestCase
 
         [$anna, $bob, $guest, $cecil] = $result->pairs;
 
-        self::assertSame(SynergyVerdict::GreatMatch, $anna->verdict);
         self::assertSame(8, $anna->resultsCount);
         self::assertSame(6, $anna->scoredCount);
-        self::assertNotNull($anna->effect);
-        self::assertEqualsWithDelta(exp(log(0.8) * 6 / 14) - 1.0, $anna->effect->effect, 1e-3);
         self::assertSame($this->anna, $anna->partners[0]->playerId);
         // Alone the player takes pace × difficulty = 3600 s
         self::assertNotNull($anna->speedVsAlone);
         self::assertEqualsWithDelta(3600 / round($pairCoordination * 1800 * 0.8), $anna->speedVsAlone, 1e-9);
 
-        self::assertSame(SynergyVerdict::FasterApart, $bob->verdict);
-        self::assertSame(SynergyVerdict::NoSoloPace, $guest->verdict);
+        self::assertSame(6, $bob->scoredCount);
+        // A guest has no solo pace: listed, never scored
+        self::assertSame(0, $guest->scoredCount);
         self::assertSame(3, $guest->resultsCount);
         self::assertSame('Grandma', $guest->partners[0]->guestName);
-        self::assertSame(SynergyVerdict::NotSureYet, $cecil->verdict);
-        self::assertSame(SynergyVerdict::AsExpected, $result->teams[0]->verdict);
+        self::assertSame(2, $cecil->resultsCount);
+        self::assertSame(6, $result->teams[0]->scoredCount);
 
         self::assertCount(5, $result->bestPairResults);
         self::assertSame($withAnna, $result->bestPairResults[0]->result->teamId);
@@ -147,7 +145,7 @@ final class PairsTeamsSynergyTest extends KernelTestCase
         self::assertSame((int) round($this->coordination(2) * 1800), $score->expectedSeconds);
     }
 
-    public function testPrivatePartnersAreNotNamedAndBlockedOnesAreLeftOut(): void
+    public function testPrivatePartnersAreNotNamedAndPairsBlockedEitherWayAreLeftOut(): void
     {
         // The fixture pair: PLAYER_REGULAR + PLAYER_PRIVATE (private, not on his allow list), and he blocks her
         $signedOut = $this->synergy()->build(PlayerFixture::PLAYER_REGULAR);
@@ -158,6 +156,12 @@ final class PairsTeamsSynergyTest extends KernelTestCase
         self::assertFalse($partner->isGuest());
         self::assertNull($partner->name);
         self::assertNull($partner->code);
+
+        // The other way round: he blocked her, so her list never names him either (D7: blocked either way) - the
+        // direction HiddenPlayers does not know, whoever is signed in
+        $hers = $this->synergy()->build(PlayerFixture::PLAYER_PRIVATE);
+        self::assertSame([], $hers->pairs);
+        self::assertSame(0, $hers->pairResultsCount);
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
 

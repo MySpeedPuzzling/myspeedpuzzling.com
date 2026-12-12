@@ -666,6 +666,15 @@ final class GroupPredictionModel
     }
 
     /**
+     * ln c of a first try of $members people, every one with a pace - the coordination factor Insights' "How you do
+     * together" names per size (coordinationFor(), the calculator's own buckets).
+     */
+    public static function firstTryCoordination(GroupModelParameters $parameters, int $members): float
+    {
+        return self::coordinationFor($members, 0, true, 0, $parameters);
+    }
+
+    /**
      * ln c of the result: its bucket, else the bucket without unknown members, else (H1) the size curve of its kind with
      * and without unknown members, else the seed.
      */

@@ -512,7 +512,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 
     /**
      * Insights' pairs & teams frame (InsightsPairsFrameController): the takeaway prints the pair's name inside a
-     * translation with |raw ("You solve best with <b>…</b>") - a shared team name, and without one each partner's name
+     * translation with |raw ("Your best match is <b>…</b>"), the rows of "How you do together" print it plainly - a shared team name, and without one each partner's name
      * (insights/frames/_group_name.html.twig, escaped by Twig before it reaches the raw translation)
      */
     public function testInsightsPairsFrameTakeaway(): void
@@ -524,7 +524,8 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             // The shared team name
             $browser = self::createClient();
             TestingLogin::asPlayer($browser, $viewer);
-            $this->joinInsightsLadder($browser, $viewer, 'Team ' . self::PAYLOAD);
+            // The pair/team model fitted: the takeaway names the best match it measures
+            $this->joinInsightsLadder($browser, $viewer, 'Team ' . self::PAYLOAD, fitGroupModel: true);
             $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
             self::assertResponseIsSuccessful();
             $takeaway = $crawler->filter('[data-testid="insights-pairs-takeaway"]');

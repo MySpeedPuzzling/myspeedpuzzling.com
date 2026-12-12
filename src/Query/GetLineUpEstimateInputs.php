@@ -90,22 +90,11 @@ readonly final class GetLineUpEstimateInputs
     {
         $notSecret = StatisticalInputsSql::NOT_SECRET;
         $fingerprint = PuzzleImageFingerprint::sql('p.image');
-        $defaultExponent = PlayerBaselineCalculator::SCALING_EXPONENT_DEFAULT;
+        $fitAndBuild = self::fitAndBuildSql();
+        $members = self::membersSql();
 
         return "
-            WITH fit AS MATERIALIZED (
-                SELECT CAST(f.parameters AS text) AS parameters
-                FROM group_prediction_fit f
-                WHERE f.model_version = :version
-                    -- A fit without its state (written by an older job, before the deploy's first run) answers nothing:
-                    -- every line-up would read as strangers (no synergy, no member sums) - fail closed instead
-                    AND EXISTS (SELECT 1 FROM group_prediction_member_state s WHERE s.model_version = f.model_version)
-            ),
-            build AS MATERIALIZED (
-                SELECT COALESCE(b.scaling_exponent, {$defaultExponent}) AS scaling_exponent
-                FROM pace_history_build b
-                WHERE b.id = 1
-            ),
+            WITH {$fitAndBuild}
             line_ups AS MATERIALIZED (
                 SELECT l.position, CAST(l.team_id AS uuid) AS team_id, l.players, l.guests
                 FROM json_to_recordset(CAST(:lineUps AS json)) AS l(position int, team_id text, players uuid[], guests int)
@@ -172,6 +161,74 @@ readonly final class GetLineUpEstimateInputs
                     )
                 ORDER BY pst.puzzling_team_id, pst.puzzle_id, COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.tracked_at DESC, pst.id DESC
             ),
+            {$members}
+            SELECT
+                l.position,
+                li.puzzle_id,
+                li.pieces_count,
+                li.secret,
+                li.sample_size,
+                li.sum_log_indices,
+                li.difficulty_score,
+                li.image_log,
+                ts.results AS team_results,
+                ts.weight_sum AS team_weight_sum,
+                ts.residual_sum AS team_residual_sum,
+                EXTRACT(EPOCH FROM ts.last_solved_at) AS team_last_ts,
+                ps.weight_sum AS puzzle_weight_sum,
+                ps.residual_sum AS puzzle_residual_sum,
+                EXTRACT(EPOCH FROM ps.last_solved_at) AS puzzle_last_ts,
+                own.seconds_to_solve AS own_seconds,
+                (SELECT count(*) FROM known_puzzles k WHERE k.puzzle_id = li.puzzle_id AND k.player_id = ANY (l.players)) AS knowers,
+                CASE WHEN row_number() OVER (ORDER BY l.position, li.puzzle_id) = 1 THEN fit.parameters END AS fit_parameters,
+                CASE WHEN row_number() OVER (ORDER BY l.position, li.puzzle_id) = 1 THEN build.scaling_exponent END AS scaling_exponent,
+                CASE WHEN row_number() OVER (ORDER BY l.position, li.puzzle_id) = 1 THEN CAST(members.members AS text) END AS members
+            FROM line_ups l
+            CROSS JOIN listed li
+            CROSS JOIN fit
+            CROSS JOIN build
+            CROSS JOIN members
+            LEFT JOIN group_prediction_team_state ts ON ts.model_version = :version AND ts.team_id = l.team_id
+            LEFT JOIN group_prediction_puzzle_state ps ON ps.model_version = :version AND ps.puzzle_id = li.puzzle_id
+            LEFT JOIN own ON own.team_id = l.team_id AND own.puzzle_id = li.puzzle_id
+            ORDER BY l.position, li.puzzle_id
+        ";
+    }
+
+    /**
+     * The CTEs `fit` (the stored fit of :version - none while its state is missing: fail closed) and `build` (the pace
+     * history's scaling exponent), each one row or none - shared with GetLineUpSynergyInputs (Insights "How you do
+     * together"), so both read the same fit the same way. Ends with a comma.
+     */
+    public static function fitAndBuildSql(): string
+    {
+        $defaultExponent = PlayerBaselineCalculator::SCALING_EXPONENT_DEFAULT;
+
+        return "
+            fit AS MATERIALIZED (
+                SELECT CAST(f.parameters AS text) AS parameters
+                FROM group_prediction_fit f
+                WHERE f.model_version = :version
+                    -- A fit without its state (written by an older job, before the deploy's first run) answers nothing:
+                    -- every line-up would read as strangers (no synergy, no member sums) - fail closed instead
+                    AND EXISTS (SELECT 1 FROM group_prediction_member_state s WHERE s.model_version = f.model_version)
+            ),
+            build AS MATERIALIZED (
+                SELECT COALESCE(b.scaling_exponent, {$defaultExponent}) AS scaling_exponent
+                FROM pace_history_build b
+                WHERE b.id = 1
+            ),
+        ";
+    }
+
+    /**
+     * The CTEs `paces` and `members` over a CTE `line_up_players` (player_id) the statement defines first: every
+     * player's latest pace-history row per piece count before :now and their offset sums of :version, as ONE json
+     * value (GroupForwardInputs::membersOf() reads it) - shared with GetLineUpSynergyInputs. The last CTE: no comma after it.
+     */
+    public static function membersSql(): string
+    {
+        return "
             -- Every member's latest pace-history row per piece count before now (PaceTimeline merges rows of one moment
             -- keeping the later one - qualifying_count)
             paces AS MATERIALIZED (
@@ -204,36 +261,6 @@ readonly final class GetLineUpEstimateInputs
                 LEFT JOIN paces pc ON pc.player_id = lp.player_id
                 LEFT JOIN group_prediction_member_state ms ON ms.model_version = :version AND ms.player_id = lp.player_id
             )
-            SELECT
-                l.position,
-                li.puzzle_id,
-                li.pieces_count,
-                li.secret,
-                li.sample_size,
-                li.sum_log_indices,
-                li.difficulty_score,
-                li.image_log,
-                ts.results AS team_results,
-                ts.weight_sum AS team_weight_sum,
-                ts.residual_sum AS team_residual_sum,
-                EXTRACT(EPOCH FROM ts.last_solved_at) AS team_last_ts,
-                ps.weight_sum AS puzzle_weight_sum,
-                ps.residual_sum AS puzzle_residual_sum,
-                EXTRACT(EPOCH FROM ps.last_solved_at) AS puzzle_last_ts,
-                own.seconds_to_solve AS own_seconds,
-                (SELECT count(*) FROM known_puzzles k WHERE k.puzzle_id = li.puzzle_id AND k.player_id = ANY (l.players)) AS knowers,
-                CASE WHEN row_number() OVER (ORDER BY l.position, li.puzzle_id) = 1 THEN fit.parameters END AS fit_parameters,
-                CASE WHEN row_number() OVER (ORDER BY l.position, li.puzzle_id) = 1 THEN build.scaling_exponent END AS scaling_exponent,
-                CASE WHEN row_number() OVER (ORDER BY l.position, li.puzzle_id) = 1 THEN CAST(members.members AS text) END AS members
-            FROM line_ups l
-            CROSS JOIN listed li
-            CROSS JOIN fit
-            CROSS JOIN build
-            CROSS JOIN members
-            LEFT JOIN group_prediction_team_state ts ON ts.model_version = :version AND ts.team_id = l.team_id
-            LEFT JOIN group_prediction_puzzle_state ps ON ps.model_version = :version AND ps.puzzle_id = li.puzzle_id
-            LEFT JOIN own ON own.team_id = l.team_id AND own.puzzle_id = li.puzzle_id
-            ORDER BY l.position, li.puzzle_id
         ";
     }
 }

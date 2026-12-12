@@ -225,11 +225,12 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
-     * Insights' pairs & teams frame (InsightsPairsFrameController, the player's own page): a pair with a player the
-     * viewer blocked is not listed, named or counted - the frame is self-only, so the control is the same viewer before
-     * the block.
+     * Insights' pairs & teams frame (InsightsPairsFrameController, the player's own page) - its filtered lists and "How
+     * you do together" (the pair/team model's synergy, LineUpSynergies): a pair with a player blocked EITHER way (D7) is
+     * not listed, named or counted - the frame is self-only, so the control is the same viewer before the block; then
+     * the partner blocks the viewer, the direction HiddenPlayers does not hide.
      */
-    public function testInsightsPairsFrameLeavesOutAPairWithABlockedPlayer(): void
+    public function testInsightsPairsFrameLeavesOutAPairWithAPlayerBlockedEitherWay(): void
     {
         try {
             $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: the frame names pairs only for members
@@ -240,16 +241,18 @@ final class BlocklistCanaryTest extends WebTestCase
                 // No shared name: the partner's own name is what the frame prints
                 $connection->executeStatement('UPDATE puzzling_team SET name = NULL');
                 $connection->executeStatement("UPDATE player SET name = 'Canary Blocked Partner' WHERE id = :id", ['id' => $partner]);
-            });
+            }, fitGroupModel: true);
             $url = '/en/insights/pairs-and-teams?period=all';
+            $database = self::getContainer()->get(Connection::class);
 
-            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
             self::assertResponseIsSuccessful();
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringContainsString('Canary Blocked Partner', $content, 'No canary: the frame does not name the partner before the block.');
             self::assertStringContainsString('data-testid="insights-pairs-takeaway"', $content);
+            self::assertStringContainsString('Canary Blocked Partner', $crawler->filter('[data-testid="insights-together-pairs"]')->text(), 'No canary: "How you do together" does not list the pair before the block.');
 
-            self::getContainer()->get(Connection::class)->executeStatement(
+            $database->executeStatement(
                 "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
                 ['id' => Uuid::uuid7()->toString(), 'blocker' => $viewer, 'blocked' => $partner],
             );
@@ -259,7 +262,22 @@ final class BlocklistCanaryTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringNotContainsString('Canary Blocked Partner', $content, 'The pairs frame names a player the viewer blocked.');
             self::assertStringNotContainsString($partner, $content, 'The pairs frame carries the id of a player the viewer blocked.');
+            self::assertStringNotContainsString('data-testid="insights-together-row"', $content, '"How you do together" lists a pair with a player the viewer blocked.');
             self::assertStringContainsString('data-testid="insights-section-pairs"', $content);
+
+            // The other way: the partner blocked the viewer (HiddenPlayers hides only the viewer's own blocks)
+            $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :viewer', ['viewer' => $viewer]);
+            $database->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => $partner, 'blocked' => $viewer],
+            );
+
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Canary Blocked Partner', $content, 'The pairs frame names a player who blocked the viewer.');
+            self::assertStringNotContainsString($partner, $content, 'The pairs frame carries the id of a player who blocked the viewer.');
+            self::assertStringNotContainsString('data-testid="insights-together-row"', $content, '"How you do together" lists a pair with a player who blocked the viewer.');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

@@ -49,7 +49,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Search-query log (`docs/features/search-query-log.md`, 2026-12-11)
 
-- [ ] lily.srv cron: `47 3 * * * … myspeedpuzzling:prune-search-query-log` (daily, 90 days)
+- [x] lily.srv cron `29 3 * * *` `myspeedpuzzling:prune-search-query-log` (lily.srv 10d8392, 2026-12-12; 03:47 was taken)
 - [ ] Privacy policy (§12 "Usage statistics, logs and error reports", §16 "How long we keep your data") and the store
   privacy answers ("Search History", not linked to the person) - mention the log, Jan's call
 

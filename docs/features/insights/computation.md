@@ -254,7 +254,7 @@ the members' pace history (`PaceTimelineLoader::forPlayers()`, one statement) an
   the pace lookup only); a pair/team with a member blocked **either way** (the viewer blocks them, or they blocked the
   viewer - D7 of the pair/team predictions) is left out of everything here (the player's own history keeps such
   results - HiddenPlayers - but a "who you solve best with" list never names a blocked person); the cache fingerprint
-  includes who blocked the player (§4c.8).
+  includes which teammates blocked the player (§4c.8).
 
 ### 4c.2 Rating opportunities
 
@@ -396,7 +396,7 @@ parts are disposable - a miss is one recompute - so never redis-state. Tests use
   pair/team results through `puzzling_team_member`, whoever tracked them - over id, puzzle, seconds, dates, suspicious,
   unboxed, first try, type, team, event links; their pairs/teams as shown - the team name and every member's key, id,
   name, code and viewer-aware private flag, so a teammate turning private (or public) or a rename is never served from
-  the cache; their collection items and lending; who blocked them; any add, delete, edit or flag set by SQL changes it), and the viewer (a hash of their blocks and private-profile allow list, "all" for nearly
+  the cache; their collection items and lending; which teammates blocked them; any add, delete, edit or flag set by SQL changes it), and the viewer (a hash of their blocks and private-profile allow list, "all" for nearly
   everybody).
 - `get(key, part, context, compute)`: key `insights.<part>.<player>.<generation>.<fingerprint>.<viewer>.<context hash>`;
   the context carries the part's own inputs (filters, membership). TTL 45 min: the 15-minute batch moves the generation,

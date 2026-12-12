@@ -264,7 +264,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   expected time).
 - **Blocks either way in the whole section**: `GetInsightsGroupResults` marks a member who blocked the player as
   `blocked` too (one EXISTS per member in the same statement), and the Insights cache fingerprint
-  (`GetInsightsFingerprint`) includes who blocked the player, so such a block is never served from the cache.
+  (`GetInsightsFingerprint`) includes which teammates blocked the player (through their teams - the unique index), so such a block is never served from the cache.
 - **Cost**: the frame on a cache miss = key 1 + `PairsTeamsSynergy` ≤ 4 + 1 (members) = ≤ 6 / ≤ 5 free
   (`InsightsFramesBudgetTest`); `InsightsCacheKey::FORMAT` 3 (`InsightsPairsFrame`, `GroupSynergy` without the
   ShrunkEffect / verdict).

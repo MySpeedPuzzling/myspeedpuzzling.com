@@ -34,6 +34,7 @@ final class MethodologyControllerTest extends WebTestCase
             self::assertCount(1, $section, $url);
             self::assertCount(4, $section->filter('ol li'), $url . ': paces combined, coordination per size, history together, own earlier time');
             self::assertCount(1, $section->filter('a[href$="/insights"]'), $url . ': the Insights link');
+            self::assertDoesNotMatchRegularExpression('/\d\s?[%％]/u', $section->text(), $url . ': no hit rate in any locale');
         }
 
         $text = $browser->request('GET', '/en/methodology')->filter('#pair-team-estimates')->text();

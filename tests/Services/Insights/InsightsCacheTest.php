@@ -96,11 +96,13 @@ final class InsightsCacheTest extends KernelTestCase
         self::assertSame(11, $this->part($player));
         self::assertSame(11, $this->part($player));
 
-        // Somebody blocks the player (the pairs section leaves their pairs/teams out - blocked either way)
-        $this->connection->executeStatement(
-            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
-            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => $player],
-        );
+        // A block by somebody the player never puzzled with changes nothing on the page
+        $block = "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')";
+        $this->connection->executeStatement($block, ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => $player]);
+        self::assertSame(11, $this->part($player));
+
+        // The teammate blocks the player (the pairs section leaves their pair out - blocked either way)
+        $this->connection->executeStatement($block, ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_PRIVATE, 'blocked' => $player]);
         self::assertSame(12, $this->part($player));
 
         // Another player's change does not touch this player's entries

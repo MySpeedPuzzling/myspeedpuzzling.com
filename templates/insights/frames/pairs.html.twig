@@ -17,7 +17,6 @@
 {% set together = frame.together %}
 {% set results_count = frame.resultsCount %}
 {% set groups = synergy.pairs|merge(synergy.teams) %}
-{% set verdict_style = {great_match: 'strength', as_expected: 'about_usual', faster_apart: 'about_usual', not_sure_yet: 'not_sure_yet', no_solo_pace: 'not_sure_yet'} %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-pairs" data-testid="insights-section-pairs">
     {{ include('insights/_section_head.html.twig', {question: 'insights.pairs.question', title: 'insights.pairs.title', badge: 'member', badge_text: 'insights.badge.members'}) }}

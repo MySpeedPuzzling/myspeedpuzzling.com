@@ -15895,6 +15895,7 @@ competition_toolkit:
             already_started: "The round's stopwatch has already started – use “Reveal now” to reveal the puzzle."
         refused:
             reveal_changed_meanwhile: "The puzzles to reveal changed meanwhile, or the start was changed - nothing started. Check the list and try again."
+            reveal_wider_at_scheduled_start: "At the start you scheduled, another round no longer keeps a puzzle of the list secret, so it would come out on the whole site, not only as far as the list says. Nothing was scheduled. Schedule an earlier start, start the stopwatch when it is time, or leave the reveal unticked."
             reveal_not_allowed: "No puzzle of this round waits for the stopwatch start any more - nothing started. Start again without “Reveal”."
     # Competition toolkit G3: the round's time is over and its stopwatch never started with “Reveal” - the results desk
     # says so, and publishing offers to reveal them

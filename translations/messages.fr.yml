@@ -15644,6 +15644,7 @@ competition_toolkit:
             already_started: "Le chronomètre de la manche a déjà démarré – utilisez « Révéler maintenant » pour révéler le puzzle."
         refused:
             reveal_changed_meanwhile: "Les puzzles à révéler ont changé entre-temps, ou le départ a été modifié - rien n'a démarré. Vérifiez la liste et réessayez."
+            reveal_wider_at_scheduled_start: "Au départ programmé, une autre manche ne garde plus secret un puzzle de la liste : il serait révélé sur tout le site, pas seulement comme l'indique la liste. Rien n'a été programmé. Programmez un départ plus tôt, lancez le chronomètre le moment venu ou laissez la révélation décochée."
             reveal_not_allowed: "Plus aucun puzzle de cette manche n'attend le démarrage du chronomètre - rien n'a démarré. Démarrez à nouveau sans « Révéler »."
     reveal_missed:
         desk: "[0,1]Toujours masqué : le chronomètre n'a jamais été démarré avec « Révéler », le puzzle secret de cette manche n'est donc pas révélé.|]1,Inf[Toujours masqués : le chronomètre n'a jamais été démarré avec « Révéler », les %count% puzzles secrets de cette manche ne sont donc pas révélés."

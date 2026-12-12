@@ -144,13 +144,17 @@ readonly final class SecretRevealPreview
      * previousRevealsAt = the moment it waits for now (null = none) - so a page opened before a countdown was scheduled
      * or moved confirms nothing. The delay itself is part of stopwatchStartHash().
      *
+     * $startsAt = a scheduled start (ScheduleRoundStart): the scope is judged at that start + the delay instead - another
+     * round's hide ending in between widens it (RoundStopwatchReveal::checkConfirmed() refuses such a start). The rows
+     * are always the ones waiting now.
+     *
      * @return list<RevealedPuzzle>
      */
-    public function byStopwatchStart(CompetitionRound $round, null|DateTimeImmutable $now = null): array
+    public function byStopwatchStart(CompetitionRound $round, null|DateTimeImmutable $now = null, null|DateTimeImmutable $startsAt = null): array
     {
         $now ??= $this->clock->now();
 
-        return $this->waitingForTheStopwatch($round, $now, RoundPuzzleReveal::stopwatchRevealAt($now, $round->stopwatchRevealDelayMinutes));
+        return $this->waitingForTheStopwatch($round, $now, RoundPuzzleReveal::stopwatchRevealAt($startsAt ?? $now, $round->stopwatchRevealDelayMinutes));
     }
 
     /**

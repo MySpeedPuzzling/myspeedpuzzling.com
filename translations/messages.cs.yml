@@ -15646,6 +15646,7 @@ competition_toolkit:
             already_started: "Stopky kola už běží – pro odhalení puzzle použijte „Odhalit teď“."
         refused:
             reveal_changed_meanwhile: "Puzzle k odhalení se mezitím změnila, nebo se změnil start - nic se nespustilo. Zkontrolujte seznam a zkuste to znovu."
+            reveal_wider_at_scheduled_start: "V naplánovaném čase už jiné kolo puzzle ze seznamu netají, takže by se odhalilo na celém webu, ne jen tak, jak říká seznam. Nic se nenaplánovalo. Naplánujte dřívější start, spusťte stopky až v daný čas, nebo odhalení nezaškrtávejte."
             reveal_not_allowed: "Žádné puzzle tohoto kola už nečeká na spuštění stopek - nic se nespustilo. Spusťte znovu bez „Odhalit“."
     reveal_missed:
         desk: "{0}Stále skryté: stopky nebyly spuštěny s „Odhalit“, takže tajná puzzle tohoto kola nejsou venku.|{1}Stále skryté: stopky nebyly spuštěny s „Odhalit“, takže tajné puzzle tohoto kola není venku.|[2,4]Stále skryté: stopky nebyly spuštěny s „Odhalit“, takže %count% tajná puzzle tohoto kola nejsou venku.|[5,Inf[Stále skryté: stopky nebyly spuštěny s „Odhalit“, takže %count% tajných puzzlí tohoto kola není venku."

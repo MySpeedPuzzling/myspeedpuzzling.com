@@ -11,7 +11,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * A 409 of the competition management operations (docs/features/api/README.md "Competition management"): nothing was
  * changed and the problem's `type` (`/errors/<code>`) says why - a confirmation the website would have asked for is
  * missing (`confirmation_required`, `held_by_another_round`), the expected list of puzzles to reveal is not the one now
- * (`reveal_changed_meanwhile`), or the stopwatch refused (a RoundStopwatchRefusal value, e.g. `start_scheduled`).
+ * (`reveal_changed_meanwhile`), or the stopwatch refused (a RoundStopwatchRefusal value, e.g. `start_scheduled`,
+ * `reveal_wider_at_scheduled_start`).
  */
 final class CompetitionManagementConflict extends ConflictHttpException implements ProblemExceptionInterface
 {

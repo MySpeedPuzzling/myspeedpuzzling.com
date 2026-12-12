@@ -174,12 +174,16 @@ Placed after the date, collapsed by default:
 
 On:
 - A two-way choice: **When an event starts** | **At a set time**.
-  - Preselected: "When an event starts" if the player organises or maintains an upcoming event, else "At a set time".
+  - Preselected: **"At a set time"**, always, with the date empty; Save with the chosen mode's field empty is stopped with "Choose when to show it" under it (Jan
+    2026-12-12: switching on must never pick a mode or a round for the player - the first build preselected an
+    organiser's first upcoming round).
 - **When an event starts:** a native `<select>` of upcoming rounds within the maximum delay, with an `<optgroup>` per
   event. Each option shows the start in the event's zone: "Prague Open · Round 1 · Sat 14 Dec, 10:00 (Prague)". It
   lists public events plus the player's own organised drafts. It is **not** linked to the event: the organiser did not
   compete. That stays the form's separate event field.
-- **At a set time:** `<input type="datetime-local">` (`min` = now, `max` = maximum delay) and a time zone, defaulting
+- **At a set time:** a flatpickr date + time picker like the form's "Date completed" (`date-picker`, `enableTime`,
+  24 h, `minDate` today, `maxDate` = the maximum delay; the native `datetime-local` picker was poor on desktop - Jan
+  2026-12-12; the posted value keeps the `Y-m-d\TH:i` format) and a time zone, defaulting
   to `player.timezone`, else the browser's (`browser_timezone.js`). It is shown as a quiet "Time zone: Prague ·
   change" link that opens a select of `TimezoneIdentifier` zones. When the chosen zone differs from the browser's, it
   adds "= 04:00 your time". The server turns local time + zone into UTC. DST gaps or overlaps use PHP's rule and are
@@ -190,11 +194,11 @@ On:
 rounds have one. So the round option has no zone question. Only the set time needs the zone input.
 
 **Per platform** (field-level, no new screens):
-- **Web:** the browser's date-time picker, a plain select.
-- **iOS app:** `datetime-local` and `<select>` open the native UIDatePicker and menu in WKWebView (HIG: native
+- **Web:** flatpickr (as every date field of the site, `disableMobile`), a plain select.
+- **iOS app:** flatpickr like the form's other date field; the `<select>`s open the native menu in WKWebView (HIG: native
   pickers). The waiting row's actions use the shell's existing result-row action sheet.
-- **Android app:** Material date then time dialogs and the select dialog from the WebView (Material 3). System Back
-  closes them first. The row's actions use the existing bottom sheet.
+- **Android app:** flatpickr like the form's other date field, the select dialog from the WebView (Material 3). System
+  Back closes the select first. The row's actions use the existing bottom sheet.
 - **All platforms:** after release the block must not show from a cached page. The own profile is dynamic, so check
   `.claude/rules/service-worker.md` and the shells' snapshot cache when building.
 
@@ -303,15 +307,17 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
 
 ### Saving (the add form)
 - **Plain fields beside the Symfony form**: `hidden_until[on]` (a hidden `0` + the checkbox `1`), `[mode]` = `time` |
-  `round`, `[at]` (`datetime-local`), `[timezone]` (IANA), `[round]` (round id), `[round_label]` (the picked option's
+  `round`, `[at]` (`Y-m-d\TH:i`, flatpickr), `[timezone]` (IANA), `[round]` (round id), `[round_label]` (the picked option's
   words, only to show the pick again on a refused submit - the flash names the round from the round id,
   `AddFormHiddenUntil::savedMessage()`, never from posted words). Partial `templates/hidden_results/_add_form_field.html.twig`, included at the end of the
   unboxed section of `_solving_time_form.html.twig` **only while `hidden_until` is not null** - kill switch off = the
   form's bytes as before. `hidden_until_controller.js` toggles the panel (disabled while off - nothing is posted),
   fills the full zone list on first focus (`Intl.supportedValuesOf`; the page carries one option: the player's zone,
   else UTC - then the browser's zone replaces it), loads the rounds on demand from `hidden_until_rounds`
-  (`/{_locale}/hidden-until-rounds.json`, signed in, `private, no-cache`), preselects "When an event starts" for
-  organisers. The form page pays **no statement** for it (`PuzzleAddPageQueryBudgetTest` unchanged).
+  (`/{_locale}/hidden-until-rounds.json`, signed in, `private, no-cache`) only once "When an event starts" is chosen,
+  never picks a mode or a round, and stops a submit while the chosen mode's field is empty (a capture `submit`
+  listener with the server's `nothing_chosen` words + the picker opened - not `required`: flatpickr's shown input is
+  read-only, which the browser's check skips). The form page pays **no statement** for it (`PuzzleAddPageQueryBudgetTest` unchanged).
 - **`Services\HiddenResults\AddFormHiddenUntil`** (param `hiddenResults`): `isRequested()` (switch on + POST),
   `moment()` (the moment alone - also "Change time"), `check()` = moment + the 20-row cap + a waiting first try of the
   same puzzle + PPM ≥ 100 (`too_fast`), **before any dispatch**: a refusal is a `FormError` → 422 with every field kept,

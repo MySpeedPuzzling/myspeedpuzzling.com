@@ -6,12 +6,15 @@ import { Controller } from '@hotwired/stimulus';
  * (HiddenUntilFormState) and checks everything again on submit (it fails closed); this only:
  *  - shows the choices while the switch is on - the fieldset is disabled while off, so nothing of it is posted;
  *  - fills the time zone with the browser's when the player has none, and the full list when the select is opened;
- *  - loads the rounds (hidden_until_rounds) the first time "When an event starts" is shown, grouped by event, and
- *    preselects that choice for a player who organises an upcoming round;
+ *  - loads the rounds (hidden_until_rounds) the first time "When an event starts" is chosen, grouped by event - never
+ *    choosing a mode or a round for the player ("At a set time" is the default, Jan 2026-12-12);
+ *  - stops a submit while the chosen mode's field is empty (the date, or the round) and says so under it - not
+ *    `required`: flatpickr's shown input is read-only, which the browser's check skips; the server refuses it too
+ *    (nothing_chosen);
  *  - keeps the picked round's label in a hidden input, so a refused submit shows it before the list has come.
  */
 export default class extends Controller {
-    static targets = ['switch', 'panel', 'mode', 'timeFields', 'roundFields', 'at', 'zone', 'round', 'roundLabel', 'roundStatus'];
+    static targets = ['switch', 'panel', 'mode', 'timeFields', 'roundFields', 'at', 'zone', 'round', 'roundLabel', 'roundStatus', 'missing'];
 
     static values = {
         roundsUrl: String,
@@ -26,6 +29,50 @@ export default class extends Controller {
         if (this.isOn() && this.currentMode() === 'round') {
             this.loadRounds();
         }
+
+        // Capture: before the form's own submit handlers (submit-prevention, Turbo) see the submit
+        this.form = this.element.closest('form');
+        this.checkChosen = this.checkChosen.bind(this);
+        this.form?.addEventListener('submit', this.checkChosen, true);
+    }
+
+    disconnect() {
+        this.form?.removeEventListener('submit', this.checkChosen, true);
+    }
+
+    checkChosen(event) {
+        if (!this.isOn() || this.panelTarget.disabled) {
+            return;
+        }
+
+        const round = this.currentMode() === 'round';
+        const empty = round ? this.roundTarget.value === '' : this.atTarget.value.trim() === '';
+
+        if (!empty) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        const field = round ? this.roundTarget : (this.atTarget._flatpickr?.altInput ?? this.atTarget);
+        this.missingTarget.textContent = this.textsValue.missing || '';
+        this.missingTarget.classList.remove('d-none');
+        field.classList.add('border-danger');
+        field.scrollIntoView({ block: 'center' });
+
+        if (round) {
+            field.focus();
+        } else {
+            this.atTarget._flatpickr?.open();
+        }
+    }
+
+    clearMissing() {
+        this.missingTarget.classList.add('d-none');
+        this.missingTarget.textContent = '';
+        this.roundTarget.classList.remove('border-danger');
+        (this.atTarget._flatpickr?.altInput ?? this.atTarget).classList.remove('border-danger');
     }
 
     isOn() {
@@ -39,7 +86,7 @@ export default class extends Controller {
         this.panelTarget.classList.toggle('d-none', !on);
         this.panelTarget.disabled = !on;
 
-        if (on) {
+        if (on && this.currentMode() === 'round') {
             this.loadRounds();
         }
     }
@@ -49,6 +96,7 @@ export default class extends Controller {
 
         this.timeFieldsTarget.classList.toggle('d-none', round);
         this.roundFieldsTarget.classList.toggle('d-none', !round);
+        this.clearMissing();
 
         if (round) {
             this.loadRounds();
@@ -59,6 +107,7 @@ export default class extends Controller {
         const option = this.roundTarget.selectedOptions[0];
 
         this.roundLabelTarget.value = option && option.value !== '' ? option.textContent : '';
+        this.clearMissing();
     }
 
     fillZones() {
@@ -154,7 +203,6 @@ export default class extends Controller {
         fragment.appendChild(placeholder);
 
         let found = false;
-        let firstOrganised = null;
 
         events.forEach((event) => {
             const group = document.createElement('optgroup');
@@ -166,11 +214,6 @@ export default class extends Controller {
                 option.textContent = `${event.name} – ${round.label}`;
                 option.selected = round.id === chosen;
                 found = found || option.selected;
-
-                if (round.organised && firstOrganised === null) {
-                    firstOrganised = round.id;
-                }
-
                 group.appendChild(option);
             });
 
@@ -188,17 +231,5 @@ export default class extends Controller {
 
         this.roundTarget.replaceChildren(fragment);
         this.roundStatusTarget.textContent = events.length === 0 ? (texts.none || '') : '';
-
-        // An organiser hides their test solve until their own event starts - offered first when nothing is chosen yet
-        if (answer.organises && chosen === '' && this.atTarget.value === '' && this.currentMode() === 'time' && firstOrganised !== null) {
-            const roundRadio = this.modeTargets.find((input) => input.value === 'round');
-
-            if (roundRadio) {
-                roundRadio.checked = true;
-                this.roundTarget.value = firstOrganised;
-                this.pickRound();
-                this.changeMode();
-            }
-        }
     }
 }

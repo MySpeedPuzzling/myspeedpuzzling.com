@@ -6,7 +6,7 @@
 <div class="hidden-until mt-2" data-testid="hidden-until"
      data-controller="hidden-until"
      data-hidden-until-rounds-url-value="{{ path('hidden_until_rounds') }}"
-     data-hidden-until-texts-value="{{ {loading: 'hidden_results.form.rounds_loading'|trans, none: 'hidden_results.form.rounds_none'|trans, failed: 'hidden_results.form.rounds_failed'|trans, choose: 'hidden_results.form.round_choose'|trans}|json_encode|e('html_attr') }}">
+     data-hidden-until-texts-value="{{ {loading: 'hidden_results.form.rounds_loading'|trans, none: 'hidden_results.form.rounds_none'|trans, failed: 'hidden_results.form.rounds_failed'|trans, choose: 'hidden_results.form.round_choose'|trans, missing: 'hidden_results.form.error.nothing_chosen'|trans}|json_encode|e('html_attr') }}">
     {% if standalone|default(false) %}
         <input type="hidden" name="hidden_until[on]" value="1">
     {% else %}
@@ -35,7 +35,21 @@
         <div class="row g-2 {{ hidden_until.mode == 'time' ? '' : 'd-none' }}" data-hidden-until-target="timeFields">
             <div class="col-sm-6">
                 <label class="form-label" for="hidden-until-at">{{ 'hidden_results.form.at'|trans }}</label>
-                <input type="datetime-local" class="form-control" id="hidden-until-at" name="hidden_until[at]" value="{{ hidden_until.at }}" data-hidden-until-target="at">
+                {# flatpickr like "Date completed" (datepicker_controller.js on <body>); the posted value keeps the
+                   datetime-local format HiddenUntil::fromLocal() reads. An empty one is caught on submit by the
+                   controller (flatpickr's shown input is read-only, which `required` skips) and by the server. #}
+                {% set hidden_until_picker = {
+                    altInput: true,
+                    enableTime: true,
+                    time_24hr: true,
+                    dateFormat: 'Y-m-d\\TH:i',
+                    minDate: 'today',
+                    maxDate: 'now'|date_modify('+' ~ constant('SpeedPuzzling\\Web\\Value\\HiddenUntil::MAX_DAYS') ~ ' days')|date('Y-m-d') ~ 'T23:59',
+                } %}
+                <div class="position-relative">
+                    <input type="text" class="form-control rounded date-picker pe-5" id="hidden-until-at" name="hidden_until[at]" value="{{ hidden_until.at }}" autocomplete="off" data-hidden-until-target="at" data-action="change->hidden-until#clearMissing" data-datepicker-options="{{ hidden_until_picker|json_encode|e('html_attr') }}">
+                    <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+                </div>
             </div>
             <div class="col-sm-6">
                 <label class="form-label" for="hidden-until-timezone">{{ 'hidden_results.form.timezone'|trans }}</label>
@@ -62,6 +76,8 @@
             <input type="hidden" name="hidden_until[round_label]" value="{{ hidden_until.roundLabel }}" data-hidden-until-target="roundLabel">
             <div class="form-text" data-hidden-until-target="roundStatus" aria-live="polite"></div>
         </div>
+
+        <div class="invalid-feedback d-block d-none" data-hidden-until-target="missing" role="alert"></div>
 
         {% if hidden_until.error is not null %}
             <div class="invalid-feedback d-block">{{ hidden_until.error|trans }}</div>

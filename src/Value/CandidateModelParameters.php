@@ -36,7 +36,7 @@ readonly final class CandidateModelParameters
         'none' => 0.040,
     ];
 
-    private const array RESEARCH_QUANTILES = [-1.2816, -0.6745, 0.6745, 1.2816];
+    public const array RESEARCH_QUANTILES = [-1.2816, -0.6745, 0.6745, 1.2816];
 
     /** The switches of $features, built once (read per index by CandidateEngine) */
     public CandidateFeatures $switches;
@@ -100,6 +100,9 @@ readonly final class CandidateModelParameters
         public float $imageIntervalReference = 0.0,
         // v6: the k = 0 picture term of the window (switch picture_dispersion) - null = none
         public null|PictureDispersionModel $pictureDispersion = null,
+        // v8: the repeat that accounts for the skill change and forgetting since the last solve (RepeatSkillModel) -
+        // null = a fit from before it (v8 then shows v7's repeats)
+        public null|RepeatSkillModel $repeatSkill = null,
     ) {
         $this->switches = CandidateFeatures::fromArray($features);
         $this->paceParameters = PredictionModelParameters::defaults()->with(thinSizes: $thinSizes);
@@ -156,6 +159,7 @@ readonly final class CandidateModelParameters
         null|float $imageIntervalExponent = null,
         null|float $imageIntervalReference = null,
         null|PictureDispersionModel $pictureDispersion = null,
+        null|RepeatSkillModel $repeatSkill = null,
     ): self {
         return new self(
             indexNoise: $indexNoise ?? $this->indexNoise,
@@ -190,6 +194,7 @@ readonly final class CandidateModelParameters
             imageIntervalExponent: $imageIntervalExponent ?? $this->imageIntervalExponent,
             imageIntervalReference: $imageIntervalReference ?? $this->imageIntervalReference,
             pictureDispersion: $pictureDispersion ?? $this->pictureDispersion,
+            repeatSkill: $repeatSkill ?? $this->repeatSkill,
         );
     }
 
@@ -394,6 +399,7 @@ readonly final class CandidateModelParameters
             'image_interval_exponent' => $this->imageIntervalExponent,
             'image_interval_reference' => $this->imageIntervalReference,
             'picture_dispersion' => $this->pictureDispersion?->toArray(),
+            'repeat_skill' => $this->repeatSkill?->toArray(),
             'fitted_at' => $this->fittedAt?->format(DATE_ATOM),
             'summary' => $this->summary,
         ];
@@ -476,6 +482,7 @@ readonly final class CandidateModelParameters
             imageIntervalExponent: self::number($data['image_interval_exponent'] ?? null, 0.0),
             imageIntervalReference: self::number($data['image_interval_reference'] ?? null, 0.0),
             pictureDispersion: is_array($data['picture_dispersion'] ?? null) ? PictureDispersionModel::fromArray($data['picture_dispersion']) : null,
+            repeatSkill: is_array($data['repeat_skill'] ?? null) ? RepeatSkillModel::fromArray($data['repeat_skill']) : null,
         );
     }
 

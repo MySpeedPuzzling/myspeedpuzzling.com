@@ -33,6 +33,9 @@ final class CandidateFitProgress
     public array $fewBrandLog = [];
     /** @var list<array{0: StatisticalPredictionInputs, 1: int, 2: bool, 3: array{0: string, 1: string, 2: float, 3: float, 4: null|float, 5: int}}> the window's unboxed first tries: [inputs, seconds, at an event, [player, puzzle, solved, tracked, brand prior, pieces]] */
     public array $unboxed = [];
+    /** @var list<array{0: StatisticalPredictionInputs, 1: int, 2: array{0: string, 1: string, 2: float, 3: float, 4: null|float, 5: int}}> the window's repeats' first-try views (v8, RepeatSkillModel): [inputs, the RepeatHistory row, [player, puzzle, solved, tracked, brand prior, pieces]] */
+    public array $repeatViews = [];
+    public null|RepeatHistory $repeats = null;
     /** @var array<string, PictureFactors> puzzle => its current picture's factors and kind - the taste factor (finish()) */
     public array $pictures = [];
     /** @var null|\Closure(string, float, float, TasteState): void every player's taste state after each of their window's first tries, in time order (CandidateModelRecalculator stores them) */

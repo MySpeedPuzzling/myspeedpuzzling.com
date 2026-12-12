@@ -130,7 +130,7 @@ SQL;
         $since = $this->database->quote($noDataSince->format('Y-m-d H:i:s'));
         // The statistical model's prediction of the time: the shown columns, unless the shown one is the candidate's
         // (then its statistical side row `stp`) - on every other row exactly the shown columns
-        $candidateShown = 'pst.prediction_model_version = ' . ShownPredictionModel::CANDIDATE_VERSION;
+        $candidateShown = ShownPredictionModel::candidateShownSql('pst');
         $predictable = "CASE WHEN {$candidateShown} THEN stp.predictable ELSE pst.predictable END";
         $predicted = "CASE WHEN {$candidateShown} THEN stp.predicted_seconds ELSE pst.predicted_seconds END";
         $statisticalVersion = ShownPredictionModel::statisticalVersionSql('pst');

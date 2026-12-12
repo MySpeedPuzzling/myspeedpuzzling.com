@@ -66,6 +66,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("image-menu", ::ImageMenuComponent), // = ImageMenuComponent.NAME
             // A result's share sheet: Copy image, Save image (ImageActionsComponent.kt, native-chrome.md "Image actions")
             BridgeComponentFactory("image-actions", ::ImageActionsComponent), // = ImageActionsComponent.NAME
+            // The file picker's camera works: the add form's "Take photo" tile (PhotoCamera.kt, docs/features/result-photos.md)
+            BridgeComponentFactory("photo-camera", ::PhotoCameraCapability), // = PhotoCameraCapability.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them

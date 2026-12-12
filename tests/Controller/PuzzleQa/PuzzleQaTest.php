@@ -449,11 +449,108 @@ final class PuzzleQaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('target="feed-question-' . $question . '"', (string) $this->browser->getResponse()->getContent());
 
+        // A Home loaded fresh (the apps' Back after answering on the question page) shows the done state, not nothing
         $crawler = $this->browser->request('GET', '/en/hub');
-        self::assertCount(0, $crawler->filter('#feed-question-' . $question), 'answered - the card is gone at the next load');
+        $done = $crawler->filter('#feed-question-' . $question);
+        self::assertCount(1, $done, 'answered - the done line stays in the card\'s place on the next load');
+        self::assertSame('div', $done->nodeName());
+        self::assertStringContainsString('hf-question-done', (string) $done->attr('class'));
+        self::assertStringContainsString('You answered', $done->text());
+        self::assertStringNotContainsString('Card question?', $done->text(), 'the done line, never the card');
+        self::assertCount(0, $crawler->filter('[data-controller~="feed-question-state"]'), 'a done line asks nothing when shown again');
 
         $this->browser->request('GET', '/en/hub/feed/question/state?ids=' . $question);
-        self::assertSame(['open' => []], json_decode((string) $this->browser->getResponse()->getContent(), true));
+        self::assertSame(['open' => []], json_decode((string) $this->browser->getResponse()->getContent(), true), 'the card refresh still says it no longer needs the viewer');
+    }
+
+    /**
+     * The done line on a fresh Home (D-card-in-place, device walk 2026-12-12): for GetQuestionsForYou::DONE_HOURS after
+     * the viewer's answer, whatever happened to the question since; a deleted answer brings the open card back; a done
+     * line never takes an open card's place
+     */
+    public function testTheDoneLineOnAFreshHome(): void
+    {
+        $receiver = PlayerFixture::PLAYER_WITH_STRIPE;
+        $asks = [];
+
+        foreach ([PlayerFixture::PLAYER_ADMIN => '1 hour', PlayerFixture::PLAYER_WITH_FAVORITES => '2 hours', PlayerFixture::PLAYER_REGULAR => '3 hours'] as $asker => $ago) {
+            $question = $this->seed('question', $asker, 'Done line ' . $ago);
+            $this->db()->executeStatement(
+                'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . ' - CAST(:ago AS INTERVAL), 1)',
+                ['q' => $question, 'p' => $receiver, 'ago' => $ago],
+            );
+            $asks[] = $question;
+        }
+
+        [$newest, $middle, $oldest] = $asks;
+        $home = function (): array {
+            $crawler = $this->browser->request('GET', '/en/hub');
+            self::assertResponseIsSuccessful();
+
+            return $crawler->filter('article.hf-card[id^="feed-question-"], div.hf-question-done[id^="feed-question-"]')->each(static fn ($card): string => $card->nodeName() . ' ' . $card->attr('id'));
+        };
+        TestingLogin::asPlayer($this->browser, $receiver);
+
+        // Answered 11 hours ago - its done line, and still two open cards besides it
+        $answer = $this->seedAnswer($newest, $receiver, '11 hours');
+        self::assertSame(['div feed-question-' . $newest, 'article feed-question-' . $middle, 'article feed-question-' . $oldest], $home());
+
+        // Its answer was the one that helped: still the done line (the open card would have retired)
+        $this->db()->executeStatement('INSERT INTO puzzle_qa_helpful (entry_id, player_id, created_at) VALUES (:e, :p, ' . TestClock::SQL_NOW . ')', ['e' => $answer, 'p' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertSame(['div feed-question-' . $newest, 'article feed-question-' . $middle, 'article feed-question-' . $oldest], $home());
+
+        // Answered more than DONE_HOURS ago: gone
+        $this->seedAnswer($middle, $receiver, '13 hours');
+        self::assertSame(['div feed-question-' . $newest, 'article feed-question-' . $oldest], $home());
+
+        // The answer deleted: the question needs the viewer again - the open card is back
+        $deleted = $this->seedAnswer($oldest, $receiver, '10 minutes');
+        self::assertSame(['div feed-question-' . $newest, 'div feed-question-' . $oldest], $home());
+        $this->db()->executeStatement('UPDATE puzzle_qa_entry SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $deleted]);
+        self::assertSame(['div feed-question-' . $newest, 'article feed-question-' . $oldest], $home());
+
+        // "Not now" on a question hides its done line too, and a block either way hides it (the asker named in it)
+        $this->db()->executeStatement('UPDATE puzzle_question_ask SET dismissed_at = ' . TestClock::SQL_NOW . ' WHERE question_id = :q AND player_id = :p', ['q' => $oldest, 'p' => $receiver]);
+        $this->db()->executeStatement('INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, ' . TestClock::SQL_NOW . ", 'self')", ['blocker' => PlayerFixture::PLAYER_ADMIN, 'blocked' => $receiver]);
+        self::assertSame([], $home());
+
+        // A private asker (not on her allow list): the masked done line - no name, no id
+        $masked = $this->seed('question', PlayerFixture::PLAYER_PRIVATE, 'Done line masked');
+        $this->db()->executeStatement(
+            'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . " - INTERVAL '30 minutes', 1)",
+            ['q' => $masked, 'p' => $receiver],
+        );
+        $this->seedAnswer($masked, $receiver, '5 minutes');
+        $crawler = $this->browser->request('GET', '/en/hub');
+        $done = $crawler->filter('#feed-question-' . $masked);
+        self::assertCount(1, $done);
+        self::assertSame('You answered', trim($done->text()));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * The device walk 2026-12-12: only the puzzle's name or picture opened the question - the whole text does now, like a
+     * comment row (the name link stays on top of it)
+     */
+    public function testTheBellRowsWholeTextOpensTheQuestion(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->post('/en/puzzle/' . self::PUZZLE . '/questions/ask', ['text' => 'Bell row question?', 'language' => 'en']);
+        $question = self::asText($this->db()->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question'"));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+
+        $cell = $crawler->filter('[data-notification-kind="puzzle-qa"]');
+        self::assertCount(1, $cell, 'the routed solver has the "asked" row');
+        self::assertStringContainsString('position-relative', (string) $cell->attr('class'), 'the stretched link stays inside the text cell');
+
+        $link = $cell->filter('a.stretched-link');
+        self::assertCount(1, $link);
+        self::assertSame('/en/puzzle/' . self::PUZZLE . '/questions/' . $question, $link->attr('href'));
+        self::assertSame('_top', $link->attr('data-turbo-frame'));
+        self::assertCount(0, $cell->filter('a:not(.stretched-link):not(.notification-over-stretched)'), 'every other link stays above the stretched one');
     }
 
     public function testNotNowHidesTheCardAndStopAskingSwitchesBeingAskedOff(): void

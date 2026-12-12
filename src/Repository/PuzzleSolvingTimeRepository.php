@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\RemovedResultSnapshot;
 use SpeedPuzzling\Web\Value\SolvingTimeDeletedVia;
+use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 
 readonly final class PuzzleSolvingTimeRepository
@@ -203,6 +204,8 @@ readonly final class PuzzleSolvingTimeRepository
         // The candidate model (v4): its row missing (once it is fitted), and with its fit time the reconstructed rows from before it
         bool $withCandidateRows = false,
         null|DateTimeImmutable $recomputeCandidateBefore = null,
+        // The candidate's v8 repeat rows (its fit has the v8 repeat model): a repeat - its v7 row personal - without one
+        bool $withSkillRepeatRows = false,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -241,6 +244,18 @@ readonly final class PuzzleSolvingTimeRepository
                 $queryBuilder
                     ->setParameter('candidateReconstructed', TimePredictionSource::Reconstructed)
                     ->setParameter('candidateFittedAt', $recomputeCandidateBefore);
+            }
+
+            if ($withSkillRepeatRows) {
+                $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' candidateRepeat WHERE candidateRepeat.time = time AND candidateRepeat.predictor = :candidate AND candidateRepeat.modelVersion = :candidateModelVersion AND candidateRepeat.method = :personal)'
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' skillRecord WHERE skillRecord.time = time AND skillRecord.predictor = :candidate AND skillRecord.modelVersion = :skillModelVersion)';
+                $queryBuilder
+                    ->setParameter('personal', TimePredictionMethod::Personal)
+                    ->setParameter('skillModelVersion', CandidatePredictionCalculator::REPEAT_SKILL_VERSION);
+
+                if ($recomputeCandidateBefore !== null) {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleSkill WHERE staleSkill.time = time AND staleSkill.predictor = :candidate AND staleSkill.modelVersion = :skillModelVersion AND staleSkill.source = :candidateReconstructed AND staleSkill.computedAt <= :candidateFittedAt)';
+                }
             }
         }
 

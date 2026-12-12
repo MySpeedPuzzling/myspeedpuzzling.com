@@ -50,6 +50,7 @@ use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\SolveConditions;
+use SpeedPuzzling\Web\Value\SolvingTimePrediction;
 use SpeedPuzzling\Web\Value\TasteModel;
 use SpeedPuzzling\Web\Value\TasteState;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -69,11 +70,17 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * given a value that moves the numbers: centre offsets, a taste model with a stored state and slope sums, picture
  * factors and kinds on the estimates of several puzzles, the image interval, a difficulty-adjusted pace offset.
  */
-final class ShownModelV7Test extends KernelTestCase
+class ShownModelV7Test extends KernelTestCase
 {
     use FitsThePredictionModel;
 
     private const string FLAG = 'PREDICTION_SHOWN_MODEL';
+
+    /** The setting this test boots with (ShownModelV8Test: v8 - every test here holds for it too) */
+    protected const string MODEL = 'v7';
+
+    /** The puzzle page's statements of a repeat (testThePuzzlePageCostsTheSameStatements()) */
+    protected const int REPEAT_PAGE_STATEMENTS = 4;
 
     /** Measured 2026-12-10 - see testTheBackDatedReconstructionOfAFirstTryCostsAFewStatements() */
     private const int BACK_DATED_FIRST_TRY_STATEMENTS = 14;
@@ -91,7 +98,7 @@ final class ShownModelV7Test extends KernelTestCase
 
     protected function setUp(): void
     {
-        $this->boot('v7');
+        $this->boot(static::MODEL);
         $container = self::getContainer();
 
         /** @var PuzzleIntelligenceRecalculator $recalculator */
@@ -118,14 +125,14 @@ final class ShownModelV7Test extends KernelTestCase
         $offsets['experience|lt100'] = 0.017;
         $offsets['experience|from100'] = -0.011;
         $this->db()->executeStatement('UPDATE prediction_model_fit SET parameters = CAST(:parameters AS jsonb) WHERE model_version = :version', [
-            'parameters' => json_encode($fitted->with(
+            'parameters' => json_encode($this->adjustCandidateFit($fitted->with(
                 centreOffsets: $offsets,
                 repeatGapOffsets: ['lt30d' => 0.0213, '1_3m' => -0.0171, '3_12m' => 0.0377, 'gt12m' => 0.0519],
                 taste: $taste,
                 tasteVarianceWeight: 0.02,
                 imageIntervalExponent: 0.5,
                 imageIntervalReference: 0.012,
-            )->toArray(), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
+            ))->toArray(), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
             'version' => CandidatePredictionCalculator::MODEL_VERSION,
         ]);
 
@@ -151,6 +158,30 @@ final class ShownModelV7Test extends KernelTestCase
         $this->resetReaders();
     }
 
+    /**
+     * The shown one of the candidate's live predictions [v7, a repeat's v8] (GetCandidatePrediction::forAddedTime()).
+     *
+     * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction)} $live
+     */
+    protected function liveShown(null|array $live): null|TimePredictionResult
+    {
+        if ($live === null) {
+            return null;
+        }
+
+        $skillRepeat = $live[1] !== null ? ($live[1])() : null;
+
+        return (ShownPredictionModel::fromSetting(static::MODEL)->repeatsAccountForSkill() && $skillRepeat !== null ? $skillRepeat : $live[0])->result;
+    }
+
+    /**
+     * The fitted parts a subclass adds to the candidate's fit (ShownModelV8Test: the v8 repeat model).
+     */
+    protected function adjustCandidateFit(CandidateModelParameters $fit): CandidateModelParameters
+    {
+        return $fit;
+    }
+
     protected function tearDown(): void
     {
         parent::tearDown();
@@ -160,12 +191,16 @@ final class ShownModelV7Test extends KernelTestCase
     public function testTheSwitchShowsTheCandidateModelVersion(): void
     {
         self::assertSame(new ReflectionClassConstant(CandidatePredictionCalculator::class, 'MODEL_VERSION')->getValue(), ShownPredictionModel::CANDIDATE_VERSION, 'A candidate bump must decide whether the shown switch follows');
-        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, ShownPredictionModel::V7->modelVersion());
-        self::assertSame(TimePredictionCalculator::MODEL_VERSION, ShownPredictionModel::V3->modelVersion());
+        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, ShownPredictionModel::V7->versionOf(repeat: true));
+        self::assertSame(TimePredictionCalculator::MODEL_VERSION, ShownPredictionModel::V3->versionOf(repeat: true));
+        // v8 = v7's first tries + its own repeats
+        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, ShownPredictionModel::V8->versionOf(repeat: false));
+        self::assertSame(ShownPredictionModel::REPEAT_SKILL_VERSION, ShownPredictionModel::V8->versionOf(repeat: true));
+        self::assertSame(new ReflectionClassConstant(CandidatePredictionCalculator::class, 'REPEAT_SKILL_VERSION')->getValue(), ShownPredictionModel::REPEAT_SKILL_VERSION, 'The shown v8 labels its repeats with the candidate\'s version');
         self::assertNotSame(new ReflectionClassConstant(TimePredictionCalculator::class, 'MODEL_VERSION')->getValue(), ShownPredictionModel::CANDIDATE_VERSION, 'A shown row tells the two models apart by its version');
         self::assertSame(ShownPredictionModel::V3, ShownPredictionModel::fromSetting('nonsense'));
         self::assertSame(ShownPredictionModel::V7, ShownPredictionModel::fromSetting(' V7 '));
-        self::assertSame(ShownPredictionModel::V7, $this->getPlayerPrediction()->shownModel());
+        self::assertSame(ShownPredictionModel::fromSetting(static::MODEL), $this->getPlayerPrediction()->shownModel());
     }
 
     /**
@@ -181,7 +216,7 @@ final class ShownModelV7Test extends KernelTestCase
 
         foreach ($this->puzzleIds() as $puzzleId) {
             $sideBySide = $this->getPlayerPrediction()->sideBySide(PlayerFixture::PLAYER_REGULAR, $puzzleId);
-            $candidate = $this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, $puzzleId, $sideBySide, new SolveConditions())?->result;
+            $candidate = $this->liveShown($this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, $puzzleId, $sideBySide, new SolveConditions()));
             $shown = $this->getPlayerPrediction()->forPuzzle(PlayerFixture::PLAYER_REGULAR, $puzzleId);
 
             if ($candidate !== null && $candidate->isPersonalized === false && $candidate->kIndices === 0) {
@@ -407,7 +442,7 @@ final class ShownModelV7Test extends KernelTestCase
         self::assertSame($shown, $this->shownColumns($timeId), 'A switch back to v3 rewrites nothing');
         self::assertNotFalse($this->sideRow($timeId, 'statistical', TimePredictionCalculator::MODEL_VERSION));
 
-        $this->boot('v7');
+        $this->boot(static::MODEL);
         $this->backfill(recompute: true);
         self::assertSame($shown, $this->shownColumns($timeId));
     }
@@ -600,7 +635,7 @@ final class ShownModelV7Test extends KernelTestCase
         self::assertNotSame([], $buckets);
 
         foreach ($buckets as $bucket) {
-            self::assertTrue(str_starts_with($bucket, 'v|') || str_starts_with($bucket, 'w|'), $bucket);
+            self::assertTrue(str_starts_with($bucket, 'v|') || str_starts_with($bucket, 'w|') || str_starts_with($bucket, 'x|'), $bucket);
         }
     }
 
@@ -611,14 +646,14 @@ final class ShownModelV7Test extends KernelTestCase
     public function testThePuzzlePageCostsTheSameStatements(): void
     {
         self::assertSame(2, $this->statementsOf(PuzzleFixture::PUZZLE_500_05));
-        self::assertSame(4, $this->statementsOf(PuzzleFixture::PUZZLE_500_02));
+        self::assertSame(static::REPEAT_PAGE_STATEMENTS, $this->statementsOf(PuzzleFixture::PUZZLE_500_02));
 
         $this->boot('v3');
         self::assertSame(2, $this->statementsOf(PuzzleFixture::PUZZLE_500_05));
         self::assertSame(4, $this->statementsOf(PuzzleFixture::PUZZLE_500_02));
     }
 
-    private function statementsOf(string $puzzleId): int
+    protected function statementsOf(string $puzzleId): int
     {
         /** @var DebugDataHolder $holder */
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
@@ -647,24 +682,24 @@ final class ShownModelV7Test extends KernelTestCase
         self::fail('The scan lists the time');
     }
 
-    private function boot(string $model): void
+    protected function boot(string $model): void
     {
         self::ensureKernelShutdown();
         $_ENV[self::FLAG] = $_SERVER[self::FLAG] = $model;
         self::bootKernel();
     }
 
-    private function db(): Connection
+    protected function db(): Connection
     {
         return self::getContainer()->get(Connection::class);
     }
 
-    private function bus(): MessageBusInterface
+    protected function bus(): MessageBusInterface
     {
         return self::getContainer()->get(MessageBusInterface::class);
     }
 
-    private function resetReaders(): void
+    protected function resetReaders(): void
     {
         $this->getPlayerPredictions()->reset();
     }
@@ -690,7 +725,7 @@ final class ShownModelV7Test extends KernelTestCase
     /**
      * @return list<string>
      */
-    private function puzzleIds(): array
+    protected function puzzleIds(): array
     {
         /** @var list<string> */
         return $this->db()->fetchFirstColumn('SELECT id FROM puzzle WHERE approved = true ORDER BY id');
@@ -699,7 +734,7 @@ final class ShownModelV7Test extends KernelTestCase
     /**
      * @return array{0: null|int, 1: null|string, 2: null|int}
      */
-    private function shownColumns(string $timeId): array
+    protected function shownColumns(string $timeId): array
     {
         /** @var array{prediction_model_version: null|int, prediction_source: null|string, predicted_seconds: null|int} $row */
         $row = $this->db()->fetchAssociative('SELECT prediction_model_version, prediction_source, predicted_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
@@ -710,7 +745,7 @@ final class ShownModelV7Test extends KernelTestCase
     /**
      * @return array{predicted_seconds: int, method: null|string, source: string}|false
      */
-    private function sideRow(string $timeId, string $predictor, int $version): array|false
+    protected function sideRow(string $timeId, string $predictor, int $version): array|false
     {
         /** @var array{predicted_seconds: int, method: null|string, source: string}|false */
         return $this->db()->fetchAssociative(
@@ -719,7 +754,7 @@ final class ShownModelV7Test extends KernelTestCase
         );
     }
 
-    private function backfill(bool $recompute): void
+    protected function backfill(bool $recompute): void
     {
         $envelope = $this->bus()->dispatch(new BackfillSolvingTimePredictions(PlayerFixture::PLAYER_REGULAR, recomputeReconstructed: $recompute));
         self::assertIsInt($envelope->last(HandledStamp::class)?->getResult());
@@ -737,7 +772,7 @@ final class ShownModelV7Test extends KernelTestCase
         return PuzzlePickerCriteria::fromRequest(new Request($query), true, insightsAllowed: true, predictionsAllowed: true);
     }
 
-    private function addSoloTime(string $puzzleId, string $time): string
+    protected function addSoloTime(string $puzzleId, string $time): string
     {
         $timeId = Uuid::uuid7();
 
@@ -758,7 +793,7 @@ final class ShownModelV7Test extends KernelTestCase
         return $timeId->toString();
     }
 
-    private function persistSoloTime(string $puzzleId, int $seconds, DateTimeImmutable $solvedAt): string
+    protected function persistSoloTime(string $puzzleId, int $seconds, DateTimeImmutable $solvedAt): string
     {
         /** @var EntityManagerInterface $entityManager */
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -858,22 +893,22 @@ final class ShownModelV7Test extends KernelTestCase
         );
     }
 
-    private function getPlayerPrediction(): GetPlayerPrediction
+    protected function getPlayerPrediction(): GetPlayerPrediction
     {
         return self::getContainer()->get(GetPlayerPrediction::class);
     }
 
-    private function getPlayerPredictions(): GetPlayerPredictions
+    protected function getPlayerPredictions(): GetPlayerPredictions
     {
         return self::getContainer()->get(GetPlayerPredictions::class);
     }
 
-    private function getPicker(): GetPuzzlePickerSuggestions
+    protected function getPicker(): GetPuzzlePickerSuggestions
     {
         return self::getContainer()->get(GetPuzzlePickerSuggestions::class);
     }
 
-    private function candidate(): GetCandidatePrediction
+    protected function candidate(): GetCandidatePrediction
     {
         return self::getContainer()->get(GetCandidatePrediction::class);
     }

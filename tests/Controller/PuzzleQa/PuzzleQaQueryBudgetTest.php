@@ -76,7 +76,8 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $page = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
-        // account, profile, the question with its puzzle and the viewer's "solved", its answers, the layout's 2 badges
+        // account, profile, the question with its puzzle and the viewer's "solved", its answers, the layout's 3 (2 badges
+        // and Puzzled's menu row - HasYearInPuzzles)
         self::assertSame(7, $page, 'the question page');
 
         $modal = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question, ['HTTP_TURBO_FRAME' => 'modal-frame']);
@@ -84,8 +85,9 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
 
         foreach (['questions', 'tips'] as $pane) {
             $list = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=' . $pane);
-            // account, profile, the open check, the puzzle's header, the counts, the list, the viewer's "solved", the 2 badges
-            self::assertSame(10, $list, "the Q&A list ({$pane})");
+            // account, profile, the counts (with the open check and the viewer's "solved" folded in), the puzzle's header,
+            // the list, the layout's 3 (2 badges and Puzzled's menu row) - was 10 before the two folds
+            self::assertSame(8, $list, "the Q&A list ({$pane})");
         }
 
         $state = $this->measure($browser, '/en/hub/feed/question/state?ids=' . $question);
@@ -125,8 +127,8 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         self::assertSame(2, $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question), 'the guest question page');
 
         foreach (['questions', 'tips'] as $pane) {
-            // the open check, the puzzle's header, the guest section's counts, the list
-            self::assertSame(4, $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=' . $pane), "the guest Q&A list ({$pane})");
+            // the guest section's counts (with the open check folded in), the puzzle's header, the list
+            self::assertSame(3, $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=' . $pane), "the guest Q&A list ({$pane})");
         }
     }
 

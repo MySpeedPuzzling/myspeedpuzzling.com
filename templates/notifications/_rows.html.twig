@@ -668,8 +668,10 @@
                Names, the puzzle and the text are escaped by hand: the translation prints with raw #}
             {% set question_url = path('puzzle_qa_question', {puzzleId: notification.puzzleId, questionId: notification.qaQuestionId}) %}
             {% set named = notification.commentNamedPlayerDisplayName %}
-            {% set puzzle_html = '<a class="text-decoration-underline" href="' ~ question_url ~ '">' ~ notification.puzzleName|e ~ '</a>' %}
-            {% set name_html = named is not null ? '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.commentNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' : null %}
+            {#- The whole text opens the question, like a comment row (the device walk 2026-12-12: only the puzzle's name or
+                picture did). The name link stays on top -#}
+            {% set puzzle_html = '<a class="text-decoration-underline stretched-link" href="' ~ question_url ~ '" data-turbo-frame="_top">' ~ notification.puzzleName|e ~ '</a>' %}
+            {% set name_html = named is not null ? '<a class="text-decoration-underline notification-over-stretched" href="' ~ path('player_profile', {playerId: notification.commentNamedPlayerId}) ~ '" data-turbo-frame="_top">' ~ named|e ~ '</a>' : null %}
             <td class="text-center" style="width: 60px;">
                 {% if named is not null and notification.commentNamedPlayerAvatar is not null %}
                     <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="" src="{{ notification.commentNamedPlayerAvatar|thumbnail('puzzle_small') }}">
@@ -678,7 +680,7 @@
                 {% endif %}
             </td>
 
-            <td class="align-middle fs-sm text-muted" data-notification-kind="puzzle-qa">
+            <td class="align-middle fs-sm text-muted position-relative" data-notification-kind="puzzle-qa">
                 <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
                 {% if notification.notificationType.value == 'PuzzleQuestionAsked' %}
                     {% if notification.qaNeedsHelp %}
@@ -707,7 +709,7 @@
 
             <td class="" style="width: 80px;">
                 {% if notification.puzzleImage is not null %}
-                    <a href="{{ question_url }}">
+                    <a href="{{ question_url }}" data-turbo-frame="_top">
                         {{ include('_puzzle_row_image.html.twig', {image: notification.puzzleImage, alt: notification.puzzleName, position: (position_offset ?? 0) + loop.index, ratio: notification.puzzleImageRatio}) }}
                     </a>
                 {% endif %}

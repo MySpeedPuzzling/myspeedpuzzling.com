@@ -20,8 +20,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * A hidden result is nowhere before its moment (docs/features/hidden-results.md): a guest, another player and a player
  * the owner's group does not know see nothing of it on the puzzle page, the leaderboards, Records, the owner's
  * profile, Home's feed, Recent activity, the result detail (404), API v1 and the Android widget's "Puzzlers I follow" -
- * the owner sees it in "Hidden for now"
- * only. After the release it is a normal result everywhere. A new surface listing results belongs here too.
+ * the owner sees it in "Hidden for now" and in "My attempts" on the puzzle page only. After the release it is a normal
+ * result everywhere. A new surface listing results belongs here too.
  */
 final class HiddenResultCanaryTest extends WebTestCase
 {
@@ -97,12 +97,16 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::WIDGET_MARKER, $this->widget($widgetToken), 'widget of a follower while waiting');
         self::assertStringNotContainsString('Quiet canary', $this->widget($widgetToken), 'widget of a follower while waiting');
 
-        // The owner: in "Hidden for now" on their own profile, nowhere else
+        // The owner: in "Hidden for now" on their own profile and in "My attempts" on the puzzle page (P4), never on
+        // the leaderboard
         $this->viewAs(self::OWNER);
         $own = $this->page('/en/player-profile/' . self::OWNER);
         self::assertStringContainsString('id="hidden-results"', $own);
         self::assertStringContainsString('data-hidden-result-id="' . $id . '"', $own);
-        self::assertStringNotContainsString($id, $this->page('/en/puzzle/' . self::PUZZLE));
+        $puzzlePage = $this->page('/en/puzzle/' . self::PUZZLE);
+        $mine = $this->browser->getCrawler()->filter('[data-testid="my-hidden-attempt"][data-hidden-result-id="' . $id . '"]');
+        self::assertCount(1, $mine, 'puzzle page "My attempts" for the owner');
+        self::assertSame(substr_count($puzzlePage, $id), substr_count((string) $mine->outerHtml(), $id), 'The owner\'s puzzle page names the hidden result in its "My attempts" row only.');
 
         // The moment comes
         $this->moveClockTo($until->releaseAt->modify('+1 second'));

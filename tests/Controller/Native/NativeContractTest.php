@@ -111,6 +111,9 @@ final class NativeContractTest extends WebTestCase
         // The navigation drawer (native-chrome.md "Navigation drawer"): only a name - the server sends the ☰ as a leading
         // `button` (`side: left`, `style: drawer`) and opens the menu by the path configuration's `modal/drawer` uri
         'nav-drawer',
+        // The file picker's camera works (PhotoCamera.kt: the CAMERA permission asked first, `capture` = the camera at
+        // once) - only a name; the add form's "Take photo" tile shows in the app only then (docs/features/result-photos.md)
+        'photo-camera',
     ];
 
     public function testEveryTabStartUrlStillAnswers(): void

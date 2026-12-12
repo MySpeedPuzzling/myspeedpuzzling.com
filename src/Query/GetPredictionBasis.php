@@ -15,8 +15,8 @@ use SpeedPuzzling\Web\Value\ShownPredictionModel;
 /**
  * What the shown prediction of a time rested on - for the recap's prediction card ("Why?", the basis line;
  * docs/features/insights/README.md §3 "Prediction windows"): the shown model's side-by-side row of the time
- * (solving_time_prediction - predictor `candidate` for a v7 prediction, `statistical` otherwise, the time's own model
- * version) and the date of the earlier solve whose time a repeat prediction started from. Read only - what is stored
+ * (solving_time_prediction - predictor `candidate` for a candidate's prediction (v7, a v8 repeat), `statistical`
+ * otherwise, the time's own model version) and the date of the earlier solve whose time a repeat prediction started from. Read only - what is stored
  * stays as it is.
  */
 readonly final class GetPredictionBasis
@@ -28,20 +28,20 @@ readonly final class GetPredictionBasis
 
     public function ofTime(string $timeId): null|PredictionBasis
     {
+        $candidateShown = ShownPredictionModel::candidateShownSql('pst');
         /** @var false|array{prediction_model_version: null|int|string, difficulty_source: null|string, k_indices: null|int|string, pace_source: null|string, difficulty_used: null|float|string} $row */
         $row = $this->database->fetchAssociative(
-            <<<'SQL'
+            <<<SQL
             SELECT pst.prediction_model_version, stp.difficulty_source, stp.k_indices, stp.pace_source, stp.difficulty_used
             FROM puzzle_solving_time pst
             LEFT JOIN solving_time_prediction stp
                 ON stp.time_id = pst.id
                 AND stp.model_version = pst.prediction_model_version
-                AND stp.predictor = CASE WHEN pst.prediction_model_version = :candidateVersion THEN :candidate ELSE :statistical END
+                AND stp.predictor = CASE WHEN {$candidateShown} THEN :candidate ELSE :statistical END
             WHERE pst.id = :timeId
             SQL,
             [
                 'timeId' => $timeId,
-                'candidateVersion' => ShownPredictionModel::CANDIDATE_VERSION,
                 'candidate' => ShownPredictionModel::V7->predictor()->value,
                 'statistical' => ShownPredictionModel::V3->predictor()->value,
             ],

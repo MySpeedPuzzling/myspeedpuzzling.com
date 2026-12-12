@@ -4,8 +4,13 @@
    the question (desktop web the site modal, phones a page, the apps a pushed page) - no button on the card (Jan's density
    rule); its actions in ⋯. The card id is the question's - never a player id. When the viewer answers, the answer's
    stream turns the card into its done state in place (_question_done.html.twig); the apps' held Home asks
-   hub_feed_question_state when shown again (feed_question_state_controller.js). #}
+   hub_feed_question_state when shown again (feed_question_state_controller.js). A Home loaded fresh shows the done state
+   itself for a question the viewer answered in the last GetQuestionsForYou::DONE_HOURS (answered on the question page,
+   then Back - the apps' kept Home is dropped by the answer's form submit). #}
 {% set question = card.question %}
+{% if question.answeredByViewer %}
+    {{- include('home_feed/_question_done.html.twig', {card_id: card.domId, name: question.asker.isPrivate ? null : player_display_name(question.asker.playerName, question.asker.playerCode)}) -}}
+{% else %}
 {%- set asker_name = question.asker.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(question.asker.playerName, question.asker.playerCode) -%}
 <article class="hf-card hf-row-card hf-card-question" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ question.askedAt|date('U') }}"
          data-controller="feed-question-state" data-feed-question-state-id-value="{{ question.questionId }}" data-feed-question-state-url-value="{{ path('hub_feed_question_state') }}"
@@ -35,3 +40,4 @@
     </p>
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_qa_question', {puzzleId: question.puzzleId, questionId: question.questionId}) }}" data-controller="puzzle-qa-link" rel="nofollow" aria-label="{{ 'home_feed.card.question_open'|trans({'%name%': asker_name, '%puzzle%': question.puzzleName}) }}"></a>
 </article>
+{% endif %}

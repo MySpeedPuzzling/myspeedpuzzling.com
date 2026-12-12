@@ -4,6 +4,25 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Solo repeats v8 - skill change and forgetting (`docs/features/puzzle-intelligence/README.md` "Candidate v8", 2026-12-12)
+
+- [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` (its fit then carries `repeat_skill`), then
+  `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v8 rows of every repeat)
+- [ ] Decide the flip to `PREDICTION_SHOWN_MODEL=v8` (Jan): repeats' error -13 %, but the 1-2 year 50 % window holds only
+  44-45 % and the median bias is ~0.5 points higher (README "Candidate v8", the misses)
+- [ ] Two weeks after the deploy: the paired live comparison of the `candidate` v8 and v7 rows on the repeats solved
+  since (both written live for every add, predicted before it happened) - keep v8 or flip back to v7
+- [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
+  term on the group model
+
+## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
+
+- [x] Device re-check 2026-12-12 (iOS 27.2 simulator + Android 36 emulator, local dev at e7b46cd06): iOS composers, edit, answer, ask and tip clear the accessory bar (18-39 pt, no spacer left); the done line after answering + Back (both); the bell's Q&A row opens from its text (both); Android keeps the keyboard up after Post with the composer in view
+- [ ] iOS: keep the keyboard up after posting a comment - after Post the streamed comment pushed the composer 31-61 pt under the accessory bar and neither the stream re-check (59872dcd2) nor typing brought it back; the iOS app lets the keyboard close on Post for now (keyboard.md "After Post"). Needs a Web Inspector session on the simulator to see why `keep()` does not scroll
+- [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
+- [ ] iOS: the result detail's web modal scrolls its ✕ off the top while typing (visual viewport panning under a fixed modal) - size web modals to the visual viewport + pan back (the chat's R4-1 approach) if it bothers players
+- [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
+
 ## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)
 
 - [ ] After a week live: count `group_shown` rows per day vs pair/team adds solved today/yesterday (expect most; the
@@ -73,10 +92,16 @@ that would otherwise be forgotten. Newest section on top.
 
 - [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
-- [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
+- [x] Delete walked on the web (2026-12-12, P4 walk): the row goes, no result, no tombstone
+- [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), and the iOS / Android shells
 - [x] P2 API v1 (§4, §16) - built 2026-12-12
-- [x] P3 secret puzzles (§8) - built 2026-12-12 (draft PR)
-- [ ] P4 "My attempts" row (§12)
+- [x] P3 secret puzzles (§8) - built 2026-12-12
+- [x] P4 owner polish (§17, 2026-12-12): "My attempts" row on the puzzle page + "Edit" of a waiting result's values (web)
+- [ ] PATCH /me/hidden-results/{id}: change the values too (P4 did the web)
+- [x] P4 walked on the web (2026-12-12, desktop + 390 px): the owner's "My attempts" row (badge, "Your best time stays faster" → after an edit "Would be #2 of 4"), the Edit page of a finished result, a refused edit (too fast: 422 keeps what was typed), saved edit (303 + flash, profile + puzzle page updated)
+- [ ] Still to walk for P4: the co-puzzler's read-only row, editing an unfinished and a relax result, the iOS / Android shells
+- [ ] Decide (P4): Show now / Delete from the puzzle page's row go through the profile block (links only inside the Live component) - a return to the puzzle page instead?
+- [ ] Decide (P4 x P3): an organiser's waiting result of a still-secret round puzzle shows no "My attempts" row on the puzzle page (only the block) - show it there with the reveal badge?
 - [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
 - [ ] P3: walk it in a browser - an organiser's secret round puzzle: the offer, save hidden with "When the round starts", the badge, Show now, release after "Reveal now" (also `/save-stopwatch/{id}` and the apps)
 - [x] P3 + P2: API v1 saves a secret puzzle's result hidden for its organisers (404 for anybody else); the list tells `waits_for_reveal` / `reveals_at`, never on a masked row (`HiddenResultResponse::fromRow`)
@@ -186,17 +211,17 @@ that would otherwise be forgotten. Newest section on top.
 - [x] The data download's `puzzle_qa` + `puzzle_qa_helpful` sections (the policy's "part of your data download") - 2026-12-11, docs/features/data-export.md
 - [x] Decided 2026-12-12 (Claude, Jan delegated "do it for me"): noindex **stays** on the guest Q&A page and question page - the puzzle page already shows guests the tips and answered questions, so separate indexed pages would only duplicate it; revisit if one puzzle ever has more Q&A than its section shows ("As built: the guest view")
 - [ ] Sandbox walk of the routing loop with `FEED_QA=1` (the 8 steps in the plan's "Rollout")
-- [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - not run in the build
+- [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - walked 2026-12-12 (iOS 27.2 simulator + Android 36 emulator); its findings fixed in the section "Apps - Q&A and comments device walk fixes" above, the re-checks listed there; no other bug reported from it
 - [x] Step 0 weighted by page views - superseded 2026-12-12: Q&A is live, the week check below counts the real share of questions that hit the nobody line, and the 60 / 120-day window is decided with that
 - [x] "Your questions and tips" (`/my-questions`, D-mine) - 2026-12-12, phase doc "As built: Your questions and tips, the private help"
 - [x] The `private_profile_help` variant (D-private-help) - 2026-12-12, same section
 - [ ] Not built in v1 of the build: the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
 - [x] Android channel `questions` in `PushNotifications.kt` (2026-12-12, default importance like comments; next app build) - `AndroidPushChannelsTest` pins a channel for every push category
-- [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
+- [x] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push - built 2026-12-12 (phase doc "The planned tests left out of the build")
 - [x] Routing cost: production `EXPLAIN ANALYZE` 2026-12-12 (read-only, empty ask log) on the two most-solved puzzles (6,207 / 6,125 results, 2,115 solvers, 1,474 active): **134-153 ms**, all buffers hit - no pre-limit needed (phase doc "Statement budget")
-- [ ] The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
+- [x] The Q&A list's statements: 10 → 8 (the page's own 9 → 7 + Puzzled's layout row), guest 4 → 3 - the open check and the viewer's "solved" ride on the counts statement (2026-12-12, phase doc "Statement budget")
 - [ ] Watch after a week (from 2026-12-18): questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
-- [ ] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset)
+- [x] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset) - fixed 2026-12-12: Reset keeps every notification-switch kind (`FeedCardKind::isNotificationSwitch()`: `beat_your_time`, `questions`), `tests/Entity/FeedSettingsTest.php`
 - [ ] Replies under answers (D-follow-ups), photos in questions (D-question-photos), community moderators removing Q&A (D-moderators) - later, with the numbers
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
@@ -446,10 +471,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Firefox: drag to reorder in the row (the tile body is a `div` so Firefox can start the drag - not walked, no Firefox)
 - [ ] Crop / turn is offered only for photos picked in this visit, not for stored or kept ones, and not in the edit modal
   (as the single photo field before) - decide whether stored photos should be editable
-- [ ] Android shell: a working camera in the photo picker - ask for the `CAMERA` permission before
-  `ACTION_IMAGE_CAPTURE` (Android refuses it today while not granted - the chooser closes, nothing happens); then give
-  the Android app `accept="image/*"` like iOS (`result_photos/_form_row.html.twig`;
-  result-photos.md "Platforms as walked") - needs a new binary
+- [x] Android shell: a working camera in the photo picker - `PhotoCamera.kt` asks for the `CAMERA` permission first,
+  `capture` opens the camera at once; the add form's "Take photo" tile for shells advertising `photo-camera` and for
+  Chrome on Android (result-photos.md "Camera on Android", 2026-12-12)
+- [ ] "Take photo" on real phones: Chrome on Android (camera at once, photo joins the row, the gallery tile = the
+  system photo picker), the Android app's next binary (permission prompt, allowed / refused / "don't ask again",
+  the camera at once, other pages' image inputs: copy photos, event photos, multiscan) - result-photos.md
+  "Camera on Android"
 
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
@@ -1832,7 +1860,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       found by the artist picker, artist search, site search and admin tools. Shipped #758 (2026-12-11); Vroni's
       reply is MSP #623 (F296 cancelled - the mail delivers it).
 - [ ] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (shown v7
-      ignores both; branch repeat-skill). Promised to Allison (MSP #632, follow-up F300).
+      ignores both; branch repeat-skill - built as candidate v8, shown after the flip, section "Solo repeats v8" above).
+      Promised to Allison (MSP #632, follow-up F300).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

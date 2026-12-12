@@ -27,6 +27,8 @@ readonly final class QuestionForYou
         public DateTimeImmutable $askedAt,
         // "Asked to you" only: the asker marked an answer "This helped" (the card never lists such a question)
         public bool $helpedAsker = false,
+        // Answered by the viewer lately (GetQuestionsForYou::DONE_HOURS): Home shows the card's done state instead
+        public bool $answeredByViewer = false,
     ) {
     }
 }

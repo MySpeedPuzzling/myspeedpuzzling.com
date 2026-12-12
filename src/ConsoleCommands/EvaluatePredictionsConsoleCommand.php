@@ -77,7 +77,7 @@ final class EvaluatePredictionsConsoleCommand extends Command
             }
 
             $this->printRows($io, $output, $input, $result, $result['first_try'], 'First tries: shown (statistical), blend, candidate');
-            $this->printRows($io, $output, $input, $result, $result['repeat'], 'Repeats: shown, candidate');
+            $this->printRows($io, $output, $input, $result, $result['repeat'], 'Repeats: shown, candidate (v7), v8 (RepeatSkillModel)');
             $this->printRows($io, $output, $input, $result, $result['unboxed'], 'Unboxed first tries: shown, candidate');
             $output->writeln(json_encode($result['candidate_parameters']['summary'] ?? [], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
 

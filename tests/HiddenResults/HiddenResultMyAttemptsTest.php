@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\HiddenResults;
+
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * "My attempts" on the puzzle page (docs/features/hidden-results.md §17): a waiting result is its own row there for its
+ * tracker (badge, where the time would stand, Edit / Change time / the block) and - read-only - for a registered
+ * co-puzzler; nobody else sees a trace of it, and a puzzle a competition keeps secret right now shows no row at all.
+ */
+final class HiddenResultMyAttemptsTest extends WebTestCase
+{
+    use HiddenResultScenario;
+
+    private const string PUZZLE = PuzzleFixture::PUZZLE_1500_02;
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+    }
+
+    public function testTheTrackerSeesItsRowWithTheBadgeAndWhereItWouldStand(): void
+    {
+        // Faster than every solo time of the puzzle: 1500 pieces in 20 minutes = 75 pieces a minute
+        $id = $this->saveHidden(payloadOverrides: ['time' => '00:20:00', 'firstAttempt' => false]);
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+
+        $row = $this->rowOf($id);
+
+        self::assertStringContainsString('00:20:00', $row->text());
+        self::assertStringContainsString('Hidden until', $row->filter('[data-testid="my-hidden-attempt-badge"]')->text());
+        self::assertMatchesRegularExpression('/^Would be #1 of \d+$/', trim($row->filter('[data-testid="my-hidden-attempt-standing"]')->text()));
+        $links = $row->filter('[data-testid="my-hidden-attempt-actions"] a')->extract(['href']);
+        self::assertContains('/en/hidden-results/' . $id . '/edit', $links);
+        self::assertContains('/en/hidden-results/' . $id . '/change-time', $links);
+        self::assertStringNotContainsString('<form', (string) $row->html(), 'Links only inside the Live component.');
+    }
+
+    public function testASlowerTimeThanTheOwnBestSaysSo(): void
+    {
+        $best = $this->db()->fetchAssociative(
+            "SELECT player_id, puzzle_id, seconds_to_solve FROM puzzle_solving_time WHERE puzzling_type = 'solo' AND seconds_to_solve IS NOT NULL AND suspicious = false AND player_id = :player ORDER BY seconds_to_solve LIMIT 1",
+            ['player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::assertIsArray($best, 'No canary: the player has no solo time.');
+        $id = $this->saveHidden(puzzleId: self::text($best['puzzle_id']), payloadOverrides: ['time' => '09:59:00']);
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('GET', '/en/puzzle/' . self::text($best['puzzle_id']));
+        self::assertResponseIsSuccessful();
+        $row = $this->browser->getCrawler()->filter('[data-hidden-result-id="' . $id . '"]');
+        self::assertCount(1, $row);
+        self::assertSame('Your best time stays faster', trim($row->filter('[data-testid="my-hidden-attempt-standing"]')->text()));
+    }
+
+    public function testACoPuzzlerSeesItReadOnlyAndNobodyElseSeesAnything(): void
+    {
+        $code = self::text($this->db()->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]));
+        $id = $this->saveHidden(payloadOverrides: ['time' => '00:47:11', 'groupPlayers' => ['#' . $code]]);
+
+        // A pair result is shown on the default (solo) tab too: the Pair tab may have no public row to open
+        $this->viewAs(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $row = $this->rowOf($id);
+        self::assertStringContainsString('Added by John Doe', $row->text());
+        self::assertCount(0, $row->filter('[data-testid="my-hidden-attempt-actions"]'));
+        self::assertStringNotContainsString('/edit', (string) $row->html());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $row->html(), 'No tracker id in the markup.');
+
+        foreach ([null, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE] as $viewer) {
+            $this->viewAs($viewer);
+            $content = $this->page();
+            self::assertStringNotContainsString($id, $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('my-hidden-attempt', $content, $viewer ?? 'guest');
+            self::assertStringNotContainsString('47:11', $content, $viewer ?? 'guest');
+        }
+    }
+
+    public function testAPuzzleKeptSecretNowShowsNoRow(): void
+    {
+        $id = $this->saveHidden();
+        // A competition's puzzle whose picture is hidden: the page still opens (only a hidden name answers 404)
+        $this->db()->executeStatement(
+            "UPDATE puzzle SET hide_image_until = :until, approved = false WHERE id = :id",
+            ['until' => $this->clock()->now()->modify('+5 days')->format('Y-m-d H:i:s'), 'id' => self::PUZZLE],
+        );
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+
+        self::assertStringNotContainsString($id, $this->page());
+
+        // ...while "Hidden for now" keeps it, unnamed
+        $this->browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->browser->getCrawler()->filter('[data-testid="hidden-result-row"][data-hidden-result-id="' . $id . '"]'));
+    }
+
+    private function viewAs(null|string $playerId): void
+    {
+        $this->browser->getCookieJar()->clear();
+        $this->browser->restart();
+
+        if ($playerId !== null) {
+            TestingLogin::asPlayer($this->browser, $playerId);
+        }
+    }
+
+    private function page(): string
+    {
+        $this->browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertResponseIsSuccessful();
+
+        return (string) $this->browser->getResponse()->getContent();
+    }
+
+    private function rowOf(string $id): Crawler
+    {
+        $this->page();
+        $row = $this->browser->getCrawler()->filter('[data-testid="my-hidden-attempt"][data-hidden-result-id="' . $id . '"]');
+        self::assertCount(1, $row, 'The row is in "My attempts".');
+
+        return $row;
+    }
+}

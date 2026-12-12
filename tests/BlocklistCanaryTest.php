@@ -2017,6 +2017,28 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString($id, HiddenResultApiCanary::listOf($browser, PlayerFixture::PLAYER_REGULAR), 'The token of a blocker is given the waiting result of the player he blocked.');
     }
 
+    /**
+     * "My attempts" on the puzzle page (hidden results P4): a co-puzzler sees the waiting row read-only, the co-puzzler
+     * who blocks its tracker (UserBlockFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE) does not.
+     */
+    public function testMyAttemptsLeaveOutTheWaitingResultOfABlockedTracker(): void
+    {
+        $browser = self::createClient();
+        $id = HiddenResultApiCanary::saveWaiting($browser, self::getContainer()->get(Connection::class), PlayerFixture::PLAYER_PRIVATE, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN]);
+        $page = function (string $viewer) use ($browser): string {
+            $browser->getCookieJar()->clear();
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_02);
+            self::assertResponseIsSuccessful();
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        self::assertStringContainsString('data-hidden-result-id="' . $id . '"', $page(PlayerFixture::PLAYER_ADMIN), 'No canary: the co-puzzler does not see the row.');
+        self::assertStringNotContainsString($id, $page(PlayerFixture::PLAYER_REGULAR), 'The puzzle page shows a blocker the waiting result of the player he blocked.');
+    }
+
     private static function withoutGeneratedAt(string $content): string
     {
         return (string) preg_replace('/"generatedAtMs":\d+/', '', $content);

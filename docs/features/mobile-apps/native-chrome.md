@@ -53,6 +53,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `tab-links` | none (a name: `native_bridge_component('tab-links')` in `native/welcome.html.twig`) | - | - | - (a link to another tab's start URL `/native/tab/<name>` selects that tab - "Open RC issues #8, #9, #11" below) |
 | `shown-again` (Android only) | none (a name: `hasNativeBridgeComponent('shown-again')` in `native_page_refresh.js`) | - | - | the shell dispatches the DOM event `msp:shown-again` on the page of the tab selected / in front when the app comes back ("Fresh when shown again" below) |
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
+| `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
@@ -269,7 +270,12 @@ minimum version compares `app.version` only; the minimum build compares the buil
     12 pt bold); iOS 17-18: a custom view with a coral capsule (`BadgedBarButton`, not seen - no 17/18 runtime).
     Android: Material `BadgeDrawable` (`MspBadgeText`, bold) on the action's view, attached only once that view exists
     and every attach / detach in order on the toolbar's queue (`ToolbarBadge`), released before the actions are
-    rebuilt.
+    rebuilt. **Moved in by Material's toolbar offset** (2026-12-12, device walk: the bell's badge was cut in half by the
+    screen's right edge): attaching to the view directly skips what Material's toolbar helper adds
+    (`BadgeUtils.setToolbarOffset`, 12 dp each way from the 48 dp action's corner to the 24 dp icon's), so the badge sat
+    on the corner of the last action, flush with the screen's edge. `ToolbarBadge` adds the same 12 dp
+    (`msp_badge_toolbar_offset`, `NavButtons.toolbarBadgeOffset`, `NavBadgesTest`) and keeps the badge inside the
+    toolbar (`setAutoAdjustToWithinGrandparentBounds`). Ships with the next app build.
   - **Live**: the counts sit in hidden targets (`native/_nav_badge.html.twig`); the existing Mercure topic
     `/unread-count/{player}` (a new message, a new request for its recipient, a read conversation) also replaces the
     messages one (`messaging/_unread_badge_stream.html.twig`, a number only - it is rendered in the sender's request),

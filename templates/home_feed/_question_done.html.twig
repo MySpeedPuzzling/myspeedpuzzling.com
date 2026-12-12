@@ -1,5 +1,6 @@
 {# A question card the viewer answered (docs/features/home-feed/phase-5-puzzle-qa.md D-card-in-place): one quiet line in
-   the card's place - never removed while the player looks (no jump); gone at the next full load. Inputs: card_id, name
+   the card's place - never removed while the player looks (no jump). A fresh Home keeps it for
+   GetQuestionsForYou::DONE_HOURS after the answer (cards/question.html.twig), then it is gone. Inputs: card_id, name
    (the asker's display name, null when masked) #}
 <div class="hf-card hf-card-note hf-question-done" id="{{ card_id }}">
     <p class="mb-0"><i class="bi bi-check2-circle" aria-hidden="true"></i> {{ name is not null ? 'home_feed.question.answered'|trans({'%name%': name}) : 'home_feed.question.answered_masked'|trans }}</p>

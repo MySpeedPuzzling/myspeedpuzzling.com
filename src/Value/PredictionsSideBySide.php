@@ -22,8 +22,12 @@ readonly final class PredictionsSideBySide
         public null|ImagePriorInput $imageEstimate = null,
         public null|SolvingTimePrediction $image = null,
         public null|SolvingTimePrediction $blend = null,
-        // The candidate model's (v4, never shown) prediction - null when the candidate was never fitted (no row then)
+        // The candidate model's prediction (version CandidatePredictionCalculator::MODEL_VERSION) - null when the
+        // candidate was never fitted (no row then)
         public null|SolvingTimePrediction $candidate = null,
+        // A repeat's candidate v8 prediction (skill change and forgetting, CandidatePredictionCalculator::REPEAT_SKILL_VERSION)
+        // - null for a first try (v8's first try is v7's) and while the candidate's fit has no v8 repeat model
+        public null|SolvingTimePrediction $skillRepeat = null,
     ) {
     }
 
@@ -49,6 +53,14 @@ readonly final class PredictionsSideBySide
      */
     public function shown(ShownPredictionModel $shown): null|SolvingTimePrediction
     {
+        // v8 (effective only once the candidate's fit has its repeat model - ShownPredictionModel::effective()): a repeat
+        // is its v8 prediction, v7's where v8 has none (the add's rule, SolvingTimePredictor - a repeat the reconstruction
+        // cannot take as one, a missing personal prediction); none of both = the candidate's pass failed, pending; a
+        // first try is v7's
+        if ($shown->repeatsAccountForSkill() && $this->firstTry === false) {
+            return ($this->skillRepeat ?? $this->candidate)?->forDisplay();
+        }
+
         if ($shown->isCandidate()) {
             return $this->candidate?->forDisplay();
         }
@@ -58,9 +70,10 @@ readonly final class PredictionsSideBySide
 
     /**
      * The same predictions with the candidate's: $fitted = the candidate has a fit (a first try it cannot predict then
-     * gets a "not predictable" row of its model version).
+     * gets a "not predictable" row of its model version); $skillRepeat = a repeat's v8 prediction (null = none: a first
+     * try, or a fit without the v8 repeat model).
      */
-    public function withCandidate(bool $fitted, null|TimePredictionResult $candidate, TimePredictionSource $source): self
+    public function withCandidate(bool $fitted, null|TimePredictionResult $candidate, TimePredictionSource $source, null|TimePredictionResult $skillRepeat = null): self
     {
         if ($fitted === false) {
             return $this;
@@ -75,6 +88,9 @@ readonly final class PredictionsSideBySide
             $candidate !== null
                 ? SolvingTimePrediction::predicted($candidate, $source, CandidatePredictionCalculator::MODEL_VERSION)
                 : SolvingTimePrediction::notPredictable($source, CandidatePredictionCalculator::MODEL_VERSION),
+            $skillRepeat !== null && $this->firstTry === false
+                ? SolvingTimePrediction::predicted($skillRepeat, $source, CandidatePredictionCalculator::REPEAT_SKILL_VERSION)
+                : null,
         );
     }
 

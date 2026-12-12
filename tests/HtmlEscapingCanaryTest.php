@@ -263,6 +263,85 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * Puzzle Q&A's pushes and its report e-mail (docs/features/home-feed/phase-5-puzzle-qa.md "Read-side rules"):
+     * - a push is plain text, built from the bell row's own words: the typed name, puzzle, question and answer arrive
+     *   verbatim - never entity-escaped (the lock screen would show "&lt;"), never with the bell's markup (`<b>`);
+     * - the moderation e-mail of a reported answer quotes its text, the question, the reporter's words and the author's
+     *   name - escaped
+     */
+    public function testPuzzleQaPushBodiesAndTheReportEmail(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+
+        try {
+            self::bootKernel();
+            $container = self::getContainer();
+            $connection = $container->get(Connection::class);
+            $puzzleId = '018d0003-0000-0000-0000-000000000007';
+            $connection->executeStatement('UPDATE player SET name = :name WHERE id IN (:regular, :stripe)', ['name' => self::PAYLOAD, 'regular' => PlayerFixture::PLAYER_REGULAR, 'stripe' => PlayerFixture::PLAYER_WITH_STRIPE]);
+            $connection->executeStatement('UPDATE puzzle SET name = :name WHERE id = :id', ['name' => 'Puzzle ' . self::PAYLOAD, 'id' => $puzzleId]);
+
+            // PLAYER_REGULAR asks (routed to PLAYER_WITH_STRIPE), PLAYER_WITH_STRIPE answers
+            $question = self::asText($connection->fetchOne(
+                "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at, routed_at) VALUES (gen_uuid_v7(), 'question', :puzzle, :player, 'en', :text, " . TestClock::SQL_NOW . " - INTERVAL '1 hour', " . TestClock::SQL_NOW . ') RETURNING id::text',
+                ['puzzle' => $puzzleId, 'player' => PlayerFixture::PLAYER_REGULAR, 'text' => 'Question ' . self::PAYLOAD],
+            ));
+            $answer = self::asText($connection->fetchOne(
+                "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, question_id, language, content, created_at) VALUES (gen_uuid_v7(), 'answer', :puzzle, :player, :question, 'en', :text, " . TestClock::SQL_NOW . ') RETURNING id::text',
+                ['puzzle' => $puzzleId, 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'question' => $question, 'text' => 'Answer ' . self::PAYLOAD],
+            ));
+
+            $rows = [
+                'asked' => [PlayerFixture::PLAYER_WITH_STRIPE, 'PuzzleQuestionAsked', 'Question ' . self::PAYLOAD, 'Can you help ' . self::PAYLOAD],
+                'answered' => [PlayerFixture::PLAYER_REGULAR, 'PuzzleQuestionAnswered', 'Answer ' . self::PAYLOAD, self::PAYLOAD . ' answered your question about Puzzle ' . self::PAYLOAD],
+            ];
+
+            foreach ($rows as $what => [$receiver, $type, $quoted, $named]) {
+                $notificationId = self::asText($connection->fetchOne(
+                    'INSERT INTO notification (id, player_id, type, notified_at, target_puzzle_qa_entry_id) VALUES (gen_uuid_v7(), :p, :type, ' . TestClock::SQL_NOW . ', :q) RETURNING id::text',
+                    ['p' => $receiver, 'type' => $type, 'q' => $question],
+                ));
+
+                // The push worker has no viewer
+                TestingViewer::signOut($container);
+                $notification = $container->get(\SpeedPuzzling\Web\Query\GetNotifications::class)->oneForPlayer($receiver, $notificationId);
+                self::assertNotNull($notification, "No {$what} row for the push - no canary.");
+                $push = $container->get(\SpeedPuzzling\Web\Services\Push\PushComposer::class)->forNotification($notification, $notificationId, 'en');
+                self::assertNotNull($push, "No {$what} push - no canary.");
+
+                self::assertSame('Puzzle ' . self::PAYLOAD, $push->title, "the {$what} push is titled by the puzzle, verbatim");
+                // The named person (the asker; the answer's author) and the quoted text, verbatim
+                self::assertStringContainsString($named, $push->body, "the {$what} push names its person");
+                self::assertStringContainsString($quoted, $push->body, "the {$what} push quotes the text verbatim");
+                foreach (['&lt;', '&gt;', '&amp;', '<b>', '</b>', '<strong>'] as $markup) {
+                    self::assertStringNotContainsString($markup, $push->title . $push->body, "the {$what} push carries {$markup}");
+                }
+            }
+
+            // PLAYER_WITH_FAVORITES reports the answer with their own words
+            $container->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ReportContent(
+                PlayerFixture::PLAYER_WITH_FAVORITES,
+                \SpeedPuzzling\Web\Value\ReportedContentType::PuzzleQaEntry,
+                $answer,
+                \SpeedPuzzling\Web\Value\ContentReportReason::Offensive,
+                'Details ' . self::PAYLOAD,
+            ));
+            $emails = array_values(array_filter(
+                self::getMailerMessages(),
+                static fn (object $message): bool => $message instanceof \Symfony\Component\Mime\Email && str_contains((string) $message->getSubject(), 'puzzle_qa_entry'),
+            ));
+            self::assertCount(1, $emails, 'No report e-mail - no canary.');
+            $html = (string) $emails[0]->getHtmlBody();
+            $this->assertEscaped($html, 'the Q&A report e-mail');
+            foreach (['Answer ' . self::ESCAPED, 'Question ' . self::ESCAPED, 'Details ' . self::ESCAPED, 'Puzzle ' . self::ESCAPED] as $field) {
+                self::assertStringContainsString($field, $html, "the report e-mail does not quote {$field} escaped");
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
      * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
      * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
      */

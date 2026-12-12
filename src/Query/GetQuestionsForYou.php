@@ -18,12 +18,20 @@ use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaRules;
  * the player's asks of the last CARD_DAYS, not dismissed ("Not now"), the question live and on an open puzzle, no block
  * either way with the asker, the asker not muted in the feed, not answered by the player, and still needing help - the
  * asker marked no answer "This helped" and fewer than RETIRED_AT answers are shown to the player (D-card-retire).
+ *
+ * Home also gets the ones the player answered in the last DONE_HOURS, as the card's done state ("You answered Kate ✓" -
+ * D-card-in-place): an answer posted on the question page and Back to a Home loaded fresh (the apps drop their kept
+ * pages on any form submit) showed no card at all, as if the question had vanished (device walk 2026-12-12). A done line
+ * never takes an open card's place: at most CARDS of each.
  */
 readonly final class GetQuestionsForYou
 {
     public const int CARD_DAYS = 14;
     public const int CARDS = 2;
     public const int RETIRED_AT = 3;
+    // How long Home keeps the done line of a question the viewer answered: the rest of the visit and the evening, never
+    // a second day's feed
+    public const int DONE_HOURS = 12;
     // "Asked to you" on "Your questions and tips" (puzzle_qa_mine): RECENT_DAYS back, paged (recentFor())
     public const int RECENT_DAYS = 30;
     public const int RECENT_PAGE = 20;
@@ -40,16 +48,18 @@ readonly final class GetQuestionsForYou
     }
 
     /**
-     * Home's cards: at most CARDS, newest first
+     * Home's cards: at most CARDS still needing the viewer and at most CARDS answered by the viewer in the last
+     * DONE_HOURS (their done state), newest first
      *
      * @param list<string> $hiddenPlayerIds the viewer's feed mutes
      * @return list<QuestionForYou>
      */
     public function forViewer(string $viewerId, array $hiddenPlayerIds): array
     {
-        $rows = $this->database->executeQuery($this->sql('', self::MUTED_PARAMETER, 'LIMIT ' . self::CARDS), [
+        $rows = $this->database->executeQuery($this->sql('', self::MUTED_PARAMETER, '', withDone: true, perKind: self::CARDS), [
             ...$this->parameters($viewerId, self::CARD_DAYS),
             'muted' => json_encode(array_map('strtolower', $hiddenPlayerIds), JSON_THROW_ON_ERROR),
+            'done_since' => $this->clock->now()->modify('-' . self::DONE_HOURS . ' hours')->format('Y-m-d H:i:s'),
         ])->fetchAllAssociative();
 
         return array_map(self::fromRow(...), $rows);
@@ -102,15 +112,18 @@ readonly final class GetQuestionsForYou
     /**
      * @param bool $stillNeedsHelp the card's rules (Home, the apps' refresh): not put off with "Not now", not settled by
      *                             the asker's "This helped" nor by RETIRED_AT answers. "Asked to you" lists those too.
+     * @param bool $withDone also the questions the viewer answered in the last DONE_HOURS (Home's done lines), whatever
+     *                       happened to them since (the viewer's answer may be the third, or the one that helped)
+     * @param null|int $perKind at most this many open and this many answered ones (Home)
      */
-    private function sql(string $extra, string $notMuted, string $limit, bool $stillNeedsHelp = true): string
+    private function sql(string $extra, string $notMuted, string $limit, bool $stillNeedsHelp = true, bool $withDone = false, null|int $perKind = null): string
     {
         $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
         $askerPrivate = $this->privateProfileAccess->sqlIsPrivate('asker');
         $answerShown = PuzzleQaRules::sqlShown('ans', 'CAST(:viewer AS UUID)', ' AND NOT EXISTS (SELECT 1 FROM user_block own_block WHERE own_block.blocker_id = CAST(:viewer AS UUID) AND own_block.blocked_id = ans.player_id)');
         $retiredAt = self::RETIRED_AT;
+        $dismissed = $stillNeedsHelp ? 'AND a.dismissed_at IS NULL' : '';
         $needsHelp = $stillNeedsHelp ? <<<SQL
-    AND a.dismissed_at IS NULL
     AND NOT EXISTS (
         SELECT 1 FROM puzzle_qa_entry ans
             INNER JOIN puzzle_qa_helpful h ON h.entry_id = ans.id AND h.player_id = q.player_id
@@ -126,8 +139,23 @@ EXISTS (
         WHERE ans.question_id = q.id AND {$answerShown}
     )
 SQL;
+        $answeredByViewer = <<<SQL
+EXISTS (
+        SELECT 1 FROM puzzle_qa_entry mine
+        WHERE mine.question_id = q.id AND mine.player_id = CAST(:viewer AS UUID) AND mine.deleted_at IS NULL
+    )
+SQL;
+        $done = $withDone ? <<<SQL
+    OR EXISTS (
+        SELECT 1 FROM puzzle_qa_entry mine
+        WHERE mine.question_id = q.id AND mine.player_id = CAST(:viewer AS UUID) AND mine.deleted_at IS NULL
+            AND mine.created_at >= :done_since
+    )
+SQL : '';
+        $perKindFilter = $perKind !== null ? "WHERE nth <= {$perKind}" : '';
 
         return <<<SQL
+SELECT * FROM (
 SELECT
     q.id::text AS question_id,
     q.content,
@@ -153,7 +181,11 @@ SELECT
             AND mine.seconds_to_solve IS NOT NULL
             AND mine.suspicious = false
             AND mine.pieces_placed IS NULL
-    ) AS viewer_seconds
+    ) AS viewer_seconds,
+    {$answeredByViewer} AS answered_by_viewer,
+    a.asked_at AS sort_at,
+    q.id AS sort_id,
+    ROW_NUMBER() OVER (PARTITION BY {$answeredByViewer} ORDER BY a.asked_at DESC, q.id DESC) AS nth
 FROM puzzle_question_ask a
     INNER JOIN puzzle_qa_entry q ON q.id = a.question_id
     INNER JOIN puzzle ON puzzle.id = q.puzzle_id
@@ -168,13 +200,16 @@ WHERE a.player_id = CAST(:viewer AS UUID)
         WHERE (ub.blocker_id = CAST(:viewer AS UUID) AND ub.blocked_id = q.player_id)
             OR (ub.blocker_id = q.player_id AND ub.blocked_id = CAST(:viewer AS UUID))
     )
-    AND NOT EXISTS (
-        SELECT 1 FROM puzzle_qa_entry mine
-        WHERE mine.question_id = q.id AND mine.player_id = CAST(:viewer AS UUID) AND mine.deleted_at IS NULL
+    {$dismissed}
+    AND (
+        (NOT {$answeredByViewer}
+{$needsHelp})
+{$done}
     )
-{$needsHelp}
     {$extra}
-ORDER BY a.asked_at DESC, q.id DESC
+) cards
+{$perKindFilter}
+ORDER BY sort_at DESC, sort_id DESC
 {$limit}
 SQL;
     }
@@ -216,6 +251,7 @@ SQL;
             viewerSeconds: is_numeric($row['viewer_seconds']) ? (int) $row['viewer_seconds'] : null,
             askedAt: new DateTimeImmutable($row['asked_at']),
             helpedAsker: (bool) $row['helped_asker'],
+            answeredByViewer: (bool) $row['answered_by_viewer'],
         );
     }
 }

@@ -11,8 +11,8 @@ paths:
 
 # Hidden results ("Don't show this result yet")
 
-Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2, §8 = as built P3). P1
-(web) built 2026-12-11, P2 (API v1) and P3 (secret puzzles) 2026-12-12; P4 "My attempts" not yet.
+Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2, §8 = as built P3, §17 = as
+built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (owner polish) 2026-12-12.
 
 - **The model:** a hidden result is **no result** until its moment - a `hidden_result` row (versioned JSON payload
   `Value\HiddenResultPayload`, `v: 1`; id = the add form's `time_id` = the future result's id), its photos in
@@ -68,3 +68,12 @@ Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = 
   `ReleaseHiddenResultWhenDueHandler` alone chains one message per delayed message for a stored reveal + 1 s; manual / stopwatch / an
   earlier "Reveal now" = the sweep (≤ 15 min). Block: `secretStateAmongFor()` - seen = named + reveal badge, hidden from
   the viewer = masked without the reveal moment. A puzzle typed as new is public at once - the field's help says so.
+- **P4 (§17):** "My attempts" on the puzzle page - `PuzzleTimes::$myHiddenAttempts` (`_attempt_row.html.twig`, every
+  tab, outside the attempts count), read only when `PlayerProfile::$hasHiddenResults`, then one statement
+  `GetHiddenResults::ofPuzzleFor()` (puzzle_id index; no row while the puzzle is secret - `PuzzleSecrecy`, also for its organisers: P3 rows wait in the block);
+  "Would be #N of M" / "Your best time stays faster" from the leaderboard rows already loaded (before the viewer's
+  filters, no statement); tracker = links (Edit, Change time, the block), co-puzzler read-only. **Edit** = page
+  `hidden_result_edit` (own small form, tracker only, others 404) → `EditHiddenResult` (locked like the save) →
+  `ApiHiddenResultCheck::assertSavable()` on the rebuilt add message + a waiting first try among the other rows →
+  `HiddenResult::changeValues()` (a secret puzzle: `assertPuzzleUsableBy` like the save); stale pace / duplicate / first-try answers dropped, moment + status kept; 422 on a
+  refusal, 303 to the block. API PATCH = moment only (TODO).

@@ -249,7 +249,7 @@
         {% if this.isOwner %}
             <p class="pstats-cross-link">
                 {{ 'statistics.page.insights_question'|trans }}
-                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>
+                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>{% if insights_page_is_new() %} <span class="badge bg-primary">{{ 'new_badge'|trans }}</span>{% endif %}
             </p>
         {% endif %}
     {% endif %}

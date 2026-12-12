@@ -10,10 +10,13 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `statistics_page_is_new()` - the redesigned statistics page (docs/features/player-statistics.md) carries a "New" badge
- * on its links (account menu, the profile's Statistics tab, the membership benefit) for its first month
+ * A freshly launched or redesigned page carries a "New" badge on its links for its first weeks:
+ * - `statistics_page_is_new()` - the redesigned statistics page (docs/features/player-statistics.md): account menu,
+ *   the profile's Statistics tab, the membership benefit
+ * - `insights_page_is_new()` - Insights (docs/features/insights/page.md): account menu, the profile's Insights tab,
+ *   the statistics page's cross-link, the membership benefit
  */
-final class StatisticsPageTwigExtension extends AbstractExtension
+final class NewPageBadgeTwigExtension extends AbstractExtension
 {
     public const string NEW_UNTIL = '2027-01-11 00:00:00 UTC';
 
@@ -29,6 +32,7 @@ final class StatisticsPageTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('statistics_page_is_new', $this->isNew(...)),
+            new TwigFunction('insights_page_is_new', $this->isNew(...)),
         ];
     }
 

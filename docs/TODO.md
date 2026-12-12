@@ -28,7 +28,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)
-- [ ] Remove `statistics_page_is_new()` and its three uses after 2027-01-11
+- [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
 

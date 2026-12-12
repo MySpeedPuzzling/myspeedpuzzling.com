@@ -40,6 +40,9 @@ final class InsightsControllerTest extends WebTestCase
         // In the header and in its compact bar
         self::assertCount(2, $profile->filter('a.player-tab[href="' . self::URL . '"]'));
         self::assertCount(1, $profile->filter('[data-testid="menu-insights"]'));
+        // "New" on both until NewPageBadgeTwigExtension::NEW_UNTIL (the test clock is before it)
+        self::assertCount(2, $profile->filter('a.player-tab[href="' . self::URL . '"] .player-tab__new'));
+        self::assertCount(1, $profile->filter('[data-testid="menu-insights"] .badge'));
 
         $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();

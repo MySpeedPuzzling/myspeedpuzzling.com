@@ -6,12 +6,12 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
 |---|---|---|---|---|
 | 0 | Decisions + design doc | done 2026-12-11 | direct to main | - |
 | 1 | Model v2 + its proof (H1-H5, three time splits) | **merged 2026-12-11** (side-by-side rows only): v2 = v1 + H1 + H5 window levels; H2, H3, H5 recalibration killed, H4 killed on cost | #759 | [evaluation.md](./evaluation.md) |
-| 2 | Forward path (state sums, one-statement list query, parity) - no caller | in review: `GroupLineUpEstimateSource` + `estimatesForLineUps()`, one calculator (`predictRow()`), state written by the daily job | #765 (draft) | puzzle-intelligence README "the forward path": 3,826 probes on a dev copy, \|Δ ln\| median 0 / p95 6.6e-11 / max 5.5e-3 (2 above 1e-6, both the stored puzzle difficulty differing from the replay's timeline), rough never differs, the same with H3 on (2,493 probes with a puzzle offset); 50 puzzles 3.7 ms, 8 line-ups × 1 puzzle 4.4 ms median |
-| 3 | Write on add (frozen) + recap card "next try together" - first visible | waiting for 2 | - | - |
-| 4 | Puzzle page card, chooser (web / iOS / Android), estimate sheet | built against the contract, merges after 2 | #760 (draft) | README "As built: steps 4-5" |
-| 5 | Lists "Estimates for", Picker "Who's solving?", marketplace | with 4 (same PR) | #760 (draft) | same |
+| 2 | Forward path (state sums, one-statement list query, parity) | **merged + deployed 2026-12-12** (#765): `GroupLineUpEstimateSource` + `estimatesForLineUps()`, one calculator (`predictRow()`), state written by the daily job | #765 | puzzle-intelligence README "the forward path"; production parity 2026-12-12 05:10 (`check-group-forward-parity --days=60 --line-ups=400`): 3,789 probes, \|Δ ln\| median 0 / p95 1.1e-10 / max 2.1e-4, 35 above 1e-6 (all member/synergy sums of results added after the 04:56 run), rough never differs |
+| 3 | Write on add (frozen `group_shown`) + recap card "next try together" | in progress (branch `ptp-shown`) | - | - |
+| 4 | Puzzle page card, chooser (web / iOS / Android), estimate sheet | **merged + deployed 2026-12-12** (#760) - visible to everybody (no flag); rough = `GroupRowPrediction::shownAsRough()` | #760 | README "As built: steps 4-5" |
+| 5 | Lists "Estimates for", Picker "Who's solving?", marketplace | **merged + deployed 2026-12-12** with 4 | #760 | same |
 | 6 | Insights synergy (baseline = rule part, synergy = s), methodology, membership benefits, docs, rule file | waiting for 3 | - | - |
-| 7 | Production: v2 fit + rows by hand (1G, `SENTRY_DSN=`), lily cron, forward vs next-day live check | after 2 / 3 | - | - |
+| 7 | Production: v2 fit + rows by hand, lily cron, forward vs next-day live check | v2 fit + first fill by hand 2026-12-11; cron 04:56 with forward state from 2026-12-12; messenger-consumer `mem_limit` 1g (lily 4f99f8b); forward vs next-day live rows: pending | - | Production log |
 
 ## Before step 3 (blocking)
 
@@ -49,3 +49,8 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
   `SENTRY_DSN=`): v2 fit + first fill - 84,271 v2 rows (68,242 predictable), v1 rows untouched (6,419 live, 77,852
   reconstructed). 35 s, resident peak 393 MB (container limit 512 MB). v2 live rows start with the 04:56 run of
   2026-12-12 (results added after this fit).
+- 2026-12-12 04:56 (cron, first run with the forward state): 28 s, load 12.9 s, v1 fit 20.2 s, v2 fit 26.1 s, forward
+  state 0.3 s (10,936 teams / 3,705 members / 0 puzzles - H3 off), resident peak 365 MB (limit now 1 GB),
+  validation_error 0.13307, 86 times written (the first v2 live rows: 31 live + 12 reconstructed per predictor).
+- 2026-12-12 ~05:05: #760 deployed - pair/team estimates visible on the puzzle page, the chooser, the lists, the Picker
+  and the marketplace. No new Sentry issue in the hour after.

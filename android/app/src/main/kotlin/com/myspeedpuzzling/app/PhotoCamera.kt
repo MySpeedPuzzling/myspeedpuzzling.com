@@ -15,7 +15,6 @@ import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
 import dev.hotwire.core.bridge.Message
 import dev.hotwire.core.files.util.HotwireFileProvider
-import dev.hotwire.core.security.isTrustedForNativeAccess
 import dev.hotwire.core.turbo.session.Session
 import dev.hotwire.core.turbo.webview.HotwireWebChromeClient
 import dev.hotwire.navigation.destinations.HotwireDestination
@@ -49,6 +48,17 @@ object FileChooserCamera {
         val images = first == "image/*" || acceptTypes.contains("image/jpeg") || acceptTypes.contains("image/jpg")
 
         return images || (capture && first == "*/*")
+    }
+
+    /** A page of the app's own site (scheme, host and port of BASE_URL) - nobody else gets the camera from us */
+    fun isOwnPage(url: String?, baseUrl: String): Boolean {
+        val page = try { java.net.URI(url ?: return false) } catch (e: Exception) { return false }
+        val own = try { java.net.URI(baseUrl) } catch (e: Exception) { return false }
+
+        return page.scheme != null && page.host != null &&
+            page.scheme.equals(own.scheme, ignoreCase = true) &&
+            page.host.equals(own.host, ignoreCase = true) &&
+            page.port == own.port
     }
 
     fun firstStep(acceptTypes: List<String>, capture: Boolean, cameraGranted: Boolean): FileChooserStep {
@@ -138,8 +148,9 @@ class WebPhotoCamera(private val fragment: Fragment) {
         answerWaiting()
 
         val context = fragment.context
-        // Not our site, or no screen: Hotwire's picker decides (it refuses an untrusted page)
-        if (context == null || !isTrustedForNativeAccess(session.webView.url)) {
+        // Not our site, or no screen: Hotwire's picker decides (it refuses an untrusted page itself - its check is
+        // internal to Hotwire, lint RestrictedApi)
+        if (context == null || !FileChooserCamera.isOwnPage(session.webView.url, BuildConfig.BASE_URL)) {
             return picker(callback, params)
         }
 

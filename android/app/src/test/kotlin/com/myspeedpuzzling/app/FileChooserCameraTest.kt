@@ -56,4 +56,19 @@ class FileChooserCameraTest {
         // The picker without the camera (PickerWithoutCamera): every file, no capture
         assertFalse(FileChooserCamera.pickerOffersCamera(listOf("*/*"), capture = false))
     }
+
+    @Test
+    fun onlyTheAppsOwnSiteGetsTheCamera() {
+        val base = "https://myspeedpuzzling.com"
+        assertTrue(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com/en/puzzle-add", base))
+        assertTrue(FileChooserCamera.isOwnPage("https://MySpeedPuzzling.com/cs/edit-time/1", base))
+        assertFalse(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com.evil.example/en/puzzle-add", base))
+        assertFalse(FileChooserCamera.isOwnPage("http://myspeedpuzzling.com/en/puzzle-add", base))
+        assertFalse(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com:8443/en/puzzle-add", base))
+        assertFalse(FileChooserCamera.isOwnPage("https://sandbox.myspeedpuzzling.com/en/puzzle-add", base))
+        assertFalse(FileChooserCamera.isOwnPage(null, base))
+        assertFalse(FileChooserCamera.isOwnPage("not a url", base))
+        // A debug build pointed at a dev server
+        assertTrue(FileChooserCamera.isOwnPage("http://10.0.2.2:8080/en/puzzle-add", "http://10.0.2.2:8080"))
+    }
 }

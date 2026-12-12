@@ -82,7 +82,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 
 ## "New" badge
 
-`statistics_page_is_new()` (`StatisticsPageTwigExtension::NEW_UNTIL`, 2027-01-11) shows "New" on the account
+`statistics_page_is_new()` (`NewPageBadgeTwigExtension::NEW_UNTIL`, 2027-01-11) shows "New" on the account
 menu's "My statistics", the profile's Statistics tab and the membership benefit. Remove the function and its three
 uses after that date.
 

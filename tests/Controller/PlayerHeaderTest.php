@@ -340,7 +340,7 @@ final class PlayerHeaderTest extends WebTestCase
     private function tabLabels(Crawler $crawler): array
     {
         return $crawler->filter('.player-head-tabs .player-tab')->each(
-            // Without the "New" badge a freshly redesigned page carries for a while (statistics_page_is_new())
+            // Without the "New" badge a freshly redesigned page carries for a while (statistics_page_is_new(), insights_page_is_new())
             static fn (Crawler $tab): string => trim(str_replace($tab->filter('.player-tab__new')->each(static fn (Crawler $badge): string => $badge->text()), '', $tab->text())),
         );
     }

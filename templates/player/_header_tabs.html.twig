@@ -17,7 +17,7 @@
                {%- if is_native_app() and header.currentTab is not null and header.currentTab.value != 'profile' %} data-turbo-action="replace"{% endif %}
                {%- if tab.nofollow %} rel="nofollow"{% endif %}
                {%- if is_current %} aria-current="{{ current_route == tab.routeName ? 'page' : 'true' }}"{% endif %}
-            >{{ tab.translationKey|trans }}{% if tab.value == 'statistics' and statistics_page_is_new() %}<span class="badge bg-primary player-tab__new">{{ 'new_badge'|trans }}</span>{% endif %}</a>
+            >{{ tab.translationKey|trans }}{% if (tab.value == 'statistics' and statistics_page_is_new()) or (tab.value == 'insights' and insights_page_is_new()) %}<span class="badge bg-primary player-tab__new">{{ 'new_badge'|trans }}</span>{% endif %}</a>
         {% endfor %}
     </div>
 </nav>

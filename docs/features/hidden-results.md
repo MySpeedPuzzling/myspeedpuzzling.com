@@ -500,3 +500,14 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   empty, and `GenericObjectSerializer` withholds `customValues` of any object anyway). The JSON body of a hidden create
   carries only what a shown create's body carries already plus the moment.
 
+
+### Privacy and docs
+- `GET /me/hidden-results` reads through `GetHiddenResults::forPlayer()`, so the website block's rules hold: a blocked
+  tracker's row is left out, a private tracker has no name, code or id (`tracker_name` null) unless the reader is on
+  the allow list, a draft event's round and name are null, a puzzle kept secret has no id, name, brand or pieces.
+  Guarded by `HiddenResultApiPrivacyTest` and thin cases in `BlocklistCanaryTest`, `PrivateProfileCanaryTest` and
+  `DraftCanaryTest` (`HiddenResultApiCanary` saves the row the way a client does), plus `HiddenResultCanaryTest` (nobody
+  else lists it).
+- OpenAPI: the create's 201 schema stays `SolvingTimeResponse`; `hidden_until` / `hidden_until_round_id` of the answer
+  are described in the operation's text (the input schema has both fields). The three manage operations have their own
+  schemas (`MyHiddenResults`, `HiddenResultResponse`, `UpdateHiddenResult`).

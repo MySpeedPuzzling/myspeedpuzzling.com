@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
+use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\PatTestHelper;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,7 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * GET /api/v1/me/hidden-results keeps the read rules of the website's "Hidden for now" block (docs/features/hidden-results.md
  * §16, the guarantees of .claude/rules/queries.md): a tracker the token owner blocks is left out, a private tracker is
  * unnamed (no name, code or id) unless the owner is on the allow list, a puzzle a competition keeps secret from the
- * owner has no id, name, brand or pieces. Nobody else's waiting result is ever listed.
+ * owner has no id, name, brand or pieces, the round of a draft event is not named. Nobody else's waiting result is ever listed.
  */
 final class HiddenResultApiPrivacyTest extends WebTestCase
 {
@@ -90,6 +93,37 @@ final class HiddenResultApiPrivacyTest extends WebTestCase
         self::assertNull($row['pieces_count']);
         self::assertStringNotContainsString($name, $content);
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1500_02, $content);
+    }
+
+    public function testTheRoundOfADraftEventIsNotNamedToACoPuzzler(): void
+    {
+        $startsAt = $this->db()->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        self::assertIsString($startsAt);
+        $id = $this->saveHidden(
+            HiddenUntil::ofRound(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, new DateTimeImmutable($startsAt, new \DateTimeZone('UTC')), $this->clock()->now()),
+            payloadOverrides: ['groupPlayers' => ['#' . $this->codeOf(PlayerFixture::PLAYER_WITH_FAVORITES)]],
+        );
+        $event = $this->db()->fetchAssociative(
+            'SELECT c.id, c.name, r.name AS round_name FROM competition c INNER JOIN competition_round r ON r.competition_id = c.id WHERE r.id = :id',
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+        self::assertIsArray($event);
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $this->rowOf($this->listOf(PlayerFixture::PLAYER_WITH_FAVORITES), $id)['hidden_until_round_id'], 'No canary: the round is not shown.');
+
+        // The event becomes a draft of its organiser
+        $this->db()->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => $event['id']]);
+
+        $content = $this->listOf(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $row = $this->rowOf($content, $id);
+        self::assertNull($row['hidden_until_round_id']);
+        self::assertNull($row['round_name']);
+        self::assertNull($row['competition_name']);
+        self::assertStringNotContainsString(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $content);
+        self::assertStringNotContainsString(self::text($event['id']), $content);
+        self::assertStringNotContainsString(self::text($event['name']), $content);
+
+        // Its tracker still sees the round they picked
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $this->rowOf($this->listOf(PlayerFixture::PLAYER_REGULAR), $id)['hidden_until_round_id']);
     }
 
     public function testNobodyElseSeesAWaitingResult(): void

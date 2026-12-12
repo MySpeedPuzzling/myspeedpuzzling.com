@@ -422,8 +422,9 @@ final class HiddenResultsApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
         self::assertFalse($this->resultExists($id));
 
+        // The docs' camelCase spelling, as a merge patch
         $this->asOAuth2(PlayerFixture::PLAYER_REGULAR, ['solving-times:write']);
-        $this->request('PATCH', self::LIST . '/' . $id, ['release_now' => true]);
+        $this->request('PATCH', self::LIST . '/' . $id, ['releaseNow' => true], 'application/merge-patch+json');
         self::assertResponseIsSuccessful();
         self::assertSame('released', $this->json()['status']);
 

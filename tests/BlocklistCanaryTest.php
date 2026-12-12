@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -1889,6 +1890,19 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('Corner Crew', $content, 'No canary: the league has no teams.');
         self::assertStringNotContainsString('Tea & Tiles', $content, 'The token of a blocker is given the team of the player he blocked.');
         self::assertStringNotContainsString('Ivy Brook', $content);
+    }
+
+    /**
+     * API v1's list of waiting results (hidden results P2): a co-puzzler's token leaves out the row of a tracker they
+     * block (UserBlockFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE); another co-puzzler still sees it.
+     */
+    public function testApiV1HiddenResultsLeaveOutABlockedTracker(): void
+    {
+        $browser = self::createClient();
+        $id = HiddenResultApiCanary::saveWaiting($browser, self::getContainer()->get(Connection::class), PlayerFixture::PLAYER_PRIVATE, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN]);
+
+        self::assertStringContainsString($id, HiddenResultApiCanary::listOf($browser, PlayerFixture::PLAYER_ADMIN), 'No canary: the co-puzzler does not see the row.');
+        self::assertStringNotContainsString($id, HiddenResultApiCanary::listOf($browser, PlayerFixture::PLAYER_REGULAR), 'The token of a blocker is given the waiting result of the player he blocked.');
     }
 
     private static function withoutGeneratedAt(string $content): string

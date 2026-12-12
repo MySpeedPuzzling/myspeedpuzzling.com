@@ -187,6 +187,23 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame([], $this->paths($changed, 'cachedAfter'));
     }
 
+    /**
+     * Chromium (the Android WebView) keeps every picture whose srcset / sizes depends on the viewport - and with it the
+     * whole copy - until the picture stops depending on it: each copy ever made stayed for the document's life
+     * (docs/features/mobile-apps/performance.md). A copy that goes lets go of it; a kept copy and the page on screen never
+     */
+    public function testADroppedCopyLetsGoOfItsResponsivePictures(): void
+    {
+        $body = '<img src="/a.webp" srcset="/a.webp 1x, /a2.webp 2x" sizes="(min-width: 992px) 340px, 112px" alt="">';
+        $result = $this->harness(['scenario' => 'dropped-copy-releases-pictures', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => $body]);
+
+        self::assertTrue($this->value($result, 'keptCopy'));
+        self::assertTrue($this->value($result, 'restoredPage'));
+        self::assertSame([], $this->paths($result, 'cachedAfterDrop'));
+        self::assertSame([], $this->value($result, 'droppedCopy'));
+        self::assertSame('/a.webp', $this->value($result, 'droppedCopySrc'));
+    }
+
     public function testNothingOpenOverAPageIsKept(): void
     {
         foreach (['modal', 'search', 'busy', 'date-picker', 'typed'] as $what) {

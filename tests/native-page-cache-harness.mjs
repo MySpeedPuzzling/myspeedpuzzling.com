@@ -341,6 +341,27 @@ switch (input.scenario) {
         out.cachedAfter = cachedPaths();
         break;
     }
+    // A copy that goes lets go of the viewport (left_page_release.js): Chromium keeps every picture whose srcset / sizes
+    // depends on it - and with it the whole copy - for the document's life. A kept copy and the page on screen keep theirs
+    case 'dropped-copy-releases-pictures': {
+        await leaveFaq();
+        const key = Object.keys(Turbo.session.view.snapshotCache.entries)[0];
+        const copy = Turbo.session.view.snapshotCache.entries[key].element;
+        await settle(700);
+        out.keptCopy = copy.querySelector('img').hasAttribute('srcset');
+        await back();
+        await settle(700);
+        out.restoredPage = w.document.querySelector('img') !== null && w.document.querySelector('img').hasAttribute('srcset');
+        await leaveFaq();
+        const second = Object.values(Turbo.session.view.snapshotCache.entries)[0].element;
+        // Any form submission drops every copy
+        w.document.dispatchEvent(new w.CustomEvent('turbo:submit-start', { detail: {} }));
+        out.cachedAfterDrop = cachedPaths();
+        await settle(700);
+        out.droppedCopy = ['srcset', 'sizes'].filter((name) => second.querySelector('img').hasAttribute(name));
+        out.droppedCopySrc = second.querySelector('img').getAttribute('src');
+        break;
+    }
     default:
         throw new Error(`unknown scenario ${input.scenario}`);
 }

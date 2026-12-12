@@ -51,6 +51,7 @@ import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
+import { installLeftPageRelease } from './left_page_release.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
@@ -119,6 +120,11 @@ installViewerLockRelease(document);
 // The same for a scroll lock on <body> that no open modal / sheet / search owns any more - taken off when a page is put in
 // place, refreshed, shown again or a stream was rendered (stale_scroll_lock.js; the apps' kept copies never carry one)
 installStaleScrollLockRelease(document, window);
+
+// Bootstrap instances left on the page that went (a dropdown or collapse opened through its data API, a modal nobody
+// disposed) and Chromium's hold on responsive pictures kept that whole <body> alive for the document's life - in the
+// apps one document per tab for the session (left_page_release.js)
+installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab, Toast]);
 
 // A sideways swipe on a strip (Trending, Your events, chips) is not taken by Android's pull-to-refresh at the top of a
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers

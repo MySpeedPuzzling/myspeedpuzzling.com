@@ -42,22 +42,17 @@ final class HiddenUntilRoundsController extends AbstractController
         $rounds = $profile !== null ? $this->getHiddenUntilRounds->forPlayer($profile->playerId, $this->clock->now()) : [];
 
         $events = [];
-        $organises = false;
-
         foreach ($rounds as $round) {
-            $organises = $organises || $round->organisedByPlayer;
             $events[$round->competitionId] ??= ['name' => $round->competitionName, 'rounds' => []];
             $events[$round->competitionId]['rounds'][] = [
                 'id' => $round->roundId,
                 'label' => $round->roundName . ' · ' . $this->hiddenUntilLabel->format($round->startsAt, $round->timezone),
                 'startsAt' => $round->startsAt->format(DATE_ATOM),
-                'organised' => $round->organisedByPlayer,
             ];
         }
 
         $response = new JsonResponse([
             'events' => array_values($events),
-            'organises' => $organises,
         ]);
 
         $response->setPrivate();

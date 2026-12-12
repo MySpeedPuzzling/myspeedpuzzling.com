@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md): refreshed by CommunityWidgetWorker, not by the
-     system's update period -->
+     system's update period. android:configure asks what it shows when it is placed; reconfigurable lets the player change
+     it later (Android 12+); configuration_optional is left out on purpose - the choice is the point of placing one -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
@@ -15,4 +16,6 @@
     android:previewImage="@drawable/widget_mark"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:configure="com.myspeedpuzzling.app.widget.CommunityWidgetConfigActivity"
+    android:widgetFeatures="reconfigurable" />

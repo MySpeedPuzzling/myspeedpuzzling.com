@@ -1100,6 +1100,51 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Android's personal widget (widget.md "Personal widget") lists the followed puzzlers' newest results as the viewer:
+     * a stranger following her never sees her there, the friend she allowed does - the same rule as her profile.
+     */
+    public function testThePersonalWidgetShowsHerOnlyToTheFriend(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([[PlayerFixture::PLAYER_REGULAR, 2200], [self::OWNER, 1500]] as [$playerId, $seconds]) {
+            $connection->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count)
+                 VALUES (:id, :player, :puzzle, :seconds, " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', true, false, 'solo', 1)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'seconds' => $seconds],
+            );
+        }
+        $connection->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ') ON CONFLICT DO NOTHING',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => self::FRIEND],
+        );
+
+        foreach ([self::FRIEND => true, self::STRANGERS['member'] => false] as $viewer => $seesHer) {
+            $connection->executeStatement(
+                "UPDATE player SET favorite_players = json_build_array(:owner::text, :regular::text) WHERE id = :id",
+                ['owner' => self::OWNER, 'regular' => PlayerFixture::PLAYER_REGULAR, 'id' => $viewer],
+            );
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $viewer);
+            $userId = $connection->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => $viewer]);
+            self::assertIsString($userId);
+            $account = self::getContainer()->get(\SpeedPuzzling\Web\Repository\UserAccountRepository::class)->findByUserId($userId);
+            self::assertNotNull($account);
+            $token = self::getContainer()->get(\SpeedPuzzling\Web\Services\Native\NativeWidgetToken::class)->issue($account);
+            $browser->restart();
+
+            $content = $this->get($browser, '/native/widget/me_v1.json', ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the personal widget names nobody.');
+            if ($seesHer) {
+                self::assertStringContainsString(self::OWNER_NAME, $content, 'The friend she allowed sees her, as on her profile.');
+            } else {
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The personal widget names a private player to a stranger.');
+                self::assertStringNotContainsString(self::OWNER, $content);
+            }
+        }
+    }
+
+    /**
      * The apps' home-screen widget (docs/features/mobile-apps/widget.md) is one anonymous snapshot for everybody: it
      * never names a private player, not even for the friend she allowed - whoever asks first fills the shared cache.
      * John's solve beside hers proves the widget names players at all.

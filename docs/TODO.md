@@ -4,6 +4,17 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Personal home-screen widget (`docs/features/mobile-apps/widget.md` "Personal widget", 2026-12-12)
+
+- [ ] Walk it on an Android phone with a real signed-in page (the emulator walk of 2026-12-12 used an injected token:
+  placement, Back, modes, sizes, Reconfigure and the tap are done): the token arrives from a page, sign out in the app
+  (personal widgets ask to sign in within seconds), sign in as another account (no numbers of the first one), airplane
+  mode (last numbers stay), dark mode
+- [ ] iOS: personal modes need an App Group (+ Keychain sharing) so the WidgetKit extension can read the token, and an
+  `AppIntentConfiguration` with the same three choices - one iOS release; the server side (`me_v1.json`, the `widget`
+  bridge component, `?show=`) is ready
+- [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
+
 ## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)
 
 - [ ] After a week live: count `group_shown` rows per day vs pair/team adds solved today/yesterday (expect most; the

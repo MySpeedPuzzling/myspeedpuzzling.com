@@ -254,6 +254,15 @@ final class NativeContractTest extends WebTestCase
 
         $browser->request('GET', '/native/widget/open');
         self::assertResponseRedirects();
+
+        // The personal widget (widget.md "Personal widget"): its JSON answers 401 without the token (the widget then
+        // asks to sign in to the app), and its taps carry ?show=
+        $browser->request('GET', '/native/widget/me_v1.json');
+        self::assertResponseStatusCodeSame(401);
+        foreach (['me', 'following'] as $show) {
+            $browser->request('GET', '/native/widget/open?show=' . $show);
+            self::assertResponseRedirects();
+        }
     }
 
     public function testTheUserAgentFormat(): void

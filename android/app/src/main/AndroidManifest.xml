@@ -167,6 +167,19 @@
         <!-- Passwords saved for the website are offered in the app and back (res/values/asset_statements.xml) -->
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
+        <!-- What a home-screen widget shows (widget.md "Personal widget"): asked when it is placed, again from the
+             widget's long-press "Reconfigure" (widgetFeatures="reconfigurable") -->
+        <activity
+            android:name=".widget.CommunityWidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/MspTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- The home-screen widget (docs/features/mobile-apps/widget.md) -->
         <receiver
             android:name=".widget.CommunityWidgetReceiver"

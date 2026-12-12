@@ -116,6 +116,7 @@ final class OAuth2ClientFixture extends Fixture
             new Scope('collections:read'),
             new Scope('solving-times:write'),
             new Scope('collections:write'),
+            new Scope('competitions:write'),
         );
         $this->clientManager->save($writeClient);
         $this->addReference(self::WRITE_CLIENT_ID, $writeClient);

@@ -321,7 +321,7 @@
                                             <label class="form-check-label" for="reveal-scheduled-{{ puzzle.roundPuzzleId }}">{{ 'competition.reveal.form.scheduled'|trans }}</label>
                                             <div class="mt-1">
                                                 <label class="form-label small mb-1" for="reveal-at-{{ puzzle.roundPuzzleId }}">{{ 'competition.reveal.form.scheduled_at'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}) }}</label>
-                                                <input class="form-control form-control-sm" style="max-width: 16rem;" type="datetime-local" name="reveal_at" id="reveal-at-{{ puzzle.roundPuzzleId }}" value="{{ scheduled_value }}">
+                                                <input class="form-control form-control-sm date-picker" style="max-width: 16rem;" type="text" name="reveal_at" id="reveal-at-{{ puzzle.roundPuzzleId }}" value="{{ scheduled_value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true, altInputClass: 'form-control form-control-sm'}|json_encode }}">
                                             </div>
                                             <div class="form-text mt-1">{{ 'competition.reveal.form.participants_after_reveal'|trans }}</div>
                                         </div>

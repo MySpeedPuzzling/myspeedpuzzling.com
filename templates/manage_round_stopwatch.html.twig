@@ -153,7 +153,7 @@
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <label for="round-stopwatch-start-at" class="form-label fw-semibold">{{ 'competition.stopwatch.start_at'|trans }}</label>
                     <div class="d-flex flex-wrap gap-2">
-                        <input type="datetime-local" id="round-stopwatch-start-at" name="at" class="form-control" style="max-width: 16rem;" step="1" value="{{ start_at_value }}" min="{{ start_at_min }}" aria-describedby="round-stopwatch-start-at-help">
+                        <input type="text" id="round-stopwatch-start-at" name="at" class="form-control date-picker" style="max-width: 16rem;" step="1" value="{{ start_at_value }}" autocomplete="off" aria-describedby="round-stopwatch-start-at-help" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i:S', enableTime: true, enableSeconds: true, time_24hr: true, altInput: true, altInputClass: 'form-control', minDate: start_at_min ~ ':00'}|json_encode }}">
                         <button type="submit" class="btn btn-outline-primary">
                             <i class="bi bi-alarm me-1"></i>{{ 'competition.stopwatch.schedule'|trans }}
                         </button>

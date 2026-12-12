@@ -42,6 +42,50 @@ readonly final class HiddenResultRepository
     }
 
     /**
+     * Whether any waiting row keeps the new puzzle secret (docs/features/hidden-results.md §18).
+     */
+    public function isPuzzleSecrecyKept(string $puzzleId): bool
+    {
+        if (!Uuid::isValid($puzzleId)) {
+            return false;
+        }
+
+        return $this->entityManager->createQueryBuilder()
+            ->select('COUNT(hidden_result.id)')
+            ->from(HiddenResult::class, 'hidden_result')
+            ->where('hidden_result.puzzle = :puzzleId')
+            ->andWhere('hidden_result.keepsPuzzleSecret = true')
+            ->setParameter('puzzleId', $puzzleId)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
+    /**
+     * The player's waiting row that keeps the new puzzle secret (docs/features/hidden-results.md §18), if any.
+     */
+    public function puzzleSecrecyKeptBy(string $playerId, string $puzzleId): null|HiddenResult
+    {
+        if (!Uuid::isValid($playerId) || !Uuid::isValid($puzzleId)) {
+            return null;
+        }
+
+        /** @var null|HiddenResult $row */
+        $row = $this->entityManager->createQueryBuilder()
+            ->select('hidden_result')
+            ->from(HiddenResult::class, 'hidden_result')
+            ->where('hidden_result.player = :playerId')
+            ->andWhere('hidden_result.puzzle = :puzzleId')
+            ->andWhere('hidden_result.keepsPuzzleSecret = true')
+            ->setParameter('playerId', $playerId)
+            ->setParameter('puzzleId', $puzzleId)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $row;
+    }
+
+    /**
      * @return list<HiddenResult>
      */
     public function trackedBy(string $playerId): array

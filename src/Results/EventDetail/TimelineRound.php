@@ -26,7 +26,7 @@ readonly final class TimelineRound
         public null|EventTime $time,
         // behind "Show N earlier rounds"
         public bool $folded,
-        // the round results page - public pages, rounds with a slug and something to show
+        // the round results page - public pages (and a draft's page for its team, its preview), rounds with a slug and something to show
         public null|string $resultsUrl,
         // the organiser published the official results
         public bool $officialResults,

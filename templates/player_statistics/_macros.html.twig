@@ -1,11 +1,18 @@
 {# Shared pieces of the statistics page (components/PlayerStatistics.html.twig and its partials) #}
 
 {# "251 h 18 min" / "42 min" #}
-{% macro duration(seconds) -%}
+{# breakable: the hours and the minutes may go on two lines, each kept whole ("15 Std." / "51 Min." in a phone's tile) #}
+{% macro duration(seconds, breakable = false) -%}
     {%- set hours = (seconds // 3600) -%}
     {%- set minutes = (seconds % 3600) // 60 -%}
     {%- if hours > 0 -%}
-        {{- 'statistics.page.hours_minutes'|trans({'%hours%': hours|locale_number, '%minutes%': minutes}) -}}
+        {%- set whole = 'statistics.page.hours_minutes'|trans({'%hours%': hours|locale_number, '%minutes%': minutes}) -%}
+        {%- set tail = ' ' ~ 'statistics.page.minutes'|trans({'%minutes%': minutes}) -%}
+        {%- if breakable and whole|length > tail|length and whole ends with tail -%}
+            <span class="text-nowrap">{{ whole|slice(0, whole|length - tail|length) }}</span> <span class="text-nowrap">{{ tail|trim }}</span>
+        {%- else -%}
+            {{- whole -}}
+        {%- endif -%}
     {%- else -%}
         {{- 'statistics.page.minutes'|trans({'%minutes%': minutes}) -}}
     {%- endif -%}
@@ -36,13 +43,19 @@
         <span class="pstats-size__best" role="cell">
             {%- if row.bestTime is not null -%}
                 <span class="pstats-size__phone-label">{{ 'statistics.page.sizes.best'|trans }} </span>{{ row.bestTime|shortTime }}
+            {%- elseif row.timedSolves > 0 -%}
+                {#- Timed, but not in the times' type: on "All" a size solved timed only in a pair or a team -#}
+                <span class="pstats-size__no-time">{{ 'statistics.page.sizes.no_solo_time'|trans }}</span>
             {%- else -%}
                 <span class="pstats-size__no-time">{{ 'statistics.page.sizes.no_time'|trans }}</span>
             {%- endif -%}
         </span>
         <span class="pstats-size__average" role="cell">
-            {%- if row.averageTime is not null -%}
+            {#- One timed solve: its average is its best, so no number twice -#}
+            {%- if row.averageTime is not null and row.averageTime != row.bestTime -%}
                 <span class="pstats-size__phone-label">{{ 'statistics.page.sizes.average'|trans }} </span>{{ row.averageTime|shortTime }}
+            {%- elseif row.averageTime is not null -%}
+                <span class="pstats-size__wide-only" aria-hidden="true">–</span>
             {%- endif -%}
             {%- if row.relaxSolves > 0 -%}
                 <span class="pstats-size__phone-note"> · {{ 'statistics.relax_count'|trans({'%count%': row.relaxSolves|locale_number}) }}</span>
@@ -61,5 +74,29 @@
         </span>
         <span class="pstats-bar__count">{{ brand.solves|locale_number }}</span>
         <span class="pstats-bar__track" aria-hidden="true"><span class="pstats-bar__fill" style="width: {{ max > 0 ? (brand.solves / max * 100)|round(1) : 0 }}%"></span></span>
+    </li>
+{%- endmacro %}
+
+{# "Filtered: 1st tries, 500 pc" under a card's title while the members' filters narrow it #}
+{% macro filtered(note) -%}
+    {%- if note is not empty -%}
+        <p class="pstats-card__filtered"><i class="bi bi-funnel" aria-hidden="true"></i> {{ 'statistics.page.filtered'|trans({'%filters%': note}) }}</p>
+    {%- endif -%}
+{%- endmacro %}
+
+{# One personal best (members): the puzzle's picture, name, size · date · the time it beat, and the new time #}
+{% macro best_row(best) -%}
+    <li class="pstats-best">
+        <a class="pstats-best__link" href="{{ path('puzzle_detail', {puzzleId: best.puzzleId}) }}">
+            <img class="pstats-thumb" src="{{ best.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
+            <span class="pstats-best__text">
+                <span class="pstats-best__name">{{ best.puzzleName }}</span>
+                <span class="pstats-best__meta">
+                    {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|locale_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
+                    {%- if best.previousBest is not null %} · {{ 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) }}{% else %} · {{ 'statistics.page.bests.first'|trans }}{% endif -%}
+                </span>
+            </span>
+        </a>
+        <span class="pstats-best__time">{{ best.time|shortTime }}</span>
     </li>
 {%- endmacro %}

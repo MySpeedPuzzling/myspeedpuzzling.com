@@ -191,7 +191,7 @@ final class AddFormMyFieldsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $block = $crawler->filter('form[name="puzzle_add_form"] [data-testid="add-form-my-fields"]');
         self::assertCount(3, $block->filter('[data-custom-field]'));
-        self::assertCount(1, $block->filter('input[type="date"][name="my_fields[' . $started . ']"]'));
+        self::assertCount(1, $block->filter('input.date-picker[name="my_fields[' . $started . ']"]'));
 
         // Plain radios beside the Symfony form - they work without JavaScript and are no children of the form
         foreach ([$liked, $felt] as $rating) {

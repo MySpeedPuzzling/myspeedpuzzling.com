@@ -962,6 +962,7 @@ comparison:
   "table_section_puzzles": "Katalog puzzlí"
   "table_section_library": "Knihovna puzzlí (collections:read)"
   "table_section_events": "Akce (soutěže a série)"
+  "table_section_competition_management": "Soutěže, které pořádáte (competitions:write)"
   "summary_pat": "<i class=\"bi bi-key me-1 text-primary\"></i><strong>PAT</strong> — pouze vaše data. Žádné scope nejsou potřeba, plný přístup ke všem endpointům <code>/me</code>."
   "summary_auth_code": "<i class=\"bi bi-person-badge me-1 text-primary\"></i><strong>Auth Code</strong> — všechny endpointy. Přístup závisí na udělených scope. K dispozici jsou i scope pro zápis."
   "summary_client_cred": "<i class=\"bi bi-hdd-network me-1 text-primary\"></i><strong>Client Credentials</strong> — přístup pouze pro čtení k datům libovolného veřejného hráče. Žádné endpointy <code>/me</code>."
@@ -1199,7 +1200,7 @@ competition_referees:
   "hide_streak": "Skrýt mou sérii"
   "hide_streak_help": "Vaše série se nebude zobrazovat na stránce se statistikami."
   "personal_access_tokens": "Osobní přístupové tokeny"
-  "personal_access_tokens_description": "Tokeny pro přístup k vašim vlastním datům přes API."
+  "personal_access_tokens_description": "Tokeny pro přístup k vašim vlastním datům přes API - a ke správě soutěží, které pořádáte (odhalení tajných puzzle, ovládání stopek kola). Nikomu je neprozrazujte."
   "pat_created_title": "Váš osobní přístupový token"
   "pat_created_warning": "Tento token se již nikdy nezobrazí. Zkopírujte ho teď a uložte na bezpečné místo."
   "pat_created_hint": "Použijte tento token v hlavičce Authorization: Token msp_pat_..."
@@ -1704,7 +1705,8 @@ competition_referees:
     "scope_team": "Týmy"
     "filters": "Filtry"
     "clear_filters": "Zrušit filtry"
-    "show_results": "Zobrazit výsledky"
+    "filtered": "Vyfiltrováno: %filters%"
+    "done": "Hotovo"
     "filter":
       "solves": "Která složení"
       "first_tries": "Jen první pokusy"
@@ -1717,6 +1719,7 @@ competition_referees:
       "timing_any": "Na čas i relax"
       "timing_timed": "Jen na čas"
       "timing_relax": "Jen relax"
+      "more_brands": "Další značky (%count%)"
     "pieces_short": "%pieces% dílků"
     "pieces_count": "%number% dílek|%number% dílky|%number% dílků"
     "puzzles_count": "%number% puzzle|%number% puzzle|%number% puzzlí"
@@ -1730,6 +1733,8 @@ competition_referees:
       "all": "za celou dobu"
     "vs": "oproti %period%"
     "vs_days_before": "oproti předchozímu dni|oproti předchozím %count% dnům|oproti předchozím %count% dnům"
+    "vs_month_so_far": "vs. %month% (1.–%day%.)"
+    "vs_year_so_far": "oproti stejnému období %year%"
     "delta":
       "up": "Více"
       "down": "Méně"
@@ -1756,8 +1761,9 @@ competition_referees:
       "metric_time": "Čas"
       "metric_pieces": "Dílky"
       "aria": "Sloupcový graf aktivity ve zvoleném období"
-      "tap_month": "Klepnutím na sloupec otevřeš daný měsíc."
-      "tap_year": "Klepnutím na sloupec otevřeš daný rok."
+      "tap_month": "Výběrem sloupce otevřeš daný měsíc."
+      "tap_year": "Výběrem sloupce otevřeš daný rok."
+      "so_far": "zatím"
     "sizes":
       "title": "Velikosti puzzlí"
       "times": "nejlepší · průměr"
@@ -1769,6 +1775,7 @@ competition_referees:
       "average": "Průměr"
       "pieces": "Dílků"
       "no_time": "jen relax"
+      "no_solo_time": "bez času jednotlivce"
       "show_all": "Zobrazit všech %count% velikostí"
     "brands":
       "title": "Značky"
@@ -1779,6 +1786,8 @@ competition_referees:
       "title": "Osobní rekordy %period%"
       "before": "předtím %time%"
       "first": "první složení na čas"
+      "more": "Zobrazit další (%count%)"
+      "firsts": "První složení na čas u %number% nové velikosti|První složení na čas u %number% nových velikostí|První složení na čas u %number% nových velikostí"
     "mix":
       "title": "Jak se skládalo"
       "first_tries": "První pokusy"
@@ -1786,7 +1795,7 @@ competition_referees:
       "at_events": "Na akcích"
       "relax": "Relax"
       "with_photo": "S fotkou"
-      "hint": "Klepnutím na řádek podle něj stránku vyfiltruješ."
+      "hint": "Výběrem řádku podle něj stránku vyfiltruješ."
     "records":
       "title": "Rekordy"
       "biggest": "Největší puzzle"
@@ -1806,7 +1815,7 @@ competition_referees:
       "activity_month": "puzzle, čas a dílky za měsíc|puzzle, čas a dílky za každý z %number% měsíců|puzzle, čas a dílky za každý z %number% měsíců"
       "activity_year": "puzzle, čas a dílky za rok|puzzle, čas a dílky za každý z %number% let|puzzle, čas a dílky za každý z %number% let"
       "changes": "Změny"
-      "changes_sub": "oproti předchozímu měsíci nebo roku u každého čísla"
+      "changes_sub": "oproti předchozímu měsíci nebo roku u puzzlí, dílků, času a dní"
       "bests": "Osobní rekordy"
       "bests_sub": "z daného období, i s předchozím časem"
       "mix": "Jak se skládalo"
@@ -2706,7 +2715,7 @@ recap_progress:
         "text": "Jak dlouho by ti puzzle mělo trvat, samotnému nebo s tvým párem či týmem, a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
-        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a každé číslo proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
+        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a puzzle, dílky, čas a dny proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
         "short": "Grafy, rekordy a filtry"
       "leaderboard_chart":
         "title": "Kde stojíš u každého puzzle"
@@ -4932,6 +4941,7 @@ qr_code:
     "scope_collections_read": "Číst sbírky hráče"
     "scope_solving_times": "Vytvářet a upravovat časy skládání"
     "scope_collections_write": "Vytvářet, upravovat a mazat sbírky"
+    "scope_competitions_write": "Spravovat soutěže, které pořádáte: vidět jejich tajné puzzle, odhalit je, ovládat stopky kola"
     "redirect_uris_heading": "Redirect URI"
     "redirect_uris_label": "Redirect URI"
     "redirect_uris_placeholder": "https://your-app.com/callback"
@@ -20433,7 +20443,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Zatím tento výsledek nezobrazovat"
-        help: "Nikdo ho neuvidí až do chvíle, kterou zvolíš - pak se přidá jako běžný výsledek. Do té doby ho vidíš jen ty, na svém profilu. Puzzle, které tu přidáš jako nové, uvidí všichni hned - tajné soutěžní puzzle nejdřív přidej do svého kola."
+        help: "Nikdo ho neuvidí až do chvíle, kterou zvolíš - pak se přidá jako běžný výsledek. Do té doby ho vidíš jen ty, na svém profilu. Puzzle, které tu přidáš jako nové, zůstane skryté taky - do zveřejnění výsledku ho vidíš jen ty."
         mode_time: "V nastavený čas"
         mode_round: "Když začne událost"
         at: "Zobrazit"
@@ -20443,6 +20453,7 @@ hidden_results:
         rounds_loading: "Načítám nadcházející kola…"
         rounds_none: "V příštích 90 dnech nejsou žádná nadcházející kola."
         rounds_failed: "Kola se nepodařilo načíst. Zvol raději nastavený čas, nebo to zkus znovu."
+        rounds_no_match: "Žádné kolo neodpovídá - zkus název akce nebo série."
         error:
             unknown_zone: "Vyber časové pásmo ze seznamu."
             unparsable: "Zadej datum a čas."
@@ -20452,6 +20463,7 @@ hidden_results:
             nothing_chosen: "Zvol, kdy ho zobrazit - kolo, nebo nastavený čas."
             too_many: "Už máš 20 výsledků, které čekají na zobrazení. Nejdřív jeden zobraz nebo smaž."
             first_try_waiting: "Jiný první pokus u těchto puzzle už čeká na zobrazení."
+            puzzle_not_secret: "Toto nové puzzle nejde nechat skryté. Ulož výsledek bez „Zatím tento výsledek nezobrazovat“, nebo to zkus znovu."
             too_fast: "Tento čas je na počet dílků příliš rychlý - zkontroluj ho."
             could_not_check: "Nepodařilo se ověřit, kdy ho zobrazit. Nic se neuložilo - zkus to prosím znovu."
             switched_off: "Skrytí výsledku teď není k dispozici, takže se nic neuložilo. Ulož znovu a výsledek se hned zobrazí všem."

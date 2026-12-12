@@ -951,6 +951,7 @@
   "table_section_puzzles": "Catalogue de puzzles"
   "table_section_library": "Bibliothèque de puzzles (collections:read)"
   "table_section_events": "Événements (compétitions et séries)"
+  "table_section_competition_management": "Compétitions que vous organisez (competitions:write)"
   "summary_pat": "<i class=\"bi bi-key me-1 text-primary\"></i><strong>PAT</strong> — vos données uniquement. Aucun scope nécessaire, accès complet à tous les endpoints <code>/me</code>."
   "summary_auth_code": "<i class=\"bi bi-person-badge me-1 text-primary\"></i><strong>Auth Code</strong> — tous les endpoints. L'accès dépend des scopes accordés. Scopes d'écriture disponibles."
   "summary_client_cred": "<i class=\"bi bi-hdd-network me-1 text-primary\"></i><strong>Client Credentials</strong> — accès en lecture seule à tout joueur public. Pas d'endpoints <code>/me</code>."
@@ -1181,7 +1182,7 @@ competition_referees:
   "feature_request_emails_help": "Un e-mail quand une suggestion est réalisée ou refusée. Choisissez « Toutes les suggestions » pour être au courant de tout ce que nous mettons en ligne."
   "messaging_notifications": "Messagerie et notifications"
   "personal_access_tokens": "Jetons d'accès personnels"
-  "personal_access_tokens_description": "Jetons pour accéder à vos propres données via l'API."
+  "personal_access_tokens_description": "Jetons pour accéder à vos propres données via l'API, et pour gérer les compétitions que vous organisez (révéler leurs puzzles secrets, piloter le chronomètre de la manche). Gardez-les secrets."
   "pat_created_title": "Votre jeton d'accès personnel"
   "pat_created_warning": "Ce jeton ne sera plus jamais affiché. Copiez-le maintenant et conservez-le dans un endroit sûr."
   "pat_created_hint": "Utilisez ce jeton dans l'en-tête Authorization : Token msp_pat_..."
@@ -1693,7 +1694,8 @@ competition_referees:
     "scope_team": "Équipe"
     "filters": "Filtres"
     "clear_filters": "Effacer les filtres"
-    "show_results": "Voir les résultats"
+    "filtered": "Filtré : %filters%"
+    "done": "Terminé"
     "filter":
       "solves": "Quelles résolutions"
       "first_tries": "Premiers essais uniquement"
@@ -1706,6 +1708,7 @@ competition_referees:
       "timing_any": "Chronométrées et relax"
       "timing_timed": "Chronométrées uniquement"
       "timing_relax": "Relax uniquement"
+      "more_brands": "Plus de marques (%count%)"
     "pieces_short": "%pieces% pièces"
     "pieces_count": "%number% pièce|%number% pièces"
     "puzzles_count": "%number% puzzle|%number% puzzles"
@@ -1719,6 +1722,8 @@ competition_referees:
       "all": "depuis le début"
     "vs": "vs %period%"
     "vs_days_before": "vs la veille|vs les %count% jours précédents"
+    "vs_month_so_far": "vs 1–%day% %month%"
+    "vs_year_so_far": "vs même période %year%"
     "delta":
       "up": "Plus"
       "down": "Moins"
@@ -1745,8 +1750,9 @@ competition_referees:
       "metric_time": "Temps"
       "metric_pieces": "Pièces"
       "aria": "Graphique en barres de l’activité sur la période choisie"
-      "tap_month": "Touchez une barre pour ouvrir ce mois."
-      "tap_year": "Touchez une barre pour ouvrir cette année."
+      "tap_month": "Choisissez une barre pour ouvrir ce mois."
+      "tap_year": "Choisissez une barre pour ouvrir cette année."
+      "so_far": "pour l’instant"
     "sizes":
       "title": "Tailles de puzzle"
       "times": "meilleur · moyenne"
@@ -1758,6 +1764,7 @@ competition_referees:
       "average": "Moyenne"
       "pieces": "Pièces"
       "no_time": "relax uniquement"
+      "no_solo_time": "pas de temps en solo"
       "show_all": "Voir les %count% tailles"
     "brands":
       "title": "Marques"
@@ -1768,6 +1775,8 @@ competition_referees:
       "title": "Records personnels %period%"
       "before": "avant %time%"
       "first": "première résolution chronométrée"
+      "more": "Voir %count% de plus"
+      "firsts": "Premier temps sur %number% nouvelle taille|Premiers temps sur %number% nouvelles tailles"
     "mix":
       "title": "Comment les puzzles ont été résolus"
       "first_tries": "Premiers essais"
@@ -1775,7 +1784,7 @@ competition_referees:
       "at_events": "En événement"
       "relax": "Relax"
       "with_photo": "Avec photo"
-      "hint": "Touchez une ligne pour filtrer la page."
+      "hint": "Choisissez une ligne pour filtrer la page."
     "records":
       "title": "Records"
       "biggest": "Plus grand puzzle"
@@ -1795,7 +1804,7 @@ competition_referees:
       "activity_month": "puzzles, temps et pièces du mois|puzzles, temps et pièces pour chacun des %number% mois"
       "activity_year": "puzzles, temps et pièces de l’année|puzzles, temps et pièces pour chacune des %number% années"
       "changes": "Évolutions"
-      "changes_sub": "par rapport au mois ou à l’année précédente, sur chaque chiffre"
+      "changes_sub": "par rapport au mois ou à l’année précédente, sur les puzzles, les pièces, le temps et les jours"
       "bests": "Records personnels"
       "bests_sub": "établis sur la période, avec le temps précédent"
       "mix": "Comment les puzzles ont été résolus"
@@ -2698,7 +2707,7 @@ competition_referees:
         "text": "Le temps qu'un puzzle devrait vous prendre, seul ou avec votre duo ou équipe, et si vous l'avez battu une fois votre temps ajouté."
       "statistics":
         "title": "Statistiques avec graphiques et filtres"
-        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et chaque chiffre face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
+        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et puzzles, pièces, temps et jours face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
         "short": "Graphiques, records et filtres"
       "leaderboard_chart":
         "title": "Votre place sur chaque puzzle"
@@ -4923,6 +4932,7 @@ qr_code:
     "scope_collections_read": "Lire les collections des joueurs"
     "scope_solving_times": "Créer et modifier les temps de résolution"
     "scope_collections_write": "Créer, modifier, supprimer des collections"
+    "scope_competitions_write": "Gérer les compétitions que vous organisez : voir leurs puzzles secrets, les révéler, piloter le chronomètre de la manche"
     "redirect_uris_heading": "URIs de redirection"
     "redirect_uris_label": "URI(s) de redirection"
     "redirect_uris_placeholder": "https://your-app.com/callback"
@@ -20430,7 +20440,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Ne pas encore afficher ce résultat"
-        help: "Personne ne le voit avant le moment que tu choisis - il est alors ajouté comme un résultat normal. D'ici là, toi seul le vois, sur ton profil. Un puzzle que tu ajoutes ici comme nouveau est visible par tous tout de suite - pour un puzzle secret de compétition, ajoute-le d'abord à ta manche."
+        help: "Personne ne le voit avant le moment que tu choisis - il est alors ajouté comme un résultat normal. D'ici là, toi seul le vois, sur ton profil. Un puzzle que tu ajoutes ici comme nouveau reste caché lui aussi - toi seul le vois jusqu'à ce que ton résultat soit affiché."
         mode_time: "À une heure précise"
         mode_round: "Quand un événement commence"
         at: "L'afficher le"
@@ -20440,6 +20450,7 @@ hidden_results:
         rounds_loading: "Chargement des prochaines manches…"
         rounds_none: "Aucune manche à venir dans les 90 prochains jours."
         rounds_failed: "Les manches n'ont pas pu être chargées. Choisis plutôt une heure précise, ou réessaie."
+        rounds_no_match: "Aucune manche ne correspond - essaie le nom de l’événement ou de la série."
         error:
             unknown_zone: "Choisis un fuseau horaire dans la liste."
             unparsable: "Saisis une date et une heure."
@@ -20449,6 +20460,7 @@ hidden_results:
             nothing_chosen: "Choisis quand l'afficher - une manche ou une heure précise."
             too_many: "Tu as déjà 20 résultats en attente d'affichage. Affiches-en ou supprimes-en un d'abord."
             first_try_waiting: "Un autre premier essai de ce puzzle attend déjà d'être affiché."
+            puzzle_not_secret: "Ce nouveau puzzle ne peut pas rester caché. Enregistre le résultat sans « Ne pas encore afficher ce résultat » ou réessaie."
             too_fast: "Ce temps est trop rapide pour le nombre de pièces - vérifie d'abord le temps."
             could_not_check: "Nous n'avons pas pu vérifier quand l'afficher. Rien n'a été enregistré - réessaie s'il te plaît."
             switched_off: "Masquer un résultat n'est pas possible pour le moment, donc rien n'a été enregistré. Enregistre à nouveau pour montrer ce résultat à tout le monde maintenant."

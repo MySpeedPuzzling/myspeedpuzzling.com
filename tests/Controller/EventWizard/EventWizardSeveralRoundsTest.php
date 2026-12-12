@@ -141,8 +141,12 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->buildTemplate($crawler, ['template' => 'every_round_counts', 'soloRounds' => '2', 'pairsRounds' => '1', 'teamsRounds' => '1']);
         self::assertCount(4, $crawler->filter('[data-event-wizard-starts-row]'));
         self::assertNull($crawler->filter('input[name="event_wizard_starts[rows][0][date]"]')->attr('value'));
-        self::assertSame('2027-06-15', $crawler->filter('input[name="event_wizard_starts[rows][0][date]"]')->attr('min'));
-        self::assertSame('2027-06-16', $crawler->filter('input[name="event_wizard_starts[rows][0][date]"]')->attr('max'));
+        // The date picker offers only the event's days (the server checks them again)
+        $dayOptions = json_decode((string) $crawler->filter('input[name="event_wizard_starts[rows][0][date]"]')->attr('data-datepicker-options'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($dayOptions);
+        self::assertSame('Y-m-d', $dayOptions['dateFormat'] ?? null);
+        self::assertSame('2027-06-15', $dayOptions['minDate'] ?? null);
+        self::assertSame('2027-06-16', $dayOptions['maxDate'] ?? null);
 
         // Nothing typed: every row says so, nothing is created
         $form = $crawler->filter('form[name="event_wizard_starts"]')->form();

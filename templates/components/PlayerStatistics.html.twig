@@ -31,6 +31,32 @@
     {% set compared_with = '' %}
 {% endif %}
 
+{# A month or a year still running is compared with the same days of the one before (StatisticsPeriod::comparison()) #}
+{% set comparison = report.comparisonPeriod %}
+{% if comparison is not null and comparison.isCut %}
+    {% if comparison.kind == 'month' and comparison.to|date('j') == 1 %}
+        {# The 1st of a month: one day against one day, "vs Nov 1, 2026" (never "November 1–1") #}
+        {% set compared_with = 'statistics.page.vs'|trans({'%period%': result_date(comparison.to, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium')}) %}
+    {% elseif comparison.kind == 'month' %}
+        {% set compared_with = 'statistics.page.vs_month_so_far'|trans({'%month%': ('dates.months.' ~ (comparison.from|date('n')))|trans, '%day%': comparison.to|date('j')}) %}
+    {% else %}
+        {% set compared_with = 'statistics.page.vs_year_so_far'|trans({'%year%': comparison.from|date('Y')}) %}
+    {% endif %}
+{% endif %}
+
+{# The members' filters in words - a short line under each card's title says the card is filtered #}
+{% set filter_labels = [] %}
+{% if is_member %}
+    {% for line in this.ownCounts|filter(line => line.filtered) %}{% set filter_labels = filter_labels|merge([line.field.label]) %}{% endfor %}
+    {% if filters.onlyFirstTries %}{% set filter_labels = filter_labels|merge(['statistics.page.filter.first_tries'|trans]) %}{% endif %}
+    {% if filters.onlyUnboxed %}{% set filter_labels = filter_labels|merge(['statistics.page.filter.unboxed'|trans]) %}{% endif %}
+    {% if filters.where is not null %}{% set filter_labels = filter_labels|merge([('statistics.page.filter.where_' ~ filters.where)|trans]) %}{% endif %}
+    {% if filters.timing is not null %}{% set filter_labels = filter_labels|merge([('statistics.page.filter.timing_' ~ filters.timing)|trans]) %}{% endif %}
+    {% for pieces in filters.pieces %}{% set filter_labels = filter_labels|merge(['statistics.page.pieces_short'|trans({'%pieces%': pieces|locale_number})]) %}{% endfor %}
+    {% set filter_labels = filter_labels|merge(filters.brands) %}
+{% endif %}
+{% set filter_note = filter_labels|join(', ') %}
+
 <div {{ attributes.defaults({class: 'pstats'}) }} data-testid="player-statistics">
     {# --- Period: Month · Year · All time, ‹ the period › and the picker ------------------------------------------ #}
     <div class="pstats-period">
@@ -58,8 +84,8 @@
                 </button>
             {% endif %}
 
-            <div class="dropdown pstats-picker">
-                <button type="button" class="pstats-picker__toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="period-picker">
+            <div class="dropdown pstats-picker" {{ stimulus_controller('statistics-picker') }}>
+                <button type="button" class="pstats-picker__toggle" {{ stimulus_target('statistics-picker', 'toggle') }} data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="period-picker">
                     <i class="ci-calendar" aria-hidden="true"></i>
                     <span>{{ period_label }}</span>
                     <i class="bi bi-chevron-down pstats-picker__caret" aria-hidden="true"></i>
@@ -83,7 +109,7 @@
                         {% for year in this.pickerYears %}
                             <div class="tab-pane{{ year == picker_year ? ' show active' }}" id="pstats-picker-{{ year }}" role="tabpanel">
                                 <button type="button" class="pstats-picker__whole-year{{ period.kind == 'year' and period.from|date('Y') == year ? ' is-active' }}"
-                                        data-action="live#action" data-live-action-param="selectYear" data-live-year-param="{{ year }}">
+                                        data-action="statistics-picker#close live#action" data-live-action-param="selectYear" data-live-year-param="{{ year }}">
                                     {{ 'statistics.page.whole_year'|trans({'%year%': year}) }}
                                     <span class="pstats-picker__count">{{ this.solvesInYear(year)|locale_number }}</span>
                                 </button>
@@ -93,7 +119,7 @@
                                         {% set is_current = period.kind == 'month' and period.from|date('Y') == year and period.from|date('n') == month %}
                                         <button type="button"
                                                 class="pstats-picker__month{{ is_current ? ' is-active' }}{{ solves > 0 ? ' has-solves' }}"
-                                                data-action="live#action" data-live-action-param="selectMonth" data-live-year-param="{{ year }}" data-live-month-param="{{ month }}"
+                                                data-action="statistics-picker#close live#action" data-live-action-param="selectMonth" data-live-year-param="{{ year }}" data-live-month-param="{{ month }}"
                                                 {{ this.isFutureMonth(year, month) ? 'disabled' }}
                                                 aria-label="{{ ('dates.months.' ~ month)|trans }} {{ year }}{{ solves > 0 ? ' · ' ~ 'statistics.page.puzzles_count'|trans({'%count%': solves, '%number%': solves|locale_number}) }}">
                                             {{- (2000 ~ '-' ~ month ~ '-01')|format_date(pattern: 'LLL', timezone: false)|trim('.') -}}
@@ -105,7 +131,7 @@
                     </div>
                     {% if is_member %}
                         <div class="pstats-picker__own">
-                            <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal">
+                            <button type="button" class="btn btn-link btn-sm p-0" data-bs-toggle="modal" data-bs-target="#pstats-filters-modal" data-action="statistics-picker#close">
                                 <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>{{ 'statistics.page.own_dates'|trans }}
                             </button>
                         </div>
@@ -125,13 +151,14 @@
     </div>
 
     {# --- Scope chips and the filters --------------------------------------------------------------------------- #}
+    {# The chips follow the types the period has before any filter, so a filter matching nothing keeps them in place #}
     {% set counts = report.scopeCounts %}
-    {% set used_types = [counts.solo, counts.pair, counts.team]|filter(count => count > 0)|length %}
+    {% set present = report.typesInPeriod %}
     <div class="pstats-scope">
-        {% if used_types > 1 or report.scope.value != 'all' %}
+        {% if present|length > 1 or report.scope.value != 'all' %}
             <div class="pstats-chips" role="group" aria-label="{{ 'statistics.page.scope'|trans }}">
                 {% for key in ['all', 'solo', 'pair', 'team'] %}
-                    {% if key == 'all' or counts[key] > 0 or report.scope.value == key %}
+                    {% if key == 'all' or key in present or report.scope.value == key %}
                         <button type="button" class="pstats-chip" aria-pressed="{{ report.scope.value == key ? 'true' : 'false' }}"
                                 data-action="live#action" data-live-action-param="selectScope" data-live-scope-param="{{ key }}" data-testid="scope-{{ key }}">
                             <span>{{ ('statistics.page.scope_' ~ key)|trans }} <span class="pstats-chip__count">{{ counts[key]|locale_number }}</span></span>
@@ -176,6 +203,9 @@
         <div class="pstats-empty">
             {% if filters.activeCount > 0 or this.ownFilterCount > 0 or report.scope.value != 'all' %}
                 <p class="mb-0">{{ 'statistics.page.empty_filtered'|trans }}</p>
+                {% if is_member and (filters.activeCount > 0 or this.ownFilterCount > 0) %}
+                    <button type="button" class="btn btn-outline-primary btn-sm mt-3" data-action="live#action" data-live-action-param="clearFilters" data-testid="statistics-empty-clear">{{ 'statistics.page.clear_filters'|trans }}</button>
+                {% endif %}
                 {# Own fields chosen to nothing: their chips stay, so a value can be taken away again #}
                 {% if is_member and this.ownFilterCount > 0 %}
                     <div class="mt-3 text-start">{{ include('player_statistics/_own_fields.html.twig', {lines: this.ownCounts}, with_context = false) }}</div>
@@ -203,31 +233,31 @@
                 {% if totals.relaxSolves > 0 %}
                     <span class="pstats-tile__sub" data-testid="timed-relax-split">{{ 'statistics.timed_count'|trans({'%count%': totals.timedSolves|locale_number}) }} · {{ 'statistics.relax_count'|trans({'%count%': totals.relaxSolves|locale_number}) }}</span>
                 {% endif %}
-                {% if show_deltas %}{{ stats.delta(totals.solves - previous.solves, (totals.solves - previous.solves)|abs|locale_number, compared_with) }}{% endif %}
+                {% if show_deltas and previous.solves > 0 %}{{ stats.delta(totals.solves - previous.solves, (totals.solves - previous.solves)|abs|locale_number, compared_with) }}{% endif %}
             </li>
             <li class="pstats-tile">
                 <span class="pstats-tile__label">{{ 'statistics.page.tiles.pieces'|trans }}</span>
                 <span class="pstats-tile__value">{{ totals.pieces|locale_number }}</span>
                 <span class="pstats-tile__sub">{{ 'statistics.page.tiles.pieces_sub'|trans({'%count%': totals.distinctPuzzles, '%number%': totals.distinctPuzzles|locale_number}) }}</span>
-                {% if show_deltas %}
+                {% if show_deltas and previous.pieces > 0 %}
                     {% set change = totals.pieces - previous.pieces %}
                     {{ stats.delta(change, previous.pieces >= 1000 ? ((change|abs / previous.pieces)|format_percent_number) : change|abs|locale_number, compared_with) }}
                 {% endif %}
             </li>
             <li class="pstats-tile">
                 <span class="pstats-tile__label">{{ 'statistics.page.tiles.time'|trans }}</span>
-                <span class="pstats-tile__value">{{ stats.duration(totals.seconds) }}</span>
+                <span class="pstats-tile__value">{{ stats.duration(totals.seconds, true) }}</span>
                 {% if totals.relaxSolves > 0 %}
                     <span class="pstats-tile__sub" data-testid="time-relax-note">{{ 'statistics.page.tiles.time_sub'|trans }}</span>
                 {% endif %}
-                {% if show_deltas %}{{ stats.delta(totals.seconds - previous.seconds, stats.duration((totals.seconds - previous.seconds)|abs), compared_with) }}{% endif %}
+                {% if show_deltas and previous.seconds > 0 %}{{ stats.delta(totals.seconds - previous.seconds, stats.duration((totals.seconds - previous.seconds)|abs), compared_with) }}{% endif %}
             </li>
             <li class="pstats-tile">
                 <span class="pstats-tile__label">{{ 'statistics.page.tiles.days'|trans }}</span>
                 <span class="pstats-tile__value">{{ totals.activeDays|locale_number }}</span>
                 {% set days_so_far = period.daysSoFar(this.now) %}
                 <span class="pstats-tile__sub">{{ (days_so_far < period.days ? 'statistics.page.tiles.days_sub_so_far' : 'statistics.page.tiles.days_sub')|trans({'%count%': days_so_far, '%number%': days_so_far|locale_number}) }}</span>
-                {% if show_deltas %}{{ stats.delta(totals.activeDays - previous.activeDays, (totals.activeDays - previous.activeDays)|abs|locale_number, compared_with) }}{% endif %}
+                {% if show_deltas and previous.activeDays > 0 %}{{ stats.delta(totals.activeDays - previous.activeDays, (totals.activeDays - previous.activeDays)|abs|locale_number, compared_with) }}{% endif %}
             </li>
         </ul>
 

@@ -205,11 +205,11 @@
                         </div>
                         <div class="col-7 col-md-4">
                             {{ form_label(row.date, null, {label_attr: {class: 'form-label d-md-none small mb-1'}}) }}
-                            {{ form_widget(row.date, {type: 'date', attr: {min: event_days[0], max: event_days[1], 'data-event-wizard-days-target': 'day', 'data-action': 'change->event-wizard-days#picked'}}) }}
+                            {{ form_widget(row.date, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, minDate: event_days[0], maxDate: event_days[1]}|json_encode, 'data-event-wizard-days-target': 'day', 'data-action': 'change->event-wizard-days#picked'}}) }}
                         </div>
                         <div class="col-5 col-md-3">
                             {{ form_label(row.time, null, {label_attr: {class: 'form-label d-md-none small mb-1'}}) }}
-                            {{ form_widget(row.time, {type: 'time'}) }}
+                            {{ form_widget(row.time, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode}}) }}
                         </div>
                         {% if not row.vars.valid %}<div class="col-12" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}
                     </div>
@@ -275,7 +275,7 @@
                             </div>
                             <div class="col-12 col-sm-6 col-md-4">
                                 {{ form_label(row.start, null, {label_attr: {class: 'form-label d-md-none small mb-1'}}) }}
-                                {{ form_widget(row.start, {type: 'datetime-local'}) }}
+                                {{ form_widget(row.start, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true}|json_encode}}) }}
                                 {{ form_errors(row.start) }}
                             </div>
                             <div class="col-7 col-sm-4 col-md-3">

@@ -73,6 +73,7 @@ translations-missing.json
 ###> tools/puzzle-vision (Mac image pipeline; its caches and work state live in ~/Library, never here) ###
 /tools/puzzle-vision/.venv/
 /tools/puzzle-vision/**/__pycache__/
+/.claude/skills/**/__pycache__/
 /tools/puzzle-vision/.pytest_cache/
 /tools/puzzle-vision/*.egg-info/
 /tools/puzzle-vision/build/

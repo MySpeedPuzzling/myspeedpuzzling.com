@@ -65,6 +65,10 @@ readonly final class RoundsTimelineBuilder
         bool $hasBracket = false,
         // The event has competitor pages on (CompetitionEvent::$competitorPages) - its competitor list exists
         bool $competitorPages = false,
+        // The caller checked that the event is hidden as a draft and the viewer may edit it: its round results pages are
+        // the team's preview (docs/features/organizations/README.md "Drafts"), so its rounds link them like a public
+        // page's - nothing else of a public page (standings, bracket, studio, video) comes with it
+        bool $draftPreview = false,
     ): RoundsTimeline {
         // A round started early by its stopwatch counts from that start, a published one is over (EditionRoundDetail::isOverAt())
         $isPastAt = static fn (EditionRoundDetail $round): bool => $round->isOverAt($now);
@@ -131,7 +135,7 @@ readonly final class RoundsTimelineBuilder
                 when: self::when($status, $round, $now),
                 time: $round->startTimeKnown ? EventTime::fromRound($round) : null,
                 folded: in_array($round->id, $foldedIds, true),
-                resultsUrl: $isPublic && $hasResults ? $this->resultsUrl($event, $round) : null,
+                resultsUrl: ($isPublic || $draftPreview) && $hasResults ? $this->resultsUrl($event, $round) : null,
                 officialResults: $round->resultsPublished,
                 addTimeUrl: $canAddTime && $started ? $this->addTimeUrl($competitionId, $round) : null,
                 puzzlesAnnounced: $round->puzzles !== [],

@@ -1508,7 +1508,9 @@ A pages with both current shells (`no-preview`), the web, TestFlight 1.0.0 and a
 - **The copy is cleaned, never the live page** - the shells also ask Turbo for a copy when a screen merely disappears
   (a tab switch; iOS `visitableViewDidDisappear`, Android `onDestroyView`), and the player comes back to the same live
   page, so nothing is closed or torn down on `turbo:before-cache`. The copy gets: open dropdowns closed (Popper's styles
-  off), tooltips / popovers removed, flash messages and toasts removed, `data-msp-snapshot` on `<body>`. A page is **not
+  off), tooltips / popovers removed, flash messages and toasts removed, a scroll lock on `<body>` that no open overlay owns
+  taken off (`stale_scroll_lock.js` - it came back with every Back: crash-reporting.md "Page does not scroll", round two),
+  `data-msp-snapshot` on `<body>`. A page is **not
   kept at all** (Back loads it fresh) with the search open, a Bootstrap modal (`#modal-frame`), an offcanvas or a
   `<dialog>` open, a busy Live Component (`aria-busy`, `data-live-is-loading`), a flatpickr that shows the day in a
   second input, or a field the player changed (a select counts as changed only when its selection differs from the

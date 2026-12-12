@@ -142,7 +142,7 @@ progress: `STATUS.md` there.
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
   / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press on a link: Open / Copy / Share + page actions; links = `html.native-link-menu` in `_native-app.scss`, URLs = path property `link_menu: false`); Android `image-menu` (long press on a picture); `image-actions` (share sheet Copy/Save). `share`: a site path only. `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
   message) and, Android only, `overlay` (system Back closes the page's open search bar / modal / dropdown first; the
-  shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. `search`
+  shell's callback is enabled only while one is open, so predictive back stays) - rc-fixes.md. `search`
   (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge
   elements sit at the END of `base.html.twig` with `{%~` (the web output and the live components' line-based ids stay
   byte-identical - golden tests). Native error screen + `POST /native/visit-error` beacon (`native_app` log channel),
@@ -175,7 +175,7 @@ progress: `STATUS.md` there.
   response never meets a copy), drops every WebView's copies on any form submit, Live
   Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
   stamps), not kept after a redirect / with a modal, the search, a busy component, a flatpickr second input or a changed field
-  open (TomSelect / flatpickr widgets are taken back to the plain field in the copy),
+  open (TomSelect / flatpickr widgets back to the plain field, a `<body>` scroll lock nobody owns off - `stale_scroll_lock.js`),
   10-minute age cap, fails closed, cleans the copy, never the live page. A restored page
   (`data-msp-snapshot`) sends the counts mirrored in localStorage, never its own (`native_nav_buttons_controller.js`).
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23, reproduces #276; an upgrade re-reads the hooks).
@@ -284,7 +284,7 @@ progress: `STATUS.md` there.
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
   `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name. **Opens**: `PushFanOut` writes `sent_push` + `?pushed=<id>`;
   `PushOpenedSubscriber` → `RecordPushOpened` (once, owner); export `pushes`.
-- **Home-screen widget** (`docs/features/mobile-apps/widget.md`): `GET /native/widget/community_v1.json`
+- **Home-screen widget** (`widget.md`): `GET /native/widget/community_v1.json`
   (one 10-minute snapshot for everybody, ETag without `generatedAt`) names only public players
   nobody blocked, solo, not imported, not suspicious; the fastest only when plausible, else `mostSolved`. Version 1 =
   native contract (only additions). **Android personal modes** (widget.md "Personal widget", per widget: My

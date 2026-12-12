@@ -34,6 +34,9 @@ readonly final class SaveHiddenResult implements SerializedByLock
         public null|array $photoRefs = null,
         // A stopwatch save finishes the stopwatch now, not at the release
         public null|string $stopwatchId = null,
+        // The add form created the puzzle secret with this save (docs/features/hidden-results.md §18): the row owns its
+        // secrecy - the far-future hide dates while it waits, revealed with the result
+        public bool $keepsPuzzleSecret = false,
     ) {
     }
 

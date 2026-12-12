@@ -26,6 +26,7 @@ back; MSP stores and shows them and never waits on it. Its `docs/roadmap.md` hol
 | [06-production-facts.md](06-production-facts.md) | The production numbers the analysis stands on (snapshot 2026-12-11) | - |
 | [07-prediction-v9.md](07-prediction-v9.md) | What the AI side can add to prediction model v9 (solo, pairs, teams): where v8 loses precision, 7 opportunities in order, who does what | - |
 | [08-precise-prediction-research.md](08-precise-prediction-research.md) | The most precise prediction model: literature (response-time models, timeSVD++, TrueSkill Through Time, team process loss, conformal windows, picture complexity), two experiments on our data, one architecture, ranked plan, lily vs Mac | - |
+| [09-out-of-the-box.md](09-out-of-the-box.md) | Vectors of improvement (tested: own trend does not help the next solve), picture → personalised puzzle vector, piece-ambiguity measure, other approaches judged (sequence models, GNN, TabPFN, laps), ranked | - |
 | [tools/](tools/) | Benchmark scripts (`siglip_bench_lily.py` + runner, Mac scripts) and the pgvector smoke SQL | - |
 
 The three earlier pages the big one merges (kept for their UI mocks; private claude.ai artifacts): picture data https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa ·

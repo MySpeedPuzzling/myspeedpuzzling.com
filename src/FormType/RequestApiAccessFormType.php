@@ -68,6 +68,7 @@ final class RequestApiAccessFormType extends AbstractType
                 'request_api_access.scope_collections_read' => 'collections:read',
                 'request_api_access.scope_solving_times' => 'solving-times:write',
                 'request_api_access.scope_collections_write' => 'collections:write',
+                'request_api_access.scope_competitions_write' => 'competitions:write',
             ],
         ]);
 

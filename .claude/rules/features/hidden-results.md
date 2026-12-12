@@ -26,7 +26,9 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
 - **Save (form):** plain `hidden_until[…]` inputs (`_add_form_field.html.twig` + `hidden_until_controller.js`), checked
   by `AddFormHiddenUntil::check()` **before any dispatch** (moment ≤ 90 days and ≥ 1 min ahead, a pickable round via
   `GetHiddenUntilRounds`, ≤ 20 waiting rows, one waiting first try per puzzle, PPM < 100) - refusal = 422, nothing saved,
-  no new puzzle. **Fails closed** (`could_not_check`). Collection mode ignores it. `SaveHiddenResultHandler` checks it
+  no new puzzle. **Fails closed** (`could_not_check`). Collection mode ignores it. "When an event starts" = a Tom Select
+  of the event picker's cards (`CompetitionChoicesBuilder::roundOption()`, endpoint `options`/`optgroups`, plain select
+  as the fallback; §15 "The round picker looks like the event picker"). `SaveHiddenResultHandler` checks it
   all again, copies photos, finishes a stopwatch now, queues the release.
 - **Release:** `ReleaseHiddenResultWhenDue` (async + `DelayStamp`, queued on save / Change time / not-first-try) = the
   precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every
@@ -67,7 +69,7 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
   elsewhere). Release: `waitsForReveal()` before the photos are read → `WaitingForReveal` (quiet: no bell, no log);
   `ReleaseHiddenResultWhenDueHandler` alone chains one message per delayed message for a stored reveal + 1 s; manual / stopwatch / an
   earlier "Reveal now" = the sweep (≤ 15 min). Block: `secretStateAmongFor()` - seen = named + reveal badge, hidden from
-  the viewer = masked without the reveal moment. A puzzle typed as new is public at once - the field's help says so.
+  the viewer = masked without the reveal moment. A puzzle typed as new stays secret with its result (P5 below).
 - **P4 (§17):** "My attempts" on the puzzle page - `PuzzleTimes::$myHiddenAttempts` (`_attempt_row.html.twig`, every
   tab, outside the attempts count), read only when `PlayerProfile::$hasHiddenResults`, then one statement
   `GetHiddenResults::ofPuzzleFor()` (puzzle_id index; no row while the puzzle is secret - `PuzzleSecrecy`, also for its organisers: P3 rows wait in the block);
@@ -79,3 +81,12 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
   `ApiHiddenResultCheck::assertSavable()` on the rebuilt add message + a waiting first try among the other rows →
   `HiddenResult::changeValues()` (a secret puzzle: `assertPuzzleUsableBy` like the save); stale pace / duplicate / first-try answers dropped, moment + status kept; 422 on a
   refusal, 303 to the block. API PATCH = moment only (TODO).
+- **P5 (§18) - a new puzzle stays secret with its result:** the add form sends `AddPuzzle::$keepSecret` with the switch
+  on (secret file name + both hide dates in the insert = `PuzzleSecrecy`, only its adder sees it; orphan date = 90 days
+  + 1); `SaveHiddenResult::$keepsPuzzleSecret` → `hidden_result.keeps_puzzle_secret` (ownership stored, never inferred)
+  + the far-future dates; can't = 422 `puzzle_not_secret`. Release: photos read → `RevealPuzzleOfHiddenResult` (only its
+  own dates, round re-sync, the flag stays until the row goes; a second row of the adder shown first takes it over) →
+  add; any outcome but shown or an exception → `KeepPuzzleOfHiddenResultSecret`. Delete / account deletion: heir = the
+  player's earliest other waiting row, else `letGoOfPuzzleSecrecy()` = max(moment, created + 90 d). A corrected resend
+  keeps it secret (switch on) or makes it public (switch off). Owner block / API never read it as "waits for the
+  reveal". Brands stay public. Guards: `HiddenResultNewPuzzleSecretTest`, `…FlowsTest`.

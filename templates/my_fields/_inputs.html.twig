@@ -73,7 +73,11 @@
         {% elseif field.type.value == 'number' %}
             <input type="text" inputmode="decimal" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" style="font-size: 16px; min-height: 44px;">
         {% elseif field.type.value == 'date' %}
-            <input type="date" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" style="font-size: 16px; min-height: 44px;">
+            {# Date picker (datepicker_controller.js; its own controller here - this block also comes in modals and frames):
+               our calendar with a mouse, the device's own on a phone; the value stays Y-m-d #}
+            <div data-controller="datepicker">
+                <input type="text" class="form-control date-picker{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" autocomplete="off" style="font-size: 16px; min-height: 44px;" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (problem ? ' is-invalid'), static: true}|json_encode }}">
+            </div>
         {% elseif field.type.value == 'yes_no' %}
             <select class="form-select{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" style="font-size: 16px; min-height: 44px;">
                 <option value="">{{ 'my_fields.value.none'|trans }}</option>

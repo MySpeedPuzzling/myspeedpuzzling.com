@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReleaseQueue;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Value\HiddenResultLimits;
 use SpeedPuzzling\Web\Value\HiddenResultPayload;
 use SpeedPuzzling\Web\Value\HiddenResultPhoto;
@@ -57,6 +58,7 @@ readonly final class SaveHiddenResultHandler
         private HiddenResultReleaseQueue $releaseQueue,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private SecretPuzzleHides $secretPuzzleHides,
     ) {
     }
 
@@ -129,7 +131,7 @@ readonly final class SaveHiddenResultHandler
         try {
             $payload = $this->withPhotos($message, $playerId, $id, $stored);
 
-            $this->hiddenResultRepository->save(new HiddenResult(
+            $hiddenResult = new HiddenResult(
                 $message->hiddenResultId,
                 $player,
                 $puzzle,
@@ -138,7 +140,28 @@ readonly final class SaveHiddenResultHandler
                 $hiddenUntil,
                 $round,
                 $now,
-            ));
+            );
+
+            // The puzzle the form just created secret with this save (docs/features/hidden-results.md §18): the row
+            // owns its secrecy, and no date passes before its result - Change time, a round moved later and a release
+            // that needs attention all wait. Only a puzzle still secret by AddPuzzle's own dates (the player's, new,
+            // unapproved) - a public or a competition's puzzle is never touched
+            if ($message->keepsPuzzleSecret) {
+                // Fails closed: a new puzzle that can not be kept secret is never saved next to a hidden result
+                if (
+                    $puzzle->addedByUser?->id->equals($player->id) !== true
+                    || $puzzle->approved
+                    || $puzzle->isHiddenAt($now) === false
+                    || $this->secretPuzzleHides->rowsOf($puzzle) !== []
+                ) {
+                    throw new HiddenResultRefused(HiddenResultRefused::PUZZLE_NOT_SECRET);
+                }
+
+                $puzzle->keepSecretForHiddenResult();
+                $hiddenResult->takeOverPuzzleSecrecy();
+            }
+
+            $this->hiddenResultRepository->save($hiddenResult);
 
             // A stopwatch save finishes the stopwatch now: its time is saved, only not shown yet
             if ($stopwatch !== null && $stopwatch->status !== StopwatchStatus::Finished) {

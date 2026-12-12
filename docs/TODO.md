@@ -38,6 +38,9 @@ that would otherwise be forgotten. Newest section on top.
   44-45 % and the median bias is ~0.5 points higher (README "Candidate v8", the misses)
 - [ ] Two weeks after the deploy: the paired live comparison of the `candidate` v8 and v7 rows on the repeats solved
   since (both written live for every add, predicted before it happened) - keep v8 or flip back to v7
+- [ ] v9 candidate repeat terms from the AI residual lab (LightGBM on v8 residuals, `docs/features/insights/ai-opportunities/09-out-of-the-box.md`
+  §4b): repeats 0.0776 → 0.0737 MAE (-5 %), first tries no gain; the lab leaned on v8's window bucket, brand, earlier
+  attempts + days since the last one, the player's solo and group counts - ablate a brand-level offset first
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
 
@@ -144,8 +147,23 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 
-- [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)
+- [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones) - part of
+      "Modals and sheets: one approach per kind of screen" below
+- [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
+
+## Modals and sheets: one approach per kind of screen (Jan 2026-12-12)
+
+The same kind of screen is built several ways today (in-page Bootstrap modals, `modal-frame` Turbo Frame modals,
+fullscreen-on-phone sheets, native sheets in the apps via path configuration, popovers, bottom sheets). Go through
+every modal and sheet on the site and in the apps and unify:
+- [ ] Inventory every modal/sheet/popover (template, how it opens, web vs iOS vs Android look, what it holds: filters,
+      a picker, a form, a confirm, info)
+- [ ] One pattern per kind (filters sheet, picker/chooser, small form, confirm, info/"why?"), per platform: web modal or
+      bottom sheet, iOS native sheet (medium/large detent), Android Material bottom sheet / full-screen dialog
+- [ ] Filter sheets as native sheets in the apps everywhere (statistics, Insights, comparison, records, puzzle search,
+      marketplace...) - their own routes like `players_scope`, a native modal in `NativePathConfiguration`
+- [ ] Migrate the outliers, then write the rules into `.claude/rules/frontend.md` + `mobile-apps.md` so new screens follow them
 
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
 
@@ -3102,3 +3120,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
   names): a moderator's "licensed art" flag on the puzzle would be the real fix, before the web homepage hero shows the wall
 - [ ] "Today in the community" refreshes on a Home tap only, not when the app comes back to the foreground (the page is
   never kept, so no `REVISIT_ROUTES` refresh) - accepted 2026-12-07
+
+## API v1 competition management (docs/features/api/README.md "Competition management")
+- [ ] Every PAT can manage the competitions its player organises (PATs carry no scopes) - decide whether PATs get scopes, or a per-token "may manage competitions" switch
+- [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
+- [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
+- [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it

@@ -27,6 +27,10 @@ final class DuplicateCompetitionFormType extends AbstractType
             'required' => true,
             'widget' => 'single_text',
             'input' => 'datetime_immutable',
+            // A text field the date picker takes over (datepicker_controller.js: our calendar with a mouse, the
+            // device's own picker on a phone); the posted value stays yyyy-MM-dd
+            'html5' => false,
+            'format' => 'yyyy-MM-dd',
         ]);
 
         $builder->add('name', TextType::class, [

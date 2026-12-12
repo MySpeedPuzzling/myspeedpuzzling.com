@@ -34,6 +34,9 @@ readonly final class AddPuzzle implements SerializedByLock
         // What the browser read from the box photo before it shrank it (BrowserImageSummary) - stored when the photo
         // that arrived has no EXIF of its own (docs/features/upload-image-metadata.md)
         public null|UploadedImageMetadata $puzzlePhotoBrowserMetadata = null,
+        // Saved with "Don't show this result yet" (docs/features/hidden-results.md §18): created secret - a secret file
+        // name and both hide dates set in the same insert, only its adder sees it - until its result is shown
+        public bool $keepSecret = false,
     ) {
     }
 

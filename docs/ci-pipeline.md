@@ -30,6 +30,32 @@ pushes can finish out of order), otherwise `docker buildx imagetools create` the
 commit's image as `website:main` (registry-side copy) and fire the lily webhook
 (`{"app":"myspeedpuzzling","tag":"main"}`). A red commit never reaches `main`.
 
+## Test suite speed (measured 2026-12-12, PR #804)
+
+The slowest test shard grew from ~100 s (early October) to ~980 s (December) while the suite grew only from ~15k to
+~23.6k tests. Measured on the runners with JUnit times, an excimer wall-clock profile per ParaTest worker and
+`gc_status()` per test (throwaway branch `ci/test-timing`):
+
+- **Half of all worker time was opcache refusing the cold cache.** `opcache.file_update_protection` (default 2 s)
+  never caches a file younger than the *process start* - for a CLI worker that means never. CI starts with an empty
+  `var/cache`, so the compiled routes (`url_generating_routes.php` + `url_matching_routes.php`, 2.8 MB, 4,783 routes)
+  and translation catalogues were written after the workers started and compiled again on every kernel boot (~40 ms
+  each; `Router` skips its own static cache when `opcache.enable_cli` is on). The fresh arrays also fed Symfony's
+  `gc_collect_cycles()` after every test and every kernel reboot: GC was 21 % of worker time. `phpunit.xml.dist` sets
+  `opcache.file_update_protection=0`: worker time about halved (6,164-7,153 → 3,273-4,266 worker-seconds, GC
+  1,301 → 163-268 s), the slowest shard 816-982 s → 460-666 s (two clean runs). Locally the cache is usually
+  warm, which is why it never showed there (and why `opcache.enable_cli` "did nothing" in October).
+- Not the cost: assertions (1.9 M per run; 871k of them in one 4.8 s test), CSS selectors (parsing a 190 KB page
+  into a Crawler takes ~5 ms, one `filter()` ~0.16 ms), kernel boot itself (~1 ms, the container is cached).
+- Where the time goes by test type (after the fix): WebTestCase 57 % (8,446 tests, 0.22 s each), KernelTestCase 23 %
+  (0.10 s), node/jsdom script tests 17 % (603 tests, 0.91 s each - a new node process per scenario, some with real
+  waits of 11-12 s), plain unit tests 3.5 % (7,354 tests, 0.016 s).
+- ParaTest runs a shard's classes in suite (alphabetical) order and deals shards out round-robin: a heavy class late in
+  the alphabet ends one worker's run alone (2026-12-12: three workers done at ~244 s, the fourth ran
+  `PuzzledCardRendererTest`, 157 s, last). Duration-based sharding + `--order-by=duration-descending` is the next step.
+- ParaTest hands a whole test class to one worker: a class is a floor for its shard (`PuzzledCardRendererTest` 158 s,
+  `NativePageRefreshScriptTest` 135 s, `AddFormListsScriptTest` 130 s after the fix).
+
 ## PHPStan and PHPCS (measured 2026-10-04)
 
 Measured side by side on the runners (throwaway workflow on `ci/static-analysis-speed`):

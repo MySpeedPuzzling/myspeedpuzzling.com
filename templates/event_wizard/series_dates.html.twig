@@ -108,7 +108,7 @@
                         <div class="col-12 col-sm-6">
                             <div class="required">
                                 {{ form_label(form.startTime) }}
-                                {{ form_widget(form.startTime, {type: 'time', attr: {class: 'form-control w-auto'}}) }}
+                                {{ form_widget(form.startTime, {attr: form.startTime.vars.attr|merge({class: 'form-control w-auto date-picker'})}) }}
                                 {{ form_errors(form.startTime) }}
                             </div>
                         </div>

@@ -109,10 +109,13 @@ const blank = (value) => value === null || value === undefined || value === '' |
 const sameValue = (a, b) => (blank(a) && blank(b)) || JSON.stringify(a) === JSON.stringify(b)
     || (typeof a !== 'object' && typeof b !== 'object' && String(a) === String(b));
 const valueAt = (props, name) => String(name).split('.').reduce((value, key) => (value !== null && typeof value === 'object' ? value[key] : undefined), props);
-// Widgets a script built next to a field (never in the server's HTML): never morphed, never removed
-const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
-// Parts loaded or enhanced after the page: never morphed, but they go when the fresh page has them no more
-const LOADED_PARTS = '.tomselected, [data-live-ignore], turbo-frame[src]';
+// Widgets a script built next to a field (never in the server's HTML): never morphed, never removed here (after the
+// morph: dropPickersWithoutField) - flatpickr's calendar, its shown input (`.flatpickr-alt`, datepicker_controller.js),
+// the device's own input on a phone and the date picker's clear button with its box (datepicker_locale.js)
+const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar, .flatpickr-alt, .flatpickr-mobile, .date-picker-box, .date-picker-clear';
+// Parts loaded or enhanced after the page: never morphed, but they go when the fresh page has them no more (a date
+// field flatpickr took over keeps its hidden type and value; the device's input copies its classes - a widget)
+const LOADED_PARTS = '.tomselected, input.flatpickr-input:not(.flatpickr-mobile), [data-live-ignore], turbo-frame[src]';
 // Visual states the player opened; the copy's state wins over the fresh HTML on every element the morph keeps
 const STATE_CLASSES = ['show', 'active', 'collapsed', 'is-expanded', 'is-visible', 'open'];
 const STATE_ATTRIBUTES = ['open', 'aria-expanded', 'aria-selected'];
@@ -642,9 +645,25 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
                 wrapper.remove();
             }
         });
+        dropPickersWithoutField(main);
         anchors.layBack(anchor);
 
         return true;
+    };
+
+    // A date picker's own inputs and clear button whose field went with the fresh page go too
+    const dropPickersWithoutField = (root) => {
+        const owned = new Set();
+        root.querySelectorAll('input.flatpickr-input:not(.flatpickr-mobile)').forEach((field) => {
+            const picker = field._flatpickr;
+            [picker?.altInput, picker?.mobileInput, picker?.datePickerClear?.box, picker?.datePickerClear?.button]
+                .forEach((part) => part && owned.add(part));
+        });
+        root.querySelectorAll('.flatpickr-alt, .flatpickr-mobile, .date-picker-box, .date-picker-clear').forEach((part) => {
+            if (part.isConnected && !owned.has(part) && part.querySelector('input.flatpickr-input:not(.flatpickr-mobile)') === null) {
+                part.remove();
+            }
+        });
     };
 
     const syncHead = (fresh) => {

@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { firstDayOfWeek, formatShown, labelShownInput, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
+import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, labelShownInput, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -122,7 +122,100 @@ function picker({ lang, visitor, options, value, click }) {
     return result;
 }
 
+const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS';
+const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
+// One field on a device: `userAgent` (phone / desktop) and `touchFirst` (what isTouchFirst() said), built like
+// datepicker_controller.js does. Then what the player does on the device's own input (`nativeValue`, its change event)
+// or a script's setDate (`setDate`: [value, format]) - with what the form's field holds and which events it fired.
+function device({ userAgent, touchFirst, options, value, nativeValue, setDate, label = true, required = true, group = false }) {
+    const dom = setupDom('en');
+    const doc = dom.window.document;
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: userAgent === 'phone' ? PHONE : DESKTOP, language: 'en-GB' }, configurable: true, writable: true });
+
+    if (!label) {
+        doc.querySelector('label').remove();
+    }
+
+    if (group) {
+        const wrapper = doc.createElement('div');
+        wrapper.className = 'input-group';
+        doc.querySelector('input').before(wrapper);
+        wrapper.append(doc.querySelector('input'));
+    }
+
+    const flatpickr = require('flatpickr');
+    const element = doc.querySelector('input');
+    element.value = value ?? '';
+    element.required = required;
+    const fired = [];
+    element.addEventListener('change', () => fired.push('change'));
+    element.addEventListener('input', () => fired.push('input'));
+
+    const instance = flatpickr(element, pickerOptions(options, { pageLang: 'en', visitorLocale: 'en-GB', defaultFormat: flatpickr.formatDate, touchFirst }));
+    const native = instance.mobileInput ?? null;
+
+    if (native) {
+        fitDeviceInput(instance);
+        labelShownInput(element, native, { retarget: true });
+    } else {
+        addClearButton(instance, 'Clear', doc);
+    }
+    const clear = instance.datePickerClear ?? null;
+
+    const result = {
+        native: native !== null,
+        nativeType: native?.type ?? null,
+        nativeValue: native?.value ?? null,
+        nativeMin: native?.min || null,
+        nativeMax: native?.max || null,
+        nativeRequired: native?.required ?? null,
+        nativeTabindex: native?.getAttribute('tabindex') ?? null,
+        nativeIsField: native ? native.classList.contains('date-picker') && native.classList.contains('flatpickr-mobile') : null,
+        labelFor: doc.querySelector('label')?.htmlFor ?? null,
+        nativeId: native?.id || null,
+        fieldType: element.type,
+        value: element.value,
+    };
+
+    if (nativeValue !== undefined && native) {
+        native.value = nativeValue;
+        native.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+        result.afterNative = element.value;
+    }
+
+    if (setDate) {
+        instance.setDate(setDate[0], true, setDate[1]);
+        result.afterSetDate = element.value;
+        result.nativeAfterSetDate = native?.value ?? null;
+    }
+
+    if (clear) {
+        result.clearShownAtStart = !clear.button.hidden;
+        result.clearInBox = clear.box !== null && clear.box.contains(instance.altInput ?? element);
+        result.clearClasses = clear.button.className;
+        clear.button.click();
+        result.afterClear = element.value;
+        result.clearShownAfterClear = !clear.button.hidden;
+    }
+
+    result.fired = fired;
+    result.hasClear = clear !== null;
+    instance.destroy();
+    result.leftAfterDestroy = doc.querySelectorAll('.date-picker-box, .date-picker-clear').length;
+    dom.window.close();
+
+    return result;
+}
+
+// isTouchFirst() for a window whose matchMedia answers `touch` for "(hover: none) and (pointer: coarse)"
+const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: () => { throw new Error('no'); } } : {
+    matchMedia: (query) => ({ matches: query === '(hover: none) and (pointer: coarse)' ? touch : false }),
+});
+
 process.stdout.write(JSON.stringify({
+    devices: (input.devices ?? []).map(device),
+    touchFirst: (input.touchFirst ?? []).map(touchFirstOf),
     firstDays: (input.firstDays ?? []).map(firstDay),
     regions: (input.regions ?? []).map((region) => regionFirstDay(region)),
     mismatches: input.parity ? regionMismatches() : [],

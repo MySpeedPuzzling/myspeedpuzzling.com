@@ -870,7 +870,7 @@
   "revoke_access": "Revocar"
   "revoke_confirm": "¿Estás seguro de que quieres revocar el acceso para esta aplicación?"
   "personal_access_tokens": "Tokens de Acceso Personal"
-  "personal_access_tokens_description": "Tokens para acceder a tus propios datos a través de la API."
+  "personal_access_tokens_description": "Tokens para acceder a tus propios datos a través de la API, y para gestionar las competiciones que organizas (revelar sus puzzles secretos, manejar el cronómetro de la ronda). Mantenlos en secreto."
   "pat_created_title": "Tu Token de Acceso Personal"
   "pat_created_warning": "Este token no se volverá a mostrar. Cópialo ahora y guárdalo en un lugar seguro."
   "pat_created_hint": "Usa este token en el encabezado Authorization: Token msp_pat_..."
@@ -1137,6 +1137,7 @@
   "table_section_puzzles": "Catálogo de puzzles"
   "table_section_library": "Biblioteca de puzzles (collections:read)"
   "table_section_events": "Eventos (competiciones y series)"
+  "table_section_competition_management": "Competiciones que organizas (competitions:write)"
   "summary_pat": "<i class=\"bi bi-key me-1 text-primary\"></i><strong>PAT</strong> — solo tus datos. No se necesitan scopes, acceso completo a todos los endpoints <code>/me</code>."
   "summary_auth_code": "<i class=\"bi bi-person-badge me-1 text-primary\"></i><strong>Auth Code</strong> — todos los endpoints. El acceso depende de los scopes otorgados. Scopes de escritura disponibles."
   "summary_client_cred": "<i class=\"bi bi-hdd-network me-1 text-primary\"></i><strong>Client Credentials</strong> — acceso de solo lectura a cualquier jugador público. Sin endpoints <code>/me</code>."
@@ -1663,7 +1664,8 @@ competition_referees:
     "scope_team": "Equipo"
     "filters": "Filtros"
     "clear_filters": "Quitar filtros"
-    "show_results": "Ver resultados"
+    "filtered": "Filtrado: %filters%"
+    "done": "Listo"
     "filter":
       "solves": "Qué resoluciones"
       "first_tries": "Solo primeros intentos"
@@ -1676,6 +1678,7 @@ competition_referees:
       "timing_any": "Con tiempo y relax"
       "timing_timed": "Solo con tiempo"
       "timing_relax": "Solo relax"
+      "more_brands": "Más marcas (%count%)"
     "pieces_short": "%pieces% piezas"
     "pieces_count": "%number% pieza|%number% piezas"
     "puzzles_count": "%number% puzzle|%number% puzzles"
@@ -1689,6 +1692,8 @@ competition_referees:
       "all": "de siempre"
     "vs": "vs. %period%"
     "vs_days_before": "vs. el día anterior|vs. los %count% días anteriores"
+    "vs_month_so_far": "vs. 1–%day% de %month%"
+    "vs_year_so_far": "vs. mismo periodo de %year%"
     "delta":
       "up": "Más"
       "down": "Menos"
@@ -1715,8 +1720,9 @@ competition_referees:
       "metric_time": "Tiempo"
       "metric_pieces": "Piezas"
       "aria": "Gráfico de barras de la actividad en el periodo elegido"
-      "tap_month": "Toca una barra para abrir ese mes."
-      "tap_year": "Toca una barra para abrir ese año."
+      "tap_month": "Elige una barra para abrir ese mes."
+      "tap_year": "Elige una barra para abrir ese año."
+      "so_far": "hasta ahora"
     "sizes":
       "title": "Tamaños de puzzle"
       "times": "mejor · media"
@@ -1728,6 +1734,7 @@ competition_referees:
       "average": "Media"
       "pieces": "Piezas"
       "no_time": "solo relax"
+      "no_solo_time": "sin tiempo individual"
       "show_all": "Ver los %count% tamaños"
     "brands":
       "title": "Marcas"
@@ -1738,6 +1745,8 @@ competition_referees:
       "title": "Récords personales %period%"
       "before": "antes %time%"
       "first": "primera resolución con tiempo"
+      "more": "Ver %count% más"
+      "firsts": "Primer tiempo en %number% tamaño nuevo|Primeros tiempos en %number% tamaños nuevos"
     "mix":
       "title": "Cómo se resolvieron"
       "first_tries": "Primeros intentos"
@@ -1745,7 +1754,7 @@ competition_referees:
       "at_events": "En eventos"
       "relax": "Relax"
       "with_photo": "Con foto"
-      "hint": "Toca una fila para filtrar la página por ella."
+      "hint": "Elige una fila para filtrar la página por ella."
     "records":
       "title": "Récords"
       "biggest": "Puzzle más grande"
@@ -1765,7 +1774,7 @@ competition_referees:
       "activity_month": "puzzles, tiempo y piezas del mes|puzzles, tiempo y piezas de cada uno de los %number% meses"
       "activity_year": "puzzles, tiempo y piezas del año|puzzles, tiempo y piezas de cada uno de los %number% años"
       "changes": "Cambios"
-      "changes_sub": "frente al mes o año anterior en cada número"
+      "changes_sub": "frente al mes o año anterior en puzles, piezas, tiempo y días"
       "bests": "Récords personales"
       "bests_sub": "logrados en el periodo, con el tiempo anterior"
       "mix": "Cómo se resolvieron"
@@ -2633,7 +2642,7 @@ badges:
         "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
-        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y cada número frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
+        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y puzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
         "short": "Gráficos, mejores marcas y filtros"
       "leaderboard_chart":
         "title": "Dónde estás en cada puzzle"
@@ -4858,6 +4867,7 @@ request_api_access:
     scope_collections_read: "Leer colecciones del jugador"
     scope_solving_times: "Crear y editar tiempos de resolución"
     scope_collections_write: "Crear, editar y eliminar colecciones"
+    scope_competitions_write: "Gestionar las competiciones que organizas: ver sus puzzles secretos, revelarlos, manejar el cronómetro de la ronda"
     redirect_uris_heading: "URIs de Redirección"
     redirect_uris_label: "URI(s) de Redirección"
     redirect_uris_placeholder: "https://your-app.com/callback"
@@ -20437,7 +20447,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "No mostrar este resultado todavía"
-        help: "Nadie lo ve hasta el momento que elijas; entonces se añade como un resultado normal. Hasta entonces solo tú lo ves, en tu perfil. Un puzzle que añadas aquí como nuevo lo ve todo el mundo al instante; si es un puzzle secreto de una competición, añádelo antes a tu ronda."
+        help: "Nadie lo ve hasta el momento que elijas; entonces se añade como un resultado normal. Hasta entonces solo tú lo ves, en tu perfil. Un puzzle que añadas aquí como nuevo también queda oculto: solo tú lo ves hasta que se muestre tu resultado."
         mode_time: "A una hora concreta"
         mode_round: "Cuando empiece un evento"
         at: "Mostrarlo el"
@@ -20447,6 +20457,7 @@ hidden_results:
         rounds_loading: "Cargando las próximas rondas…"
         rounds_none: "No hay rondas en los próximos 90 días."
         rounds_failed: "No se pudieron cargar las rondas. Elige una hora concreta o inténtalo de nuevo."
+        rounds_no_match: "Ninguna ronda coincide: prueba con el nombre del evento o de la serie."
         error:
             unknown_zone: "Elige una zona horaria de la lista."
             unparsable: "Introduce una fecha y una hora."
@@ -20456,6 +20467,7 @@ hidden_results:
             nothing_chosen: "Elige cuándo mostrarlo: una ronda o una hora concreta."
             too_many: "Ya tienes 20 resultados esperando a mostrarse. Muestra o borra uno primero."
             first_try_waiting: "Otro primer intento de este puzzle ya está esperando a mostrarse."
+            puzzle_not_secret: "Este puzzle nuevo no puede quedar oculto. Guarda el resultado sin «No mostrar este resultado todavía» o inténtalo de nuevo."
             too_fast: "Este tiempo es demasiado rápido para el número de piezas: revisa el tiempo."
             could_not_check: "No pudimos comprobar cuándo mostrarlo. No se ha guardado nada; inténtalo de nuevo."
             switched_off: "Ahora mismo no se puede ocultar un resultado, así que no se ha guardado nada. Guarda de nuevo para mostrar este resultado a todos ahora."

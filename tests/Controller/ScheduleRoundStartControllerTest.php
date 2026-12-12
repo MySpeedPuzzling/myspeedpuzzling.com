@@ -202,7 +202,7 @@ final class ScheduleRoundStartControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $idle->filter('form[action="' . self::SCHEDULE . '"] input[name="countdown"][value="10"]'));
-        self::assertCount(1, $idle->filter('form[action="' . self::SCHEDULE . '"] input[type="datetime-local"][name="at"]'));
+        self::assertCount(1, $idle->filter('form[action="' . self::SCHEDULE . '"] input.date-picker[name="at"]'));
         self::assertNotNull($idle->filter('form[action="' . self::CANCEL . '"]')->closest('[data-stopwatch-when]')?->attr('hidden'), 'nothing to cancel yet');
 
         $this->post(self::SCHEDULE, ['countdown' => '10']);

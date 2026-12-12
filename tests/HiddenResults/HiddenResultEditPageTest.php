@@ -18,6 +18,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class HiddenResultEditPageTest extends WebTestCase
 {
     use HiddenResultScenario;
+    use SecretRoundPuzzle;
 
     private KernelBrowser $browser;
 
@@ -40,6 +41,19 @@ final class HiddenResultEditPageTest extends WebTestCase
         self::assertSame('Before the event', $crawler->filter('textarea[name="edit_hidden_result_form[comment]"]')->text());
         self::assertStringContainsString('To change who puzzled or the photos, delete it and add it again.', $crawler->filter('[data-testid="hidden-result-edit-keeps"]')->text());
         self::assertStringContainsString('Hidden until', $crawler->filter('[data-testid="hidden-result-edit-badge"]')->text());
+    }
+
+    public function testAnOrganisersResultOfASecretRoundPuzzleSaysItWaitsForTheReveal(): void
+    {
+        // P3 (§8): shown no earlier than the puzzle's reveal, whatever moment was chosen - the page says so
+        $id = $this->saveHidden(puzzleId: $this->secretRoundPuzzle());
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/hidden-results/' . $id . '/edit');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Hidden until the puzzle is revealed', $crawler->filter('[data-testid="hidden-result-edit-badge"]')->text());
+        self::assertCount(1, $crawler->filter('input[name="edit_hidden_result_form[timeMinutes]"]'));
     }
 
     public function testACoPuzzlerAndAStrangerGetNotFound(): void

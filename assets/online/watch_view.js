@@ -274,11 +274,16 @@ export function watchingCount(numParticipants, visibleCount) {
  * What the curtain over the stage says (a key of the page's texts) - null: no curtain, the studio is on screen.
  * Connected with nobody on air, the round's clock tells which: before the start "not live yet", while it runs "quiet",
  * after the end "off air". While LiveKit reconnects by itself the picture is frozen: "reconnecting" (a veil over it).
+ * After failed joins in a row (video_reach.js) "connecting" and "lost" become "unreachable" - the page keeps trying.
  *
- * @param {{state: string, live?: boolean, screen?: string, reconnecting?: boolean}} input  screen = round_state.js
- *        deriveView().screen
+ * @param {{state: string, live?: boolean, screen?: string, reconnecting?: boolean, unreachable?: boolean}} input
+ *        screen = round_state.js deriveView().screen
  */
-export function curtainFor({ state, live = false, screen = 'waiting', reconnecting = false } = {}) {
+export function curtainFor({ state, live = false, screen = 'waiting', reconnecting = false, unreachable = false } = {}) {
+    if (unreachable === true && (state === CONNECTING || state === RETRYING)) {
+        return 'unreachable';
+    }
+
     switch (state) {
         case CONNECTED:
             if (reconnecting) {

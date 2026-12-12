@@ -32,6 +32,7 @@ import {
     studioPollDelay,
 } from '../assets/online/console_invites.js';
 import { audienceOf, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
+import { isUnreachable, UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 
 const NOW = 1_800_000_000_000;
 
@@ -126,6 +127,11 @@ const scenarios = {
         const camera = { isMuted: false };
 
         assert.equal(tileVideoState({ connected: false, entry: { camera }, playing: true }), 'connecting');
+        assert.equal(tileVideoState({ connected: false, entry: { camera }, unreachable: true }), 'unreachable');
+        assert.equal(tileVideoState({ connected: true, entry: { camera }, playing: true, unreachable: true }), 'playing');
+        assert.equal(isUnreachable(UNREACHABLE_AFTER - 1), false);
+        assert.equal(isUnreachable(UNREACHABLE_AFTER), true);
+        assert.equal(isUnreachable(Number.NaN), false);
         assert.equal(tileVideoState({ connected: true, entry: null }), 'not_joined');
         assert.equal(tileVideoState({ connected: true, entry: { camera: null } }), 'no_camera');
         assert.equal(tileVideoState({ connected: true, entry: { camera: { isMuted: true } }, playing: true }), 'paused');

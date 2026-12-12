@@ -41,6 +41,7 @@ import {
     voiceVolume,
 } from '../assets/online/compete_video.js';
 import { LEAVE_WAIT_MS, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
+import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
 import { createCompeteApi, STUDIO_INVITE_PLACEHOLDER } from '../assets/online/compete_api.js';
@@ -503,6 +504,7 @@ const scenarios = {
         assert.equal(videoStatus({ link: 'connected', quality: 'lost' }), 'weak');
         assert.equal(videoStatus({ link: 'reconnecting' }), 'retrying');
         assert.equal(videoStatus({ link: 'retrying' }), 'retrying');
+        assert.equal(videoStatus({ link: 'unreachable' }), 'unreachable');
         assert.equal(videoStatus({ link: 'refused' }), 'off');
         assert.equal(videoStatus({ link: 'duplicate' }), 'off');
     },
@@ -1114,6 +1116,49 @@ const scenarios = {
         assert.equal(late.left, true);
         assert.equal(link.status, 'closed');
         assert.ok(LEAVE_WAIT_MS > 0);
+    },
+
+    async 'a room that never connects says the video server cannot be reached, keeps trying and tries at once on a tap'() {
+        const timers = fakeTimers();
+        const statuses = [];
+        let joins = 0;
+        const joined = { leave: async () => {}, onConnectionState: () => () => {} };
+        let works = false;
+        const link = new RoomLink({
+            requestToken: async () => ({ kind: 'ok', data: { url: 'u', token: 't' } }),
+            join: async () => {
+                joins += 1;
+
+                if (!works) {
+                    throw new Error('could not establish pc connection');
+                }
+
+                return joined;
+            },
+            joinOptions: () => ({}),
+            onSession: () => {},
+            onStatus: (status) => statuses.push(status),
+            timers,
+            random: () => 0.5,
+        }).start();
+        await settle();
+        assert.equal(link.status, 'retrying', 'one failure: still "reconnecting"');
+        await timers.advance(60000);
+        await settle();
+        assert.equal(link.status, 'unreachable');
+        assert.ok(UNREACHABLE_AFTER >= 2 && joins >= UNREACHABLE_AFTER);
+        const before = joins;
+        link.retryNow();
+        await settle();
+        assert.equal(joins, before + 1, 'Try again joins at once');
+        assert.equal(link.status, 'unreachable', 'and fails like before');
+        works = true;
+        link.retryNow();
+        await settle();
+        assert.equal(link.status, 'connected');
+        assert.equal(link.joinFailures, 0);
+        assert.ok(statuses.includes('unreachable'));
+        await link.close();
     },
 
     // ---- the page's part (compete_video_page.js): the controller's input in, the runtime's plan and the painting out

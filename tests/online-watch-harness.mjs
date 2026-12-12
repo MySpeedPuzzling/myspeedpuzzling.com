@@ -243,6 +243,11 @@ const scenarios = {
         assert.equal(curtainFor({ state: CONNECTED, live: false, screen: 'running' }), 'quiet');
         assert.equal(curtainFor({ state: CONNECTED, live: false, screen: 'ended' }), 'off_air');
         assert.equal(curtainFor({ state: FULL }), 'full');
+        // After failed joins in a row: "can't reach the video server" while it waits and while it tries again
+        assert.equal(curtainFor({ state: CONNECTING, unreachable: true }), 'unreachable');
+        assert.equal(curtainFor({ state: RETRYING, unreachable: true }), 'unreachable');
+        assert.equal(curtainFor({ state: FULL, unreachable: true }), 'full');
+        assert.equal(curtainFor({ state: CONNECTED, live: true, unreachable: true }), null);
         assert.equal(curtainFor({ state: UNAVAILABLE }), 'unavailable');
         assert.equal(curtainFor({ state: GONE }), 'gone');
         assert.equal(curtainFor({ state: RETRYING, live: true }), 'lost');

@@ -98,7 +98,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch screen for an online event.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Open source + self-hosted only** (Jan): live
   video on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
-  `video`, `StudioInvite`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
+  `video`, `StudioInvite`; after `UNREACHABLE_AFTER` failed joins in a row every video page says "Can't reach the
+  video server" + Try again and keeps trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
   `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
 - Online page styles are their own Encore entries (`compete`, `online_rounds`, `online_join`, `online_watch`) through

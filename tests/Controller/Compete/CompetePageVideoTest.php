@@ -33,6 +33,7 @@ final class CompetePageVideoTest extends WebTestCase
         'data-compete-video-value',
         'data-compete-video=',
         'compete-video-status',
+        'compete-video-retry',
         'compete-banner--studio',
         'videoAudioTap',
         'compete-voice',
@@ -134,6 +135,7 @@ final class CompetePageVideoTest extends WebTestCase
         $stripped = (string) preg_replace([
             '/ data-compete-video-value="[^"]*"/',
             '/<span class="compete-video-status"[^>]*><\/span>/',
+            '/<button type="button" class="btn btn-sm btn-link compete-video-retry".*?<\/button>/s',
             '/<section class="compete-banner compete-banner--studio".*?<\/section>/s',
             '/<p class="compete-banner compete-banner--studio-elsewhere".*?<\/p>/s',
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',

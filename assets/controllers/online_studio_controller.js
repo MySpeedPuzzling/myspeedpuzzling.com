@@ -30,7 +30,7 @@ const ERROR_MS = 8000;
  *   (console_studio.js audienceOf()).
  */
 export default class extends Controller {
-    static targets = ['liveBadge', 'audience', 'connection', 'reconnect', 'stage', 'selfTile', 'selfVideo', 'selfState', 'stageEmpty', 'goLive', 'micToggle', 'cameraToggle', 'shareToggle', 'offAir', 'sound', 'error', 'onAirList', 'waitingList', 'earlierList'];
+    static targets = ['liveBadge', 'audience', 'connection', 'reconnect', 'retry', 'stage', 'selfTile', 'selfVideo', 'selfState', 'stageEmpty', 'goLive', 'micToggle', 'cameraToggle', 'shareToggle', 'offAir', 'sound', 'error', 'onAirList', 'waitingList', 'earlierList'];
 
     static values = {
         urls: Object,
@@ -180,6 +180,10 @@ export default class extends Controller {
 
     reconnect() {
         this.link.reconnectNow();
+    }
+
+    retry() {
+        this.link.retryNow();
     }
 
     roomChanged(list) {
@@ -465,6 +469,7 @@ export default class extends Controller {
             connected: 'text-bg-success',
             reconnecting: 'text-bg-warning',
             failed: 'text-bg-danger',
+            unreachable: 'text-bg-danger',
             duplicate: 'text-bg-danger',
             sign_in: 'text-bg-danger',
             forbidden: 'text-bg-danger',
@@ -473,6 +478,7 @@ export default class extends Controller {
         this.connectionTarget.textContent = this.t(`connection_${this.connection}`);
         this.connectionTarget.className = `badge ${kind}`;
         this.reconnectTarget.hidden = this.connection !== 'duplicate';
+        this.retryTarget.hidden = this.connection !== 'unreachable';
     }
 
     renderControls() {

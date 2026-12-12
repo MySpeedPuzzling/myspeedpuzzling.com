@@ -235,10 +235,11 @@ export function voiceVolume(view, serverNowMs) {
 /**
  * The quiet video line in the bar: '' while the phone is not in the hall or the studio; `connecting`, `live`, `weak`
  * (LiveKit rates the connection poor or lost), `retrying` (dropped or not reachable - the page tries again by itself),
+ * `unreachable` (the video server could not be reached several times in a row - still trying, "Try again" offered),
  * `off` (refused: video switched off, another device took the link).
  *
  * @param {object} input
- * @param {string} input.link        the runtime's link: off | connecting | connected | reconnecting | retrying | refused | duplicate
+ * @param {string} input.link        the runtime's link: off | connecting | connected | reconnecting | retrying | unreachable | refused | duplicate
  * @param {string} [input.quality]   LiveKit's ConnectionQuality: excellent | good | poor | lost | unknown
  */
 export function videoStatus({ link, quality = 'unknown' }) {
@@ -250,6 +251,8 @@ export function videoStatus({ link, quality = 'unknown' }) {
         case 'reconnecting':
         case 'retrying':
             return 'retrying';
+        case 'unreachable':
+            return 'unreachable';
         case 'refused':
         case 'duplicate':
             return 'off';

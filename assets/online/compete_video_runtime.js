@@ -26,6 +26,7 @@
  */
 
 import { joinRoom, SOURCE_CAMERA, SOURCE_MICROPHONE } from './livekit_session.js';
+import { isUnreachable } from './video_reach.js';
 import {
     CLIENT_INITIATED,
     DUPLICATE_IDENTITY,
@@ -55,7 +56,7 @@ const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
  * removed it (PARTICIPANT_REMOVED - "Thank you" in the studio).
  *
  * Statuses: connecting | connected | reconnecting (LiveKit resuming by itself) | retrying (waiting for the next try) |
- * refused | duplicate | ended | closed.
+ * unreachable (retrying after UNREACHABLE_AFTER failures in a row, video_reach.js) | refused | duplicate | ended | closed.
  */
 export class RoomLink {
     /**
@@ -105,6 +106,8 @@ export class RoomLink {
         this.connecting = false;
         this.closed = false;
         this.failures = 0;
+        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        this.joinFailures = 0;
         this.timer = null;
         this.connectedAt = null;
         this.offs = [];
@@ -132,6 +135,19 @@ export class RoomLink {
         return this;
     }
 
+    /**
+     * "Try again" while the video server cannot be reached: at once (the failures stay - one more keeps it unreachable)
+     */
+    retryNow() {
+        if (this.closed || this.connecting || this.session !== null) {
+            return;
+        }
+
+        this.timers.clear(this.timer);
+        this.timer = null;
+        this.connect();
+    }
+
     async connect() {
         if (this.closed || this.connecting || this.session !== null) {
             return;
@@ -140,7 +156,7 @@ export class RoomLink {
         this.connecting = true;
         this.timers.clear(this.timer);
         this.timer = null;
-        this.setStatus(this.failures === 0 ? 'connecting' : 'retrying');
+        this.setStatus(this.failures === 0 ? 'connecting' : this.waitingStatus());
 
         let answer;
 
@@ -177,6 +193,7 @@ export class RoomLink {
             session = await this.join({ ...this.joinOptions(), url: answer.data.url, token: answer.data.token });
         } catch (e) {
             this.connecting = false;
+            this.joinFailures += 1;
 
             if (!this.closed) {
                 this.retry();
@@ -194,6 +211,7 @@ export class RoomLink {
         }
 
         this.session = session;
+        this.joinFailures = 0;
         this.connectedAt = this.now();
         this.offs.push(session.onConnectionState(({ state, reason }) => this.connectionChanged(state, reason)));
         this.setStatus('connected');
@@ -205,9 +223,13 @@ export class RoomLink {
         }
     }
 
+    waitingStatus() {
+        return isUnreachable(this.joinFailures) ? 'unreachable' : 'retrying';
+    }
+
     retry() {
         this.failures += 1;
-        this.setStatus('retrying');
+        this.setStatus(this.waitingStatus());
         this.timers.clear(this.timer);
         this.timer = this.timers.set(() => {
             this.timer = null;
@@ -1101,6 +1123,14 @@ export class ParticipantVideo {
         const roomBlocked = [this.hall, this.studio?.room].some((room) => room?.session?.room?.canPlaybackAudio === false);
 
         return contextStopped || roomBlocked;
+    }
+
+    /**
+     * "Try again" on the phone: the rooms waiting for their next try are tried at once
+     */
+    retryNow() {
+        this.hall.link?.retryNow();
+        this.studio?.room.link?.retryNow();
     }
 
     snapshot() {

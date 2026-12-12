@@ -10,7 +10,7 @@
  *   (compete_video.js hallPlan(), videoHoldsCamera()) - the screen turns the camera on or off by it;
  * - tick() after the frame: the runtime brought to the plan, the video parts painted;
  * - heartbeat() / stateStudio() / the runtime's data message: the invitation to the studio, from any of the three;
- * - join(), decline(), leave(), mute(), toggleStrip(): the participant's taps.
+ * - join(), decline(), leave(), mute(), toggleStrip(), retryVideo(): the participant's taps.
  *
  * Nothing here may stop the page competing: the controller calls every method inside its own try.
  */
@@ -217,6 +217,11 @@ export class CompeteVideoPage {
         this.requestRender();
     }
 
+    retryVideo() {
+        this.video.retryNow();
+        this.requestRender();
+    }
+
     toggleStrip() {
         this.stripHidden = !this.stripHidden;
         saveStripHidden(this.storage, this.stripHidden);
@@ -272,6 +277,7 @@ export class CompeteVideoPage {
         const status = videoStatus({ link, quality: inStudio ? snapshot.studioQuality : snapshot.quality });
         field('videoStatus', status === '' ? '' : t(`video_status_${status}`));
         data('video', status);
+        shown('videoRetry', status === 'unreachable');
 
         // The host's voice - "speaking" only while the hall is there (not while it reconnects); "tap to hear the host"
         // only when "Tap here once" is not up already

@@ -57,7 +57,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                     . 'With one, the result is not a result yet: only you see it (GET /api/v1/me/hidden-results) - it is not in /me/results, not in the lookup, and '
                     . 'deleting it writes no tombstone. At the moment it is saved like any new result, with time_id as its id. Every check of a shown result runs first '
                     . '(first attempt, unfinished rules, ids, a time too fast) with the same answers, so nothing is refused days later; at most 20 results wait at a time, '
-                    . 'one first attempt per puzzle. The 201 carries hidden_until (the moment, UTC) and hidden_until_round_id (the round, else null) - both left out of every other answer; '
+                    . 'one first attempt per puzzle. A puzzle a competition still keeps secret can be saved hidden only by whoever may see it (its organisers; anybody else gets a 404) '
+                    . 'and is shown no earlier than its reveal, whatever hidden_until says (GET /api/v1/me/hidden-results: waits_for_reveal, reveals_at). The 201 carries hidden_until (the moment, UTC) and hidden_until_round_id (the round, else null) - both left out of every other answer; '
                     . 'prediction is null and the event link is as sent (a series edition is found when it is shown). Idempotency-Key works the same; a key used for a hidden '
                     . 'result and sent again without hidden_until (or the other way round) is a different result: 422 idempotency_key_reused. '
                     . 'While hidden results are switched off, either field is a 422 and nothing is saved.',

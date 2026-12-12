@@ -104,11 +104,16 @@ final class SecretPuzzleWritesHttpTest extends WebTestCase
         $stopwatchId = $this->stopwatch(PlayerFixture::PLAYER_REGULAR, $puzzleId);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        // Up front: on the stopwatch, and on the add form
-        foreach (['/en/stopwatch/' . $stopwatchId, '/en/save-stopwatch/' . $stopwatchId, '/en/puzzle-add/' . $puzzleId] as $url) {
+        // Up front: on the stopwatch, and on the add form - which offers to save it hidden until the reveal
+        // (docs/features/hidden-results.md §8, HiddenResultSecretPuzzleTest)
+        $crawler = $browser->request('GET', '/en/stopwatch/' . $stopwatchId);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('you can save times after the reveal', $crawler->filter('[data-secret-puzzle-notice]')->text());
+
+        foreach (['/en/save-stopwatch/' . $stopwatchId, '/en/puzzle-add/' . $puzzleId] as $url) {
             $crawler = $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
-            self::assertStringContainsString('you can save times after the reveal', $crawler->filter('[data-secret-puzzle-notice]')->text(), $url);
+            self::assertStringContainsString('you can save your result now with “Don\'t show this result yet”', $crawler->filter('[data-secret-puzzle-notice]')->text(), $url);
         }
 
         // A submit anyway: refused on the form, everything typed kept, nothing saved

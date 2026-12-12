@@ -33,8 +33,11 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
 - [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
 - [x] P2 API v1 (§4, §16) - built 2026-12-12
-- [ ] P3 secret puzzles (§8), P4 "My attempts" row (§12)
+- [x] P3 secret puzzles (§8) - built 2026-12-12 (draft PR)
+- [ ] P4 "My attempts" row (§12)
 - [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
+- [ ] P3: walk it in a browser - an organiser's secret round puzzle: the offer, save hidden with "When the round starts", the badge, Show now, release after "Reveal now" (also `/save-stopwatch/{id}` and the apps)
+- [x] P3 + P2: API v1 saves a secret puzzle's result hidden for its organisers (404 for anybody else); the list tells `waits_for_reveal` / `reveals_at`, never on a masked row (`HiddenResultResponse::fromRow`)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
 

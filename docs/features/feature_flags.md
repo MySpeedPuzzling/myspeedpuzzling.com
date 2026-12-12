@@ -487,6 +487,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 - **Not gated on purpose:** the owner's "Hidden for now" block and its actions (also `GET` / `PATCH` / `DELETE
   /api/v1/me/hidden-results`), the notifications, the delayed release
   message and the safety-net command `myspeedpuzzling:release-hidden-results` - nothing already waiting may get stuck.
+- **Secret round puzzles (P3, §8):** `0` also closes the organisers' way to save a secret puzzle's result hidden - the
+  add form's notice is the old "save times after the reveal" again (`PuzzleAddController` asks `isEnabled()`), and a
+  submit is refused as before. Rows already waiting for a reveal keep waiting and are released as usual.
 - **Gated files:** `src/Services/HiddenResults/AddFormHiddenUntil.php` (`isRequested()`, `isRequestedWhileSwitchedOff()`, `forForm()`), used by
   `PuzzleAddController`; `src/Services/HiddenResults/ApiHiddenResultCheck.php` (`isEnabled()`), used by
   `CreateSolvingTimeProcessor::createHidden()`.

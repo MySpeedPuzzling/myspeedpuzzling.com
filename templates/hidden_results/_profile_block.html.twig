@@ -29,8 +29,13 @@
                         {% if not row.isTracker %}
                             <div class="fs-sm text-muted">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>
                         {% endif %}
-                        <span class="badge bg-secondary mt-1">
-                            {% if row.roundId is not null %}
+                        <span class="badge bg-secondary mt-1" data-testid="hidden-result-badge">
+                            {# A secret round puzzle the viewer sees: shown no earlier than its reveal (docs/features/hidden-results.md §8) #}
+                            {% if row.waitsForReveal %}
+                                {{ row.revealsAt is not null
+                                    ? 'hidden_results.block.until_reveal'|trans({'%moment%': hidden_until_moment(row.revealsAt, row.revealTimezone)})
+                                    : 'hidden_results.block.until_reveal_manual'|trans }}
+                            {% elseif row.roundId is not null %}
                                 {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
                             {% else %}
                                 {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}

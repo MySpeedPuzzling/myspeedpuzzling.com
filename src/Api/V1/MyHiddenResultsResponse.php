@@ -23,6 +23,8 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                     . 'is_owner false: a registered co-puzzler tracked a duo/team result with the token owner in it - shown read-only, as on the website: '
                     . 'tracker_name (null for a private player), a blocked tracker\'s rows are left out, an event the tracker has not published is not named. '
                     . 'A puzzle a competition keeps secret from the token owner now: secret_puzzle true and no puzzle id, name, brand or pieces. '
+                    . 'A secret puzzle the token owner sees (they organise it): waits_for_reveal true when it is shown no earlier than the puzzle\'s reveal, '
+                    . 'which comes after hidden_until - reveals_at (UTC), or null while the organisers reveal it by hand. '
                     . 'status needs_attention: it could not be shown (failure first_try_taken - a first attempt was saved meanwhile, or refused) - '
                     . 'PATCH a new moment, release_now, or DELETE. At most 20 results wait per player. Works while new hidden results are switched off.',
             ),

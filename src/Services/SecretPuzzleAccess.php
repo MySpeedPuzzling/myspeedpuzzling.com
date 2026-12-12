@@ -203,6 +203,40 @@ readonly final class SecretPuzzleAccess
         return $hidden;
     }
 
+    /**
+     * For a list the player sees as their own (the "Hidden for now" block, docs/features/hidden-results.md §8) - one
+     * statement, more only for the secret ones found:
+     * - `hidden`: the puzzles kept secret from the player, strictly (also while only the picture is) - named for
+     *   nobody it is hidden from;
+     * - `pendingReveals`: of the others, those whose reveal still blocks personal records (pendingReveal(): the name is
+     *   hidden - "image only" takes times normally), with its moment - never for one hidden from the player.
+     * Both keyed by the (lower-case) id.
+     *
+     * @param array<string> $puzzleIds
+     * @return array{hidden: array<string, true>, pendingReveals: array<string, PuzzleNotRevealedYet>}
+     */
+    public function secretStateAmongFor(array $puzzleIds, null|string $playerId): array
+    {
+        $hidden = [];
+        $pendingReveals = [];
+        $now = $this->clock->now();
+
+        foreach ($this->secretRows($puzzleIds, true) as $puzzleId => $row) {
+            if ($this->isHiddenFor($row, $playerId)) {
+                $hidden[$puzzleId] = true;
+
+                continue;
+            }
+
+            // What secretRows(…, false) - and so pendingReveal() / assertWritableBy() - keep: the name still hidden
+            if ($row['hide_until'] !== null && new DateTimeImmutable($row['hide_until']) > $now) {
+                $pendingReveals[$puzzleId] = self::refusal($puzzleId, $row);
+            }
+        }
+
+        return ['hidden' => $hidden, 'pendingReveals' => $pendingReveals];
+    }
+
     public function isHiddenFromPlayer(string $puzzleId, null|string $playerId, bool $alsoWhileImageHidden = false): bool
     {
         $row = $this->secretRow($puzzleId, $alsoWhileImageHidden);

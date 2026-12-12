@@ -98,6 +98,16 @@ readonly final class HiddenUntil
         return $this->roundId !== null;
     }
 
+    /**
+     * A secret competition puzzle (docs/features/hidden-results.md §8): its hidden result is shown no earlier than the
+     * reveal - the release waits for it - so the owner is told "until the puzzle is revealed" whenever the reveal comes
+     * after the moment chosen, or has no moment yet ($revealsAt null: a manual or stopwatch reveal).
+     */
+    public static function waitsForReveal(DateTimeImmutable $releaseAt, null|DateTimeImmutable $revealsAt): bool
+    {
+        return $revealsAt === null || $revealsAt > $releaseAt;
+    }
+
     public static function latestAllowed(DateTimeImmutable $now): DateTimeImmutable
     {
         return self::utcSeconds($now)->modify('+' . self::MAX_DAYS . ' days');

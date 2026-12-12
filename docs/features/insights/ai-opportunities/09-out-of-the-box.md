@@ -100,6 +100,50 @@ What it means:
 
 Report: `msp-ai residual-lab` (`reports/<snapshot>/residual-lab.json` on lily), 109 s, 34 MB.
 
+## 4c. First tries, measured hard (2026-12-12)
+
+Jan: "the first tries are the most sensitive about the image and image difficulty and how others performed on it
+compared to your skill … go and try to deliver the most precise model". Everything below on production data, as of
+the solve (nothing from after it), on time splits:
+
+**Walk-forward** (the correction model trained up to the cut, tested on everything after - three cuts):
+
+| Cut | Repeats | First tries |
+|---|---|---|
+| 2026-09-01 (90k test) | −5.0 % | +0.2 % |
+| 2026-10-01 (65k test) | −5.4 % | +0.2 % |
+| 2026-11-01 (37k test) | **−6.1 %** | +0.3 % |
+
+**What each idea adds to v8's first tries** (correction trained on the last 150 days before the cut):
+
+| Added information | First tries | Puzzles nobody solved (k = 0) |
+|---|---|---|
+| player history, puzzle facts, prediction fields (trained on the recent 150 days only) | **−0.8 / −1.0 %** | −1.0 / −0.6 % |
+| + how earlier solvers did on this puzzle vs their own predictions, as of the solve | no change | - |
+| + "players like you": low-rank factors of the residuals (who runs slow on what) | no change | - |
+| + 49 piece-level picture measures (look-alike pieces, uniform share, colour piles, segmentation, regularity …) | −0.1…−0.3 % more | −0.6…−1.2 % more, unstable |
+
+**The picture estimate alone, against real difficulty** (puzzles with ≥ 5 / ≥ 15 solves, the stored estimate is
+out of fold, 5-fold cross-validation): estimate 1.3.0 MAE 0.0830 / 0.0715, rank correlation 0.79 / 0.81. A model
+adding brand, size, the 16 picture factors and the 49 piece-level measures: 0.0834 / 0.0731 - **no better**.
+
+What it means:
+
+- **"How others did compared to your skill" is already in v8** - that is exactly what the difficulty posterior and
+  the taste term compute; learning it again from the residuals finds nothing left.
+- **The picture estimate already extracts what our picture data holds.** The piece-level ambiguity measures exist
+  (the pipeline computes them at the real piece grid) and do not add to it. The cold-start gap (k = 0 first tries
+  0.18-0.20 vs 0.074 at k ≥ 5) is the uncertainty of a puzzle nobody has solved, not a missing feature.
+- **Fitting on recent data helps first tries ~1 %**: the error pattern drifts. For the PHP fit that means
+  time-decayed weights (recent solves count more) rather than a flat 12-month window - a cheap ablation.
+- **The rest of the first-try error is the human day** - the same player on a similar puzzle varies by about this
+  much. Only information we do not store can move it: real start times, lap times during the solve, why a solve
+  was slow (a break, help, a bad day).
+
+**Realistic v9 gains from all our data:** repeats −5 to −6 % (terms: earlier attempts and days since, player and
+group volume, brand), first tries ~−1 % (recency weighting, a brand offset), overall about −2 to −3 %. Measured
+ceiling, not a guess: a flexible model with every as-of fact we store gets no further.
+
 ## 5. Ranked: what to build, in order
 
 1. **Residual lab** on the `predictions` export (merged): measures every idea below against v8 itself.

@@ -51,8 +51,6 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetBorrowedPuzzles.php' => self::OWN,
         'Query/GetComparisonPeople.php' => self::OWN,
         'Query/GetCompetitionSlugsForSitemap.php' => self::BACKGROUND,
-        'Query/GetCoPuzzlers.php' => self::OWN,
-        'Query/GetViewerLineUps.php' => self::OWN,
         'Query/GetDuplicateCandidates.php' => self::DUPLICATES,
         'Query/GetDuplicatePuzzleSignalCandidates.php' => self::DUPLICATES,
         'Query/GetEventResultClaims.php' => 'Who holds a spot of an imported event result, and the claimer\'s own results that may be the same one - a spot is a spot, suspicious or not; no figure.',
@@ -136,7 +134,8 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
                 $code .= is_array($token) ? $token[1] : $token;
             }
 
-            if (str_contains($code, 'puzzle_solving_time') === false || stripos($code, 'suspicious') !== false) {
+            // ResultsTogether (a pair's/team's printed "N together") leaves suspicious results out
+            if (str_contains($code, 'puzzle_solving_time') === false || stripos($code, 'suspicious') !== false || str_contains($code, 'ResultsTogether::')) {
                 continue;
             }
 

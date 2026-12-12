@@ -17,7 +17,9 @@
             {% endif %}
             <div class="fs-sm text-muted">
                 {% if team.timesCount > 0 %}
-                    {{ 'pairs_and_teams.times_together'|trans({'%count%': team.timesCount}) }}
+                    {#- The printed count is the one the estimates and the add form show (ResultsTogether: completed, not
+                        waiting for verification); timesCount (every result) decides "has results" -#}
+                    {{ 'pairs_and_teams.times_together'|trans({'%count%': team.resultsTogether}) }}
                     {% if team.lastTogetherAt is not null %}· {{ team.lastTogetherAt|ago }}{% endif %}
                 {% else %}
                     {{ 'pairs_and_teams.not_used_yet'|trans }}

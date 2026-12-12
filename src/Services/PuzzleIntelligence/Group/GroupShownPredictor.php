@@ -12,6 +12,7 @@ use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\SolvingTimePredictionRecord;
+use SpeedPuzzling\Web\Query\GetViewerLineUps;
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\Insights\GroupLineUpEstimateSource;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\LivePredictionRowsWriter;
@@ -34,7 +35,9 @@ use Throwable;
  * failure is logged as a warning and the result is saved without a prediction; the row itself is plain values written
  * by LivePredictionRowsWriter's one INSERT after the flush. Nothing to predict with (no v2 fit or its state yet, no
  * member with a pace, a secret puzzle, a block between the members) is silent - production has no v2 state until the
- * daily job's first run. Statements: savepoint + the forward path's one + release; the row joins the post-flush INSERT.
+ * daily job's first run. `results_together` is the line-up's printed "N together" (Query\ResultsTogether - the
+ * number the puzzle page said, before this result), counted only when there is a prediction to store. Statements:
+ * savepoint + the forward path's one (+ the count when it answered) + release; the row joins the post-flush INSERT.
  */
 readonly final class GroupShownPredictor
 {
@@ -48,6 +51,7 @@ readonly final class GroupShownPredictor
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private LivePredictionRowsWriter $liveRows,
+        private GetViewerLineUps $getViewerLineUps,
     ) {
     }
 
@@ -82,12 +86,16 @@ readonly final class GroupShownPredictor
             }
 
             $built = $this->forwardInputs->build($time->player->id->toString(), [$lineUp], [$puzzleId], $this->clock->now());
+            // Before persist(): the results together the puzzle page showed, this one not yet among them
+            $resultsTogether = $built !== null && $built[1] !== [] && $lineUp->teamId !== null
+                ? $this->getViewerLineUps->resultsTogetherOf($lineUp->teamId)
+                : 0;
 
             if ($savepoint !== null) {
                 $this->connection->releaseSavepoint($savepoint);
             }
 
-            $record = $built !== null ? $this->record($time, $built, $fingerprint) : null;
+            $record = $built !== null ? $this->record($time, $built, $fingerprint, $resultsTogether) : null;
         } catch (Throwable $e) {
             if ($savepoint !== null) {
                 try {
@@ -163,7 +171,7 @@ readonly final class GroupShownPredictor
     /**
      * @param array{0: \SpeedPuzzling\Web\Value\GroupModelParameters, 1: list<array{position: int, puzzleId: string, inputs: GroupRowInputs}>} $built
      */
-    private function record(PuzzleSolvingTime $time, array $built, string $fingerprint): null|SolvingTimePredictionRecord
+    private function record(PuzzleSolvingTime $time, array $built, string $fingerprint, int $resultsTogether): null|SolvingTimePredictionRecord
     {
         [$parameters, $rows] = $built;
         $row = $rows[0] ?? null;
@@ -174,7 +182,7 @@ readonly final class GroupShownPredictor
 
         $inputs = $time->isAtEvent() ? $row['inputs']->atEvent() : $row['inputs'];
         $prediction = GroupPredictionModel::predictRow($parameters, $inputs);
-        $estimate = GroupLineUpEstimateSource::estimateOf($row['puzzleId'], $prediction, $inputs);
+        $estimate = GroupLineUpEstimateSource::estimateOf($row['puzzleId'], $prediction, $inputs, $resultsTogether);
 
         if ($estimate === null) {
             return null;

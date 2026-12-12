@@ -52,6 +52,8 @@ final class MyCoPuzzlersController extends AbstractController
                 'name' => $team->name,
                 'size' => $team->size,
                 'count' => $team->timesCount,
+                // Printed "N together" (ResultsTogether) - `count` keeps the order and who is offered
+                'together' => $team->resultsTogether,
                 'last' => $team->lastTogetherAt?->format('Y-m-d'),
                 'score' => round($team->score, 4),
                 'members' => $team->memberKeys,
@@ -67,6 +69,8 @@ final class MyCoPuzzlersController extends AbstractController
                 'avatar' => $person->avatar !== null ? $this->imageThumbnail->thumbnailUrl($person->avatar, 'puzzle_small') : null,
                 'count' => $person->timesCount,
                 'pairCount' => $person->pairTimesCount,
+                'together' => $person->resultsTogether,
+                'pairTogether' => $person->pairResultsTogether,
                 'last' => $person->lastTogetherAt?->format('Y-m-d'),
                 'pairLast' => $person->pairLastTogetherAt?->format('Y-m-d'),
                 'score' => round($person->score, 4),

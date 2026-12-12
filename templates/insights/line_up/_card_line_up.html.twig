@@ -41,11 +41,15 @@
         {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}
         {%- if estimate is not null -%}
             <span class="lu-head__state" data-testid="estimate-card-line-up-state">
-                {#- A rough estimate is never "measured", even when it rests on a few results together (D5) -#}
+                {#- A rough estimate is never "measured", even when it rests on a few results together (D5). The number is
+                    always the line-up's "N together" (the chooser's and the add form's) - the model decides measured
+                    or rough with its own count, which is never printed -#}
                 {%- if estimate.rough -%}
-                    {{- line_up.resultsTogether > 0 ? 'insights.line_up.row.together'|trans({'%count%': line_up.resultsTogether}) : 'insights.line_up.row.never'|trans -}}
+                    {{- line_up.resultsTogether > 0 or line_up.lastTogetherAt is not null ? 'insights.line_up.row.together'|trans({'%count%': line_up.resultsTogether}) : 'insights.line_up.row.never'|trans -}}
+                {%- elseif estimate.basis.value == 'together' and line_up.resultsTogether > 0 -%}
+                    {{ 'insights.line_up.state.together'|trans({'%count%': line_up.resultsTogether}) }}
                 {%- elseif estimate.basis.value == 'together' -%}
-                    {{ 'insights.line_up.state.together'|trans({'%count%': estimate.resultsTogether}) }}
+                    {{ 'insights.line_up.state.members'|trans }}
                 {%- else -%}
                     {{ ('insights.line_up.state.' ~ estimate.basis.value)|trans }}
                 {%- endif -%}
@@ -80,8 +84,10 @@
                 <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough">{{ 'insights.line_up.rough'|trans }}</div>
             {%- else -%}
                 <div class="est-card__note">
-                    {%- if estimate.basis.value == 'together' -%}
-                        {{ 'insights.line_up.basis.together'|trans({'%count%': estimate.resultsTogether}) }}
+                    {%- if estimate.basis.value == 'together' and line_up.resultsTogether > 0 -%}
+                        {{ 'insights.line_up.basis.together'|trans({'%count%': line_up.resultsTogether}) }}
+                    {%- elseif estimate.basis.value == 'together' -%}
+                        {{ 'insights.line_up.basis.members'|trans }}
                     {%- else -%}
                         {{ ('insights.line_up.basis.' ~ estimate.basis.value)|trans }}
                     {%- endif -%}

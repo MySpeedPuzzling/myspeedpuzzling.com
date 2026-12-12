@@ -228,6 +228,29 @@ SQL,
         self::assertSame(2, $regular[0]['pairCount']);
     }
 
+    /**
+     * The picker prints the pair's "N together" the estimates print (ResultsTogether: completed, not waiting for
+     * verification); `count` / `pairCount` still count every result - who is offered and the order never change
+     */
+    public function testSuggestionsPrintTheSameTogetherCountAsTheEstimates(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_41]);
+
+        $browser->request('GET', '/en/my-co-puzzlers.json');
+        $this->assertResponseIsSuccessful();
+        /** @var array{teams: list<array<string, mixed>>, people: list<array<string, mixed>>} $payload */
+        $payload = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(2, $payload['teams'][0]['count'], 'every result: the order and who is offered');
+        self::assertSame(1, $payload['teams'][0]['together'], 'printed: the one waiting for verification is left out');
+        $regular = array_values(array_filter($payload['people'], static fn(array $person): bool => $person['key'] === PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(2, $regular[0]['pairCount']);
+        self::assertSame(1, $regular[0]['pairTogether']);
+        self::assertSame(1, $regular[0]['together']);
+    }
+
     public function testPairWithABlockedPlayerIsNotSuggested(): void
     {
         // PLAYER_REGULAR has blocked PLAYER_PRIVATE - their two pair times stay in the history, the

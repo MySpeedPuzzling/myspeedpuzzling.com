@@ -112,12 +112,15 @@ verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's si
 - **Never breaks the add**: the statement runs in a named savepoint; any throwable rolls it back, logs a `warning` with
   the exception and saves the time without a prediction. Nothing-to-predict (no fit, no member with a pace, secret
   puzzle, a block between the members) is silent. The row is plain values in `LivePredictionRowsWriter`'s one post-flush
-  INSERT (window bucket cut to the column length, ints clamped). Cost: savepoint + 1 statement + release (+ the INSERT
-  when a row is written).
+  INSERT (window bucket cut to the column length, ints clamped). Cost: savepoint + 1 statement (+ 1 for the line-up's
+  "N together" when there is a prediction to store, since 2026-12-12) + release (+ the INSERT when a row is written).
 - **The row** (`solving_time_prediction`, predictor `group_shown`, model version 2, source `live`): centre, 50 % / 80 %
   windows, `method` personal = after the line-up's own earlier time, difficulty used / source / k (first tries) / picture
   estimate, the v2 window bucket (with the model's rough|firm), and four columns only this predictor fills: `rough` (as
-  shown - the gate applied; the model's own verdict stays in the bucket), `basis` (together / members / own_time), `results_together`, `fingerprint`
+  shown - the gate applied; the model's own verdict stays in the bucket), `basis` (together / members / own_time),
+  `results_together` (rows from 2026-12-12 on: the line-up's printed "N together" right before this result - one
+  `GetViewerLineUps::resultsTogetherOf()` statement inside the savepoint, only when there is a prediction to store; earlier
+  rows keep the model's count they were written with, frozen like the rest), `fingerprint`
   (`GroupShownPredictor::fingerprintOf()` = `GroupPredictionModel::fingerprint()` of the time's team, puzzle, pieces,
   `COALESCE(finished_at, tracked_at)` epoch, first-try flag, unboxed, secret = false - the loader's own formula).
 - **The gate** (`GroupRowPrediction::shownAsRough()`, #760 - the same rule the forward estimates of steps 4-5 use): rough =
@@ -162,7 +165,7 @@ Built against these names so both can be developed in parallel (`src/Results`, `
 - `LineUpEstimate`: `puzzleId`, `predictedSeconds`, `range50Low/High`, `range80Low/High`, `rough` (bool - D5 low
   confidence: new line-up, guests, teams until their slice proves itself), `basis` (`LineUpEstimateBasis`:
   `together` = from N results together, `members` = a new line-up from the members' own speeds, `own_time` = your
-  earlier time together on this puzzle), `resultsTogether`.
+  earlier time together on this puzzle), `resultsTogether` (= the line-up's own, see "One 'together' count").
 - Player setting **"Estimates for"**: `player.estimates_line_up_team_id` (null = Solo), changed by message
   `ChangeEstimatesLineUp` (null or a team the viewer is in); read with the page's existing player row where possible.
 - `LineUpEstimateSource` (step 2, `GroupLineUpEstimateSource`): `estimatesFor(viewer, lineUp, puzzleIds)` → by puzzle
@@ -170,8 +173,9 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   **one statement** however many line-ups or puzzles; a line-up × puzzle without an estimate is missing. It answers
   nothing for a line-up without the viewer or with a block either way (the caller's `ViewerLineUps` already leaves
   those out) and returns only the aggregate estimate. `rough` = the prediction's expected error > 0.15 (or none);
-  `basis` = `own_time` / `together` (results in the last daily fit) / `members`; `resultsTogether` = the line-up's
-  results the last daily fit counted (puzzle-intelligence README "the forward path" - what lags and by how long).
+  `basis` = `own_time` / `together` (results in the last daily fit) / `members`; `resultsTogether` = the line-up's own
+  printed count (`LineUp::$resultsTogether`, handed in by the caller) - the model's count at the last daily fit decides
+  the basis (and with it measured vs rough) and is never printed.
 
 ## As built: steps 4-5 (UI, PR #760, on top of the forward path #765)
 
@@ -197,7 +201,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   Read with the profile's row (`PlayerProfile::$estimatesLineUp`, JSON column) - +0 statements.
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
   `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (links into the frame, `puzzle_estimate_card`,
-  `no-store`), the line-up chip opens the chooser, "N together · measured" or the D5 rough state ("A rough estimate ·
+  `no-store`), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
+  chooser) or the D5 rough state ("A rough estimate ·
   not enough data together yet", never "measured"), "Alone ≈ X" under a line-up's number, an empty tab says how to
   get one. **A rough estimate shows "≈ time ?", the 80 % line ("8 in 10 solves: …") and the rough note - no 50 %
   window and no certainty** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
@@ -229,6 +234,44 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `ChangeEstimatesLineUpHandlerTest`, `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the line-up surfaces),
   `SecretPuzzleRoutesTest` (three routes), `DatePrecisionCoverageTest` (`GetViewerLineUps` and the profile's "last
   together" read the solve day as first / last).
+
+## One "together" count (2026-12-12)
+
+A browser test showed one pair as "411 together · measured" on one puzzle (the model's count at its last fit, timed
+results only) and "435 together" / "434× together" on another puzzle's rough card and in the add form (every result of
+the team). **The rule: one pair or team prints one number everywhere** - `Query\ResultsTogether::condition()`: its
+results that are **completed** (`CountsAsSolve` - an unfinished competition result is no solve) and **not waiting for
+verification** (`suspicious = false` - the read side never counts a suspicious result). That was already the Insights
+definition and the team page's related teams' (`GetPuzzlingTeamDetail`); the picker's `COUNT(*)` counted suspicious
+and unfinished results too, so the picker side changed.
+
+- **Printed only**: `GetViewerLineUps` and `GetCoPuzzlers` keep `times_count` (every result) for the order, who is
+  offered ("regulars", the 30-day rule), "has results" (the Pairs & teams card's archive/delete buttons, the guests
+  list) - an unfinished round is still puzzling together (decision 4 of the unfinished results plan). Next to it,
+  `results_together` (`COUNT(*) FILTER (WHERE …)`, same statement, +0) is what is printed: `LineUp::$resultsTogether`
+  (chooser, "Estimates for", the card), the profile's stored line-up (`GetPlayerProfile`, the lists' sheet), the add
+  form's picker (`MyCoPuzzlersController` JSON `together` / `pairTogether` beside `count` / `pairCount`;
+  `copuzzler_picker_controller.js` prints them, falling back to the old keys) and the Pairs & teams card.
+- **The estimate**: `GroupLineUpEstimateSource::estimateOf()` takes the count from the caller (the line-up's), so
+  `LineUpEstimate::$resultsTogether` can no longer carry the model's experience; the templates print
+  `line_up.resultsTogether` (`_card_line_up`, `_sheet_values`). The model's experience still decides `basis` (D5:
+  measured vs rough); a `together` basis whose line-up prints 0 (every result under review) says "From each of you"
+  rather than "0 together · measured". `_row_facts` says "0 together · when" (not "Not puzzled together yet") for a
+  line-up whose only results are unfinished or under review.
+- **Insights** "How you do together" was already this number (`GetLineUpSynergyInputs`, now through the shared
+  fragment) - no cache format bump.
+- **Frozen rows**: from now on `results_together` = the line-up's count right before the add (see step 3 "the row").
+  Existing rows are never rewritten; a recap of an older pair result may still print the model's count of that day.
+- **Left alone on purpose**: per-person sums (the picker's Team-mode `together` over every team with that person, the
+  Pairs & teams guests, `GetComparisonPeople`) are not one line-up's number; the comparison team search
+  (`SearchComparisonTeams`) counts timed results it can compare.
+- **Statements**: unchanged on every page (the count rides in the existing line-up statements); the add of a pair/team
+  result that gets a frozen prediction +1 (`resultsTogetherOf()`, inside the savepoint - a failure is a warning and no
+  prediction, never a lost add).
+- **Tests**: `LineUpEstimatesDisplayTest::testOnePairOrTeamShowsTheSameTogetherCountEverywhere` (real forward path; model
+  12 / every result 16 / printed 14 - card state + basis, chooser, list sheet, Pairs & teams card, Insights row, a
+  rough card), `GroupShownPredictionTest::testTheFrozenRowStoresTheLineUpsTogetherCountNotTheModels`,
+  `GroupLineUpEstimateSourceTest` (the line-up's count, never the model's), `CoPuzzlerPickerTest` (JSON `together`).
 
 ## As built (step 6, 2026-12-12): Insights "How you do together" + methodology
 

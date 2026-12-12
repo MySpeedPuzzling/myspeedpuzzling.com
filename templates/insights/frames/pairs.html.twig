@@ -66,7 +66,7 @@
                                                     {{- include('insights/frames/_group_name.html.twig', {synergy: line}) -}}
                                                     {%- if line.size > 2 %} <span class="ins-chip ins-chip--small">{{ 'insights.pairs.team_of'|trans({'%count%': line.size}) }}</span>{% endif -%}
                                                 </span>
-                                                <span class="ins-row__meta">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
+                                                <span class="ins-row__meta" data-testid="insights-together-count">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
                                                 {% if context.predictionsAllowed and line.ruleSeconds is not null %}
                                                     <span class="ins-row__meta" data-testid="insights-together-paces">{{ 'insights.pairs.synergy.paces'|trans({'%time%': line.ruleSeconds|estimate_time, '%pieces%': line.piecesCount}) }}</span>
                                                 {% endif %}

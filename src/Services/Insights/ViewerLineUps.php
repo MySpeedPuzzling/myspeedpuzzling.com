@@ -146,7 +146,7 @@ final class ViewerLineUps implements ResetInterface
 
             $teams[$teamId] ??= [
                 'name' => $row['team_name'],
-                'count' => $row['times_count'],
+                'count' => $row['results_together'],
                 'last' => $row['last_together_at'],
                 'archived' => $row['archived'],
                 'playerIds' => [$viewer->playerId],

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Query\CountsAsSolve;
+use SpeedPuzzling\Web\Query\ResultsTogether;
 
 /**
  * An unfinished competition result (`pieces_placed` set, never a `seconds_to_solve` - PuzzleSolvingTime's invariant) is
@@ -92,9 +93,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetCandidatePrediction.php' => self::PREDICTIONS,
         'Query/GetCatalogueNumbers.php' => self::PERFORMANCE,
         'Query/GetCloseCalls.php' => self::PERFORMANCE,
-        'Query/GetCoPuzzlers.php' => self::ACTIVITY,
         'Query/GetComparisonPeople.php' => self::ACTIVITY,
-        'Query/GetViewerLineUps.php' => self::ACTIVITY . ' The estimate card\'s line-ups (pair-team-predictions) - GetCoPuzzlers\' order and the last 30 days\' solo / pair / team habit.',
         'Query/GetComparisonResults.php' => self::PERFORMANCE,
         'Query/GetCompetitionParticipants.php' => 'performance: the solved count is COUNT(CASE WHEN … THEN seconds_to_solve END) - timed rows only.',
         'Query/GetCompetitionPuzzles.php' => 'history: the puzzles puzzled at the event, ordered by how often - an unfinished result was the event\'s puzzle too.',
@@ -240,7 +239,8 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         $root = (string) realpath(__DIR__ . '/../src');
 
         foreach (self::readers($root) as $relative => $code) {
-            if (str_contains($code, 'CountsAsSolve::')) {
+            // ResultsTogether (a pair's/team's printed "N together") is CountsAsSolve and not suspicious
+            if (str_contains($code, 'CountsAsSolve::') || str_contains($code, 'ResultsTogether::')) {
                 continue;
             }
 
@@ -297,6 +297,8 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         self::assertSame('(t.pieces_placed IS NULL)', CountsAsSolve::condition('t'));
         self::assertSame('COALESCE(t.pieces_placed, p.pieces_count)', CountsAsSolve::piecesPuzzled('t', 'p.pieces_count'));
         self::assertSame('COALESCE(t.seconds_to_solve, t.seconds_spent)', CountsAsSolve::secondsPuzzled('t'));
+        // A pair's/team's printed "N together": a solve that is not waiting for verification
+        self::assertSame('(t.suspicious = false AND (t.pieces_placed IS NULL))', ResultsTogether::condition('t'));
     }
 
     /**

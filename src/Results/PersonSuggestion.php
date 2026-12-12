@@ -19,9 +19,13 @@ readonly final class PersonSuggestion
         public null|string $playerCode,
         public null|CountryCode $country,
         public null|string $avatar,
-        // Times together in any pair/team, and as just the two of us
+        // Times together in any pair/team, and as just the two of us - every result: who is offered and the order
         public int $timesCount,
         public int $pairTimesCount,
+        // The same as printed "N together" (Query\ResultsTogether: completed, not waiting for verification) - the pair
+        // count is the exact pair's own, the other a sum over every pair/team with this person
+        public int $resultsTogether,
+        public int $pairResultsTogether,
         public null|DateTimeImmutable $lastTogetherAt,
         public null|DateTimeImmutable $pairLastTogetherAt,
         public float $score,

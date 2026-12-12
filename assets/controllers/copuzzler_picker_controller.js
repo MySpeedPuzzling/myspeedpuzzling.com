@@ -648,9 +648,24 @@ export default class extends Controller {
             return text;
         }
 
-        return team && team.count > 0
-            ? `${text} · ${texts.timesTogether.replace('%count%', String(team.count))}`
-            : `${text} · ${texts.firstTime}`;
+        if (!team || team.count === 0) {
+            return `${text} · ${texts.firstTime}`;
+        }
+
+        // Only completed results that are not waiting for verification are printed (one number with the estimates);
+        // a pair whose only results are unfinished or under review is no "first time" either
+        const together = this.togetherOf(team, 'together', 'count');
+
+        return together > 0 ? `${text} · ${texts.timesTogether.replace('%count%', String(together))}` : text;
+    }
+
+    /**
+     * The printed "N together" of a suggestion (MyCoPuzzlersController: `together` / `pairTogether`) - `count` /
+     * `pairCount` count every result and keep the order and who is offered. Falls back to those while a cached script
+     * meets an older answer (or the other way round during a deploy).
+     */
+    togetherOf(suggestion, printed, every) {
+        return suggestion[printed] ?? suggestion[every] ?? 0;
     }
 
     // --- rendering -----------------------------------------------------------------------------
@@ -873,8 +888,10 @@ export default class extends Controller {
                 ? (team.name || names)
                 : `+ ${names}` + (team.name ? ` → ${team.name}` : '');
 
-            if (team.count > 0) {
-                title.append(this.countElement(team.count));
+            const together = this.togetherOf(team, 'together', 'count');
+
+            if (together > 0) {
+                title.append(this.countElement(together));
             }
 
             button.append(title);
@@ -1034,10 +1051,12 @@ export default class extends Controller {
                 button.append(this.favoriteElement());
             }
 
-            const count = pairMode ? person.pairCount : person.count;
+            const together = pairMode
+                ? this.togetherOf(person, 'pairTogether', 'pairCount')
+                : this.togetherOf(person, 'together', 'count');
 
-            if (count > 0) {
-                button.append(this.countElement(count));
+            if (together > 0) {
+                button.append(this.countElement(together));
             }
 
             const pair = pairMode ? this.pairOf(person.key) : null;

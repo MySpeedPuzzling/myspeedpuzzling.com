@@ -3612,18 +3612,20 @@ paths:
         `INTERNAL_API_TOKEN` or the scoped `INTERNAL_API_AI_TOKEN` (`/internal-api/ai/*` only; with
         `INTERNAL_API_AI_NETWORK_CIDR` set, only from a TCP peer inside it). camelCase keys, ids as UUID strings,
         timestamps ISO-8601 UTC (`…Z`). Never: e-mails, names, free text, custom field values, photos, secret puzzles
-        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results, guests. The one deliberate free
-        text: `searches` carries what was typed into the site and puzzle search, tied to no player.
+        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results (in `solves`), guests, typed names,
+        who decided. The one deliberate free text: `searches` carries what was typed into the site and puzzle search,
+        tied to no player.
         A failure after the first byte ends the stream with the line `#export-failed` (not JSON): treat the export
         as failed and read it again. Record shapes: `AiSolveRecord`, `AiShelfRecord`, `AiWishRecord`,
-        `AiLendRecord`, `AiSearchRecord` (docs/features/internal-api.md "AI exports").
+        `AiLendRecord`, `AiSearchRecord`, `AiMarketRecord`, `AiCatalogueRecord`, `AiDecisionRecord`,
+        `AiNotificationRecord` (docs/features/internal-api.md "AI exports").
       parameters:
         - name: name
           in: path
           required: true
           schema:
             type: string
-            enum: [solves, shelf, wishes, lends, searches]
+            enum: [solves, shelf, wishes, lends, searches, market, catalogue, decisions, notifications]
       responses:
         "200":
           description: One JSON record per line
@@ -3636,6 +3638,10 @@ paths:
                   - $ref: "#/components/schemas/AiWishRecord"
                   - $ref: "#/components/schemas/AiLendRecord"
                   - $ref: "#/components/schemas/AiSearchRecord"
+                  - $ref: "#/components/schemas/AiMarketRecord"
+                  - $ref: "#/components/schemas/AiCatalogueRecord"
+                  - $ref: "#/components/schemas/AiDecisionRecord"
+                  - $ref: "#/components/schemas/AiNotificationRecord"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -5607,6 +5613,68 @@ components:
         resultCount: { type: [integer, "null"], description: "site_search: every result group's total; puzzle_search: matching puzzles" }
         signedIn: { type: boolean }
         platform: { type: string, enum: [web, ios, android] }
+    AiMarketRecord:
+      type: object
+      description: A listing offered now (kind listing) or a completed sale/swap (kind sale). Every key on every record, null where it does not apply. A side that is not a registered player is null.
+      required: [kind, id, puzzleId, sellerId, buyerId, listingType, price, currency, condition, listedAt, completedAt, status]
+      properties:
+        kind: { type: string, enum: [listing, sale] }
+        id: { type: string, format: uuid }
+        puzzleId: { type: string, format: uuid }
+        sellerId: { type: [string, "null"], format: uuid }
+        buyerId: { type: [string, "null"], format: uuid, description: "A sale's buyer; a listing's reserved-for player." }
+        listingType: { type: string, enum: [sell, swap, both, free] }
+        price: { type: [number, "null"] }
+        currency: { type: [string, "null"], description: "The seller's ISO currency setting now; null for a custom currency." }
+        condition:
+          type: [string, "null"]
+          enum: [new, like_new, normal, not_so_good, missing_pieces, null]
+        listedAt: { type: [string, "null"], format: date-time }
+        completedAt: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [published, unpublished, reserved, completed] }
+    AiCatalogueRecord:
+      type: object
+      description: One per puzzle (secret ones left out, unapproved included).
+      required: [id, piecesCount, brandId, approved, addedAt, hasEan, tagIds, artistIds, difficultyScore, difficultyTier, difficultyConfidence]
+      properties:
+        id: { type: string, format: uuid }
+        piecesCount: { type: integer }
+        brandId: { type: [string, "null"], format: uuid }
+        approved: { type: boolean }
+        addedAt: { type: [string, "null"], format: date-time }
+        hasEan: { type: boolean }
+        tagIds: { type: array, items: { type: string, format: uuid }, description: Competition tags (tag_puzzle). }
+        artistIds: { type: array, items: { type: string, format: uuid }, description: In order. }
+        difficultyScore: { type: [number, "null"] }
+        difficultyTier: { type: [integer, "null"] }
+        difficultyConfidence:
+          type: [string, "null"]
+          enum: [insufficient, low, medium, high, null]
+    AiDecisionRecord:
+      type: object
+      description: A moderation decision as a label - never who decided, notes or proposed values. Every key on every record, null where it does not apply.
+      required: [kind, id, subjectId, puzzleId, puzzleIds, createdAt, decidedAt, outcome, fields, source]
+      properties:
+        kind: { type: string, enum: [time_verification, change_request, merge_request] }
+        id: { type: string, format: uuid, description: "The decision-log entry (time_verification) or the request." }
+        subjectId: { type: [string, "null"], format: uuid, description: "The result (null for a puzzle-level time decision) or the request." }
+        puzzleId: { type: [string, "null"], format: uuid }
+        puzzleIds: { type: [array, "null"], items: { type: string, format: uuid }, description: A merge request's reported puzzles. }
+        createdAt: { type: [string, "null"], format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        outcome: { type: string, description: "SuspiciousTimeDecisionKind, or approved / rejected / outdated / reverted." }
+        fields: { type: [array, "null"], items: { type: string }, description: "A change request's changed fields (PuzzleProposalField values)." }
+        source: { type: [string, "null"], description: "detector / manual / moderator (time_verification), player / internal_api / image_pipeline (change_request)." }
+    AiNotificationRecord:
+      type: object
+      description: One per notification. Partial history - read SubscribedPlayerAddedTime notifications older than 90 days are pruned.
+      required: [id, playerId, type, createdAt, readAt]
+      properties:
+        id: { type: string, format: uuid }
+        playerId: { type: string, format: uuid }
+        type: { type: string, description: NotificationType value. }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, "null"], format: date-time }
     LeagueRefusal:
       type: object
       required:

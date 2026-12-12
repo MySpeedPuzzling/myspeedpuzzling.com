@@ -9,6 +9,10 @@ use Doctrine\DBAL\Connection;
 use Generator;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\AiExport;
+use SpeedPuzzling\Web\Value\ChangeRequestArtists;
+use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
+use SpeedPuzzling\Web\Value\PuzzleProposalField;
 
 /**
  * The records of the AI exports (docs/features/internal-api.md "AI exports"), already shaped for NDJSON: camelCase
@@ -18,15 +22,20 @@ use SpeedPuzzling\Web\Value\AiExport;
  * set whole). One "now" for every chunk of a run, so a secret puzzle is either in or out for the whole export.
  *
  * What never leaves through here (D3 of the ai repository, .claude/rules/queries.md): e-mails, names (players', guests',
- * the free-text lending names), free text (comments, notes), custom field values, photos or storage paths; secret
- * puzzles (hide_until / hide_image_until ahead); suspicious and unfinished results; guests - only registered players'
- * ids. A deleted account's rows are gone or turned into guests by DeletePlayerHandler, so it never appears.
- * Private players and blocklists are not applied (no viewer; results stay where MSP shows them) - an open decision in
- * the doc.
+ * the free-text lending names, the typed buyer / seller names of a sale, puzzle / brand / artist / tag names), free text
+ * (comments, notes, listing descriptions, rejection reasons, moderator notes, proposed values of a change request - only
+ * the names of its fields), custom field values, photos or storage paths, shipping details; secret puzzles (hide_until /
+ * hide_image_until ahead) with every row about them; suspicious and unfinished results in `solves`; guests - only
+ * registered players' ids; who reviewed or decided anything. A deleted account's rows are gone or turned into guests by
+ * DeletePlayerHandler, so it never appears. Private players and blocklists are not applied (no viewer; Jan's decision,
+ * the doc's "Decided by Jan"); unapproved puzzles are included.
  *
  * The one deliberate exception to "no free text": the `searches` export carries the text typed into the site and puzzle
  * search (search_query_log, decision D10 of the ai repository) - typed into a search box, never tied to any player (the
  * log stores no player, session, IP or user agent; docs/features/search-query-log.md).
+ *
+ * Exports: solves, shelf, wishes, lends, searches; market (listings + completed sales/swaps), catalogue (one record per
+ * puzzle), decisions (time verification, change and merge requests as labels), notifications (one per notification).
  */
 readonly final class GetAiExportRows
 {
@@ -57,6 +66,10 @@ readonly final class GetAiExportRows
             AiExport::Wishes => $this->wishes($now, $chunkSize),
             AiExport::Lends => $this->lends($now, $chunkSize),
             AiExport::Searches => $this->searches($chunkSize),
+            AiExport::Market => $this->market($now, $chunkSize),
+            AiExport::Catalogue => $this->catalogue($now, $chunkSize),
+            AiExport::Decisions => $this->decisions($now, $chunkSize),
+            AiExport::Notifications => $this->notifications($chunkSize),
         };
     }
 
@@ -345,6 +358,504 @@ SQL,
                 ];
             }
         } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * The marketplace: `kind` = `listing` (sell_swap_list_item - what is offered now; a listing is deleted when it is
+     * sold or withdrawn, so there is no history of listings) or `sale` (sold_swapped_item - a completed sale/swap, its
+     * own id, no link back to the listing it was). Every record carries every key, null where it does not apply.
+     * A side that is not a registered player (a typed name, an anonymised account) is null - the name never leaves; a
+     * sale with neither side a player is left out. `buyerId` of a listing = the player it is reserved for (only while
+     * that player exists). `currency` = the seller's ISO currency setting now (not when listed or sold), null for a
+     * custom text currency. Never the listing's comment, photos or the seller's shipping settings.
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function market(string $now, int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $hidden = self::secretPuzzleExcluded('p');
+        $currency = self::sellerCurrency('seller');
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    l.id::text AS id,
+    l.puzzle_id::text AS puzzle_id,
+    l.player_id::text AS seller_id,
+    reserved_for.id::text AS buyer_id,
+    l.listing_type,
+    l.price,
+    {$currency} AS currency,
+    l.condition,
+    to_char(l.added_at, '{$iso}') AS listed_at,
+    l.reserved,
+    l.published_on_marketplace
+FROM sell_swap_list_item l
+JOIN puzzle p ON p.id = l.puzzle_id
+JOIN player seller ON seller.id = l.player_id
+LEFT JOIN player reserved_for ON reserved_for.id = l.reserved_for_player_id
+WHERE l.id > :after
+    AND {$hidden}
+ORDER BY l.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, puzzle_id: string, seller_id: string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, condition: string, listed_at: string, reserved: bool, published_on_marketplace: bool} $row */
+                $after = $row['id'];
+
+                yield [
+                    'kind' => 'listing',
+                    'id' => $row['id'],
+                    'puzzleId' => $row['puzzle_id'],
+                    'sellerId' => $row['seller_id'],
+                    'buyerId' => $row['buyer_id'],
+                    'listingType' => $row['listing_type'],
+                    'price' => $row['price'] !== null ? (float) $row['price'] : null,
+                    'currency' => $row['currency'],
+                    'condition' => $row['condition'],
+                    'listedAt' => $row['listed_at'],
+                    'completedAt' => null,
+                    'status' => match (true) {
+                        $row['reserved'] => 'reserved',
+                        $row['published_on_marketplace'] => 'published',
+                        default => 'unpublished',
+                    },
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    s.id::text AS id,
+    s.puzzle_id::text AS puzzle_id,
+    s.seller_id::text AS seller_id,
+    s.buyer_player_id::text AS buyer_id,
+    s.listing_type,
+    s.price,
+    {$currency} AS currency,
+    to_char(s.sold_at, '{$iso}') AS completed_at
+FROM sold_swapped_item s
+JOIN puzzle p ON p.id = s.puzzle_id
+LEFT JOIN player seller ON seller.id = s.seller_id
+WHERE s.id > :after
+    AND (s.seller_id IS NOT NULL OR s.buyer_player_id IS NOT NULL)
+    AND {$hidden}
+ORDER BY s.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, puzzle_id: string, seller_id: null|string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, completed_at: string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'kind' => 'sale',
+                    'id' => $row['id'],
+                    'puzzleId' => $row['puzzle_id'],
+                    'sellerId' => $row['seller_id'],
+                    'buyerId' => $row['buyer_id'],
+                    'listingType' => $row['listing_type'],
+                    'price' => $row['price'] !== null ? (float) $row['price'] : null,
+                    'currency' => $row['currency'],
+                    // A sale keeps no condition
+                    'condition' => null,
+                    'listedAt' => null,
+                    'completedAt' => $row['completed_at'],
+                    'status' => 'completed',
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * One record per puzzle (secret ones left out, unapproved included): pieces, brand, approval, when added, whether it
+     * has an EAN, its competition tags (`tag_puzzle` - a tag of drafts only is left out like everywhere, GetTags), its
+     * artists in order, and the stored difficulty (puzzle_difficulty, null = not computed). Never a name, a code, a
+     * picture or who added it. The chunk of puzzles is picked first (primary key), the tags and artists are read for
+     * that chunk only.
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function catalogue(string $now, int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $hidden = self::secretPuzzleExcluded('p');
+        $notOnlyOfDrafts = GetTags::sqlNotOnlyOfDrafts('t');
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+WITH chunk AS (
+    SELECT p.id, p.pieces_count, p.manufacturer_id, p.approved, p.added_at, p.ean
+    FROM puzzle p
+    WHERE p.id > :after
+        AND {$hidden}
+    ORDER BY p.id
+    LIMIT :limit
+)
+SELECT
+    chunk.id::text AS id,
+    chunk.pieces_count,
+    chunk.manufacturer_id::text AS brand_id,
+    chunk.approved,
+    to_char(chunk.added_at, '{$iso}') AS added_at,
+    (chunk.ean IS NOT NULL AND chunk.ean <> '') AS has_ean,
+    (
+        SELECT COALESCE(json_agg(tp.tag_id::text ORDER BY tp.tag_id), '[]')
+        FROM tag_puzzle tp
+        JOIN tag t ON t.id = tp.tag_id
+        WHERE tp.puzzle_id = chunk.id AND {$notOnlyOfDrafts}
+    ) AS tag_ids,
+    (
+        SELECT COALESCE(json_agg(pa.artist_id::text ORDER BY pa.position, pa.artist_id), '[]')
+        FROM puzzle_artist pa
+        WHERE pa.puzzle_id = chunk.id
+    ) AS artist_ids,
+    pd.difficulty_score,
+    pd.difficulty_tier,
+    pd.confidence AS difficulty_confidence
+FROM chunk
+LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = chunk.id
+ORDER BY chunk.id
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, pieces_count: int, brand_id: null|string, approved: bool, added_at: null|string, has_ean: bool, tag_ids: string, artist_ids: string, difficulty_score: null|float|string, difficulty_tier: null|int, difficulty_confidence: null|string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'id' => $row['id'],
+                    'piecesCount' => $row['pieces_count'],
+                    'brandId' => $row['brand_id'],
+                    'approved' => $row['approved'],
+                    'addedAt' => $row['added_at'],
+                    'hasEan' => $row['has_ean'],
+                    'tagIds' => self::stringList($row['tag_ids']),
+                    'artistIds' => self::stringList($row['artist_ids']),
+                    'difficultyScore' => $row['difficulty_score'] !== null ? (float) $row['difficulty_score'] : null,
+                    'difficultyTier' => $row['difficulty_tier'],
+                    'difficultyConfidence' => $row['difficulty_confidence'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * Moderation decisions as labels, `kind` = `time_verification` (every entry of suspicious_time_decision - a verdict
+     * on a result, or on a puzzle for the puzzle-level kinds: `subjectId` = the result, null for those), then
+     * `change_request`, then `merge_request` (decided ones only - pending requests are no decision yet). Every record
+     * carries every key, null where it does not apply. Never who decided, a note, a rejection reason or a proposed value:
+     * a change request's `fields` are the names of the fields it really changed (PuzzleProposalChanges). A decision
+     * touching a secret puzzle (its puzzle, a merge's source, survivor or any reported puzzle) is left out; the decision
+     * log has no foreign keys, so a puzzle merged away since is checked by NOT EXISTS, not joined.
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function decisions(string $now, int $chunkSize): Generator
+    {
+        yield from $this->timeVerifications($now, $chunkSize);
+        yield from $this->changeRequestDecisions($now, $chunkSize);
+        yield from $this->mergeRequestDecisions($now, $chunkSize);
+    }
+
+    /**
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function timeVerifications(string $now, int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $secret = self::secretPuzzle('sp');
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    d.id::text AS id,
+    d.time_id::text AS time_id,
+    d.puzzle_id::text AS puzzle_id,
+    to_char(c.detected_at, '{$iso}') AS created_at,
+    to_char(d.decided_at, '{$iso}') AS decided_at,
+    d.decision,
+    c.origin
+FROM suspicious_time_decision d
+LEFT JOIN suspicious_time_case c ON c.id = d.case_id
+WHERE d.id > :after
+    AND NOT EXISTS (SELECT 1 FROM puzzle sp WHERE sp.id = d.puzzle_id AND {$secret})
+ORDER BY d.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, time_id: null|string, puzzle_id: string, created_at: null|string, decided_at: string, decision: string, origin: null|string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'kind' => 'time_verification',
+                    'id' => $row['id'],
+                    'subjectId' => $row['time_id'],
+                    'puzzleId' => $row['puzzle_id'],
+                    'puzzleIds' => null,
+                    // When the case was raised (null = the decision has no case)
+                    'createdAt' => $row['created_at'],
+                    'decidedAt' => $row['decided_at'],
+                    'outcome' => $row['decision'],
+                    'fields' => null,
+                    // detector | manual | moderator - how the case was raised
+                    'source' => $row['origin'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function changeRequestDecisions(string $now, int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $hidden = self::secretPuzzleExcluded('p');
+        $after = self::NIL_UUID;
+
+        do {
+            // The proposed / original values are read only to tell which fields changed - none of them is yielded
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    pcr.id::text AS id,
+    pcr.puzzle_id::text AS puzzle_id,
+    to_char(pcr.submitted_at, '{$iso}') AS created_at,
+    to_char(pcr.reviewed_at, '{$iso}') AS decided_at,
+    pcr.status,
+    pcr.source,
+    pcr.proposed_name,
+    pcr.original_name,
+    pcr.proposed_manufacturer_id::text AS proposed_manufacturer_id,
+    pcr.original_manufacturer_id::text AS original_manufacturer_id,
+    pcr.proposed_pieces_count,
+    pcr.original_pieces_count,
+    pcr.proposed_ean,
+    pcr.original_ean,
+    pcr.proposed_identification_number,
+    pcr.original_identification_number,
+    pcr.proposed_image,
+    pcr.proposed_alternative_names,
+    pcr.original_alternative_names,
+    pcr.proposed_name_language,
+    pcr.original_name_language,
+    pcr.proposed_ean_absent,
+    pcr.original_ean_absent,
+    pcr.proposed_artists,
+    pcr.original_artists
+FROM puzzle_change_request pcr
+JOIN puzzle p ON p.id = pcr.puzzle_id
+WHERE pcr.id > :after
+    AND pcr.status <> 'pending'
+    AND {$hidden}
+ORDER BY pcr.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, puzzle_id: string, created_at: string, decided_at: null|string, status: string, source: null|string, proposed_name: null|string, original_name: string, proposed_manufacturer_id: null|string, original_manufacturer_id: null|string, proposed_pieces_count: null|int, original_pieces_count: int, proposed_ean: null|string, original_ean: null|string, proposed_identification_number: null|string, original_identification_number: null|string, proposed_image: null|string, proposed_alternative_names: null|string, original_alternative_names: null|string, proposed_name_language: null|string, original_name_language: null|string, proposed_ean_absent: null|bool, original_ean_absent: bool, proposed_artists: null|string, original_artists: null|string} $row */
+                $after = $row['id'];
+
+                $changes = new PuzzleProposalChanges(
+                    proposedName: $row['proposed_name'],
+                    originalName: $row['original_name'],
+                    proposedManufacturerId: $row['proposed_manufacturer_id'],
+                    originalManufacturerId: $row['original_manufacturer_id'],
+                    proposedPiecesCount: $row['proposed_pieces_count'],
+                    originalPiecesCount: $row['original_pieces_count'],
+                    proposedEan: $row['proposed_ean'],
+                    originalEan: $row['original_ean'],
+                    proposedIdentificationNumber: $row['proposed_identification_number'],
+                    originalIdentificationNumber: $row['original_identification_number'],
+                    proposedImage: $row['proposed_image'],
+                    proposedAlternativeNames: $row['proposed_alternative_names'] !== null ? PuzzleNames::fromJson($row['proposed_alternative_names']) : null,
+                    originalAlternativeNames: $row['original_alternative_names'] !== null ? PuzzleNames::fromJson($row['original_alternative_names']) : null,
+                    proposedNameLanguage: $row['proposed_name_language'],
+                    originalNameLanguage: $row['original_name_language'],
+                    proposedEanAbsent: $row['proposed_ean_absent'],
+                    originalEanAbsent: $row['original_ean_absent'],
+                    proposedArtists: ChangeRequestArtists::fromJson($row['proposed_artists']),
+                    originalArtists: ChangeRequestArtists::fromJson($row['original_artists']),
+                );
+
+                yield [
+                    'kind' => 'change_request',
+                    'id' => $row['id'],
+                    'subjectId' => $row['id'],
+                    'puzzleId' => $row['puzzle_id'],
+                    'puzzleIds' => null,
+                    'createdAt' => $row['created_at'],
+                    'decidedAt' => $row['decided_at'],
+                    // approved | rejected | outdated
+                    'outcome' => $row['status'],
+                    'fields' => array_map(
+                        static fn (PuzzleProposalField $field): string => $field->value,
+                        $changes->changedFields(),
+                    ),
+                    // player | internal_api | image_pipeline - who filed it (null = filed before it was recorded)
+                    'source' => $row['source'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function mergeRequestDecisions(string $now, int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $secret = self::secretPuzzle('sp');
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    pmr.id::text AS id,
+    COALESCE(pmr.survivor_puzzle_id, pmr.source_puzzle_id)::text AS puzzle_id,
+    pmr.reported_duplicate_puzzle_ids::text AS puzzle_ids,
+    to_char(pmr.submitted_at, '{$iso}') AS created_at,
+    to_char(COALESCE(pmr.reverted_at, pmr.reviewed_at), '{$iso}') AS decided_at,
+    pmr.status
+FROM puzzle_merge_request pmr
+WHERE pmr.id > :after
+    AND pmr.status <> 'pending'
+    AND NOT EXISTS (
+        SELECT 1 FROM puzzle sp
+        WHERE (
+            sp.id = pmr.source_puzzle_id
+            OR sp.id = pmr.survivor_puzzle_id
+            OR sp.id::text IN (SELECT jsonb_array_elements_text(pmr.reported_duplicate_puzzle_ids::jsonb))
+        )
+            AND {$secret}
+    )
+ORDER BY pmr.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, puzzle_id: null|string, puzzle_ids: string, created_at: string, decided_at: null|string, status: string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'kind' => 'merge_request',
+                    'id' => $row['id'],
+                    'subjectId' => $row['id'],
+                    // The survivor of an approved merge, else the puzzle it was reported from (null = deleted since)
+                    'puzzleId' => $row['puzzle_id'],
+                    // Every puzzle reported as one (the source included) - many are merged away since
+                    'puzzleIds' => self::stringList($row['puzzle_ids']),
+                    'createdAt' => $row['created_at'],
+                    // A reverted merge: when it was reverted
+                    'decidedAt' => $row['decided_at'],
+                    // approved | rejected | outdated | reverted
+                    'outcome' => $row['status'],
+                    'fields' => null,
+                    'source' => null,
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * One record per notification (the plain table by primary key - no joins, no target or actor). History is
+     * partial: read SubscribedPlayerAddedTime notifications older than 90 days are pruned daily
+     * (myspeedpuzzling:prune-read-notifications).
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function notifications(int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    n.id::text AS id,
+    n.player_id::text AS player_id,
+    n.type,
+    to_char(n.notified_at, '{$iso}') AS created_at,
+    to_char(n.read_at, '{$iso}') AS read_at
+FROM notification n
+WHERE n.id > :after
+ORDER BY n.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, player_id: string, type: string, created_at: string, read_at: null|string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'id' => $row['id'],
+                    'playerId' => $row['player_id'],
+                    'type' => $row['type'],
+                    'createdAt' => $row['created_at'],
+                    'readAt' => $row['read_at'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * The seller's ISO currency setting (SellSwapListSettings::$currency) - 'custom' or anything else that is not a
+     * three-letter code is null: a custom currency is the seller's own text.
+     */
+    private static function sellerCurrency(string $playerAlias): string
+    {
+        return "CASE WHEN {$playerAlias}.sell_swap_list_settings->>'currency' ~ '^[A-Z]{3}$' THEN {$playerAlias}.sell_swap_list_settings->>'currency' END";
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function stringList(string $json): array
+    {
+        $decoded = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        return array_values(array_filter($decoded, is_string(...)));
+    }
+
+    /**
+     * The opposite of secretPuzzleExcluded(): a reveal date ahead for the puzzle or its picture.
+     */
+    private static function secretPuzzle(string $alias): string
+    {
+        return "(({$alias}.hide_until IS NOT NULL AND {$alias}.hide_until > :now) OR ({$alias}.hide_image_until IS NOT NULL AND {$alias}.hide_image_until > :now))";
     }
 
     /**

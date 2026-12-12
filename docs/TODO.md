@@ -81,12 +81,14 @@ that would otherwise be forgotten. Newest section on top.
 
 - [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
-- [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
+- [x] Delete walked on the web (2026-12-12, P4 walk): the row goes, no result, no tombstone
+- [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), and the iOS / Android shells
 - [x] P2 API v1 (§4, §16) - built 2026-12-12
 - [x] P3 secret puzzles (§8) - built 2026-12-12
 - [x] P4 owner polish (§17, 2026-12-12): "My attempts" row on the puzzle page + "Edit" of a waiting result's values (web)
 - [ ] PATCH /me/hidden-results/{id}: change the values too (P4 did the web)
-- [ ] Walk P4 in the browser and the iOS / Android shells: the "My attempts" row (owner + co-puzzler), the Edit page (finished, unfinished, relax), a refused edit (422 keeps what was typed)
+- [x] P4 walked on the web (2026-12-12, desktop + 390 px): the owner's "My attempts" row (badge, "Your best time stays faster" → after an edit "Would be #2 of 4"), the Edit page of a finished result, a refused edit (too fast: 422 keeps what was typed), saved edit (303 + flash, profile + puzzle page updated)
+- [ ] Still to walk for P4: the co-puzzler's read-only row, editing an unfinished and a relax result, the iOS / Android shells
 - [ ] Decide (P4): Show now / Delete from the puzzle page's row go through the profile block (links only inside the Live component) - a return to the puzzle page instead?
 - [ ] Decide (P4 x P3): an organiser's waiting result of a still-secret round puzzle shows no "My attempts" row on the puzzle page (only the block) - show it there with the reveal badge?
 - [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)

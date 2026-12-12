@@ -20725,6 +20725,7 @@ hidden_results:
         change_time: "Change time"
         delete: "Delete"
         delete_confirm: "Delete this hidden result? It will never be shown."
+        show_now_confirm: "Show this result to everybody now? It can't be hidden again."
         not_first_try: "Show it as not a first try"
     edit:
         title: "Edit hidden result"
@@ -20739,7 +20740,6 @@ hidden_results:
         behind_own_best: "Your best time stays faster"
         pieces_placed: "%placed% / %total% pcs"
         team_of: "Team of %count%"
-        show_or_delete: "Show now or delete"
     change:
         title: "When to show this result"
         save: "Save"

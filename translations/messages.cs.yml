@@ -20466,6 +20466,7 @@ hidden_results:
         change_time: "Změnit čas"
         delete: "Smazat"
         delete_confirm: "Smazat tento skrytý výsledek? Nikdy se nezobrazí."
+        show_now_confirm: "Zobrazit tento výsledek všem hned teď? Znovu skrýt už nepůjde."
         not_first_try: "Zobrazit jako ne první pokus"
     edit:
         title: "Upravit skrytý výsledek"
@@ -20480,7 +20481,6 @@ hidden_results:
         behind_own_best: "Tvůj nejlepší čas zůstává rychlejší"
         pieces_placed: "%placed% / %total% dílků"
         team_of: "Tým %count% lidí"
-        show_or_delete: "Zobrazit teď nebo smazat"
     change:
         title: "Kdy tento výsledek zobrazit"
         save: "Uložit"

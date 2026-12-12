@@ -544,8 +544,9 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   time, day, pieces) = `422 idempotency_key_reused`; a key that made a shown result, now with `hidden_until` = the shown
   result's answer (no `hidden_until` - it is shown) when it is the same entry, else 422; a key of a waiting row without
   `hidden_until` = 422 (above).
-- Not covered: two hidden creates **without** a key are two rows (the add's 10-second twin net reads results only) -
-  TODO.
+- Not covered, **on purpose** (Jan, 2026-12-12): two hidden creates **without** a key are two rows (the add's 10-second
+  twin net reads results only). A client sending twice without a key is the client's mistake; both rows stay private
+  to the owner, show in the list and can be deleted - a twin net over waiting rows is not worth its read.
 
 ### Manage (`/api/v1/me/hidden-results`)
 - `GET` (PAT, `results:read` or `solving-times:write`) = `GetHiddenResults::forPlayer()` - the website's block, its read
@@ -605,12 +606,21 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   the page names the puzzle (an image-only hide still opens the page), so a row would tell a co-puzzler that their
   tracker tested it. The "Hidden for now" block keeps showing it, unnamed. Simpler than asking `SecretPuzzleAccess` per
   viewer (a second statement) - so the organisers of a secret round puzzle (P3, §8) see their waiting result only in the
-  block (with its reveal badge) until the reveal, not on the puzzle page (TODO: a decision).
+  block (with its reveal badge) until the reveal, not on the puzzle page - **kept so on purpose** (Jan, 2026-12-12):
+  the block already shows it with the reveal badge.
 - **Row:** the time (`HiddenResultRow::seconds()` + `puzzlingTime`) / "N / M pcs" / Relax, the solve day, the 1st try and
   pair/team pills (`_result_pill.html.twig`), the badge "Hidden until …" (`hidden_until_moment()`, the profile block's
-  words), the needs-attention note. The tracker's row: **Edit**, **Change time** and **"Show now or delete"** = a link to
-  `my_profile#hidden-results` - links only, no POST form inside the Live component; the block's POST routes and the
-  stateless CSRF `hidden_results` stay the only way to show or delete. A registered co-puzzler's row is read-only
+  words), the needs-attention note. The tracker's row: **Edit**, **Change time**, **Show now** and **Delete** - every
+  one comes back to the puzzle page (Jan, 2026-12-12: where the person started). Show now and Delete are plain POST
+  forms to the block's routes (stateless CSRF `hidden_results`, Turbo Drive - no live action, so the Live component
+  never sees them), all four carry `?return=<puzzle page>` (`path('puzzle_detail')` handed in by `PuzzleTimes`, never
+  `app.request.uri` - a Live re-render's URL), read by `Services\HiddenResults\HiddenResultReturn` (`ReturnUrl`
+  validated on every exit, the refused-token one too; none or another site = the block). Edit and Change time keep it in
+  their form's action and back link.
+- **Every destructive or one-way action asks first, on the web and in the shells** (Jan, 2026-12-12): Delete
+  (`data-turbo-confirm` "…It will never be shown.", `data-native-confirm-style="destructive"` + the verb) and Show now
+  ("Show this result to everybody now? It can't be hidden again." - a mis-tap leaks a result hidden on purpose), both in
+  the row and in the block. A registered co-puzzler's row is read-only
   ("Added by …", "a private player" for a private tracker not allowing them; no tracker id in the markup).
 - **"Would be #12 of 340"** (finished results only, `PuzzleTimes::$hiddenAttemptStandings`): computed in PHP from the
   rows the page already loaded (`GetPuzzleSolvers::solo/duo/teamByPuzzleId()` - the whole leaderboard of its kind), **no

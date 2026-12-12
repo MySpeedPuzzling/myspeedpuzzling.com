@@ -20467,6 +20467,7 @@ hidden_results:
         change_time: "Zeit ändern"
         delete: "Löschen"
         delete_confirm: "Dieses verborgene Ergebnis löschen? Es wird nie gezeigt."
+        show_now_confirm: "Dieses Ergebnis jetzt allen zeigen? Danach lässt es sich nicht mehr verbergen."
         not_first_try: "Nicht als ersten Versuch zeigen"
     edit:
         title: "Verborgenes Ergebnis bearbeiten"
@@ -20481,7 +20482,6 @@ hidden_results:
         behind_own_best: "Deine Bestzeit bleibt schneller"
         pieces_placed: "%placed% / %total% Teile"
         team_of: "Team aus %count%"
-        show_or_delete: "Jetzt zeigen oder löschen"
     change:
         title: "Wann dieses Ergebnis gezeigt wird"
         save: "Speichern"

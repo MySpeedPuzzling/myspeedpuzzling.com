@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -134,14 +135,32 @@ final class HiddenResultEditPageTest extends WebTestCase
         self::assertSame('/en/hidden-results/' . $id . '/edit', $crawler->filter('[data-hidden-result-id="' . $id . '"] [data-testid="hidden-result-edit-link"]')->attr('href'));
     }
 
+    public function testFromThePuzzlePageASaveGoesBackThere(): void
+    {
+        $id = $this->saveHidden();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $back = '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_02;
+        $query = '?return=' . rawurlencode($back);
+
+        $crawler = $this->browser->request('GET', '/en/hidden-results/' . $id . '/edit' . $query);
+        self::assertResponseIsSuccessful();
+        self::assertSame('/en/hidden-results/' . $id . '/edit?return=' . $back, $crawler->filter('form[data-testid="hidden-result-edit"]')->attr('action'));
+        self::assertCount(1, $crawler->filter('a[href="' . $back . '"]'));
+
+        $this->post($id, ['timeHours' => '1', 'timeMinutes' => '2', 'timeSeconds' => '3', 'finishedAt' => '01.10.2026'], $query);
+
+        self::assertResponseRedirects($back, 303);
+        self::assertSame('1:02:03', $this->jsonOf($id)['time']);
+    }
+
     /**
      * @param array<string, string> $fields
      */
-    private function post(string $id, array $fields): Crawler
+    private function post(string $id, array $fields, string $query = ''): Crawler
     {
         return $this->browser->request(
             'POST',
-            '/en/hidden-results/' . $id . '/edit',
+            '/en/hidden-results/' . $id . '/edit' . $query,
             ['edit_hidden_result_form' => ['_token' => 'csrf-token', ...$fields]],
             server: ['HTTP_ORIGIN' => 'http://localhost'],
         );

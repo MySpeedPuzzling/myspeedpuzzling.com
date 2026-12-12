@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\HiddenResults;
 
 use SpeedPuzzling\Web\Message\DeleteHiddenResult;
+use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReturn;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,6 +25,7 @@ final class DeleteHiddenResultController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private HiddenResultReturn $hiddenResultReturn,
     ) {
     }
 
@@ -46,6 +48,6 @@ final class DeleteHiddenResultController extends AbstractController
             $this->addFlash('success', $this->translator->trans('hidden_results.flash.deleted'));
         }
 
-        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+        return $this->hiddenResultReturn->redirect($request);
     }
 }

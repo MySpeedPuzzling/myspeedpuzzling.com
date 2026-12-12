@@ -112,9 +112,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] PATCH /me/hidden-results/{id}: change the values too (P4 did the web)
 - [x] P4 walked on the web (2026-12-12, desktop + 390 px): the owner's "My attempts" row (badge, "Your best time stays faster" → after an edit "Would be #2 of 4"), the Edit page of a finished result, a refused edit (too fast: 422 keeps what was typed), saved edit (303 + flash, profile + puzzle page updated)
 - [ ] Still to walk for P4: the co-puzzler's read-only row, editing an unfinished and a relax result, the iOS / Android shells
-- [ ] Decide (P4): Show now / Delete from the puzzle page's row go through the profile block (links only inside the Live component) - a return to the puzzle page instead?
-- [ ] Decide (P4 x P3): an organiser's waiting result of a still-secret round puzzle shows no "My attempts" row on the puzzle page (only the block) - show it there with the reveal badge?
-- [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
+- [x] Decided (P4, Jan 2026-12-12): every action from the puzzle page's row comes back to the puzzle page; Show now and Delete ask first everywhere (§17)
+- [x] Decided (P4 x P3, Jan 2026-12-12): an organiser's waiting result of a still-secret round puzzle stays in the block only, no "My attempts" row
+- [x] Decided (P2, Jan 2026-12-12): a hidden create without an Idempotency-Key sent twice makes two waiting rows - accepted (§16)
 - [ ] P3: walk it in a browser - an organiser's secret round puzzle: the offer, save hidden with "When the round starts", the badge, Show now, release after "Reveal now" (also `/save-stopwatch/{id}` and the apps)
 - [x] P3 + P2: API v1 saves a secret puzzle's result hidden for its organisers (404 for anybody else); the list tells `waits_for_reveal` / `reveals_at`, never on a masked row (`HiddenResultResponse::fromRow`)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\FormType\EditHiddenResultFormType;
 use SpeedPuzzling\Web\Message\EditHiddenResult;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReturn;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\SolvingTime;
@@ -50,6 +51,7 @@ final class EditHiddenResultController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private HiddenResultReturn $hiddenResultReturn,
     ) {
     }
 
@@ -83,7 +85,7 @@ final class EditHiddenResultController extends AbstractController
 
         $form = $this->createForm(EditHiddenResultFormType::class, EditHiddenResultFormData::fromPayload($payload), [
             'kind' => $payload->kind,
-            'action' => $this->generateUrl('hidden_result_edit', ['hiddenResultId' => $row->id]),
+            'action' => $this->generateUrl('hidden_result_edit', ['hiddenResultId' => $row->id, 'return' => $this->hiddenResultReturn->of($request)]),
         ]);
         $form->handleRequest($request);
 
@@ -104,7 +106,7 @@ final class EditHiddenResultController extends AbstractController
 
                 $this->addFlash('success', $this->translator->trans('hidden_results.flash.edited'));
 
-                return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+                return $this->hiddenResultReturn->redirect($request);
             } catch (HandlerFailedException $exception) {
                 $this->refused($exception->getPrevious() ?? $exception, $form, $payload->kind);
             }
@@ -114,6 +116,8 @@ final class EditHiddenResultController extends AbstractController
             'row' => $row,
             'kind' => $payload->kind,
             'form' => $form,
+            'back_url' => $this->hiddenResultReturn->back($request),
+            'return_url' => $this->hiddenResultReturn->of($request),
         ], new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

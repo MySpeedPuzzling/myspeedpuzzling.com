@@ -16,16 +16,22 @@
             <div class="modal-body pstats-sheet">
                 <fieldset class="pstats-sheet__group">
                     <legend class="pstats-sheet__title">{{ 'statistics.page.own_dates'|trans }}</legend>
-                    <div class="pstats-sheet__dates">
+                    {# Date pickers (datepicker_controller.js): our calendar with a mouse, the device's own picker on a phone.
+                       Live leaves the box alone (flatpickr's inputs are not in the server's HTML); its id carries the
+                       chosen days, so new days from the server (Clear filters, another period) bring a fresh box. #}
+                    {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', minDate: constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') ~ '-01-01', maxDate: this.now|date('Y-m-d'), static: true} %}
+                    {# Kept away from re-renders (flatpickr adds its own inputs); Live never removes an ignored element, so a plain
+                       wrapper keyed by the values goes when they change on the server #}
+                    <div class="date-picker-keyed" id="pstats-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="pstats-sheet__dates" data-live-ignore data-controller="datepicker">
                         <label class="form-label fs-sm mb-0">
                             {{ 'statistics.page.date_from'|trans }}
-                            <input type="date" class="form-control form-control-sm" data-model="on(change)|from" value="{{ this.from }}" min="{{ constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') }}-01-01" max="{{ this.now|date('Y-m-d') }}">
+                            <input type="text" class="form-control form-control-sm date-picker" data-model="on(change)|from" value="{{ this.from }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
                         </label>
                         <label class="form-label fs-sm mb-0">
                             {{ 'statistics.page.date_to'|trans }}
-                            <input type="date" class="form-control form-control-sm" data-model="on(change)|to" value="{{ this.to }}" min="{{ constant('SpeedPuzzling\\Web\\Component\\PlayerStatistics::MINIMUM_YEAR') }}-01-01" max="{{ this.now|date('Y-m-d') }}">
+                            <input type="text" class="form-control form-control-sm date-picker" data-model="on(change)|to" value="{{ this.to }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
                         </label>
-                    </div>
+                    </div></div>
                     <p class="pstats-sheet__help">{{ 'statistics.page.own_dates_help'|trans }}</p>
                 </fieldset>
 

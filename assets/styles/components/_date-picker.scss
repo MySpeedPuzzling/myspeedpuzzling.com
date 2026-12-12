@@ -106,3 +106,87 @@
     font-weight: $font-weight-bold;
   }
 }
+
+// The device's own picker on a phone (flatpickr's mobile mode, datepicker_controller.js): a real date / datetime-local
+// / time input with the field's classes. iOS draws an empty one with no height and its value centred, and zooms into
+// any field under 16px on focus - so it keeps the field's height, reads from the start and is 16px on touch.
+.flatpickr-mobile {
+  display: block;
+  width: 100%;
+  min-height: $input-height;
+  text-align: start;
+  appearance: none;
+
+  &.form-control-sm {
+    min-height: $input-height-sm;
+  }
+
+  &::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: start;
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    opacity: .6;
+  }
+
+  // A field with its own calendar icon at the end (`pe-5` + the icon, e.g. the add form's day): one icon, not two
+  &.pe-5::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+// A calendar kept inside its field's box (`static: true` - in modals, where one on <body> would lose focus to the
+// modal): the box is as wide as the field
+.flatpickr-wrapper {
+  display: block;
+}
+
+// The × that empties an optional date (datepicker_locale.js addClearButton) - over the end of the shown input
+.date-picker-box {
+  position: relative;
+  display: block;
+
+  > .form-control {
+    padding-inline-end: 2.25rem;
+  }
+
+  > .date-picker-clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $text-muted;
+    font-size: .75rem;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: $body-color;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+.input-group > .date-picker-clear[hidden] {
+  display: none;
+}
+
+// A Live Component's date box keyed by its values (templates: `.date-picker-keyed` around the data-live-ignore box) -
+// no box of its own in the layout
+.date-picker-keyed {
+  display: contents;
+}

@@ -7,6 +7,10 @@
 // - The field shows the picked day with its weekday in the page's language, like the events pages ("Mon, 5 Oct 2026",
 //   "po 5. 10. 2026", "2026年10月5日(月)"; ICU skeleton yMMMEd, English as en-GB). Only the shown text changes: the
 //   submitted value keeps the form's own format (`dateFormat`), so the server reads it exactly as before.
+// - On a touch-first device (phones, the iOS and Android apps) the field is the device's own date picker instead
+//   (flatpickr's mobile mode: a native date / datetime-local / time input next to the hidden original, written back in
+//   the form's format) - the iOS wheel or calendar sheet, Android's Material dialog. With a mouse the calendar above.
+//   Jan 2026-12-12: native where people tap, our calendar where they click.
 
 // CLDR weekData `firstDay` (ICU 78 / CLDR 48) for browsers without week info on Intl.Locale (Firefox): the regions
 // whose week starts on Sunday, Saturday or Friday - every other region starts it on Monday
@@ -77,27 +81,53 @@ export function displayLocale(pageLang) {
 const DAY = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
 // 24 hours, two-digit, like the pickers' `time_24hr` and the events pages' times
 const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+const SECONDS = { second: '2-digit' };
 
 /**
  * The text the field shows for a picked `date` (a Date at the browser's own wall time, as flatpickr makes them, so no
- * zone is applied): "Mon, 5 Oct 2026", with `withTime` "Mon, 5 Oct 2026, 18:45".
+ * zone is applied): "Mon, 5 Oct 2026", with `withTime` "Mon, 5 Oct 2026, 18:45", with `withSeconds` too
+ * "Mon, 5 Oct 2026, 18:45:30".
  */
-export function formatShown(date, pageLang, withTime = false) {
-    return new Intl.DateTimeFormat(displayLocale(pageLang), withTime ? { ...DAY, ...TIME } : DAY).format(date);
+export function formatShown(date, pageLang, withTime = false, withSeconds = false) {
+    const parts = withTime ? { ...DAY, ...TIME, ...(withSeconds ? SECONDS : {}) } : DAY;
+
+    return new Intl.DateTimeFormat(displayLocale(pageLang), parts).format(date);
 }
 
 /**
- * The visible input of a field with `altInput` gets the field's accessible name: its <label for> points at the hidden
- * original, so the shown input is labelled by that label (given an id when it has none) and described like the
- * original (help, errors). Nothing changes for an input without a label or without a second input.
+ * Whether the visitor's main input is a finger: no hover and a coarse pointer (phones, tablets without a mouse, the
+ * apps). A laptop with a touch screen still has a fine pointer that hovers - it keeps the calendar.
  */
-export function labelShownInput(original, shownInput) {
+export function isTouchFirst(win = globalThis) {
+    try {
+        return Boolean(win.matchMedia?.('(hover: none) and (pointer: coarse)').matches);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The visible input of a field with `altInput` (or the device's own input on a phone) gets the field's accessible
+ * name: its <label for> points at the hidden original, so the shown input is labelled by that label (given an id when
+ * it has none) and described like the original (help, errors). A label wrapped around the field labels the shown
+ * input by itself. With `retarget` (the device's own input) the label's `for` moves to it, so tapping the label opens
+ * the picker. Nothing changes for an input without a label or without a second input.
+ */
+export function labelShownInput(original, shownInput, { retarget = false } = {}) {
     if (!original || !shownInput || !original.id) {
         return;
     }
 
     const doc = original.ownerDocument;
     const label = [...doc.querySelectorAll('label[for]')].find((candidate) => candidate.htmlFor === original.id);
+
+    if (label && retarget) {
+        if (!shownInput.id) {
+            shownInput.id = `${original.id}-native`;
+        }
+
+        label.htmlFor = shownInput.id;
+    }
 
     if (label) {
         if (!label.id) {
@@ -117,16 +147,20 @@ export function labelShownInput(original, shownInput) {
 // The alt input's "formats": not flatpickr tokens, only recognised by the formatDate hook below
 export const SHOWN_DAY = '[shown-day]';
 export const SHOWN_DAY_TIME = '[shown-day-time]';
+export const SHOWN_DAY_TIME_SECONDS = '[shown-day-time-seconds]';
+const SHOWN = [SHOWN_DAY, SHOWN_DAY_TIME, SHOWN_DAY_TIME_SECONDS];
 
 /**
  * flatpickr options of one `.date-picker` input: its `data-datepicker-options` (`userOptions`) with the visitor's
  * first day of the week on the page language's names (`l10n`: a flatpickr locale object, empty for English), and -
  * for a field with a calendar shown in a second input (`altInput`) - the weekday display. `defaultFormat` is
- * flatpickr.formatDate: every other format (the submitted value, aria labels) stays flatpickr's own.
+ * flatpickr.formatDate: every other format (the submitted value, aria labels) stays flatpickr's own. `touchFirst`
+ * (isTouchFirst()) lets flatpickr hand the field to the device's own picker - flatpickr does so on phone and tablet
+ * browsers (its user-agent check), never on a desktop one; a field may still refuse it with `disableMobile`.
  */
-export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {}, defaultFormat }) {
+export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {}, defaultFormat, touchFirst = false }) {
     const options = {
-        disableMobile: true,
+        disableMobile: !touchFirst,
         ...userOptions,
         locale: { ...l10n, firstDayOfWeek: firstDayOfWeek(visitorLocale, pageLang) },
     };
@@ -134,13 +168,16 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
     const on = (flag) => flag === true || flag === 'true';
 
     if (on(options.altInput) && !on(options.noCalendar)) {
-        options.altFormat = on(options.enableTime) ? SHOWN_DAY_TIME : SHOWN_DAY;
+        const seconds = on(options.enableTime) && on(options.enableSeconds);
+        options.altFormat = seconds ? SHOWN_DAY_TIME_SECONDS : (on(options.enableTime) ? SHOWN_DAY_TIME : SHOWN_DAY);
         options.formatDate = (date, format, locale) => {
-            if (format === SHOWN_DAY || format === SHOWN_DAY_TIME) {
+            if (SHOWN.includes(format)) {
                 try {
-                    return formatShown(date, pageLang, format === SHOWN_DAY_TIME);
+                    return formatShown(date, pageLang, format !== SHOWN_DAY, format === SHOWN_DAY_TIME_SECONDS);
                 } catch {
-                    return defaultFormat(date, format === SHOWN_DAY_TIME ? 'd.m.Y H:i' : 'd.m.Y', locale);
+                    const fallback = { [SHOWN_DAY]: 'd.m.Y', [SHOWN_DAY_TIME]: 'd.m.Y H:i', [SHOWN_DAY_TIME_SECONDS]: 'd.m.Y H:i:S' };
+
+                    return defaultFormat(date, fallback[format], locale);
                 }
             }
 
@@ -149,4 +186,85 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
     }
 
     return options;
+}
+
+/**
+ * The device's own input flatpickr made on a phone (`instance.mobileInput`): in the normal tab order (flatpickr gives it
+ * tabindex 1) and a date-time field's min with its time (flatpickr writes the day only, which the browser ignores
+ * there); its max = the end of the max's day ("today" as a moment would be midnight and refuse the rest of the day).
+ */
+export function fitDeviceInput(instance) {
+    const input = instance?.mobileInput;
+
+    if (!input) {
+        return;
+    }
+
+    input.removeAttribute('tabindex');
+
+    if (input.type === 'datetime-local' && instance.config.minDate) {
+        input.min = instance.formatDate(instance.config.minDate, 'Y-m-d\\TH:i');
+    }
+
+    if (input.type === 'datetime-local' && instance.config.maxDate) {
+        input.max = `${instance.formatDate(instance.config.maxDate, 'Y-m-d')}T23:59`;
+    }
+}
+
+/**
+ * An optional field (not `required`) can be emptied again: a small × after the day our calendar shows (flatpickr's
+ * inputs are read-only, a click on the chosen day keeps it). Not on a phone - the device's picker has its own Clear /
+ * Reset - nor for many days at once. Inside an `.input-group` it is the group's last button, elsewhere it sits over
+ * the input's end in a `.date-picker-box`. `clear()` fires change + input on the field (Live models, forms' scripts).
+ * Kept on the instance as `datePickerClear` (the apps' refresh keeps what belongs to a living field) and taken away
+ * with it on destroy.
+ */
+export function addClearButton(instance, label, doc = globalThis.document) {
+    const field = instance?.input;
+
+    if (!field || instance.mobileInput || instance.config.mode !== 'single' || field.required || field.disabled || !label) {
+        return null;
+    }
+
+    const shown = instance.altInput ?? field;
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'date-picker-clear';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+    button.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+
+    let box = null;
+
+    if (shown.parentElement?.classList.contains('input-group')) {
+        button.classList.add('btn', 'btn-outline-secondary');
+        shown.after(button);
+    } else {
+        box = doc.createElement('span');
+        box.className = 'date-picker-box';
+        shown.before(box);
+        box.append(shown, button);
+    }
+
+    const sync = () => {
+        button.hidden = instance.selectedDates.length === 0;
+    };
+    sync();
+
+    button.addEventListener('click', () => {
+        instance.clear();
+        shown.focus();
+    });
+    instance.config.onChange.push(sync);
+    instance.config.onValueUpdate.push(sync);
+    instance.config.onDestroy.push(() => {
+        button.remove();
+
+        if (box !== null && box.isConnected) {
+            box.replaceWith(...box.childNodes);
+        }
+    });
+    instance.datePickerClear = { button, box };
+
+    return instance.datePickerClear;
 }

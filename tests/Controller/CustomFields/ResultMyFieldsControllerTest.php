@@ -60,7 +60,7 @@ final class ResultMyFieldsControllerTest extends WebTestCase
         self::assertSame('decimal', $form->filter('input[name="my_fields[' . $breaks . ']"]')->attr('inputmode'));
         self::assertSame('floor', $form->filter('select[name="my_fields[' . $place . ']"] option[selected]')->attr('value'));
         self::assertSame('yes', $form->filter('select[name="my_fields[' . $sorted . ']"] option[selected]')->attr('value'));
-        self::assertSame('2026-03-01', $form->filter('input[type="date"][name="my_fields[' . $day . ']"]')->attr('value'));
+        self::assertSame('2026-03-01', $form->filter('input.date-picker[name="my_fields[' . $day . ']"]')->attr('value'));
         self::assertSame('cats, sky', $form->filter('input[name="my_fields[' . $tags . ']"]')->attr('value'));
         // The ready-made field is named by the page, the player's own as typed - in the player's order
         self::assertSame(['Notes', 'Breaks', 'Place', 'Sorted first', 'Started on', 'My tags'], $form->filter('label')->each(static fn (Crawler $label): string => trim($label->text())));

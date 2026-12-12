@@ -85,7 +85,7 @@ export default class extends Controller {
         event.preventDefault();
         event.stopImmediatePropagation();
 
-        const field = round ? this.roundField() : (this.atTarget._flatpickr?.altInput ?? this.atTarget);
+        const field = round ? this.roundField() : (this.shownAtField());
         this.missingTarget.textContent = this.textsValue.missing || '';
         this.missingTarget.classList.remove('d-none');
         field.classList.add('border-danger');
@@ -106,7 +106,7 @@ export default class extends Controller {
         this.missingTarget.classList.add('d-none');
         this.missingTarget.textContent = '';
         this.roundField().classList.remove('border-danger');
-        (this.atTarget._flatpickr?.altInput ?? this.atTarget).classList.remove('border-danger');
+        (this.shownAtField()).classList.remove('border-danger');
     }
 
     isOn() {
@@ -369,5 +369,12 @@ export default class extends Controller {
 
         this.roundTarget.replaceChildren(fragment);
         this.roundStatusTarget.textContent = events.length === 0 ? (texts.none || '') : '';
+    }
+
+    // What the player sees of the "until" field: the device's own picker on a phone, the weekday text with a mouse
+    shownAtField() {
+        const picker = this.atTarget._flatpickr;
+
+        return picker?.mobileInput ?? picker?.altInput ?? this.atTarget;
     }
 }

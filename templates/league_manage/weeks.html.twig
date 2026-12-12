@@ -53,7 +53,8 @@
                             <input type="text" class="form-control form-control-sm" name="weeks[{{ i }}][name]" value="{{ week.name }}" maxlength="60" placeholder="{{ 'league_manage.week_label'|trans({'%n%': loop.index}) }}">
                         </label>
                         <label class="small">{{ 'league_manage.weeks.starts_on'|trans }}
-                            <input type="date" class="form-control form-control-sm" name="weeks[{{ i }}][startsOn]" value="{{ week.startsOn }}">
+                            {# Date picker (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
+                            <input type="text" class="form-control form-control-sm date-picker" name="weeks[{{ i }}][startsOn]" value="{{ week.startsOn }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm'}|json_encode }}">
                         </label>
                         <label class="form-check small mb-1">
                             <input type="checkbox" class="form-check-input" name="weeks[{{ i }}][counts]" value="1"{{ week.counts ? ' checked' }}>

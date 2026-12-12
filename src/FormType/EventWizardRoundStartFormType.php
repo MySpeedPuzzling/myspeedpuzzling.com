@@ -26,6 +26,7 @@ final class EventWizardRoundStartFormType extends AbstractType
         $builder->add('name', TextType::class, [
             'label' => 'event_wizard.structure.round_name',
         ]);
+        // Date and time pickers (templates/event_wizard/structure.html.twig): "Y-m-d" and "H:i"
         $builder->add('date', TextType::class, [
             'label' => 'event_wizard.structure.start_date',
         ]);

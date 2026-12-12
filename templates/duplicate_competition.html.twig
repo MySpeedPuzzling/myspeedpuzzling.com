@@ -29,7 +29,7 @@
 
                         <div class="mb-3 required">
                             {{ form_label(form.dateFrom, null, {label_attr: {class: 'form-label'}}) }}
-                            {{ form_widget(form.dateFrom, {attr: {class: 'form-control', style: 'max-width: 16rem;'}}) }}
+                            {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', style: 'max-width: 16rem;', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode}}) }}
                             {% if source_day %}
                                 <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|format_date('long', timezone: false)}) }}</div>
                             {% endif %}

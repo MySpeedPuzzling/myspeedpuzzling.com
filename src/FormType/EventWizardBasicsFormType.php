@@ -73,8 +73,13 @@ final class EventWizardBasicsFormType extends AbstractType
                 'mapped' => false,
                 'required' => true,
                 'constraints' => [new NotBlank()],
-                // Rendered as <input type="time"> (templates/event_wizard/basics.html.twig)
-                'attr' => ['placeholder' => '10:00', 'autocomplete' => 'off'],
+                // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM"
+                'attr' => [
+                    'placeholder' => '10:00',
+                    'autocomplete' => 'off',
+                    'class' => 'date-picker',
+                    'data-datepicker-options' => '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}',
+                ],
             ]);
 
             // Every IANA zone, the country's own first - the league wizard's list and labels (LeagueWizardTimezones)

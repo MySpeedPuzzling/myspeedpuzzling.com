@@ -12,7 +12,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * Personal claim links for the people of the event who need one (docs/features/competitions-management/
  * participant-linking.md §5.2): on the list, not linked to an account, without a link yet - made when the organiser
- * hands them out (copy, CSV, claim slips), like OnlineLinkList gives the missing personal links when its page opens.
+ * hands them out (copy, CSV, claim slips). (Personal links of online timing are no longer given by a page view since
+ * 2026-12 - docs/TODO.md has this page's twin of that.)
  * Links already made stay as they are. Under the event's participants lock - two runs never give one person two links.
  */
 #[AsMessageHandler]

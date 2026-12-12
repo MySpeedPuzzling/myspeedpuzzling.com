@@ -1449,9 +1449,9 @@ paths:
       summary: The personal links of everybody going
       operationId: getCompetitionOnlineLinks
       description: |
-        What the links page does: whoever is going without a link gets one first
-        (`GenerateOnlineTokens` - a GET that writes, like the page; nothing is written
-        when nobody misses one). Everybody going (not removed, not waitlisted), by
+        Read only - a GET writes nothing (people added through
+        `POST /internal-api/competitions/{id}/participants` get their links in that
+        write). Everybody going (not removed, not waitlisted) with a link, by
         name, with the language-free `/compete/{token}` address. The answer holds
         secrets: `Cache-Control: private, no-store`, never logged. `409` when no round
         of the event uses online timing.

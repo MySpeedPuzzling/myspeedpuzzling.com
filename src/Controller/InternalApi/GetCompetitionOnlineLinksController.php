@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
+use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotUsed;
 use SpeedPuzzling\Web\Query\GetCompetitionRounds;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkList;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -17,9 +17,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The personal links of an online event - what its links page does (OnlineLinksController, docs/features/online-
- * competitions/README.md §5.4): whoever is going without a link gets one first (OnlineLinkList → GenerateOnlineTokens,
- * the message the page dispatches - a GET that writes, like the page; nothing is written when nobody misses one), then
- * `[{participantId, name, roundIds, url}]` for every participant who is going (not removed, not waitlisted), by name.
+ * competitions/README.md §5.4), read only - a GET writes nothing: `[{participantId, name, roundIds, url}]` for every
+ * participant who is going (not removed, not waitlisted) and has a link, by name. People added through
+ * `POST …/participants` (ApplyParticipantSheetChanges) get their links there; the partners of a join-link pair/team have
+ * none (their team competes on the captain's link).
  * `url` is the language-free `/compete/{token}` address (OnlineLinkUrl::neutral(), like the CSV): the participant's own
  * profile or browser picks the language.
  *
@@ -32,7 +33,7 @@ final class GetCompetitionOnlineLinksController extends AbstractController
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
         private readonly OnlineRoundRepository $onlineRoundRepository,
-        private readonly OnlineLinkList $onlineLinkList,
+        private readonly GetOnlineLinks $getOnlineLinks,
         private readonly OnlineLinkUrl $onlineLinkUrl,
         private readonly GetCompetitionRounds $getCompetitionRounds,
     ) {
@@ -51,7 +52,7 @@ final class GetCompetitionOnlineLinksController extends AbstractController
             throw new OnlineTimingNotUsed();
         }
 
-        $rows = $this->onlineLinkList->forCompetition($competitionId, null, usesOnlineTiming: true);
+        $rows = $this->getOnlineLinks->ofCompetition($competitionId, null);
         $roundsByParticipant = $this->getCompetitionRounds->forAllCompetitionParticipants($competitionId);
         $links = [];
 

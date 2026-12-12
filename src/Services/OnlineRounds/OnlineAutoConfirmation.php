@@ -42,8 +42,9 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   or, without one, to the pieces they reported at time-up. Only while the official result is still exactly what the
  *   automatic confirmation wrote (`from` = that result: an organiser's edit meanwhile is a conflict, left alone) and no
  *   person confirmed anything (organiser guide feedback 2026-12-12: the second tap used to be ignored).
- * - then OnlineResultConfirmation - the reviewer's own code path - without a reviewer: the official result is credited
- *   to the organiser who turned online timing on (else the event's creator; neither = left for the review, logged), the
+ * - then OnlineResultConfirmation - the reviewer's own code path - without a reviewer: the official result's write goes
+ *   through the organiser who turned online timing on (else the event's creator; neither = left for the review, logged)
+ *   - they only authorise it, its "entered by" stays empty ("Automatic (online)", OnlineAutomaticResult) - the
  *   online entry is marked `auto_confirmed_at` ("Recorded automatically" in the review). A refusal of one entry (a
  *   result entered in between - impossible under the lock, a moment after the end) leaves it for the review and the
  *   others go on: the write path plans before it writes, so a refusal leaves nothing behind.

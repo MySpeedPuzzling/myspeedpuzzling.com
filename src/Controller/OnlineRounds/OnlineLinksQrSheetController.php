@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
+use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkList;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,8 +28,7 @@ final class OnlineLinksQrSheetController extends AbstractController
 {
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
-        private readonly OnlineRoundRepository $onlineRoundRepository,
-        private readonly OnlineLinkList $onlineLinkList,
+        private readonly GetOnlineLinks $getOnlineLinks,
         private readonly OnlineLinkUrl $onlineLinkUrl,
         private readonly NameTagQrCode $qrCode,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -56,12 +54,11 @@ final class OnlineLinksQrSheetController extends AbstractController
 
         $competition = $this->competitionRepository->get($competitionId);
         $competitionId = $competition->id->toString();
-        $usesOnlineTiming = $this->onlineRoundRepository->ofCompetition($competitionId) !== [];
         // One participant's card - the links page's "QR code" of a row
         $only = strtolower($request->query->getString('participant'));
         $cards = [];
 
-        foreach ($this->onlineLinkList->forCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId, $usesOnlineTiming) as $row) {
+        foreach ($this->getOnlineLinks->ofCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId) as $row) {
             if ($row->waitlisted || $row->token === null || ($only !== '' && $row->participantId !== $only)) {
                 continue;
             }

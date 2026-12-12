@@ -248,6 +248,9 @@ final class OnlineTimingInternalApiTest extends WebTestCase
             'roundIds' => [self::ROUND],
         ]));
         $tester = self::text($added[0]['participantId']);
+        // Adding people (ApplyParticipantSheetChanges) gives everybody going their link at once - the GET only reads
+        self::assertNotNull(self::token($tester));
+        self::assertNotNull(self::token(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
 
         $links = self::listOf(self::callInternalApi($browser, 'GET', '/internal-api/competitions/' . self::COMPETITION . '/online-links'));
 
@@ -256,8 +259,8 @@ final class OnlineTimingInternalApiTest extends WebTestCase
 
         $nora = self::token(OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN);
         $testerToken = self::token($tester);
-        self::assertNotNull($nora, 'Nora got her link');
-        self::assertNotNull($testerToken, 'the person added got theirs');
+        self::assertNotNull($nora, 'Nora got her link when people were added');
+        self::assertNotNull($testerToken, 'the person added got theirs at once');
 
         // By name, the language-free address, the rounds they are in
         self::assertSame([

@@ -207,7 +207,7 @@ export default class extends Controller {
 
             // An answer or an update that arrives late must not undo a newer result
             if (current !== undefined && current.enteredAt && incoming.enteredAt && Date.parse(incoming.enteredAt) < Date.parse(current.enteredAt)) {
-                merged = { ...incoming, result: current.result, enteredAt: current.enteredAt, enteredBy: current.enteredBy, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
+                merged = { ...incoming, result: current.result, enteredAt: current.enteredAt, enteredBy: current.enteredBy, enteredAutomatically: current.enteredAutomatically === true, ...('puzzles' in current ? { puzzles: current.puzzles } : {}) };
             }
 
             if (current !== undefined && fromLiveUpdate) {
@@ -633,7 +633,8 @@ export default class extends Controller {
             return '';
         }
 
-        const who = entry.enteredBy?.name ?? '';
+        // A result online timing recorded by itself (the puzzler's own tap) - nobody at the desk entered it
+        const who = entry.enteredAutomatically ? this.t('entered_automatically') : (entry.enteredBy?.name ?? '');
         const when = this.formatTime(entry.enteredAt);
 
         return escapeHtml(who !== '' ? this.t('entered_by', { name: who, time: when }) : when);

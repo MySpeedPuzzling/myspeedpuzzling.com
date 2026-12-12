@@ -68,6 +68,8 @@ SQL;
             return [];
         }
 
+        $automaticPlace = OnlineAutomaticResult::sql('cpr.id', 'cpr');
+        $automaticTeam = OnlineAutomaticResult::sql('ct.online_captain_round_id', 'ct');
         $query = <<<SQL
 WITH entered AS (
     SELECT
@@ -78,6 +80,8 @@ WITH entered AS (
     FROM competition_participant_round cpr
     INNER JOIN competition_round r ON r.id = cpr.round_id AND r.competition_id = :competitionId
     WHERE cpr.result_entered_by_id IS NOT NULL
+        -- A result online timing recorded by itself is nobody's work at the desk (OnlineAutomaticResult)
+        AND NOT {$automaticPlace}
     UNION ALL
     SELECT
         ct.result_entered_by_id,
@@ -87,6 +91,7 @@ WITH entered AS (
     FROM competition_team ct
     INNER JOIN competition_round r ON r.id = ct.round_id AND r.competition_id = :competitionId
     WHERE ct.result_entered_by_id IS NOT NULL
+        AND NOT {$automaticTeam}
 ), activity AS (
     SELECT
         player_id,

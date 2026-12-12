@@ -7,7 +7,7 @@
     none drawn here, the page stays light for hundreds of rows), "New link" - with the CSV and the printable QR sheet. The
     links are secrets (the page is never cached).
     Variables: competition, event_is_online (EventIsOnline), rounds (list of {round, online, availability}),
-    uses_online_timing, links (list of {row: OnlineLinkRow, url}), waitlisted_count, csrf_token_id
+    uses_online_timing, links (list of {row: OnlineLinkRow, url}), waitlisted_count, missing_count, csrf_token_id
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -95,6 +95,19 @@
                         </a>
                     </div>
 
+                    {% if missing_count > 0 %}
+                        {# Opening this page never gives a link (a GET writes nothing) - the organiser does, here #}
+                        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" data-online-links-missing>
+                            <span class="me-auto">{{ 'online_rounds.links.missing'|trans({'%count%': missing_count}) }}</span>
+                            <form method="post" action="{{ path('online_links_generate', {competitionId: competition.id}) }}" class="d-inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <button type="submit" class="btn btn-sm btn-primary" data-online-links-generate>
+                                    <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.create_missing'|trans }}
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+
                     {# position-relative: the visually hidden texts in the table stay inside the scroller at 375 px #}
                     <div class="table-responsive position-relative">
                         <table class="table align-middle online-links-table">
@@ -147,6 +160,9 @@
                                                         {{ 'online_rounds.links.copy'|trans }}
                                                     </button>
                                                 </div>
+                                            {% elseif row.joinLinkPartner %}
+                                                {# A join-link pair/team competes on its captain's phone, with the captain's link #}
+                                                <span class="text-muted small" data-online-link-captains>{{ 'online_rounds.links.captains_link'|trans }}</span>
                                             {% else %}
                                                 <span class="text-muted" data-online-link-missing>{{ 'online_rounds.links.no_link'|trans }}</span>
                                             {% endif %}

@@ -407,9 +407,9 @@ the web page it mirrors. Drafts work; no feature flag (the internal API is admin
   of several participants), `422 refused` (the sheet's rules, e.g. an unknown country - the reasons in `error`),
   `409 changed_meanwhile` (send it again), `404` unknown competition or a round of another event. On an event that
   manages registration a new person may land on the waitlist (and gets no link).
-- **`GET …/online-links`**: like the links page it first gives a link to everybody going without one
-  (`GenerateOnlineTokens`) - **a GET that writes**, as the page does; nothing is written when nobody misses one. Answers
-  `[{"participantId", "name", "roundIds", "url"}]` for everybody going (not removed, not waitlisted), by name; `url` is
+- **`GET …/online-links`**: reads only (since 2026-12 no GET writes a link - people added through `POST …/participants`
+  get theirs in that write; the partners of a join-link pair/team have none, their team uses the captain's link). Answers
+  `[{"participantId", "name", "roundIds", "url"}]` for everybody going (not removed, not waitlisted) with a link, by name; `url` is
   the language-free `/compete/{token}` (`OnlineLinkUrl::neutral()`, like the CSV). `409` when no round of the event uses
   online timing, `404` unknown competition. **The answer holds secrets**: `Cache-Control: private, no-store`, and it is
   never logged (`InternalApiAuditSubscriber` skips GETs and never logs a body).

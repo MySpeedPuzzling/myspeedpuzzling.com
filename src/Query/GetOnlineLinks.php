@@ -23,9 +23,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * profile's identity is withheld when the viewer blocks that player (HiddenPlayers) or the profile is private to the
  * viewer (PrivateProfileAccess, the allow list included; nobody is private to themselves).
  *
- * Pairs and teams (join-link.md §3.3): the links stay per person - every member has one - and each row carries the
- * display names of the person's pairs/teams in rounds with online timing (by the rounds' start), so the organiser sees
- * whose links belong together. Organiser names only, like the participants sheet.
+ * Pairs and teams (join-link.md §3.3): the links stay per person - every member of a pair/team the organiser set up has
+ * one, a join-link pair/team only its captain (OnlineJoinLinkPartner, `joinLinkPartner` on the partners' rows) - and each
+ * row carries the display names of the person's pairs/teams in rounds with online timing (by the rounds' start), so the
+ * organiser sees whose links belong together. Organiser names only, like the participants sheet.
+ *
+ * A reader only: it never gives a missing link (a GET page must not write) - GenerateOnlineTokens does, when online
+ * timing is turned on, when the organiser adds people (participants sheet, import) and on "Create the missing links".
  */
 readonly final class GetOnlineLinks
 {
@@ -49,6 +53,7 @@ readonly final class GetOnlineLinks
 
         $waitlisted = RegistrationStatus::Waitlisted->value;
         $going = CompetitionParticipantGoing::sql('mp');
+        $joinLinkPartner = OnlineJoinLinkPartner::sql('cp');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -59,6 +64,7 @@ SELECT
     cp.online_token,
     cp.online_token_created_at,
     cp.registration_status IS NOT DISTINCT FROM '{$waitlisted}' AS waitlisted,
+    {$joinLinkPartner} AS join_link_partner,
     p.id AS player_id,
     p.name AS player_name,
     p.code AS player_code,
@@ -98,7 +104,7 @@ SQL,
         $links = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, country: null|string, online_token: null|string, online_token_created_at: null|string, waitlisted: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, teams: null|string} $row */
+            /** @var array{id: string, name: string, country: null|string, online_token: null|string, online_token_created_at: null|string, waitlisted: bool, join_link_partner: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, teams: null|string} $row */
             $playerId = $row['player_id'] !== null ? strtolower($row['player_id']) : null;
 
             $links[] = new OnlineLinkRow(
@@ -117,6 +123,7 @@ SQL,
                     privateToViewer: $row['player_is_private'] === true && $playerId !== $viewerPlayerId,
                 ) : null,
                 teams: self::teams($row['teams']),
+                joinLinkPartner: $row['join_link_partner'],
             );
         }
 

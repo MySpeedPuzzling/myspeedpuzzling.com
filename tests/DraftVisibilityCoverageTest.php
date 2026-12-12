@@ -38,6 +38,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'MessageHandler/CloseFinishedPartnerListingsHandler.php' => self::WRITE,
         'MessageHandler/ConvertCompetitionToSeriesHandler.php' => self::WRITE,
         'MessageHandler/DeleteCompetitionSeriesHandler.php' => self::WRITE,
+        'Query/OnlineAutomaticResult.php' => 'A SQL fragment inside organiser readers of one event\'s entries (results desk, participants sheet, referees): reads competition.added_by_player_id of that same event to recognise an automatic online result - lists no event, a draft\'s entries included on purpose.',
         'Query/GetEventResultClaims.php' => 'Names the event of one imported result in its claim modal - the import creates its events published, never as drafts (docs/features/event-results-import).',
         'Query/GetParticipantOnlineMedia.php' => 'The internal API\'s read of one entry\'s online-competition evidence before a withdrawal of the consent deletes it (docs/features/online-competitions/media-consent-withdrawal.md) - admin tooling, a draft\'s entries included on purpose.',
         'Query/GetLinkableSolvingTimes.php' => 'The player\'s own results on their own "Link my results" page (creation-wizard.md "Backfill") - names the event each of their times is linked to now, their own link.',

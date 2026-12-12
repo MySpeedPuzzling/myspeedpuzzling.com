@@ -30,6 +30,10 @@ readonly final class RecordRoundResults implements SerializedByLock
         // The acting player is a referee, not an organiser: only `result` changes go through, others are refused
         // (reason `results_only`) - docs/features/competitions-management/live-results.md "Referees"
         public bool $resultsOnly = false,
+        // The result was recorded by online timing itself (the automatic confirmation, OnlineAutoConfirmation): the
+        // acting player only authorises the write - the entry's "entered by" stays empty (the puzzler's own tap, shown
+        // as "Automatic (online)" - OnlineAutomaticResult), never the organiser who turned online timing on
+        public bool $enteredAutomatically = false,
     ) {
     }
 

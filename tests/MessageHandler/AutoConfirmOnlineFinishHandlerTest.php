@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -66,8 +68,13 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
 
         $official = $this->officialRow();
         self::assertSame(1000, $official['result_seconds']);
-        // Credited to the organiser who turned online timing on (the fixture's admin)
-        self::assertSame(PlayerFixture::PLAYER_ADMIN, $official['result_entered_by_id']);
+        // Entered by the puzzler's own tap - never credited to the organiser who turned online timing on (the write only
+        // goes through them): the desk shows "Automatic (online)"
+        self::assertNull($official['result_entered_by_id']);
+        $entry = $this->deskEntry();
+        self::assertTrue($entry['enteredAutomatically'] ?? null);
+        self::assertNull($entry['enteredBy']);
+        self::assertNotNull($entry['enteredAt']);
 
         $review = $this->reviewRow();
         self::assertSame('confirmed', $review['review_status']);
@@ -75,6 +82,31 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         self::assertSame($tapMs, $review['confirmed_moment_ms']);
         self::assertNull($review['reviewed_by_id'], 'nobody reviewed it');
         self::assertNotNull($review['auto_confirmed_at']);
+    }
+
+    public function testAnOlderAutomaticResultCreditedToTheOrganiserShowsAsAutomaticUntilAPersonCorrectsIt(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 1_000_345);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        // A row written before 2026-12: credited to the organiser who turned online timing on - not rewritten, shown as
+        // automatic all the same
+        $this->connection->executeStatement(
+            'UPDATE competition_participant_round SET result_entered_by_id = :admin WHERE id = :id',
+            ['admin' => PlayerFixture::PLAYER_ADMIN, 'id' => OnlineRoundsFixture::ENTRY_CONNECTED],
+        );
+        $entry = $this->deskEntry();
+        self::assertTrue($entry['enteredAutomatically'] ?? null);
+        self::assertNull($entry['enteredBy']);
+
+        // Somebody at the desk corrects it (the same second here - the test clock stands still): theirs from now on
+        $this->recordAtTheDesk(RoundEntryResult::finished(1000), RoundEntryResult::finished(1001));
+        $entry = $this->deskEntry();
+        self::assertArrayNotHasKey('enteredAutomatically', $entry);
+        self::assertIsArray($entry['enteredBy']);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $entry['enteredBy']['playerId']);
     }
 
     public function testAResultTheOrganiserEnteredFirstAlwaysWins(): void
@@ -413,6 +445,38 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
                 field: RoundResultField::Result,
                 from: RoundEntryResult::none(),
                 to: $result,
+            )],
+        ));
+    }
+
+    /**
+     * Olivia's entry as the results desk gets it (RoundResultEntry JSON)
+     *
+     * @return array<mixed>
+     */
+    private function deskEntry(): array
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $entries = self::getContainer()->get(GetRoundResultEntries::class)->byRefs(self::ROUND, [RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED)->toString()]);
+        self::assertCount(1, $entries);
+        $json = json_decode((string) json_encode($entries[0]), true);
+        self::assertIsArray($json);
+
+        return $json;
+    }
+
+    private function recordAtTheDesk(RoundEntryResult $from, RoundEntryResult $to): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: self::COMPETITION,
+            roundId: self::ROUND,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED),
+                field: RoundResultField::Result,
+                from: $from,
+                to: $to,
             )],
         ));
     }

@@ -196,7 +196,7 @@ tests and the characterisation tests stay as they were). The page treats a missi
   - `decide(round, onlineEntry, momentMs, source, pieces, now)` does the checks;
   - `record(…, reviewer: null|Player)` → `RecordRoundResultsHandler`, then `OnlineEntry::confirm()` or
     `confirmAutomatically()`, which sets `auto_confirmed_at`. A reviewer's later decision clears it.
-- The official result is credited to `online_round.enabled_by`, else the event's creator.
+- The write goes through `online_round.enabled_by`, else the event's creator (they authorise it). Since 2026-12 the result's "entered by" stays empty (`RecordRoundResults::$enteredAutomatically`) and readers show "Automatic (online)" - see "As built: automatic results entered by nobody" below.
 - Open pages are told after the commit: the handlers return the changed entry refs and the worker subscriber `OnlineAutoConfirmationsLiveUpdates` (on `WorkerMessageHandledEvent`) publishes them - no handler signals (`CompetitionDisplayLiveUpdatesTest`).
 - The review shows "Recorded automatically" (`confirmed.automatic` in the JSON).
 
@@ -461,6 +461,50 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   for a join-link team where only the captain has one, "this is your team's only link" (`team_one_phone_only_link`).
 - **"When time is up" on the Online timing page** names no photo for the simple timer: the help is neutral, the camera's
   photo line (`unfinished.camera_photo`) is a camera-only row.
+
+## As built: no links from a page view, automatic results entered by nobody (2026-12-12)
+
+Found while writing the organiser's guide.
+
+**No links from a page view.** Opening the Personal links page (also its CSV, its QR sheet and
+`GET /internal-api/competitions/{id}/online-links`) used to dispatch `GenerateOnlineTokens` for everybody going without
+a link - a GET that wrote, and it also handed links to the partners a joiner typed in, which turned the compete page's
+team line from "this is your team's only link" to "any of you can open your own link". Now:
+- The four readers use `GetOnlineLinks` directly (the `OnlineLinkList` service is gone) - they never write.
+- Links are given **at the write that adds people**: `EnableOnlineRound` (as before), `ApplyParticipantSheetChanges`
+  (the sheet and `POST /internal-api/competitions/{id}/participants`) and `ApplyParticipantImport`, through
+  `OnlinePersonalLinks::giveMissingIfOnlineTimingIsUsed()` (online event with an online round only; the handler flushes
+  first - the query reads the database).
+- Promoting from the waitlist gives the links too (`PromoteParticipantFromWaitlistHandler`: the player's own row as
+  before, otherwise `giveMissingIfOnlineTimingIsUsed()` after a flush).
+- Anybody going still without a link (a new person typed in at the results desk) is counted on the page ("N people who are going have no personal link yet") with **"Create the missing
+  links"** (`online_links_generate`, POST + the forms' stateless CSRF token → `GenerateOnlineTokens`, 303 back), next to
+  each row's own "Create link".
+- **Join-link partners never get a personal link** from `giveMissing()`: one rule `OnlineJoinLinkPartner` (a
+  `join_link` row on a team as a member that is not the captain) - SQL in `GetOnlineLinks` (`OnlineLinkRow::$joinLinkPartner`,
+  `lacksLink()` false, the row reads "Competes on the team captain's link"), DQL in
+  `CompetitionParticipantRepository::goingWithoutOnlineToken()`. An organiser can still give one by hand ("Create link").
+- Tests: `OnlineLinksControllerTest::testViewingTheLinksCreatesNoLink` (page, CSV, QR sheet, one card) +
+  `testTheMissingLinksAreCreatedWhenTheOrganiserAsks`, `JoinOnlineRoundHandlerTest` (the typed partner keeps no link
+  through `GenerateOnlineTokens` and `EnableOnlineRound`, team line unchanged), `OnlineTimingInternalApiTest` (links at
+  the add, the GET only reads). Partners who already got a link this way on production keep it (docs/TODO.md).
+
+**Automatic results are entered by nobody.** The results desk's "Entered" column (and the judge's "Saved … by",
+the participants sheet, the export, the referees' activity) credited an automatic online result to the organiser who
+turned online timing on - the player the write goes through. Now:
+- At the source: `OnlineResultConfirmation::record()` sends `RecordRoundResults(enteredAutomatically: true)` for the
+  automatic confirmation; `RecordRoundResultsHandler` stores `result_entered_by_id = NULL` (the acting player still
+  authorises the write). A reviewer's confirmation and a desk correction are credited to that person, as before.
+- Display, old rows included (no data rewrite): one rule `OnlineAutomaticResult` - `online_entry.auto_confirmed_at` set
+  (a team's on its captain's row) and either `result_entered_by_id` empty (new rows; every person's write names them)
+  or, for older rows, the old automatic actor (`COALESCE(online_round.enabled_by_id, competition.added_by_player_id)`)
+  with `result_entered_at` within a minute after `auto_confirmed_at` (a round's sweep reads `now` once, each write
+  later). Not a tight timestamp match: the review found the end-of-round sweep drifts past a few seconds. `GetRoundResultEntries`
+  nulls `enteredBy` and adds `enteredAutomatically: true` to the entry JSON (only then - every other entry's JSON is
+  unchanged); the desk and the judge page show **"Automatic (online)"** (`official_results.entered_automatically`), the
+  export writes it, the participants sheet shows the time only, `GetCompetitionReferees` does not count it.
+- Tests: `AutoConfirmOnlineFinishHandlerTest` (new row: no "entered by", `enteredAutomatically`; an old row credited to
+  the organiser shows automatic until somebody else corrects it).
 
 ## As built: "Start timer" where organisers look (2026-12-11)
 

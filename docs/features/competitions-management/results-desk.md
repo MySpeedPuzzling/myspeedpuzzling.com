@@ -43,7 +43,8 @@ the zone a start is shown in) with their progress (`GetRoundResultsOverview`) an
 
 The page bootstraps exactly what `official_results_round_state` answers (plus the colours and the public URL) - its
 live updates token included (see "Live updates" below). Columns: rank, table (hidden for online events and rounds without
-table numbers), entrant (team: members with flags and #CODE), country flags, result, entered by · at, Qualified.
+table numbers), entrant (team: members with flags and #CODE), country flags, result, entered by · at (a result online
+timing recorded by itself reads "Automatic (online) · at" - `OnlineAutomaticResult`, join-link.md 2026-12-12), Qualified.
 Entries without a result and did-not-start are listed (organisers only). Search by table number (exact), names,
 member names and #CODE (accent-insensitive); filter all / without a result / qualified / not saved yet. "Entered at"
 and "published since" are shown in the round's zone (like the export), not the device's.

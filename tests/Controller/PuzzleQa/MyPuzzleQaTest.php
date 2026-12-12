@@ -49,9 +49,9 @@ final class MyPuzzleQaTest extends WebTestCase
     public function testTheOwnerSeesTheirEntriesAndDeletesThemFromThePage(): void
     {
         $othersQuestion = $this->seed('question', PlayerFixture::PLAYER_ADMIN, 'The question I answered?');
-        $question = $this->seed('question', self::ME, 'My own question?');
-        $answer = $this->seed('answer', self::ME, 'My own answer.', $othersQuestion);
-        $tip = $this->seed('tip', self::ME, 'My own tip.');
+        $question = $this->seed('question', self::ME, 'My own question?', null, '3 minutes');
+        $answer = $this->seed('answer', self::ME, 'My own answer.', $othersQuestion, '2 minutes');
+        $tip = $this->seed('tip', self::ME, 'My own tip.', null, '1 minute');
         $this->seed('tip', PlayerFixture::PLAYER_REGULAR, 'Another player tip.');
         $this->seed('answer', PlayerFixture::PLAYER_REGULAR, 'Another player answer.', $question);
 

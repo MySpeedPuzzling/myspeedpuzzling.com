@@ -348,7 +348,7 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   viewer whose statuses say solved), never `puzzle_statuses` alone (a relay leg or a time waiting for verification).
 - **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
   `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 7, list 10,
-  guest list 4, guest question 2, `/my-questions` 6, Home + 1, bell + 0), `MyPuzzleQaTest`, `PrunePuzzleQaEntriesTest`,
+  guest list 4, guest question 2, `/my-questions` 7, Home + 1, bell + 0), `MyPuzzleQaTest`, `PrunePuzzleQaEntriesTest`,
   the canaries (HtmlEscaping, PrivateProfile, Blocklist - each with a guest case - and HomeFeed), `GetPuzzleIdsForSitemapTest`,
   `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy section "Questions and tips about puzzles" LIVE
   since 2026-12-11 (Jan: before the reveal); the guest view matches it.

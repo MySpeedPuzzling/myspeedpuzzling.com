@@ -769,7 +769,7 @@ same request with `FEED_QA` off, the Q&A pages exactly. Flag-off numbers are tod
 | Ask POST | - | planned ≤ 30 incl. transaction control (not pinned) |
 | Answer POST | - | planned ≤ 20 (not pinned) |
 | `RoutePuzzleQuestion` wave 2 (worker) | - | planned ≤ 5 + 2 per receiver (not pinned) |
-| `puzzle_qa_mine` | - | **6** (account, profile, the own entries, "Asked to you" with the feed mutes read inside it, the layout's 2 badges) |
+| `puzzle_qa_mine` | - | **7** (the own entries, "Asked to you" with the feed mutes read inside it, + the 5 every signed-in Q&A page pays - account, profile, the layout; the question page is 7 with 2 of its own) |
 
 **Plans on production sizes** (read-only `EXPLAIN`, before the switch-on): the routing statement on the puzzle with the
 most solvers, `sectionOf` on the busiest puzzle, the notifications branch with the heaviest reader, the badge arm. A
@@ -1199,7 +1199,7 @@ more" link per part.
   fresh: it holds Delete forms and counts that move), no path-configuration entry; Delete confirms natively
   (`data-native-confirm-style="destructive"`). iOS / Android Back is the shells'; the web back link only on a
   continuation page.
-- **Budget:** 6 statements (`PuzzleQaQueryBudgetTest`).
+- **Budget:** 7 statements - its 2 + the 5 every signed-in Q&A page pays (`PuzzleQaQueryBudgetTest`).
 
 **`private_profile_help` variant** - `forms.private_profile_help_qa` (6 locales): today's text plus "Your comments,
 questions, answers and tips are shown as Hidden Puzzler too." - chosen by `PlayerVisibilityFormType`'s option

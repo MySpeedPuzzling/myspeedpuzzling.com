@@ -99,8 +99,9 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         $page = $this->measure($browser, '/en/my-questions');
         self::assertStringContainsString('Own budget tip', (string) $browser->getResponse()->getContent(), 'no own entry - no canary');
         self::assertStringContainsString('Budget question?', (string) $browser->getResponse()->getContent(), 'nothing asked to the player - no canary');
-        // account, profile, the own entries, "Asked to you" (the feed mutes read inside it), the layout's 2 badges
-        self::assertSame(6, $page, 'Your questions and tips');
+        // the own entries, "Asked to you" (the feed mutes read inside it) + the 5 every signed-in Q&A page pays (account,
+        // profile, the layout's statements - the question page is 7 with 2 of its own)
+        self::assertSame(7, $page, 'Your questions and tips');
     }
 
     /**

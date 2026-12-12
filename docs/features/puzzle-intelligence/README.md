@@ -1652,7 +1652,31 @@ evaluation. The Picker's SQL centre is first tries only - no mirror.
 added when the shown model is `v9`. Then the puzzle page's repeat reads them on the candidate's one-puzzle statement v8
 already runs (5 statements, as at v8), a list page on the ratio statement of the bulk reader / the estimates statement's
 player row (once per page, not per puzzle). The add of a repeat: v9's inputs ride v7's repeat statement (two counts, no
-statement more). Measured on the dev data: see the PR (#PR) - repeated below once measured on production.
+statement more). The two counts on the dev copy (627k times), warm: 3-6 ms for the players with the most solo times (2,501)
+and the most pair / team results (1,458 + 802 as a puzzler) - both arms on their indexes (`custom_pst_qualifying_first_attempt`,
+`idx_fe83a93c99e6f5df` + `custom_pst_team_puzzlers_gin` in a BitmapOr). The fit: the v9 step took 7.7 / 5.3 s, its peak
+462 MB stayed under v8's step's 626 MB (the fit's overall peak 551 / 507 MB, unchanged); the pair / team moments' cursor
+~1 s for 156k member rows.
+
+**Measured on the dev copy** (not production - Jan's production fit and evaluation decide; `evaluate-predictions
+--candidate`, every repeat after the cut; MAE of ln seconds, the change against v8, 50 / 80 % hits):
+
+| Repeats | n 09-01 / 10-01 | v8 09-01 | **v9 09-01** | v8 10-01 | **v9 10-01** |
+|---|---|---|---|---|---|
+| all repeats | 30,217 / 20,777 | 0.0674 · 49.2 / 79.5 | **0.0664 (−1.5 %)** · 49.2 / 79.6 | 0.0677 · 49.3 / 79.7 | **0.0669 (−1.2 %)** · 49.3 / 79.8 |
+| < 30 days | 16,625 / 11,774 | 0.0663 | **0.0651 (−1.8 %)** | 0.0668 | **0.0658 (−1.5 %)** |
+| 1-3 months | 4,259 / 2,895 | 0.0687 | **0.0669 (−2.5 %)** | 0.0694 | **0.0681 (−1.8 %)** |
+| 3-12 months | 6,791 / 4,393 | 0.0688 | **0.0683 (−0.8 %)** | 0.0690 | **0.0686 (−0.6 %)** |
+| 1-2 years | 2,206 / 1,459 | 0.0686 · 47.9 / 77.0 | 0.0686 (+0.1 %) · 49.0 / 77.6 | 0.0676 · 49.8 / 78.4 | 0.0674 (−0.3 %) · 51.0 / 79.5 |
+| 2 years+ | 336 / 256 | 0.0723 | 0.0728 (+0.7 %) | 0.0673 | 0.0694 (+3.2 %) |
+| 4+ earlier attempts | 4,883 / 3,344 | 0.0669 | **0.0642 (−4.1 %)** | 0.0672 | **0.0649 (−3.4 %)** |
+
+Fitted terms agree between the cuts (09-01 / 10-01): intercept −0.0114 / −0.0116, attempts −0.0144 / −0.0141, days
++0.0020 / +0.0017, solo +0.0039 / +0.0040, group +0.0006 / +0.0006; 44 buckets, 97 brands; κ bucket 30 / 300, brand 10 / 10.
+The ablation (09-01, all repeats −1.5 %): without `v9_attempts` −0.9 %, without `v9_bucket` / `v9_days` / `v9_volume`
+−1.3 %, without `v9_brand` −1.4 %, flat weights (`v9_recency` off) −1.5 % - every part helps a little, the recency weights
+neither help nor hurt; all kept. The gain is smaller than the lab's −2.4 … −2.7 % and the 2 years+ bucket (a few hundred
+repeats) is slightly worse on both cuts - the production evaluation decides.
 
 **How to evaluate** (on a copy, never on production itself):
 

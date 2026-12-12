@@ -130,14 +130,18 @@ readonly final class GetPersonalEstimates
                 $prediction = $this->personal($times, $lastSolvedAt, $inputs->piecesCount, $now, $playerRatios, $globalRatios, $repeatSpread, $parameters);
                 $gapDays = TimePredictionCalculator::gapDays($now, $lastSolvedAt);
                 // v8: the repeat moved toward the first-try view from this statement's own candidate columns of the puzzle
-                $candidateRow = $candidate !== null && $this->shownModel->repeatsAccountForSkill() ? StatisticalInputsSql::withPlayerColumns($row, $first) : null;
-                $skill = $candidate !== null && $candidateRow !== null
-                    ? $this->getCandidatePrediction->skillRepeatOf($prediction, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate)
-                    : null;
-                // v9: v8's repeat corrected - the player's volumes from this statement's player part, the puzzle's brand from its row
-                $skill = $skill !== null && $candidate !== null && $this->shownModel->repeatsAreCorrected()
-                    ? $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill
-                    : $skill;
+                $skill = null;
+
+                if ($candidate !== null && $this->shownModel->repeatsAccountForSkill()) {
+                    $candidateRow = StatisticalInputsSql::withPlayerColumns($row, $first);
+                    $skill = $this->getCandidatePrediction->skillRepeatOf($prediction, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate);
+
+                    // v9: v8's repeat corrected - the player's volumes from this statement's player part, the puzzle's brand from its row
+                    if ($skill !== null && $this->shownModel->repeatsAreCorrected()) {
+                        $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill;
+                    }
+                }
+
                 $prediction = match (true) {
                     $skill !== null => $skill,
                     $candidate !== null => $this->getCandidatePrediction->repeatOf($prediction, $repeatSpread, $inputs->piecesCount, $gapDays, $candidate),

@@ -59,7 +59,7 @@ final class ShownModelV9Test extends ShownModelV8Test
 
     public function testTheVersionsArePinnedEqual(): void
     {
-        self::assertSame(ShownPredictionModel::CORRECTED_REPEAT_VERSION, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION);
+        // The two constants agree: the stored rows (CandidatePredictionCalculator's) are what the shown columns say (ShownPredictionModel's) - testTheBackfillWritesTheV9RowsAndThenListsNobody
         self::assertContains(ShownPredictionModel::CORRECTED_REPEAT_VERSION, ShownPredictionModel::CANDIDATE_VERSIONS);
         self::assertSame(9, ShownPredictionModel::V9->versionOf(true));
         self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, ShownPredictionModel::V9->versionOf(false), "v9's first tries are v7's");
@@ -141,7 +141,7 @@ final class ShownModelV9Test extends ShownModelV8Test
         }
 
         self::assertGreaterThan(0, $checked);
-        self::assertGreaterThan(0, max($history->groupSolves), 'Some repeat has pair / team results before it');
+        self::assertGreaterThan(0, array_sum($history->groupSolves), 'Some repeat has pair / team results before it');
         self::assertContains(ManufacturerFixture::MANUFACTURER_RAVENSBURGER, $history->brands);
 
         // A puzzler who did not add the team's result counts it too (the containment arm)

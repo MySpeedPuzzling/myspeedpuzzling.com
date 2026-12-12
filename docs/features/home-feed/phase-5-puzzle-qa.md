@@ -743,10 +743,10 @@ route, `PuzzleQaGateTest` reads them from the router; own stateless CSRF id `puz
 | Times that need verification | a time needing verification is no "solved" (routing, tips, "Solved it") and no "You: 41:12" | `SuspiciousTimeQueryCoverageTest` (new statements) + routing tests |
 | Tracker-less results | a claimed member of an imported result is a solver; the tracker-less row itself names nobody | `TrackerlessTimeQueryCoverageTest` (the routing statement) |
 | Unfinished results | not a solve (`CountsAsSolve`) | `SolvingTimeReadersAreClassifiedTest` (the routing and solved statements classified) |
-| Secret / unapproved puzzles | no section, no route answers, no card, no bell row, no push, never named | gate tests + `PuzzleQaGateTest` (`testASecretPuzzleIsClosedOnEverySurface`: the ask, tip, list and question routes, the puzzle page, the Home card, the bell row; **the push is not covered yet**) |
+| Secret / unapproved puzzles | no section, no route answers, no card, no bell row, no push, never named | gate tests + `PuzzleQaGateTest` (`testASecretPuzzleIsClosedOnEverySurface`: the ask, tip, list and question routes, the puzzle page, the Home card, the bell row) + `PuzzleQaPushTest` (an "asked" / "answered" push - new or reopened - about a puzzle secret by the time the worker runs pushes nothing; the same rows push while open) + `PuzzleQaNotificationsTest` (every row type leaves list, badge and the worker's read) + `GetPuzzleQaTest` (section, list, question, guest reads empty) |
 | Drafts / unapproved events | no Q&A statement reads `competition`, `competition_series` or `organization`; none prints an event name | `DraftVisibilityCoverageTest` scans every file that reads those tables, so a later join fails it until it embeds the rule or is listed with a reason; stated in the rule file |
 | Home's feed | the card carries the question id only, never a player id | `HomeFeedCanaryTest` (a private asker masked on Home and the Following chip, absent on a content chip; a block either way and a feed mute take it away) |
-| User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip: the ask / tip / answer streams, the puzzle page, the Home card, the Q&A list, the question page, `/my-questions` (both parts), the asked / has-answers / answered / helpful bell rows; **not built: the push body and the report e-mail**) |
+| User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip: the ask / tip / answer streams, the puzzle page, the Home card, the Q&A list, the question page, `/my-questions` (both parts), the asked / has-answers / answered / helpful bell rows; `testPuzzleQaPushBodiesAndTheReportEmail`: the asked / answered push title and body carry the typed name, puzzle, question and answer verbatim - no entities, no bell markup - and the moderation e-mail of a reported answer quotes answer, question, the reporter's words and the puzzle escaped) |
 | Members-only | none - free for everybody (no `_benefits.html.twig` change) | - |
 | SEO / guest page | guests get one count line, the same for every guest; no Q&A text, no avatars → the own picture stays the only preview candidate | `PuzzleDetailControllerTest` (guest markup has no Q&A text, no player name / id / code; `testThePuzzlesOwnPictureIsTheOnlyPreviewCandidate` green) |
 | Routing state never reveals | the asker sees "Sent to puzzlers…", never a number or who | `PrivateProfileCanaryTest` (a private solver routed - the asker's pages carry no count, id or name) |
@@ -761,9 +761,10 @@ same request with `FEED_QA` off, the Q&A pages exactly. Flag-off numbers are tod
 |---|---|---|
 | Puzzle page, guest | 13 | **+ 1** (the guest counts) |
 | Puzzle page, player | 21 | **+ 1** (`sectionOf` with the viewer's marks); **+ 2** for a player whose statuses say solved (+ the tip gate's "solved", `GetPuzzleQaWriteContext::hasSolved()` - "Add your tip" uses the gate's own rule) |
-| `puzzle_qa_question` (page) | - | **6** (account, profile, the question with its puzzle and the viewer's "solved", the answers, the layout's 2 badges) |
+| `puzzle_qa_question` (page) | - | **7** (account, profile, the question with its puzzle and the viewer's "solved", the answers, the layout's 3: 2 badges + Puzzled's menu row `HasYearInPuzzles`, added to every page after this table was written) |
 | `puzzle_qa_question` (modal frame) | - | **4** |
-| `puzzle_qa_list` | - | **9** (account, profile, the open check, the puzzle's header, the counts, the list, the viewer's "solved", the 2 badges) - the plan said ≤ 7; folding the open check into the header statement is the obvious saving |
+| `puzzle_qa_list` | - | **8** since 2026-12-12 (was 10 = the 9 written here + Puzzled's layout statement): account, profile, the counts, the puzzle's header, the list, the layout's 3. The page's own 7 meet the plan's ≤ 7: `sectionOf(…, withPageChecks: true)` answers the open check (`EXISTS (SELECT 1 FROM open_puzzle)` - the CTE was already there) and the viewer's "solved" (`PuzzleQaRules::sqlSolved()`) in the counts statement, before the header is read (a closed puzzle is still a 404 first). Folded into the counts rather than the header: `GetPuzzleOverview::byId()` is the puzzle page's statement too, and the puzzle page's SQL stays byte for byte (the columns are opt-in) |
+| `puzzle_qa_list`, guest | - | **3** (was 4): the guest counts with the open check, the header, the list |
 | `hub_feed_question_state` (apps' card refresh) | - | **3** |
 | Home, signed in, first page | `HomeFeedActionsTest` | **+ 1** (`GetQuestionsForYou`) |
 | Notifications page | - | **+ 0** (a branch and an arm inside the existing statements) |
@@ -1028,7 +1029,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-step0 + D-routing (Q4 + review) | Routing numbers | 5 at ask time + 5 more after 24 h without an answer (≤ 10); ≤ 2 asks a week, ≤ 1 a day, once per puzzle per 30 days; active = took part (tracker or registered member) in a newsworthy result in 60 days; recency by `finished_at`; relays out by `IsRelayResult`. **Step 0 runs first and its pre-decided adjustment rule may lengthen the window to 120 days and bring wave 2 to 12 h**; wave sizes and the cap only change with Jan | Enough people on a popular puzzle, never a broadcast; the caps protect prolific solvers; the rule written in advance means the numbers decide, not a second round |
 | D-helpful (Q5 + reviewers) | Helpful marks | **One Helpful mark** per player on answers and tips (count only, no who list); the asker's mark shows a visible "This helped", lifts the answer, notifies its author in-app. Component: `bi-hand-thumbs-up` outline grey → fill primary in a footer row, count 4 px after, 44 pt / 48 dp hit area, `aria-pressed`, accessible name, morph keeps focus, limiter 60 / 10 min | One mechanism ranks the FAQ and says thanks; Jan's "icons seem OS native" rules out the emoji; a real icon distinct from applause; the asker's mark carries the meaning, so it gets words |
 | D-optout (Q6) | A full "Hide questions and tips" switch? | **No** in v1: "Ask me about puzzles I solved" (the feed kind `questions`, also in Customize) + "Answers to my questions"; "Hide comments" does not touch Q&A | Q&A is puzzle content, not talk on one's own results; what people may not want is being asked. Jan's 2026-12-10 rule kept: a switch hides and silences, it never closes anything |
-| D-reset (review) | Customize Reset re-subscribing | `FeedSettings::reset()` keeps `questions`; `FeedSettingsTest`. The same pre-existing `beat_your_time` bug goes to `docs/TODO.md` (fixing it here would be ungated) | A reset must never switch bell rows and pushes back on |
+| D-reset (review) | Customize Reset re-subscribing | `FeedSettings::reset()` keeps `questions`; `FeedSettingsTest`. The same pre-existing `beat_your_time` bug goes to `docs/TODO.md` (fixing it here would be ungated). **Fixed 2026-12-12:** Reset keeps every kind that is also a notification switch (`FeedCardKind::isNotificationSwitch()` = `beat_your_time` - the FasterThanYou bell row and push, read by `GetOvertakenPlayers` - and `questions` - read by `PuzzleQaRouting`); the other kinds are feed-only (`GetHomeFeedRows`, `FeedAssembler`); `tests/Entity/FeedSettingsTest.php` | A reset must never switch bell rows and pushes back on |
 | D-private-help (Q7) | `private_profile_help` | A variant naming comments, questions, answers and tips as "Hidden Puzzler", rendered **only while `puzzle_qa_visible()`**, 6 locales | Tells private players the truth where Q&A exists; nothing ungated changes on the web |
 | D-push-tab (Q8 + reviewer) | Push and bell tab | **Home** (`PushCategory::tab()` with Reactions, Faster, Comments) | The bell and the question card live in Home; opening in Puzzles pushes onto whatever deep stack that tab holds; the tab rule is about where content lives, a notification is "now" |
 | D-moderators (Q9) | Who removes | **Admins only in v1** | Jan 2026-12-10 for comments: "comment removal by admins only"; community moderators can come later with the report numbers (their guide and pledge would change) |
@@ -1143,12 +1144,34 @@ plans (`EXPLAIN`) are in `docs/TODO.md`. Production's `MESSENGER_TRANSPORT_DSN` 
 tips" (`/my-questions`) and the `private_profile_help` variant (2026-12-12, "As built: Your questions and tips, the
 private help"). Not run: the device walk (step 5) and the sandbox routing walk.
 
-**Planned tests not built** (`docs/TODO.md`; the guards named in "Read-side rules and canary tests" above that rely on
-them are marked there): `PuzzleQaNotificationsTest` (the bell rows' rules on their own - covered in part by
-`PuzzleQaTest` and the canaries), `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` and push
-category cases (`QA_FORM_ROUTES`, the `questions` category), a Q&A case in `ReportContentControllerTest` (covered by
-`PuzzleQaTest::testReportAndBlockWorkByEntryButNeverOnOnesOwn`), the push body and report e-mail in
-`HtmlEscapingCanaryTest`, the secret-puzzle push.
+**The planned tests left out of the build - built 2026-12-12:**
+- `tests/Services/PuzzleQa/PuzzleQaNotificationsTest.php` - the bell rows on their own: "asked" one per receiver (a
+  retried wave writes none twice), the asker named only when public by their OWN setting (not even to her allow list);
+  "answered" for the asker only, reopened by every answer with the newest answer and its own author, a private
+  answerer's words in the anonymous form unless the asker may see her; nobody told across a block either way nor about
+  a shadowed answer, and "This helped" across a block thanks nobody; a block after the row takes it away; "Answers to my
+  questions" off; while dark only admins get rows and the rows written before leave the players' bell; "helpful" only
+  for the asker's mark, once per answer ever, and the "asked" row turns into "has answers"; a deleted answer, an admin
+  removal and a secret puzzle take their rows away - every "gone" checked in the list, the unread count and
+  `oneForPlayer()` (the push worker's read) together.
+- `tests/Query/GetPuzzleQaTest.php` - the read model through the session (`TestingViewer`): for a stranger, a blocker,
+  the asker and the shadowed author the lists' order (own first, language, Helpful, newest / own unanswered, language,
+  newest activity), counts equal to the lists, the section's top 3 and its 30-day rule for unanswered questions, rule 3
+  and rule 4 (also on the question page for the asker and a third viewer), a private author masked with no id, name or
+  code and revealed to her allow list, the guest's anonymous view (private authors left out, unanswered questions out,
+  the shadowed answer not counted, nobody's id anywhere), the Q&A page's folded open + "solved" checks, a secret puzzle
+  empty everywhere.
+- `tests/PuzzleQaPluralsTest.php` - every counted Q&A text in all 6 locales: defined in the locale itself, a whole form
+  with the number for 1 / 2 / 3 / 5 / 21 / 22, 0 at least one whole form; 0 is never printed (French reads 0 as
+  singular) and the templates' "> 0" guards are pinned.
+- `NativeEndpointsTest::testThePuzzleQaFormsOpenAsAModalWithoutPullToRefresh` - every `QA_FORM_ROUTES` path in every
+  locale, both platforms: modal, default detent, no pull-to-refresh, also with `?return=`; the Q&A page, the question
+  page and the puzzle page stay pushed pages; every listed name is a route and a header-less modal page.
+- `tests/Value/PushCategoryTest.php` - the three types are `questions`, on by default, open in Home, listed only while
+  Q&A is visible; `PushNotificationsTest::testTheQuestionsSwitchIsListedWhilePuzzleQaIsVisibleAndKeptWhileNot`.
+- `HtmlEscapingCanaryTest::testPuzzleQaPushBodiesAndTheReportEmail` - the push bodies and the report e-mail.
+- `tests/MessageHandler/PuzzleQaPushTest.php` - the secret-puzzle push.
+- The Q&A case of `ReportContentControllerTest` stays covered by `PuzzleQaTest::testReportAndBlockWorkByEntryButNeverOnOnesOwn`.
 
 **Tests:** `PuzzleQaTest` (end to end: ask → routed → answer → bell → This helped → ask again; tips need a solve, one
 per player; guests see counts only; dark = today's page; private author masked; the shadow rule; delete / admin
@@ -1300,7 +1323,7 @@ link. The rows keep the signed-in layout with the avatar column taken out by one
 |---|---|---|
 | Puzzle page section | up to 3 tips (page language, Helpful, newest) + up to 3 answered questions (page language, newest activity), "All N …" links, one `rel="nofollow"` sign-in line "Sign in to ask a question, answer or add your tip" (back to the page); nothing at all when a guest is shown nothing | + 1 (`guestSectionOf()`, as before) |
 | Entry line | "N questions" / "N tips" = what a guest is shown; web scrolls to `#puzzle-qa`, **the apps push `puzzle_qa_list` - for guests too now** (before: scrolled); no "Ask a question" | 0 |
-| `puzzle_qa_list` | 200 for guests (was a sign-in redirect): the switch, the rows, the sign-in line in the buttons' place, "Show more" frames | 4 (`PuzzleQaQueryBudgetTest`) |
+| `puzzle_qa_list` | 200 for guests (was a sign-in redirect): the switch, the rows, the sign-in line in the buttons' place, "Show more" frames | 4, 3 since the open check rides on the counts (`PuzzleQaQueryBudgetTest`) |
 | `puzzle_qa_question` | an answered question a guest is shown: the page (or the modal frame if asked) with the answers, the sign-in line, no composer; **every other id** (unknown, unanswered, deleted, private, closed puzzle) keeps the sign-in redirect - it tells nothing | 2 |
 | Ask / tip forms | sign-in redirect (unchanged) | - |
 | Answer / edit / delete / Helpful | 404 (unchanged) | - |

@@ -29,6 +29,10 @@ readonly final class PuzzleQaSection
         public bool $isGuest = false,
         public array $guestTips = [],
         public array $guestQuestions = [],
+        // Only answered when asked for (GetPuzzleQa::sectionOf(withPageChecks: true) - the Q&A page): the puzzle takes
+        // Q&A (approved, not secret), and the signed-in viewer solved it (null = not asked, or a guest)
+        public bool $puzzleOpen = true,
+        public null|bool $viewerSolved = null,
     ) {
     }
 

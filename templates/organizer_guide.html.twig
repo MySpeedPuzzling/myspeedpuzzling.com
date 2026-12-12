@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organiser's guide: running speed puzzling competitions on MySpeedPuzzling</title>
+<meta name="description" content="A friendly, illustrated guide for organisers: set up your event, run online speed puzzling competitions with one shared clock and a join link, review and publish results, and use the in-person tools. Free for organisers.">
+<link rel="canonical" href="{{ url('organizer_guide') }}">
+<link rel="alternate" hreflang="en" href="{{ url('organizer_guide') }}">
+<link rel="alternate" hreflang="x-default" href="{{ url('organizer_guide') }}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Organiser's guide - MySpeedPuzzling">
+<meta property="og:description" content="Set up your event, run online competitions with one shared clock, review and publish results - step by step, with screenshots.">
+<meta property="og:url" content="{{ url('organizer_guide') }}">
+<meta property="og:image" content="https://myspeedpuzzling.com/img/for-organizers-hero.png">
+<meta name="theme-color" content="#fe696a">
+<meta name="turbo-cache-control" content="no-cache">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/fonts/rubik/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/organizer-guide/guide.css?v=2">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="/en"><img src="/img/speedpuzzling-logo.svg" alt="MySpeedPuzzling" width="146" height="36"></a>
+    <span class="title">MySpeedPuzzling <span class="sep">·</span> Organiser's guide</span>
+    <span class="spacer"></span>
+    <a class="btn-sandbox" href="https://sandbox.myspeedpuzzling.com/" rel="nofollow">Try it on the sandbox</a>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="toc-title">Contents</div>
+  <ol><li class="toc-ch"><a href="#welcome"><b>1</b>Welcome</a><ol><li><a href="#what-you-get">What you get</a></li><li><a href="#sandbox">Try everything on the sandbox first</a></li><li><a href="#how-to-read">How to read this guide</a></li></ol></li><li class="toc-ch"><a href="#set-up"><b>2</b>Set up your event</a><ol><li><a href="#organization">Your organization and your team</a></li><li><a href="#wizard">Create an event with the wizard</a></li><li><a href="#drafts">Drafts, publishing and approval</a></li><li><a href="#secret-puzzles">Secret puzzles</a></li></ol></li><li class="toc-ch"><a href="#online"><b>3</b>Online competitions</a><ol><li><a href="#online-overview">How it works in one minute</a></li><li><a href="#turn-on">Turn on online timing</a></li><li><a href="#simple-or-camera">Simple timer or camera on the puzzle</a></li><li><a href="#join-link">The join link</a></li><li><a href="#add-yourself">People you add yourself</a></li><li><a href="#test-run">Before the day: a test run</a></li><li><a href="#start">Starting the round</a></li><li><a href="#puzzlers-view">What puzzlers see</a></li><li><a href="#control-room">During the round: the control room</a></li><li><a href="#review">After the round: review and corrections</a></li><li><a href="#publish">Publish and export the results</a></li><li><a href="#online-situations">Real-life situations</a></li></ol></li><li class="toc-ch"><a href="#video"><b>4</b>Live video and the studio <span class="pill beta-pill">Beta</span></a><ol><li><a href="#video-control">The control room with video</a></li><li><a href="#studio">The studio and the watch page</a></li><li><a href="#camera-rules">What puzzlers need for the camera</a></li></ol></li><li class="toc-ch"><a href="#in-person"><b>5</b>In-person competitions</a><ol><li><a href="#judges">Judges enter results on their phones</a></li><li><a href="#desk-in-person">The results desk</a></li><li><a href="#tables">Tables and name tags</a></li><li><a href="#screens">Screens and stream overlays</a></li><li><a href="#standings">Standings and more</a></li></ol></li><li class="toc-ch"><a href="#checklists"><b>6</b>Checklists</a><ol><li><a href="#weeks-before">Weeks before</a></li><li><a href="#day-before">The day before</a></li><li><a href="#each-round">Each round</a></li><li><a href="#after">After the event</a></li></ol></li><li class="toc-ch"><a href="#glossary"><b>7</b>Glossary</a></li><li class="toc-ch"><a href="#help"><b>8</b>Help</a></li></ol>
+</nav>
+
+<main>
+<div class="hero">
+  <div class="kicker">Organiser's guide</div>
+  <h1>Running competitions on MySpeedPuzzling</h1>
+  <p class="lead">Everything you need to run a speed puzzling competition - online from people's homes, or in a hall - from the first event page to the published results.</p>
+  <div class="hero-card">
+    <img src="/img/for-organizers-hero.webp" alt="" width="1024" height="1024">
+    <div>
+      <p><strong>Running an online event?</strong> Chapter 3 is for you: one link to join, one clock that starts on every phone at once, and times recorded the moment people tap Finished. No more writing times down by hand.</p>
+      <p>Running an event in a hall? Chapter 5 covers judges' phones, seating, screens and standings.</p>
+      <div class="links">
+        <a href="#online">Online competitions</a>
+        <a href="#in-person">In person</a>
+        <a href="#checklists">Checklists</a>
+        <a href="#help">Help</a>
+      </div>
+    </div>
+  </div>
+  <p class="updated">Screenshots come from a made-up event on our sandbox. Written December 2026.</p>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="chapter" id="welcome">
+  <div class="chapter-head"><div class="num">1</div><div><h2>Welcome</h2><div class="sub">What MySpeedPuzzling does for you, and how to try it safely</div></div></div>
+
+  <p>MySpeedPuzzling is where speed puzzlers keep their times. For organisers it is also a toolbox: an event page, rounds and their puzzles, the list of who is taking part, timing, and official results that land on every puzzler's profile.</p>
+
+  <h3 id="what-you-get">What you get</h3>
+  <ul>
+    <li><b>An event page</b> with your rounds, start times in everybody's own time zone, and the puzzles - or a secret puzzle revealed at the start.</li>
+    <li><b>Online timing</b> for events where people puzzle at home: one shared link to join, one clock that starts on every phone at the same moment, and a <span class="ui">Finished</span> button that records the time.</li>
+    <li><b>Tools for events in a hall</b>: judges type times on their phones, table numbers, name tags with QR codes, screens for the hall and overlays for a live stream.</li>
+    <li><b>Official results</b>: a results page per round, an export to Excel, and a notification for puzzlers so they can add the time to their own profile.</li>
+  </ul>
+
+  <div class="box why"><span class="label">It's free</span>
+    <p>Every organiser tool in this guide is free. You don't need a membership to create events, run online rounds, enter results or publish them. All you need is a MySpeedPuzzling account.</p>
+  </div>
+
+  <h3 id="sandbox">Try everything on the sandbox first</h3>
+  <p>The <a href="https://sandbox.myspeedpuzzling.com/" rel="nofollow">sandbox</a> is a full copy of MySpeedPuzzling with made-up players and results. Nothing you do there reaches the real site. You can create events, start clocks and tap Finished as often as you like. Please do: it is the best way to learn.</p>
+  <ol class="steps">
+    <li>Open <a href="https://sandbox.myspeedpuzzling.com/" rel="nofollow">sandbox.myspeedpuzzling.com</a> and press <span class="ui">Enter the sandbox</span>.</li>
+    <li>Create an account there, or sign in as one of the made-up players: <code>test-user+3@myspeedpuzzling.com</code> to <code>test-user+200@myspeedpuzzling.com</code>, password <code>sandbox</code>. Other people may use the same made-up players, so for your own tests an account of your own is calmer.</li>
+    <li>Build a copy of your event and run a round with a few phones - yours, a friend's, or a second browser signed in as a made-up player.</li>
+  </ol>
+  <div class="box tip"><span class="label">Tip</span>
+    <p>Want to use your real account on the sandbox? Ask us (<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>) to copy it there. You then sign in with the same e-mail and password.</p>
+  </div>
+
+  <h3 id="how-to-read">How to read this guide</h3>
+  <ul>
+    <li>Button and menu names are written <span class="ui">like this</span>, exactly as they appear on screen.</li>
+    <li>Numbered pins on a screenshot match the numbered notes under it.</li>
+    <li>Everything here exists today. When something is new and still being tested, it says so.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="chapter" id="set-up">
+  <div class="chapter-head"><div class="num">2</div><div><h2>Set up your event</h2><div class="sub">Organization, team, the event wizard, drafts and puzzles</div></div></div>
+
+  <h3 id="organization">Your organization and your team</h3>
+  <p>An organization is who runs the events: your association, club or shop. It gets its own page listing your coming events, and it lets several people manage everything together. You don't have to have one - a single event works without it - but if you run events regularly, start here.</p>
+  <ol class="steps">
+    <li>Go to <span class="ui">Events</span> → <span class="ui">You organize</span> and press <span class="ui">+ Add organization</span>.</li>
+    <li>Fill in the name, what kind of organization it is, a few words <span class="ui">About</span> it and your logo.</li>
+    <li>Under <span class="ui">Team</span>, add the people who help you - your co-organisers and hosts. They can edit the organization and every event under it.</li>
+    <li>Press <span class="ui">Submit for approval</span>, or <span class="ui">Save as draft</span> to finish later. An admin approves a new organization before everyone can see it.</li>
+  </ol>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/260"><a class="shot-link" href="/organizer-guide/img/org-team.jpg?v=bc59d6df" title="Open the full-size screenshot"><img src="/organizer-guide/img/org-team.jpg?v=bc59d6df" width="1500" height="305" loading="lazy" decoding="async" alt="The Team field of the organization form with one co-organiser added"></a></div>
+    <figcaption>The <b>Team</b> field: type a name or a player's #code and pick the person. Up to 10 people besides you.</figcaption>
+  </figure>
+  <div class="box why"><span class="label">Why everyone has their own account</span>
+    <p>Each host signs in with their own MySpeedPuzzling account - never a shared login. That way each of you can start a clock or correct a result from your own phone or laptop, and the results desk shows who entered what. If someone helps with just one event, add them to that event instead: open the event's edit page and type them into <span class="ui">Maintainers</span>.</p>
+  </div>
+
+  <h3 id="wizard">Create an event with the wizard</h3>
+  <p>Press <span class="ui">+ Add event</span> (on <span class="ui">You organize</span> or on your organization's page). The wizard asks what you want to add and then walks you through a few short steps.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/900"><a class="shot-link" href="/organizer-guide/img/wizard-start.jpg?v=99742e77" title="Open the full-size screenshot"><img src="/organizer-guide/img/wizard-start.jpg?v=99742e77" width="1500" height="1055" loading="lazy" decoding="async" alt="The first step of the event wizard: what do you want to add"></a><span class="mark-box" aria-hidden="true" style="left:6.84%;top:32.13%;width:41.86%;height:3.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.84% - 16px));top:33.63%">1</span><span class="mark-box" aria-hidden="true" style="left:6.84%;top:42.76%;width:34.48%;height:3.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.84% - 16px));top:44.26%">2</span><span class="mark-box" aria-hidden="true" style="left:6.84%;top:53.39%;width:37.75%;height:3.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.84% - 16px));top:54.89%">3</span><span class="mark-box" aria-hidden="true" style="left:2.19%;top:84.37%;width:7.61%;height:2.62%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(2.19% - 16px));top:85.68%">4</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>A competition - one round</b>: everybody solves the same puzzle at the same time. The most common choice.</li>
+      <li data-n="2"><b>A competition with several rounds</b>: for example a solo round and a pairs round on the same evening.</li>
+      <li data-n="3"><b>A regular series</b>: the same event every week or month - ideal for a monthly online cup. Each date becomes its own edition.</li>
+      <li data-n="4">Choose your <b>organization</b> here, so the event appears on its page and your team can manage it.</li>
+    </ol>
+  </figure>
+  <p>The steps after that:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Step</th><th>What you do there</th></tr>
+    <tr><th scope="row" class="k">Basics</th><td>The event name, <span class="ui">Online event</span> or <span class="ui">Offline event</span>, and the date. For an online event the country sets the time zone of the start times.</td></tr>
+    <tr><th scope="row" class="k">Structure</th><td>Only with several rounds. Choose how it is played (for example <span class="ui">No - every round counts</span>), how many solo, pair or team rounds and their time limits, then type when each round starts and press <span class="ui">Create the rounds</span>.</td></tr>
+    <tr><th scope="row" class="k">Puzzles</th><td>Find each round's puzzle by name, EAN or brand code. Not decided yet? Leave it empty and add it later. Here you can also keep puzzles secret (see below).</td></tr>
+    <tr><th scope="row" class="k">Extras</th><td>Switch on what you need: <span class="ui">Online timing</span>, <span class="ui">Registration on MySpeedPuzzling</span>, <span class="ui">Judges enter results on their phones</span>, a stream overlay or overall standings. Everything is optional.</td></tr>
+    <tr><th scope="row" class="k">Review</th><td>Check everything, then <span class="ui">Publish</span> or <span class="ui">Keep as draft</span>.</td></tr>
+  </table></div>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/853"><a class="shot-link" href="/organizer-guide/img/wizard-review.jpg?v=b33046cb" title="Open the full-size screenshot"><img src="/organizer-guide/img/wizard-review.jpg?v=b33046cb" width="1500" height="999" loading="lazy" decoding="async" alt="The Review step of the wizard with two rounds and online timing"></a><span class="mark-box" aria-hidden="true" style="left:49.10%;top:53.65%;width:26.95%;height:1.99%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(49.10% - 16px));top:54.65%">1</span><span class="mark-box" aria-hidden="true" style="left:28.59%;top:68.37%;width:51.01%;height:2.53%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(28.59% - 16px));top:69.63%">2</span><span class="mark-box" aria-hidden="true" style="left:36.02%;top:84.67%;width:12.09%;height:5.84%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(36.02% - 16px));top:87.59%">3</span></div>
+    <ol class="callouts">
+      <li data-n="1">A secret puzzle, revealed when you start the round.</li>
+      <li data-n="2">Online timing is on for both rounds, with the simple timer and the join link.</li>
+      <li data-n="3"><b>Keep as draft</b> while you are still preparing.</li>
+    </ol>
+  </figure>
+
+  <h3 id="drafts">Drafts, publishing and approval</h3>
+  <p>A draft is visible only to you and your team. It doesn't appear in the events list, and nobody can find it. That makes it the right place to prepare and test - and the join link already works for a draft, so you can run a full test round before anyone else sees the event.</p>
+  <p>When you are ready, press <span class="ui">Publish</span>. An admin checks new events before they are public - usually within a day. Events your team creates under an organization that is already approved are public straight away.</p>
+  <div class="box warn"><span class="label">Publish before the event day</span>
+    <p>While an event is a draft, its public results pages stay hidden - also when you publish a round's results. Publish the event well before the day, so the approval is done and results can appear the moment you publish them.</p>
+  </div>
+  <p>After you leave the wizard, the event's edit page shows a <span class="ui">Get ready</span> checklist: what is done, what is still to do, and tips such as sharing the join link and doing a test run.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:817/546"><a class="shot-link" href="/organizer-guide/img/get-ready.jpg?v=590a2708" title="Open the full-size screenshot"><img src="/organizer-guide/img/get-ready.jpg?v=590a2708" width="1225" height="819" loading="lazy" decoding="async" alt="The Get ready checklist on the event's edit page"></a><span class="mark-box" aria-hidden="true" style="left:6.92%;top:38.86%;width:74.93%;height:4.94%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.92% - 16px));top:41.33%">1</span><span class="mark-box" aria-hidden="true" style="left:6.92%;top:84.21%;width:72.45%;height:4.94%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.92% - 16px));top:86.68%">2</span></div>
+    <ol class="callouts">
+      <li data-n="1">The join link with a <b>Copy</b> button and how many people have joined so far.</li>
+      <li data-n="2">A reminder to do a test run - see <a href="#test-run">the test run</a> below.</li>
+    </ol>
+  </figure>
+
+  <h3 id="secret-puzzles">Secret puzzles</h3>
+  <p>Many competitions keep the puzzle secret until the start, so nobody can practise it. You can set this in the wizard (<span class="ui">Keep every puzzle secret until its round starts</span>, or per round with <span class="ui">Change for this round</span>) or later on the round's puzzles page, where each puzzle has <span class="ui">Keep this puzzle secret until it is revealed</span>.</p>
+  <p>You choose when it comes out:</p>
+  <ul>
+    <li><span class="ui">Secret - revealed automatically after the start</span> - at a set number of minutes after the round's planned start;</li>
+    <li><span class="ui">Secret - revealed when I start the stopwatch</span> - the moment you start the round with <span class="ui">Reveal the puzzle when the stopwatch starts</span> ticked;</li>
+    <li><span class="ui">Secret - revealed when I reveal it myself</span> - with <span class="ui">Reveal now</span> on the round's puzzles page.</li>
+  </ul>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/330"><a class="shot-link" href="/organizer-guide/img/round-puzzles.jpg?v=76930828" title="Open the full-size screenshot"><img src="/organizer-guide/img/round-puzzles.jpg?v=76930828" width="1500" height="387" loading="lazy" decoding="async" alt="A secret puzzle on the round's puzzles page"></a><span class="mark-box" aria-hidden="true" style="left:52.12%;top:48.45%;width:10.51%;height:11.88%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(52.12% - 16px));top:54.39%">1</span><span class="mark-box" aria-hidden="true" style="left:4.02%;top:68.64%;width:68.05%;height:16.36%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:76.82%">2</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Reveal now</b> shows it to everybody at once.</li>
+      <li data-n="2">What is hidden, where, and until when.</li>
+    </ol>
+  </figure>
+  <div class="box warn"><span class="label">A puzzle that is already in our database</span>
+    <p>A puzzle that is already public on MySpeedPuzzling is hidden only on your event's pages - people can still find it elsewhere on the site. For a puzzle nobody may know about, add it as a new puzzle in the round: a new secret puzzle stays hidden everywhere until the reveal.</p>
+  </div>
+  <p>On the puzzlers' phones a secret puzzle shows as a locked tile, <span class="ui">Secret puzzle</span> - <span class="ui">Revealed at GO</span>. Nothing about it reaches the phones before the reveal.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="chapter" id="online">
+  <div class="chapter-head main"><div class="num">3</div><div><h2>Online competitions</h2><div class="sub">Everybody puzzles at home - one clock for all, times recorded on their phones</div></div></div>
+
+  <h3 id="online-overview">How it works in one minute</h3>
+  <ol class="flow">
+    <li><b>You share one link</b>The join link, in your group chat, newsletter or stream.</li>
+    <li><b>People join</b>They type their name (or sign in) and get their own personal link at once.</li>
+    <li><b>Everyone gets ready</b>They open their personal link on the phone next to their puzzle.</li>
+    <li><b>You start the clock</b>Every phone counts down and shows GO at the same moment.</li>
+    <li><b>They tap Finished</b>The time is recorded the moment they tap - no more writing times down.</li>
+    <li><b>You publish</b>Check the results, correct if needed, export and publish.</li>
+  </ol>
+  <p>Your video call can stay exactly as it is - for chatting, the start announcement and the fun. The difference is that the clock and the times now live on MySpeedPuzzling, so nobody has to watch 90 screens or type up a list afterwards.</p>
+
+  <h3 id="turn-on">Turn on online timing</h3>
+  <p>The easiest way is in the wizard: on the <span class="ui">Extras</span> step of an online event, switch on <span class="ui">Online timing</span>.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/1100"><a class="shot-link" href="/organizer-guide/img/wizard-extras.jpg?v=5c57f668" title="Open the full-size screenshot"><img src="/organizer-guide/img/wizard-extras.jpg?v=5c57f668" width="1500" height="1289" loading="lazy" decoding="async" alt="The Extras step with Online timing switched on"></a><span class="mark-box" aria-hidden="true" style="left:28.59%;top:60.34%;width:51.01%;height:2.45%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(28.59% - 16px));top:61.56%">1</span><span class="mark-box" aria-hidden="true" style="left:43.44%;top:73.45%;width:3.75%;height:2.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(43.44% - 16px));top:74.45%">2</span><span class="mark-box" aria-hidden="true" style="left:32.37%;top:84.36%;width:16.37%;height:2.15%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(32.37% - 16px));top:85.44%">3</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>How people take part</b>: the simple timer, or a camera filming each puzzle (more below).</li>
+      <li data-n="2">The camera option is marked <b>Beta</b> - it is new.</li>
+      <li data-n="3"><b>Anyone with the link can join</b> creates the event's join link.</li>
+    </ol>
+  </figure>
+  <p>For an event that already exists: open the event's ⋯ menu (on the event page or on <span class="ui">You organize</span>) and choose <span class="ui">Online timing</span>. This page - its title is <span class="ui">Personal links</span> - lists every round with <span class="ui">Start timer</span> and <span class="ui">Settings</span>. A round without online timing has <span class="ui">Set up</span>, which leads to <span class="ui">Turn on online timing</span>.</p>
+  <p>Each round has its own settings page:</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/1000"><a class="shot-link" href="/organizer-guide/img/settings-top.jpg?v=8c1023ca" title="Open the full-size screenshot"><img src="/organizer-guide/img/settings-top.jpg?v=8c1023ca" width="1500" height="1172" loading="lazy" decoding="async" alt="The Online timing settings of a round"></a><span class="mark-box" aria-hidden="true" style="left:4.02%;top:33.04%;width:11.78%;height:3.92%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:35.00%">1</span><span class="mark-box" aria-hidden="true" style="left:16.51%;top:33.04%;width:13.97%;height:3.92%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(16.51% - 16px));top:35.00%">2</span><span class="mark-box" aria-hidden="true" style="left:31.18%;top:33.04%;width:11.39%;height:3.92%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(31.18% - 16px));top:35.00%">3</span><span class="mark-box" aria-hidden="true" style="left:43.27%;top:33.04%;width:8.27%;height:3.92%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(43.27% - 16px));top:35.00%">4</span><span class="mark-box" aria-hidden="true" style="left:4.02%;top:39.66%;width:91.95%;height:2.29%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:40.80%">5</span><span class="mark-box" aria-hidden="true" style="left:6.13%;top:61.79%;width:55.24%;height:2.36%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.13% - 16px));top:62.97%">6</span><span class="mark-box" aria-hidden="true" style="left:4.02%;top:72.61%;width:91.95%;height:4.81%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:75.02%">7</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Personal links</b>: everybody's links, the CSV and the QR codes.</li>
+      <li data-n="2"><b>Round Stopwatch</b>: where you start the round.</li>
+      <li data-n="3"><b>Control room</b>: everybody's phone at a glance - and another place to start the round.</li>
+      <li data-n="4"><b>Review</b>: check and correct the results after the round.</li>
+      <li data-n="5"><b>How people take part</b>: simple timer or camera.</li>
+      <li data-n="6"><b>Results</b>: recorded automatically, or confirmed by you.</li>
+      <li data-n="7"><b>When time is up</b>: whether unfinished puzzlers report <span class="ui">Pieces left</span> or <span class="ui">Pieces placed</span>.</li>
+    </ol>
+  </figure>
+
+  <h3 id="simple-or-camera">Simple timer or camera on the puzzle</h3>
+  <div class="table-wrap"><table>
+    <tr><th><span class="visually-hidden">What</span></th><th>Simple timer</th><th>Camera on the puzzle <span class="pill beta-pill">Beta</span></th></tr>
+    <tr><th scope="row" class="k">What puzzlers need</th><td>A phone next to the puzzle. Nothing to set up.</td><td>A phone on a stand filming the puzzle area, good light, a charger.</td></tr>
+    <tr><th scope="row" class="k">Finish</th><td>They tap <span class="ui">Finished</span>.</td><td>They tap <span class="ui">Finished</span> - and the phone keeps photos and the seconds around the tap as evidence. Optional: raising both hands marks the finish.</td></tr>
+    <tr><th scope="row" class="k">Results</th><td>Recorded automatically once the 10-second undo has passed.</td><td>Confirmed by you in the review, with the photos in front of you.</td></tr>
+    <tr><th scope="row" class="k">Extras</th><td>-</td><td>Live video, the host's voice, a studio for finishers (<a href="#video">chapter 4</a>).</td></tr>
+    <tr><th scope="row" class="k">Best for</th><td>Most events, especially big ones and first events.</td><td>Events where you want evidence of every finish. Talk to Jan first.</td></tr>
+  </table></div>
+  <p>The simple timer is the default, and we recommend it for your first events. Results are recorded automatically there, so you only step in when something needs correcting. You can switch a round to the camera at any time before it starts. Once a round has started, how people take part is locked until you reset its stopwatch.</p>
+  <div class="box why"><span class="label">How honest is the simple timer?</span>
+    <p>Just as honest as a written list: puzzlers tap Finished themselves, the way they now say "done" on the call. The tap is stamped on one shared clock, so nobody has to read a time off a screen. If you see a puzzler on your video call tap too early, you correct their result in the review.</p>
+  </div>
+
+  <h3 id="join-link">The join link</h3>
+  <p>The join link is one link for the whole event. Whoever has it can join an open round by themselves: their name, their partners for a pairs or teams round, and they get their personal link at once. Share it wherever your puzzlers are - a group chat, a newsletter, a social post, your stream. It works for a draft event too.</p>
+  <p>You find it on each round's Online timing page, in the <span class="ui">Join link</span> card, and in the <span class="ui">Get ready</span> checklist.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1240/650"><a class="shot-link" href="/organizer-guide/img/join-card.jpg?v=ab7e0b74" title="Open the full-size screenshot"><img src="/organizer-guide/img/join-card.jpg?v=ab7e0b74" width="1500" height="787" loading="lazy" decoding="async" alt="The Join link card"></a><span class="mark-box" aria-hidden="true" style="left:6.44%;top:21.01%;width:16.90%;height:3.63%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.44% - 16px));top:22.82%">1</span><span class="mark-box" aria-hidden="true" style="left:15.60%;top:36.65%;width:7.40%;height:6.03%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(15.60% - 16px));top:39.66%">2</span><span class="mark-box" aria-hidden="true" style="left:15.60%;top:44.06%;width:81.85%;height:3.32%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(15.60% - 16px));top:45.72%">3</span><span class="mark-box" aria-hidden="true" style="left:2.54%;top:65.31%;width:8.51%;height:3.63%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(2.54% - 16px));top:67.13%">4</span><span class="mark-box" aria-hidden="true" style="left:2.54%;top:89.12%;width:9.17%;height:6.03%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(2.54% - 16px));top:92.14%">5</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Anyone with the link can join</b> - the switch. Turning it off stops the link at once; turning it on again makes a new link.</li>
+      <li data-n="2"><b>Copy</b> the link (on a phone also <span class="ui">Share</span>). The card also has a QR code you can show on your stream.</li>
+      <li data-n="3">How many people have joined through the link.</li>
+      <li data-n="4">Per round: tick <b>Offer … on the join link</b> for every round people may join (check it again for a round you add later), and choose when <b>joining closes</b>: <span class="ui">When the round starts</span> (the default) or <span class="ui">When the round ends (late joiners welcome)</span>. Then press <span class="ui">Save</span>.</li>
+      <li data-n="5"><b>New link</b>: the old link stops working at once. Everyone who already joined keeps their personal link.</li>
+    </ol>
+  </figure>
+
+  <h4>What joiners see</h4>
+  <div class="phones">
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/740"><a class="shot-link" href="/organizer-guide/img/join-guest.jpg?v=af46e9a8" title="Open the full-size screenshot"><img src="/organizer-guide/img/join-guest.jpg?v=af46e9a8" width="640" height="1214" loading="lazy" decoding="async" alt="The join page for a guest"></a></div>
+      <figcaption>A guest types a name and country. The e-mail is optional - only to send them their personal link.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/900"><a class="shot-link" href="/organizer-guide/img/join-done.jpg?v=7b9e1f6e" title="Open the full-size screenshot"><img src="/organizer-guide/img/join-done.jpg?v=7b9e1f6e" width="640" height="1477" loading="lazy" decoding="async" alt="You're in, with the personal link"></a></div>
+      <figcaption><b>You're in!</b> - their personal link, as a button and a QR code to scan with the phone they will puzzle with.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/900"><a class="shot-link" href="/organizer-guide/img/join-pair.jpg?v=ab31b545" title="Open the full-size screenshot"><img src="/organizer-guide/img/join-pair.jpg?v=ab31b545" width="640" height="1477" loading="lazy" decoding="async" alt="Joining a pairs round"></a></div>
+      <figcaption>In a pairs or teams round the joiner adds their partners by name - or, when signed in, picks people they have puzzled with before.</figcaption>
+    </figure>
+  </div>
+  <ul>
+    <li><b>Guests or MySpeedPuzzling accounts - both work.</b> Somebody signed in joins as <span class="ui">You</span>; after you publish the results they get a notification to add the time to their profile in one tap. A guest just types a name. A guest can also sign in later from their competition page (<span class="ui">Sign in to keep this result on your profile</span>).</li>
+    <li><b>Pairs and teams compete on one phone.</b> The person who joins holds the team's personal link. For each partner typed by name they get a link to send (<span class="ui">Send their link</span>), so partners can link the result to their own profile - nobody has to. A partner picked from people they puzzled with gets a request and is linked only once they accept.</li>
+    <li><b>Joining closes when the round starts</b>, unless you chose "late joiners welcome". Somebody who comes too late sees <span class="ui">Joining has closed</span> - you can still add them yourself (next section).</li>
+    <li><b>A second round?</b> After joining, <span class="ui">Join another round</span> joins the same person to the next round.</li>
+    <li>Everybody who joins appears on your participants sheet as a normal row, marked "Joined via link".</li>
+  </ul>
+  <div class="box warn"><span class="label">A personal link is like a password</span>
+    <p>Whoever opens a personal link competes as that person. The join link is meant to be shared; personal links are not. If a personal link ends up in the wrong hands, press <span class="ui">New link</span> next to that person on the Personal links page.</p>
+  </div>
+
+  <h3 id="add-yourself">People you add yourself</h3>
+  <p>Already have a list of entrants - from your own registration form, say? Add them on the event's <span class="ui">Participants</span> sheet (type them in, or import a spreadsheet), and enter them in the round. Then open <span class="ui">Personal links</span>: everyone gets their own link there.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/1165"><a class="shot-link" href="/organizer-guide/img/links.jpg?v=1b0dbe81" title="Open the full-size screenshot"><img src="/organizer-guide/img/links.jpg?v=1b0dbe81" width="1500" height="1365" loading="lazy" decoding="async" alt="The Personal links page with five participants"></a><span class="mark-box" aria-hidden="true" style="left:77.29%;top:24.77%;width:10.20%;height:3.37%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(77.29% - 16px));top:26.45%">1</span><span class="mark-box" aria-hidden="true" style="left:2.19%;top:53.71%;width:12.21%;height:3.37%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(2.19% - 16px));top:55.39%">2</span><span class="mark-box" aria-hidden="true" style="left:15.10%;top:53.71%;width:12.30%;height:3.37%"></span><span class="pin" aria-hidden="true" style="left:min(calc(100% - 14px), calc(27.41% + 16px));top:55.39%">3</span><span class="mark-box" aria-hidden="true" style="left:87.88%;top:64.50%;width:8.88%;height:3.37%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(87.88% - 16px));top:66.18%">4</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Start timer</b> for each round - the way to the round's stopwatch.</li>
+      <li data-n="2"><b>Download CSV</b>: every name with their link, ready for a mail merge.</li>
+      <li data-n="3"><b>Print QR codes</b>: a sheet of cards to cut apart, one per person.</li>
+      <li data-n="4"><b>New link</b> stops a person's old link at once and makes a new one.</li>
+    </ol>
+  </figure>
+  <p>You can mix both ways: some people join through the link, others you add yourself. Signed-in players who are on your list also find an <span class="ui">Open my competition page</span> button on the event page.</p>
+
+  <h3 id="test-run">Before the day: a test run</h3>
+  <p>Do one full test round a few days before - with a co-host, a friend, or a second phone. It takes ten minutes and answers every "what will people see?" question.</p>
+  <ol class="steps">
+    <li>Open your own join link on a phone and join the round.</li>
+    <li>On that phone open the personal link, press <span class="ui">Continue</span> and <span class="ui">I'm ready</span>.</li>
+    <li>On your computer, open the round's <span class="ui">Control room</span> and press <span class="ui">Start in 10 s</span>. If the puzzle is secret, leave <span class="ui">Reveal the puzzle when the stopwatch starts</span> unticked - a test start reveals nothing.</li>
+    <li>Watch the countdown on the phone, then tap <span class="ui">Finished</span>. Try <span class="ui">I tapped by mistake</span> too.</li>
+    <li>End the round with <span class="ui">End now</span>, then look at the <span class="ui">Review</span> and the <span class="ui">Results desk</span>.</li>
+    <li>Clean up, in this order: on the results desk, edit your test result and set it to <span class="ui">No result</span>; on the round's stopwatch page press <span class="ui">Reset Stopwatch</span>; remove your test entry on the participants sheet.</li>
+  </ol>
+  <div class="box warn"><span class="label">Why the order matters</span>
+    <p>With the simple timer, your test tap becomes a real result shortly after its 10-second undo. A round with results can't be reset ("This round already has official results. Clear them at the results desk first"), so clear the result first. The reset matters too: joining closes when a round starts, and the reset opens it again.</p>
+  </div>
+  <h4>Tell your puzzlers</h4>
+  <ul>
+    <li>Open the personal link on the phone you will puzzle with, in the phone's own browser. A link opened inside Instagram or Messenger shows a hint to open it in Safari or Chrome instead.</li>
+    <li><span class="ui">Try a 1-minute practice</span> on the competition page any time before - nothing is sent.</li>
+    <li>On the day: phone next to the puzzle, page open and in front of you until the end, charger nearby. The page keeps the screen on by itself.</li>
+    <li>Wrong tap? <span class="ui">I tapped by mistake</span> takes it back within 10 seconds.</li>
+  </ul>
+
+  <h3 id="start">Starting the round</h3>
+  <p>Every round with online timing has a red <span class="ui">Start timer</span> button - on the event page next to the round (only you and your team see it) and on the Online timing page. It opens the round's stopwatch page (its title is <span class="ui">Manage Stopwatch</span>); the round settings call the same page <span class="ui">Round Stopwatch</span>.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:935/210"><a class="shot-link" href="/organizer-guide/img/event-round.jpg?v=9d157c2a" title="Open the full-size screenshot"><img src="/organizer-guide/img/event-round.jpg?v=9d157c2a" width="1402" height="316" loading="lazy" decoding="async" alt="A round on the event page with the Start timer button"></a><span class="mark-box" aria-hidden="true" style="left:11.28%;top:68.65%;width:13.96%;height:18.62%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(11.28% - 16px));top:77.96%">1</span></div>
+    <ol class="callouts"><li data-n="1"><b>Start timer</b> opens the round's stopwatch page.</li></ol>
+  </figure>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/789"><a class="shot-link" href="/organizer-guide/img/stopwatch.jpg?v=e250f2c1" title="Open the full-size screenshot"><img src="/organizer-guide/img/stopwatch.jpg?v=e250f2c1" width="1500" height="924" loading="lazy" decoding="async" alt="The round's stopwatch page before the start"></a><span class="mark-box" aria-hidden="true" style="left:20.48%;top:66.59%;width:12.93%;height:6.31%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(20.48% - 16px));top:69.75%">1</span><span class="mark-box" aria-hidden="true" style="left:4.02%;top:76.58%;width:10.85%;height:2.99%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:78.08%">2</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Start in 10 s</b>: every phone counts down from 10 and shows GO together.</li>
+      <li data-n="2"><b>Start at a set time</b>: pick the moment and press <span class="ui">Schedule the start</span>. Every phone counts down to it by itself.</li>
+    </ol>
+  </figure>
+  <p>The <span class="ui">Control room</span> has the same two countdown starts, next to everybody's phones - many hosts start from there. On the stopwatch page, leave the plain <span class="ui">Start Stopwatch</span> alone for online rounds: it starts the clock at once, without a countdown on the phones.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1236/476"><a class="shot-link" href="/organizer-guide/img/control-reveal.jpg?v=e9e104fe" title="Open the full-size screenshot"><img src="/organizer-guide/img/control-reveal.jpg?v=e9e104fe" width="1500" height="578" loading="lazy" decoding="async" alt="The round's clock in the control room, with the reveal tick box"></a><span class="mark-box" aria-hidden="true" style="left:6.11%;top:43.39%;width:28.01%;height:4.96%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.11% - 16px));top:45.87%">1</span><span class="mark-box" aria-hidden="true" style="left:2.39%;top:71.34%;width:13.39%;height:10.46%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(2.39% - 16px));top:76.57%">2</span><span class="mark-box" aria-hidden="true" style="left:41.26%;top:77.68%;width:11.82%;height:10.46%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(41.26% - 16px));top:82.91%">3</span></div>
+    <ol class="callouts">
+      <li data-n="1">Only with a puzzle that is revealed at the start: tick it for the real start. The puzzle comes out at GO and can never be hidden again.</li>
+      <li data-n="2"><b>Start in 10 s</b>.</li>
+      <li data-n="3"><b>Schedule</b> a start at a set time.</li>
+    </ol>
+  </figure>
+  <div class="box tip"><span class="label">For a big round, schedule the start</span>
+    <p>With many puzzlers, schedule the start two or three minutes ahead instead of using "Start in 10 s". Announce it on your call: "We start at 19:30:00." Every phone has time to pick it up, even one that had a short connection hiccup, and you can talk people through the last minutes calmly. Changed your mind? <span class="ui">Cancel the start</span> works until the countdown ends.</p>
+  </div>
+  <p>When the time limit runs out, the round ends by itself. To end it earlier - say everyone has finished - press <span class="ui">End now</span> in the control room. Every phone shows "Time's up" at once. An online round can't be resumed after that.</p>
+
+  <h3 id="puzzlers-view">What puzzlers see</h3>
+  <div class="phones">
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/844"><a class="shot-link" href="/organizer-guide/img/compete-welcome.jpg?v=c3d97fa2" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-welcome.jpg?v=c3d97fa2" width="640" height="1385" loading="lazy" decoding="async" alt="The welcome screen of the competition page"></a></div>
+      <figcaption><b>Welcome</b>: who they are, how it works, <span class="ui">Continue</span>.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/700"><a class="shot-link" href="/organizer-guide/img/compete-checklist.jpg?v=e2cd2825" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-checklist.jpg?v=e2cd2825" width="640" height="1149" loading="lazy" decoding="async" alt="The Get ready checklist on the phone"></a></div>
+      <figcaption><b>Get ready</b>: the clock is synced, the screen stays on. Then <span class="ui">I'm ready</span>.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/500"><a class="shot-link" href="/organizer-guide/img/compete-waiting.jpg?v=a350a94d" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-waiting.jpg?v=a350a94d" width="640" height="821" loading="lazy" decoding="async" alt="Waiting for the organiser"></a></div>
+      <figcaption><b>Waiting</b> for you to start - or "Starts in…" for a scheduled start.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/844"><a class="shot-link" href="/organizer-guide/img/compete-countdown.jpg?v=40586088" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-countdown.jpg?v=40586088" width="640" height="1385" loading="lazy" decoding="async" alt="The countdown on the phone"></a></div>
+      <figcaption><b>Countdown</b>: 10 to 1 on every phone at once, with beeps, then GO.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/470"><a class="shot-link" href="/organizer-guide/img/compete-running.jpg?v=080291ae" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-running.jpg?v=080291ae" width="640" height="771" loading="lazy" decoding="async" alt="The running clock with the Finished button"></a></div>
+      <figcaption><b>Running</b>: the time, the time left and a big <span class="ui">Finished</span> button.</figcaption>
+    </figure>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/330"><a class="shot-link" href="/organizer-guide/img/compete-finished-undo.jpg?v=747b1ea8" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-finished-undo.jpg?v=747b1ea8" width="640" height="542" loading="lazy" decoding="async" alt="Finish recorded, with the undo button"></a></div>
+      <figcaption><b>Finish recorded</b>, with 10 seconds to take it back.</figcaption>
+    </figure>
+  </div>
+  <div class="side">
+    <div>
+      <p>After the 10 seconds the phone says <b>Your time is recorded</b>. With the simple timer, that time is now the official result - you don't have to do anything.</p>
+      <p>Spotted a missing piece after tapping? <span class="ui">Not complete? Keep puzzling</span> lets them carry on and tap Finished again. With the simple timer, though, the first tap has already become their result - so you fix it in the review: they show up under <span class="ui">Needs a look</span> with several Finished taps, and you pick the right one.</p>
+      <p>When time is up, the phone shows <b>Time's up - Stop puzzling.</b> and asks whoever is still solving how many pieces are left (or placed, as you set it). Then it thanks them: the result is recorded, and the organisers can still correct it.</p>
+      <p>In a pairs or teams round the phone shows the team's name, and the welcome screen lists the members and explains that the team competes on one phone.</p>
+    </div>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/330"><a class="shot-link" href="/organizer-guide/img/compete-recorded.jpg?v=337240c6" title="Open the full-size screenshot"><img src="/organizer-guide/img/compete-recorded.jpg?v=337240c6" width="640" height="542" loading="lazy" decoding="async" alt="Your time is recorded"></a></div>
+      <figcaption>"Your time is recorded".</figcaption>
+    </figure>
+  </div>
+  <div class="box tip"><span class="label">A puzzler is on a computer?</span>
+    <p>The page offers "Continue on your phone" with a QR code. They can also stay on the computer - fine for the simple timer, as long as the page stays open and in front of them.</p>
+  </div>
+
+  <h3 id="control-room">During the round: the control room</h3>
+  <p>The control room shows every phone of the round, live. Keep it open on a laptop while you host.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/1146"><a class="shot-link" href="/organizer-guide/img/control-running.jpg?v=22334c55" title="Open the full-size screenshot"><img src="/organizer-guide/img/control-running.jpg?v=22334c55" width="1500" height="1343" loading="lazy" decoding="async" alt="The control room during a running round"></a><span class="mark-box" aria-hidden="true" style="left:2.03%;top:52.46%;width:63.75%;height:2.44%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(2.03% - 16px));top:53.68%">1</span><span class="mark-box" aria-hidden="true" style="left:4.02%;top:43.83%;width:10.98%;height:4.35%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:46.00%">2</span></div>
+    <ol class="callouts">
+      <li data-n="1">The counts: entered, opened the page, ready, online, finished. Use the filters <span class="ui">Not ready</span>, <span class="ui">Offline</span> and <span class="ui">Finished</span> to find people quickly.</li>
+      <li data-n="2"><b>End now</b> ends the round for everybody.</li>
+    </ol>
+    <figcaption>Each tile shows one puzzler: <span class="ui">Ready</span>, <span class="ui">Online</span> and their finish time. With the simple timer, ignore the "Camera off" and "No photo yet" marks - there is no camera in that mode.</figcaption>
+  </figure>
+  <p>Before the start, the <span class="ui">Not ready</span> filter is your best friend: these are the people to nudge on the call ("Rosa, open your link and press I'm ready").</p>
+
+  <h3 id="review">After the round: review and corrections</h3>
+  <p>Open <span class="ui">Review</span> from the control room or the Online timing page. On the left is everybody in the round; on the right is what their phone recorded.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/1047"><a class="shot-link" href="/organizer-guide/img/review.jpg?v=cbc9bb4e" title="Open the full-size screenshot"><img src="/organizer-guide/img/review.jpg?v=cbc9bb4e" width="1500" height="1227" loading="lazy" decoding="async" alt="The review page with one participant who did not finish"></a><span class="mark-box" aria-hidden="true" style="left:84.52%;top:9.35%;width:13.30%;height:2.93%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(84.52% - 16px));top:10.82%">1</span><span class="mark-box" aria-hidden="true" style="left:22.20%;top:51.15%;width:12.95%;height:1.93%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(22.20% - 16px));top:52.12%">2</span><span class="mark-box" aria-hidden="true" style="left:39.18%;top:57.67%;width:7.89%;height:2.25%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(39.18% - 16px));top:58.79%">3</span><span class="mark-box" aria-hidden="true" style="left:56.09%;top:60.35%;width:15.27%;height:3.74%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(56.09% - 16px));top:62.22%">4</span></div>
+    <ol class="callouts">
+      <li data-n="1">How many results are confirmed.</li>
+      <li data-n="2"><b>Recorded automatically</b>: these came from a Finished tap - nothing to do unless something is wrong.</li>
+      <li data-n="3">For somebody who didn't finish: type the <b>Pieces placed</b>...</li>
+      <li data-n="4">...and press <b>Confirm unfinished</b>.</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>To change a finish time, choose the right tap (or a moment around it) and press <span class="ui">Confirm the finish</span>.</li>
+    <li>The filters <span class="ui">Needs a look</span>, <span class="ui">No finish</span> and <span class="ui">Unfinished</span> show who still needs you - <span class="ui">Needs a look</span> collects several taps, late taps and phones that went offline. Check them after every round: somebody whose phone reported nothing when time was up has no result until you confirm one.</li>
+    <li>Keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move between people, <kbd>C</kbd> confirms the finish, <kbd>U</kbd> confirms unfinished.</li>
+    <li>Somebody whose phone never connected has no evidence - enter their result at the results desk, from your call or your notes.</li>
+    <li>A result you type yourself always wins over an automatic one. You can correct any result at any time, also after publishing.</li>
+  </ul>
+
+  <h3 id="publish">Publish and export the results</h3>
+  <p>The <span class="ui">Results desk</span> (from the review, or next to each round on the event page) is the round's official result list.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/883"><a class="shot-link" href="/organizer-guide/img/desk.jpg?v=1a526ab0" title="Open the full-size screenshot"><img src="/organizer-guide/img/desk.jpg?v=1a526ab0" width="1500" height="1034" loading="lazy" decoding="async" alt="The results desk with the export menu open"></a><span class="mark-box" aria-hidden="true" style="left:21.80%;top:32.57%;width:11.20%;height:5.64%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(21.80% - 16px));top:35.39%">1</span><span class="mark-box" aria-hidden="true" style="left:4.02%;top:42.98%;width:9.53%;height:2.52%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:44.24%">2</span><span class="mark-box" aria-hidden="true" style="left:81.23%;top:41.38%;width:14.75%;height:5.64%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(81.23% - 16px));top:44.21%">3</span><span class="mark-box" aria-hidden="true" style="left:21.88%;top:39.59%;width:13.91%;height:4.41%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(21.88% - 16px));top:41.80%">4</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Export</b>: the results as an Excel file or CSV - rank, entrant, country, time in seconds, pieces placed.</li>
+      <li data-n="2">Until you publish, only organisers see these results.</li>
+      <li data-n="3"><b>Publish results</b> puts the ranking on the round's public results page.</li>
+      <li data-n="4">The export works before and after publishing.</li>
+    </ol>
+  </figure>
+  <p>When you publish, players linked to a finished result get a notification, once each, with an <span class="ui">Add to my profile</span> shortcut - the time goes on their profile in one tap. Nothing is added to anyone's profile without them. You can still edit results after publishing; <span class="ui">Unpublish</span> takes the page down again.</p>
+
+  <h3 id="online-situations">Real-life situations</h3>
+  <div class="situation"><h4>Somebody tapped Finished too early</h4>
+    <p>Within 10 seconds they can take it back themselves with <span class="ui">I tapped by mistake</span>. After that, the first tap is their result. They press <span class="ui">Not complete? Keep puzzling</span> and tap again when they are really done; in the review (filter <span class="ui">Needs a look</span>) you pick the right tap and press <span class="ui">Confirm the finish</span> - or type the correct time on the results desk.</p></div>
+  <div class="situation"><h4>A phone died or the Wi-Fi dropped</h4>
+    <p>The page keeps everything on the phone and sends it when the connection is back - a tap made offline still counts. A dead phone: they open the same personal link on another device. If nothing was recorded, you enter their time at the results desk from your call.</p></div>
+  <div class="situation"><h4>Somebody arrives after the start</h4>
+    <p>The join link closes at the start by default. Either switch the round to <span class="ui">When the round ends (late joiners welcome)</span> before the event - their clock then counts from the official start - or add them on the participants sheet and send them their personal link.</p></div>
+  <div class="situation"><h4>The join link was posted somewhere public by mistake</h4>
+    <p>Press <span class="ui">New link</span> in the Join link card. The old link stops working at once; everyone who already joined keeps their personal link. Remove any strangers on the participants sheet.</p></div>
+  <div class="situation"><h4>A pair wants the result on both profiles</h4>
+    <p>The partner who joined has a <span class="ui">Send their link</span> button for each partner. The partner opens it and links the place to their own profile. After you publish, both get the notification.</p></div>
+  <div class="situation"><h4>Somebody can't find their personal link</h4>
+    <p>A guest who joined in the same browser just opens the join link again - "You're in!" comes back with their link. Everybody's link is also on your Personal links page: <span class="ui">Copy</span> it and send it to them.</p></div>
+
+  <div class="box why"><span class="label">Keep a backup for your first events</span>
+    <p>Keep your video call running as you do today, and for your first online events let a co-host jot down the finishers as they announce themselves. You will rarely need it - but if a phone fails, a note on paper settles the result in seconds. Better safe than sorry.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="chapter" id="video">
+  <div class="chapter-head"><div class="num">4</div><div><h2>Live video and the studio <span class="pill beta-pill">Beta</span></h2><div class="sub">Optional: see every puzzle live, talk to everybody, interview finishers on air</div></div></div>
+
+  <div class="box beta"><span class="label">New - talk to Jan first</span>
+    <p>Live video works, but it is new and hasn't been tried at a big event yet. If you'd like to use it, write to Jan before you plan around it - he'll gladly run a test with you. For your first events, the simple timer plus your usual video call is the safe choice.</p>
+  </div>
+
+  <p>Live video comes with <span class="ui">Camera on the puzzle</span>. Switch a round to the camera on its Online timing page and the <span class="ui">Live video</span> settings appear.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/1180"><a class="shot-link" href="/organizer-guide/img/settings-camera.jpg?v=012e6610" title="Open the full-size screenshot"><img src="/organizer-guide/img/settings-camera.jpg?v=012e6610" width="1500" height="1383" loading="lazy" decoding="async" alt="The camera settings of a round, with live video"></a><span class="mark-box" aria-hidden="true" style="left:50.53%;top:3.89%;width:45.45%;height:9.51%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(50.53% - 16px));top:8.64%">1</span><span class="mark-box" aria-hidden="true" style="left:6.13%;top:22.42%;width:17.55%;height:2.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.13% - 16px));top:23.42%">2</span><span class="mark-box" aria-hidden="true" style="left:6.13%;top:38.31%;width:43.12%;height:2.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(6.13% - 16px));top:39.31%">3</span><span class="mark-box" aria-hidden="true" style="left:7.80%;top:79.92%;width:5.72%;height:2.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(7.80% - 16px));top:80.92%">4</span><span class="mark-box" aria-hidden="true" style="left:7.80%;top:86.14%;width:15.73%;height:2.00%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(7.80% - 16px));top:87.14%">5</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Camera on the puzzle</b>: each phone films the puzzle as evidence.</li>
+      <li data-n="2">With the camera, results are <b>confirmed by you in the review</b>, with the photos next to each finish.</li>
+      <li data-n="3"><b>Finish</b>: the Finished button, or detection - puzzlers raise both hands when they are done and the phone records the moment. Optional, and the Finished button always works too.</li>
+      <li data-n="4"><b>Live video</b>: the puzzle cameras go live to the control room.</li>
+      <li data-n="5"><b>Participants see each other</b>: like a video call. Off means only the hosts see the cameras.</li>
+    </ol>
+  </figure>
+
+  <h3 id="video-control">The control room with video</h3>
+  <p>With live video on, the control room gets a <span class="ui">Video</span> card: every puzzle camera of the round, page by page. Click a camera to see it large.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/520"><a class="shot-link" href="/organizer-guide/img/control-video.jpg?v=01380edc" title="Open the full-size screenshot"><img src="/organizer-guide/img/control-video.jpg?v=01380edc" width="1500" height="609" loading="lazy" decoding="async" alt="The video card in the control room"></a><span class="mark-box" aria-hidden="true" style="left:4.02%;top:33.29%;width:18.66%;height:9.58%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:38.08%">1</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Turn on the microphone</b> to talk to all participants. Hold the button (or the Space key) while you speak, or use <span class="ui">Keep talking</span> for longer announcements.</li>
+    </ol>
+    <figcaption>The phones' own beeps stay the timing - a countdown spoken into the microphone arrives a little late. Each finisher's tile gets <span class="ui">Invite to the studio</span>.</figcaption>
+  </figure>
+
+  <h3 id="studio">The studio and the watch page</h3>
+  <p>The <span class="ui">Studio</span> (a button in the control room) is your broadcast: you and any co-hosts on camera, and finishers you invite. A finisher's phone asks "You're invited to the studio" - <span class="ui">Join</span> or <span class="ui">Not now</span>. When you're done, <span class="ui">Thank you</span> sends them back.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/705"><a class="shot-link" href="/organizer-guide/img/studio.jpg?v=24565a09" title="Open the full-size screenshot"><img src="/organizer-guide/img/studio.jpg?v=24565a09" width="1500" height="826" loading="lazy" decoding="async" alt="The studio page before going live"></a></div>
+    <figcaption>The host starts with <span class="ui">Start camera and microphone</span>. On the right: who is on air, who is invited and who was on air earlier. Headphones keep the guests' voices out of your microphone.</figcaption>
+  </figure>
+  <p>Spectators watch the studio on the round's <span class="ui">Watch live</span> page, together with the round's clock. You can also capture that page in OBS to stream it to YouTube or Twitch.</p>
+
+  <h3 id="camera-rules">What puzzlers need for the camera</h3>
+  <ul>
+    <li>A phone on a stand, sideways, at least 30 cm (12 in) above the table and 1-1.2 m (3-4 ft) away, with the whole puzzle area, all the pieces and their hands in view.</li>
+    <li>A plain mat in a contrasting colour, light from the side or above, a charger.</li>
+    <li>Before the round, the phone explains which photos it takes, who sees them and how long they are kept, and asks them to agree (<span class="ui">I understand</span>). In a pair or team, the person holding the phone agrees for everyone at the table.</li>
+    <li>A second device (a laptop) can show the clock and the host - <span class="ui">Use as a second screen</span>; Finished stays on the phone with the camera.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="chapter" id="in-person">
+  <div class="chapter-head"><div class="num">5</div><div><h2>In-person competitions</h2><div class="sub">Judges' phones, the results desk, tables, screens and standings</div></div></div>
+
+  <p>For an event in a hall, the clock runs on the round's stopwatch page (and on screens), and judges enter the times. Everything is optional - pick what helps you.</p>
+
+  <h3 id="judges">Judges enter results on their phones</h3>
+  <p>Switch on <span class="ui">Judges enter results on their phones</span> in the wizard, or open <span class="ui">Referees</span> on the event's edit page. Judges need a MySpeedPuzzling account; they can enter results and nothing else.</p>
+  <figure><div class="shot-frame vp-desktop" style="--ratio:1280/760"><a class="shot-link" href="/organizer-guide/img/referees.jpg?v=437cca9d" title="Open the full-size screenshot"><img src="/organizer-guide/img/referees.jpg?v=437cca9d" width="1500" height="891" loading="lazy" decoding="async" alt="The Referees page with the link for referees"></a><span class="mark-box" aria-hidden="true" style="left:4.02%;top:47.82%;width:51.23%;height:3.55%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(4.02% - 16px));top:49.59%">1</span><span class="mark-box" aria-hidden="true" style="left:61.03%;top:47.82%;width:34.94%;height:3.55%"></span><span class="pin" aria-hidden="true" style="left:max(14px, calc(61.03% - 16px));top:49.59%">2</span></div>
+    <ol class="callouts">
+      <li data-n="1"><b>Link for referees</b>: send it or show its QR code. It always opens the round that is running now.</li>
+      <li data-n="2"><b>Add referees</b> by name or #code.</li>
+    </ol>
+  </figure>
+  <div class="side">
+    <div>
+      <p>The <span class="ui">Live entry</span> page on a judge's phone: search a table, a name or a #code - or scan the QR code on a name tag - and type the time. Results save even when the hall's Wi-Fi drops; the page sends them when it is back.</p>
+      <p>Somebody missing from the list? <span class="ui">Not on the list? Add an entrant</span>.</p>
+    </div>
+    <figure class="phone"><div class="shot-frame vp-phone" style="--ratio:390/420"><a class="shot-link" href="/organizer-guide/img/live-entry.jpg?v=fdd6d2bd" title="Open the full-size screenshot"><img src="/organizer-guide/img/live-entry.jpg?v=fdd6d2bd" width="640" height="689" loading="lazy" decoding="async" alt="Live entry on a judge's phone"></a></div></figure>
+  </div>
+  <div class="box warn"><span class="label">Keep paper as a backup</span>
+    <p>Phones are how results get entered - but print a paper timesheet (or the time boxes on the table cards) for every table anyway. A flat battery, a Wi-Fi outage or a disputed time is then settled from the paper in seconds. Better safe than sorry.</p>
+  </div>
+
+  <h3 id="desk-in-person">The results desk</h3>
+  <p>The same results desk as online: every entry of the round, the times as judges enter them, corrections, <span class="ui">Export</span>, marking who qualifies for the next round (<span class="ui">Advance the qualified</span>) and <span class="ui">Publish results</span>. The <span class="ui">Results overview</span> shows every round of the event at a glance.</p>
+
+  <h3 id="tables">Tables and name tags</h3>
+  <ul>
+    <li><span class="ui">Seating</span> gives each entrant a table number per round, by hand or with <span class="ui">Auto-assign</span>.</li>
+    <li>Print name tags or table cards (A4) with a QR code: a judge scans it to open that person in the live entry.</li>
+  </ul>
+
+  <h3 id="screens">Screens and stream overlays</h3>
+  <p><span class="ui">Displays &amp; overlays</span> (in the <span class="ui">Competition toolkit</span>) makes timer screens for a TV or projector in the hall, and transparent overlays for OBS. Start from a ready-made design such as <span class="ui">Classic big timer</span> and change it in the editor. Each display has its own link: open it on the screen's computer, and it follows the round that is running.</p>
+  <figure><div class="shot-frame vp-display" style="--ratio:1920/1080"><a class="shot-link" href="/organizer-guide/img/display-hall.jpg?v=e47fb4f7" title="Open the full-size screenshot"><img src="/organizer-guide/img/display-hall.jpg?v=e47fb4f7" width="1280" height="720" loading="lazy" decoding="async" alt="A hall screen with the round's timer"></a></div>
+    <figcaption>A hall screen made from the "Classic big timer" design.</figcaption>
+  </figure>
+
+  <h3 id="standings">Standings and more</h3>
+  <p>The <span class="ui">Competition toolkit</span> holds the rest: overall standings that add up several rounds, the path of qualified competitors through the rounds, public competitor pages with QR codes, and the analytics studio for commentators. Each tool is off until you switch it on.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="chapter" id="checklists">
+  <div class="chapter-head"><div class="num">6</div><div><h2>Checklists</h2><div class="sub">Print them, tick them</div></div></div>
+
+  <div class="cols">
+    <div>
+      <h3 id="weeks-before">Weeks before</h3>
+      <ul class="checklist">
+        <li>Try everything on the sandbox.</li>
+        <li>Organization created, co-organisers in its <span class="ui">Team</span>.</li>
+        <li>Event created with the wizard, rounds and start times right.</li>
+        <li>Puzzles added; secret ones set to the right reveal.</li>
+        <li>Online timing on, simple timer chosen, join link on.</li>
+        <li>Event published (an admin usually approves it within a day).</li>
+        <li>Join link shared with your puzzlers, with a short "how it works".</li>
+      </ul>
+      <h3 id="day-before">The day before</h3>
+      <ul class="checklist">
+        <li>Test run done and cleaned up (result cleared, stopwatch reset, test entry removed).</li>
+        <li>Check how many have joined; add late registrations on the participants sheet.</li>
+        <li>Remind puzzlers: personal link on the phone, phone's own browser, charger, practice run.</li>
+        <li>Decide who hosts the call and who watches the control room.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 id="each-round">Each round</h3>
+      <ul class="checklist">
+        <li>Control room open; nudge everyone in <span class="ui">Not ready</span>.</li>
+        <li>Secret puzzle: <span class="ui">Reveal the puzzle when the stopwatch starts</span> ticked.</li>
+        <li>Start scheduled two or three minutes ahead and announced.</li>
+        <li>Watch the finishes come in; keep a note of anything odd.</li>
+        <li>After the end: <span class="ui">Review</span> - check <span class="ui">No finish</span> and <span class="ui">Unfinished</span>.</li>
+        <li>Results desk: correct, export, <span class="ui">Publish results</span>.</li>
+      </ul>
+      <h3 id="after">After the event</h3>
+      <ul class="checklist">
+        <li>All rounds published.</li>
+        <li>Excel export saved for your records.</li>
+        <li>Share the results page.</li>
+        <li>Tell Jan what worked and what didn't.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="chapter" id="glossary">
+  <div class="chapter-head"><div class="num">7</div><div><h2>Glossary</h2><div class="sub">The words this guide uses</div></div></div>
+  <dl class="glossary">
+    <dt>Join link</dt><dd>One shareable link for the whole event. Whoever has it can join an open round and gets a personal link.</dd>
+    <dt>Personal link</dt><dd>One person's (or one team's) own competition page: the clock and the Finished button. Treat it like a password.</dd>
+    <dt>Round stopwatch</dt><dd>The round's one clock. Starting it starts every phone.</dd>
+    <dt>Control room</dt><dd>The organiser's live view of every phone in a round.</dd>
+    <dt>Review</dt><dd>The page where you check what each phone recorded and confirm or correct the official result.</dd>
+    <dt>Results desk</dt><dd>A round's official result list: edit, export, publish.</dd>
+    <dt>Simple timer</dt><dd>Online timing without a camera: one clock, a Finished button.</dd>
+    <dt>Camera on the puzzle</dt><dd>Online timing where each phone films the puzzle as evidence. Beta.</dd>
+    <dt>Draft</dt><dd>An event only you and your team can see.</dd>
+    <dt>Maintainers / Team</dt><dd>People who may manage one event (Maintainers) or an organization and everything under it (Team).</dd>
+    <dt>Sandbox</dt><dd>A copy of MySpeedPuzzling with made-up data, for trying things out.</dd>
+  </dl>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="chapter" id="help">
+  <div class="chapter-head"><div class="num">8</div><div><h2>Help</h2><div class="sub">A person, not a ticket system</div></div></div>
+  <p>Stuck, unsure, or planning something big? Write to <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> - Jan, who builds MySpeedPuzzling, reads it. He is happy to set up a test with you on the sandbox, look at your event before the day, or copy your account to the sandbox.</p>
+  <p>Ideas and wishes are welcome too - many features in this guide started as an organiser's question.</p>
+</section>
+
+
+</main>
+</div>
+<div class="footer-wrap"><footer class="page-footer">MySpeedPuzzling - organiser's guide. The screenshots show a made-up event, "Winter Online Cup" by "Puzzle Club (example)", on <a href="https://sandbox.myspeedpuzzling.com/" rel="nofollow">sandbox.myspeedpuzzling.com</a>.</footer></div>
+</body>
+</html>

@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\Process;
+use SpeedPuzzling\Web\Tests\ScriptHarnessProcess;
 
 /**
  * The apps' page cache rules (assets/native_page_cache.js, docs/features/mobile-apps/native-chrome.md "Page cache") on
  * the real Turbo of node_modules in jsdom, driven the way both Hotwire Native adapters drive a visit
  * (tests/native-page-cache-harness.mjs). It also pins the Turbo internals the module relies on: a Turbo upgrade that
- * moves them fails here first (the module then drops every copy at each visit - fresh, never stale).
+ * moves them fails here first (the module then drops every copy at each visit - fresh, never stale). One node process
+ * for the class, each scenario in a fresh window with a fresh Turbo on a virtual clock (ScriptHarnessProcess).
  */
 final class NativePageCacheScriptTest extends TestCase
 {
+    private const string HARNESS = __DIR__ . '/../../native-page-cache-harness.mjs';
     private const string FIRST_BODY = '<div class="container mt-3"><div class="alert-dismissible mb-0 fade show alert alert-success" role="alert">Saved</div></div>'
         . '<div class="dropdown"><button data-bs-toggle="dropdown" class="show" aria-expanded="true">More</button>'
         . '<ul class="dropdown-menu show" data-bs-popper="static" style="position: absolute; inset: 0px auto auto 0px; transform: translate(0px, 40px);"><li>x</li></ul></div>'
@@ -23,6 +24,11 @@ final class NativePageCacheScriptTest extends TestCase
         // A full Times board's announcer after a reveal (focus the first new row, a live region): said once
         . '<div id="times-board-announcer"><div hidden data-controller="leaderboard-window" data-leaderboard-window-focus-value="row-2"></div></div>'
         . '<div id="leaderboard-window-live" class="visually-hidden" role="status" aria-live="polite">Rows 3-8</div>';
+
+    public static function tearDownAfterClass(): void
+    {
+        ScriptHarnessProcess::stop(self::HARNESS);
+    }
 
     public function testTurboIsTheVersionTheRulesWereWrittenFor(): void
     {
@@ -294,17 +300,10 @@ final class NativePageCacheScriptTest extends TestCase
      */
     private function harness(array $input): array
     {
-        $node = new ExecutableFinder()->find('node');
-
-        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-
-        $process = new Process([$node, __DIR__ . '/../../native-page-cache-harness.mjs']);
-        $process->setInput(json_encode($input, JSON_THROW_ON_ERROR));
-        $process->mustRun();
+        $result = ScriptHarnessProcess::run(self::HARNESS, $input);
+        self::assertIsArray($result);
 
         /** @var array<string, mixed> $result */
-        $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-
         return $result;
     }
 }

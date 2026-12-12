@@ -6,14 +6,13 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\Process;
 
 /**
  * The add form fetches its brand and "Competition / event" lists after the page has drawn (AddFormPickerListsTest for
  * the server side). The add form must never break: what the pickers hold, show and send before the lists arrive, once
  * they are here and when they cannot be had - the real controllers and the real Tom Select in jsdom
- * (tests/add-form-lists-harness.mjs).
+ * (tests/add-form-lists-harness.mjs: one node process for the class, each scenario in a fresh window on a virtual clock -
+ * ScriptHarnessProcess).
  */
 final class AddFormListsScriptTest extends TestCase
 {
@@ -21,6 +20,12 @@ final class AddFormListsScriptTest extends TestCase
     private const string PUZZLE = '018d0003-0000-0000-0000-000000000001';
     private const string EVENT = '018d0041-0000-0000-0000-000000000021';
     private const string SERIES = 'series:018d0040-0000-0000-0000-000000000001';
+    private const string HARNESS = __DIR__ . '/add-form-lists-harness.mjs';
+
+    public static function tearDownAfterClass(): void
+    {
+        ScriptHarnessProcess::stop(self::HARNESS);
+    }
 
     public function testAListHereBeforeTomSelectIsItsStart(): void
     {
@@ -691,20 +696,10 @@ final class AddFormListsScriptTest extends TestCase
      */
     private function scenario(array $scenario): array
     {
-        $node = new ExecutableFinder()->find('node');
+        $facts = ScriptHarnessProcess::run(self::HARNESS, $scenario);
+        self::assertIsArray($facts);
 
-        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-
-        $process = new Process([$node, __DIR__ . '/add-form-lists-harness.mjs']);
-        $process->setInput(json_encode([$scenario], JSON_THROW_ON_ERROR));
-        $process->setTimeout(90);
-        $process->mustRun();
-
-        /** @var list<array<string, mixed>> $results */
-        $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-
-        self::assertCount(1, $results);
-
-        return $results[0];
+        /** @var array<string, mixed> $facts */
+        return $facts;
     }
 }

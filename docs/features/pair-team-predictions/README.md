@@ -116,12 +116,13 @@ verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's si
   when a row is written).
 - **The row** (`solving_time_prediction`, predictor `group_shown`, model version 2, source `live`): centre, 50 % / 80 %
   windows, `method` personal = after the line-up's own earlier time, difficulty used / source / k (first tries) / picture
-  estimate, the v2 window bucket (with the model's rough|firm), and four columns only this predictor fills: `rough` (the
-  model's own flag, verbatim), `basis` (together / members / own_time), `results_together`, `fingerprint`
+  estimate, the v2 window bucket (with the model's rough|firm), and four columns only this predictor fills: `rough` (as
+  shown - the gate applied; the model's own verdict stays in the bucket), `basis` (together / members / own_time), `results_together`, `fingerprint`
   (`GroupShownPredictor::fingerprintOf()` = `GroupPredictionModel::fingerprint()` of the time's team, puzzle, pieces,
   `COALESCE(finished_at, tracked_at)` epoch, first-try flag, unboxed, secret = false - the loader's own formula).
-- **The gate at display** (`GroupLineUpEstimateSource::shownRough()`, also in the forward estimates of steps 4-5): rough =
-  the model's flag, or a first try / repeat of a puzzle without any difficulty (the step 1 gate verdict). A rough
+- **The gate** (`GroupRowPrediction::shownAsRough()`, #760 - the same rule the forward estimates of steps 4-5 use): rough =
+  the model's flag, or a first try / repeat of a puzzle without any difficulty (the step 1 gate verdict: those landed only
+  35-39 % inside the 50 % window). Stored as shown in `rough` and read back as stored - never re-derived on read. A rough
   prediction shows no "likely" window anywhere (recap, API); no hit rate is quoted until live v2 rows confirm the windows.
 - **Removed, never recomputed**: `GroupShownPredictions::forgetIfChanged()` in `EditPuzzleSolvingTimeHandler` (fingerprint
   before vs after the edit - zero statements when nothing it was made for changed; the API PATCH goes through the same

@@ -39,8 +39,8 @@ use SpeedPuzzling\Web\Value\TimePredictionSource;
  * backfill replaces it with a reconstruction once an out-of-fold estimate exists).
  *
  * The `group_shown` row of a pair/team result (groupShown(), docs/features/pair-team-predictions/README.md "Storage of
- * the shown pair/team prediction") also says whether the model called it rough (verbatim - the display applies the gate,
- * GroupLineUpEstimateSource::shownRough()), what it rested on, how many results the line-up had together and what it
+ * the shown pair/team prediction") also says whether it was shown rough (the gate applied - no "likely" range; the
+ * model's own verdict stays in the window bucket), what it rested on, how many results the line-up had together and what it
  * was made for (`fingerprint` = GroupPredictionModel::fingerprint() - the edit and the daily run remove the row when the
  * time's own changes). Null on every other predictor's row.
  */
@@ -127,7 +127,8 @@ class SolvingTimePredictionRecord
     #[Column]
     public DateTimeImmutable $computedAt;
 
-    // group_shown only: the model's own "rough" flag (expected error above GroupPredictionModel::ROUGH_ERROR, or none)
+    // group_shown only: shown as rough - the model's flag (expected error above GroupPredictionModel::ROUGH_ERROR, or
+    // none), or a puzzle without any difficulty unless the line-up's own earlier time carries it (step 1's gate)
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
     public null|bool $rough = null;

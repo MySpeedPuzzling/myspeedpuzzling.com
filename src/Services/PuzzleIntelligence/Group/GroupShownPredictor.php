@@ -200,8 +200,9 @@ readonly final class GroupShownPredictor
                 priorLog: $inputs->imageLog,
                 windowBucket: substr($prediction->bucket, 0, self::WINDOW_BUCKET_LENGTH),
             ),
-            // The model's own flag, verbatim - the display applies the gate (GroupLineUpEstimateSource::shownRough())
-            rough: $prediction->rough !== false,
+            // As shown, the gate applied (the estimate's own flag - the model's, or a puzzle without any difficulty: no
+            // "likely" range); the model's own verdict stays in the window bucket's rough|firm
+            rough: $estimate->rough,
             basis: $estimate->basis,
             resultsTogether: $estimate->resultsTogether,
             fingerprint: $fingerprint,

@@ -1379,8 +1379,9 @@ written out as a sentence, and a tap on it opens that list inline under the atte
   catalogue's pipe plurals are used: the project has no `+intl-icu` catalogues, so the brief's ICU plurals were not
   used. Czech uses explicit intervals (`{1}|[2,4]|[5,Inf[`): Symfony strips a leading "Word:" from a bare plural form
   as its label, so "Potlesk: …" lost its first word (`ApplaudedByPluralsTest` pins the words before the names).
-- **Statements**: + 0. Two LATERALs ride on the detail's counts statement (`ResultSocialQueryBudgetTest`: guest modal 4,
-  signed-in page pinned, the react POST unchanged).
+- **Statements**: + 0. Two LATERALs ride on the detail's counts statement (`ResultSocialQueryBudgetTest::testApplaudedByCostsNoStatement`:
+  guest modal 4, signed-in modal 8, the same number as for the same viewer with applause hidden; the react POST
+  unchanged at 21).
 - **Guards**: `ApplaudedByTest` covers order, followed first, "you" first, one name and many, private counted,
   only-private gives no line, blocks one way, guest, both opt-outs, escaping and `#CODE`, and all 6 locales.
   `ApplaudedByPluralsTest` checks the marker and the plurals. The canaries are

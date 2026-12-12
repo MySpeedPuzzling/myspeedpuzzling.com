@@ -91,6 +91,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetFreeTrialStatistics' => self::ADMIN,
         'GetGettingStartedProgress' => self::OWN_DATA,
         'GetInsightsContext' => 'The viewer\'s own batch inputs; its ladder place uses GetPlayerRatingRanking::sqlRankOf(), which closes up the viewer\'s hidden players like the ladder - returns no identity.',
+        'GetLineUpSynergyInputs' => 'Insights "How you do together" (docs/features/pair-team-predictions/README.md "As built (step 6)"), the viewer\'s own pairs/teams: filters on user_block itself, in both directions, for the viewer id it is given (D7 - a pair/team with a member blocked either way is left out, stricter than HiddenPlayers). BlocklistCanaryTest pins both directions.',
         'GetInsightsFingerprint' => 'A hash of the viewer\'s own results, teams, collections and lending - returns no identity.',
         'GetInsightsShelf' => 'The viewer\'s own shelf; "faster than N % of its solvers" counts times without identity.',
         'GetMyDataColumns' => 'Reads one column of the signed-in player\'s own row (which columns of "My data" they switched off) - no other player.',

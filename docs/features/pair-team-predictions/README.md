@@ -229,3 +229,61 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `ChangeEstimatesLineUpHandlerTest`, `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the line-up surfaces),
   `SecretPuzzleRoutesTest` (three routes), `DatePrecisionCoverageTest` (`GetViewerLineUps` and the profile's "last
   together" read the solve day as first / last).
+
+## As built (step 6, 2026-12-12): Insights "How you do together" + methodology
+
+- **Where**: the existing Insights section 13 "Pairs & teams" (lazy frame `insights_pairs`), not a second section -
+  two different "x % faster together" numbers on one page would contradict. Its per-pair number and verdict now come
+  from the pair/team model; the period-filtered parts stay (`PairsTeamsSynergy`: the counts for the free lock, "Together
+  vs. you alone", the best results together against the rule - per-result comparisons inside the filters). **One c in
+  the whole section**: the best results' expected time = the model's c (`GroupPredictionModel::coordination()`: a first
+  try = nobody knew the puzzle, a repeat = every member had seen it, read by `GetGroupModelParameters` in place of the
+  old `group_coordination_constant` statement - still 4 statements) × the Insights difficulty ÷ the as-of paces; the
+  seeds without a fit. The note's "pairs +18 %" is the c a best result's "x % faster" is measured against.
+- **Read**: `Services\Insights\LineUpSynergies::forViewer()` = ONE statement (`Query\GetLineUpSynergyInputs`) for every
+  pair/team of the viewer with a result together (not waiting for verification), none with a member blocked **either
+  way** (D7), members masked by `PrivateProfileAccess` (a hidden one = "Hidden Puzzler", no id). It reads the stored
+  model state with the forward path's own SQL fragments (`GetLineUpEstimateInputs::fitAndBuildSql()` / `membersSql()`)
+  and parser (`GroupForwardInputs::membersOf()`), then `GroupPredictionModel::predictRow()` on an average puzzle (k 0,
+  no score, no picture → ln D = 0), a first try, never at an event:
+  - the **rule part** = `exp(base)` = c(size, first try) × D ÷ R, R = Σ 1 / (paceᵢ × e^driftᵢ) now at the piece count
+    the line-up solves most (`mode()`, the larger one on a tie) - "Your paces combined: ≈ 21:48 for an average
+    500-piece puzzle"; c per size listed in the note from `GroupPredictionModel::firstTryCoordination()` ("pairs +18 %");
+  - the **synergy** = `predictRow()->synergy` = the stored residual sums faded to now (half-life 180 days), shrunk toward
+    the members' offsets with the fit's κ - shown as e^s − 1 ("6 % faster"). Pinned equal to the synergy inside the
+    forward path's estimate of the same line-up (`LineUpSynergiesTest`). Never actual ÷ the full prediction.
+- **Honesty** (`LineUpSynergies::MIN_RESULTS` 5, `AS_EXPECTED` 3 %): below 5 results the model compared no number at all
+  ("Not sure yet", the count) - s would be mostly the members' offsets with other people (D8); from 5 the number, with
+  "early read" while the line-up's own faded weight is below κ (`kappa_known`, 12 on production 2026-12-12) and a note
+  that it still leans on the other pairs/teams; ±3 % = "As expected", beyond = "Great match" (green) / "Better apart"
+  (calm ink, never red). A guest or a member without a pace: "No solo pace", no rule part, no synergy (s would absorb the
+  unknown pace). No v2 fit or no stored state: no list (a calm "shows here after the next nightly update"), never v1.
+- **Not filtered**: the list is all results together (recent ones count most) whatever the page's period / pieces
+  filters; the note says so. The rest of the section keeps following the filters.
+- **Members only**, like the section: a free player's frame is built without the statement (the lock keeps its real
+  counts from `PairsTeamsSynergy`), no number or name reaches their HTML. Benefits list unchanged (the Insights item
+  covers it; #760 already says "alone or with your pair or team").
+- **Time predictions switched off**: the synergy stays (it is about results), the paces' ≈ time is left out (an
+  expected time).
+- **Blocks either way in the whole section**: `GetInsightsGroupResults` marks a member who blocked the player as
+  `blocked` too (one EXISTS per member in the same statement), and the Insights cache fingerprint
+  (`GetInsightsFingerprint`) includes which teammates blocked the player (through their teams - the unique index), so such a block is never served from the cache.
+- **Cost**: the frame on a cache miss = key 1 + `PairsTeamsSynergy` ≤ 4 + 1 (members) = ≤ 6 / ≤ 5 free
+  (`InsightsFramesBudgetTest`); `InsightsCacheKey::FORMAT` 3 (`InsightsPairsFrame`, `GroupSynergy` without the
+  ShrunkEffect / verdict).
+- **Platforms**: plain HTML/CSS text rows (`.ins-row--together`, no picture column; the verdict wraps under the percent
+  at 320 px), the same on the web and in both apps; a row links to the pair's/team's page. What the paces predict is
+  printed like the estimate cards (`|estimate_time`: EstimateTime's rounding, "≈ 25min"), never as a stopwatch time.
+- **Methodology** (`templates/methodology/index.html.twig`, section 5, anchor `#pair-team-estimates`, texts
+  `puzzle_intelligence.methodology.prediction_group_*`): the paces combined, a coordination factor per size (fitted
+  nightly, first try and repeat), the history together fading over 180 days (leaning on the other pairs/teams when
+  thin), the own earlier time for repeats, rough estimates without a likely window, the freeze. **No hit rate and no
+  "1 in 2" claim** (STATUS.md "Gate verdict") - it says the share inside the windows will be shown once enough real
+  results are in (`MethodologyControllerTest` pins the absence of any percentage there).
+- **Texts**: `insights.pairs.synergy.*`, `insights.pairs.takeaway.none_stands_out_yet` in all 6 locales (the strips'
+  `insights.pairs.axis.*` and `takeaway.none_stands_out` removed); the results plural covers 0 and 1
+  (`OnlinePluralMessagesTest`).
+- **Tests**: `LineUpSynergiesTest` (parity with the forward path, rule part, thresholds, guest, blocks either way, private
+  partner, fails closed, one statement), `InsightsFramesControllerTest` (member rows, free HTML without them, predictions
+  off), `InsightsFramesBudgetTest`, `InsightsCacheTest` (a block by somebody else), `PairsTeamsSynergyTest` (reverse
+  block), `BlocklistCanaryTest` + `PrivateProfileCanaryTest` (the list, both block directions), `MethodologyControllerTest`.

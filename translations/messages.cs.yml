@@ -4739,6 +4739,16 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Obtížnost puzzle:"
         prediction_statistical_example_predicted: "Před zpřesněním:"
         prediction_statistical_range: "Rozsah je pravděpodobné okno: dovnitř padne polovina složení. Jeho šířka vychází z toho, jak vyrovnané jsou vaše poslední časy, jak jistí si jsme vaším tempem a obtížností puzzle, jak rozdílně ho hráči vnímají, jak dobře známe vaši chuť a u puzzle, které ještě nikdo neskládal, z toho, jak podobně vypadají jeho dílky; soutěže a skládání bez obrázku z krabice mají svou vlastní naladěnou šířku. Každou noc se ladí tak, aby dovnitř opravdu padla polovina skutečných složení. Zobrazuje se zaokrouhlený: u predikcí pod 3 minuty na 10 sekund, jinak na minuty – okno široké 20 minut a víc na 5 minut, u predikcí od jedné hodiny na 10 minut."
+        prediction_group_title: "Dvojice a týmy"
+        prediction_group_desc: "Dvojice nebo tým dostane vlastní odhad, sestavený z lidí v ní – z přesné sestavy, včetně hostů. Má čtyři části:"
+        prediction_group_paces: "<strong>Vaše tempa dohromady.</strong> Sólo tempa všech se sečtou jako rychlosti: dva lidé, kterým to každému trvá hodinu, by to zvládli za půl hodiny, kdyby se nic neztratilo."
+        prediction_group_coordination: "<strong>Koeficient souhry podle velikosti.</strong> Když se dělíte o stůl, vždycky se něco ztratí. Kolik, to se každou noc ladí na výsledcích všech – zvlášť pro dvojice a pro týmy po 3, 4, 5 a 6 a více, a zvlášť pro první pokus a opakování."
+        prediction_group_history: "<strong>Vaše společná historie.</strong> Jak si tahle přesná sestava vedla proti svým tempům dohromady. Nejvíc váží nedávné výsledky – výsledek starý 6 měsíců napůl. S málo společnými výsledky se opírá o to, jak se každému z vás daří v ostatních dvojicích a týmech."
+        prediction_group_own_time: "<strong>Váš dřívější společný čas.</strong> U puzzle, které tahle sestava už skládala, vychází odhad místo toho z tohoto času."
+        prediction_group_rough: "Když je málo podkladů – nová sestava, host bez sólo tempa, větší tým nebo puzzle zatím bez obtížnosti – je odhad označený jako hrubý a neukazuje pravděpodobné okno."
+        prediction_group_frozen: "Odhad zůstává přesně takový, jaký byl ukázán: ten uložený s výsledkem, který přidáte týž den (nebo den poté), se později nikdy nezmění, ani když se model dozví víc."
+        prediction_group_windows: "Jak často výsledky dvojic a týmů padnou do svých oken, tu ukážeme, jakmile se sejde dost skutečných výsledků."
+        prediction_group_insights: "Na vaší stránce <a href=\"%url%\">Insights</a> ukazuje „Dvojice a týmy“ každou vaši dvojici a tým proti vašim tempům dohromady."
         section_data_quality_title: "Kvalita dat"
         section_data_quality_solo: "<strong>Pouze sólo:</strong> Dvojice a týmová složení jsou vyloučena"
         section_data_quality_first: "<strong>První pokusy:</strong> Pro obtížnost a základy se počítají pouze první setkání s puzzlem"
@@ -12589,7 +12599,7 @@ insights:
             free: "{0}V tomto výběru jste nesložili žádné puzzle ve dvojici ani v týmu.|{1}V tomto výběru jste ve dvojici nebo týmu složili <b>1</b> puzzle. Členové uvidí, kdo z vás dostane to nejlepší.|[2,Inf[V tomto výběru jste ve dvojici nebo týmu složili <b>%count%</b> puzzle. Členové uvidí, kdo z vás dostane to nejlepší."
             best: "Nejlépe vám to jde v této sestavě: %name% – společně jste o <b>%percent% % rychlejší</b>, než odpovídá predikci ze sólo temp."
             alone: "To je %times%× rychleji, než byste skládali sami."
-            none_stands_out: "V tomto výběru zatím žádná dvojice ani tým nevyčnívá."
+            none_stands_out_yet: "Zatím žádná dvojice ani tým nevyčnívá."
             apart: "%name%: každý zvlášť jste rychlejší než společně."
         lock:
             title: "{0}Vaše dvojice a týmy|{1}Vyhodnocena 1 dvojice nebo tým|[2,4]Vyhodnoceny %count% dvojice a týmy|[5,Inf[Vyhodnoceno %count% dvojic a týmů"
@@ -12597,9 +12607,18 @@ insights:
         list:
             pairs: "Dvojice"
             teams: "Týmy"
-        axis:
-            slower: "← pomaleji, než se čekalo"
-            faster: "rychleji →"
+        synergy:
+            title: "Jak vám to jde společně"
+            none: "Jak vám to jde společně se tu ukáže po příštím nočním přepočtu odhadů pro dvojice a týmy."
+            results: "{0}Zatím žádný společný výsledek|{1}1 společný výsledek|[2,4]%count% společné výsledky|[5,Inf[%count% společných výsledků"
+            paces: "Vaše tempa dohromady: ≈ %time% na průměrné puzzle s %pieces% dílky"
+            early: "první odhad"
+            note: "Vaše tempa dohromady = sólo tempa všech sečtená jako rychlosti plus to, co stojí sdílení stolu při prvním pokusu (%costs%, z výsledků všech). Procento říká, o kolik jste společně rychlejší nebo pomalejší, ze všech vašich společných výsledků – nejvíc váží ty nedávné, výsledek starý 6 měsíců napůl. Filtry stránky ho nemění. Pod 5 porovnatelnými výsledky je to zatím nejisté; host nemá sólo tempo, se kterým by šlo porovnávat. Je to stejné číslo, které vstupuje do vašich odhadů pro dvojice a týmy."
+            early_note: "První odhad se zatím opírá o to, jak se každému z vás daří v ostatních dvojicích a týmech, a s dalšími společnými výsledky se zpřesní."
+            cost:
+                pair: "dvojice +%percent% %"
+                team: "týmy po %size% +%percent% %"
+                team_more: "týmy po %size% a více +%percent% %"
         team_of: "tým · %count%"
         verdict:
             great_match: "Skvělá souhra"

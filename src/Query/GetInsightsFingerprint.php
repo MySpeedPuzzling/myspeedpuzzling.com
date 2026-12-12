@@ -13,7 +13,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * pair/team they are in, whoever tracked it; an edit of the time, the dates, the puzzle, the flags (suspicious,
  * unboxed, first try) or the group changes it, as does an added or deleted result - their pairs/teams as the page
  * shows them (the team's name, each member's name, code and whether this viewer may see them: a teammate turning
- * private, or a guest renamed, is never served from the cache), their collections and their lending. One statement
+ * private, or a guest renamed, is never served from the cache), their collections and their lending, and which
+ * teammates blocked them (the pairs section leaves a pair/team blocked either way out). One statement
  * over the player's indexes (~1-3 ms for the heaviest player); the hashes are summed, so the order of rows never
  * matters. Other players' results reach the page only through the batch, covered by the generation - which the same
  * statement reads (withGeneration()), so a cache key costs one statement.
@@ -43,7 +44,7 @@ readonly final class GetInsightsFingerprint
 
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('member');
 
-        /** @var array{generation: null|int|string, own: string, together: string, teams: string, collections: string, lending: string}|false $row */
+        /** @var array{generation: null|int|string, own: string, together: string, teams: string, collections: string, lending: string, blocked_by: string}|false $row */
         $row = $this->database->fetchAssociative(
             "SELECT
                 (SELECT generation FROM insights_generation WHERE id = 1) AS generation,
@@ -71,7 +72,21 @@ readonly final class GetInsightsFingerprint
                     SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(concat_ws('|', lp.puzzle_id, lp.owner_player_id, lp.current_holder_player_id))), 0)
                     FROM lent_puzzle lp
                     WHERE lp.owner_player_id = :playerId OR lp.current_holder_player_id = :playerId
-                ) AS lending",
+                ) AS lending,
+                -- Which teammates blocked the player: their pairs/teams leave the pairs section (blocked either way,
+                -- D7) - the viewer part of the key knows only the player's own blocks (HiddenPlayers). Through the
+                -- player's teams, so the lookup is the unique (blocker_id, blocked_id) index; a block by anyone else
+                -- changes nothing on the page
+                (
+                    SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(CAST(ub.blocker_id AS text))), 0)
+                    FROM (
+                        SELECT DISTINCT ptm.player_id
+                        FROM puzzling_team_member me
+                        JOIN puzzling_team_member ptm ON ptm.team_id = me.team_id AND ptm.player_id <> me.player_id
+                        WHERE me.player_id = :playerId
+                    ) mate
+                    JOIN user_block ub ON ub.blocker_id = mate.player_id AND ub.blocked_id = :playerId
+                ) AS blocked_by",
             ['playerId' => $playerId],
         );
 
@@ -81,7 +96,7 @@ readonly final class GetInsightsFingerprint
 
         return [
             'generation' => (int) ($row['generation'] ?? 0),
-            'fingerprint' => substr(sha1($row['own'] . '/' . $row['together'] . '/' . $row['teams'] . '/' . $row['collections'] . '/' . $row['lending']), 0, 16),
+            'fingerprint' => substr(sha1($row['own'] . '/' . $row['together'] . '/' . $row['teams'] . '/' . $row['collections'] . '/' . $row['lending'] . '/' . $row['blocked_by']), 0, 16),
         ];
     }
 }

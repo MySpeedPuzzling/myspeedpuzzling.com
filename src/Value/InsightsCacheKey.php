@@ -14,8 +14,9 @@ readonly final class InsightsCacheKey
      * Bump with every change of what a cached part holds (a result class's shape or a calculation): entries of the
      * old format are never asked for again - an older object unserialized into a newer class would miss properties.
      * 2: the residual takes your own repeat gain out, the improvement curve's "on an average puzzle" line (2026-12-12).
+     * 3: the pairs frame carries "How you do together" (InsightsPairsFrame), GroupSynergy without the effect (2026-12-12).
      */
-    public const int FORMAT = 2;
+    public const int FORMAT = 3;
 
     public function __construct(
         public string $playerId,

@@ -8,10 +8,11 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\Insights\ImprovementCurveResult;
 use SpeedPuzzling\Web\Results\Insights\ImprovementCurveSize;
 use SpeedPuzzling\Web\Results\Insights\InsightsImprovementFrame;
+use SpeedPuzzling\Web\Results\Insights\InsightsPairsFrame;
+use SpeedPuzzling\Web\Results\Insights\LineUpSynergyList;
 use SpeedPuzzling\Web\Results\Insights\InsightsRatingFrame;
 use SpeedPuzzling\Web\Results\Insights\InsightsTopFrame;
 use SpeedPuzzling\Web\Results\Insights\ShelfPicksResult;
-use SpeedPuzzling\Web\Results\Insights\PairsTeamsSynergyResult;
 use SpeedPuzzling\Web\Results\Insights\ResolveRadarResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Value\InsightsCacheKey;
@@ -24,7 +25,7 @@ use SpeedPuzzling\Web\Value\InsightsLazyPart;
  *
  * Statements on a cache miss, whatever the player's size (pinned by InsightsFramesBudgetTest): the cache key 1, plus
  * rating ≤ 8 (free) / ≤ 10 (member: + forecast), shelf picks 1 (free) / ≤ 6 (member), re-solve radar ≤ 4, pairs &
- * teams ≤ 4, improvement 1 (free) / 3 (member: + the first tries of the "on an average puzzle" line + rating over time); the top row = rating + shelf under one key. Parts
+ * teams ≤ 4 (free) / ≤ 5 (member: + "How you do together"), improvement 1 (free) / 3 (member: + the first tries of the "on an average puzzle" line + rating over time); the top row = rating + shelf under one key. Parts
  * resting on predictions (shelf, re-solve, top) cost nothing with predictions off. A hit costs only the key.
  *
  * A free player's part is built for the counts of its lock only (the template never renders more); the forecast and
@@ -39,6 +40,7 @@ readonly final class InsightsFrames
         private ShelfPicks $shelfPicks,
         private ResolveRadar $resolveRadar,
         private PairsTeamsSynergy $pairsTeamsSynergy,
+        private LineUpSynergies $lineUpSynergies,
         private ImprovementCurve $improvementCurve,
         private RatingOverTime $ratingOverTime,
         private ClockInterface $clock,
@@ -131,9 +133,10 @@ readonly final class InsightsFrames
     }
 
     /**
-     * Section 13 - the period and the piece count of the page's filters
+     * Section 13 - the period and the piece count of the page's filters; for members also "How you do together" (the
+     * pair/team model's synergy of every pair/team, one statement - no filter applies to it)
      */
-    public function pairs(string $playerId, InsightsCriteria $criteria): PairsTeamsSynergyResult
+    public function pairs(string $playerId, InsightsCriteria $criteria): InsightsPairsFrame
     {
         $key = $this->insightsCache->keyFor($playerId);
         $now = $this->clock->now();
@@ -142,7 +145,10 @@ readonly final class InsightsFrames
             $key,
             self::part(InsightsLazyPart::Pairs),
             ['filters' => self::filters(InsightsLazyPart::Pairs, $criteria), 'day' => $now->format('Y-m-d')],
-            fn (): PairsTeamsSynergyResult => $this->pairsTeamsSynergy->build($playerId, $criteria->periodFrom($now), $criteria->periodBefore(), $criteria->pieces),
+            fn (): InsightsPairsFrame => new InsightsPairsFrame(
+                $this->pairsTeamsSynergy->build($playerId, $criteria->periodFrom($now), $criteria->periodBefore(), $criteria->pieces),
+                $criteria->isMember ? $this->lineUpSynergies->forViewer($playerId) : LineUpSynergyList::none(),
+            ),
         );
     }
 

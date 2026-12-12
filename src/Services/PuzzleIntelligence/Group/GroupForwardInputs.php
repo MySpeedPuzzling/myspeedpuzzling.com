@@ -65,20 +65,7 @@ readonly final class GroupForwardInputs
             return null;
         }
 
-        $timeline = new PaceTimeline($this->baselineCalculator, (float) $first['scaling_exponent']);
-        /** @var array<string, array{0: int, 1: float, 2: int, 3: float}> $memberStates */
-        $memberStates = [];
-        /** @var list<array{0: string, 1: null|list<array{0: int|string, 1: int|string, 2: null|float|int|string, 3: float|int|string, 4: float|int|string}>, 2: null|int, 3: null|float|int, 4: null|int, 5: null|float|int}> $members */
-        $members = json_decode($first['members'], true, flags: JSON_THROW_ON_ERROR);
-
-        foreach ($members as [$playerId, $paceRows, $results, $sum, $knownResults, $knownSum]) {
-            foreach ($paceRows ?? [] as [$pieces, $baseline, $drift, $validFrom, $validFromTracked]) {
-                $timeline->add($playerId, (int) $pieces, (float) $validFrom, (float) $validFromTracked, (int) $baseline, $drift === null ? null : (float) $drift);
-            }
-
-            $memberStates[$playerId] = [(int) $results, (float) $sum, (int) $knownResults, (float) $knownSum];
-        }
-
+        [$timeline, $memberStates] = $this->membersOf($first['members'], (float) $first['scaling_exponent']);
         $at = (float) $now->getTimestamp();
         $built = [];
 
@@ -139,6 +126,32 @@ readonly final class GroupForwardInputs
         }
 
         return [$parameters, $built];
+    }
+
+    /**
+     * The `members` json of GetLineUpEstimateInputs::membersSql(): a PaceTimeline of every member's latest pace rows and
+     * their offset sums by player id (lower case) - the one reader of it, shared with Insights' LineUpSynergies so both
+     * feed predictRow() the same.
+     *
+     * @return array{0: PaceTimeline, 1: array<string, array{0: int, 1: float, 2: int, 3: float}>}
+     */
+    public function membersOf(string $membersJson, float $scalingExponent): array
+    {
+        $timeline = new PaceTimeline($this->baselineCalculator, $scalingExponent);
+        /** @var array<string, array{0: int, 1: float, 2: int, 3: float}> $memberStates */
+        $memberStates = [];
+        /** @var null|list<array{0: string, 1: null|list<array{0: int|string, 1: int|string, 2: null|float|int|string, 3: float|int|string, 4: float|int|string}>, 2: null|int, 3: null|float|int, 4: null|int, 5: null|float|int}> $members */
+        $members = json_decode($membersJson, true, flags: JSON_THROW_ON_ERROR);
+
+        foreach ($members ?? [] as [$playerId, $paceRows, $results, $sum, $knownResults, $knownSum]) {
+            foreach ($paceRows ?? [] as [$pieces, $baseline, $drift, $validFrom, $validFromTracked]) {
+                $timeline->add($playerId, (int) $pieces, (float) $validFrom, (float) $validFromTracked, (int) $baseline, $drift === null ? null : (float) $drift);
+            }
+
+            $memberStates[$playerId] = [(int) $results, (float) $sum, (int) $knownResults, (float) $knownSum];
+        }
+
+        return [$timeline, $memberStates];
     }
 
     private static function bool(bool|int|string $value): bool

@@ -1,22 +1,27 @@
 {#
-    Lazy frame (InsightsPairsFrameController): section 13 "Who do I solve best with?" (PairsTeamsSynergy). Like with
-    like: pairs and teams are separate lists and nothing here mixes into the solo sections. Every pair/team against
-    what its people's solo paces predict together; guests have no solo pace (listed without a score). Free players: the
-    counts in the takeaway and one lock.
+    Lazy frame (InsightsPairsFrameController): section 13 "Who do I solve best with?". Like with like: pairs and teams
+    are separate lists and nothing here mixes into the solo sections.
+    - "How you do together" (members, LineUpSynergies - docs/features/pair-team-predictions/README.md "As built
+      (step 6)"): each pair/team against what its people's solo paces predict (the rule part c × D ÷ R) and how much
+      faster or slower together (the pair/team model's synergy s, all results together - the filters do not apply).
+      No number below 5 compared results, "early read" while it leans on the members' other pairs/teams, none with a
+      guest; the paces' time only with time predictions on.
+    - Together vs. alone and the best results together follow the page's filters (PairsTeamsSynergy).
+    Free players: the counts in the takeaway and one lock - no number, no name.
 
-    Variables: context (InsightsFrameContext), synergy (PairsTeamsSynergyResult)
+    Variables: context (InsightsFrameContext), frame (InsightsPairsFrame)
 #}
 {% import 'insights/_macros.html.twig' as ins %}
 {% set is_member = context.isMember %}
-{% set results_count = synergy.pairResultsCount + synergy.teamResultsCount %}
+{% set synergy = frame.synergy %}
+{% set together = frame.together %}
+{% set results_count = frame.resultsCount %}
 {% set groups = synergy.pairs|merge(synergy.teams) %}
-{% set verdict_style = {great_match: 'strength', as_expected: 'about_usual', faster_apart: 'weak_spot', not_sure_yet: 'not_sure_yet', no_solo_pace: 'not_sure_yet'} %}
-{% set range = 0.25 %}
 <turbo-frame id="{{ context.frameId }}">
 <section class="ins-sec" id="insights-pairs" data-testid="insights-section-pairs">
     {{ include('insights/_section_head.html.twig', {question: 'insights.pairs.question', title: 'insights.pairs.title', badge: 'member', badge_text: 'insights.badge.members'}) }}
 
-    {% if results_count == 0 %}
+    {% if results_count == 0 and together.isEmpty %}
         <p class="ins-take">{{ 'insights.pairs.none'|trans }}</p>
     {% elseif not is_member %}
         <p class="ins-take">{{ 'insights.pairs.takeaway.free'|trans({'%count%': results_count, '%groups%': groups|length})|raw }}</p>
@@ -26,64 +31,78 @@
             testid: 'insights-lock-pairs',
         }) }}
     {% else %}
-        {% set best = groups|filter(g => g.verdict.value == 'great_match')|first %}
-        {% set apart = groups|filter(g => g.verdict.value == 'faster_apart')|first %}
+        {% set best = together.bestMatch %}
+        {% set apart = together.all|filter(l => l.verdict.value == 'faster_apart')|first %}
         <p class="ins-take" data-testid="insights-pairs-takeaway">
             {%- if best -%}
                 {{ 'insights.pairs.takeaway.best'|trans({
                     '%name%': '<b>' ~ include('insights/frames/_group_name.html.twig', {synergy: best}) ~ '</b>',
-                    '%percent%': (-best.effect.effect * 100)|round,
+                    '%percent%': (-best.effect * 100)|round,
                 })|raw }}
-                {%- if best.speedVsAlone is not null %} {{ 'insights.pairs.takeaway.alone'|trans({'%times%': best.speedVsAlone|format_number({fraction_digit: 1})}) }}{% endif -%}
+                {%- set best_filtered = frame.filtered(best.teamId) -%}
+                {%- if best_filtered is not null and best_filtered.speedVsAlone is not null %} {{ 'insights.pairs.takeaway.alone'|trans({'%times%': best_filtered.speedVsAlone|format_number({fraction_digit: 1})}) }}{% endif -%}
             {%- else -%}
-                {{ 'insights.pairs.takeaway.none_stands_out'|trans }}
+                {{ 'insights.pairs.takeaway.none_stands_out_yet'|trans }}
             {%- endif -%}
             {%- if apart %} {{ 'insights.pairs.takeaway.apart'|trans({'%name%': '<b>' ~ include('insights/frames/_group_name.html.twig', {synergy: apart}) ~ '</b>'})|raw }}{% endif -%}
         </p>
 
         <div class="ins-two">
             <div>
-                {% for list in [{key: 'pairs', items: synergy.pairs}, {key: 'teams', items: synergy.teams}] %}
-                    {% if list.items is not empty %}
-                        <p class="ins-listh">{{ ('insights.pairs.list.' ~ list.key)|trans }}</p>
-                        <div class="ins-saxis" aria-hidden="true"><span></span><span class="ins-saxis__scale"><span>{{ 'insights.pairs.axis.slower'|trans }}</span><span>{{ 'insights.pairs.axis.faster'|trans }}</span></span><span class="ins-saxis__n">{{ 'insights.skills.axis.results'|trans }}</span><span></span></div>
-                        <div class="ins-smap" data-testid="insights-pairs-{{ list.key }}">
-                            {% for group in list.items %}
-                                {% set verdict = verdict_style[group.verdict.value] %}
-                                <a class="ins-srow" href="{{ path('puzzling_team_detail', {teamId: group.teamId}) }}">
-                                    <span class="ins-srow__label">
-                                        {{- include('insights/frames/_group_name.html.twig', {synergy: group}) -}}
-                                        {%- if group.size > 2 %} <span class="ins-chip ins-chip--small">{{ 'insights.pairs.team_of'|trans({'%count%': group.size}) }}</span>{% endif -%}
-                                    </span>
-                                    <span class="ins-strip ins-strip--{{ verdict }}" aria-hidden="true">
-                                        {% if group.effect is not null %}
-                                            {% set low = max(-range, min(range, group.effect.low)) %}
-                                            {% set high = max(-range, min(range, group.effect.high)) %}
-                                            {% set effect = max(-range, min(range, group.effect.effect)) %}
-                                            <span class="ins-strip__range" style="left: {{ ((range - high) / (2 * range) * 100)|round(1) }}%; width: {{ ((high - low) / (2 * range) * 100)|round(1) }}%"></span>
-                                            <span class="ins-strip__dot" style="left: {{ ((range - effect) / (2 * range) * 100)|round(1) }}%"></span>
-                                        {% endif %}
-                                    </span>
-                                    <span class="ins-srow__n">{{ group.resultsCount }}</span>
-                                    <span class="ins-stag ins-stag--{{ verdict }}">
-                                        {%- if group.effect is not null and group.verdict.value in ['great_match', 'faster_apart'] -%}
-                                            {{ ins.signed_percent(-group.effect.effect) }} · {% endif -%}
-                                        {{ ('insights.pairs.verdict.' ~ group.verdict.value)|trans }}
-                                    </span>
-                                </a>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endfor %}
-                <p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>
+                <p class="ins-listh">{{ 'insights.pairs.synergy.title'|trans }}</p>
+                {% if together.isEmpty %}
+                    <p class="ins-note" data-testid="insights-together-none">{{ 'insights.pairs.synergy.none'|trans }}</p>
+                {% else %}
+                    {% for list in [{key: 'pairs', items: together.pairs}, {key: 'teams', items: together.teams}] %}
+                        {% if list.items is not empty %}
+                            <p class="ins-listh ins-listh--sub">{{ ('insights.pairs.list.' ~ list.key)|trans }}</p>
+                            <ul class="ins-list" data-testid="insights-together-{{ list.key }}">
+                                {% for line in list.items %}
+                                    {% set verdict = line.verdict.value %}
+                                    <li class="ins-row ins-row--together" data-testid="insights-together-row">
+                                        <a class="ins-row__link" href="{{ path('puzzling_team_detail', {teamId: line.teamId}) }}">
+                                            <span class="ins-row__main">
+                                                <span class="ins-row__name">
+                                                    {{- include('insights/frames/_group_name.html.twig', {synergy: line}) -}}
+                                                    {%- if line.size > 2 %} <span class="ins-chip ins-chip--small">{{ 'insights.pairs.team_of'|trans({'%count%': line.size}) }}</span>{% endif -%}
+                                                </span>
+                                                <span class="ins-row__meta">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
+                                                {% if context.predictionsAllowed and line.ruleSeconds is not null %}
+                                                    <span class="ins-row__meta" data-testid="insights-together-paces">{{ 'insights.pairs.synergy.paces'|trans({'%time%': line.ruleSeconds|estimate_time, '%pieces%': line.piecesCount}) }}</span>
+                                                {% endif %}
+                                            </span>
+                                            <span class="ins-row__num{{ verdict == 'great_match' ? ' ins-row__num--faster' : '' }}" data-testid="insights-together-verdict">
+                                                {%- if line.effect is not null and verdict in ['great_match', 'faster_apart'] -%}
+                                                    {{ (verdict == 'great_match' ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower')|trans({'%percent%': (line.effect|abs * 100)|round}) }}
+                                                {%- endif -%}
+                                                <small>
+                                                    {{- ('insights.pairs.verdict.' ~ verdict)|trans -}}
+                                                    {%- if line.effect is not null and line.earlyRead %} · {{ 'insights.pairs.synergy.early'|trans }}{% endif -%}
+                                                </small>
+                                            </span>
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    {% endfor %}
+                    {% set costs = [] %}
+                    {% for size, cost in together.coordination %}
+                        {% set costs = costs|merge([(size == 2 ? 'insights.pairs.synergy.cost.pair' : (size >= 6 ? 'insights.pairs.synergy.cost.team_more' : 'insights.pairs.synergy.cost.team'))|trans({'%size%': size, '%percent%': (cost * 100)|round})]) %}
+                    {% endfor %}
+                    <p class="ins-note" data-testid="insights-together-note">
+                        {{- 'insights.pairs.synergy.note'|trans({'%costs%': costs is empty ? '-' : costs|join(', ')}) -}}
+                        {%- if together.all|filter(l => l.effect is not null and l.earlyRead) is not empty %} {{ 'insights.pairs.synergy.early_note'|trans }}{% endif -%}
+                    </p>
+                {% endif %}
             </div>
             <div>
-                {% set together = groups|filter(g => g.speedVsAlone is not null)|sort((a, b) => b.speedVsAlone <=> a.speedVsAlone) %}
-                {% if together is not empty %}
-                    {% set max_speed = max(together|map(g => g.speedVsAlone)|merge([2])) %}
+                {% set alone = groups|filter(g => g.speedVsAlone is not null)|sort((a, b) => b.speedVsAlone <=> a.speedVsAlone) %}
+                {% if alone is not empty %}
+                    {% set max_speed = max(alone|map(g => g.speedVsAlone)|merge([2])) %}
                     <p class="ins-listh">{{ 'insights.pairs.together.title'|trans }}</p>
                     <ul class="ins-bars" data-testid="insights-pairs-together">
-                        {% for group in together|slice(0, 8) %}
+                        {% for group in alone|slice(0, 8) %}
                             <li class="ins-bars__row">
                                 <span class="ins-bars__label">{{ include('insights/frames/_group_name.html.twig', {synergy: group}) }}</span>
                                 <span class="ins-bars__track" aria-hidden="true"><span style="width: {{ (group.speedVsAlone / max_speed * 100)|round }}%"></span></span>
@@ -127,6 +146,9 @@
                         </ul>
                     {% endif %}
                 {% endfor %}
+                {% if synergy.bestPairResults is not empty or synergy.bestTeamResults is not empty %}
+                    <p class="ins-note">{{ 'insights.pairs.note'|trans }}</p>
+                {% endif %}
             </div>
         </div>
     {% endif %}

@@ -329,7 +329,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
     /**
      * Insights' pairs & teams frame (InsightsPairsFrameController, the player's own page): a private partner who has not
-     * let the viewer see them is "Hidden Puzzler" - no name, no player id, in the lists and the takeaway (printed with
+     * let the viewer see them is "Hidden Puzzler" - no name, no player id, in the lists, "How you do together" (the pair/team
+     * model's synergy, LineUpSynergies) and the takeaway (printed with
      * |raw); once the partner puts the viewer on their allow list, the viewer is a friend and sees the name. Self-only:
      * the stranger and the friend are the same viewer before and after the allow list.
      */
@@ -343,7 +344,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $this->joinInsightsLadder($browser, $viewer, 'Canary private pair', function (Connection $connection) use ($partner): void {
                 $connection->executeStatement('UPDATE puzzling_team SET name = NULL');
                 $connection->executeStatement("UPDATE player SET name = 'Canary Private Partner', is_private = true WHERE id = :id", ['id' => $partner]);
-            });
+            }, fitGroupModel: true);
             $url = '/en/insights/pairs-and-teams?period=all';
 
             // A stranger to the partner
@@ -353,6 +354,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString('Canary Private Partner', $content, 'The pairs frame names a private partner to a stranger.');
             self::assertStringNotContainsString($partner, $content, 'The pairs frame carries a private partner\'s id.');
             self::assertStringContainsString('Hidden Puzzler', $crawler->filter('[data-testid="insights-pairs-takeaway"]')->text(), 'No canary: the takeaway does not name the pair.');
+            self::assertStringContainsString('Hidden Puzzler', $crawler->filter('[data-testid="insights-together-pairs"]')->text(), 'No canary: "How you do together" does not list the pair.');
 
             // A friend: on the partner's allow list
             self::getContainer()->get(Connection::class)->executeStatement(
@@ -363,6 +365,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('Canary Private Partner', $crawler->filter('[data-testid="insights-pairs-takeaway"]')->text(), 'The friend sees the name.');
+            self::assertStringContainsString('Canary Private Partner', $crawler->filter('[data-testid="insights-together-pairs"]')->text(), 'The friend sees the name in "How you do together".');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

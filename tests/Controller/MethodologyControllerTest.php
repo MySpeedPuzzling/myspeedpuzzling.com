@@ -16,4 +16,33 @@ final class MethodologyControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
     }
+
+    /**
+     * How pair and team estimates work (docs/features/pair-team-predictions/README.md "As built (step 6)"): the four
+     * parts in plain words, rough estimates, the freeze - and no hit rate or "half land inside" claim for them until
+     * live rows confirm the windows (STATUS.md "Gate verdict"). In every locale.
+     */
+    public function testExplainsPairAndTeamEstimatesWithoutAHitRate(): void
+    {
+        $browser = self::createClient();
+
+        foreach (['/en/methodology', '/metodologie', '/de/methodik', '/es/metodologia', '/fr/methodologie', '/ja/方法論'] as $url) {
+            $crawler = $browser->request('GET', $url);
+            $this->assertResponseIsSuccessful($url);
+
+            $section = $crawler->filter('#pair-team-estimates[data-testid="methodology-pair-team"]');
+            self::assertCount(1, $section, $url);
+            self::assertCount(4, $section->filter('ol li'), $url . ': paces combined, coordination per size, history together, own earlier time');
+            self::assertCount(1, $section->filter('a[href$="/insights"]'), $url . ': the Insights link');
+            self::assertDoesNotMatchRegularExpression('/\d\s?[%％]/u', $section->text(), $url . ': no hit rate in any locale');
+        }
+
+        $text = $browser->request('GET', '/en/methodology')->filter('#pair-team-estimates')->text();
+        self::assertStringContainsString('6 months ago counts half as much', $text);
+        self::assertStringContainsString('marked as rough and shows no likely window', $text);
+        self::assertStringContainsString('never changes later', $text);
+        self::assertStringNotContainsString('half of', $text, 'no "1 in 2" claim for pairs and teams');
+        self::assertStringNotContainsString('8 in 10', $text);
+        self::assertDoesNotMatchRegularExpression('/\d+ ?%/', $text, 'no hit rate');
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
+use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -288,7 +289,7 @@ final class CompetitionManagementApiTest extends WebTestCase
         self::assertSame('revealed', $this->json()['outcome']);
         self::assertNotNull($this->revealAt($roundPuzzleId));
         // Still hidden on the rest of the site - the other round holds it
-        self::assertNotNull($this->connection()->fetchOne('SELECT hide_until FROM puzzle WHERE id = :id AND hide_until > NOW()', ['id' => CompetitionApiFixture::PUZZLE_HIDDEN_ENTIRELY]));
+        self::assertNotNull($this->connection()->fetchOne('SELECT hide_until FROM puzzle WHERE id = :id AND hide_until > ' . TestClock::SQL_NOW, ['id' => CompetitionApiFixture::PUZZLE_HIDDEN_ENTIRELY]));
     }
 
     public function testAStartWithoutRevealStartsAndRevealsNothing(): void

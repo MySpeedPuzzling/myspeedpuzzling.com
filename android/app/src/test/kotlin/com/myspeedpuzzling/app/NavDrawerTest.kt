@@ -96,4 +96,31 @@ class NavDrawerTest {
         // Below 33 Back is a plain cancel already - the window's own (scaled) animation
         assertFalse(DrawerBack.closesAtOnce(animatorsEnabled = false, sdkInt = 32))
     }
+
+    // Jan 2026-12-12: a scroll that drifted towards the edge folded the drawer
+    @Test
+    fun tooShortAMoveIsNotDecidedYetAndIsDecidedBeforeTheSheetCouldCapture() {
+        val slop = 16f
+        // A scroll's first pixels are often sideways jitter: not decided yet
+        assertNull(DrawerDrag.intent(dx = -10f, dy = 2f, touchSlop = slop))
+        // The sheet captures once dx alone passes a slop: by then the distance has, so the answer is there
+        assertEquals(DrawerDrag.Intent.SCROLL, DrawerDrag.intent(dx = -10f, dy = 13f, touchSlop = slop))
+        assertEquals(DrawerDrag.Intent.CLOSE, DrawerDrag.intent(dx = -17f, dy = 0f, touchSlop = slop))
+    }
+
+    @Test
+    fun aScrollThatDriftsTowardsTheEdgeStaysAScroll() {
+        assertEquals(DrawerDrag.Intent.SCROLL, DrawerDrag.intent(dx = -40f, dy = 60f, touchSlop = 16f))
+        assertEquals(DrawerDrag.Intent.SCROLL, DrawerDrag.intent(dx = -40f, dy = -60f, touchSlop = 16f))
+        // At 45° and at 35° it is a scroll too: only a clearly sideways swipe closes
+        assertEquals(DrawerDrag.Intent.SCROLL, DrawerDrag.intent(dx = -30f, dy = 30f, touchSlop = 16f))
+        assertEquals(DrawerDrag.Intent.SCROLL, DrawerDrag.intent(dx = -40f, dy = 28f, touchSlop = 16f))
+    }
+
+    @Test
+    fun aClearlySidewaysSwipeClosesInEitherDirection() {
+        assertEquals(DrawerDrag.Intent.CLOSE, DrawerDrag.intent(dx = -40f, dy = 10f, touchSlop = 16f))
+        // Right-to-left: the drawer is on the right and closes towards it
+        assertEquals(DrawerDrag.Intent.CLOSE, DrawerDrag.intent(dx = 40f, dy = -10f, touchSlop = 16f))
+    }
 }

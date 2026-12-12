@@ -326,16 +326,16 @@ bottom:
 2. **Your account** (`native-more-account`): two columns of compact tiles (icon + label of up to two lines) - the web
    avatar dropdown's own items, then Membership (app-only: a member's status page, or the store paywall when the binary
    sells - D5).
-3. **Moderation** (moderators and admins, `native-more-moderation`) and **Admin** (admins, `native-more-admin`): the
+3. **Explore** (`native-more-explore`): events, leaderboards, marketplace, stopwatch, scanning, compare, partner finder,
+   latest times, What next? (guests - a player has it in Your account), all achievements, artists, brands, improve
+   puzzles, WJPC.
+4. **Moderation** (moderators and admins, `native-more-moderation`; after Explore since 2026-12-12 - Jan: the site's own pages first) and **Admin** (admins, `native-more-admin`): the
    web header's key menu as tiles - Moderation = what a moderator has there (the guide, change / merge requests,
    approvals, artists, time verification, passed to the team), Admin = every admin-only tool (box-text mismatches,
    vouchers, referrals, competition approvals, artist claims, e-mail audit, moderation, OAuth2 requests, community
    moderators, free trial, store subscriptions, API usage, duplicate results, claim blocks). The web's English labels,
    each queue with the web's count badge (same `queue-count-*` test id, number and colour). See "One list for the key
    menu and the sheet" below.
-4. **Explore** (`native-more-explore`): events, leaderboards, marketplace, stopwatch, scanning, compare, partner finder,
-   latest times, What next? (guests - a player has it in Your account), all achievements, artists, brands, improve
-   puzzles, WJPC.
 5. **Learn and take part** (`native-more-learn`): pages to read as chips - Getting started and How progress works (for a
    player from the dropdown's list, for a guest written out, plus the import guide), guides, FAQ, difficulty and
    rating, feature requests, for organizers / artists / developers.
@@ -2326,6 +2326,16 @@ leading ☰ or the drawer to a build that would draw it wrong.
   and a Back without a gesture on 34+), which no animation scale reaches. `MspSideSheetDialog` therefore registers a
   Back callback above the sheet's (`PRIORITY_OVERLAY`) when animators are off and cancels the dialog at once
   (`DrawerBack.closesAtOnce`, unit-tested). Dragging the sheet closed follows the finger and stays.
+- **Scrolling the drawer never closes it** (Jan 2026-12-12: a scroll that drifted towards the edge folded the menu;
+  "as long as it starts right to left it prevents scrolling"). Material 1.12's `SideSheetBehavior` captures the sheet as
+  soon as the finger has moved a touch slop sideways, however far it moved down (`ViewDragHelper.checkTouchSlop` tests
+  only dx for a sheet without a vertical range), and the WebView never asks its parents to keep out.
+  `MspSideSheetDialog.dispatchTouchEvent` sees the window's touches before the behavior: once the finger has moved a
+  slop (never later than the behavior could capture) `DrawerDrag.intent` decides - CLOSE only within ~30° of the
+  horizontal (|dx| > 1.75 × |dy|, either direction for RTL), else SCROLL, which turns `behavior.isDraggable` off until
+  the finger lifts (on again before the lift reaches the behavior, so it clears its ignore flag). Unit-tested in
+  `NavDrawerTest`; walked on the emulator (Android 16, 2026-12-12): a swipe 23° off vertical scrolls the menu, a
+  sideways swipe closes it.
 
 **Server:**
 
@@ -2337,14 +2347,16 @@ leading ☰ or the drawer to a build that would draw it wrong.
 - `native/_nav_buttons.html.twig`: with `top-bar` + `nav-drawer` on Android the menu button is `data-side="left"
   data-style="drawer"` with the title `native_chrome.buttons.open_menu` (6 locales) on every page with a bar; every
   other shell gets the right ☰ "More" as before (`NativeChromeTest::testTheNavigationDrawerOfShellsThatAdvertiseIt`).
-- `native/more.html.twig` on `/menu` for such a shell: `.native-menu-drawer` (M3-styled tiles: icon over label, two
-  columns, a label may wrap to two balanced lines, a press ripple, section headings in title-small) and
+- `native/more.html.twig` on `/menu` for such a shell: `.native-menu-drawer` (M3-styled tiles, two columns, a press
+  ripple, section headings in title-small; since 2026-12-12 - Jan: "the items feel pretty big" - compact: icon beside
+  the label, 48 dp high, 13 px label on up to two lines, a word too long for its line hyphenated by `hyphens: auto` in
+  the page's language - English fits a 304 dp drawer whole, "Veranstaltungen" breaks at 304 dp) and
   `data-native-menu-current-value` = the page under the drawer from the visit's `Referer` - only a path of this host,
   in the menu's language through the router (`/en/events` → `/eventy` in Czech); a page of the menu itself or an unknown
   path marks nothing (`NativeMoreController::pageUnderTheMenu()`). A language switch inside the drawer is a replace
   visit whose `Referer` is the menu, so the drawer's language links carry the page on as `?under=` (same checks); `native_menu_controller.js` marks that tile or chip `aria-current="page"`
-  (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (the
-  tiles are vertical); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
+  (exact path, else the longest prefix). The word check that turns the sheet into one column is off in the drawer (a
+  long word is hyphenated instead); a text scale ≥ 1.25 still gives one column. Slim content as the sheet (Variant C): the account
   block on top is the guest's sign-in card; a signed-in player's things stay on the Me tab.
 - Web, iOS and Android without `nav-drawer` render byte for byte as before (checked by rendering hub, FAQ, puzzle,
   Puzzlers, events, a profile, `/menu`, `/more`, welcome for web, iOS, iOS 1.0.0, Android with and without `top-bar`,

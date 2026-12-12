@@ -83,23 +83,6 @@
             </ul>
         {% endif %}
 
-        {# The web's key menu, for the same people: "Moderation" (the moderators' queues and guide) and, for admins, "Admin"
-           (every admin tool) - the same list (_admin_menu_items.html.twig, NativeAdminMenuParityTest) with the same
-           permission checks and queue counts (one GetAdminQueueCounts statement) #}
-        {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
-            {% set queue_counts = admin_queue_counts(is_granted('ADMIN_ACCESS')) %}
-            <h2 class="native-menu-heading">{{ 'native_chrome.more.moderation'|trans }}</h2>
-            <ul class="native-menu-tiles" data-testid="native-more-moderation">
-                {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'moderation'}) }}
-            </ul>
-            {% if is_granted('ADMIN_ACCESS') %}
-                <h2 class="native-menu-heading">{{ 'native_chrome.more.admin'|trans }}</h2>
-                <ul class="native-menu-tiles" data-testid="native-more-admin">
-                    {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'admin'}) }}
-                </ul>
-            {% endif %}
-        {% endif %}
-
         <h2 class="native-menu-heading">{{ 'native_chrome.more.explore'|trans }}</h2>
         <ul class="native-menu-tiles" data-testid="native-more-explore">
             {{ menu.tile(path('events'), 'bi-calendar3', 'menu.events'|trans) }}
@@ -122,6 +105,24 @@
             {{ menu.tile(path('puzzles_needing_improvement'), 'bi-wrench', 'native_app.menu.short.improve_puzzles'|trans) }}
             {{ menu.tile(path('wjpc_hub'), 'bi-globe', 'native_app.menu.short.wjpc'|trans) }}
         </ul>
+
+        {# The web's key menu, for the same people, after Explore (Jan 2026-12-12: the site's own pages first): "Moderation"
+           (the moderators' queues and guide) and, for admins, "Admin" (every admin tool) - the same list
+           (_admin_menu_items.html.twig, NativeAdminMenuParityTest) with the same permission checks and queue counts (one
+           GetAdminQueueCounts statement) #}
+        {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+            {% set queue_counts = admin_queue_counts(is_granted('ADMIN_ACCESS')) %}
+            <h2 class="native-menu-heading">{{ 'native_chrome.more.moderation'|trans }}</h2>
+            <ul class="native-menu-tiles" data-testid="native-more-moderation">
+                {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'moderation'}) }}
+            </ul>
+            {% if is_granted('ADMIN_ACCESS') %}
+                <h2 class="native-menu-heading">{{ 'native_chrome.more.admin'|trans }}</h2>
+                <ul class="native-menu-tiles" data-testid="native-more-admin">
+                    {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'admin'}) }}
+                </ul>
+            {% endif %}
+        {% endif %}
 
         {# Pages to read, not places to use: chips #}
         <h2 class="native-menu-heading">{{ 'native_app.menu.learn'|trans }}</h2>

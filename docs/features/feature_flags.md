@@ -312,17 +312,18 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   the last solve, `RepeatSkillModel` - first tries are v7's and stay labelled 7, repeats are labelled 8; until the
   candidate's fit carries the v8 repeat model `v8` shows v7's repeats - `ShownPredictionModel::effective()`) or `v9`
   (v8 whose repeats are corrected by explicit terms, `RepeatCorrectionModel` - repeats labelled 9, first tries v7's;
-  until the fit carries `repeat_correction` `v9` shows v8's repeats; a candidate, not shown anywhere yet).
+  until the fit carries `repeat_correction` `v9` shows v8's repeats).
   `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9"
 - **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
   value is `v3`**. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
   its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
-  and v8 test again plus v9's own - with `v9`). Production: `v8` since
+  and v8 test again plus v9's own - with `v9`). Production: `v9` since 2026-12-12 evening (Jan; lily e538b8a, after #812 +
+  the long-gap fade #824 and the refit with it - README "Candidate v9"); `v8` earlier on
   2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
   175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
-- **Rollback:** set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
+- **Rollback:** `v8` (or `v7`) undoes v9 / v8 at once the same way; set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
   (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown

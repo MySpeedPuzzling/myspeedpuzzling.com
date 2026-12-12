@@ -278,6 +278,15 @@ HTTP/1.1 200 OK
                 </div>
             </div>
         </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body py-3">
+                    <code class="text-warning fw-bold">competitions:write</code>
+                    <span class="badge bg-info ms-2">{{ 'for_developers.scope_auth_code_only'|trans }}</span>
+                    <p class="text-muted mb-0 mt-1 fs-sm">{{ 'request_api_access.scope_competitions_write'|trans }}</p>
+                </div>
+            </div>
+        </div>
     </div>
 
     <h2 class="h4 mb-3"><i class="bi bi-list-check me-2"></i>{{ 'for_developers.endpoints_title'|trans }}</h2>
@@ -359,6 +368,15 @@ HTTP/1.1 200 OK
                             'GET /api/v1/series',
                             'GET /api/v1/leagues',
                             'GET /api/v1/leagues/{id}',
+                        ]},
+                        {title: 'for_developers.table_section_competition_management', access: me, endpoints: [
+                            'GET /api/v1/competitions/{competitionId}/manage/rounds',
+                            'POST /api/v1/competitions/{competitionId}/manage/round-puzzles/{roundPuzzleId}/reveal',
+                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/start',
+                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/schedule',
+                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/cancel',
+                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/stop',
+                            'POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/reset',
                         ]},
                     ] %}
                     <tbody>

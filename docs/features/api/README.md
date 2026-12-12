@@ -43,10 +43,11 @@ Built on `league/oauth2-server-bundle`. Supports two flows:
 | `collections:read` | Read the puzzle library - collections, wishlist, unsolved puzzles, lend/borrow list, sell/swap list, library summary | Yes | Yes |
 | `solving-times:write` | Create and edit solving times | Yes | No |
 | `collections:write` | Create, edit, delete collections and items | Yes | No |
+| `competitions:write` | Manage the competitions the user organises: read their rounds with the secret puzzles, reveal a puzzle now, run the round stopwatch - see [Competition management](#competition-management-organisers-only) | Yes | No |
 
 The list lives in the `OAuth2Scope` enum (`src/Value/OAuth2Scope.php`), which also feeds
-`league_oauth2_server.scopes.available`. `OAuth2Scope::requiresUserContext()` marks the two write
-scopes as auth-code-only, and `OAuth2ClientCredentialsScopeSubscriber` (`OAuth2Events::SCOPE_RESOLVE`)
+`league_oauth2_server.scopes.available`. `OAuth2Scope::requiresUserContext()` marks the write
+scopes (`solving-times:write`, `collections:write`, `competitions:write`) as auth-code-only, and `OAuth2ClientCredentialsScopeSubscriber` (`OAuth2Events::SCOPE_RESOLVE`)
 **strips them from every `client_credentials` token** instead of failing the request — the bundle
 grants *everything the client holds* when no `scope` parameter is sent, so a hard error would break
 parameter-less machine-token calls from clients approved for write scopes (RFC 6749 §3.3 permits
@@ -139,6 +140,90 @@ hand-typed `SOLVING_TIMES` variant silently matched nothing until 2026-08 (PR #1
   - After reveal, everything is visible. This behavior is covered by dedicated tests in `CompetitionDetailEndpointTest`.
 - **Series** (`GET /api/v1/series`, added 2026-10 with [high-frequency series](../events-page/high-frequency-series.md), P16): every **publicly visible** series of competitions - never a draft, one waiting for approval or a rejected one - by name, `{ "count": N, "series": [ ... ] }`. The competition list holds one-time events only, so this is where a client finds the `series_id` to link a solving time to. Each item: `id`, `name`, `shortcut`, `slug`, `logo`, `is_online`, `location`, `country_code`, `link` (with `utm_source`, like the competition list), `organization_name` (only for a publicly visible organization), `editions_count` (its publicly visible editions, undated ones included - `0` is a valid series too), `next_date` / `last_date` (days, `YYYY-MM-DD`: the first day of the soonest edition starting after today / of the latest edition that is over; an edition held today is in neither; an edition without dates is dated by its first round). One statement (`GetApiSeriesList`, `SeriesEditionDays`) whatever the number of series - `SeriesListEndpointTest`. No `access_control` row: the operation's own `IS_AUTHENTICATED_FULLY` answers 401 without a token; any token (a `client_credentials` one too) may list.
 - **Leagues** (`GET /api/v1/leagues`, `GET /api/v1/leagues/{id}`, added 2026-12 with [leagues](../leagues/README.md)): read-only. The **list** holds the published leagues whose home (a series or an organization) is publicly visible - exactly the gate of the league's public page, so a listed league never 404s - by name, `{ "count": N, "leagues": [{id, name, slug, category, description, home {kind, id, name, slug, organization_name}}] }`; `?series=` narrows it to the leagues of one series, `?organization=` to an organization's own leagues and those of its series (an id that is no uuid = 400); `organization_name` is null unless the series' organization is publicly visible. One statement (`GetApiLeagueList`). The **detail** is the league's public view as the token's player sees it (`LeagueReader::publicView(id, playerId)`), like the rest of v1: a team with a member the player blocked is left out of the tables, the others keep their places; a private profile shows its `player_code` only to a player on its allow list; a `client_credentials` token has no player = what a guest sees. `rules` (`{key, params}` per family - keys are open, new ones may appear; param names in snake_case, `params` always an object, `{}` without params), `weeks` (position, label, starts_on, counts), `tables` per division (`format`, `provisional`, rows with `rank`, `name`, `side`, `people` [{name, country, player_code}], `total` + `total_text`, `played`, `kept`, `cells` per week: `status`, `value` + `value_text`, `dropped`, `played_twice`, `with_substitute`, `make_up`), `side_tables`, `awards`. Every number comes raw in its table's `format` (`seconds`, `points`, `basis_points` = 97.50 % as 9750, `count`, `hundredths`) and as text formatted from the format alone (`LeagueValueText`) - never by a strategy key. Only nights whose results are published count. A whitelist: no id but the league's and its home's, no team, division, round, participant or puzzle id, no ticket; a private profile is a name without `player_code`. Unpublished league, hidden home, unknown id = 404; a draft organization of the home is never named. `LeaguesApiV1Test`, canaries in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`.
+
+### Competition management (organisers only)
+
+Added 2026-12-12 ("automated via API"): an organiser who runs a competition with their own tooling (timer, stream
+overlay) automates the reveal of the secret round puzzles and the round stopwatch instead of clicking "Reveal now" /
+"Start" on the website. Every action dispatches **the very message the website's button dispatches**, with the same
+checks and the same live pushes after the commit - nothing here reveals more than the website would for the same
+action. Code: `src/Api/V1/Managed*`, `RevealRoundPuzzleNow*`, `*RoundStopwatchInput`, `ScheduleRoundStartInput`,
+`CancelRoundStartInput`, `RoundStopwatchActionProcessor`, `src/Services/Api/ManagedCompetitionAccess.php`,
+`ManagedRoundsReader.php`, `ApiRoundStopwatchActions.php`; tests `CompetitionManagementApiTest`.
+
+| Method | Endpoint | Website equivalent |
+|--------|----------|--------------------|
+| GET | `/api/v1/competitions/{competitionId}/manage/rounds` | the round puzzles page + stopwatch control page (read) |
+| POST | `/api/v1/competitions/{competitionId}/manage/round-puzzles/{roundPuzzleId}/reveal` | "Reveal now" (`RevealRoundPuzzleNow`) |
+| POST | `/api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/start` | "Start" (`StartRoundStopwatch`) |
+| POST | `/api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/schedule` | "Start in 10 s" / "Start at" (`ScheduleRoundStart`) |
+| POST | `/api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/cancel` | "Cancel the start" (`CancelRoundStart`) |
+| POST | `/api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/stop` | "Stop" (`StopRoundStopwatch`) |
+| POST | `/api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/reset` | "Reset" (`ResetRoundStopwatch`) |
+
+**Who:** a PAT, or an OAuth2 token issued to a user (authorization code) with `competitions:write`
+(`ManagedCompetitionAccess::SECURITY`). A `client_credentials` token never: the `access_control` row
+`^/api/v1/competitions/[^/]+/manage` asks for `ROLE_PAT` / `ROLE_OAUTH2_USER` (403 before any id is looked at) and the
+scope is stripped from such tokens anyway. A token without the scope: 403, also for a competition that does not exist.
+Then the token's player must be an organiser of the competition - exactly `GetCompetitionPermissions::canEditCompetition()`
+of the website's organiser pages (creator, maintainers, the series' and the organization's team). **Admin rights are
+not carried by a token**: an admin who does not organise the event gets the same 404 (the website's voter lets admins
+in; the API fails closed). Unknown, malformed, not-managed ids and a round or round puzzle of another competition all
+answer the same 404 - checked first, before any confirmation or state check, so nobody learns whether a competition,
+a round or a secret puzzle exists. Drafts and events waiting for approval are managed too (no visibility gate - the
+organiser manages them on the website as well).
+
+**Read** (`GET …/manage/rounds`, `Cache-Control: private, no-store`): `{ "competition_id", "rounds": [ … ] }`, rounds by
+start, from the organiser pages' queries (`GetCompetitionRoundsForManagement`, `GetRoundPuzzlesForManagement`,
+`GetRoundStopwatchState`). Each round: `id`, `name`, `starts_at`, `minutes_limit`, `category`, `stopwatch`
+(`status` null / `scheduled` / `running` / `stopped`, `started_at`, `stopped_at`, `minutes_limit`, `as_of`),
+`reveals_on_stopwatch_start` (the round puzzle ids a stopwatch start with `reveal_puzzles: true` would reveal right
+now - secret, reveal mode `stopwatch`, still hidden) and `puzzles` in the organiser's order: `round_puzzle_id`,
+`puzzle_id`, `name`, `pieces_count`, `image`, `manufacturer_name`, `position`, `label`, `secret`, `hide_mode`
+(`entirely` / `image_only` / null), `reveal_mode` (`automatic` / `scheduled` / `manual` / `stopwatch`), `reveals_at`
+(this round's moment, null = none yet), `hidden` (this round still keeps it secret), `waits_for_stopwatch_start`,
+`status` + `status_until` (the effective visibility the page shows: `not_secret` / `revealed` / `hidden` /
+`image_hidden`) and `held_by_another_round`. The secret puzzles are listed with name and picture - organisers see them
+on the round puzzles page; nobody else ever reaches this answer.
+
+**Actions** answer `200` `{ "outcome", "round" }` - the round read again from the database after the action (never
+built from the request). Outcomes: `revealed`, `already_revealed`, `started`, `already_running`, `scheduled`,
+`cancelled`, `stopped`, `reset`. Refusals change nothing: `409` `application/problem+json` whose `type` is
+`/errors/<code>` and whose `detail` explains it; `422` for invalid input.
+
+- **Reveal now** `{"confirm": true}` - the website always asks "Reveal this puzzle now?", so without `confirm: true` it
+  is `409 /errors/confirmation_required`. Where the page asks the "held" question instead (another round keeps the
+  puzzle hidden everywhere else for longer - `held_by_another_round`, `RoundPuzzleStatus` `heldByAnotherRound &&
+  heldLonger`) it also needs `"confirm_held_by_another_round": true` (else `409 /errors/held_by_another_round`): it then
+  reveals the puzzle on this round only, like the website. A puzzle already revealed: `200` `already_revealed`, nothing
+  moves (the handler refuses to move a passed reveal moment). After a reveal the round's results pages get the reveal
+  push (`OfficialResultsLiveUpdates::puzzlesRevealed()`), as from the website.
+- **Start** `{}` or `{"reveal_puzzles": true, "expected_round_puzzle_ids": ["…"]}`. The website confirms "Reveal the
+  puzzles" with the hash of the list its page showed (`SecretRevealPreview::stopwatchStartHash()`); a client cannot
+  compute it, so it sends the round puzzle ids it expects to reveal. They must be **exactly** the rows waiting for the
+  stopwatch start now (`CompetitionRoundPuzzle::waitsForStopwatchStart()` - the round's `reveals_on_stopwatch_start`),
+  case ignored, else `409 /errors/reveal_changed_meanwhile` (the detail names the list now; nothing starts). Then the
+  processor computes the hash of what it just checked and dispatches it; the handler checks it again under its locks, so
+  a change in between refuses too (fail closed). `reveal_puzzles: true` without a list, a list without
+  `reveal_puzzles: true`, or an id twice = `422`. Without `reveal_puzzles` nothing is revealed. **What the client
+  confirms** is the set of puzzles - not the scope (how far each comes out on the rest of the site) nor the stopwatch
+  state the website's hash also covers; the stopwatch's own refusals still apply (`start_scheduled` while a countdown
+  runs, `ended_use_reset` for an online round that ended, …, the `RoundStopwatchRefusal` values as codes).
+  **Idempotent**: a start of a running stopwatch changes and reveals nothing (`already_running`) - the website's double
+  click. A delay of the stopwatch reveal (if the round has one) applies automatically - the handlers decide the moment.
+- **Schedule** exactly one of `countdown_seconds` (1-3600, the next whole second at least that far ahead) or
+  `starts_at` (ISO 8601 **with its offset** - a wall time without one is refused, never guessed), plus the same
+  `reveal_puzzles` / `expected_round_puzzle_ids`: the puzzles come out at the scheduled moment and stay hidden until
+  then. A countdown already scheduled is moved (as on the website; with the tick its reveal moves with it).
+- **Cancel** `{}` - a countdown called off before its moment; its reveal ahead is taken back. `409 too_late_to_cancel`
+  once the round runs.
+- **Stop** / **Reset** `{"confirm": true}` (the website asks first; else `409 /errors/confirmation_required`). Reset
+  never hides a puzzle already revealed; it is refused for an online round with official results (`results_confirmed`).
+
+Pushes after the commit, as from the website's controls (`ApiRoundStopwatchActions` mirrors
+`AbstractRoundStopwatchController::act()`): the public stopwatch topic on every stopwatch action, the superseded time
+proposals after a reset, the reveal push after a start with `reveal_puzzles`. Rate limits: none beyond the fair use
+policy, like every write of v1. Counted in the usage statistics like every operation (by URI template).
 
 ### Puzzle Endpoints (any authenticated token)
 
@@ -503,6 +588,7 @@ Access control:
 - `^/api/v1/players/.*/statistics` → `ROLE_OAUTH2_STATISTICS:READ`
 - `^/api/v1/players/.*/collections` → `ROLE_OAUTH2_COLLECTIONS:READ`
 - `^/api/v1/players/.*/(library|wishlist|unsolved-puzzles|lend-borrow|sell-swap)` → `ROLE_OAUTH2_COLLECTIONS:READ` (the puzzle library)
+- `^/api/v1/competitions/[^/]+/manage` → `ROLE_PAT` or `ROLE_OAUTH2_USER` (competition management - a user behind the token; the operations add `competitions:write` and the organiser check). Above the next row - the first match wins
 - `^/api/v1/competitions` → `IS_AUTHENTICATED_FULLY` (PAT or any OAuth2 token, no specific scope)
 - `^/api/v1/puzzles` → `IS_AUTHENTICATED_FULLY` (PAT or any OAuth2 token, no specific scope; members-only parts of the response are gated per token owner inside the providers)
 - `/api/v1/series` has no `access_control` row - its operation's own `security: IS_AUTHENTICATED_FULLY` (PAT or any OAuth2 token, no specific scope; 401 without a token - `SeriesListEndpointTest`)

@@ -287,6 +287,14 @@ return App::config([
                 'path' => '^/api/v1/players/.*/(library|wishlist|unsolved-puzzles|lend-borrow|sell-swap)',
                 'roles' => [OAuth2Scope::CollectionsRead->role()],
             ],
+            // Competition management (docs/features/api/README.md "Competition management"): a user behind the token,
+            // like /me - a client_credentials token is refused here with a 403, before any id is looked at. The
+            // operations add the competitions:write scope (or a PAT) and the organiser check (404). Must stay above
+            // ^/api/v1/competitions - the first matching rule wins.
+            [
+                'path' => '^/api/v1/competitions/[^/]+/manage',
+                'roles' => [PatUser::ROLE, OAuth2User::ROLE],
+            ],
             [
                 'path' => '^/api/v1/competitions',
                 'roles' => [AuthenticatedVoter::IS_AUTHENTICATED_FULLY],

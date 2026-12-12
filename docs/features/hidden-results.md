@@ -338,7 +338,7 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
   row gone or not waiting → nothing; due (round `starts_at`, else `release_at`, ≤ now) → `ReleaseHiddenResult`; not due
   and `dueAt` = the stored `release_at` (the row's live message) → `FollowRoundOfHiddenResult` stores the round's new
   start as `release_at` and queues a new message; any other (an older message) → dropped.
-- **The safety net:** `myspeedpuzzling:release-hidden-results` **every 15 minutes** (lily cron `9-59/15 * * * *`, added
+- **The safety net:** `myspeedpuzzling:release-hidden-results` **every 15 minutes** (lily cron `4-59/15 * * * *`, added
   after deploy - it lives in the lily.srv repo): one statement (`GetDueHiddenResults`: waiting and
   `COALESCE(round.starts_at, release_at) <= now`), each id → `ReleaseHiddenResult`, one failure never stops the others.
   **Worst case 15 minutes late** - a round moved earlier (its live message still waits for the old start) or a lost

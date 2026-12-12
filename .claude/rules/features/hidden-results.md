@@ -30,7 +30,7 @@ puzzles, P4 "My attempts" not yet.
   all again, copies photos, finishes a stopwatch now, queues the release.
 - **Release:** `ReleaseHiddenResultWhenDue` (async + `DelayStamp`, queued on save / Change time / not-first-try) = the
   precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every
-  15 min (lily `9-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):
+  15 min (lily `4-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):
   the normal add with the stored id, `SolvingTimeAlreadySaved` = success, extras replayed (custom values, photos 2-5,
   "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting; first try taken →
   `needs_attention` + `HiddenResultNeedsAttention` (one tap "Show it as not a first try"); a final refusal listed in

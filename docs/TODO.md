@@ -6,8 +6,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Hidden results P1 (`docs/features/hidden-results.md` §15, 2026-12-11)
 
-- [ ] lily cron after deploy: `9-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (the safety net; the delayed message is the precision path)
-- [ ] Browser walk of the add form on web, iOS and Android user agents: switch on/off, both modes (a round list, a set time + zone), a photo + photos 2-5, a pair, a refused submit (422 keeps everything), then Show now / Change time / Delete on the profile
+- [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)
+- [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
+- [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
 - [ ] P2 API v1 (§4), P3 secret puzzles (§8), P4 "My attempts" row (§12)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)

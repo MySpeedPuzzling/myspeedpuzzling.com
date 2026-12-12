@@ -11264,7 +11264,7 @@ online_rounds:
             with_link: "Avec un lien personnel : %with_link% sur %going%."
             not_entered: "[0,1]%count% participant n'est pas encore dans cette manche. Son lien ouvre la compétition, mais il ne participera à cette manche qu'une fois que vous l'y aurez ajouté.|]1,Inf[%count% participants ne sont pas encore dans cette manche. Leurs liens ouvrent la compétition, mais ils ne participeront à cette manche qu'une fois que vous les y aurez ajoutés."
             enter: "Les ajouter dans le tableau des participants"
-            later_links: "Les personnes qui rejoignent l'événement plus tard d'elles-mêmes reçoivent leur lien aussitôt – sur la page de l'événement (« Ouvrir ma page de compétition »). Celles que vous ajoutez dans le tableau des participants reçoivent le leur quand vous ouvrez la page « Chronométrage en ligne », son CSV ou ses codes QR – c'est de là que vous les leur distribuez."
+            later_links: "Les personnes qui rejoignent l'événement plus tard d'elles-mêmes reçoivent leur lien aussitôt – sur la page de l'événement (« Ouvrir ma page de compétition »). Celles que vous ajoutez dans le tableau des participants reçoivent aussi le leur aussitôt – vous les leur distribuez depuis la page « Chronométrage en ligne » de l'événement (la liste, son CSV ou ses codes QR)."
         in_use:
             round_category: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour les manches en solo, la manche reste donc en solo."
             event_in_person: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour un événement en ligne, l'événement reste donc en ligne."

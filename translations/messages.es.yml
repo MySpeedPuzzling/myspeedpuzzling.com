@@ -11269,7 +11269,7 @@ online_rounds:
             with_link: "Con enlace personal: %with_link% de %going%."
             not_entered: "{1}1 persona que va aún no está inscrita en esta ronda. Su enlace abre la competición, pero solo compite en esta ronda cuando la inscribas.|[0,Inf[%count% personas que van aún no están inscritas en esta ronda. Sus enlaces abren la competición, pero solo compiten en esta ronda cuando las inscribas."
             enter: "Inscríbelos en la hoja de participantes"
-            later_links: "Quienes se apunten más tarde por su cuenta reciben su enlace al instante, en la página del evento («Abrir mi página de competición»). Quienes añadas en la hoja de participantes reciben el suyo cuando abras la página «Cronometraje en línea», su CSV o sus códigos QR: desde ahí se los repartes."
+            later_links: "Quienes se apunten más tarde por su cuenta reciben su enlace al instante, en la página del evento («Abrir mi página de competición»). Quienes añadas en la hoja de participantes también reciben el suyo al instante: se los repartes desde la página «Cronometraje en línea» del evento (la lista, su CSV o sus códigos QR)."
         in_use:
             round_category: "El cronometraje en línea está activado en %rounds%: solo funciona en rondas individuales, así que la ronda sigue siendo individual."
             event_in_person: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que el evento sigue siendo en línea."

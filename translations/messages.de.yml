@@ -11269,7 +11269,7 @@ online_rounds:
             with_link: "Mit persönlichem Link: %with_link% von %going%."
             not_entered: "{1}1 Person der Veranstaltung ist in dieser Runde noch nicht eingetragen. Deren Link öffnet den Wettbewerb, aber an dieser Runde nimmt sie erst teil, wenn Sie sie eintragen.|[0,Inf[%count% Personen der Veranstaltung sind in dieser Runde noch nicht eingetragen. Deren Links öffnen den Wettbewerb, aber an dieser Runde nehmen sie erst teil, wenn Sie sie eintragen."
             enter: "In der Teilnehmertabelle eintragen"
-            later_links: "Wer sich später selbst anmeldet, bekommt den Link sofort – auf der Veranstaltungsseite („Meine Wettbewerbsseite öffnen“). Personen, die Sie in der Teilnehmertabelle hinzufügen, bekommen ihren Link, sobald Sie die Seite „Online-Zeitmessung“, deren CSV-Datei oder deren QR-Codes öffnen – von dort aus verteilen Sie die Links."
+            later_links: "Wer sich später selbst anmeldet, bekommt den Link sofort – auf der Veranstaltungsseite („Meine Wettbewerbsseite öffnen“). Personen, die Sie in der Teilnehmertabelle hinzufügen, bekommen ihren Link ebenfalls sofort – Sie verteilen die Links von der Seite „Online-Zeitmessung“ der Veranstaltung aus (die Liste, ihre CSV-Datei oder ihre QR-Codes)."
         in_use:
             round_category: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei Solo-Runden, daher bleibt die Runde solo."
             event_in_person: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei einer Online-Veranstaltung, daher bleibt die Veranstaltung online."

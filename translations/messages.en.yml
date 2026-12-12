@@ -11515,7 +11515,7 @@ online_rounds:
             with_link: "With a personal link: %with_link% of %going%."
             not_entered: "{1}1 person going is not entered in this round yet. Their link opens the competition, but they compete in this round only once you enter them.|[0,Inf[%count% people going are not entered in this round yet. Their links open the competition, but they compete in this round only once you enter them."
             enter: "Enter them in the participants sheet"
-            later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs when you open the Online timing page, its CSV or its QR codes - you hand those out from there."
+            later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs at once too - you hand those out from the event's Online timing page (the list, its CSV or its QR codes)."
         in_use:
             round_category: "Online timing is on for %rounds% - its people already have their links, so the round keeps its category."
             event_in_person: "Online timing is on for %rounds% - it works only at an online event, so the event stays online."

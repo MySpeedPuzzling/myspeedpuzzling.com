@@ -11267,7 +11267,7 @@ online_rounds:
             with_link: "S osobním odkazem: %with_link% z %going%."
             not_entered: "{1}Jeden účastník události ještě není zařazen do tohoto kola. Odkaz mu otevře soutěž, ale v tomto kole bude soutěžit, až ho zařadíte.|[2,4]%count% účastníci události ještě nejsou zařazeni do tohoto kola. Odkazy jim otevřou soutěž, ale v tomto kole budou soutěžit, až je zařadíte.|[0,Inf[%count% účastníků události ještě není zařazeno do tohoto kola. Odkazy jim otevřou soutěž, ale v tomto kole budou soutěžit, až je zařadíte."
             enter: "Zařadit je v tabulce účastníků"
-            later_links: "Kdo se na událost později přihlásí sám, dostane svůj odkaz hned - na stránce události („Otevřít mou soutěžní stránku“). Lidé, které přidáte v tabulce účastníků, ho dostanou, až otevřete stránku Online časomíra, její CSV nebo QR kódy - odtud je pak rozdáte."
+            later_links: "Kdo se na událost později přihlásí sám, dostane svůj odkaz hned - na stránce události („Otevřít mou soutěžní stránku“). Lidé, které přidáte v tabulce účastníků, ho dostanou také hned - rozdáte je ze stránky Online časomíra u události (seznam, jeho CSV nebo QR kódy)."
         in_use:
             round_category: "Online časomíra je zapnutá (%rounds%) - funguje jen pro sólová kola, proto kolo zůstává sólové."
             event_in_person: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto událost zůstává online."

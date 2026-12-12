@@ -9,7 +9,9 @@ that would otherwise be forgotten. Newest section on top.
 - [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
 - [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
-- [ ] P2 API v1 (§4), P3 secret puzzles (§8), P4 "My attempts" row (§12)
+- [x] P2 API v1 (§4, §16) - built 2026-12-12
+- [ ] P3 secret puzzles (§8), P4 "My attempts" row (§12)
+- [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
 

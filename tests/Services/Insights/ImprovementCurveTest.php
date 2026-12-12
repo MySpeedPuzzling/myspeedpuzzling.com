@@ -11,6 +11,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\Insights\InsightsPuzzleRef;
 use SpeedPuzzling\Web\Results\Insights\PaceHistoryRow;
+use SpeedPuzzling\Web\Results\Insights\QualifyingFirstTry;
 use SpeedPuzzling\Web\Services\Insights\ImprovementCurve;
 use SpeedPuzzling\Web\Tests\InsightsPaceSeeding;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
@@ -95,6 +96,78 @@ final class ImprovementCurveTest extends KernelTestCase
         self::assertNull(ImprovementCurve::fromRows($rows)->sizes[0]->plateau);
     }
 
+    public function testThePaceOnAPuzzleOfAverageDifficulty(): void
+    {
+        // Five easy first tries, then hard ones: the pace rises although every time is the same on an average puzzle
+        $start = new DateTimeImmutable('2025-01-01 10:00:00');
+        $firstTries = [];
+        $rows = [];
+
+        for ($count = 1; $count <= 20; $count++) {
+            $easy = $count <= 5;
+            $at = $start->modify("+{$count} days");
+            $firstTries[] = new QualifyingFirstTry(500, $at, $easy ? 3200 : 5000, $easy ? 0.8 : 1.25);
+
+            if ($count >= 5) {
+                $rows[] = $this->row(500, $at, $count <= 10 ? 3200 : 5000, $count, $count === 5 ? null : 0.0);
+            }
+        }
+
+        // A first try on a puzzle not rated yet has no difficulty to take out: left out of this line only
+        $firstTries[] = new QualifyingFirstTry(500, $start->modify('+21 days'), 9000, null);
+        $rows[] = $this->row(500, $start->modify('+21 days'), 5000, 21, 0.0);
+
+        $median = static function (array $solves, DateTimeImmutable $at): int {
+            $seconds = array_column($solves, 'seconds');
+            sort($seconds);
+
+            return $seconds[intdiv(count($seconds), 2)];
+        };
+
+        $size = ImprovementCurve::fromRows($rows, $firstTries, $median)->sizes[0];
+
+        self::assertCount(17, $size->averagePuzzlePoints, 'every first try from the 5th, fewer than the cap');
+        self::assertSame(5, $size->averagePuzzlePoints[0]->firstTries);
+        self::assertSame(21, $size->averagePuzzlePoints[16]->firstTries);
+        foreach ($size->averagePuzzlePoints as $point) {
+            self::assertSame(4000, $point->paceSeconds);
+        }
+        self::assertEqualsWithDelta(0.0, $size->averagePuzzleChange, 1e-12);
+
+        // The typical newcomer starts from the first pace on an average puzzle, not from the easy first few
+        self::assertTrue($size->typicalFromAveragePuzzle);
+        self::assertSame(4000, $size->typicalCurve[0]->paceSeconds);
+
+        // Without the line (free players, no first tries): as before
+        $plain = ImprovementCurve::fromRows($rows)->sizes[0];
+        self::assertSame([], $plain->averagePuzzlePoints);
+        self::assertNull($plain->averagePuzzleChange);
+        self::assertFalse($plain->typicalFromAveragePuzzle);
+        self::assertSame(3200, $plain->typicalCurve[0]->paceSeconds);
+    }
+
+    public function testTheAveragePuzzleLineHasAtMostSixtyPoints(): void
+    {
+        $start = new DateTimeImmutable('2024-01-01 10:00:00');
+        $firstTries = [];
+
+        for ($count = 1; $count <= 500; $count++) {
+            $firstTries[] = new QualifyingFirstTry(500, $start->modify("+{$count} hours"), 3000, 1.0);
+        }
+
+        $calls = 0;
+        $points = ImprovementCurve::averagePuzzlePoints($firstTries, static function (array $solves) use (&$calls): int {
+            $calls++;
+
+            return 3000;
+        });
+
+        self::assertCount(ImprovementCurve::AVERAGE_PUZZLE_MAX_POINTS, $points);
+        self::assertSame(ImprovementCurve::AVERAGE_PUZZLE_MAX_POINTS, $calls);
+        self::assertSame(5, $points[0]->firstTries);
+        self::assertSame(500, $points[count($points) - 1]->firstTries);
+    }
+
     public function testOneStatementFromThePaceHistory(): void
     {
         self::bootKernel();
@@ -121,6 +194,12 @@ final class ImprovementCurveTest extends KernelTestCase
         self::assertCount(1, is_array($queries) ? $queries : []);
         self::assertSame(1, $curve->sizes[0]->jumpsCount);
         self::assertSame('Pace puzzle', $curve->sizes[0]->biggestJumps[0]->puzzle?->name);
+
+        // With the "on an average puzzle" line (members): one more statement, the qualifying first tries
+        $holder->reset();
+        $builder->build($player, withAveragePuzzle: true);
+        $queries = $holder->getData()['default'] ?? [];
+        self::assertCount(2, is_array($queries) ? $queries : []);
     }
 
     private function row(int $piecesCount, DateTimeImmutable $at, int $pace, int $count, null|float $step): PaceHistoryRow

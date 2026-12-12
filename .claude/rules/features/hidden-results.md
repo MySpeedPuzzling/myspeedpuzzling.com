@@ -11,8 +11,8 @@ paths:
 
 # Hidden results ("Don't show this result yet")
 
-Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2, §17 = as built P4). P1 (web)
-built 2026-12-11, P2 (API v1) and P4 (owner polish) 2026-12-12; P3 secret puzzles not yet.
+Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2, §8 = as built P3, §17 = as
+built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (owner polish) 2026-12-12.
 
 - **The model:** a hidden result is **no result** until its moment - a `hidden_result` row (versioned JSON payload
   `Value\HiddenResultPayload`, `v: 1`; id = the add form's `time_id` = the future result's id), its photos in
@@ -32,7 +32,7 @@ built 2026-12-11, P2 (API v1) and P4 (owner polish) 2026-12-12; P3 secret puzzle
   precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every
   15 min (lily `4-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):
   the normal add with the stored id, `SolvingTimeAlreadySaved` = success, extras replayed (custom values, photos 2-5,
-  "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting; first try taken →
+  "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting (P3 below); first try taken →
   `needs_attention` + `HiddenResultNeedsAttention` (one tap "Show it as not a first try"); a final refusal listed in
   `PERMANENT_REFUSALS` → `needs_attention`; anything else → waits (warning). Before the add: unreadable payload →
   `needs_attention`; the id in `solving_time_graveyard` (deleted since) → row goes, nothing re-added; a kept photo that
@@ -55,13 +55,25 @@ built 2026-12-11, P2 (API v1) and P4 (owner polish) 2026-12-12; P3 secret puzzle
   built from the row. `GET/PATCH/DELETE /api/v1/me/hidden-results[/{id}]` reuse `GetHiddenResults::forPlayer()` and the
   P1 messages (co-puzzler rows read-only, `is_owner: false`; PATCH/DELETE tracker only, others 404). Scope =
   `solving-times:write` (no `results:write`); the list also `results:read`. Kill switch off = the create's fields 422,
-  management keeps working.
+  management keeps working. A secret puzzle: saved hidden for its organisers like the website (`assertPuzzleUsableBy`,
+  404 for others); the list's `waits_for_reveal` / `reveals_at` never on a masked row.
+- **Secret round puzzles (P3, §8):** a player who sees the puzzle before its reveal (`SecretPuzzleAccess`: admins, its
+  adder, the competition's maintainers) saves it hidden - the add form's notice is the offer
+  (`secret_puzzle.save_hidden_until_reveal`), a submit with the switch skips the puzzle refusal, `SaveHiddenResultHandler`
+  uses `assertPuzzleUsableBy()` (anybody else `PuzzleNotFound`); the add handlers still refuse everybody. **Any valid
+  moment is kept as chosen - shown at the later of it and the reveal**, enforced only at the release (never refused,
+  never stored raised: reveals move, a round's start is before its automatic reveal). Owner told by one rule,
+  `HiddenUntil::waitsForReveal()` + `SecretPuzzleAccess` (flash `saved_reveal`, badge `until_reveal`, never computed
+  elsewhere). Release: `waitsForReveal()` before the photos are read → `WaitingForReveal` (quiet: no bell, no log);
+  `ReleaseHiddenResultWhenDueHandler` alone chains one message per delayed message for a stored reveal + 1 s; manual / stopwatch / an
+  earlier "Reveal now" = the sweep (≤ 15 min). Block: `secretStateAmongFor()` - seen = named + reveal badge, hidden from
+  the viewer = masked without the reveal moment. A puzzle typed as new is public at once - the field's help says so.
 - **P4 (§17):** "My attempts" on the puzzle page - `PuzzleTimes::$myHiddenAttempts` (`_attempt_row.html.twig`, every
   tab, outside the attempts count), read only when `PlayerProfile::$hasHiddenResults`, then one statement
-  `GetHiddenResults::ofPuzzleFor()` (puzzle_id index; no row while the puzzle is secret - `PuzzleSecrecy`);
+  `GetHiddenResults::ofPuzzleFor()` (puzzle_id index; no row while the puzzle is secret - `PuzzleSecrecy`, also for its organisers: P3 rows wait in the block);
   "Would be #N of M" / "Your best time stays faster" from the leaderboard rows already loaded (before the viewer's
   filters, no statement); tracker = links (Edit, Change time, the block), co-puzzler read-only. **Edit** = page
   `hidden_result_edit` (own small form, tracker only, others 404) → `EditHiddenResult` (locked like the save) →
   `ApiHiddenResultCheck::assertSavable()` on the rebuilt add message + a waiting first try among the other rows →
-  `HiddenResult::changeValues()`; stale pace / duplicate / first-try answers dropped, moment + status kept; 422 on a
+  `HiddenResult::changeValues()` (a secret puzzle: `assertPuzzleUsableBy` like the save); stale pace / duplicate / first-try answers dropped, moment + status kept; 422 on a
   refusal, 303 to the block. API PATCH = moment only (TODO).

@@ -31,4 +31,21 @@ readonly final class GroupRowPrediction
         public null|array $baselineWindow,
     ) {
     }
+
+    /**
+     * Whether a SHOWN estimate is rough (no "likely" 50 % range, no certainty word): the model's own flag (expected
+     * error above GroupPredictionModel::ROUGH_ERROR), and always a prediction on a puzzle without any difficulty (no
+     * solves, no picture estimate) unless it starts from the line-up's own earlier time - those first tries landed only
+     * 35-39 % inside the 50 % window on every split (docs/features/pair-team-predictions/STATUS.md "Gate verdict after
+     * step 1"). The stored replay rows keep the model's flag as it is; the forward path and the frozen shown
+     * prediction read this.
+     */
+    public function shownAsRough(): bool
+    {
+        if ($this->rough !== false) {
+            return true;
+        }
+
+        return $this->source === 'none' && $this->kind !== GroupReplay::KIND_OWN;
+    }
 }

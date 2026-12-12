@@ -26,7 +26,10 @@ use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Results\PuzzleCatalogueLinks;
 use SpeedPuzzling\Web\Results\PuzzleMarketplaceOffer;
 use SpeedPuzzling\Web\Services\CatalogueStatsProvider;
+use SpeedPuzzling\Web\Services\Insights\EstimateCardBuilder;
 use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Value\EstimateCardRequest;
+use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -55,6 +58,7 @@ final class PuzzleDetailController extends AbstractController
         readonly private CatalogueStatsProvider $catalogueStatsProvider,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private EstimateCardBuilder $estimateCardBuilder,
         readonly private GetPuzzlesNeedingImprovement $getPuzzlesNeedingImprovement,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
         readonly private PuzzleQaFeature $puzzleQaFeature,
@@ -115,6 +119,21 @@ final class PuzzleDetailController extends AbstractController
             $collectionContext = $this->resolvePersonalEstimates->collectionContext($loggedPlayer, $estimate);
         }
 
+        // The card's Solo · Pair · Team switch (docs/features/pair-team-predictions/README.md): a choice made in the
+        // apps' native chooser comes back as a visit of this page (`estimates`, `estimates_team`, `estimates_with`)
+        $estimateCard = $estimates !== null && $loggedPlayer !== null
+            ? $this->estimateCardBuilder->build(
+                $loggedPlayer,
+                $puzzleId,
+                $puzzle->piecesCount,
+                $estimates,
+                LineUpKind::fromQuery($request->query->get('estimates')),
+                $request->query->getString('estimates_team') ?: null,
+                EstimateCardRequest::fromQuery($request->query->all()['estimates_with'] ?? null),
+                $collectionContext,
+            )
+            : null;
+
         // Only a brand × pieces page can be at stake, and the brand hub stats
         // (which tell whether it is indexable) are cached per brand for 6 hours
         $brandHub = null;
@@ -173,6 +192,7 @@ final class PuzzleDetailController extends AbstractController
             'puzzle_difficulty' => $puzzleDifficulty,
             'estimates' => $estimates,
             'estimate_collection_context' => $collectionContext,
+            'estimate_card' => $estimateCard,
             'show_seo_sections' => $showSeoSections,
             'related' => $showSeoSections ? $this->getRelatedPuzzles->forPuzzleCached($puzzle->manufacturerId, $puzzle->piecesCount, $puzzleId) : null,
             'puzzle_summary' => $this->getPuzzleSummary->forPuzzle($puzzleId),

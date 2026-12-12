@@ -2619,7 +2619,7 @@ badges:
         "text": "Ein Schwierigkeitssymbol bei jedem Puzzle, ein Schwierigkeitsfilter und Sortierung nach leichtesten oder schwersten zuerst."
       "predictions":
         "title": "Deine Leistungsstufe und voraussichtliche Zeiten"
-        "text": "Wie lange ein Puzzle bei dir dauern sollte und ob du es geschlagen hast, sobald du deine Zeit einträgst."
+        "text": "Wie lange ein Puzzle bei dir dauern sollte, allein oder mit deinem Paar oder Team, und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
         "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und jede Zahl im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
@@ -7365,6 +7365,9 @@ comparison_similar:
         recent_none_detail: "Zuletzt innerhalb des letzten Jahres gelöst"
 
 puzzle_picker:
+    solving:
+        label: "Wer puzzelt? %who%"
+        budget_solo: "Das Zeitbudget nutzt deine Solo-Zeiten."
     draw:
         caption_1: "Ich mische Ihr Regal…"
         caption_2: "Warten Sie's ab…"
@@ -8590,6 +8593,8 @@ puzzle_names:
   "not_revealed_yet_manual": "Dieses Puzzle ist noch geheim, bis der Veranstalter es enthüllt – Sie können es danach hinzufügen."
   "times_after_reveal": "Dieses Puzzle ist bis zur Enthüllung (%time%) noch geheim – Zeiten können Sie danach speichern."
   "times_after_reveal_manual": "Dieses Puzzle ist noch geheim, bis der Veranstalter es enthüllt – Zeiten können Sie danach speichern."
+  "save_hidden_until_reveal": "Dieses Puzzle ist bis zur Enthüllung (%time%) noch geheim – Sie können Ihr Ergebnis aber schon jetzt mit „Dieses Ergebnis noch nicht zeigen“ speichern; es wird nach der Enthüllung gezeigt."
+  "save_hidden_until_reveal_manual": "Dieses Puzzle ist noch geheim, bis der Veranstalter es enthüllt – Sie können Ihr Ergebnis aber schon jetzt mit „Dieses Ergebnis noch nicht zeigen“ speichern; es wird nach der Enthüllung gezeigt."
   "held_elsewhere": "Ein weiteres Puzzle dieser Runde ist bis zur Enthüllung (%time%) noch geheim – es erscheint hier, und Zeiten können eingetragen werden, erst danach."
   "held_elsewhere_manual": "Ein weiteres Puzzle dieser Runde ist noch geheim, bis der Veranstalter es enthüllt – es erscheint hier, und Zeiten können eingetragen werden, erst danach."
   "not_revealed_yet_title": "Noch nicht enthüllt"
@@ -11969,6 +11974,55 @@ insights:
             likely_easiest_1: "Wahrscheinlich das leichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
             likely_easiest_2: "Wahrscheinlich das zweitleichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
             likely_easiest_3: "Wahrscheinlich das drittleichteste Puzzle mit %pieces% Teilen in deiner Sammlung"
+    line_up:
+        switch_label: "Schätzung für"
+        tab:
+            solo: "Solo"
+            pair: "Paar"
+            team: "Team"
+        with: "mit %names%"
+        change: "Ändern, wer puzzelt"
+        state:
+            together: "{1}1 gemeinsam · gemessen|[0,Inf[%count% gemeinsam · gemessen"
+            members: "Aus dem Tempo von euch allen"
+            own_time: "Aus deinem eigenen Tempo"
+        basis:
+            together: "{1}Aus eurem 1 gemeinsamen Ergebnis.|[0,Inf[Aus euren %count% gemeinsamen Ergebnissen."
+            members: "Aus dem eigenen Tempo jeder Person."
+            own_time: "Aus deinem eigenen Tempo."
+        for_you_two: "≈ %time% für euch zwei"
+        for_your_team: "≈ %time% für dein Team"
+        rough: "Eine grobe Schätzung · noch zu wenig gemeinsame Daten"
+        none: "Für diese Besetzung gibt es noch keine Schätzung."
+        alone: "Allein ≈ %time%"
+        empty:
+            pair: "Noch kein Paar. Trag eine Zeit mit jemandem ein, dann erscheint es hier."
+            team: "Noch kein Team. Trag eine Zeit als Team ein, dann erscheint es hier."
+        choose_people: "Personen wählen…"
+        fastest: "am schnellsten"
+        shown_now: "(gerade gezeigt)"
+        row:
+            together: "{1}1 gemeinsam|[0,Inf[%count% gemeinsam"
+            never: "Noch nie gemeinsam gepuzzelt"
+            no_estimate: "noch keine Schätzung"
+        chooser:
+            title: "Schätzung für"
+        people:
+            title: "Personen wählen"
+            hint: "Leute, mit denen du puzzelst oder denen du folgst und die eigene Zeiten haben."
+            none: "Noch niemand zur Auswahl. Personen erscheinen hier, sobald sie eigene Zeiten haben."
+            submit: "Schätzung zeigen"
+        estimates_for:
+            title: "Schätzungen für"
+            hint: "Wessen Zeiten deine Listen zeigen: nur deine oder die eines Paares oder Teams, mit dem du puzzelst."
+            sheet_title: "Schätzungen zeigen für"
+            solo: "Nur ich"
+            solo_short: "Du"
+            you_and: "Du + %names%"
+            control: "Schätzungen für: %who%"
+            none: "Noch keine Paare oder Teams."
+        a11y:
+            line: "Schätzung für dich mit %names%"
     meta_title: "Deine Einblicke"
     title: "Dein Puzzeln, erklärt"
     lead: "Nur deine eigenen Ergebnisse, verglichen mit den anderen, die das jeweilige Puzzle gelegt haben, und mit deinem üblichen Tempo. Wähle eine Frage oder scrolle durch."
@@ -12176,7 +12230,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 Ergebnis, das schnellste gegenüber deinem üblichen Tempo zuerst|[0,Inf[%segment%: %count% Ergebnisse, die schnellsten gegenüber deinem üblichen Tempo zuerst"
             more: "{1}und 1 weiteres|[0,Inf[und %count% weitere"
-        note: "Jede Zeile vergleicht diese Ergebnisse mit deinem damaligen üblichen Tempo, ohne die Schwierigkeit des Puzzles und deinen Fortschritt. Der Balken ist der wahrscheinliche Bereich: ein kurzer Balken heißt, wir sind sicher, ein langer noch nicht. Zeilen mit weniger als 5 Ergebnissen fehlen, und eine Zeile wird erst zur Stärke oder Schwachstelle, wenn ihr ganzer Bereich jenseits von ±1,5 % liegt und sie auf 10 Ergebnissen beruht."
+        note: "0 ist dein eigenes übliches Tempo, nicht das anderer Puzzler. Jede Zeit wird zuerst mit der mittleren Solo-Zeit des Puzzles verglichen (das nimmt die Schwierigkeit heraus), dann mit der Mitte deiner eigenen ersten Versuche aus etwa 2½ Monaten davor und danach, sodass auch dein Fortschritt herausfällt; eine Wiederholung wird damit verglichen, wie viel du bei Wiederholungen sonst schneller wirst. Der Balken ist der wahrscheinliche Bereich: ein kurzer Balken heißt, wir sind sicher, ein langer noch nicht. Zeilen mit weniger als 5 Ergebnissen fehlen, und eine Zeile wird erst zur Stärke oder Schwachstelle, wenn ihr ganzer Bereich jenseits von ±1,5 % liegt und sie auf 10 Ergebnissen beruht."
     skill_group:
         brand: "Marke"
         pieces: "Teilezahl"
@@ -12195,7 +12249,7 @@ insights:
         at_event: "Auf einem Event"
         weekend: "Wochenende"
         after_break: "Nach 2+ Wochen Pause"
-        second_of_the_day: "Zweites Puzzle des Tages"
+        second_of_the_day: "Nicht das erste Puzzle des Tages"
         unboxed: "Ohne Vorlagenbild"
     personality:
         rewards_skill: "Belohnt Können"
@@ -12213,7 +12267,7 @@ insights:
         at_event: "auf einem Event"
         weekend: "Wochenende"
         after_break: "nach einer Pause"
-        second_of_the_day: "2. Puzzle des Tages"
+        second_of_the_day: "%count%. Puzzle des Tages"
         unboxed: "ohne Vorlagenbild"
     meta:
         result: "%pieces% Teile · %brand% · %date%"
@@ -12307,6 +12361,7 @@ insights:
             title: "Bremst dich eine Pause?"
             text: "{0}Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit.|{1}Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit - 1 deiner Ergebnisse kam nach einer Pause von zwei Wochen oder mehr.|]1,Inf[Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit - %count% deiner Ergebnisse kamen nach einer Pause von zwei Wochen oder mehr."
         note_logged: "Die Tageszeit ist der Zeitpunkt, an dem du ein Ergebnis am selben Tag eingetragen hast, an dem du es gelegt hast."
+        note_baseline: "0 % ist dein eigenes übliches Tempo, nicht das anderer Puzzler: derselbe Vergleich wie bei Stärken und Schwachstellen. + heißt schneller als sonst, − langsamer."
         note_no_zone: "Stell deine Zeitzone ein, um dein Tempo nach Tageszeit zu sehen."
         set_zone: "Zeitzone einstellen"
     break:
@@ -12577,6 +12632,7 @@ insights:
             curve: "Dein Tempo bei %pieces% Teilen ging über %count% erste Versuche von %first% auf %now%: %change%."
             typical: "Der typische Puzzler ist nach ebenso vielen ersten Versuchen etwa %percent% % schneller."
             plateau: "Seit %date% bleibt es innerhalb von 2 % (%count% erste Versuche)."
+            average_puzzle: "Auf einem Puzzle mittlerer Schwierigkeit ging es von %first% auf %now%: %change%."
         change:
             faster: "%percent% % schneller"
             slower: "%percent% % langsamer"
@@ -12585,6 +12641,9 @@ insights:
         legend:
             you: "Dein Tempo (%pieces% Teile)"
             typical: "Typischer Puzzler vom gleichen Start"
+            average_puzzle: "Dein Tempo auf einem Puzzle mittlerer Schwierigkeit"
+        note_average: "Dein Tempo ist die Mitte deiner ersten Versuche bei dieser Teilezahl, eine Reihe leichter oder schwerer Puzzles verschiebt es also. Die durchgezogene Linie nimmt die Schwierigkeit jedes Puzzles heraus: Sie ist dein Tempo auf einem Puzzle mittlerer Schwierigkeit (noch nicht eingestufte Puzzles fehlen darin)."
+        note_average_typical: "Dein Tempo ist die Mitte deiner ersten Versuche bei dieser Teilezahl, eine Reihe leichter oder schwerer Puzzles verschiebt es also. Die durchgezogene Linie nimmt die Schwierigkeit jedes Puzzles heraus: Sie ist dein Tempo auf einem Puzzle mittlerer Schwierigkeit (noch nicht eingestufte Puzzles fehlen darin). Der typische Puzzler startet dort, wo die durchgezogene Linie beginnt."
         other_sizes: "Andere Teilezahlen"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 erster Versuch|]1,Inf[%first% → %now% · %count% erste Versuche"
         jumps:
@@ -20275,7 +20334,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Dieses Ergebnis noch nicht zeigen"
-        help: "Niemand sieht es bis zu dem Moment, den du wählst - dann wird es als normales Ergebnis hinzugefügt. Bis dahin siehst nur du es, auf deinem Profil."
+        help: "Niemand sieht es bis zu dem Moment, den du wählst - dann wird es als normales Ergebnis hinzugefügt. Bis dahin siehst nur du es, auf deinem Profil. Ein Puzzle, das du hier neu hinzufügst, sehen sofort alle - ein geheimes Wettbewerbspuzzle füge zuerst deiner Runde hinzu."
         mode_time: "Zu einer festen Zeit"
         mode_round: "Wenn ein Event beginnt"
         at: "Zeigen am"
@@ -20301,9 +20360,12 @@ hidden_results:
         edited: "Gespeichert. Es bleibt bis zu seinem Zeitpunkt verborgen."
         saved: "Gespeichert. Verborgen bis %moment% - bis dahin siehst nur du es."
         saved_round: "Gespeichert. Verborgen bis %round% beginnt - bis dahin siehst nur du es."
+        saved_reveal: "Gespeichert. Verborgen bis zur Enthüllung des Puzzles (%moment%) - bis dahin siehst nur du es."
+        saved_reveal_manual: "Gespeichert. Verborgen bis zur Enthüllung des Puzzles - bis dahin siehst nur du es."
         already_saved: "Dieses Ergebnis ist bereits gespeichert und wartet darauf, gezeigt zu werden."
         shown: "Dein Ergebnis wird jetzt gezeigt."
         still_waiting: "Es konnte gerade nicht gezeigt werden - es wartet weiter, wir versuchen es erneut."
+        waiting_for_reveal: "Das Puzzle ist noch geheim - dein Ergebnis wird gezeigt, sobald es enthüllt ist."
         needs_attention: "Es konnte nicht gezeigt werden - sieh dir den Hinweis unten an."
         not_first_try: "Es wird nicht als erster Versuch gezeigt."
         changed: "Der Zeitpunkt wurde geändert."
@@ -20318,6 +20380,8 @@ hidden_results:
         secret_puzzle: "Ein Puzzle, das vorerst geheim bleibt"
         until: "Verborgen bis %moment%"
         until_round: "Verborgen bis %event% beginnt (%moment%)"
+        until_reveal: "Verborgen bis zur Enthüllung des Puzzles (%moment%)"
+        until_reveal_manual: "Verborgen bis zur Enthüllung des Puzzles"
         first_try_taken: "Es konnte nicht gezeigt werden: Inzwischen wurde ein erster Versuch dieses Puzzles gespeichert. Zeige es nicht als ersten Versuch oder lösche es."
         refused: "So konnte es nicht gezeigt werden. Ändere die Zeit oder lösche es."
         show_now: "Jetzt zeigen"

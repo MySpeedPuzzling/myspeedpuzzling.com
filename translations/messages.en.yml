@@ -3180,7 +3180,7 @@ membership:
                 text: "A difficulty icon on every puzzle, a difficulty filter, and sorting by easiest or hardest first."
             predictions:
                 title: "Your skill tier and predicted times"
-                text: "How long a puzzle should take you, and whether you beat it once you add your time."
+                text: "How long a puzzle should take you, alone or with your pair or team, and whether you beat it once you add your time."
             statistics:
                 title: "Statistics with charts and filters"
                 text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and every number against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
@@ -7885,6 +7885,9 @@ comparison_similar:
         recent_none_detail: "Last solved within the past year"
 
 puzzle_picker:
+    solving:
+        label: "Who's solving? %who%"
+        budget_solo: "The time budget uses your solo times."
     draw:
         caption_1: "Shuffling your shelf…"
         caption_2: "Wait for it…"
@@ -9132,6 +9135,8 @@ secret_puzzle:
     not_revealed_yet_manual: "This puzzle is still secret until the organiser reveals it – you can add it after the reveal."
     times_after_reveal: "This puzzle is still secret until %time% – you can save times after the reveal."
     times_after_reveal_manual: "This puzzle is still secret until the organiser reveals it – you can save times after the reveal."
+    save_hidden_until_reveal: "This puzzle is still secret until %time% – you can save your result now with “Don't show this result yet”, and it's shown once the puzzle is revealed."
+    save_hidden_until_reveal_manual: "This puzzle is still secret until the organiser reveals it – you can save your result now with “Don't show this result yet”, and it's shown once the puzzle is revealed."
     held_elsewhere: "One more puzzle of this round is still secret until %time% – it shows here, and times can be logged, after the reveal."
     held_elsewhere_manual: "One more puzzle of this round is still secret until the organiser reveals it – it shows here, and times can be logged, after the reveal."
     not_revealed_yet_title: "Not revealed yet"
@@ -12216,6 +12221,55 @@ insights:
             likely_easiest_1: "Likely the easiest %pieces%-piece puzzle in your collection"
             likely_easiest_2: "Likely the 2nd-easiest %pieces%-piece puzzle in your collection"
             likely_easiest_3: "Likely the 3rd-easiest %pieces%-piece puzzle in your collection"
+    line_up:
+        switch_label: "Whose estimate"
+        tab:
+            solo: "Solo"
+            pair: "Pair"
+            team: "Team"
+        with: "with %names%"
+        change: "Change who is puzzling"
+        state:
+            together: "{1}1 together · measured|[0,Inf[%count% together · measured"
+            members: "From each of you"
+            own_time: "From your own pace"
+        basis:
+            together: "{1}From your 1 result together.|[0,Inf[From your %count% results together."
+            members: "From each person's own pace."
+            own_time: "From your own pace."
+        for_you_two: "≈ %time% for you two"
+        for_your_team: "≈ %time% for your team"
+        rough: "A rough estimate · not enough data together yet"
+        none: "No estimate for this line-up yet."
+        alone: "Alone ≈ %time%"
+        empty:
+            pair: "No pair yet. Add a time with someone and they show up here."
+            team: "No team yet. Add a time as a team and it shows up here."
+        choose_people: "Choose people…"
+        fastest: "fastest"
+        shown_now: "(shown now)"
+        row:
+            together: "{1}1 together|[0,Inf[%count% together"
+            never: "Not puzzled together yet"
+            no_estimate: "no estimate yet"
+        chooser:
+            title: "Predict for"
+        people:
+            title: "Choose people"
+            hint: "People you puzzle with or follow who have times of their own."
+            none: "Nobody to choose yet. People show up here once they have times of their own."
+            submit: "Show the estimate"
+        estimates_for:
+            title: "Estimates for"
+            hint: "Whose times your lists show: yours alone, or a pair or team you puzzle with."
+            sheet_title: "Show estimates for"
+            solo: "Just me"
+            solo_short: "You"
+            you_and: "You + %names%"
+            control: "Estimates for: %who%"
+            none: "No pairs or teams yet."
+        a11y:
+            line: "estimate for you with %names%"
     meta_title: "Your insights"
     title: "Your puzzling, explained"
     lead: "Only your own results, compared with each puzzle's other solvers and with your own usual pace. Pick a question or scroll through."
@@ -12423,7 +12477,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 result, fastest against your usual first|[0,Inf[%segment%: %count% results, fastest against your usual first"
             more: "{1}and 1 more|[0,Inf[and %count% more"
-        note: "Each row compares those results with your usual pace at the time, after taking out puzzle difficulty and your improvement. The bar is the likely range: a short bar means we are sure, a long one not yet. Rows with fewer than 5 results are left out, and a row only becomes a strength or weak spot when its whole range sits beyond ±1.5% and it rests on 10 results."
+        note: "0 is your own usual, not other puzzlers. Each time is first set against the puzzle's median solo time (that takes puzzle difficulty out), then against the middle of your own first tries from about 2½ months either side of it, so your improvement is taken out too; a repeat is set against how much you usually gain on a repeat. The bar is the likely range: a short bar means we are sure, a long one not yet. Rows with fewer than 5 results are left out, and a row only becomes a strength or weak spot when its whole range sits beyond ±1.5% and it rests on 10 results."
     skill_group:
         brand: "Brand"
         pieces: "Piece count"
@@ -12442,7 +12496,7 @@ insights:
         at_event: "At an event"
         weekend: "Weekend"
         after_break: "After a break of 2+ weeks"
-        second_of_the_day: "Second puzzle of the day"
+        second_of_the_day: "Not the first puzzle of the day"
         unboxed: "Without the box"
     personality:
         rewards_skill: "Rewards skill"
@@ -12460,7 +12514,7 @@ insights:
         at_event: "at an event"
         weekend: "weekend"
         after_break: "after a break"
-        second_of_the_day: "2nd puzzle that day"
+        second_of_the_day: "[0,2]2nd puzzle that day|{3}3rd puzzle that day|[4,20]%count%th puzzle that day|[21,Inf[Puzzle no. %count% that day"
         unboxed: "without the box"
     meta:
         result: "%pieces% pc · %brand% · %date%"
@@ -12554,6 +12608,7 @@ insights:
             title: "Does a break slow you down?"
             text: "{0}Your pace after breaks, on each weekday and by the time of day.|{1}Your pace after breaks, on each weekday and by the time of day - 1 of your results came after a break of two weeks or more.|]1,Inf[Your pace after breaks, on each weekday and by the time of day - %count% of your results came after a break of two weeks or more."
         note_logged: "The time of day is when you logged a result on the day you solved it."
+        note_baseline: "0 % is your own usual, not other puzzlers: the same comparison as in strengths and weak spots. + means faster than your usual there, − slower."
         note_no_zone: "Set your time zone to see your pace by the time of day."
         set_zone: "Set your time zone"
     break:
@@ -12824,6 +12879,7 @@ insights:
             curve: "Your %pieces%-piece pace went from %first% to %now% over %count% first tries: %change%."
             typical: "The typical puzzler is about %percent%% faster after as many first tries."
             plateau: "It has stayed within 2% since %date% (%count% first tries)."
+            average_puzzle: "On a puzzle of average difficulty it went from %first% to %now%: %change%."
         change:
             faster: "%percent%% faster"
             slower: "%percent%% slower"
@@ -12832,6 +12888,9 @@ insights:
         legend:
             you: "Your pace (%pieces% pieces)"
             typical: "Typical puzzler from the same start"
+            average_puzzle: "Your pace on a puzzle of average difficulty"
+        note_average: "Your pace is the middle of your first tries at this size, so a run of easy or hard puzzles moves it. The solid line takes each puzzle's difficulty out: it is your pace on a puzzle of average difficulty (puzzles not rated yet are left out of it)."
+        note_average_typical: "Your pace is the middle of your first tries at this size, so a run of easy or hard puzzles moves it. The solid line takes each puzzle's difficulty out: it is your pace on a puzzle of average difficulty (puzzles not rated yet are left out of it). The typical puzzler starts where the solid line starts."
         other_sizes: "Other piece counts"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 first try|]1,Inf[%first% → %now% · %count% first tries"
         jumps:
@@ -20531,7 +20590,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Don't show this result yet"
-        help: "Nobody sees it until the moment you choose - then it's added as a normal result. Until then only you see it, on your profile."
+        help: "Nobody sees it until the moment you choose - then it's added as a normal result. Until then only you see it, on your profile. A puzzle you add here as new is visible to everybody at once - for a secret competition puzzle, add it to your round first."
         mode_time: "At a set time"
         mode_round: "When an event starts"
         at: "Show it on"
@@ -20557,9 +20616,12 @@ hidden_results:
         edited: "Saved. It stays hidden until its moment."
         saved: "Saved. Hidden until %moment% - only you see it until then."
         saved_round: "Saved. Hidden until %round% starts - only you see it until then."
+        saved_reveal: "Saved. Hidden until the puzzle is revealed (%moment%) - only you see it until then."
+        saved_reveal_manual: "Saved. Hidden until the puzzle is revealed - only you see it until then."
         already_saved: "This result is already saved and waiting to be shown."
         shown: "Your result is shown now."
         still_waiting: "It couldn't be shown just now - it keeps waiting, we'll try again."
+        waiting_for_reveal: "This puzzle is still secret - your result is shown once it's revealed."
         needs_attention: "It couldn't be shown - see the note below."
         not_first_try: "It will be shown as not a first try."
         changed: "The time to show it was changed."
@@ -20574,6 +20636,8 @@ hidden_results:
         secret_puzzle: "A puzzle kept secret for now"
         until: "Hidden until %moment%"
         until_round: "Hidden until %event% starts (%moment%)"
+        until_reveal: "Hidden until the puzzle is revealed (%moment%)"
+        until_reveal_manual: "Hidden until the puzzle is revealed"
         first_try_taken: "It couldn't be shown: a first try of this puzzle was saved meanwhile. Show it as not a first try, or delete it."
         refused: "It couldn't be shown as it is. Change the time or delete it."
         show_now: "Show now"

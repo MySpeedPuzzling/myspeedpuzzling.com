@@ -357,6 +357,10 @@
             {% endif %}
         </div>
     {% else %}
+        {# Which line-up the ≈ times on the cards are for (docs/features/pair-team-predictions/README.md D4) #}
+        {% if this.estimates is not null %}
+            <div class="d-flex justify-content-end mb-2">{{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: this.returnUrl}) }}</div>
+        {% endif %}
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
             {% set marketplaceReturnUrl = this.returnUrl %}
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}

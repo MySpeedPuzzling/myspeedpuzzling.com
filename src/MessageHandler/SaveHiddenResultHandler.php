@@ -37,7 +37,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * docs/features/hidden-results.md §3: the waiting row instead of a result. Every refusal comes before anything is
- * written; the photos are copied to private storage last and removed again when the save fails after all.
+ * written; the photos are copied to private storage last and removed again when the save fails after all. A secret
+ * round puzzle is accepted for a player who sees it (§8) - shown no earlier than its reveal.
  */
 #[AsMessageHandler]
 readonly final class SaveHiddenResultHandler
@@ -97,8 +98,10 @@ readonly final class SaveHiddenResultHandler
         $stopwatch = $this->stopwatch($message, $playerId);
         $puzzle = $this->puzzleRepository->get($message->puzzleId);
 
-        // A secret competition puzzle takes nothing personal before its reveal - a hidden result neither (P3 decides more)
-        $this->secretPuzzleAccess->assertPuzzleWritableBy($puzzle, $playerId);
+        // A secret competition puzzle (docs/features/hidden-results.md §8): hidden, only for a player who sees it (its
+        // organisers, admins) - anybody else never learns it exists (PuzzleNotFound). Any valid moment is kept as
+        // chosen: the release waits for the reveal (the add refuses before it), so it is never shown earlier
+        $this->secretPuzzleAccess->assertPuzzleUsableBy($puzzle, $playerId);
 
         [$hiddenUntil, $round] = $this->releaseMoment->confirm($message->hiddenUntil, $playerId);
 

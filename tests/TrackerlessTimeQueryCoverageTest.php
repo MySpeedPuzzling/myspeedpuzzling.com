@@ -89,6 +89,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetCompetitionSlugsForSitemap.php' => self::BACKGROUND,
         'Query/GetContentDigestRecipients.php' => self::OWN,
         'Query/GetCoPuzzlers.php' => self::OWN,
+        'Query/GetViewerLineUps.php' => self::OWN,
         'Query/GetDuplicateCandidates.php' => self::OWN,
         'Query/GetDuplicatePuzzleSignalCandidates.php' => 'Admin: the same person\'s results on two puzzles - a time without a tracker or member is nobody\'s, NULL never pairs with NULL.',
         'Query/GetEventResultClaims.php' => 'Claims of imported event results (docs/features/event-results-import/README.md "Claiming a spot", solo-and-relays.md §1): who holds a spot - a time without a tracker is exactly what it reads, a single person\'s claimer is its tracker (`pst.player_id = :playerId`); the tracker is never joined.',

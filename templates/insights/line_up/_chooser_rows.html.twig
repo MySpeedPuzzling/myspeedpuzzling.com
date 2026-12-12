@@ -1,0 +1,51 @@
+{#
+    The chooser's content (PuzzleLineUpChooserController): the viewer's line-ups of the tab's kind, each with its own ≈ time
+    for the puzzle, the shown one ticked (iOS/web: a checkmark - HIG inset list; Android: a radio - Material 3 single
+    choice), the fastest labelled, "Choose people…" last. Masked members carry no player id anywhere in here (D7).
+    A tap: on the web the card's frame re-renders (`estimate-card`); in the apps the puzzle page below is visited with
+    the choice, replacing it (the sheet closes - the players_scope pattern).
+    Inputs: puzzle (PuzzleOverview), kind (LineUpKind), line_ups, estimates (by index), fastest (index|null), current
+    (team id|null), in_frame (bool)
+#}
+{%- set radio = is_android() -%}
+<ul class="lu-list" data-testid="line-up-chooser-rows">
+    {%- for line_up in line_ups -%}
+        {%- set estimate = estimates[loop.index0] ?? null -%}
+        {%- set is_current = current is not null and line_up.teamId == current -%}
+        {%- set href = in_frame
+            ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId, tab: kind.value, team: line_up.teamId})
+            : path('puzzle_detail', {puzzleId: puzzle.puzzleId, estimates: kind.value, estimates_team: line_up.teamId}) -%}
+        <li>
+            <a class="lu-row{{ is_current ? ' is-current' }}" href="{{ href }}"
+               {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-action="replace"{% endif %}
+               {%- if is_current %} aria-current="true"{% endif %} data-testid="line-up-row">
+                {%- if radio -%}<span class="lu-radio{{ is_current ? ' lu-radio--on' }}" aria-hidden="true"></span>{%- endif -%}
+                {{- include('insights/line_up/_avatars.html.twig', {line_up: line_up}, with_context = false) -}}
+                <span class="lu-row__body">
+                    <span class="lu-row__name">
+                        {{- include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) -}}
+                        {%- if fastest is not null and fastest == loop.index0 %} <span class="lu-fastest" data-testid="line-up-fastest">{{ 'insights.line_up.fastest'|trans }}</span>{% endif -%}
+                    </span>
+                    <small class="lu-row__facts">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
+                </span>
+                <span class="lu-row__time{{ estimate is not null and estimate.rough ? ' lu-row__time--rough' }}">
+                    {%- if estimate is not null -%}
+                        ≈&nbsp;{{ estimate|estimate_time }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
+                    {%- else -%}
+                        <span class="lu-row__no-time">{{ 'insights.line_up.row.no_estimate'|trans }}</span>
+                    {%- endif -%}
+                </span>
+                {%- if not radio and is_current -%}<i class="bi bi-check2 lu-row__check" aria-hidden="true"></i>{%- endif -%}
+                {%- if is_current %}<span class="visually-hidden">{{ 'insights.line_up.shown_now'|trans }}</span>{% endif -%}
+            </a>
+        </li>
+    {%- endfor -%}
+    <li>
+        <a class="lu-row lu-row--action" href="{{ path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, people: 1}) }}" data-testid="line-up-choose-people">
+            {%- if radio -%}<span class="lu-radio lu-radio--blank" aria-hidden="true"></span>{%- endif -%}
+            <span class="lu-avatars" aria-hidden="true"><span class="lu-avatar lu-avatar--add"><i class="bi bi-plus-lg"></i></span></span>
+            <span class="lu-row__body"><span class="lu-row__name">{{ 'insights.line_up.choose_people'|trans }}</span></span>
+            <i class="bi bi-chevron-right lu-row__chevron" aria-hidden="true"></i>
+        </a>
+    </li>
+</ul>

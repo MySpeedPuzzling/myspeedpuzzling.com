@@ -37,6 +37,17 @@ readonly final class SecretPuzzleRefusalMessage
     }
 
     /**
+     * The add form's notice when "Don't show this result yet" is there (docs/features/hidden-results.md §8): an
+     * organiser may save the result now, hidden until the reveal.
+     */
+    public function savedHiddenUntilReveal(PuzzleNotRevealedYet $refusal): string
+    {
+        [$key, $parameters] = $this->translation($refusal, 'secret_puzzle.save_hidden_until_reveal');
+
+        return $this->translator->trans($key, $parameters);
+    }
+
+    /**
      * A round's page that leaves the puzzle out until then: "one puzzle of this round is still secret until …".
      */
     public function heldElsewhere(PuzzleNotRevealedYet $refusal): string

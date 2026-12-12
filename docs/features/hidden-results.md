@@ -1,10 +1,11 @@
 # Hidden results (a result hidden until a set time)
 
 Status: **P1 built** (web, 2026-12-11; branch `feature/hidden-results`), **P2 built** (API v1, 2026-12-12; branch
-`feature/hidden-results-api`), **P4 built** (owner polish, 2026-12-12; branch `feature/hidden-results-polish`). Jan
-decided D1-D7 on 2026-12-11, all as recommended. §1-§14 are the plan; **§15 "As built (P1)", §16 "As built (P2)" and
-§17 "As built (P4)" are the record where they differ** (timing, sweep, first try, names, the API's wire names and
-scope, the "My attempts" row). P3 (secret puzzles) is still to do. In code the feature is called **hidden
+`feature/hidden-results-api`), **P3 built** (secret puzzles, 2026-12-12; branch `feature/hidden-results-secret` - §8 is
+its as-built record), **P4 built** (owner polish, 2026-12-12; branch `feature/hidden-results-polish`). Jan decided D1-D7
+on 2026-12-11, all as recommended. §1-§14 are the plan; **§15 "As built (P1)", §16 "As built (P2)" and §17 "As built
+(P4)" are the record where they differ** (timing, sweep, first try, names, the API's wire names and scope, the "My
+attempts" row). In code the feature is called **hidden
 result** (`hidden_result` table, `HiddenResult*` classes), never "delayed" in anything a person reads.
 
 ## 1. Goal and motivation
@@ -141,7 +142,7 @@ Refusals at release:
 
 | Refused because | What happens |
 |---|---|
-| Puzzle still secret (`PuzzleNotRevealedYet`: manual or stopwatch reveal) | **Wait.** Stays `waiting`, tried again each minute |
+| Puzzle still secret (`PuzzleNotRevealedYet`) | **Wait** (§8 as built: checked before the add, shown right after the reveal) |
 | First try already held (`FirstTryAlreadyTaken`) | `needs_attention` + bell notification. One tap: "Show it as not a first try" |
 | Co-puzzler no longer possible, puzzle gone, a link refused | `needs_attention` + notification: "Change" or "Delete" |
 | A transient error (DB, storage) | Stays `waiting`, logged as warning. The next minute retries |
@@ -207,20 +208,76 @@ rounds have one. So the round option has no zone question. Only the set time nee
 - **All platforms:** after release the block must not show from a cached page. The own profile is dynamic, so check
   `.claude/rules/service-worker.md` and the shells' snapshot cache when building.
 
-## 8. Secret competition puzzles (later phase)
+## 8. Secret competition puzzles (P3, built 2026-12-12)
 
-Today a secret round puzzle refuses every time until its reveal, organisers included (`SecretPuzzleAccess`;
-`timesAfterReveal` notice on the form). That is exactly the organiser-testing case, and B fits it. The plan:
-- For an organiser, the notice becomes an offer: "Save it hidden until the puzzle is revealed".
-- The waiting row is the organiser's own. The sweep holds it while `PuzzleNotRevealedYet` (§5 "Wait"), so manual and
-  stopwatch reveals, which have no stored instant, work too. Production has 948 automatic, 19 scheduled and 1 manual
-  reveal.
-- `SaveHiddenResultHandler` then accepts a secret puzzle **only** for a player who sees it, with a release no earlier
-  than the reveal. The refusal in the add handler stays as it is.
+Before P3 a secret round puzzle refused every time until its reveal, organisers included (`SecretPuzzleAccess`;
+`timesAfterReveal` notice on the form). That is exactly the organiser-testing case, and B fits it.
 
-**Limit to name:** a puzzle typed as new on the form is created publicly at once (Step 1, waiting for approval), which is
-a spoiler in itself. When the puzzle is the secret, the organiser adds it to the round as a secret puzzle first. The
-form's help text says so.
+**As built:**
+- **Who:** a player who may see the puzzle before its reveal - whatever `SecretPuzzleAccess` says (admins, whoever added
+  it, maintainers of a competition with the puzzle in a round). `SaveHiddenResultHandler` uses
+  `assertPuzzleUsableBy()` instead of `assertPuzzleWritableBy()`: same scope, so anybody else still gets
+  `PuzzleNotFound` and never learns the puzzle exists. The add handlers (`AddPuzzleSolvingTime` & co.) are untouched -
+  the normal add still refuses everybody with `PuzzleNotRevealedYet`.
+- **The form** (`PuzzleAddController`, also `/save-stopwatch/{id}`): with the kill switch on, the up-front notice is the
+  offer (`secret_puzzle.save_hidden_until_reveal[_manual]`: "…you can save your result now with “Don't show this result
+  yet”, and it's shown once the puzzle is revealed"). A submit **with** the switch on (not Collection) skips the puzzle
+  field's refusal and goes to `handleHidden()`; without it the refusal is exactly as before (422, "…you can add it after
+  the reveal", everything kept). The stopwatch page keeps its "save times after the reveal" notice (it has no switch).
+  `hidden_until_controller.js` and `_add_form_field.html.twig` are untouched.
+- **The moment - "no earlier than the reveal" is kept at the release, never stored:** any moment the form accepts (a set
+  time, a round) is kept exactly as chosen; nothing is refused or rewritten because of the reveal. The row is shown at
+  the **later** of its moment and the reveal, because the release's add refuses before the reveal. Why not refuse an
+  earlier moment: "When <round> starts" for the puzzle's own round is always earlier than its automatic reveal (start +
+  `reveal_delay_minutes`, 10 by default - 948 of 968 production reveals), so refusing would refuse the main use. Why not
+  store a raised moment: reveals move (an automatic one follows its round, a scheduled one can be changed, "Reveal now",
+  a stopwatch start or its withdrawal), a stored copy goes stale either way, and a round anchor reads the round, not
+  `release_at`. The same rule holds for Change time and Show now, and for manual and stopwatch reveals, which have no
+  moment at all. The form, `SaveHiddenResultHandler` and Change time agree because none of them looks at the reveal.
+- **What the owner is told** - one rule, `HiddenUntil::waitsForReveal(releaseAt, revealsAt)` (true when the reveal is
+  later or has no moment), the reveal read only from `SecretPuzzleAccess` (`pendingReveal()` / `secretStateAmongFor()`,
+  i.e. `puzzle.hide_until`): the flash "Saved. Hidden until the puzzle is revealed (Sat 19 Oct, 14:10) - only you see it
+  until then." (`hidden_results.flash.saved_reveal[_manual]`) and the block's badge "Hidden until the puzzle is revealed
+  (…)" (`hidden_results.block.until_reveal[_manual]`, the moment in the round's zone); else the usual "Hidden until …".
+- **Release** (`ReleaseHiddenResultHandler`): after the not-due and graveyard checks and **before** the photos are read
+  back, `waitsForReveal()` asks `SecretPuzzleAccess::pendingReveal()` (no statement while `puzzle.hide_until` is not
+  ahead) - the add's own rule asked up front, so a sweep never reads a waiting row's photos from storage or rolls back an
+  add. Outcome `HiddenResultReleaseOutcome::WaitingForReveal` (new): status stays `waiting`, no notification, nothing
+  logged. A `PuzzleNotRevealedYet` (or `PuzzleNotFound` with a pending reveal) from the add itself - a puzzle made
+  secret in between - gives the same outcome. Show now / "Show it as not a first try" flash "This puzzle is still secret
+  - your result is shown once it's revealed." (`hidden_results.flash.waiting_for_reveal`).
+- **When it is shown after the reveal:**
+  - a stored reveal moment (automatic, scheduled): `ReleaseHiddenResultWhenDueHandler` - only there, never in the sweep
+    or Show now - queues one more `ReleaseHiddenResultWhenDue` for the reveal + 1 second when the release answered
+    `WaitingForReveal` (each delayed message chains at most one more; a Change time or "not a first try" since starts
+    its own - harmless, the later message finds the row gone). The message is due (the row's moment passed), so it
+    releases; a reveal moved later meanwhile queues the next one; a Change time since makes it stale (dropped as any
+    older message). **Shown within seconds of the reveal.**
+  - a manual or stopwatch reveal (no moment): **the 15-minute sweep** (`GetDueHiddenResults` lists the row - its moment
+    passed - and each run is one cheap reveal check). **Shown within 15 minutes of "Reveal now" / the stopwatch start.**
+  - a reveal made earlier than stored ("Reveal now" on an automatic or scheduled one): the sweep, ≤ 15 minutes.
+- **The owner's block:** `GetHiddenResults` reads `SecretPuzzleAccess::secretStateAmongFor()` (one statement, as
+  `hiddenFromPlayerAmong()` was): hidden from the viewer = masked as in P1 ("A puzzle kept secret for now", no name,
+  brand, picture - and no reveal moment, which would name the round); seen by the viewer = named, with the reveal badge.
+  So the organiser-owner sees their row normally; a registered co-puzzler who may not see the puzzle sees it masked.
+- **Limit (as planned):** a puzzle typed as new on the form is created publicly at once (Step 1, waiting for approval),
+  which is a spoiler in itself. The help under the switch says so in all 6 locales
+  (`hidden_results.form.help`: "A puzzle you add here as new is visible to everybody at once - for a secret competition
+  puzzle, add it to your round first."); it also shows on the Change time page, where it is harmless.
+- **API v1:** the same as the website. `ApiHiddenResultCheck::assertSavable()` asks `assertPuzzleUsableBy()` (the
+  check `SaveHiddenResultHandler` makes), so a create with `hidden_until` / `hidden_until_round_id` of a secret puzzle
+  is saved for whoever may see it (its organisers) and is a 404 for anybody else; without the fields it stays the
+  shown save's 409. The 201's `hidden_until` is the moment chosen; `GET /me/hidden-results` adds `waits_for_reveal`
+  (true when the reveal comes after it, or has no moment yet) and `reveals_at` (UTC, null for a manual reveal) - never
+  on a `secret_puzzle` row, whose masking P2 already did. PATCH `release_now` answers `waiting` until the reveal.
+  `HiddenResultSecretPuzzleTest::testTheApiSavesItHiddenForTheOrganiserAndTellsItWaitsForTheReveal`.
+- **Tests:** `HiddenResultSecretPuzzleTest` (organiser saves hidden with a stored reveal and an earlier moment → waits
+  quietly, chained message, sweep does not chain, Show now waits, released with the stored id + bell after the reveal;
+  manual reveal → sweep after "Reveal now"; a moment after the reveal keeps its own badge; another player refused
+  (`PuzzleNotFound`, nothing saved, no form - 404) and the normal add still `PuzzleNotRevealedYet`; owner named with the
+  reveal badge, co-puzzler masked without moment / id / picture; the add form's offer, the refusal without the switch
+  and the save with a round), `HiddenResultReleaseSafetyTest` (the race fallback), `ReleaseHiddenResultHandlerTest`,
+  `SecretPuzzleWritesHttpTest` (the notices).
 
 ## 9. Performance
 
@@ -279,7 +336,7 @@ form's help text says so.
    - a new rule file `.claude/rules/features/hidden-results.md`, because `results.md` is at its budget
    - a row in the CLAUDE.md table
 2. **P2 - API v1:** §4 (right after P1, a separate PR for review size). **Done 2026-12-12 (§16).**
-3. **P3 - secret puzzles:** §8.
+3. **P3 - secret puzzles:** §8 - **built 2026-12-12** (§8 is the as-built record).
 4. **P4 - owner polish:** a "My attempts" row on the puzzle page, editing a waiting result's values. **Done 2026-12-12
    (§17)** - the API's PATCH changes the moment only (TODO).
 
@@ -336,7 +393,7 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
   Flash: "Saved. Hidden until Sat 14 Dec, 10:00 - only you see it until then." (or "…until <round> starts").
 - **`SaveHiddenResultHandler`** (`SerializedByLock` on the row id), in order: the id already a row (own = "already
   saved", other player's = `SolvingTimeIdTaken`) or a result (same); the stopwatch (own, started); the puzzle
-  (`SecretPuzzleAccess::assertPuzzleWritableBy` - a secret puzzle is refused in P1); the moment again
+  (`SecretPuzzleAccess::assertPuzzleWritableBy` in P1; since P3 `assertPuzzleUsableBy` - a secret puzzle for a player who sees it, §8); the moment again
   (`HiddenReleaseMoment::confirm()`, authoritative - a round must still be pickable); the cap; a second waiting first
   try. Then copies the cover and every `upload:<token>` ref to `private/hidden-results/<playerId>/<id>/<n>`
   (`HiddenResultPhotoStorage`, `HiddenResultLimits`), saves the row (registered co-puzzlers in `member_player_ids`),
@@ -388,7 +445,7 @@ Refusals (the add's exception, unwrapped; the entity manager is cleared or reset
 
 | Refusal | Outcome |
 |---|---|
-| `PuzzleNotRevealedYet`, or `PuzzleNotFound` while a competition keeps the puzzle secret | stays **waiting** (the safety net retries) |
+| `PuzzleNotRevealedYet`, or `PuzzleNotFound` while a competition keeps the puzzle secret (asked before the photos since P3, §8) | stays **waiting**, `WaitingForReveal`, quietly - shown right after a stored reveal (chained delayed message) or by the sweep |
 | `FirstTryAlreadyTaken` | `needs_attention` / `first_try_taken` + `HiddenResultNeedsAttention` bell; "Show it as not a first try" drops the tag and releases |
 | `SolvingTimeIdReused` (a different result of the same player holds the id) | the row is dropped with a warning and the "shown" bell (rare; open question) |
 | `ReleaseHiddenResultHandler::PERMANENT_REFUSALS` - the add path's final refusals: `CanNotAssembleEmptyGroup`, `PlayerNotFound`, `PuzzleNotFound` (no reveal pending), `CompetitionRoundNotFound`, `SuspiciousPpm`, `SolvingTimeIdTaken`, the unfinished-result refusals (`InvalidPiecesPlaced`, `UnfinishedTotalTimeWithinLimit`, `UnfinishedResultNeedsTimeLimit`, `UnfinishedResultNeedsTypedTimeLimit`, `UnfinishedResultRoundNotIdentified`); also a tracker without an account | `needs_attention` / `refused` + bell: Change time or Delete |
@@ -541,14 +598,14 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   the EXISTS P1 added) - **nobody else pays a statement**; with it, exactly **one**: `GetHiddenResults::ofPuzzleFor()`
   (`hidden.puzzle_id = :puzzleId` over the puzzle_id index + tracker-or-member, the block's read rules:
   `HiddenPlayers::sqlExclude()` on the tracker, `PrivateProfileAccess::sqlIsPrivate()` for the name, a draft event not
-  named). Pinned by `PuzzleDetailQueryBudgetTest::testAWaitingResultCostsOneStatementOnlyForItsOwner` (24 → 25 for the
-  owner, another player unchanged; the five pinned cases are everybody without a waiting row). Live re-renders (tab,
+  named). Pinned by `PuzzleDetailQueryBudgetTest::testAWaitingResultCostsOneStatementOnlyForItsOwner` (the owner's own
+  count + 1, another player unchanged; the five pinned cases are everybody without a waiting row). Live re-renders (tab,
   filters) read it again - still only for that viewer.
 - **A puzzle kept secret now gives no row, for anybody** (`PuzzleSecrecy::sqlNotSecret('puzzle')` in the same statement):
   the page names the puzzle (an image-only hide still opens the page), so a row would tell a co-puzzler that their
   tracker tested it. The "Hidden for now" block keeps showing it, unnamed. Simpler than asking `SecretPuzzleAccess` per
-  viewer (a second statement) - organisers of the secret puzzle lose the row on the puzzle page until the reveal, not the
-  block (P3 may refine it).
+  viewer (a second statement) - so the organisers of a secret round puzzle (P3, §8) see their waiting result only in the
+  block (with its reveal badge) until the reveal, not on the puzzle page (TODO: a decision).
 - **Row:** the time (`HiddenResultRow::seconds()` + `puzzlingTime`) / "N / M pcs" / Relax, the solve day, the 1st try and
   pair/team pills (`_result_pill.html.twig`), the badge "Hidden until …" (`hidden_until_moment()`, the profile block's
   words), the needs-attention note. The tracker's row: **Edit**, **Change time** and **"Show now or delete"** = a link to
@@ -593,8 +650,9 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   change).
 - **Answers:** saved = 303 to `my_profile#hidden-results` + flash "Saved. It stays hidden until its moment."; refused =
   the page again with **422** and everything typed: first try held by a shown result ("untick first try"), a waiting
-  first try (the save's words), too fast (the save's words), the unfinished refusals on their fields, a puzzle a
-  competition made secret since ("after the reveal"), the other final refusals of the save as one line; anything else is
+  first try (the save's words), too fast (the save's words), the unfinished refusals on their fields, a secret puzzle
+  the tracker may not see (`PuzzleNotFound` from P3's `assertPuzzleUsableBy` - "after the reveal"; its organisers edit
+  it like any other, the page's badge then says it waits for the reveal), the other final refusals of the save as one line; anything else is
   not dressed up as a refusal (it is thrown). Every POST that does not redirect answers 422.
 - Guards: `EditHiddenResultHandlerTest` (values changed and nothing else, pace kept for the same time, tracker only, too
   fast, a second waiting first try but not its own, a first try held by a shown result, first-try resolution dropped,

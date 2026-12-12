@@ -301,6 +301,38 @@ final class GetYearRecapFactsTest extends KernelTestCase
         self::assertFalse(YearRecapSeeding::at($speed, 'isNewBest'));
     }
 
+    public function testSpeedOfAPlayerWhoseTimesAllFallInTheYearIsComparedWithTheEarlierTimesOfTheYear(): void
+    {
+        // Joined this year: nothing before the year, so the fastest is compared with the times of the year before it
+        $joined = YearRecapSeeding::player($this->database, 'recapjoined');
+        YearRecapSeeding::result($this->database, $joined, PuzzleFixture::PUZZLE_500_01, '2023-01-10 10:00:00', seconds: 3600);
+        YearRecapSeeding::result($this->database, $joined, PuzzleFixture::PUZZLE_500_02, '2023-02-10 10:00:00', seconds: 3100);
+        YearRecapSeeding::result($this->database, $joined, PuzzleFixture::PUZZLE_500_03, '2023-03-10 10:00:00', seconds: 2900);
+        // A slower time after the fastest one is no "best before"
+        YearRecapSeeding::result($this->database, $joined, PuzzleFixture::PUZZLE_500_01, '2023-04-10 10:00:00', seconds: 3000);
+
+        $speed = $this->query->forPlayer($joined, self::YEAR)['speed'];
+        self::assertSame(['pieces' => 500, 'puzzleId' => PuzzleFixture::PUZZLE_500_03, 'seconds' => 2900, 'date' => '2023-03-10', 'precision' => 'day', 'previousBest' => 3100, 'isNewBest' => true], $speed);
+
+        // An earlier time of the same day counts as before (solve moment, then logging moment)
+        $sameDay = YearRecapSeeding::player($this->database, 'recapsameday');
+        YearRecapSeeding::result($this->database, $sameDay, PuzzleFixture::PUZZLE_500_01, '2023-05-01 09:00:00', seconds: 3300);
+        YearRecapSeeding::result($this->database, $sameDay, PuzzleFixture::PUZZLE_500_02, '2023-05-01 18:00:00', seconds: 3200);
+
+        $speed = $this->query->forPlayer($sameDay, self::YEAR)['speed'];
+        self::assertSame(3200, YearRecapSeeding::at($speed, 'seconds'));
+        self::assertSame(3300, YearRecapSeeding::at($speed, 'previousBest'));
+
+        // The fastest is the very first 500-piece time: only then there is no best before it
+        $firstIsFastest = YearRecapSeeding::player($this->database, 'recapfirstfast');
+        YearRecapSeeding::result($this->database, $firstIsFastest, PuzzleFixture::PUZZLE_500_01, '2023-01-10 10:00:00', seconds: 2500);
+        YearRecapSeeding::result($this->database, $firstIsFastest, PuzzleFixture::PUZZLE_500_02, '2023-02-10 10:00:00', seconds: 2700);
+
+        $speed = $this->query->forPlayer($firstIsFastest, self::YEAR)['speed'];
+        self::assertNull(YearRecapSeeding::at($speed, 'previousBest'));
+        self::assertTrue(YearRecapSeeding::at($speed, 'isNewBest'));
+    }
+
     public function testColoursEveryDistinctPuzzleWithItsMeanColourAndChipsFromTheLargestRealColour(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'recapcolours');

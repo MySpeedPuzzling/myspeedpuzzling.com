@@ -2702,7 +2702,7 @@ recap_progress:
         "text": "Ikona obtížnosti u každého puzzle, filtr podle obtížnosti a řazení od nejlehčích nebo nejtěžších."
       "predictions":
         "title": "Výkonnostní úroveň a předpokládané časy"
-        "text": "Jak dlouho by ti puzzle mělo trvat a jestli se ti to po přidání času povedlo překonat."
+        "text": "Jak dlouho by ti puzzle mělo trvat, samotnému nebo s tvým párem či týmem, a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
         "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a každé číslo proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
@@ -7440,6 +7440,9 @@ comparison_similar:
         recent_none_detail: "Poslední složení během posledního roku"
 
 puzzle_picker:
+    solving:
+        label: "Kdo skládá? %who%"
+        budget_solo: "Časový limit počítá s vašimi sólo časy."
     draw:
         caption_1: "Míchám vaši poličku…"
         caption_2: "Počkejte si…"
@@ -8680,6 +8683,8 @@ puzzle_names:
   "not_revealed_yet_manual": "Toto puzzle je ještě tajné, dokud ho pořadatel neodhalí – přidat ho můžete potom."
   "times_after_reveal": "Toto puzzle je ještě tajné až do odhalení (%time%) – časy můžete uložit potom."
   "times_after_reveal_manual": "Toto puzzle je ještě tajné, dokud ho pořadatel neodhalí – časy můžete uložit potom."
+  "save_hidden_until_reveal": "Toto puzzle je ještě tajné až do odhalení (%time%) – výsledek ale můžete uložit už teď s volbou „Zatím tento výsledek nezobrazovat“ a zobrazí se po odhalení."
+  "save_hidden_until_reveal_manual": "Toto puzzle je ještě tajné, dokud ho pořadatel neodhalí – výsledek ale můžete uložit už teď s volbou „Zatím tento výsledek nezobrazovat“ a zobrazí se po odhalení."
   "held_elsewhere": "Další puzzle tohoto kola je ještě tajné až do odhalení (%time%) – zobrazí se tu a časy půjde zapsat až potom."
   "held_elsewhere_manual": "Další puzzle tohoto kola je ještě tajné, dokud ho pořadatel neodhalí – zobrazí se tu a časy půjde zapsat až potom."
   "not_revealed_yet_title": "Zatím neodhaleno"
@@ -11967,6 +11972,55 @@ insights:
             likely_easiest_1: "Nejspíš nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
             likely_easiest_2: "Nejspíš druhé nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
             likely_easiest_3: "Nejspíš třetí nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
+    line_up:
+        switch_label: "Pro koho odhad"
+        tab:
+            solo: "Sólo"
+            pair: "Pár"
+            team: "Tým"
+        with: "s %names%"
+        change: "Změnit, kdo skládá"
+        state:
+            together: "{1}1× spolu · změřeno|[0,Inf[%count%× spolu · změřeno"
+            members: "Z tempa každého z vás"
+            own_time: "Z vašeho vlastního tempa"
+        basis:
+            together: "{1}Z vašeho 1 společného výsledku.|[2,4]Z vašich %count% společných výsledků.|[0,Inf[Z vašich %count% společných výsledků."
+            members: "Z vlastního tempa každého z vás."
+            own_time: "Z vašeho vlastního tempa."
+        for_you_two: "≈ %time% pro vás dva"
+        for_your_team: "≈ %time% pro váš tým"
+        rough: "Hrubý odhad · zatím málo společných dat"
+        none: "Pro tuto sestavu zatím odhad nemáme."
+        alone: "Sami ≈ %time%"
+        empty:
+            pair: "Zatím nemáte žádný pár. Přidejte čas s někým a objeví se tady."
+            team: "Zatím nemáte žádný tým. Přidejte čas jako tým a objeví se tady."
+        choose_people: "Vybrat lidi…"
+        fastest: "nejrychlejší"
+        shown_now: "(zobrazeno)"
+        row:
+            together: "{1}1× spolu|[0,Inf[%count%× spolu"
+            never: "Spolu jste zatím neskládali"
+            no_estimate: "zatím bez odhadu"
+        chooser:
+            title: "Odhad pro"
+        people:
+            title: "Vyberte lidi"
+            hint: "Lidé, se kterými skládáte nebo které sledujete a kteří mají vlastní časy."
+            none: "Zatím není koho vybrat. Lidé se tu objeví, jakmile budou mít vlastní časy."
+            submit: "Ukázat odhad"
+        estimates_for:
+            title: "Odhady pro"
+            hint: "Čí časy ukazují vaše seznamy: jen vaše, nebo pár či tým, se kterým skládáte."
+            sheet_title: "Ukazovat odhady pro"
+            solo: "Jen já"
+            solo_short: "Vy"
+            you_and: "Vy + %names%"
+            control: "Odhady pro: %who%"
+            none: "Zatím žádné páry ani týmy."
+        a11y:
+            line: "odhad pro vás s %names%"
     meta_title: "Vaše postřehy"
     title: "Vaše skládání pod lupou"
     lead: "Jen vaše vlastní výsledky, porovnané s ostatními, kdo dané puzzle skládali, a s vaším obvyklým tempem. Vyberte si otázku, nebo projděte celou stránku."
@@ -12174,7 +12228,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 výsledek, nejrychlejší proti obvyklému tempu první|[2,4]%segment%: %count% výsledky, nejrychlejší proti obvyklému tempu první|[0,Inf[%segment%: %count% výsledků, nejrychlejší proti obvyklému tempu první"
             more: "{1}a 1 další|[2,4]a %count% další|[0,Inf[a %count% dalších"
-        note: "Každý řádek porovnává tyto výsledky s vaším obvyklým tempem v té době, bez vlivu obtížnosti puzzle a vašeho zlepšování. Pruh ukazuje pravděpodobné rozmezí: krátký pruh znamená, že si jsme jistí, dlouhý ještě ne. Řádky s méně než 5 výsledky vynecháváme a silnou či slabší stránkou se řádek stane, až celé rozmezí leží za ±1,5 % a stojí na 10 výsledcích."
+        note: "0 je vaše vlastní obvyklé tempo, ne ostatní puzzleři. Každý čas nejdřív porovnáme s mediánem sólo časů daného puzzle (tím odpadne obtížnost puzzle), pak se středem vašich prvních pokusů z doby asi 2½ měsíce před ním i po něm, takže odpadne i vaše zlepšování; opakované skládání porovnáváme s tím, o kolik se při opakování obvykle zrychlíte. Pruh ukazuje pravděpodobné rozmezí: krátký pruh znamená, že si jsme jistí, dlouhý ještě ne. Řádky s méně než 5 výsledky vynecháváme a silnou či slabší stránkou se řádek stane, až celé rozmezí leží za ±1,5 % a stojí na 10 výsledcích."
     skill_group:
         brand: "Značka"
         pieces: "Počet dílků"
@@ -12193,7 +12247,7 @@ insights:
         at_event: "Na akci"
         weekend: "Víkend"
         after_break: "Po pauze 2+ týdny"
-        second_of_the_day: "Druhé puzzle dne"
+        second_of_the_day: "Další puzzle téhož dne"
         unboxed: "Bez obrázku"
     personality:
         rewards_skill: "Odměňuje zručnost"
@@ -12211,7 +12265,7 @@ insights:
         at_event: "na akci"
         weekend: "víkend"
         after_break: "po pauze"
-        second_of_the_day: "2. puzzle dne"
+        second_of_the_day: "%count%. puzzle dne"
         unboxed: "bez obrázku"
     meta:
         result: "%pieces% dílků · %brand% · %date%"
@@ -12305,6 +12359,7 @@ insights:
             title: "Zpomalí vás pauza?"
             text: "{0}Vaše tempo po pauzách, v jednotlivé dny a podle denní doby.|{1}Vaše tempo po pauzách, v jednotlivé dny a podle denní doby - 1 váš výsledek přišel po pauze dvou a více týdnů.|[2,4]Vaše tempo po pauzách, v jednotlivé dny a podle denní doby - %count% vaše výsledky přišly po pauze dvou a více týdnů.|[5,Inf[Vaše tempo po pauzách, v jednotlivé dny a podle denní doby - %count% vašich výsledků přišlo po pauze dvou a více týdnů."
         note_logged: "Denní doba je chvíle, kdy jste výsledek zapsali ve stejný den, kdy jste ho složili."
+        note_baseline: "0 % je vaše vlastní obvyklé tempo, ne ostatní puzzleři: stejné srovnání jako u silných a slabších stránek. + znamená rychleji než obvykle, − pomaleji."
         note_no_zone: "Nastavte si časové pásmo a uvidíte své tempo podle denní doby."
         set_zone: "Nastavit časové pásmo"
     break:
@@ -12575,6 +12630,7 @@ insights:
             curve: "Vaše tempo na %pieces% dílcích se změnilo z %first% na %now% (prvních pokusů: %count%): %change%."
             typical: "Typický puzzler je po stejném počtu prvních pokusů zhruba o %percent% % rychlejší."
             plateau: "Od %date% se drží v rozmezí 2 % (prvních pokusů: %count%)."
+            average_puzzle: "Na puzzle průměrné obtížnosti se změnilo z %first% na %now%: %change%."
         change:
             faster: "o %percent% % rychleji"
             slower: "o %percent% % pomaleji"
@@ -12583,6 +12639,9 @@ insights:
         legend:
             you: "Vaše tempo (%pieces% dílků)"
             typical: "Typický puzzler ze stejného startu"
+            average_puzzle: "Vaše tempo na puzzle průměrné obtížnosti"
+        note_average: "Vaše tempo je střed vašich prvních pokusů v tomto počtu dílků, takže ho posune série lehkých nebo těžkých puzzle. Plná čára obtížnost každého puzzle odečítá: je to vaše tempo na puzzle průměrné obtížnosti (puzzle zatím bez hodnocení obtížnosti v ní nejsou)."
+        note_average_typical: "Vaše tempo je střed vašich prvních pokusů v tomto počtu dílků, takže ho posune série lehkých nebo těžkých puzzle. Plná čára obtížnost každého puzzle odečítá: je to vaše tempo na puzzle průměrné obtížnosti (puzzle zatím bez hodnocení obtížnosti v ní nejsou). Typický puzzler začíná tam, kde začíná plná čára."
         other_sizes: "Další počty dílků"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 první pokus|[2,4]%first% → %now% · %count% první pokusy|[5,Inf[%first% → %now% · %count% prvních pokusů"
         jumps:
@@ -20273,7 +20332,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Zatím tento výsledek nezobrazovat"
-        help: "Nikdo ho neuvidí až do chvíle, kterou zvolíš - pak se přidá jako běžný výsledek. Do té doby ho vidíš jen ty, na svém profilu."
+        help: "Nikdo ho neuvidí až do chvíle, kterou zvolíš - pak se přidá jako běžný výsledek. Do té doby ho vidíš jen ty, na svém profilu. Puzzle, které tu přidáš jako nové, uvidí všichni hned - tajné soutěžní puzzle nejdřív přidej do svého kola."
         mode_time: "V nastavený čas"
         mode_round: "Když začne událost"
         at: "Zobrazit"
@@ -20299,9 +20358,12 @@ hidden_results:
         edited: "Uloženo. Zůstává skrytý až do své chvíle."
         saved: "Uloženo. Skryto do %moment% - do té doby ho vidíš jen ty."
         saved_round: "Uloženo. Skryto do začátku %round% - do té doby ho vidíš jen ty."
+        saved_reveal: "Uloženo. Skryto do odhalení puzzle (%moment%) - do té doby ho vidíš jen ty."
+        saved_reveal_manual: "Uloženo. Skryto do odhalení puzzle - do té doby ho vidíš jen ty."
         already_saved: "Tento výsledek už je uložený a čeká na zobrazení."
         shown: "Tvůj výsledek je teď zobrazený."
         still_waiting: "Teď ho zobrazit nešlo - dál čeká, zkusíme to znovu."
+        waiting_for_reveal: "Puzzle je ještě tajné - tvůj výsledek se zobrazí, jakmile bude odhalené."
         needs_attention: "Zobrazit ho nešlo - podívej se na poznámku níže."
         not_first_try: "Zobrazí se jako ne první pokus."
         changed: "Čas zobrazení se změnil."
@@ -20316,6 +20378,8 @@ hidden_results:
         secret_puzzle: "Puzzle, které je zatím tajné"
         until: "Skryto do %moment%"
         until_round: "Skryto do začátku %event% (%moment%)"
+        until_reveal: "Skryto do odhalení puzzle (%moment%)"
+        until_reveal_manual: "Skryto do odhalení puzzle"
         first_try_taken: "Zobrazit ho nešlo: mezitím se uložil první pokus u těchto puzzle. Zobraz ho jako ne první pokus, nebo ho smaž."
         refused: "Takto ho zobrazit nešlo. Změň čas, nebo ho smaž."
         show_now: "Zobrazit teď"

@@ -442,6 +442,60 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertMatchesRegularExpression(sprintf($card, '0'), (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * Pair/team estimates (docs/features/pair-team-predictions/README.md D7): a pair with a player blocked EITHER way is
+     * no line-up - here the viewer (a member) was blocked BY their partner, the direction HiddenPlayers does not hide.
+     * The card, the chooser, "Choose people…", "Estimates for" and a list with the pair stored before the block.
+     */
+    public function testAPairWithAPlayerWhoBlockedTheViewerIsNoLineUp(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement('INSERT INTO puzzling_team (id, composition_key, size, created_at) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ')', ['id' => $teamId, 'key' => sha1($teamId)]);
+
+        foreach ([self::BLOCKED, self::BLOCKER] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+                ['position' => ParameterType::INTEGER],
+            );
+        }
+
+        $database->executeStatement(
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, team, puzzling_team_id, puzzling_type, puzzlers_count) VALUES (:id, :player, :puzzle, 2400, " . TestClock::SQL_NOW . " - INTERVAL '1 day', " . TestClock::SQL_NOW . " - INTERVAL '1 day', true, false, NULL, :team, 'duo', 2)",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::BLOCKED, 'puzzle' => PuzzleFixture::PUZZLE_500_03, 'team' => $teamId],
+        );
+        $database->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $teamId, 'id' => self::BLOCKED]);
+        TestingLogin::asPlayer($browser, self::BLOCKED);
+
+        // [url, server, the part that is the feature's - the blocker's own results elsewhere on a page are not this test's]
+        $pages = [
+            ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '?estimates=pair', [], '[data-testid="estimate-card-frame"]'],
+            ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], null],
+            ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair&people=1', ['HTTP_TURBO_FRAME' => 'line-up-chooser'], null],
+            ['/en/estimates-for?puzzle=' . PuzzleFixture::PUZZLE_500_02, ['HTTP_TURBO_FRAME' => 'estimates-for'], null],
+            ['/en/wish-list/' . self::BLOCKED, [], '[data-testid="estimates-for-control"], [data-testid="estimate-line"]'],
+        ];
+
+        // Before the block: the canary sings
+        $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02 . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertStringContainsString(self::BLOCKER_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the chooser does not list the pair.');
+
+        $this->block();
+
+        foreach ($pages as [$url, $server, $part]) {
+            $crawler = $browser->request('GET', $url, server: $server);
+            self::assertResponseIsSuccessful($url);
+            $content = $part === null
+                ? (string) $browser->getResponse()->getContent()
+                : implode('', $crawler->filter($part)->each(static fn (Crawler $node): string => $node->outerHtml()));
+            self::assertStringNotContainsString(self::BLOCKER_NAME, $content, $url);
+            self::assertStringNotContainsString(self::BLOCKER, $content, $url);
+            self::assertStringNotContainsString($teamId, $content, $url);
+        }
+    }
+
     private function block(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(

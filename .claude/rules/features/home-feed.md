@@ -336,8 +336,8 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   morphed + card done state + modal closed + toast).
 - **Bell** `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target
   `notification.target_puzzle_qa_entry_id`, one UNION branch reusing the comment columns, one `socialRowsShown()` arm);
-  the asker named in "asked" only when public by own setting; push category `questions` (tab `home`), helpful in-app
-  only. Merge moves every entry (bulk, questions + tips in the audit; a player's older second live tip is dropped as
+  the asker named in "asked" only when public by own setting; push category `questions` (tab `home`; Android channel `questions`, default importance like
+  `comments`), helpful in-app only. Merge moves every entry (bulk, questions + tips in the audit; a player's older second live tip is dropped as
   `deleted_by = 'merge'`, listed as `puzzleQaDuplicateTips`, restored by the revert), the revert moves them back with
   every answer; an old link with the merged-away puzzle answers 302, never 301 (reversible);
   account deletion deletes answers and tips, erases questions (tombstone while others' answers hang on them).

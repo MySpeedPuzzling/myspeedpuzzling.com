@@ -10,7 +10,8 @@ use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
 use SpeedPuzzling\Web\Query\GetPuzzlePickerSuggestions;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzlePickerSuggestion;
-use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
+use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PuzzlePickerCriteria;
 use SpeedPuzzling\Web\Value\PuzzlePickerPreset;
@@ -45,7 +46,8 @@ final class PuzzlePickerController extends AbstractController
         readonly private GetManufacturers $getManufacturers,
         readonly private GetPlayerCollectionsWithCounts $getPlayerCollectionsWithCounts,
         readonly private TranslatorInterface $translator,
-        readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private ResolveListEstimates $resolveListEstimates,
+        readonly private ViewerLineUps $viewerLineUps,
     ) {
     }
 
@@ -88,17 +90,30 @@ final class PuzzlePickerController extends AbstractController
         // (preset, filters, seed) is a draw. Guests keep the landing demo.
         $intro = $profile !== null && $request->query->count() === 0;
 
+        // Who's solving (docs/features/pair-team-predictions/README.md D4): `solving` in the URL, else "Estimates for";
+        // an id that is not one of the viewer's own line-ups is solo
+        $lineUpChoices = $profile !== null && $criteria->predictionsAllowed && $profile->hasLineUps && $intro === false
+            ? $this->viewerLineUps->forViewer($profile)
+            : null;
+        $solving = match (true) {
+            $profile === null || $criteria->predictionsAllowed === false => null,
+            $criteria->solving === PuzzlePickerCriteria::SOLVING_SOLO => null,
+            $criteria->solving !== null => $lineUpChoices?->byTeamId($criteria->solving),
+            default => $profile->estimatesLineUp,
+        };
+
         $pick = $intro ? null : $this->getPuzzlePickerSuggestions->pick(
             $criteria->withSeed($seed),
             $profile?->playerId,
             PuzzlePickerCriteria::PICK_SIZE,
+            solving: $solving,
         );
 
         // The card carries the personal estimate of the picked puzzles only (docs/features/insights/estimates.md) -
         // the same numbers the puzzle detail page shows, in one statement, plus picture-only estimates where their
         // gate passed
         $pickedIds = $pick !== null ? array_map(static fn (PuzzlePickerSuggestion $suggestion): string => $suggestion->puzzleId, $pick->suggestions) : [];
-        $estimates = $pickedIds !== [] ? $this->resolvePersonalEstimates->forViewer($profile, $pickedIds) : null;
+        $estimates = $pickedIds !== [] ? $this->resolveListEstimates->forViewer($profile, $pickedIds, $solving, soloWhenNull: $criteria->solving !== null) : null;
 
         $collections = $profile !== null && $insightsAllowed ? $this->collectionsOf($profile) : [];
         $collectionNames = [];
@@ -116,6 +131,9 @@ final class PuzzlePickerController extends AbstractController
             'draw_duration_ms' => self::DRAW_DURATION_MS,
             'pick' => $pick,
             'estimates' => $estimates,
+            'solving' => $solving,
+            'line_up_choices' => $lineUpChoices,
+            'budget_ignores_line_up' => $criteria->predictedMaxMinutes !== null && GetPuzzlePickerSuggestions::budgetIgnoresLineUp($solving),
             'brand_names' => array_map(static fn (array $brand): string => $brand['name'], $brands = $this->getManufacturers->namesAndLogosByIds($criteria->brandIds)),
             'brand_logos' => array_filter(array_map(static fn (array $brand): null|string => $brand['logo'], $brands)),
             'collections' => $collections,

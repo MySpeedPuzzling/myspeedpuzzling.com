@@ -50,6 +50,11 @@ final class HiddenResultResponse
         public string $status,
         // first_try_taken / refused, else null
         public null|string $failure,
+        // A puzzle a competition still keeps secret, which the token owner sees (they organise it - §8): shown no
+        // earlier than its reveal, which comes after hidden_until (or has no moment yet). Never on a secret_puzzle row
+        public bool $waitsForReveal = false,
+        // That reveal's moment (ISO 8601, UTC) - null when it waits for the organiser to reveal it by hand
+        public null|string $revealsAt = null,
     ) {
     }
 
@@ -76,6 +81,10 @@ final class HiddenResultResponse
             competitionName: $row->competitionName,
             status: $status ?? $row->status->value,
             failure: $status === self::STATUS_RELEASED ? null : $row->failure?->value,
+            waitsForReveal: $row->secretPuzzle === false && $row->waitsForReveal,
+            revealsAt: $row->secretPuzzle === false && $row->waitsForReveal && $row->revealsAt !== null
+                ? HiddenUntil::utcSeconds($row->revealsAt)->format('c')
+                : null,
         );
     }
 

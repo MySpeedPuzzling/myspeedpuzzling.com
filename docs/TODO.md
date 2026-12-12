@@ -4,6 +4,23 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
+
+- [ ] The puzzle median every ratio divides by (`puzzle_statistics.median_time_solo`) holds repeat times too, so a
+      puzzle many people repeat looks easier than it is (a first try there reads slower than it was). A stored first-try solo median would be the cleaner yardstick - schema change + the
+      statistics recalculation; measure how many puzzles it moves first.
+- [ ] Measure the improvement frame's "on an average puzzle" line on production (the largest pace histories) and note
+      it in computation.md §4c table.
+- [ ] A tester asked for an "only puzzles used at a competition" filter on the curve - the average-puzzle line answers
+      the difficulty skew; revisit if more players ask.
+
+## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
+
+- [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
+      `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
+- [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the
+      test fake so far
+
 ## Pair/team predictions - forward path (`docs/features/puzzle-intelligence/README.md` "the forward path", step 2, 2026-12-12)
 
 - [ ] After the deploy: run `fit-group-prediction-model` once by hand (1G, `SENTRY_DSN=`) so the forward state tables
@@ -26,13 +43,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
 - [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
 - [x] P2 API v1 (§4, §16) - built 2026-12-12
-- [ ] P3 secret puzzles (§8)
+- [x] P3 secret puzzles (§8) - built 2026-12-12
 - [x] P4 owner polish (§17, 2026-12-12): "My attempts" row on the puzzle page + "Edit" of a waiting result's values (web)
 - [ ] PATCH /me/hidden-results/{id}: change the values too (P4 did the web)
 - [ ] Walk P4 in the browser and the iOS / Android shells: the "My attempts" row (owner + co-puzzler), the Edit page (finished, unfinished, relax), a refused edit (422 keeps what was typed)
 - [ ] Decide (P4): Show now / Delete from the puzzle page's row go through the profile block (links only inside the Live component) - a return to the puzzle page instead?
-- [ ] Decide (P4): an edit of a result whose puzzle a competition made secret since is refused ("after the reveal") - P3 may want the organiser to edit it
+- [ ] Decide (P4 x P3): an organiser's waiting result of a still-secret round puzzle shows no "My attempts" row on the puzzle page (only the block) - show it there with the reveal badge?
 - [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
+- [ ] P3: walk it in a browser - an organiser's secret round puzzle: the offer, save hidden with "When the round starts", the badge, Show now, release after "Reveal now" (also `/save-stopwatch/{id}` and the apps)
+- [x] P3 + P2: API v1 saves a secret puzzle's result hidden for its organisers (404 for anybody else); the list tells `waits_for_reveal` / `reveals_at`, never on a masked row (`HiddenResultResponse::fromRow`)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
 
@@ -141,7 +160,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Sandbox walk of the routing loop with `FEED_QA=1` (the 8 steps in the plan's "Rollout")
 - [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - not run in the build
 - [x] Step 0 weighted by page views - superseded 2026-12-12: Q&A is live, the week check below counts the real share of questions that hit the nobody line, and the 60 / 120-day window is decided with that
-- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the `private_profile_help` variant (D-private-help), the Android `questions` push channel (batched app build), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the `private_profile_help` variant (D-private-help), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [x] Android channel `questions` in `PushNotifications.kt` (2026-12-12, default importance like comments; next app build) - `AndroidPushChannelsTest` pins a channel for every push category
 - [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
 - [x] Routing cost: production `EXPLAIN ANALYZE` 2026-12-12 (read-only, empty ask log) on the two most-solved puzzles (6,207 / 6,125 results, 2,115 solvers, 1,474 active): **134-153 ms**, all buffers hit - no pre-limit needed (phase doc "Statement budget")
 - [ ] The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement

@@ -13,6 +13,7 @@ readonly final class ImprovementCurveSize
      * @param list<PacePoint> $points one per day (the day's last pace), oldest first
      * @param list<TypicalPacePoint> $typicalCurve the typical newcomer's curve from the same first pace (500 pieces only), up to the player's count
      * @param list<PaceJump> $biggestJumps biggest first
+     * @param list<PacePoint> $averagePuzzlePoints the pace on a puzzle of average difficulty (ImprovementCurve::averagePuzzlePoints()), ≥ 2 points or none
      */
     public function __construct(
         public int $piecesCount,
@@ -30,6 +31,11 @@ readonly final class ImprovementCurveSize
         public int $jumpsCount,
         public int $stepsCount,
         public null|PacePlateau $plateau,
+        public array $averagePuzzlePoints = [],
+        /** The "on an average puzzle" line's last pace ÷ its first − 1, null without the line */
+        public null|float $averagePuzzleChange = null,
+        /** The typical curve starts from the "on an average puzzle" line's first pace, not from the first pace */
+        public bool $typicalFromAveragePuzzle = false,
     ) {
     }
 }

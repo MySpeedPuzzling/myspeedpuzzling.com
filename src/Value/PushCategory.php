@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Value;
 /**
  * What a push is about - one switch per category on the app's Push notifications page, one Android notification channel
  * each (docs/features/mobile-apps/push-notifications.md). The shells know the same names: a new case needs a channel in
- * the Android app (PushChannels.kt) - an unknown one falls back to the default channel.
+ * the Android app (PushNotifications.kt, pinned by AndroidPushChannelsTest) - an unknown one falls back to the default
+ * channel.
  */
 enum PushCategory: string
 {

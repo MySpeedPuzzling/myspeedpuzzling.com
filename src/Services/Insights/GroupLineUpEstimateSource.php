@@ -103,7 +103,7 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
                 range50High: TimePredictionCalculator::seconds(exp($window[2])),
                 range80Low: TimePredictionCalculator::seconds(exp($window[0])),
                 range80High: TimePredictionCalculator::seconds(exp($window[3])),
-                rough: $prediction->rough !== false,
+                rough: $prediction->shownAsRough(),
                 basis: $basis,
                 resultsTogether: $inputs->experience,
             )];

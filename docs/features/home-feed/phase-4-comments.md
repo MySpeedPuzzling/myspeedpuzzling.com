@@ -303,8 +303,8 @@ its own context header. So **the result detail is the only surface** in both she
   (docs/features/mobile-apps/keyboard.md). Delete keeps the WebView confirm (Material dialog look).
 - **Haptic** `light` on a posted comment on both shells (`haptics.js` → the `haptic` bridge component, which both
   shells register - `HapticComponent.kt` on Android).
-- Push: category `comments` posts into the default channel until the batched app build adds a `comments` channel
-  (`PushChannels.kt`; an unknown category falls back today) - [Rollout](#rollout).
+- Push: category `comments` has its own Android channel since 2026-12-10 (`PushNotifications.kt`, default importance;
+  an older build posts it into the default channel) - [Rollout](#rollout).
 - Light palette only (both shells are light only - native-chrome.md "Light only"); no dark mode to check.
 
 ### Web, phone (< 992 px)

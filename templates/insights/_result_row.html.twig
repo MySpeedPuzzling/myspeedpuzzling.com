@@ -3,7 +3,8 @@
     A puzzle the hydrate did not return (a secret one) is never listed.
 
     Variables: puzzle (InsightsPuzzle), meta (string), number (string), number_note (null|string),
-               situations (list<InsightsSituation>, optional), position (int)
+               situations (list<InsightsSituation>, optional), day_ordinal (int, optional: which result of
+               its day - the "n-th puzzle that day" chip), position (int)
 #}
 <li class="ins-row">
     <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
@@ -15,7 +16,7 @@
             {% if situations|default([]) is not empty %}
                 <span class="ins-why">
                     {% for situation in situations|slice(0, 4) %}
-                        <span>{{ ('insights.why.' ~ situation.value)|trans }}</span>
+                        <span>{{ ('insights.why.' ~ situation.value)|trans({'%count%': day_ordinal|default(2)}) }}</span>
                     {% endfor %}
                 </span>
             {% endif %}

@@ -96,14 +96,22 @@ SQL;
             return [];
         }
 
-        // A puzzle a competition made secret after the row was saved: named for nobody it is hidden from (one
-        // statement more, only for a player with rows)
-        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(array_column($rows, 'puzzle_id'), $playerId, alsoWhileImageHidden: true);
+        // A puzzle a competition keeps secret (made secret after the row was saved, or an organiser's own test of a
+        // round puzzle - docs/features/hidden-results.md §8): named for nobody it is hidden from; whoever sees it is
+        // told the row waits for the reveal (one statement more, only for a player with rows)
+        $secret = $this->secretPuzzleAccess->secretStateAmongFor(array_column($rows, 'puzzle_id'), $playerId);
 
         return array_map(static function (array $row) use ($playerId, $secret): HiddenResultRow {
             $hiddenResult = HiddenResultRow::fromDatabaseRow($row, $playerId);
+            $puzzleId = strtolower($row['puzzle_id']);
 
-            return isset($secret[strtolower($row['puzzle_id'])]) ? $hiddenResult->withSecretPuzzle() : $hiddenResult;
+            if (isset($secret['hidden'][$puzzleId])) {
+                return $hiddenResult->withSecretPuzzle();
+            }
+
+            $reveal = $secret['pendingReveals'][$puzzleId] ?? null;
+
+            return $reveal !== null ? $hiddenResult->withPendingReveal($reveal) : $hiddenResult;
         }, $rows);
     }
 

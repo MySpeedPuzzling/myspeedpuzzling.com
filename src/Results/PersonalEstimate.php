@@ -91,6 +91,14 @@ readonly final class PersonalEstimate
         return EstimateTime::stepFor($this->seconds());
     }
 
+    /**
+     * A list template tells it from a line-up's estimate (LineUpEstimate) by this
+     */
+    public function isLineUp(): bool
+    {
+        return false;
+    }
+
     public function isEstimated(): bool
     {
         return $this->basis->isEstimated();

@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\Estimates;
+
+use SpeedPuzzling\Web\Results\LineUpEstimate;
+use SpeedPuzzling\Web\Results\PersonalEstimate;
+use SpeedPuzzling\Web\Services\Insights\ResolveLineUpEstimates;
+use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\ReturnUrl;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * "Estimates for" (docs/features/pair-team-predictions/README.md D4): Solo and each of the viewer's line-ups - with a
+ * puzzle (`?puzzle=`, a list line's sheet) each with its own ≈ time for it - the current one ticked; choosing one
+ * stores it (ChangeEstimatesLineUpController) and the list shows that line-up's times.
+ *
+ * The apps open it as a native sheet (NativePathConfiguration::PREDICTION_SHEET_ROUTES; choosing answers
+ * /refresh_historical_location, the list below reloads); the web loads it into a frame - the line-up sheet from the
+ * lists' "Estimates for" control, or the estimate sheet's own section under a tapped line.
+ */
+final class EstimatesForController extends AbstractController
+{
+    /** The line-up sheet's frame (a list's "Estimates for" control) */
+    public const string FRAME_ID = 'estimates-for';
+
+    /** The estimate sheet's own section under a tapped list line */
+    public const string SHEET_FRAME_ID = 'estimate-sheet-choices';
+
+    public function __construct(
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private ViewerLineUps $viewerLineUps,
+        readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private ResolveLineUpEstimates $resolveLineUpEstimates,
+    ) {
+    }
+
+    #[Route(path: '/{_locale}/estimates-for', name: 'estimates_for', methods: ['GET'])]
+    public function __invoke(Request $request): Response
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($viewer === null || $viewer->activeMembership === false || $viewer->timePredictionsOptedOut) {
+            throw $this->createNotFoundException();
+        }
+
+        $puzzleId = $request->query->getString('puzzle');
+        $puzzleId = $puzzleId !== '' ? $puzzleId : null;
+
+        if ($puzzleId !== null) {
+            $this->secretPuzzleAccess->assertVisible($puzzleId);
+        }
+
+        $choices = $this->viewerLineUps->forViewer($viewer);
+        $current = $viewer->estimatesLineUp;
+        /** @var list<LineUp> $lineUps */
+        $lineUps = array_slice($choices->lineUps, 0, PuzzleLineUpChooserController::MAX_ROWS);
+
+        // The stored one is always offered, even when it is archived or further down the order
+        if ($current !== null && $choices->byTeamId($current->teamId) === null) {
+            array_unshift($lineUps, $current);
+        } elseif ($current !== null && !in_array($current->teamId, array_map(static fn (LineUp $lineUp): null|string => $lineUp->teamId, $lineUps), true)) {
+            $lineUps[] = $current;
+        }
+
+        /** @var null|PersonalEstimate $soloEstimate */
+        $soloEstimate = null;
+        /** @var array<int, null|LineUpEstimate> $estimates */
+        $estimates = [];
+
+        if ($puzzleId !== null) {
+            $soloEstimate = $this->resolvePersonalEstimates->forViewer($viewer, [$puzzleId])?->of($puzzleId);
+            $estimates = $this->resolveLineUpEstimates->forLineUps($viewer, $lineUps, $puzzleId);
+        }
+
+        $frame = $request->headers->get('Turbo-Frame');
+        $inFrame = $frame === self::FRAME_ID || $frame === self::SHEET_FRAME_ID;
+        $return = ReturnUrl::tryFrom($request->query->getString('return'));
+
+        $response = $this->render($inFrame ? 'insights/line_up/_estimates_for_frame.html.twig' : 'insights/line_up/estimates_for.html.twig', [
+            'line_ups' => $lineUps,
+            'current_team_id' => $current?->teamId,
+            'puzzle_id' => $puzzleId,
+            'solo_estimate' => $soloEstimate,
+            'estimates' => $estimates,
+            'return_path' => $return?->path,
+            'in_frame' => $inFrame,
+            'frame_id' => $frame,
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+}

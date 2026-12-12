@@ -19,7 +19,12 @@
     <p class="text-muted mb-1">{{ row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName }} · {{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</p>
     <p class="mb-3">
         <span class="badge bg-secondary" data-testid="hidden-result-edit-badge">
-            {%- if row.roundId is not null -%}
+            {#- A secret round puzzle the viewer sees waits for its reveal (docs/features/hidden-results.md §8) -#}
+            {%- if row.waitsForReveal -%}
+                {{ row.revealsAt is not null
+                    ? 'hidden_results.block.until_reveal'|trans({'%moment%': hidden_until_moment(row.revealsAt, row.revealTimezone)})
+                    : 'hidden_results.block.until_reveal_manual'|trans }}
+            {%- elseif row.roundId is not null -%}
                 {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
             {%- else -%}
                 {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}

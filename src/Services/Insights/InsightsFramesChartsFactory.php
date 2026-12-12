@@ -25,6 +25,9 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class InsightsFramesChartsFactory
 {
+    /** The pace as it was, under the "on an average puzzle" line: COLOR_YOU at 45 % (the legend's ins-legend--you-soft) */
+    public const string COLOR_YOU_SOFT = 'rgba(232, 72, 75, 0.45)';
+
     private const string INK = '#4b566b';
     private const string INK_MUTED = '#6b7488';
     private const string GRID = '#edf1f5';
@@ -222,7 +225,9 @@ readonly final class InsightsFramesChartsFactory
     }
 
     /**
-     * The pace at one piece count by first tries - lower is faster - with the typical newcomer's curve (500 pieces)
+     * The pace at one piece count by first tries - lower is faster - with the pace on a puzzle of average difficulty
+     * (members; the solid line then, the pace as it was a lighter step line under it) and the typical newcomer's curve
+     * (500 pieces)
      */
     public function improvement(ImprovementCurveSize $size): null|Chart
     {
@@ -246,10 +251,13 @@ readonly final class InsightsFramesChartsFactory
             ];
         }
 
+        $withAveragePuzzle = count($size->averagePuzzlePoints) >= 2;
+        $youColor = $withAveragePuzzle ? self::COLOR_YOU_SOFT : InsightsChartsFactory::COLOR_YOU;
+
         $datasets = [[
             'data' => $you,
-            'borderColor' => InsightsChartsFactory::COLOR_YOU,
-            'backgroundColor' => InsightsChartsFactory::COLOR_YOU,
+            'borderColor' => $youColor,
+            'backgroundColor' => $youColor,
             'borderWidth' => 2,
             'pointRadius' => 0,
             'pointHoverRadius' => 4,
@@ -257,6 +265,35 @@ readonly final class InsightsFramesChartsFactory
             'stepped' => 'before',
         ]];
         $tooltips = [$youTooltips];
+
+        if ($withAveragePuzzle) {
+            $average = [];
+            $averageTooltips = [];
+
+            foreach ($size->averagePuzzlePoints as $point) {
+                $average[] = ['x' => $point->firstTries, 'y' => $point->paceSeconds];
+                $values[] = $point->paceSeconds;
+                $averageTooltips[] = [
+                    'title' => $this->trans('improvement.legend.average_puzzle'),
+                    'lines' => [
+                        $this->trans('frames.chart.pace', ['%pace%' => $this->timeFormatter->formatTime($point->paceSeconds)]),
+                        $this->trans('frames.chart.first_tries', ['%count%' => $point->firstTries]),
+                    ],
+                ];
+            }
+
+            $datasets[] = [
+                'data' => $average,
+                'borderColor' => InsightsChartsFactory::COLOR_YOU,
+                'backgroundColor' => InsightsChartsFactory::COLOR_YOU,
+                'borderWidth' => 2.5,
+                'pointRadius' => 0,
+                'pointHoverRadius' => 4,
+                'pointHitRadius' => 6,
+                'tension' => 0.25,
+            ];
+            $tooltips[] = $averageTooltips;
+        }
 
         if (count($size->typicalCurve) >= 2) {
             $typical = [];

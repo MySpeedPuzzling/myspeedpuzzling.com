@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CouldNotGenerateUniqueCode;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -160,6 +161,8 @@ final class HiddenResultReleaseSafetyTest extends KernelTestCase
         yield 'one of ours that may pass next time' => [CouldNotGenerateUniqueCode::class, HiddenResultReleaseOutcome::StillWaiting, null];
         yield 'one of ours not known to be final' => [StopwatchNotFound::class, HiddenResultReleaseOutcome::StillWaiting, null];
         yield 'not ours (database, storage)' => [\RuntimeException::class, HiddenResultReleaseOutcome::StillWaiting, null];
+        // Made secret between the release's own reveal check and the add (docs/features/hidden-results.md §8)
+        yield 'the puzzle went secret just now' => [PuzzleNotRevealedYet::class, HiddenResultReleaseOutcome::WaitingForReveal, null];
     }
 
     /**

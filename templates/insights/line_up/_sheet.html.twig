@@ -1,0 +1,24 @@
+{#
+    The web's line-up sheet - one per page (base.html.twig, members only), filled by line_up_sheet_controller.js: the
+    puzzle card's chooser (`line-up-chooser` frame) or a list's "Estimates for" (`estimates-for` frame). A popover
+    anchored under what opened it on wide screens, the bottom sheet below 576 px (like #estimate-sheet). The apps never
+    open it - they get native sheets (NativePathConfiguration::PREDICTION_SHEET_ROUTES).
+#}
+<div class="modal fade est-sheet lu-sheet" tabindex="-1" id="line-up-sheet" aria-labelledby="line-up-sheet-title" aria-hidden="true" data-controller="line-up-sheet" data-testid="line-up-sheet">
+    <div class="modal-dialog modal-dialog-centered est-sheet__dialog lu-sheet__dialog">
+        <div class="modal-content">
+            <div class="modal-header lu-sheet__header">
+                <span class="lu-sheet__grabber" aria-hidden="true"></span>
+                <h5 class="modal-title visually-hidden" id="line-up-sheet-title">{{ 'insights.line_up.chooser.title'|trans }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+            <div class="modal-body lu-sheet__body">
+                <turbo-frame id="line-up-chooser" data-line-up-sheet-frame></turbo-frame>
+                <turbo-frame id="estimates-for" data-line-up-sheet-frame hidden></turbo-frame>
+                <div class="lu-skeleton" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

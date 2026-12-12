@@ -102,6 +102,10 @@ final readonly class NativePathConfiguration
      */
     public const array PREDICTION_SHEET_ROUTES = [
         'added_time_recap_prediction',
+        // Pair/team estimates (docs/features/pair-team-predictions/README.md): the puzzle card's line-up chooser and a
+        // list's "Estimates for" - iOS medium detent with a checkmark list, Android modal bottom sheet with radios
+        'puzzle_line_up_chooser',
+        'estimates_for',
     ];
 
     /**

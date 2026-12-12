@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Insights;
 use SpeedPuzzling\Web\Services\Insights\InsightsFrameRequest;
 use SpeedPuzzling\Web\Results\Insights\ShelfPick;
 use SpeedPuzzling\Web\Services\Insights\InsightsFrames;
-use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Value\InsightsLazyPart;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,14 +19,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Lazy frame of the Insights page: "What from my shelf suits me?" (ShelfPicks) - members; a free player gets the lock
  * with the number of unsolved shelf puzzles. A pick is its expected time, so time predictions switched off = the note
  * and the setting instead. Each pick's time is stream 6c's estimate line (docs/features/insights/estimates.md): the
- * same numbers as the puzzle page and the lists, one statement for the picks (ResolvePersonalEstimates, members only).
+ * same numbers as the puzzle page and the lists, one statement for the picks (ResolveListEstimates - the viewer's "Estimates for", members only).
  */
 final class InsightsShelfFrameController extends AbstractController
 {
     public function __construct(
         readonly private InsightsFrameRequest $insightsFrameRequest,
         readonly private InsightsFrames $insightsFrames,
-        readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private ResolveListEstimates $resolveListEstimates,
     ) {
     }
 
@@ -47,7 +47,7 @@ final class InsightsShelfFrameController extends AbstractController
 
         $shelf = $this->insightsFrames->shelf($context->profile->playerId, $context->criteria, $context->isMember, $context->predictionsAllowed);
         $estimates = $context->isMember && $shelf !== null && $shelf->picks !== []
-            ? $this->resolvePersonalEstimates->forViewer($context->profile, array_map(static fn (ShelfPick $pick): string => $pick->puzzle->puzzleId, $shelf->picks))
+            ? $this->resolveListEstimates->forViewer($context->profile, array_map(static fn (ShelfPick $pick): string => $pick->puzzle->puzzleId, $shelf->picks))
             : null;
 
         return InsightsFrameRequest::privateResponse($this->render('insights/frames/shelf.html.twig', [

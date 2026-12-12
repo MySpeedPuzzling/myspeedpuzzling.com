@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\CollectionOverview;
-use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
+use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\ResolveWishlistAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -30,7 +30,7 @@ final class WishListDetailController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
-        readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private ResolveListEstimates $resolveListEstimates,
         readonly private ResolveWishlistAvailability $resolveWishlistAvailability,
     ) {
     }
@@ -89,7 +89,7 @@ final class WishListDetailController extends AbstractController
             'puzzle_statuses' => $puzzleStatuses,
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, $puzzleIds)->templateParameters(),
             // The viewer's own time on each puzzle - null while Insights are hidden from them (docs/features/insights/estimates.md)
-            'estimates' => $this->resolvePersonalEstimates->forViewer($loggedPlayerProfile, $puzzleIds),
+            'estimates' => $this->resolveListEstimates->forViewer($loggedPlayerProfile, $puzzleIds),
             // Marketplace offers for everybody, favorites who could lend them for the owner (docs/features/wishlist-availability.md)
             'wishlist_availability' => $this->resolveWishlistAvailability->forViewer($loggedPlayerProfile, $player->playerId, $puzzleIds, $puzzleStatuses),
         ]);

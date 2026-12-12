@@ -7,7 +7,21 @@
     Inputs: estimates (null|PersonalEstimates), puzzle_id, name (the puzzle's name, for the sheet), class (optional)
 #}
 {%- set estimate = estimates is not null ? estimates.of(puzzle_id) : null -%}
-{%- if estimate is not null -%}
+{%- if estimate is not null and estimate.isLineUp -%}
+    {#- "Estimates for" is a pair/team (docs/features/pair-team-predictions/README.md D4): the line-up's time with the
+        two-people icon, so nobody takes it for their solo time - still one line, no tier chip (the row's own difficulty
+        icon stays the puzzle's); a rough one dashed with "?" -#}
+    <button type="button" class="est-line est-line--line-up{{ estimate.rough ? ' est-line--estimated' }} {{ class|default('') }}" data-testid="estimate-line" data-basis="line-up"
+        {{ include('insights/line_up/_sheet_values.html.twig', {estimate: estimate, line_up: estimates.lineUp, name: name|default('')}, with_context = false) }}>
+        <i class="bi bi-people-fill est-line__icon est-line__icon--line-up" aria-hidden="true"></i>
+        <span class="est-line__time">≈&nbsp;{{ estimate|estimate_time }}{% if estimate.rough %}<span class="est-line__q" aria-hidden="true">?</span>{% endif %}</span>
+        <span class="visually-hidden">
+            {{- 'insights.line_up.a11y.line'|trans({'%names%': estimates.lineUp.membersLabel(5)}) -}}{% if estimate.rough %} {{ 'insights.estimate.a11y.estimated_short'|trans }}{% endif -%}
+        </span>
+        {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: true}, with_context = false) -}}
+        <span class="visually-hidden">{{ 'insights.estimate.a11y.details'|trans }}</span>
+    </button>
+{%- elseif estimate is not null -%}
     <button type="button" class="est-line{{ estimate.isEstimated ? ' est-line--estimated' }}{{ estimate.isCommunity ? ' est-line--community' }} {{ class|default('') }}" data-testid="estimate-line" data-basis="{{ estimate.basis.value }}"
         {{ include('insights/estimate/_sheet_values.html.twig', {estimate: estimate, name: name|default('')}, with_context = false) }}>
         {%- if estimate.isCommunity -%}

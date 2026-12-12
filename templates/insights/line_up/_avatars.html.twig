@@ -1,0 +1,15 @@
+{#
+    The faces of a line-up's other people (never the viewer): the picture of a visible player, else the initial - a
+    masked private player and a guest get the initial only. Never a player id (docs/features/pair-team-predictions/README.md D7).
+    Inputs: line_up (LineUp), max (optional, default 3)
+#}
+{%- set shown = line_up.members|slice(0, max|default(3)) -%}
+<span class="lu-avatars" aria-hidden="true">
+    {%- for member in shown -%}
+        {%- if member.avatar is not null -%}
+            <img class="lu-avatar" src="{{ member.avatar|thumbnail('puzzle_small') }}" alt="" width="24" height="24" loading="lazy">
+        {%- else -%}
+            <span class="lu-avatar lu-avatar--{{ member.guest ? 'guest' : (member.masked ? 'masked' : 'player') }} lu-avatar--c{{ loop.index0 % 4 }}">{{ member.initial }}</span>
+        {%- endif -%}
+    {%- endfor -%}
+</span>

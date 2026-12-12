@@ -36,7 +36,7 @@
                     </div>
                 </dl>
                 <p class="est-sheet__note" data-estimate-sheet-row="estimated">{{ 'insights.estimate.sheet.estimated_note'|trans }}</p>
-                <a class="fs-sm" href="{{ path('methodology') }}">
+                {# Solo + each line-up with its own ≈ time for this puzzle; choosing switches "Estimates for" (docs/features/pair-team-predictions/README.md D4) - only for a member who has line-ups; on one line so the sheet of everybody else stays byte-identical (OfficialRoundResultsGoldenTest) #}{% if logged_user.profile is not null and logged_user.profile.hasLineUps and not logged_user.profile.timePredictionsOptedOut %}<turbo-frame id="estimate-sheet-choices" class="est-sheet__choices" data-estimate-sheet-choices data-url="{{ path('estimates_for') }}" data-testid="estimate-sheet-choices"></turbo-frame>{% endif %}<a class="fs-sm" href="{{ path('methodology') }}">
                     <i class="bi bi-question-circle me-1" aria-hidden="true"></i>{{ 'difficulty_ranking.methodology_link'|trans }}
                 </a>
             </div>

@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The line-up chooser as a page (PuzzleLineUpChooserController): the apps open it as a native sheet - iOS at the medium
+    detent with an inset list and a checkmark (HIG), Android as the Material 3 modal bottom sheet with a radio list,
+    system Back closes it first (NativePathConfiguration::PREDICTION_SHEET_ROUTES). A tap visits the puzzle page below
+    with the choice, replacing it. The web uses the same page only without JavaScript (else _chooser_frame.html.twig).
+#}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ people is not null ? 'insights.line_up.people.title'|trans : 'insights.line_up.chooser.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="lu-chooser lu-chooser--page{{ is_ios() ? ' lu-chooser--ios' }}{{ is_android() ? ' lu-chooser--android' }}" data-testid="line-up-chooser">
+        {%- if is_web() -%}<h1 class="lu-chooser__title">{{ block('title') }}</h1>{%- endif -%}
+        <p class="lu-chooser__puzzle">{{ puzzle.puzzleName }}</p>
+        {%- if people is not null -%}
+            {{ include('insights/line_up/_chooser_people.html.twig') }}
+        {%- else -%}
+            {{ include('insights/line_up/_chooser_rows.html.twig') }}
+        {%- endif -%}
+    </div>
+{% endblock %}

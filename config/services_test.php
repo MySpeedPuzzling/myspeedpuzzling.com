@@ -95,6 +95,10 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryApiUsageCounter::class);
     $services->alias(\SpeedPuzzling\Web\Services\ApiUsage\ApiUsageCounter::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryApiUsageCounter::class);
     // Home feed counters without Redis (the same reason)
+    // Pair/team estimates: the forward path's stand-in with realistic estimates (docs/features/pair-team-predictions/README.md)
+    $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FakeLineUpEstimateSource::class);
+    $services->alias(\SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource::class, \SpeedPuzzling\Web\Tests\TestDouble\FakeLineUpEstimateSource::class);
+
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryFeedStatsCounter::class);
     $services->alias(\SpeedPuzzling\Web\Services\HomeFeed\FeedStatsCounter::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryFeedStatsCounter::class);
 

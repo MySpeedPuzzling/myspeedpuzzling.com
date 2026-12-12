@@ -1,0 +1,95 @@
+{#
+    The Pair / Team tab of the puzzle page's estimate card (docs/features/pair-team-predictions/README.md): the line-up as
+    a chip "with Anna ▾" that opens the chooser, then its estimate the way the Solo tab shows one - the time, the bar, the
+    50 % and 80 % windows, what it rests on - and "Alone ≈ X" to compare. A rough estimate (D5: a new line-up, guests,
+    teams until their slice proves itself) gets the dashed outline (the card's class), "?" after the time, "(estimated)"
+    for screen readers and the sentence saying so - never colour alone.
+
+    The chooser opens per platform: the apps follow a plain link to its page (a native sheet - iOS medium detent, Android
+    modal bottom sheet, NativePathConfiguration::PREDICTION_SHEET_ROUTES); the web loads it into the line-up sheet
+    (a popover under the chip on wide screens, the bottom sheet below 576 px - line_up_sheet_controller.js).
+    Inputs: card (EstimateCard)
+#}
+{%- set kind = card.tab.value -%}
+{%- set line_up = card.lineUp -%}
+{%- set solo_estimate = card.soloEstimate -%}
+{%- set chooser_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, team: line_up is not null and line_up.teamId is not null ? line_up.teamId : null}) -%}
+{%- set people_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, people: 1}) -%}
+{%- if line_up is null -%}
+    <div class="lu-empty" data-testid="estimate-card-line-up-empty">
+        <span class="lu-empty__icon" aria-hidden="true">{% for i in 1..(kind == 'pair' ? 2 : 3) %}<i class="ci-user"></i>{% endfor %}</span>
+        <p class="lu-empty__text mb-1">{{ ('insights.line_up.empty.' ~ kind)|trans }}</p>
+        {%- if is_web() -%}
+            <button type="button" class="btn btn-link btn-sm p-0 lu-empty__action" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
+        {%- else -%}
+            <a class="btn btn-link btn-sm p-0 lu-empty__action" href="{{ people_url }}" data-turbo-frame="_top">{{ 'insights.line_up.choose_people'|trans }}</a>
+        {%- endif -%}
+    </div>
+{%- else -%}
+    {%- set estimate = card.lineUpEstimate -%}
+    <div class="lu-head">
+        {%- set chip_label -%}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{%- endset -%}
+        {%- if is_web() -%}
+            <button type="button" class="lu-chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ chooser_url }}" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimate-card-line-up">
+        {%- else -%}
+            <a class="lu-chip" href="{{ chooser_url }}" data-turbo-frame="_top" data-testid="estimate-card-line-up">
+        {%- endif -%}
+            {{- include('insights/line_up/_avatars.html.twig', {line_up: line_up, max: 2}, with_context = false) -}}
+            <span class="lu-chip__label">{{ chip_label }}</span>
+            <i class="bi bi-chevron-down lu-chip__caret" aria-hidden="true"></i>
+            <span class="visually-hidden">{{ 'insights.line_up.change'|trans }}</span>
+        {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}
+        {%- if estimate is not null -%}
+            <span class="lu-head__state" data-testid="estimate-card-line-up-state">
+                {#- A rough estimate is never "measured", even when it rests on a few results together (D5) -#}
+                {%- if estimate.rough -%}
+                    {{- line_up.resultsTogether > 0 ? 'insights.line_up.row.together'|trans({'%count%': line_up.resultsTogether}) : 'insights.line_up.row.never'|trans -}}
+                {%- elseif estimate.basis.value == 'together' -%}
+                    {{ 'insights.line_up.state.together'|trans({'%count%': estimate.resultsTogether}) }}
+                {%- else -%}
+                    {{ ('insights.line_up.state.' ~ estimate.basis.value)|trans }}
+                {%- endif -%}
+            </span>
+        {%- endif -%}
+    </div>
+    {%- if estimate is null -%}
+        <p class="est-card__note mb-0 mt-2" data-testid="estimate-card-line-up-none">
+            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'insights.line_up.none'|trans }}
+        </p>
+    {%- else -%}
+        {%- set window = estimate.window -%}
+        {%- set range80 = estimate.range80 -%}
+        {%- set certainty = estimate.certainty -%}
+        {%- set range_texts = prediction_window_ranges(window, range80) -%}
+        <div class="est-card__time" data-testid="estimate-card-line-up-time">
+            {{- (kind == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate|estimate_time}) -}}
+            {%- if estimate.rough %} <span class="lu-rough-mark" aria-hidden="true">?</span><span class="visually-hidden">{{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
+        </div>
+        {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: false}, with_context = false) -}}
+        <div class="est-card__lines">
+            {#- A rough estimate shows only the 80 % range: model v2's 50 % window misses badly on exactly the rough slices
+                (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle), and no certainty - it says
+                "rough" on its own line below -#}
+            {%- if estimate.rough -%}
+                <div data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}</div>
+            {%- else -%}
+                <div data-testid="estimate-card-line-up-likely">{{ 'puzzle_intelligence.prediction.window.likely_half'|trans({'%range%': range_texts[0]}) }}</div>
+                <div class="est-card__note" data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null %} · {{ certainty.translationKey|trans }}{% endif %}</div>
+            {%- endif -%}
+            {%- if estimate.rough -%}
+                <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough">{{ 'insights.line_up.rough'|trans }}</div>
+            {%- else -%}
+                <div class="est-card__note">
+                    {%- if estimate.basis.value == 'together' -%}
+                        {{ 'insights.line_up.basis.together'|trans({'%count%': estimate.resultsTogether}) }}
+                    {%- else -%}
+                        {{ ('insights.line_up.basis.' ~ estimate.basis.value)|trans }}
+                    {%- endif -%}
+                </div>
+            {%- endif -%}
+        </div>
+    {%- endif -%}
+    {%- if solo_estimate is not null -%}
+        <div class="lu-alone" data-testid="estimate-card-alone">{{ 'insights.line_up.alone'|trans({'%time%': solo_estimate|estimate_time}) }}</div>
+    {%- endif -%}
+{%- endif -%}

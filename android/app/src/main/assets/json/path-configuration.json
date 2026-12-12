@@ -545,6 +545,8 @@
                 "^/ja/%E6%99%82%E9%96%93%E8%BF%BD%E5%8A%A0%E6%B8%88%E3%81%BF/[^/?]+/%E4%BA%88%E6%B8%AC(?:\\?.*)?$",
                 "^/fr/temps-ajoute/[^/?]+/prediction(?:\\?.*)?$",
                 "^/de/zeit-hinzugefuegt/[^/?]+/vorhersage(?:\\?.*)?$",
+                "^/[^/?]+/estimates-for(?:\\?.*)?$",
+                "^/[^/?]+/puzzle/[^/?]+/line-ups(?:\\?.*)?$",
                 "^/native/[^/?]+/menu(?:\\?.*)?$",
                 "^/native/[^/?]+/community/scope(?:\\?.*)?$",
                 "^/[^/?]+/result/[^/?]+/applause(?:\\?.*)?$"

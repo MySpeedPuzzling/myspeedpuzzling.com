@@ -1,0 +1,2 @@
+{#- A line-up's name as the chip and the rows say it: the team's own name, else "with Anna" / "with Anna, Tom +2". Inputs: line_up -#}
+{%- if line_up.name is not null -%}{{ line_up.name }}{%- else -%}{{ 'insights.line_up.with'|trans({'%names%': line_up.membersLabel}) }}{%- endif -%}

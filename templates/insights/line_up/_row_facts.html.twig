@@ -1,0 +1,6 @@
+{#- "14 together · 3 days ago" / "Never solved together yet" under a line-up's name. Inputs: line_up -#}
+{%- if line_up.resultsTogether > 0 -%}
+    {{ 'insights.line_up.row.together'|trans({'%count%': line_up.resultsTogether}) }}{% if line_up.lastTogetherAt is not null %} · {{ line_up.lastTogetherAt|ago }}{% endif %}
+{%- else -%}
+    {{ 'insights.line_up.row.never'|trans }}
+{%- endif -%}

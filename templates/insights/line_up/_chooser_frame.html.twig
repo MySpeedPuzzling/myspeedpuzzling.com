@@ -1,0 +1,11 @@
+{#- The web chooser - the `line-up-chooser` frame of the line-up sheet (_sheet.html.twig) -#}
+<turbo-frame id="line-up-chooser">
+    <div class="lu-chooser" data-testid="line-up-chooser">
+        <h3 class="lu-chooser__title" data-line-up-sheet-title>{{ people is not null ? 'insights.line_up.people.title'|trans : 'insights.line_up.chooser.title'|trans }}</h3>
+        {%- if people is not null -%}
+            {{ include('insights/line_up/_chooser_people.html.twig') }}
+        {%- else -%}
+            {{ include('insights/line_up/_chooser_rows.html.twig') }}
+        {%- endif -%}
+    </div>
+</turbo-frame>

@@ -12,5 +12,6 @@ namespace SpeedPuzzling\Web\Services\Puzzled;
  */
 final class RecapFacts
 {
-    public const int VERSION = 5;
+    /** 6: the speed fact's previousBest falls back to the best earlier time of the year (2026-12-12) */
+    public const int VERSION = 6;
 }

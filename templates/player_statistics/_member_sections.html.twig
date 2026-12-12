@@ -115,10 +115,13 @@
                 {% for best in report.personalBests|slice(0, 8) %}
                     <li class="pstats-best">
                         <a class="pstats-best__link" href="{{ path('puzzle_detail', {puzzleId: best.puzzleId}) }}">
-                            <span class="pstats-best__name">{{ best.puzzleName }}</span>
-                            <span class="pstats-best__meta">
-                                {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|locale_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
-                                {%- if best.previousBest is not null %} · {{ 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) }}{% else %} · {{ 'statistics.page.bests.first'|trans }}{% endif -%}
+                            <img class="pstats-best__thumb" src="{{ best.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
+                            <span class="pstats-best__text">
+                                <span class="pstats-best__name">{{ best.puzzleName }}</span>
+                                <span class="pstats-best__meta">
+                                    {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|locale_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
+                                    {%- if best.previousBest is not null %} · {{ 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) }}{% else %} · {{ 'statistics.page.bests.first'|trans }}{% endif -%}
+                                </span>
                             </span>
                         </a>
                         <span class="pstats-best__time">{{ best.time|shortTime }}</span>
@@ -183,8 +186,13 @@
             {% if records.mostSolvedPuzzleId is not null %}
                 <li class="pstats-record">
                     <span class="pstats-record__label">{{ 'statistics.page.records.most_solved'|trans }}</span>
-                    <span class="pstats-record__value">{{ records.mostSolvedCount }}×</span>
-                    <a class="pstats-record__sub" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}">{{ records.mostSolvedPuzzleName }}</a>
+                    <a class="pstats-record__puzzle" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}">
+                        <img class="pstats-record__thumb" src="{{ records.mostSolvedPuzzleImage|puzzle_image('puzzle_small') }}" alt="" width="40" height="40" loading="lazy">
+                        <span class="pstats-record__text">
+                            <span class="pstats-record__value">{{ records.mostSolvedCount }}×</span>
+                            <span class="pstats-record__sub">{{ records.mostSolvedPuzzleName }}</span>
+                        </span>
+                    </a>
                 </li>
             {% endif %}
             <li class="pstats-record">

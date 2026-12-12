@@ -4,15 +4,33 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Pair/team predictions - forward path (`docs/features/puzzle-intelligence/README.md` "the forward path", step 2, 2026-12-12)
+
+- [ ] After the deploy: run `fit-group-prediction-model` once by hand (1G, `SENTRY_DSN=`) so the forward state tables
+  are filled before step 4 reads them (until then every estimate is missing: the statement needs the fit's state)
+- [ ] Production check of `check-group-forward-parity` after the first nightly run (expect 0 above 1e-6 apart from a
+  difficulty the 15-minute batch moved), and the statement's time for 50 puzzles and for 8 line-ups on lily (dev
+  copy: 3.7 ms / 4.4 ms median, 18.5 ms for 50 on a loaded host)
+- [ ] Re-measure the daily job's wall time on a quiet host or on lily (the dev copy's runs were on a host with load
+  10-19: 114-214 s; in one process the fit costs +3-12 % and the replay ×1.3-2 against main's code)
+- [ ] Decide the first-try rule (open question in the step 2 PR): the forward path says "first" when no member has any
+  result of the puzzle; the stored flag disagrees on 575 first tries (somebody knew) and 6,057 repeats (nobody had
+  logged it) of 68k predictable results
+- [ ] Puzzle Picker's time budget with a line-up (`GetPuzzlePickerSuggestions::budgetPredictionSql()`, #760): the
+  estimate is PHP (`predictRow()`), so the budget filter needs either a two-phase pick (candidates → one forward
+  statement → filter in PHP) or a per-line-up constants table in SQL - never a second calculator
+
 ## Hidden results P1 (`docs/features/hidden-results.md` §15, 2026-12-11)
 
 - [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
 - [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
-- [ ] P2 API v1 (§4), P4 "My attempts" row (§12)
+- [x] P2 API v1 (§4, §16) - built 2026-12-12
 - [x] P3 secret puzzles (§8) - built 2026-12-12 (draft PR)
+- [ ] P4 "My attempts" row (§12)
+- [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
 - [ ] P3: walk it in a browser - an organiser's secret round puzzle: the offer, save hidden with "When the round starts", the badge, Show now, release after "Reveal now" (also `/save-stopwatch/{id}` and the apps)
-- [ ] P3 after P2 merges: should API v1 hide a secret puzzle's result too? (`ApiHiddenResultCheck` still refuses it up front)
+- [ ] P3 + P2: should API v1 hide a secret puzzle's result too? (`ApiHiddenResultCheck` still refuses it up front; `SaveHiddenResultHandler` would accept it). Also check a co-puzzler's `GET /me/hidden-results` row of a masked secret puzzle carries neither the puzzle id nor the reveal moment
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
 
@@ -31,7 +49,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 
 - [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)
-- [ ] Remove `statistics_page_is_new()` and its three uses after 2027-01-11
+- [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
 
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
 
@@ -117,14 +135,16 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Jan 2026-12-11: guests read tips and answered questions without names (D-guests reversed) - built, phase doc "As built: the guest view"
 - [x] The privacy policy section "Questions and tips about puzzles" - live since 2026-12-11 (6 locales, no `/my-questions` named)
 - [x] The data download's `puzzle_qa` + `puzzle_qa_helpful` sections (the policy's "part of your data download") - 2026-12-11, docs/features/data-export.md
-- [ ] Jan: noindex stays on the guest Q&A page and question page (the puzzle page is the indexable place, the policy's "can index" holds) - lift it, with a canonical, if the long tail is wanted ("As built: the guest view")
+- [x] Decided 2026-12-12 (Claude, Jan delegated "do it for me"): noindex **stays** on the guest Q&A page and question page - the puzzle page already shows guests the tips and answered questions, so separate indexed pages would only duplicate it; revisit if one puzzle ever has more Q&A than its section shows ("As built: the guest view")
 - [ ] Sandbox walk of the routing loop with `FEED_QA=1` (the 8 steps in the plan's "Rollout")
 - [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - not run in the build
-- [ ] Step 0 weighted by puzzle page views (Tempo / Loki) - the build measured the unweighted distribution only (As built); decide the 60 / 120-day window and wave 2 at 24 / 12 h with it
-- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the `private_profile_help` variant (D-private-help), the Android `questions` push channel (batched app build), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [x] Step 0 weighted by page views - superseded 2026-12-12: Q&A is live, the week check below counts the real share of questions that hit the nobody line, and the 60 / 120-day window is decided with that
+- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the `private_profile_help` variant (D-private-help), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [x] Android channel `questions` in `PushNotifications.kt` (2026-12-12, default importance like comments; next app build) - `AndroidPushChannelsTest` pins a channel for every push category
 - [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
-- [ ] Routing cost: `EXPLAIN` on production for the most-solved puzzle before the switch-on (dev: ~230 ms warm, 1.5-3.7 s cold, in the ask POST); if similar, pre-limit the solver set (phase doc "Statement budget"). The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
-- [ ] Watch after a week: questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
+- [x] Routing cost: production `EXPLAIN ANALYZE` 2026-12-12 (read-only, empty ask log) on the two most-solved puzzles (6,207 / 6,125 results, 2,115 solvers, 1,474 active): **134-153 ms**, all buffers hit - no pre-limit needed (phase doc "Statement budget")
+- [ ] The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
+- [ ] Watch after a week (from 2026-12-18): questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
 - [ ] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset)
 - [ ] Replies under answers (D-follow-ups), photos in questions (D-question-photos), community moderators removing Q&A (D-moderators) - later, with the numbers
 
@@ -136,8 +156,10 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
   notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
   and admin-only removal kept as built (moderators deferred)
-- [ ] Jan: the remaining questions of PR #716 (D-private-results - the allow list may comment on a private player's
-  result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
+- [x] The remaining questions of PR #716, decided 2026-12-12 (Claude, Jan delegated): D-private-results **kept as built** -
+  the allow list may comment, matching Jan's approved proposal ("private profiles only for their allowed people"; the
+  computed brief's "nobody" had no user authority); D-retention **kept** - deleted text 30 days for admins, already in the
+  live privacy policy
 - [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
   "Comments on results" (phase doc "Follow-ups after the merge")
 - [x] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily at 03:37 (lily f602683, installed 2026-12-10)
@@ -152,8 +174,8 @@ that would otherwise be forgotten. Newest section on top.
   scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
   cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
   relabel (D-caption) and the `private_profile_help` change
-- [ ] Docs: the mobile-apps UGC [1.2] checklist (comments: report, block, owner delete, admin remove) - before the
-  switch-on (notifications, content reports, blocklist, export and push docs updated in the PR)
+- [x] Docs: the mobile-apps UGC [1.2] checklist - comments and puzzle Q&A added 2026-12-12 (README, App Review notes,
+  `store/privacy-answers.md`)
 - [x] Tests the plan listed and the build left out (phase doc "Deviations"): `GetResultCommentsTest`, the
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for
@@ -1758,6 +1780,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Artists can have several names (aliases/other spellings, no language): one main name shown everywhere, the others
       found by the artist picker, artist search, site search and admin tools. Shipped #758 (2026-12-11); Vroni's
       reply is MSP #623 (F296 cancelled - the mail delivers it).
+- [ ] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (shown v7
+      ignores both; branch repeat-skill). Promised to Allison (MSP #632, follow-up F300).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

@@ -303,8 +303,8 @@ its own context header. So **the result detail is the only surface** in both she
   (docs/features/mobile-apps/keyboard.md). Delete keeps the WebView confirm (Material dialog look).
 - **Haptic** `light` on a posted comment on both shells (`haptics.js` → the `haptic` bridge component, which both
   shells register - `HapticComponent.kt` on Android).
-- Push: category `comments` posts into the default channel until the batched app build adds a `comments` channel
-  (`PushChannels.kt`; an unknown category falls back today) - [Rollout](#rollout).
+- Push: category `comments` has its own Android channel since 2026-12-10 (`PushNotifications.kt`, default importance;
+  an older build posts it into the default channel) - [Rollout](#rollout).
 - Light palette only (both shells are light only - native-chrome.md "Light only"); no dark mode to check.
 
 ### Web, phone (< 992 px)
@@ -1019,7 +1019,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-caption (reviewer) | One word for the owner's text vs others' comments | The owner's text is the **"Caption"** in every visible label (forms, detail, filter "With a caption", "Report caption"), 6 locales; the data field and add-form logic untouched; content-reports.md and the store UGC checklist updated. The one ungated web-visible change - top of the PR; `private_profile_help`'s comments half only while the flag is visible | Jan's own word ("the result is the post (gets a caption)"); "Comment" twice on one page with two Report links would confuse |
 | D-unfinished (reviewer) | Do unfinished results take comments? | **No in v1** - a conscious choice, not an inherited one | They are not in the feed and take no applause; one gate for both features keeps v1 simple. Revisit if people ask for "almost there" encouragement |
 | D-standing (reviewer) | Account standing against new-account spam | No extra rule in v1 | Rate limits, mute, report, block, owner delete, admin remove and retention cover it; numbers decide |
-| D-retention (reviewer) | Keep deleted comments? | **Soft delete, text kept 30 days for admins only**, then erased by a daily prune; account deletion erases at once. **For Jan** (a privacy-policy line) | Post-and-delete abuse would otherwise leave nothing to report or review; privacy-policy line (D-legal) |
+| D-retention (reviewer) | Keep deleted comments? | **Soft delete, text kept 30 days for admins only**, then erased by a daily prune; account deletion erases at once. Kept 2026-12-12 (Claude, Jan delegated; the line is in the live privacy policy) | Post-and-delete abuse would otherwise leave nothing to report or review; privacy-policy line (D-legal) |
 | D-review (reviewer) | `FEED_COMMENTS` and the iOS 1.0 App Review | Stays `0` on production until the review has passed; UGC [1.2] checklist and review notes gain comments first | The submission-day rule in mobile-apps/README.md |
 | D-one-surface (reviewers, two blockers + sheet questions) | Native comments sheet or composing in place? One container? Sheet detent? | **One surface: the result detail, written in place on every platform**; no native sheet, no detent question, no path-configuration change | Removes the stale-after-sheet blocker (posting streams into the same document), the pinned-composer contradiction, `?compose=1` without a keyboard, Report stacked on a sheet, the sheet's missing context. Fewer layers, platform-plain |
 | D-prototype (review blocker) | Is the in-flow composer safe in WKWebView? | **Gate before build step 5**: simulator + emulator walk of three places with pass criteria; fallback = a pushed full page for writing in the apps; result written into Risks | Not proven yet; never claimed as verified |

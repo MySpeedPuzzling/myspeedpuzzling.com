@@ -23,6 +23,8 @@
     <string name="push_channel_comments_description">Commentaires sur vos résultats et réponses aux vôtres</string>
     <string name="push_channel_faster">Plus rapide que vous</string>
     <string name="push_channel_faster_description">Quelqu\'un que vous suivez a été plus rapide que vous sur un puzzle</string>
+    <string name="push_channel_questions">Questions sur les puzzles</string>
+    <string name="push_channel_questions_description">Questions sur les puzzles que vous avez terminés et réponses aux vôtres</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">Les achats ne sont pas autorisés sur cet appareil ou ce compte.</string>
     <string name="store_billing_error_network">Pas de connexion à Google Play. Vérifie ta connexion internet et réessaie.</string>

@@ -20,7 +20,10 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvi
  *    fit of the version, which has not seen the ones added since - those are the live, out-of-sample rows;
  * 2. the version refitted on everything (group_prediction_fit, a row per version);
  * 3. with rows on and no fit of the version before (its first fill) or $recompute: every reconstructed row of the
- *    version made again with the new fit.
+ *    version made again with the new fit;
+ * 4. the forward path's state of MODEL_VERSION's new fit (GroupForwardState - the pairs'/teams' and members' sums,
+ *    whatever the rows switch says), replacing yesterday's in the same transaction as the fit row
+ *    (docs/features/puzzle-intelligence/README.md "Pair and team predictions: the forward path").
  * The versions share the fingerprints (group_prediction_input), read once before any write, so what one version's
  * write updates cannot hide a change from the other. Reads the shown model's τ, writes only its own tables and its own
  * predictors' rows.
@@ -33,6 +36,7 @@ readonly final class GroupModelRecalculator
         private GetGroupPredictionInputs $getGroupPredictionInputs,
         private GroupPredictionFitRepository $fitRepository,
         private PredictionModelParametersProvider $parametersProvider,
+        private GroupForwardStateWriter $stateWriter,
         private GroupPredictionModel $model = new GroupPredictionModel(),
     ) {
     }
@@ -91,6 +95,11 @@ readonly final class GroupModelRecalculator
             }
         }
 
+        // 4. The forward path's state of MODEL_VERSION's new fit
+        $forwardStartedAt = microtime(true);
+        $forward = $this->stateWriter->write($set, $this->model->forwardState($set, $fitted[GroupPredictionModel::MODEL_VERSION]), GroupPredictionModel::MODEL_VERSION);
+        $summary['forward_state_seconds'] = round(microtime(true) - $forwardStartedAt, 1);
+        $summary['forward_state_rows'] = implode(' / ', $forward);
         $forgotten = 0;
 
         if ($writeRows) {

@@ -38,6 +38,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -143,6 +144,26 @@ final class PrivateProfileCanaryTest extends WebTestCase
      * the rows but none on her masked row and nothing of her in any of them (the hands' label names the people shown
      * only); her friend's label names her
      */
+    /**
+     * API v1's list of waiting results (hidden results P2): a co-puzzler the private tracker never allowed gets the row
+     * without her name, code or id; the friend on her allow list is told who added it.
+     */
+    public function testApiV1HiddenResultsUnnameAPrivateTracker(): void
+    {
+        $browser = self::createClient();
+        $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $id = HiddenResultApiCanary::saveWaiting($browser, self::getContainer()->get(Connection::class), self::OWNER, [self::STRANGERS['admin'], self::FRIEND]);
+
+        $content = HiddenResultApiCanary::listOf($browser, self::STRANGERS['admin']);
+        self::assertStringContainsString($id, $content, 'No canary: the co-puzzler does not see the row.');
+        self::assertStringNotContainsString(self::OWNER_NAME, $content);
+        self::assertStringNotContainsString(self::OWNER, $content);
+        self::assertStringNotContainsStringIgnoringCase($code, $content);
+
+        self::assertStringContainsString(self::OWNER_NAME, HiddenResultApiCanary::listOf($browser, self::FRIEND));
+    }
+
     public function testTheListControlsNameHerForTheFriendOnly(): void
     {
         $browser = self::createClient();

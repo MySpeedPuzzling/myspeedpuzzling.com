@@ -476,19 +476,23 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 
 - **Feature:** hidden results - a result saved hidden until a set time or the start of an event round, then added as a
   normal result (`docs/features/hidden-results.md` §15 "As built (P1)")
-- **Flag:** env var `HIDDEN_RESULTS` → parameter `hiddenResults` (`config/services.php`), read only by
-  `AddFormHiddenUntil::isEnabled()`.
+- **Flag:** env var `HIDDEN_RESULTS` → parameter `hiddenResults` (`config/services.php`), read by
+  `AddFormHiddenUntil::isEnabled()` (the form) and `ApiHiddenResultCheck::isEnabled()` (API v1, P2).
 - **Default:** **ON** (`1`). It is the kill switch: `0` = the add form has no field (its bytes as before: the partial
   is included only while `forForm()` gives a state). A page rendered before the switch went off that asks to hide the
   result is refused with a 422 (`isRequestedWhileSwitchedOff()`, "nothing was saved") - never saved publicly instead;
-  the form comes back without the field, so the next Save is the player's informed public save.
-- **Not gated on purpose:** the owner's "Hidden for now" block and its actions, the notifications, the delayed release
+  the form comes back without the field, so the next Save is the player's informed public save. API v1: `0` = a
+  `POST /me/solving-times` with `hidden_until` / `hidden_until_round_id` is a 422 on that field ("switched off",
+  nothing saved) - never a shown result instead; without the fields the create is as always.
+- **Not gated on purpose:** the owner's "Hidden for now" block and its actions (also `GET` / `PATCH` / `DELETE
+  /api/v1/me/hidden-results`), the notifications, the delayed release
   message and the safety-net command `myspeedpuzzling:release-hidden-results` - nothing already waiting may get stuck.
 - **Secret round puzzles (P3, §8):** `0` also closes the organisers' way to save a secret puzzle's result hidden - the
   add form's notice is the old "save times after the reveal" again (`PuzzleAddController` asks `isEnabled()`), and a
   submit is refused as before. Rows already waiting for a reveal keep waiting and are released as usual.
 - **Gated files:** `src/Services/HiddenResults/AddFormHiddenUntil.php` (`isRequested()`, `isRequestedWhileSwitchedOff()`, `forForm()`), used by
-  `PuzzleAddController`.
+  `PuzzleAddController`; `src/Services/HiddenResults/ApiHiddenResultCheck.php` (`isEnabled()`), used by
+  `CreateSolvingTimeProcessor::createHidden()`.
 - **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)

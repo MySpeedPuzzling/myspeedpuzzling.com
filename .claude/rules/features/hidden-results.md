@@ -11,8 +11,8 @@ paths:
 
 # Hidden results ("Don't show this result yet")
 
-Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §8 = as built P3). P1 (web) built 2026-12-11,
-P3 (secret puzzles) 2026-12-12; P2 API v1, P4 "My attempts" not yet.
+Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2, §8 = as built P3). P1
+(web) built 2026-12-11, P2 (API v1) and P3 (secret puzzles) 2026-12-12; P4 "My attempts" not yet.
 
 - **The model:** a hidden result is **no result** until its moment - a `hidden_result` row (versioned JSON payload
   `Value\HiddenResultPayload`, `v: 1`; id = the add form's `time_id` = the future result's id), its photos in
@@ -47,6 +47,15 @@ P3 (secret puzzles) 2026-12-12; P2 API v1, P4 "My attempts" not yet.
   `hidden_results`; puzzle merge moves rows (`hiddenResults` in the audit, revert moves back).
 - **Kill switch** `HIDDEN_RESULTS` (feature_flags.md): 0 = no field (a stale page asking to hide = 422, never a public
   save); the block, actions and both release paths keep working.
+- **API v1 (P2, §16):** `hidden_until` (ISO 8601 with an offset - `Value\ApiHiddenUntil`, strict) or
+  `hidden_until_round_id` on `POST /me/solving-times`; without them the create is untouched (answer keys pinned). With
+  one: `ApiHiddenResultCheck` (moment + the public save's refusals, read-only, same parts as the add handlers) **before**
+  `SaveHiddenResult` with `HiddenResultPayload::fromAddMessage()` = the add message the public save would send (parity
+  test round-trips it through `ReleaseHiddenResultHandler::addMessage()`); zone kept = the owner's own, else UTC; 201
+  built from the row. `GET/PATCH/DELETE /api/v1/me/hidden-results[/{id}]` reuse `GetHiddenResults::forPlayer()` and the
+  P1 messages (co-puzzler rows read-only, `is_owner: false`; PATCH/DELETE tracker only, others 404). Scope =
+  `solving-times:write` (no `results:write`); the list also `results:read`. Kill switch off = the create's fields 422,
+  management keeps working.
 - **Secret round puzzles (P3, §8):** a player who sees the puzzle before its reveal (`SecretPuzzleAccess`: admins, its
   adder, the competition's maintainers) saves it hidden - the add form's notice is the offer
   (`secret_puzzle.save_hidden_until_reveal`), a submit with the switch skips the puzzle refusal, `SaveHiddenResultHandler`

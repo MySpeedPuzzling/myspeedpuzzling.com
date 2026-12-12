@@ -466,7 +466,7 @@ A question routed to you, the beat card's shape (`GetBeatYourTime` → `HomeFeed
 | ⋯ menu | the comments' dropdown (Popper `fixed`) | same; **system Back closes ⋯ first, then the Report modal, then the page** (`native_overlay_controller.js` already tracks `shown.bs.dropdown` - a walk requirement, the phase 4 deviation is not kept) | same | same |
 | Delete / Remove confirm | native alert with the red button (`ConfirmHints` `data-native-confirm-style`) - HIG destructive style | WebView confirm (Material dialog look) | browser confirm | browser confirm |
 | Haptic | `success` on a posted answer, `light` on Helpful (`haptic` bridge) | `light` on both | - | - |
-| Push | category `questions`, `threadId` `qa-<questionId>` (lock screen groups one question), opens in **Home** | channel `questions` (needs the batched app build - until then the default channel), opens in **Home** | - | - |
+| Push | category `questions`, `threadId` `qa-<questionId>` (lock screen groups one question), opens in **Home** | channel `questions` "Questions about puzzles" (default importance like `comments`; from the next app build - older builds show it in the default channel), opens in **Home** | - | - |
 | Feed card | first page of All and Following; done state in place | same | same | same, centre column |
 | Dark mode | none (the apps have none - native-chrome.md; no dark CSS is added) | same | - | - |
 
@@ -672,8 +672,9 @@ with the flag off for them, blocked either way, or with the switch off.
 **Push category** `PushCategory::Questions` (`enabledByDefault` on - asks are capped at 2 a week; `shownFor` while
 `puzzle_qa_visible()`; `ofNotificationType` for the three types; **tab `home`** - with `Reactions`, `Faster` and
 `Comments` in `PushCategory::tab()`: the bell and the question card live in Home, and a push opened in Puzzles would land
-on whatever deep stack that tab holds ([D-push-tab](#decisions))). Android needs a `questions` channel in `PushChannels.kt` - joins the batched app build;
-until then the default channel (the comments precedent). `PushOnNotificationCreated::namedPlayerIds()` gets the named
+on whatever deep stack that tab holds ([D-push-tab](#decisions))). Android: channel `questions` in `PushNotifications.kt` (2026-12-12, default importance like
+`comments` - sound, no heads-up; name/description = the push page's label/help in 6 locales; `AndroidPushChannelsTest`
+pins every category's channel), effective from the next app build - older builds show it in the default channel. `PushOnNotificationCreated::namedPlayerIds()` gets the named
 asker / answerer so the existing block check drops the push across a block.
 
 ## Write path
@@ -776,6 +777,13 @@ review measured the routing's solver set + "active" on the dev DB for the most-s
 all rows before `LIMIT 5`); a set-based "active in 60 days" CTE was slower there. If production is similar, pre-limit
 the solver set (for example the 300 most recent solvers plus the people the asker follows) before the per-candidate
 checks - measure first (`docs/TODO.md`).
+
+**Measured on production 2026-12-12** (read-only `EXPLAIN ANALYZE` inside `BEGIN READ ONLY`, Q&A live, the ask log still
+empty): the routing statement with the `q` row replaced by a literal question on the two most-solved puzzles (6,207 and
+6,125 results; 2,115 distinct solvers, 1,474 of them active in 60 days) runs **134-153 ms**, every buffer a hit, 3-7 ms
+planning. The largest part is the per-candidate "active" check (~80 ms); the caps and fatigue subqueries are index
+lookups on an empty log and grow with it only by the per-player caps (≤ 2 rows a week each). **No pre-limit** - re-run
+it in the week check if the ask POST shows up in Tempo.
 
 ## Caching
 
@@ -970,8 +978,8 @@ The draft as written on 2026-12-10:
 - Production: after Jan's walk as admin (web, iOS, Android), the privacy lines approved and live, the UGC checklist
   updated, and not during an iOS App Review. **Done 2026-12-11: Jan "run it for everyone publicly, we will try it out
   on public"** - `FEED_QA=1` on production and the sandbox (lily.srv), with the phone-web third toggle.
-- **No app build needed**: every surface is web; the `questions` Android channel joins the batched app build (until then
-  the default channel).
+- **No app build needed**: every surface is web; the `questions` Android channel came 2026-12-12 and takes effect with the
+  next app build (older builds: the default channel).
 - Watch after a week: questions a day, share answered within 24 h, asks per receiver (the cap's distribution), fatigue
   skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened their answered question (the e-mail follow-up's signal), the share of questions
   that hit the nobody line.
@@ -1129,7 +1137,7 @@ plans (`EXPLAIN`) are in `docs/TODO.md`. Production's `MESSENGER_TRANSPORT_DSN` 
 - **An old link** with a merged-away puzzle answers **302**, private and no-store (a merge is reversible).
 
 **Not built in this branch** (`docs/TODO.md`): "Your questions and tips" (`/my-questions`), the data download's
-`puzzle_qa` section (built 2026-12-11 with the guest view), the `private_profile_help` variant, the Android `questions` channel (batched app build). Not run:
+`puzzle_qa` section (built 2026-12-11 with the guest view), the `private_profile_help` variant (the Android `questions` channel followed 2026-12-12). Not run:
 the device walk (step 5) and the sandbox routing walk.
 
 **Planned tests not built** (`docs/TODO.md`; the guards named in "Read-side rules and canary tests" above that rely on

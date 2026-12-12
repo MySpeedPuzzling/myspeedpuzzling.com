@@ -1,9 +1,10 @@
 # Hidden results (a result hidden until a set time)
 
-Status: **P1 built** (web, 2026-12-11; branch `feature/hidden-results`). Jan decided D1-D7 on 2026-12-11, all as
-recommended. §1-§14 are the plan; **§15 "As built (P1)" is the record where they differ** (timing, sweep, first try,
-names). **P3 (secret puzzles) built 2026-12-12 - §8 is its as-built record.** P2 (API v1) and P4 ("My attempts") are
-still to do. In code the feature is called **hidden
+Status: **P1 built** (web, 2026-12-11; branch `feature/hidden-results`), **P2 built** (API v1, 2026-12-12; branch
+`feature/hidden-results-api`), **P3 built** (secret puzzles, 2026-12-12; branch `feature/hidden-results-secret` - §8 is
+its as-built record). Jan decided D1-D7 on 2026-12-11, all as recommended. §1-§14 are the plan; **§15 "As built (P1)"
+and §16 "As built (P2)" are the record where they differ** (timing, sweep, first try, names, the API's wire names and
+scope). P4 ("My attempts") is still to do. In code the feature is called **hidden
 result** (`hidden_result` table, `HiddenResult*` classes), never "delayed" in anything a person reads.
 
 ## 1. Goal and motivation
@@ -93,6 +94,9 @@ so hiding it would un-spoil nothing. The edit form gets no toggle. The way to do
 
 ## 4. API v1 (requested)
 
+**As built: §16** - the wire names are snake_case (`hidden_until`, `hidden_until_round_id`, `release_now`) like every
+other field of API v1, and the write scope is the existing `solving-times:write` (there is no `results:write`).
+
 - **Create** (`CreateSolvingTimeInput` / `CreateSolvingTimeProcessor`): two optional fields.
   - `hiddenUntil`: ISO 8601 **with an offset** (`2026-12-14T10:00:00+01:00`). Without an offset it is a 422: the API
     never guesses a zone.
@@ -175,12 +179,16 @@ Placed after the date, collapsed by default:
 
 On:
 - A two-way choice: **When an event starts** | **At a set time**.
-  - Preselected: "When an event starts" if the player organises or maintains an upcoming event, else "At a set time".
+  - Preselected: **"At a set time"**, always, with the date empty; Save with the chosen mode's field empty is stopped with "Choose when to show it" under it (Jan
+    2026-12-12: switching on must never pick a mode or a round for the player - the first build preselected an
+    organiser's first upcoming round).
 - **When an event starts:** a native `<select>` of upcoming rounds within the maximum delay, with an `<optgroup>` per
   event. Each option shows the start in the event's zone: "Prague Open · Round 1 · Sat 14 Dec, 10:00 (Prague)". It
   lists public events plus the player's own organised drafts. It is **not** linked to the event: the organiser did not
   compete. That stays the form's separate event field.
-- **At a set time:** `<input type="datetime-local">` (`min` = now, `max` = maximum delay) and a time zone, defaulting
+- **At a set time:** a flatpickr date + time picker like the form's "Date completed" (`date-picker`, `enableTime`,
+  24 h, `minDate` today, `maxDate` = the maximum delay; the native `datetime-local` picker was poor on desktop - Jan
+  2026-12-12; the posted value keeps the `Y-m-d\TH:i` format) and a time zone, defaulting
   to `player.timezone`, else the browser's (`browser_timezone.js`). It is shown as a quiet "Time zone: Prague ·
   change" link that opens a select of `TimezoneIdentifier` zones. When the chosen zone differs from the browser's, it
   adds "= 04:00 your time". The server turns local time + zone into UTC. DST gaps or overlaps use PHP's rule and are
@@ -191,11 +199,11 @@ On:
 rounds have one. So the round option has no zone question. Only the set time needs the zone input.
 
 **Per platform** (field-level, no new screens):
-- **Web:** the browser's date-time picker, a plain select.
-- **iOS app:** `datetime-local` and `<select>` open the native UIDatePicker and menu in WKWebView (HIG: native
+- **Web:** flatpickr (as every date field of the site, `disableMobile`), a plain select.
+- **iOS app:** flatpickr like the form's other date field; the `<select>`s open the native menu in WKWebView (HIG: native
   pickers). The waiting row's actions use the shell's existing result-row action sheet.
-- **Android app:** Material date then time dialogs and the select dialog from the WebView (Material 3). System Back
-  closes them first. The row's actions use the existing bottom sheet.
+- **Android app:** flatpickr like the form's other date field, the select dialog from the WebView (Material 3). System
+  Back closes the select first. The row's actions use the existing bottom sheet.
 - **All platforms:** after release the block must not show from a cached page. The own profile is dynamic, so check
   `.claude/rules/service-worker.md` and the shells' snapshot cache when building.
 
@@ -321,7 +329,7 @@ Before P3 a secret round puzzle refused every time until its reveal, organisers 
    - this doc as built
    - a new rule file `.claude/rules/features/hidden-results.md`, because `results.md` is at its budget
    - a row in the CLAUDE.md table
-2. **P2 - API v1:** §4 (right after P1, a separate PR for review size).
+2. **P2 - API v1:** §4 (right after P1, a separate PR for review size). **Done 2026-12-12 (§16).**
 3. **P3 - secret puzzles:** §8 - **built 2026-12-12** (§8 is the as-built record).
 4. **P4 - owner polish:** a "My attempts" row on the puzzle page, editing a waiting result's values.
 
@@ -355,15 +363,17 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
 
 ### Saving (the add form)
 - **Plain fields beside the Symfony form**: `hidden_until[on]` (a hidden `0` + the checkbox `1`), `[mode]` = `time` |
-  `round`, `[at]` (`datetime-local`), `[timezone]` (IANA), `[round]` (round id), `[round_label]` (the picked option's
+  `round`, `[at]` (`Y-m-d\TH:i`, flatpickr), `[timezone]` (IANA), `[round]` (round id), `[round_label]` (the picked option's
   words, only to show the pick again on a refused submit - the flash names the round from the round id,
   `AddFormHiddenUntil::savedMessage()`, never from posted words). Partial `templates/hidden_results/_add_form_field.html.twig`, included at the end of the
   unboxed section of `_solving_time_form.html.twig` **only while `hidden_until` is not null** - kill switch off = the
   form's bytes as before. `hidden_until_controller.js` toggles the panel (disabled while off - nothing is posted),
   fills the full zone list on first focus (`Intl.supportedValuesOf`; the page carries one option: the player's zone,
   else UTC - then the browser's zone replaces it), loads the rounds on demand from `hidden_until_rounds`
-  (`/{_locale}/hidden-until-rounds.json`, signed in, `private, no-cache`), preselects "When an event starts" for
-  organisers. The form page pays **no statement** for it (`PuzzleAddPageQueryBudgetTest` unchanged).
+  (`/{_locale}/hidden-until-rounds.json`, signed in, `private, no-cache`) only once "When an event starts" is chosen,
+  never picks a mode or a round, and stops a submit while the chosen mode's field is empty (a capture `submit`
+  listener with the server's `nothing_chosen` words + the picker opened - not `required`: flatpickr's shown input is
+  read-only, which the browser's check skips). The form page pays **no statement** for it (`PuzzleAddPageQueryBudgetTest` unchanged).
 - **`Services\HiddenResults\AddFormHiddenUntil`** (param `hiddenResults`): `isRequested()` (switch on + POST),
   `moment()` (the moment alone - also "Change time"), `check()` = moment + the 20-row cap + a waiting first try of the
   same puzzle + PPM ≥ 100 (`too_fast`), **before any dispatch**: a refusal is a `FormError` → 422 with every field kept,
@@ -480,3 +490,90 @@ without the field.
   than the form; the owner gets the not-first-try button.
 - Extras that could not be replayed are logged only.
 - `SolvingTimeIdReused` at release drops the row (the id belongs to another entry of the same player).
+
+## 16. As built (P2: API v1)
+
+Wire names follow API v1 (snake_case through the name converter; the camelCase spelling of §4 is read too, because the
+converter maps both). Scope: there is no `results:write` - writes take the existing `solving-times:write` (or a PAT), the
+list also `results:read`. No new scope, so no app has to ask its users again.
+
+### Create (`POST /api/v1/me/solving-times`)
+- Two optional fields on `CreateSolvingTimeInput`: `hidden_until` (ISO 8601 **with its offset** or `Z` -
+  `Value\ApiHiddenUntil::instantOf()`, strict: no offset, a day alone or a day that does not exist = 422; PHP would
+  read a bare date-time in the server's zone) and `hidden_until_round_id` (a round `GetHiddenUntilRounds::pickable()`
+  gives - the form's list: public events plus the player's own drafts, a start ahead, ≤ 90 days). Both = 422. The
+  window is `HiddenUntil`'s (≥ 1 minute, ≤ 90 days), never repeated.
+- **A misspelled hide field is refused, never dropped** (review of #768): the serializer silently drops unknown keys, so
+  a client sending `hidden_unil` would have had its result published at once. `CreateSolvingTimeProcessor::refuseMisspelledHideFields()`
+  reads the body's keys: one that folds (lowercase, letters and digits) to something starting with `hid` and is not
+  exactly `hidden_until` / `hiddenUntil` / `hidden_until_round_id` / `hiddenUntilRoundId` = 422 naming it, nothing
+  saved (`Hidden_Until` too - it folds the same but the serializer is case-sensitive).
+- **No `finished_at` = the day it was saved** (review of #768): a public result without a day is dated by its
+  `tracked_at`, which for a hidden one would be the release day; a hidden create gets today in the owner's zone (else
+  UTC), stored at midnight UTC like `ApiFinishDay`, so the payload, the 201 and the released result agree.
+- **The zone kept with a set time** (`hidden_result.timezone`, shown by the badge and the Change time page): the owner's
+  own `player.timezone`, else `UTC` - an offset is no zone.
+- **Without the fields nothing changed**: the add message is built as before (now in a variable), dispatched as before,
+  the answer has not a key more (a hidden create answers the subclass `HiddenSolvingTimeResponse`, so the two new keys
+  exist only there - a property-level `skip_null_values` context is not honoured by API Platform's serializer here;
+  `HiddenResultsApiTest::testAShownResultIsAnsweredExactlyAsBefore` pins the key list). One addition on that
+  path: a request with an `Idempotency-Key` whose id is a waiting row is `422 idempotency_key_reused` (one `find()` by
+  primary key, only with a key) - otherwise the add would publish a result under the waiting row's id.
+- **With a field** (`CreateSolvingTimeProcessor::createHidden()`): kill switch off → 422 on the field ("switched off",
+  nothing saved). Then `ApiHiddenResultCheck::moment()`, then `ApiHiddenResultCheck::assertSavable()` - the refusals of the
+  public save, read-only, from the same parts the add handlers use (puzzle 404, `SecretPuzzleAccess` 409, unknown
+  co-puzzler 404 / only yourself 422, the unfinished rules via `UnfinishedResultRound::forNewResult()` +
+  `UnfinishedResult::fromInput()`, `FirstTryAssessor` → the same `FirstTryConflictResponse`, PPM ≥ 100 → the same
+  violation on `time`). The event ids are checked before either path (`SolvingTimeEventLinkResolver`). Then
+  `SaveHiddenResult` with `HiddenResultPayload::fromAddMessage()` - the very add message the public save would have
+  dispatched, so the release dispatches it again (`HiddenResultPayloadParityTest::testTheApisAddMessageIsReleasedAsItWas`,
+  `created_via = api`). The handler's own refusals (20 waiting, a waiting first try of the puzzle, a round no longer
+  pickable) are 422s on the field (`Api\V1\HiddenResultViolation`, info level, never Sentry).
+- **201** = `HiddenSolvingTimeResponse` (the `SolvingTimeResponse` fields + two) built from the stored row (so a retry
+  gets the same bytes): `hidden_until` (the moment, UTC), `hidden_until_round_id` (the round, else null), `prediction` null, the event link as
+  sent (a series pick's edition is found at the release), no `time_limit_seconds` / finish estimate for an unfinished
+  one (the round's limit is read at the release), `time_id` = the id it will have.
+- **Idempotency-Key**: the same hidden create again = the same answer from the row; the key for another entry (puzzle,
+  time, day, pieces) = `422 idempotency_key_reused`; a key that made a shown result, now with `hidden_until` = the shown
+  result's answer (no `hidden_until` - it is shown) when it is the same entry, else 422; a key of a waiting row without
+  `hidden_until` = 422 (above).
+- Not covered: two hidden creates **without** a key are two rows (the add's 10-second twin net reads results only) -
+  TODO.
+
+### Manage (`/api/v1/me/hidden-results`)
+- `GET` (PAT, `results:read` or `solving-times:write`) = `GetHiddenResults::forPlayer()` - the website's block, its read
+  rules, no new query - as `HiddenResultResponse`: `id`, `is_owner`, `tracker_name` (co-puzzler rows only, null for a
+  private tracker), `secret_puzzle` (then no `puzzle_id`, name, brand or pieces), `kind`, `time_seconds`,
+  `pieces_placed`, `first_attempt`, `group_size`, `hidden_until`, `timezone`, `hidden_until_round_id`, `round_name`,
+  `competition_name`, `status`, `failure`. **Co-puzzler rows are listed read-only (`is_owner: false`)**, as the website
+  shows them; a blocked tracker's rows are left out, a draft event is not named. Never a tracker id, custom value or photo.
+- `PATCH /{id}` (PAT or `solving-times:write`; `application/json` or `application/merge-patch+json` - the API's first
+  PATCH) - exactly one of `hidden_until`, `hidden_until_round_id`, `release_now: true` (else 422): `ChangeHiddenResultRelease`
+  / `ReleaseHiddenResult(evenIfNotDue: true)` - the website's messages. Answer: the row as it is then, `status` `released`
+  (a result now, with this id), `needs_attention` or `waiting` (e.g. a secret puzzle).
+- `DELETE /{id}` (PAT or `solving-times:write`) = `DeleteHiddenResult`, 204; it never was a result, so no tombstone.
+- The tracker only: a co-puzzler's or a stranger's id = 404 (`HiddenResultRepository::getTrackedBy()`), never "not yours".
+  All three work while the kill switch is off.
+- API usage statistics count the three operations by themselves (`ApiUsageOperation` reads the API Platform operation's
+  URI template, e.g. `PATCH /api/v1/me/hidden-results/{hiddenResultId}`); the "For developers" table lists them.
+
+### Sync
+- A waiting row is in none of `/me/results`, the lookup (`missing`) or `/me/solving-times/deleted`; at its moment it is
+  saved with the known id and appears in `/me/results` (`HiddenResultsApiTest`).
+
+### Sentry
+- Nothing new to withhold: the P1 scrubbers keep custom values out (the API sends none - `fromAddMessage()` leaves them
+  empty, and `GenericObjectSerializer` withholds `customValues` of any object anyway). The JSON body of a hidden create
+  carries only what a shown create's body carries already plus the moment.
+
+
+### Privacy and docs
+- `GET /me/hidden-results` reads through `GetHiddenResults::forPlayer()`, so the website block's rules hold: a blocked
+  tracker's row is left out, a private tracker has no name, code or id (`tracker_name` null) unless the reader is on
+  the allow list, a draft event's round and name are null, a puzzle kept secret has no id, name, brand or pieces.
+  Guarded by `HiddenResultApiPrivacyTest` and thin cases in `BlocklistCanaryTest`, `PrivateProfileCanaryTest` and
+  `DraftCanaryTest` (`HiddenResultApiCanary` saves the row the way a client does), plus `HiddenResultCanaryTest` (nobody
+  else lists it).
+- OpenAPI: the create's 201 schema stays `SolvingTimeResponse`; `hidden_until` / `hidden_until_round_id` of the answer
+  are described in the operation's text (the input schema has both fields). The three manage operations have their own
+  schemas (`MyHiddenResults`, `HiddenResultResponse`, `UpdateHiddenResult`).

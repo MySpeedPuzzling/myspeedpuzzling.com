@@ -1,7 +1,7 @@
 MySpeedPuzzling (myspeedpuzzling.com) is a community for jigsaw speed puzzling: players time how long they take to assemble physical puzzles (built-in stopwatch), keep their puzzle collection, browse a catalogue of 45,000+ puzzles with community times, follow competitions and message each other. Pages come from our server, inside a native iOS app:
 - tab bar (Home, Puzzles, Add, Community, Me), navigation stack, sheets; top bar buttons (search, messages, notifications, ☰ menu) with live unread badges
-- native search screen (magnifier)
-- push notifications (the system prompt only after the player opts in; categories in Me > Edit profile)
+- native search screen
+- push notifications (asked only after the player opts in)
 - Home Screen widget and quick actions
 - Sign in with Apple and the other social sign-ins in the system sign-in sheet; e-mail + password with Password AutoFill
 - StoreKit 2 subscription with Restore purchases and Manage subscription
@@ -22,9 +22,9 @@ Me tab > Edit profile > "Danger zone" > "E-mail me the confirmation link"; also 
 USER-GENERATED CONTENT (1.2)
 - Terms of Use with zero tolerance for objectionable content and abusive users are accepted at sign-up.
 - Filtering: a first message from someone new is a request to accept, ignore or block; direct messages can be switched off; added puzzles wait for moderator review; others see finish photos only if the player shows them; event uploaders confirm they may publish the photos and the people in them know.
-- Report: "Report" in the ⋯ menu of a profile, under a result comment, the flag on a listing, "Report conversation" in a chat, "Report photo" in every photo viewer, "Report gallery" on a gallery.
+- Report: "Report" in the ⋯ menu of a profile, a result comment and a puzzle question, answer or tip, the flag on a listing, "Report conversation" in a chat, "Report photo" in every photo viewer, "Report gallery" on a gallery.
 - Block: "Block this player" in that ⋯ menu, a chat, a gallery or an event photo: the blocker no longer sees the blocked player or gets their messages. Organisers can also hide photos from their event.
-- Reports reach our moderation queue. We commit to acting within 24 hours: we can warn, mute messaging, ban from the marketplace, remove listings and photos, hide galleries, close accounts. Contact: support@myspeedpuzzling.com, ☰ > Help and support.
+- Reports reach our moderation queue. We commit to acting within 24 hours: we can warn, mute messaging, ban from the marketplace, remove comments, Q&A posts, listings and photos, hide galleries, close accounts. Contact: support@myspeedpuzzling.com, ☰ > Help and support.
 
 Marketplace: players offer their own used physical puzzles; payment and shipping happen between them, outside the app.
 

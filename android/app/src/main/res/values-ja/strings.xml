@@ -23,6 +23,8 @@
     <string name="push_channel_comments_description">あなたの結果へのコメントと返信</string>
     <string name="push_channel_faster">あなたより速いタイム</string>
     <string name="push_channel_faster_description">フォロー中のパズラーがあるパズルであなたより速く完成しました</string>
+    <string name="push_channel_questions">パズルについての質問</string>
+    <string name="push_channel_questions_description">完成させたパズルについての質問と、あなたの質問への回答</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">このデバイスまたはアカウントでは購入が許可されていません。</string>
     <string name="store_billing_error_network">Google Play に接続できません。インターネット接続を確認して、もう一度お試しください。</string>

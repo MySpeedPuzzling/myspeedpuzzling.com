@@ -178,7 +178,7 @@ readonly final class ReleaseHiddenResultHandler
             }
 
             try {
-                $this->messageBus->dispatch($this->addMessage($id, $userId, $puzzleId, $payload, $photos[self::COVER] ?? null));
+                $this->messageBus->dispatch(self::addMessage($id, $userId, $puzzleId, $payload, $photos[self::COVER] ?? null));
                 $timeId = $id;
             } catch (\Throwable $exception) {
                 $refusal = self::refusalOf($exception);
@@ -291,7 +291,11 @@ readonly final class ReleaseHiddenResultHandler
         return $hiddenResult->releaseRound !== null ? $hiddenResult->releaseRound->startsAt : $hiddenResult->releaseAt;
     }
 
-    private function addMessage(string $id, string $userId, string $puzzleId, HiddenResultPayload $payload, null|UploadedFile $cover): AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime|AddPuzzleTracking
+    /**
+     * The add message a row is released with - public for HiddenResultPayloadParityTest (a payload built from an add
+     * message must give that message back).
+     */
+    public static function addMessage(string $id, string $userId, string $puzzleId, HiddenResultPayload $payload, null|UploadedFile $cover): AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime|AddPuzzleTracking
     {
         $timeId = Uuid::fromString($id);
         $coverMetadata = $payload->cover?->browserMetadata;

@@ -76,6 +76,10 @@ final class HiddenResultCanaryTest extends WebTestCase
 
         $this->viewAs(PlayerFixture::PLAYER_REGULAR);
         self::assertStringNotContainsString($id, $this->apiResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 while waiting');
+        // API v1's own list of waiting results (P2) is the owner's - and their registered co-puzzlers' - only
+        self::assertStringNotContainsString($id, $this->apiHiddenResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 hidden results of another player');
+        self::assertStringContainsString($id, $this->apiHiddenResultsOf(self::OWNER), 'API v1 hidden results of the owner');
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
 
         // The owner: in "Hidden for now" on their own profile, nowhere else
         $this->viewAs(self::OWNER);
@@ -116,6 +120,18 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertResponseStatusCodeSame(200, $url);
 
         return (string) $this->browser->getResponse()->getContent();
+    }
+
+    private function apiHiddenResultsOf(string $viewer): string
+    {
+        $token = OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, $viewer, ['results:read']);
+        OAuth2TestHelper::addBearerToken($this->browser, $token);
+        $this->browser->request('GET', '/api/v1/me/hidden-results');
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        $this->browser->setServerParameter('HTTP_AUTHORIZATION', '');
+
+        return $content;
     }
 
     private function apiResultsOf(string $viewer): string

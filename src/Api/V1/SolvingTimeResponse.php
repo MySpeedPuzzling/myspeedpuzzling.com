@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
-final class SolvingTimeResponse
+/**
+ * Not final: a hidden result's create answers HiddenSolvingTimeResponse - these fields plus the moment - so every other
+ * answer stays byte for byte what it was (docs/features/hidden-results.md §16).
+ */
+class SolvingTimeResponse
 {
     public function __construct(
         public string $timeId,

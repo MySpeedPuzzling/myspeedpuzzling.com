@@ -118,3 +118,10 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   earlier time together on this puzzle), `resultsTogether`.
 - Player setting **"Estimates for"**: `player.estimates_line_up_team_id` (null = Solo), changed by message
   `ChangeEstimatesLineUp` (null or a team the viewer is in); read with the page's existing player row where possible.
+- `LineUpEstimateSource` (step 2, `GroupLineUpEstimateSource`): `estimatesFor(viewer, lineUp, puzzleIds)` → by puzzle
+  id, and `estimatesForLineUps(viewer, list<LineUp>, puzzleId)` → by the line-up's index (the chooser's rows) - each
+  **one statement** however many line-ups or puzzles; a line-up × puzzle without an estimate is missing. It answers
+  nothing for a line-up without the viewer or with a block either way (the caller's `ViewerLineUps` already leaves
+  those out) and returns only the aggregate estimate. `rough` = the prediction's expected error > 0.15 (or none);
+  `basis` = `own_time` / `together` (results in the last daily fit) / `members`; `resultsTogether` = the line-up's
+  results the last daily fit counted (puzzle-intelligence README "the forward path" - what lags and by how long).

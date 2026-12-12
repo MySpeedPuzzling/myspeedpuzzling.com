@@ -22,8 +22,8 @@ const MAX_LAYOUT_TRIES = 10;
  * for good (simulator walk 2026-12-05, 3 of 3 cold launches; fine after a pull-to-refresh).
  *
  * Android's navigation drawer (`.native-menu-drawer`, native-chrome.md "Navigation drawer", Jan 2026-12-11) keeps two
- * columns whatever the words: its tiles put the icon over the label, which wraps to two lines - only the text scale
- * gives one column there. It also marks the page under the drawer (`current` value: its path, from the Referer) and
+ * columns whatever the words: a word too long for its compact tile is hyphenated (CSS `hyphens`, the page's `lang`) -
+ * only the text scale gives one column there. It also marks the page under the drawer (`current` value: its path, from the Referer) and
  * draws Material's ripple from the touch point.
  */
 export default class extends Controller {
@@ -125,7 +125,7 @@ export default class extends Controller {
         }
 
         this.element.classList.remove('is-large-text');
-        // The drawer's labels wrap under their icons: only the text scale decides there
+        // The drawer hyphenates a long word: only the text scale decides there
         this.element.classList.toggle('is-large-text', largeText || (!this.drawer && this.aWordDoesNotFit()));
     }
 

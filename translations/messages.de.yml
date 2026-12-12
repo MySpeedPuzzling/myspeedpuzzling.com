@@ -1660,7 +1660,8 @@ competition_referees:
     "scope_team": "Team"
     "filters": "Filter"
     "clear_filters": "Filter zurücksetzen"
-    "show_results": "Ergebnisse anzeigen"
+    "filtered": "Gefiltert: %filters%"
+    "done": "Fertig"
     "filter":
       "solves": "Welche Lösungen"
       "first_tries": "Nur erste Versuche"
@@ -1673,6 +1674,7 @@ competition_referees:
       "timing_any": "Mit Zeit und Relax"
       "timing_timed": "Nur mit Zeit"
       "timing_relax": "Nur Relax"
+      "more_brands": "Weitere Marken (%count%)"
     "pieces_short": "%pieces% Teile"
     "pieces_count": "%number% Teil|%number% Teile"
     "puzzles_count": "%number% Puzzle|%number% Puzzles"
@@ -1686,6 +1688,8 @@ competition_referees:
       "all": "aller Zeiten"
     "vs": "ggü. %period%"
     "vs_days_before": "ggü. dem Tag davor|ggü. den %count% Tagen davor"
+    "vs_month_so_far": "ggü. 1.–%day%. %month%"
+    "vs_year_so_far": "ggü. gleichem Zeitraum %year%"
     "delta":
       "up": "Mehr"
       "down": "Weniger"
@@ -1712,8 +1716,9 @@ competition_referees:
       "metric_time": "Zeit"
       "metric_pieces": "Teile"
       "aria": "Balkendiagramm der Aktivität im gewählten Zeitraum"
-      "tap_month": "Tippe auf einen Balken, um den Monat zu öffnen."
-      "tap_year": "Tippe auf einen Balken, um das Jahr zu öffnen."
+      "tap_month": "Wähle einen Balken, um den Monat zu öffnen."
+      "tap_year": "Wähle einen Balken, um das Jahr zu öffnen."
+      "so_far": "bisher"
     "sizes":
       "title": "Puzzlegrößen"
       "times": "Bestzeit · Durchschnitt"
@@ -1725,6 +1730,7 @@ competition_referees:
       "average": "Durchschnitt"
       "pieces": "Teile"
       "no_time": "nur Relax"
+      "no_solo_time": "keine Einzelzeit"
       "show_all": "Alle %count% Größen anzeigen"
     "brands":
       "title": "Marken"
@@ -1735,6 +1741,8 @@ competition_referees:
       "title": "Persönliche Bestzeiten %period%"
       "before": "vorher %time%"
       "first": "erste Lösung mit Zeit"
+      "more": "%count% weitere anzeigen"
+      "firsts": "Erste gestoppte Zeit bei %number% neuer Größe|Erste gestoppte Zeiten bei %number% neuen Größen"
     "mix":
       "title": "Wie gepuzzelt wurde"
       "first_tries": "Erste Versuche"
@@ -1742,7 +1750,7 @@ competition_referees:
       "at_events": "Bei Events"
       "relax": "Relax"
       "with_photo": "Mit Foto"
-      "hint": "Tippe auf eine Zeile, um die Seite danach zu filtern."
+      "hint": "Wähle eine Zeile, um die Seite danach zu filtern."
     "records":
       "title": "Rekorde"
       "biggest": "Größtes Puzzle"
@@ -1762,7 +1770,7 @@ competition_referees:
       "activity_month": "Puzzles, Zeit und Teile für den Monat|Puzzles, Zeit und Teile für jeden der %number% Monate"
       "activity_year": "Puzzles, Zeit und Teile für das Jahr|Puzzles, Zeit und Teile für jedes der %number% Jahre"
       "changes": "Veränderungen"
-      "changes_sub": "gegenüber dem Vormonat oder Vorjahr bei jeder Zahl"
+      "changes_sub": "gegenüber dem Vormonat oder Vorjahr bei Puzzles, Teilen, Zeit und Tagen"
       "bests": "Persönliche Bestzeiten"
       "bests_sub": "im Zeitraum aufgestellt, mit der Zeit davor"
       "mix": "Wie gepuzzelt wurde"
@@ -2623,7 +2631,7 @@ badges:
         "text": "Wie lange ein Puzzle bei dir dauern sollte, allein oder mit deinem Paar oder Team, und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
-        "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und jede Zahl im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
+        "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und Puzzles, Teile, Zeit und Tage im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
         "short": "Diagramme, Bestzeiten und Filter"
       "leaderboard_chart":
         "title": "Wo du bei jedem Puzzle stehst"

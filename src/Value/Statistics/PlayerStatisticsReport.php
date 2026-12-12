@@ -19,6 +19,9 @@ readonly final class PlayerStatisticsReport
      * @param list<StatisticsPersonalBest> $personalBests
      * @param list<array{pieces: int, solves: int}> $sizeOptions
      * @param list<array{name: string, solves: int}> $brandOptions
+     * @param array{first_tries: int, unboxed: int, events: int, home: int, timed: int, relax: int} $optionCounts the
+     *        filter sheet's one-of and yes/no chips counted like $sizeOptions: the period, every scope, before any filter
+     * @param list<'solo'|'pair'|'team'> $typesInPeriod the puzzling types the period has before any filter (scope chips)
      * @param list<string> $resultIdsBeforeOwnFields the period's results in scope with every filter but the owner's own
      *                                               fields' - what their counts per value count over
      */
@@ -29,6 +32,7 @@ readonly final class PlayerStatisticsReport
         public array $scopeCounts,
         public StatisticsTotals $totals,
         public null|StatisticsTotals $previousTotals,
+        public null|StatisticsPeriod $comparisonPeriod,
         public array $activity,
         public array $sizes,
         public array $brands,
@@ -37,8 +41,30 @@ readonly final class PlayerStatisticsReport
         public null|StatisticsRecords $records,
         public array $sizeOptions,
         public array $brandOptions,
+        public array $optionCounts = ['first_tries' => 0, 'unboxed' => 0, 'events' => 0, 'home' => 0, 'timed' => 0, 'relax' => 0],
+        public array $typesInPeriod = [],
         public array $resultIdsBeforeOwnFields = [],
     ) {
+    }
+
+    /**
+     * Personal bests that beat an earlier time of their size (the builder lists them first)
+     *
+     * @return list<StatisticsPersonalBest>
+     */
+    public function improvedBests(): array
+    {
+        return array_values(array_filter($this->personalBests, static fn (StatisticsPersonalBest $best): bool => $best->previousBest !== null));
+    }
+
+    /**
+     * Personal bests that are the first timed solve of their size
+     *
+     * @return list<StatisticsPersonalBest>
+     */
+    public function firstTimedBests(): array
+    {
+        return array_values(array_filter($this->personalBests, static fn (StatisticsPersonalBest $best): bool => $best->previousBest === null));
     }
 
     public function newBrandsCount(): int

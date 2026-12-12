@@ -6,13 +6,18 @@ import { prefersReducedMotion } from '../reduced_motion.js';
 /*
  * The statistics page's activity chart (docs/features/player-statistics.md "Activity"): one coral series - puzzles,
  * time or pieces per day, month or year of the period. The data comes from the server in the values; a Live re-render
- * changes them and the same chart redraws. A bar of a month or a year opens that month or year.
+ * changes them and the same chart redraws. A bar of a month or a year opens that month or year. The last bar is drawn
+ * lighter while it is still running (today, this month, this year), so a month that has barely started never reads as
+ * a slump.
  */
 
 const CORAL = '#fe696a';
 const CORAL_HOVER = '#e8484b';
+const CORAL_RUNNING = '#ffc3c3';
 const GRID = '#edf1f5';
+const INK = '#2b3445';
 const INK_MUTED = '#6b7488';
+const LINE = '#e3e9ef';
 
 // The visitor's pick stays while they move between periods (the section can leave the page and come back)
 let chosenMetric = 'puzzles';
@@ -82,6 +87,8 @@ export default class extends Controller {
         if (this.chart) {
             this.chart.data.labels = data.labels;
             this.chart.data.datasets[0].data = values;
+            this.chart.data.datasets[0].backgroundColor = this.colors(CORAL);
+            this.chart.data.datasets[0].hoverBackgroundColor = this.colors(CORAL_HOVER);
             this.chart.options.scales.y.ticks.callback = this.tickFormatter();
             this.chart.update(prefersReducedMotion() ? 'none' : undefined);
 
@@ -94,8 +101,8 @@ export default class extends Controller {
                 labels: data.labels,
                 datasets: [{
                     data: values,
-                    backgroundColor: CORAL,
-                    hoverBackgroundColor: CORAL_HOVER,
+                    backgroundColor: this.colors(CORAL),
+                    hoverBackgroundColor: this.colors(CORAL_HOVER),
                     borderRadius: { topLeft: 4, topRight: 4 },
                     borderSkipped: 'bottom',
                     maxBarThickness: 28,
@@ -109,8 +116,18 @@ export default class extends Controller {
                 animation: prefersReducedMotion() ? false : { duration: 250 },
                 plugins: {
                     legend: { display: false },
+                    // The house dropdown's look: white, a hairline, rounded corners
                     tooltip: {
                         displayColors: false,
+                        backgroundColor: '#ffffff',
+                        borderColor: LINE,
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 10,
+                        caretPadding: 6,
+                        titleColor: INK,
+                        bodyColor: INK_MUTED,
+                        titleFont: { weight: '600' },
                         callbacks: {
                             title: (items) => this.tipsValue.titles?.[items[0].dataIndex] ?? '',
                             label: (item) => this.tipLines(item.dataIndex),
@@ -138,6 +155,14 @@ export default class extends Controller {
                 },
             },
         });
+    }
+
+    // One colour per bar: the running last one lighter
+    colors(color) {
+        const data = this.dataValue;
+        const count = (data.labels || []).length;
+
+        return (data.labels || []).map((label, index) => (data.partial && index === count - 1 ? CORAL_RUNNING : color));
     }
 
     tickFormatter() {

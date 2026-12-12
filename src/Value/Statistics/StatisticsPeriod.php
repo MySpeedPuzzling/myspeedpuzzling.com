@@ -88,6 +88,36 @@ readonly final class StatisticsPeriod
     }
 
     /**
+     * What the numbers are compared with today: while a month or a year is still running, the same stretch of the one
+     * before (1-12 December against 1-12 November, not the whole of November), else the whole previous period. The
+     * stretch counts days like daysSoFar(), so the tile's "of 12 days so far" and the comparison agree.
+     */
+    public function comparison(DateTimeImmutable $now): null|self
+    {
+        $previous = $this->previous();
+
+        if ($previous === null || !in_array($this->kind, [self::MONTH, self::YEAR], true) || $now >= $this->to || $now < $this->from) {
+            return $previous;
+        }
+
+        $end = $previous->from->modify(sprintf('+%d days', $this->daysSoFar($now) - 1))->setTime(23, 59, 59);
+
+        return $end < $previous->to ? new self($previous->kind, $previous->from, $end) : $previous;
+    }
+
+    /**
+     * Whether this comparison period stops before its month or year ends (comparison())
+     */
+    public function isCut(): bool
+    {
+        return match ($this->kind) {
+            self::MONTH => $this->to < $this->from->modify('last day of this month')->setTime(23, 59, 59),
+            self::YEAR => $this->to->format('m-d') !== '12-31',
+            default => false,
+        };
+    }
+
+    /**
      * Days in the period, both ends included
      */
     public function days(): int

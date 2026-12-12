@@ -35,7 +35,7 @@ $pstats-soft: #fff0f0;
 
 .pstats-segmented__option {
     min-height: 32px;
-    padding: 0 .875rem;
+    padding: 0 .75rem;
     border: 0;
     border-radius: 999px;
     background: transparent;
@@ -108,13 +108,12 @@ $pstats-soft: #fff0f0;
     box-shadow: $box-shadow-lg;
 }
 
+// The years wrap onto a second line rather than scroll: a scrolled row hid the oldest year at the edge
 .pstats-picker__years {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: .375rem;
     margin-bottom: .625rem;
-    overflow-x: auto;
-    scrollbar-width: none;
 }
 
 .pstats-picker__year {
@@ -213,9 +212,10 @@ $pstats-soft: #fff0f0;
 
 // --- Scope chips and filters --------------------------------------------------------------------------------------
 
+// One row: the scope chips scroll sideways (a fade at the edge says there is more), Filters stays at its end
 .pstats-scope {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: .5rem;
     margin-bottom: .75rem;
@@ -223,11 +223,18 @@ $pstats-soft: #fff0f0;
 
 .pstats-chips {
     display: flex;
+    flex: 0 1 auto;
     flex-wrap: nowrap;
     gap: .375rem;
     min-width: 0;
+    padding-right: .75rem;
     overflow-x: auto;
     scrollbar-width: none;
+    mask-image: linear-gradient(to left, transparent, #000 .75rem);
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 .pstats-chip {
@@ -276,6 +283,14 @@ button.pstats-chip {
     }
 }
 
+.pstats-chip.is-empty {
+    cursor: default;
+
+    > span {
+        opacity: .45;
+    }
+}
+
 .pstats-chip__count {
     color: $pstats-muted;
     font-weight: $font-weight-normal;
@@ -284,6 +299,7 @@ button.pstats-chip {
 
 .pstats-filters-button {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: .375rem;
     min-height: 32px;
@@ -345,6 +361,7 @@ button.pstats-chip {
 
 .pstats-tile {
     display: flex;
+    container-type: inline-size;
     flex-direction: column;
     gap: .125rem;
     padding: .75rem .875rem;
@@ -364,13 +381,18 @@ button.pstats-chip {
 
 .pstats-tile__value {
     color: $pstats-ink;
-    font-size: 1.375rem;
+    // Sized to the tile; a number never breaks, a long time goes on two lines as "15 Std." / "51 Min."
+    // (the duration macro's breakable spans)
+    font-size: 1.125rem;
+    font-size: clamp(1.125rem, 15cqi, 1.375rem);
     font-weight: $font-weight-semibold;
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
+    overflow-wrap: normal;
 
     @include media-breakpoint-up(md) {
-        font-size: 1.625rem;
+        font-size: 1.375rem;
+        font-size: clamp(1.125rem, 15cqi, 1.625rem);
     }
 }
 
@@ -444,7 +466,17 @@ button.pstats-chip {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
         gap: 0 1rem;
+
+        // A card alone in its row takes the whole row, never half of it next to a hole
+        > :only-child {
+            grid-column: 1 / -1;
+        }
     }
+}
+
+// The right column under the personal bests: how the puzzles were solved, then the records
+.pstats-stack {
+    min-width: 0;
 }
 
 .pstats-card {
@@ -473,6 +505,30 @@ button.pstats-chip {
     color: $pstats-ink;
     font-size: 1rem;
     font-weight: $font-weight-semibold;
+
+    .ci-locked {
+        color: $primary;
+    }
+}
+
+.pstats-card__period {
+    color: $pstats-muted;
+    font-weight: $font-weight-normal;
+}
+
+// "Filtered: …" - the whole width under the title, one line
+.pstats-card__filtered {
+    flex: 1 0 100%;
+    margin: 0;
+    overflow: hidden;
+    color: $pstats-muted;
+    font-size: .75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .bi-funnel {
+        color: $primary;
+    }
 }
 
 .pstats-card__meta {
@@ -563,8 +619,11 @@ button.pstats-chip {
     }
 
     @include media-breakpoint-up(md) {
-        grid-template-columns: 5rem minmax(6rem, 1.6fr) 3.5rem 1fr 1fr 5.5rem;
+        // Fixed floors, never the content's width: every row lines up with the head, and a time like 01:05:10 fits
+        // (the floors fit the half-width card next to Brands on a laptop, 1,000 px wide)
+        grid-template-columns: 4.25rem minmax(4.5rem, 1.6fr) 2.75rem minmax(4rem, 1fr) minmax(4rem, 1fr) 3.5rem;
         grid-template-areas: none;
+        column-gap: .625rem;
         align-items: center;
     }
 }
@@ -608,7 +667,7 @@ button.pstats-chip {
 }
 
 .pstats-size__count {
-    flex: 0 0 2.75rem;
+    flex: 0 0 2.25rem;
     color: $pstats-ink;
     font-variant-numeric: tabular-nums;
 }
@@ -679,6 +738,16 @@ button.pstats-chip {
 
 .pstats-size__no-time {
     font-style: italic;
+    white-space: nowrap;
+}
+
+.pstats-size__wide-only {
+    display: none;
+
+    @include media-breakpoint-up(md) {
+        display: inline;
+        color: $pstats-muted;
+    }
 }
 
 .pstats-size__wide {
@@ -773,8 +842,8 @@ button.pstats-chip {
     text-decoration: none;
 }
 
-// The puzzle's picture, cropped to a square like the other result lists (my_activity)
-.pstats-best__thumb {
+// The puzzle's picture, cropped to a square like the other result lists (my_activity) - personal bests and records
+.pstats-thumb {
     flex-shrink: 0;
     width: 2.75rem;
     height: 2.75rem;
@@ -809,6 +878,11 @@ button.pstats-chip {
     font-variant-numeric: tabular-nums;
 }
 
+.pstats-bests__firsts > summary {
+    color: $pstats-ink-2;
+    font-weight: $font-weight-normal;
+}
+
 // --- How the period was puzzled -----------------------------------------------------------------------------------
 
 .pstats-mix {
@@ -824,7 +898,9 @@ button.pstats-chip {
         "label value"
         "track track";
     gap: .25rem .75rem;
-    width: 100%;
+    // The padding is the pressed state's room - the text lines up with the card's title
+    width: calc(100% + 1rem);
+    margin-inline: -.5rem;
     padding: .4375rem .5rem;
     border: 0;
     border-radius: .375rem;
@@ -861,15 +937,11 @@ button.pstats-chip {
 
 .pstats-records {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
     gap: .75rem;
     margin: 0;
     padding: 0;
     list-style: none;
-
-    @include media-breakpoint-up(md) {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
 }
 
 .pstats-record {
@@ -894,11 +966,16 @@ button.pstats-chip {
 }
 
 .pstats-record__sub {
-    overflow: hidden;
     color: $pstats-ink-2;
     font-size: .75rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+// The most solved puzzle's name: two lines at most
+.pstats-record__text .pstats-record__sub {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 // "Most solved puzzle": its picture next to the count and the name, the whole of it one link
@@ -910,15 +987,6 @@ button.pstats-chip {
     margin-top: .125rem;
     color: inherit;
     text-decoration: none;
-}
-
-.pstats-record__thumb {
-    flex-shrink: 0;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: .375rem;
-    background: $pstats-line;
-    object-fit: cover;
 }
 
 .pstats-record__text {
@@ -1058,10 +1126,6 @@ button.pstats-chip {
     strong {
         color: $pstats-ink;
         font-weight: $font-weight-medium;
-    }
-
-    .ci-locked {
-        color: $primary;
     }
 }
 

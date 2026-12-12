@@ -2174,7 +2174,8 @@ statistics:
         scope_team: "Team"
         filters: "Filters"
         clear_filters: "Clear filters"
-        show_results: "Show results"
+        filtered: "Filtered: %filters%"
+        done: "Done"
         filter:
             solves: "Which solves"
             first_tries: "1st tries only"
@@ -2187,6 +2188,7 @@ statistics:
             timing_any: "Timed and relax"
             timing_timed: "Timed only"
             timing_relax: "Relax only"
+            more_brands: "More brands (%count%)"
         pieces_short: "%pieces% pc"
         pieces_count: "%number% piece|%number% pieces"
         puzzles_count: "%number% puzzle|%number% puzzles"
@@ -2200,6 +2202,8 @@ statistics:
             all: "of all time"
         vs: "vs %period%"
         vs_days_before: "vs the day before|vs the %count% days before"
+        vs_month_so_far: "vs %month% 1–%day%"
+        vs_year_so_far: "vs same time %year%"
         delta:
             up: "Up"
             down: "Down"
@@ -2226,8 +2230,9 @@ statistics:
             metric_time: "Time"
             metric_pieces: "Pieces"
             aria: "Bar chart of the activity in the chosen period"
-            tap_month: "Tap a bar to open that month."
-            tap_year: "Tap a bar to open that year."
+            tap_month: "Select a bar to open that month."
+            tap_year: "Select a bar to open that year."
+            so_far: "so far"
         sizes:
             title: "Puzzle sizes"
             times: "best · average"
@@ -2239,6 +2244,7 @@ statistics:
             average: "Average"
             pieces: "Pieces"
             no_time: "relax only"
+            no_solo_time: "no solo time"
             show_all: "Show all %count% sizes"
         brands:
             title: "Brands"
@@ -2249,6 +2255,8 @@ statistics:
             title: "Personal bests %period%"
             before: "before %time%"
             first: "first timed solve"
+            more: "Show %count% more"
+            firsts: "First timed solve at %number% new size|First timed solves at %number% new sizes"
         mix:
             title: "How the puzzles were solved"
             first_tries: "1st tries"
@@ -2256,7 +2264,7 @@ statistics:
             at_events: "At events"
             relax: "Relax"
             with_photo: "With a photo"
-            hint: "Tap a row to filter the page by it."
+            hint: "Select a row to filter the page by it."
         records:
             title: "Records"
             biggest: "Biggest puzzle"
@@ -2276,7 +2284,7 @@ statistics:
             activity_month: "puzzles, time and pieces for the month|puzzles, time and pieces for each of %number% months"
             activity_year: "puzzles, time and pieces for the year|puzzles, time and pieces for each of %number% years"
             changes: "Changes"
-            changes_sub: "against the month or year before, on every number"
+            changes_sub: "against the month or year before, on puzzles, pieces, time and days"
             bests: "Personal bests"
             bests_sub: "set in the period, with the time before"
             mix: "How the puzzles were solved"
@@ -3184,7 +3192,7 @@ membership:
                 text: "How long a puzzle should take you, alone or with your pair or team, and whether you beat it once you add your time."
             statistics:
                 title: "Statistics with charts and filters"
-                text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and every number against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
+                text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and puzzles, pieces, time and days against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
                 short: "Charts, bests and filters"
             leaderboard_chart:
                 title: "Where you stand on each puzzle"

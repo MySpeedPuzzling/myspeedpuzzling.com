@@ -33,6 +33,8 @@ use SpeedPuzzling\Web\Value\Statistics\StatisticsTotals;
  */
 readonly final class PlayerStatisticsReportBuilder
 {
+    public const int RECORDS_FROM_SOLVES = 3;
+
     public function __construct(
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         private ClockInterface $clock,
@@ -61,18 +63,27 @@ readonly final class PlayerStatisticsReportBuilder
             'team' => array_values($groups['team']),
         ];
 
-        // The filter sheet offers what the period has in every scope, before any filter
+        // The filter sheet offers what the period has in every scope, before any filter - with its counts; the scope
+        // chips are the puzzling types the period has before any filter (a filter matching nothing keeps them)
         $sizeOptions = [];
         $brandOptions = [];
+        $optionCounts = ['first_tries' => 0, 'unboxed' => 0, 'events' => 0, 'home' => 0, 'timed' => 0, 'relax' => 0];
+        $typesInPeriod = [];
 
-        foreach ($allByType as $results) {
+        foreach ($allByType as $type => $results) {
             foreach ($results as $result) {
                 if ($result->suspicious || $result->isSolve() === false || !$period->contains(self::dateOf($result))) {
                     continue;
                 }
 
+                $typesInPeriod[$type] = true;
                 $sizeOptions[$result->piecesCount] = ($sizeOptions[$result->piecesCount] ?? 0) + 1;
                 $brandOptions[$result->manufacturerName] = ($brandOptions[$result->manufacturerName] ?? 0) + 1;
+                $optionCounts['first_tries'] += $result->firstAttempt ? 1 : 0;
+                $optionCounts['unboxed'] += $result->unboxed ? 1 : 0;
+                $optionCounts[$result->competitionId !== null ? 'events' : 'home']++;
+                $optionCounts['timed'] += $result->time !== null ? 1 : 0;
+                $optionCounts['relax'] += $result->isRelax() ? 1 : 0;
             }
         }
 
@@ -83,7 +94,7 @@ readonly final class PlayerStatisticsReportBuilder
         );
 
         $inPeriod = array_map(fn (array $results): array => $this->within($results, $period), $filtered);
-        $previous = $withHistory ? $period->previous() : null;
+        $previous = $withHistory ? $period->comparison($this->clock->now()) : null;
 
         $categories = [];
         foreach (['solo', 'duo', 'team'] as $type) {
@@ -147,6 +158,7 @@ readonly final class PlayerStatisticsReportBuilder
             scopeCounts: $scopeCounts,
             totals: $totals,
             previousTotals: $previousTotals,
+            comparisonPeriod: $previous,
             activity: $this->activity($scopedPeriod, $period),
             sizes: $this->sizes($scope, $overall, $categories),
             brands: $this->brands($overall, $scopedBefore),
@@ -170,6 +182,11 @@ readonly final class PlayerStatisticsReportBuilder
                 array_values($brandOptions),
             ),
             // The solves the tiles count: never a suspicious result, never an unfinished one
+            optionCounts: $optionCounts,
+            typesInPeriod: array_map(
+                static fn (string $type): string => $type === 'duo' ? 'pair' : $type,
+                array_keys($typesInPeriod),
+            ),
             resultIdsBeforeOwnFields: array_values(array_unique(array_map(
                 static fn (SolvedPuzzle $result): string => $result->timeId,
                 array_filter($beforeOwnFields, static fn (SolvedPuzzle $result): bool => $result->suspicious === false && $result->isSolve()),
@@ -382,7 +399,8 @@ readonly final class PlayerStatisticsReportBuilder
     }
 
     /**
-     * The sizes whose fastest time in the period beat every earlier time of the size - newest first
+     * The sizes whose fastest time in the period beat every earlier time of the size - the ones that beat an earlier time
+     * first, then first timed solves of a size; newest first in each
      *
      * @param list<SolvedPuzzle> $period
      * @param list<SolvedPuzzle> $before
@@ -436,7 +454,9 @@ readonly final class PlayerStatisticsReportBuilder
             );
         }
 
-        usort($personalBests, static fn (StatisticsPersonalBest $a, StatisticsPersonalBest $b): int => $b->solvedAt <=> $a->solvedAt ?: $b->pieces <=> $a->pieces);
+        usort($personalBests, static fn (StatisticsPersonalBest $a, StatisticsPersonalBest $b): int => ($a->previousBest === null) <=> ($b->previousBest === null)
+            ?: $b->solvedAt <=> $a->solvedAt
+            ?: $b->pieces <=> $a->pieces);
 
         return $personalBests;
     }
@@ -474,7 +494,8 @@ readonly final class PlayerStatisticsReportBuilder
             static fn (SolvedPuzzle $result): bool => $result->suspicious === false && $result->isSolve(),
         ));
 
-        if ($solves === []) {
+        // A biggest puzzle, a busiest day and "1 different puzzle" out of one or two solves say nothing
+        if (count($solves) < self::RECORDS_FROM_SOLVES) {
             return null;
         }
 

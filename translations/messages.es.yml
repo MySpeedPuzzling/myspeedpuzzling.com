@@ -1663,7 +1663,8 @@ competition_referees:
     "scope_team": "Equipo"
     "filters": "Filtros"
     "clear_filters": "Quitar filtros"
-    "show_results": "Ver resultados"
+    "filtered": "Filtrado: %filters%"
+    "done": "Listo"
     "filter":
       "solves": "Qué resoluciones"
       "first_tries": "Solo primeros intentos"
@@ -1676,6 +1677,7 @@ competition_referees:
       "timing_any": "Con tiempo y relax"
       "timing_timed": "Solo con tiempo"
       "timing_relax": "Solo relax"
+      "more_brands": "Más marcas (%count%)"
     "pieces_short": "%pieces% piezas"
     "pieces_count": "%number% pieza|%number% piezas"
     "puzzles_count": "%number% puzzle|%number% puzzles"
@@ -1689,6 +1691,8 @@ competition_referees:
       "all": "de siempre"
     "vs": "vs. %period%"
     "vs_days_before": "vs. el día anterior|vs. los %count% días anteriores"
+    "vs_month_so_far": "vs. 1–%day% de %month%"
+    "vs_year_so_far": "vs. mismo periodo de %year%"
     "delta":
       "up": "Más"
       "down": "Menos"
@@ -1715,8 +1719,9 @@ competition_referees:
       "metric_time": "Tiempo"
       "metric_pieces": "Piezas"
       "aria": "Gráfico de barras de la actividad en el periodo elegido"
-      "tap_month": "Toca una barra para abrir ese mes."
-      "tap_year": "Toca una barra para abrir ese año."
+      "tap_month": "Elige una barra para abrir ese mes."
+      "tap_year": "Elige una barra para abrir ese año."
+      "so_far": "hasta ahora"
     "sizes":
       "title": "Tamaños de puzzle"
       "times": "mejor · media"
@@ -1728,6 +1733,7 @@ competition_referees:
       "average": "Media"
       "pieces": "Piezas"
       "no_time": "solo relax"
+      "no_solo_time": "sin tiempo individual"
       "show_all": "Ver los %count% tamaños"
     "brands":
       "title": "Marcas"
@@ -1738,6 +1744,8 @@ competition_referees:
       "title": "Récords personales %period%"
       "before": "antes %time%"
       "first": "primera resolución con tiempo"
+      "more": "Ver %count% más"
+      "firsts": "Primer tiempo en %number% tamaño nuevo|Primeros tiempos en %number% tamaños nuevos"
     "mix":
       "title": "Cómo se resolvieron"
       "first_tries": "Primeros intentos"
@@ -1745,7 +1753,7 @@ competition_referees:
       "at_events": "En eventos"
       "relax": "Relax"
       "with_photo": "Con foto"
-      "hint": "Toca una fila para filtrar la página por ella."
+      "hint": "Elige una fila para filtrar la página por ella."
     "records":
       "title": "Récords"
       "biggest": "Puzzle más grande"
@@ -1765,7 +1773,7 @@ competition_referees:
       "activity_month": "puzzles, tiempo y piezas del mes|puzzles, tiempo y piezas de cada uno de los %number% meses"
       "activity_year": "puzzles, tiempo y piezas del año|puzzles, tiempo y piezas de cada uno de los %number% años"
       "changes": "Cambios"
-      "changes_sub": "frente al mes o año anterior en cada número"
+      "changes_sub": "frente al mes o año anterior en puzles, piezas, tiempo y días"
       "bests": "Récords personales"
       "bests_sub": "logrados en el periodo, con el tiempo anterior"
       "mix": "Cómo se resolvieron"
@@ -2633,7 +2641,7 @@ badges:
         "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
-        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y cada número frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
+        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y puzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
         "short": "Gráficos, mejores marcas y filtros"
       "leaderboard_chart":
         "title": "Dónde estás en cada puzzle"

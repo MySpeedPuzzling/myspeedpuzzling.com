@@ -11992,7 +11992,7 @@ insights:
             own_time: "De tu propio ritmo."
         for_you_two: "≈ %time% para vosotros dos"
         for_your_team: "≈ %time% para tu equipo"
-        rough: "Una estimación aproximada · aún faltan datos juntos"
+        rough: "Una estimación aproximada · aún hay pocos datos de este grupo o de este puzzle"
         none: "Aún no hay estimación para este grupo."
         alone: "Solo ≈ %time%"
         empty:
@@ -19909,7 +19909,7 @@ recap_prediction:
                 ahead: "%margin% más rápido que la estimación aproximada"
                 past: "%margin% por encima de la estimación aproximada"
             detail: "Estimado ≈ %estimate%, terminado en %time%."
-        rough_label: "Una estimación aproximada · aún hay pocos datos juntos"
+        rough_label: "Una estimación aproximada · aún hay pocos datos de este grupo o de este puzzle"
         basis:
             together: "A partir de vuestro resultado juntos|A partir de vuestros %count% resultados juntos"
             members: "A partir del ritmo propio de cada persona - aún hay pocos resultados juntos"

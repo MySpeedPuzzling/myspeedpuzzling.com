@@ -11983,7 +11983,7 @@ insights:
             own_time: "あなた自身のペースから。"
         for_you_two: "ふたりなら ≈ %time%"
         for_your_team: "チームなら ≈ %time%"
-        rough: "おおまかな予想 · 一緒のデータがまだ少なめ"
+        rough: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
         none: "この組み合わせの予想はまだありません。"
         alone: "ひとりなら ≈ %time%"
         empty:
@@ -19870,7 +19870,7 @@ recap_prediction:
                 ahead: "おおまかな予測より%margin%速い"
                 past: "おおまかな予測より%margin%長い"
             detail: "予測 約%estimate%、記録 %time%。"
-        rough_label: "おおまかな予測 · 一緒のデータがまだ少ないため"
+        rough_label: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
         basis:
             together: "一緒の記録%count%件から"
             members: "それぞれのペースから - 一緒の記録がまだ少ないため"

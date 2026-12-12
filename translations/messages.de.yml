@@ -11992,7 +11992,7 @@ insights:
             own_time: "Aus deinem eigenen Tempo."
         for_you_two: "≈ %time% für euch zwei"
         for_your_team: "≈ %time% für dein Team"
-        rough: "Eine grobe Schätzung · noch zu wenig gemeinsame Daten"
+        rough: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
         none: "Für diese Besetzung gibt es noch keine Schätzung."
         alone: "Allein ≈ %time%"
         empty:
@@ -19906,7 +19906,7 @@ recap_prediction:
                 ahead: "%margin% schneller als die grobe Schätzung"
                 past: "%margin% über der groben Schätzung"
             detail: "Geschätzt ≈ %estimate%, fertig in %time%."
-        rough_label: "Eine grobe Schätzung · noch zu wenige gemeinsame Daten"
+        rough_label: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
         basis:
             together: "Aus eurem gemeinsamen Ergebnis|Aus euren %count% gemeinsamen Ergebnissen"
             members: "Aus dem eigenen Tempo jeder Person - noch zu wenige gemeinsame Ergebnisse"

@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
  * A pair/team result's prediction (POST of a time with group_players) fills the same
  * fields from its frozen line-up estimate: is_personalized = it rested on the line-up's own
  * earlier time on the puzzle; personal_solve_count / predicted_attempt_number /
- * last_time_seconds null; a rough estimate (not enough data together yet) has every range
+ * last_time_seconds null; a rough estimate (not enough data on the line-up or the puzzle yet) has every range
  * null - only predicted_seconds.
  */
 final class TimePredictionResponse

@@ -12239,7 +12239,7 @@ insights:
             own_time: "From your own pace."
         for_you_two: "≈ %time% for you two"
         for_your_team: "≈ %time% for your team"
-        rough: "A rough estimate · not enough data together yet"
+        rough: "A rough estimate · not enough data on this line-up or puzzle yet"
         none: "No estimate for this line-up yet."
         alone: "Alone ≈ %time%"
         empty:
@@ -20162,7 +20162,7 @@ recap_prediction:
                 ahead: "%margin% faster than the rough estimate"
                 past: "%margin% over the rough estimate"
             detail: "Estimated ≈ %estimate%, finished in %time%."
-        rough_label: "A rough estimate · not enough data together yet"
+        rough_label: "A rough estimate · not enough data on this line-up or puzzle yet"
         basis:
             together: "From your result together|From your %count% results together"
             members: "From each person's own pace - not enough results together yet"

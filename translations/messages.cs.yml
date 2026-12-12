@@ -11990,7 +11990,7 @@ insights:
             own_time: "Z vašeho vlastního tempa."
         for_you_two: "≈ %time% pro vás dva"
         for_your_team: "≈ %time% pro váš tým"
-        rough: "Hrubý odhad · zatím málo společných dat"
+        rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
         none: "Pro tuto sestavu zatím odhad nemáme."
         alone: "Sami ≈ %time%"
         empty:
@@ -19904,7 +19904,7 @@ recap_prediction:
                 ahead: "O %margin% rychleji než hrubý odhad"
                 past: "O %margin% déle než hrubý odhad"
             detail: "Odhad ≈ %estimate%, hotovo za %time%."
-        rough_label: "Hrubý odhad · zatím málo společných dat"
+        rough_label: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
         basis:
             together: "Z vašeho společného výsledku|Z vašich %count% společných výsledků|Z vašich %count% společných výsledků"
             members: "Z vlastního tempa každého z vás - zatím málo společných výsledků"

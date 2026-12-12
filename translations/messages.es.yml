@@ -20428,7 +20428,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "No mostrar este resultado todavía"
-        help: "Nadie lo ve hasta el momento que elijas; entonces se añade como un resultado normal. Hasta entonces solo tú lo ves, en tu perfil. Un puzzle que añadas aquí como nuevo lo ve todo el mundo al instante; si es un puzzle secreto de una competición, añádelo antes a tu ronda."
+        help: "Nadie lo ve hasta el momento que elijas; entonces se añade como un resultado normal. Hasta entonces solo tú lo ves, en tu perfil. Un puzzle que añadas aquí como nuevo también queda oculto: solo tú lo ves hasta que se muestre tu resultado."
         mode_time: "A una hora concreta"
         mode_round: "Cuando empiece un evento"
         at: "Mostrarlo el"
@@ -20448,6 +20448,7 @@ hidden_results:
             nothing_chosen: "Elige cuándo mostrarlo: una ronda o una hora concreta."
             too_many: "Ya tienes 20 resultados esperando a mostrarse. Muestra o borra uno primero."
             first_try_waiting: "Otro primer intento de este puzzle ya está esperando a mostrarse."
+            puzzle_not_secret: "Este puzzle nuevo no puede quedar oculto. Guarda el resultado sin «No mostrar este resultado todavía» o inténtalo de nuevo."
             too_fast: "Este tiempo es demasiado rápido para el número de piezas: revisa el tiempo."
             could_not_check: "No pudimos comprobar cuándo mostrarlo. No se ha guardado nada; inténtalo de nuevo."
             switched_off: "Ahora mismo no se puede ocultar un resultado, así que no se ha guardado nada. Guarda de nuevo para mostrar este resultado a todos ahora."

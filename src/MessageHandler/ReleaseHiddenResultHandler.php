@@ -31,6 +31,8 @@ use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\FinishHiddenResultRelease;
+use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
+use SpeedPuzzling\Web\Message\RevealPuzzleOfHiddenResult;
 use SpeedPuzzling\Web\Message\MarkHiddenResultNeedsAttention;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
@@ -156,40 +158,72 @@ readonly final class ReleaseHiddenResultHandler
                 $this->logger->info('A hidden result was shown and deleted before its row went - the row goes now', [
                     'hidden_result_id' => $id,
                 ]);
+                // It was shown once: its puzzle (§18) is out with it
+                if ($this->ownsPuzzleSecrecy($hiddenResult)) {
+                    $this->messageBus->dispatch(new RevealPuzzleOfHiddenResult($id));
+                }
+
                 $this->messageBus->dispatch(new FinishHiddenResultRelease($id, $id));
                 $this->deleteObjects($payload->storedPaths());
 
                 return HiddenResultReleaseOutcome::Released;
             }
 
-            // A competition still keeps the puzzle secret (an organiser's test, docs/features/hidden-results.md §8, or
-            // a puzzle that became secret meanwhile): the add would refuse it - it waits, quietly, without reading its
-            // photos back on every sweep. No statement while the puzzle is not hidden
-            if ($this->waitsForReveal($hiddenResult)) {
-                return HiddenResultReleaseOutcome::WaitingForReveal;
-            }
+            // The row (or another waiting row of the player on the same puzzle - the first one shown takes it) owns
+            // its new puzzle's secrecy (docs/features/hidden-results.md §18): the photos are read back first (nothing
+            // is revealed for a release that would wait for storage), then the puzzle comes out right before the add -
+            // and goes back into hiding on any outcome but a shown result, an exception included
+            $revealedPuzzle = false;
+            $photos = null;
 
-            // Every kept photo is read back first: a photo that can not be read now (storage hiccup) must not be
-            // released without - it would be gone for ever once the row and its objects go
-            $photos = $this->restoredPhotos($id, $payload);
+            if ($this->ownsPuzzleSecrecy($hiddenResult)) {
+                $photos = $this->restoredPhotos($id, $payload);
 
-            if ($photos === null) {
-                return HiddenResultReleaseOutcome::StillWaiting;
+                if ($photos === null) {
+                    return HiddenResultReleaseOutcome::StillWaiting;
+                }
+
+                $this->messageBus->dispatch(new RevealPuzzleOfHiddenResult($id));
+                $revealedPuzzle = true;
             }
 
             try {
-                $this->messageBus->dispatch(self::addMessage($id, $userId, $puzzleId, $payload, $photos[self::COVER] ?? null));
-                $timeId = $id;
-            } catch (\Throwable $exception) {
-                $refusal = self::refusalOf($exception);
-
-                if ($refusal instanceof SolvingTimeAlreadySaved) {
-                    $timeId = $refusal->timeId;
-                } else {
-                    $this->freshEntityManager();
-
-                    return $this->refused($id, $puzzleId, $refusal);
+                // A competition still keeps the puzzle secret (an organiser's test, docs/features/hidden-results.md
+                // §8, or a puzzle that became secret meanwhile): the add would refuse it - it waits, quietly, without
+                // reading its photos back on every sweep. No statement while the puzzle is not hidden
+                if ($this->waitsForReveal($hiddenResult)) {
+                    return $this->keepPuzzleSecretIf($revealedPuzzle, $id, HiddenResultReleaseOutcome::WaitingForReveal);
                 }
+
+                // Every kept photo is read back first: a photo that can not be read now (storage hiccup) must not be
+                // released without - it would be gone for ever once the row and its objects go
+                $photos ??= $this->restoredPhotos($id, $payload);
+
+                if ($photos === null) {
+                    return HiddenResultReleaseOutcome::StillWaiting;
+                }
+
+                try {
+                    $this->messageBus->dispatch(self::addMessage($id, $userId, $puzzleId, $payload, $photos[self::COVER] ?? null));
+                    $timeId = $id;
+                } catch (\Throwable $exception) {
+                    $refusal = self::refusalOf($exception);
+
+                    if ($refusal instanceof SolvingTimeAlreadySaved) {
+                        $timeId = $refusal->timeId;
+                    } else {
+                        $this->freshEntityManager();
+
+                        return $this->keepPuzzleSecretIf($revealedPuzzle, $id, $this->refused($id, $puzzleId, $refusal));
+                    }
+                }
+            } catch (\Throwable $exception) {
+                if ($revealedPuzzle) {
+                    $this->freshEntityManager();
+                    $this->messageBus->dispatch(new KeepPuzzleOfHiddenResultSecret($id));
+                }
+
+                throw $exception;
             }
 
             // The form's own steps after the result - only for the result with this id (a twin saved by the add's
@@ -275,6 +309,32 @@ readonly final class ReleaseHiddenResultHandler
         if ($paths !== []) {
             $this->messageBus->dispatch(new DeleteHiddenResultObjects($paths));
         }
+    }
+
+    /**
+     * The row, or another waiting row of the same player on the same puzzle, keeps the new puzzle secret (§18) - any
+     * of them shown first brings it out (RevealPuzzleOfHiddenResult moves the ownership to the row it shows).
+     */
+    private function ownsPuzzleSecrecy(HiddenResult $hiddenResult): bool
+    {
+        if ($hiddenResult->keepsPuzzleSecret) {
+            return true;
+        }
+
+        return $this->hiddenResultRepository->puzzleSecrecyKeptBy($hiddenResult->player->id->toString(), $hiddenResult->puzzle->id->toString()) !== null;
+    }
+
+    /**
+     * A release that revealed the row's own puzzle and did not show the result: the puzzle goes back into hiding
+     * (docs/features/hidden-results.md §18) - never public without its result.
+     */
+    private function keepPuzzleSecretIf(bool $revealedPuzzle, string $id, HiddenResultReleaseOutcome $outcome): HiddenResultReleaseOutcome
+    {
+        if ($revealedPuzzle) {
+            $this->messageBus->dispatch(new KeepPuzzleOfHiddenResultSecret($id));
+        }
+
+        return $outcome;
     }
 
     /**

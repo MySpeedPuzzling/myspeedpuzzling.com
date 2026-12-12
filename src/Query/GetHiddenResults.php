@@ -73,7 +73,11 @@ SELECT
     CASE WHEN {$eventShown} THEN c.name END AS competition_name,
     CASE WHEN round.id IS NOT NULL THEN {$roundZone} END AS round_timezone,
     hidden.status,
-    hidden.failure
+    hidden.failure,
+    EXISTS (
+        SELECT 1 FROM hidden_result owner
+        WHERE owner.puzzle_id = hidden.puzzle_id AND owner.keeps_puzzle_secret
+    ) AS puzzle_kept_by_hidden_result
 FROM hidden_result hidden
 INNER JOIN player tracker ON tracker.id = hidden.player_id
 INNER JOIN puzzle ON puzzle.id = hidden.puzzle_id
@@ -89,7 +93,7 @@ WHERE (
 ORDER BY (hidden.status = 'needs_attention') DESC, COALESCE(round.starts_at, hidden.release_at), hidden.id
 SQL;
 
-        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
+        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, puzzle_kept_by_hidden_result: bool}> $rows */
         $rows = $this->database->executeQuery($query, ['playerId' => strtolower($playerId)])->fetchAllAssociative();
 
         if ($rows === []) {
@@ -109,7 +113,9 @@ SQL;
                 return $hiddenResult->withSecretPuzzle();
             }
 
-            $reveal = $secret['pendingReveals'][$puzzleId] ?? null;
+            // A new puzzle kept secret by a waiting hidden result (§18) is not a competition's reveal to wait for: it
+            // comes out with its result
+            $reveal = $row['puzzle_kept_by_hidden_result'] ? null : ($secret['pendingReveals'][$puzzleId] ?? null);
 
             return $reveal !== null ? $hiddenResult->withPendingReveal($reveal) : $hiddenResult;
         }, $rows);

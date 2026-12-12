@@ -12,6 +12,8 @@ final class HiddenResultRefused extends \Exception
 {
     public const string TOO_MANY = 'too_many';
     public const string FIRST_TRY_WAITING = 'first_try_waiting';
+    // The new puzzle typed with it can not be kept secret (docs/features/hidden-results.md §18) - fails closed
+    public const string PUZZLE_NOT_SECRET = 'puzzle_not_secret';
 
     public function __construct(
         readonly public string $reason,

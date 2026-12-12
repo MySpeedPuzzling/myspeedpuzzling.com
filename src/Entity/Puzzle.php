@@ -21,6 +21,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
 use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\LanguageTag;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
@@ -378,6 +379,86 @@ class Puzzle
     public function moveImageTo(string $newPath): void
     {
         $this->image = $newPath;
+    }
+
+    /**
+     * A new puzzle saved with "Don't show this result yet" (docs/features/hidden-results.md §18) while its hidden result
+     * waits: secret until that result is shown - no date can pass before it (the far future, as a manual reveal).
+     */
+    public function keepSecretForHiddenResult(): void
+    {
+        $sentinel = new DateTimeImmutable(CompetitionRoundPuzzle::HIDDEN_UNTIL_REVEALED);
+        $this->hideUntil = $sentinel;
+        $this->hideImageUntil = $sentinel;
+    }
+
+    /**
+     * Whether the dates are the ones keepSecretForHiddenResult() set - a round's reveal written since is not its own.
+     */
+    public function isKeptSecretForHiddenResult(): bool
+    {
+        $sentinel = new DateTimeImmutable(CompetitionRoundPuzzle::HIDDEN_UNTIL_REVEALED);
+
+        return $this->hideUntil == $sentinel && $this->hideImageUntil == $sentinel;
+    }
+
+    /**
+     * Its hidden result is shown: the puzzle comes out with it (only the dates keepSecretForHiddenResult() set - a
+     * round keeping it secret meanwhile re-syncs its own afterwards, SecretPuzzleHides).
+     */
+    public function revealWithHiddenResult(): void
+    {
+        if ($this->isKeptSecretForHiddenResult()) {
+            $this->hideUntil = null;
+            $this->hideImageUntil = null;
+        }
+    }
+
+    /**
+     * The date a puzzle created secret with "Don't show this result yet" gets in its insert (§18) - the latest moment a
+     * hidden result may have from its creation + 1 day.
+     */
+    public static function secretUntilWhenCreatedWithHiddenResult(DateTimeImmutable $now): DateTimeImmutable
+    {
+        return HiddenUntil::latestAllowed($now)->modify('+1 day');
+    }
+
+    /**
+     * Still exactly as AddPuzzle created it secret for a hidden result (§18) - a competition's dates never match, so a
+     * form's resend can never touch a competition puzzle that looks the same (unapproved, hidden, no round row).
+     */
+    public function isSecretAsCreatedWithHiddenResult(): bool
+    {
+        if ($this->addedAt === null || $this->hideUntil === null || $this->hideImageUntil === null) {
+            return false;
+        }
+
+        $created = self::secretUntilWhenCreatedWithHiddenResult($this->addedAt);
+
+        return $this->hideUntil == $created && $this->hideImageUntil == $created;
+    }
+
+    /**
+     * Created secret by a "Don't show this result yet" form whose save was refused, and the corrected form now saves
+     * the result normally (§18): it becomes the public new puzzle the form asks for - AddPuzzleHandler checks that no
+     * round and no waiting hidden result keeps it.
+     */
+    public function stopKeepingSecretForRefusedHiddenResult(): void
+    {
+        $this->hideUntil = null;
+        $this->hideImageUntil = null;
+    }
+
+    /**
+     * Its hidden result was deleted (§18 "secret to its date"): the far future becomes a real date - a later date
+     * never shortened, a round's reveal never touched.
+     */
+    public function keepSecretAfterHiddenResultUntil(DateTimeImmutable $until): void
+    {
+        if ($this->isKeptSecretForHiddenResult()) {
+            $this->hideUntil = $until;
+            $this->hideImageUntil = $until;
+        }
     }
 
     public function isHiddenAt(DateTimeImmutable $now): bool

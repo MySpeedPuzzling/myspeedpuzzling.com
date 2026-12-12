@@ -111,6 +111,62 @@ class DeadScrollTest {
         assertEquals(Step.PROBE, watch.drag(Drag.DEAD, 200))
     }
 
+    @Test
+    fun aScreenThatGaveUpIsAskedAgainOnItsNextPage() {
+        // A tab's first screen lives the whole app run: three checks that could not judge (an inner scroller moved)
+        // must not make it silent for every later page of the tab
+        val watch = Watch()
+        var now = 0L
+        fun dead(): Step = watch.drag(Drag.DEAD, now).also { now += 500 }
+        dead()
+        repeat(DeadScroll.MAX_CHECKS) {
+            while (dead() != Step.CHECK) Unit
+            watch.checked(report = false)
+        }
+        assertTrue(watch.settled)
+        watch.newPage()
+        assertFalse(watch.settled)
+        assertEquals(0, watch.checks)
+        assertEquals(Step.PROBE, dead())
+        dead()
+        assertEquals(Step.CHECK, dead())
+    }
+
+    @Test
+    fun checksAtThePagesEndOrUnderAnOverlayNeverUseUpTheScreen() {
+        // The player flicks at the end of a long page or inside a modal again and again: the screen stays watched
+        val watch = Watch()
+        var now = 0L
+        fun dead(): Step = watch.drag(Drag.DEAD, now).also { now += 500 }
+        repeat(10) {
+            while (dead() != Step.CHECK) Unit
+            watch.checked(report = false, counts = false)
+        }
+        assertFalse(watch.settled)
+        // The real lock after all of it is still checked
+        while (dead() != Step.CHECK) Unit
+        watch.checked(report = true)
+        assertTrue(watch.settled)
+    }
+
+    @Test
+    fun onlyAJudgedPageUsesUpACheck() {
+        assertTrue(DeadScroll.countsAsCheck(DeadScroll.parse(answer(probeScroll = 4))))
+        assertTrue(DeadScroll.countsAsCheck(DeadScroll.parse(answer(held = 1))))
+        assertTrue(DeadScroll.countsAsCheck(null))
+        // Its end, a short page, a modal or a sheet open
+        assertFalse(DeadScroll.countsAsCheck(DeadScroll.parse(answer(scrollY = 1475))))
+        assertFalse(DeadScroll.countsAsCheck(DeadScroll.parse(answer(scrollHeight = 760))))
+        assertFalse(DeadScroll.countsAsCheck(DeadScroll.parse(answer(overlays = "modal"))))
+        assertFalse(DeadScroll.countsAsCheck(DeadScroll.parse(answer(overlays = "offcanvas"))))
+    }
+
+    @Test
+    fun theProbeCountsOnlyScrollsUnderTheFinger() {
+        // A list or the page moved by a script while a stream renders is not an inner scroller the finger moved
+        assertTrue(DeadScroll.PROBE_SCRIPT.contains("e.target!==document&&(down>0||Date.now()-up<1000)"))
+    }
+
     private fun answer(
         scrollHeight: Int = 2186,
         innerHeight: Int = 711,

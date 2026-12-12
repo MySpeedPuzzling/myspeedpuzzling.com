@@ -50,6 +50,7 @@ import { installNativePageCache } from './native_page_cache.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
+import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
@@ -115,6 +116,9 @@ if (window.isNativeApp) {
 // A photo viewer left open when its page went (Back in the apps, a tapped push) leaves no scroll lock on the next page:
 // <html> outlives Turbo's visits (viewer_lock.js)
 installViewerLockRelease(document);
+// The same for a scroll lock on <body> that no open modal / sheet / search owns any more - taken off when a page is put in
+// place, refreshed, shown again or a stream was rendered (stale_scroll_lock.js; the apps' kept copies never carry one)
+installStaleScrollLockRelease(document, window);
 
 // A sideways swipe on a strip (Trending, Your events, chips) is not taken by Android's pull-to-refresh at the top of a
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers

@@ -159,9 +159,9 @@ class ShownModelV7Test extends KernelTestCase
     }
 
     /**
-     * The shown one of the candidate's live predictions [v7, a repeat's v8] (GetCandidatePrediction::forAddedTime()).
+     * The shown one of the candidate's live predictions [v7, a repeat's v8, its v9] (GetCandidatePrediction::forAddedTime()).
      *
-     * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction)} $live
+     * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction), 2: null|\Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} $live
      */
     protected function liveShown(null|array $live): null|TimePredictionResult
     {
@@ -169,9 +169,17 @@ class ShownModelV7Test extends KernelTestCase
             return null;
         }
 
+        $model = ShownPredictionModel::fromSetting(static::MODEL);
         $skillRepeat = $live[1] !== null ? ($live[1])() : null;
+        $correctedRepeat = $skillRepeat !== null && $live[2] !== null ? ($live[2])($skillRepeat) : null;
 
-        return (ShownPredictionModel::fromSetting(static::MODEL)->repeatsAccountForSkill() && $skillRepeat !== null ? $skillRepeat : $live[0])->result;
+        $shown = match (true) {
+            $model->repeatsAreCorrected() && $correctedRepeat !== null => $correctedRepeat,
+            $model->repeatsAccountForSkill() && $skillRepeat !== null => $skillRepeat,
+            default => $live[0],
+        };
+
+        return $shown->result;
     }
 
     /**

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidateEngine;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePaceOffsets;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\PictureFactorsLookup;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\RepeatHistory;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\FirstAttemptSet;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Prior\PriorContext;
 use SpeedPuzzling\Web\Value\CandidateEvidence;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Value\TasteState;
 use SpeedPuzzling\Web\Value\ImagePriorInput;
 use SpeedPuzzling\Web\Value\MetricConfidence;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
 use SpeedPuzzling\Web\Value\PredictionInputSolve;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
@@ -309,6 +311,12 @@ final class PredictionReconstructor implements ResetInterface
         $repeatCandidates = [];
         $repeatImageEstimates = [];
         $repeatPaces = null;
+        // v9 (RepeatCorrectionModel): the player's solo solves in order, their pair / team results' moments (one statement)
+        // and the repeats' brands - only with the fit's v9 correction
+        $correction = $candidate->repeatSkill !== null && $candidate->repeatCorrection !== null;
+        $repeatBrands = [];
+        $qualifyingInOrder = [];
+        $groupMoments = [];
 
         if ($candidate->repeatSkill !== null) {
             $repeatTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => ($priorAttemptsOfTargets[$target->id] ?? []) !== []));
@@ -319,7 +327,13 @@ final class PredictionReconstructor implements ResetInterface
                 $repeatCandidates = $this->puzzleFirstAttemptCandidates($repeatPuzzleIds);
                 $repeatCensored = $this->puzzleCensoredCandidates($repeatPuzzleIds);
                 $repeatPaces = $this->solverPaces($repeatCandidates, $playerId, $repeatCensored);
-                [$repeatPriorContexts, $repeatImageEstimates] = $this->priorContexts($repeatPuzzleIds);
+                [$repeatPriorContexts, $repeatImageEstimates, $repeatBrands] = $this->priorContexts($repeatPuzzleIds);
+
+                if ($correction) {
+                    $qualifyingInOrder = array_merge(...array_values($qualifyingByPuzzle));
+                    usort($qualifyingInOrder, static fn (PredictionInputSolve $a, PredictionInputSolve $b): int => [$a->solved, $a->tracked] <=> [$b->solved, $b->tracked]);
+                    $groupMoments = $this->groupMoments($playerId);
+                }
 
                 foreach ($repeatTargets as $target) {
                     $inputs = $this->statisticalInputs($playerId, $target, $firstAttemptCandidates, $repeatCandidates[$target->puzzleId] ?? [], $repeatPaces, $repeatPriorContexts[$target->puzzleId] ?? null, $shownParameters, $repeatCensored[$target->puzzleId] ?? []);
@@ -398,11 +412,26 @@ final class PredictionReconstructor implements ResetInterface
                         ), $candidate)
                         : null;
 
+                    $skillRepeat = $this->candidateCalculator->skillRepeat($personal, $view, $spread, $group, $gapDays, count($prior), $candidate);
+                    // v9: v8's repeat corrected - every input as of the solve
+                    $correctedRepeat = $skillRepeat !== null && $correction
+                        ? $this->candidateCalculator->correctedRepeat($skillRepeat, new RepeatCorrectionInputs(
+                            count($prior),
+                            $gapDays,
+                            self::countSolvesBefore($qualifyingInOrder, $target),
+                            RepeatHistory::countBefore($groupMoments, $target->solved),
+                            $repeatBrands[$target->puzzleId] ?? null,
+                            $spread,
+                            $group,
+                        ), $candidate)
+                        : null;
+
                     $predictions[$target->id] = $shown->withCandidate(
                         true,
                         $this->candidateCalculator->repeatWindow($personal, $spread, $group, $gapDays, $candidate),
                         TimePredictionSource::Reconstructed,
-                        $this->candidateCalculator->skillRepeat($personal, $view, $spread, $group, $gapDays, count($prior), $candidate),
+                        $skillRepeat,
+                        $correctedRepeat,
                     );
                 }
 
@@ -434,6 +463,50 @@ final class PredictionReconstructor implements ResetInterface
         }
 
         return $predictions;
+    }
+
+    /**
+     * How many of the player's solves (in their (solved, tracked) order) lie before the target - v9's solo volume.
+     *
+     * @param list<PredictionInputSolve> $solves in the (solved, tracked) order
+     */
+    private static function countSolvesBefore(array $solves, PredictionInputSolve $target): int
+    {
+        [$low, $high] = [0, count($solves)];
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+
+            if ($solves[$middle]->isBefore($target)) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        return $low;
+    }
+
+    /**
+     * The moments of the pair / team results the player was a member of (not suspicious, with seconds), ascending - v9's
+     * group volume (StatisticalInputsSql::repeatVolumeColumns()' rule, RepeatHistory's for the fit).
+     *
+     * @return list<float>
+     */
+    private function groupMoments(string $playerId): array
+    {
+        /** @var list<float|int|string> $moments */
+        $moments = $this->connection->fetchFirstColumn("
+            SELECT EXTRACT(EPOCH FROM COALESCE(vol.finished_at, vol.tracked_at)) AS solved_ts
+            FROM puzzle_solving_time vol
+            WHERE vol.puzzling_type <> 'solo'
+                AND vol.suspicious = false
+                AND vol.seconds_to_solve IS NOT NULL
+                AND (vol.player_id = :playerId OR (vol.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))
+            ORDER BY solved_ts
+        ", ['playerId' => $playerId]);
+
+        return array_map(floatval(...), $moments);
     }
 
     /**
@@ -954,17 +1027,19 @@ final class PredictionReconstructor implements ResetInterface
      * out-of-fold image estimates (the same statement - the image / blend reconstructions cost no query of their own).
      *
      * @param list<string> $puzzleIds
-     * @return array{0: array<string, PriorContext>, 1: array<string, ImagePriorInput>}
+     * @return array{0: array<string, PriorContext>, 1: array<string, ImagePriorInput>, 2: array<string, null|string>} [contexts, estimates, v9's brand of each puzzle - null for a secret one]
      */
     private function priorContexts(array $puzzleIds): array
     {
         $contexts = [];
         $estimates = [];
+        $brands = [];
 
         foreach (array_chunk($puzzleIds, self::PUZZLE_CHUNK_SIZE) as $chunk) {
-            /** @var list<array{id: string, pieces_count: int|string, manufacturer_id: null|string, prior_fit_sum_log: null|float|string, prior_fit_count: null|int|string, group_sum_log: null|float|string, group_index_count: null|int|string}> $rows */
+            /** @var list<array{id: string, pieces_count: int|string, manufacturer_id: null|string, repeat_brand_id: null|string, prior_fit_sum_log: null|float|string, prior_fit_count: null|int|string, group_sum_log: null|float|string, group_index_count: null|int|string}> $rows */
             $rows = $this->connection->fetchAllAssociative('
-                SELECT p.id, p.pieces_count, p.manufacturer_id, dpp.sum_log_indices AS prior_fit_sum_log, dpp.index_count AS prior_fit_count,
+                SELECT p.id, p.pieces_count, p.manufacturer_id, CASE WHEN ' . StatisticalInputsSql::NOT_SECRET . ' THEN p.manufacturer_id END AS repeat_brand_id,
+                    dpp.sum_log_indices AS prior_fit_sum_log, dpp.index_count AS prior_fit_count,
                     g.sum_log_indices AS group_sum_log, g.index_count AS group_index_count,
                     ' . StatisticalInputsSql::IMAGE_ESTIMATE_COLUMNS . '
                 FROM puzzle p
@@ -986,6 +1061,7 @@ final class PredictionReconstructor implements ResetInterface
                     $estimates[$row['id']] = $estimate;
                 }
 
+                $brands[$row['id']] = $row['repeat_brand_id'];
                 $contexts[$row['id']] = new PriorContext(
                     puzzleId: $row['id'],
                     piecesCount: (int) $row['pieces_count'],
@@ -998,7 +1074,7 @@ final class PredictionReconstructor implements ResetInterface
             }
         }
 
-        return [$contexts, $estimates];
+        return [$contexts, $estimates, $brands];
     }
 
     /**

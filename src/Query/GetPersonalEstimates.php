@@ -130,9 +130,14 @@ readonly final class GetPersonalEstimates
                 $prediction = $this->personal($times, $lastSolvedAt, $inputs->piecesCount, $now, $playerRatios, $globalRatios, $repeatSpread, $parameters);
                 $gapDays = TimePredictionCalculator::gapDays($now, $lastSolvedAt);
                 // v8: the repeat moved toward the first-try view from this statement's own candidate columns of the puzzle
-                $skill = $candidate !== null && $this->shownModel->repeatsAccountForSkill()
-                    ? $this->getCandidatePrediction->skillRepeatOf($prediction, StatisticalInputsSql::withPlayerColumns($row, $first), $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate)
+                $candidateRow = $candidate !== null && $this->shownModel->repeatsAccountForSkill() ? StatisticalInputsSql::withPlayerColumns($row, $first) : null;
+                $skill = $candidate !== null && $candidateRow !== null
+                    ? $this->getCandidatePrediction->skillRepeatOf($prediction, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate)
                     : null;
+                // v9: v8's repeat corrected - the player's volumes from this statement's player part, the puzzle's brand from its row
+                $skill = $skill !== null && $candidate !== null && $this->shownModel->repeatsAreCorrected()
+                    ? $this->getCandidatePrediction->correctedRepeatOf($skill, $candidateRow, $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate) ?? $skill
+                    : $skill;
                 $prediction = match (true) {
                     $skill !== null => $skill,
                     $candidate !== null => $this->getCandidatePrediction->repeatOf($prediction, $repeatSpread, $inputs->piecesCount, $gapDays, $candidate),
@@ -237,9 +242,10 @@ readonly final class GetPersonalEstimates
 
     /**
      * The statement (expects :playerId, :puzzleIds as a uuid[] literal, :modelVersion and :now; $candidate also
-     * :candidateModelVersion) - public for EXPLAIN on a production copy (docs/features/insights/estimates.md "Measured").
+     * :candidateModelVersion; $repeatVolumes = v9's player inputs on the player row, RepeatCorrectionModel) - public for
+     * EXPLAIN on a production copy (docs/features/insights/estimates.md "Measured").
      */
-    public static function statement(bool $candidate = false): string
+    public static function statement(bool $candidate = false, bool $repeatVolumes = false): string
     {
         $cte = StatisticalInputsSql::ownPaceCte();
         $columns = StatisticalInputsSql::COLUMNS . ', ' . StatisticalInputsSql::IMAGE_ESTIMATE_COLUMNS;
@@ -260,8 +266,8 @@ readonly final class GetPersonalEstimates
             $columns .= ', ' . StatisticalInputsSql::CANDIDATE_PUZZLE_COLUMNS . ', ' . StatisticalInputsSql::CANDIDATE_PICTURE_COLUMNS . ', few_by_size.few AS candidate_few';
             $joins = StatisticalInputsSql::JOINS . StatisticalInputsSql::ownPaceCteJoins() . StatisticalInputsSql::imageEstimateLateralJoins()
                 . PictureLookalikes::JOINS . StatisticalInputsSql::CANDIDATE_JOINS . ' LEFT JOIN few_by_size ON few_by_size.pieces_count = p.pieces_count';
-            $candidatePlayer = ",\n        (" . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns();
-            $candidateSelect = ",\n    player.candidate_parameters, " . implode(', ', array_map(static fn (string $key): string => 'player.' . $key, StatisticalInputsSql::CANDIDATE_PLAYER_KEYS));
+            $candidatePlayer = ",\n        (" . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $repeatVolumes);
+            $candidateSelect = ",\n    player.candidate_parameters, " . implode(', ', array_map(static fn (string $key): string => 'player.' . $key, [...StatisticalInputsSql::CANDIDATE_PLAYER_KEYS, ...($repeatVolumes ? StatisticalInputsSql::REPEAT_VOLUME_KEYS : [])]));
         }
 
         // The player's part (`player`) and the community medians are uncorrelated - evaluated once for the statement;
@@ -358,7 +364,7 @@ SQL;
         }
 
         /** @var list<array<string, mixed>> $rows */
-        $rows = $this->database->executeQuery(self::statement($candidate), $params)->fetchAllAssociative();
+        $rows = $this->database->executeQuery(self::statement($candidate, $candidate && $this->shownModel->repeatsAreCorrected()), $params)->fetchAllAssociative();
 
         return $rows;
     }

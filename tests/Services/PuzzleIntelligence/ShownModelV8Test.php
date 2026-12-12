@@ -25,12 +25,15 @@ use Symfony\Contracts\Cache\CacheInterface;
  * repeats are the v8 ones (RepeatSkillModel) on every surface, stored with version 8 next to v7's row; a fit from before
  * the v8 repeat model shows v7's repeats (ShownPredictionModel::effective()).
  */
-final class ShownModelV8Test extends ShownModelV7Test
+class ShownModelV8Test extends ShownModelV7Test
 {
     protected const string MODEL = 'v8';
 
     /** The repeat's first-try view: the candidate's one-puzzle statement */
     protected const int REPEAT_PAGE_STATEMENTS = 5;
+
+    /** The version of the repeats this model shows (ShownModelV9Test: 9) */
+    protected const int REPEAT_VERSION = ShownPredictionModel::REPEAT_SKILL_VERSION;
 
     protected function adjustCandidateFit(CandidateModelParameters $fit): CandidateModelParameters
     {
@@ -62,8 +65,9 @@ final class ShownModelV8Test extends ShownModelV7Test
 
         $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:39:00');
 
-        self::assertSame([ShownPredictionModel::REPEAT_SKILL_VERSION, 'live', $expected->predictedSeconds], $this->shownColumns($timeId));
-        self::assertSame($expected->predictedSeconds, $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REPEAT_SKILL_VERSION)['predicted_seconds'] ?? null);
+        self::assertSame([static::REPEAT_VERSION, 'live', $expected->predictedSeconds], $this->shownColumns($timeId));
+        self::assertSame($expected->predictedSeconds, $this->sideRow($timeId, 'candidate', static::REPEAT_VERSION)['predicted_seconds'] ?? null);
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REPEAT_SKILL_VERSION), 'v8 has its own row');
         self::assertNotFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::MODEL_VERSION), 'v7 keeps its own row');
     }
 
@@ -101,14 +105,16 @@ final class ShownModelV8Test extends ShownModelV7Test
         $v8 = $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REPEAT_SKILL_VERSION);
         self::assertNotFalse($v8);
         self::assertSame('reconstructed', $v8['source']);
-        self::assertSame([ShownPredictionModel::REPEAT_SKILL_VERSION, 'reconstructed', $v8['predicted_seconds']], $this->shownColumns($timeId));
+        $shownRow = $this->sideRow($timeId, 'candidate', static::REPEAT_VERSION);
+        self::assertNotFalse($shownRow);
+        self::assertSame([static::REPEAT_VERSION, 'reconstructed', $shownRow['predicted_seconds']], $this->shownColumns($timeId));
 
         // A repeat with v7's row only (written before the v8 model): listed until its v8 row is there
         $this->db()->executeStatement('DELETE FROM solving_time_prediction WHERE predictor = :candidate AND model_version = :version', ['candidate' => 'candidate', 'version' => CandidatePredictionCalculator::REPEAT_SKILL_VERSION]);
         self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
         $this->backfill(recompute: false);
         self::assertNotContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
-        self::assertSame([ShownPredictionModel::REPEAT_SKILL_VERSION, 'reconstructed', $v8['predicted_seconds']], $this->shownColumns($timeId), 'The shown prediction stays frozen');
+        self::assertSame([static::REPEAT_VERSION, 'reconstructed', $shownRow['predicted_seconds']], $this->shownColumns($timeId), 'The shown prediction stays frozen');
     }
 
     /**
@@ -244,7 +250,7 @@ final class ShownModelV8Test extends ShownModelV7Test
         }
     }
 
-    private function pinGlobalRatioSnapshotToTheCurrentTable(): void
+    protected function pinGlobalRatioSnapshotToTheCurrentTable(): void
     {
         /** @var list<array{pieces_count: int, from_attempt: int, gap_bucket: string, median_ratio: float}> $rows */
         $rows = $this->db()->fetchAllAssociative('SELECT pieces_count, from_attempt, gap_bucket, median_ratio FROM global_improvement_ratio');
@@ -262,13 +268,13 @@ final class ShownModelV8Test extends ShownModelV7Test
     /**
      * @return list<string>
      */
-    private function pending(): array
+    protected function pending(): array
     {
         /** @var GetPlayersWithPendingPredictions $query */
         $query = self::getContainer()->get(GetPlayersWithPendingPredictions::class);
         /** @var PredictionModelParametersProvider $provider */
         $provider = self::getContainer()->get(PredictionModelParametersProvider::class);
 
-        return $query->all(null, withSideRows: true, withCandidateRows: true, withSkillRepeatRows: $provider->candidateHasSkillRepeats());
+        return $query->all(null, withSideRows: true, withCandidateRows: true, withSkillRepeatRows: $provider->candidateHasSkillRepeats(), withCorrectedRepeatRows: $provider->candidateHasCorrectedRepeats());
     }
 }

@@ -1845,7 +1845,7 @@ final readonly class CandidateModelFitter
             unset($adjusted);
             $fitted = [];
 
-            foreach ($design as $n => $row) {
+            foreach ($design as $row) {
                 $value = 0.0;
 
                 foreach ($row as $i => $x) {

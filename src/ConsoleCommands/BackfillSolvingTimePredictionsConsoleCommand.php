@@ -88,6 +88,7 @@ final class BackfillSolvingTimePredictionsConsoleCommand extends Command
                 withCandidateRows: $candidateFittedAt !== null,
                 recomputeCandidateBefore: $recompute ? $candidateFittedAt : null,
                 withSkillRepeatRows: $candidateFittedAt !== null && $this->parametersProvider->candidateHasSkillRepeats(),
+                withCorrectedRepeatRows: $candidateFittedAt !== null && $this->parametersProvider->candidateHasCorrectedRepeats(),
             );
 
         if ($limitOption !== null) {

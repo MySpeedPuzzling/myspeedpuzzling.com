@@ -76,7 +76,7 @@ readonly final class GetPlayerPrediction
     ): null|TimePredictionResult {
         $model ??= $this->shownModel;
         $candidate = $model->isCandidate();
-        $personalPrediction = $this->personalPrediction($playerId, $puzzleId, $excludeTimeId, $before, $candidate, $model->repeatsAccountForSkill());
+        $personalPrediction = $this->personalPrediction($playerId, $puzzleId, $excludeTimeId, $before, $candidate, $model->repeatsAccountForSkill(), $model->repeatsAreCorrected());
 
         if ($personalPrediction !== null) {
             return $personalPrediction;
@@ -155,8 +155,10 @@ readonly final class GetPlayerPrediction
      *                        statement - the statistical repeat while the candidate has no fit
      * @param bool $skill v8's repeat (RepeatSkillModel, GetCandidatePrediction::skillRepeatOf()) - with the candidate's
      *                    one-puzzle statement for its first-try view; v7's while the fit has no v8 repeat model
+     * @param bool $corrected v9's repeat (RepeatCorrectionModel, GetCandidatePrediction::correctedRepeatOf()) on v8's - its
+     *                        inputs ride the same one-puzzle statement; v8's while the fit has no v9 correction
      */
-    private function personalPrediction(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $candidate, bool $skill = false): null|TimePredictionResult
+    private function personalPrediction(string $playerId, string $puzzleId, null|string $excludeTimeId, null|SolveMoment $before, bool $candidate, bool $skill = false, bool $corrected = false): null|TimePredictionResult
     {
         $excludeFilter = $excludeTimeId !== null ? 'AND pst.id != :excludeTimeId' : '';
         $beforeFilter = $before !== null
@@ -241,10 +243,16 @@ SQL;
         }
 
         if ($skill && $candidateParameters->repeatSkill !== null) {
-            $skillRepeat = $this->getCandidatePrediction->skillRepeatOf($personal, $this->getCandidatePrediction->firstTryRow($playerId, $puzzleId), $repeatSpread, $piecesCount, $gapDays, $count, $candidateParameters);
+            $withVolumes = $corrected && $candidateParameters->repeatCorrection !== null;
+            $row = $this->getCandidatePrediction->firstTryRow($playerId, $puzzleId, withRepeatVolumes: $withVolumes, excludeTimeId: $excludeTimeId, before: $before);
+            $skillRepeat = $this->getCandidatePrediction->skillRepeatOf($personal, $row, $repeatSpread, $piecesCount, $gapDays, $count, $candidateParameters);
 
             if ($skillRepeat !== null) {
-                return $skillRepeat;
+                $correctedRepeat = $withVolumes
+                    ? $this->getCandidatePrediction->correctedRepeatOf($skillRepeat, $row, $repeatSpread, $piecesCount, $gapDays, $count, $candidateParameters)
+                    : null;
+
+                return $correctedRepeat ?? $skillRepeat;
             }
         }
 

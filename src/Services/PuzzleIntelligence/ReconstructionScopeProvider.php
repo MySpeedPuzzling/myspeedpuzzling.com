@@ -18,7 +18,7 @@ readonly final class ReconstructionScopeProvider
         // PREDICTION_CANDIDATE_ROWS: the candidate model's rows (v4, never shown) only while on, or asked for
         #[Autowire(param: 'predictionCandidateRows')]
         private bool $candidateRows = false,
-        // PREDICTION_SHOWN_MODEL: v7 / v8 = the shown prediction is the candidate's (its rows are then always written)
+        // PREDICTION_SHOWN_MODEL: v7 / v8 / v9 = the shown prediction is the candidate's (its rows are then always written)
         #[Autowire(param: 'predictionShownModel')]
         private string $shownModel = 'v3',
     ) {
@@ -39,13 +39,17 @@ readonly final class ReconstructionScopeProvider
             : null;
         $candidateFittedAt = $candidateFit[0] ?? null;
         $skillRepeats = $candidateFit[1] ?? false;
+        // v9 builds on v8: its correction counts only with v8's repeat model
+        $correctedRepeats = $skillRepeats && ($candidateFit[2] ?? false);
 
         return new ReconstructionScope(
             $fittedAt,
             $candidateFittedAt,
-            // The candidate's while it is the shown model and fitted (v8: with its repeat model), else the statistical model's
-            $shown->effective($candidateFittedAt !== null, $skillRepeats),
+            // The candidate's while it is the shown model and fitted (v8: with its repeat model, v9: with its correction too),
+            // else the statistical model's
+            $shown->effective($candidateFittedAt !== null, $skillRepeats, $correctedRepeats),
             $skillRepeats,
+            $correctedRepeats,
         );
     }
 }

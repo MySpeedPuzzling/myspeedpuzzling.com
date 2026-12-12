@@ -1592,6 +1592,87 @@ pass with a repeat to predict (its puzzles' first attempts, unfinished results, 
 
 Production steps: prediction-history.md "Candidate v8".
 
+#### Candidate v9 (2026-12-12): v8's repeats corrected by explicit terms - side by side, not shown
+
+**Why.** The residual lab (`docs/features/insights/ai-opportunities/09-out-of-the-box.md` §4b-4c) trained a flexible
+correction (LightGBM, Huber) on v8's own residuals - 481k solo times on production, every fact known before the solve,
+walk-forward time splits. It cuts v8's **repeat** error by 5-6 % (−5.0 % / −5.4 % / −6.1 % at the cuts 09-01 / 10-01 /
+11-01) and first tries by nothing (+0.2 %). Explicit, explainable terms captured **−2.4 … −2.7 % of the repeats'
+error**, stable over the three cuts, and only −0.2 … −0.3 % on first tries. So v9 = v8 with a repeat correction; first
+tries stay v7's.
+
+**The model** (`Value\RepeatCorrectionModel`, fitted inside the candidate's daily fit, `CandidateModelFitter::fitRepeatCorrection()`):
+
+    ln centre(v9) = ln centre(v8) + a + β_attempts·ln(1 + n) + β_days·ln(1 + gap days)
+                    + β_solo·ln(1 + solo solves) + β_group·ln(1 + pair/team results) + bucket(x|c|size|g) + brand
+
+| Term | Input, as of the solve | Switch |
+|---|---|---|
+| offset per v8 window bucket | v8's most specific window key `x\|c<consistency>\|<size>\|g<gap>` (`RepeatSkillModel::keys()[0]`), shrunk toward 0, ≥ 50 repeats a bucket | `v9_bucket` |
+| ln(1 + n) | the player's earlier solves of the puzzle (the personal prediction's rule: solo, not suspicious, not unboxed, with seconds) | `v9_attempts` |
+| ln(1 + gap days) | days since the last of them - on top of v8's `g = ln(1 + gap ÷ 30)` (collinear-ish with it: the ablation decides) | `v9_days` |
+| ln(1 + solo), ln(1 + group) | the player's solo solves of any puzzle before (same rule) and the pair / team results they were a member of before (adder or puzzler, not suspicious, with seconds) | `v9_volume` |
+| offset per brand | the puzzle's brand, none for a puzzle secret now (`NOT_SECRET`); shrunk toward 0, ≥ 20 repeats a brand | `v9_brand` |
+| recency weights | 2^(−age ÷ 120 days) before the window's end (`RECENCY_HALF_LIFE_DAYS`); off = flat | `v9_recency` |
+
+**The fit.** On the window's repeats v8 moved (their v8 log shift is handed on from `fitRepeatSkill()` - nothing of v8's
+first-try views is built again): the targets are the residuals of v8's centre, clipped at ±1 like v8's. A Huber fit
+(δ 0.15, the tiny ridge) of the continuous terms with the recency weights, backfitted 3 rounds with the two offset sets
+(Σ w·h·r ÷ (Σ w·h + κ), h = the Huber weight); each κ is chosen once on the window's newest quarter (fitted on the
+older three quarters, the least weighted Huber loss of 3 / 10 / 30 / 100 / 300 / 1,000 / 3,000). The correction is
+pooled over the attempt groups (v8 already has an intercept per group; in the first-repeat group ln(1 + n) would be a
+constant). Then the window around v9's centre like v8's: σ² by non-negative least squares on [spread², 1, a term per gap
+bucket], the standardised errors' quantiles by v8's keys (≥ 200 a key). Stored as `repeat_correction` in v7's fit JSON
+(no fit row of its own); the summary carries `repeat_correction_terms`, the κs, the counts and the step's time and memory
+(`seconds_repeat_correction`, `memory_*_repeat_correction_mb`). v8's `repeat_skill` is untouched by it (the v9 step runs
+after it, on its results; `RepeatCorrectionModelTest`).
+
+**Inputs - one definition, three sources.** The daily fit: `RepeatHistory::load(withVolumes: true)` (the solo count a
+window function of the query it already runs, the pair / team moments one more cursor binary-searched per repeat, the
+brand an int index). Live: `StatisticalInputsSql::repeatVolumeColumns()` - two counts and the masked brand on statements
+that already run (below). The reconstruction: the player's solo solves it already reads, one statement of the player's
+pair / team moments per pass (only with the fit's v9 correction and a repeat to predict), the masked brand on the prior
+statement it already runs for v8's repeats. Pinned by `ShownModelV9Test` ("as of now == live", "the fit counts what the
+live statement counts").
+
+**Versions and the shown switch.** `PREDICTION_SHOWN_MODEL=v9` shows it; the default stays `v8`. First tries are v7's
+(labelled 7), v9 repeats are labelled 9 (`ShownPredictionModel::CORRECTED_REPEAT_VERSION` =
+`CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION`, in `CANDIDATE_VERSIONS`). Every repeat gets a v9 `candidate`
+row next to v8's and v7's - live on the add (computed on v8's result in a savepoint of its own: a failing v9 costs only
+its row, `SolvingTimePredictor::correctedRepeatPrediction()`), reconstructed by the backfill and a back-dated add; the
+backfill lists a repeat with a personal v7 row and no v9 row only once the fit has `repeat_correction`, and closes one
+that no longer reconstructs as a repeat with a "not predictable" v9 row. `effective()`: v9 without the correction = v8,
+without v8's model = v7. `shownRowsSql()` at v9: the v9 row, else v8's where no predictable v9, else v7's. A stored
+shown prediction is never rewritten (`testSwitchingToV9RewritesNoStoredV8Repeat`). One calculation:
+`GetCandidatePrediction::correctedRepeatOf()` in `GetPlayerPrediction`, `GetPlayerPredictions`, `GetPersonalEstimates`
+and the live add; `CandidatePredictionCalculator::correctedRepeat()` there, in `PredictionReconstructor` and the
+evaluation. The Picker's SQL centre is first tries only - no mirror.
+
+**Serving cost.** With `v8` shown (the default) the pages run exactly the statements of before: v9's columns are only
+added when the shown model is `v9`. Then the puzzle page's repeat reads them on the candidate's one-puzzle statement v8
+already runs (5 statements, as at v8), a list page on the ratio statement of the bulk reader / the estimates statement's
+player row (once per page, not per puzzle). The add of a repeat: v9's inputs ride v7's repeat statement (two counts, no
+statement more). Measured on the dev data: see the PR (#PR) - repeated below once measured on production.
+
+**How to evaluate** (on a copy, never on production itself):
+
+    bin/console myspeedpuzzling:evaluate-predictions --fit-before=2026-09-01 --candidate        # "Repeats: v9 against v8"
+    bin/console myspeedpuzzling:evaluate-predictions --fit-before=2026-09-01 --ablation=v9_bucket,v9_attempts,v9_days,v9_volume,v9_brand,v9_recency
+
+`--candidate` prints v9 next to the shown model, v7 and v8 and then v9 against v8 on the same repeats (MAE, median
+bias, 50 / 80 % hits per gap bucket, pace slice, attempt group, earlier attempts, size). `--ablation` with v9's switches
+fits the candidate once and refits only v9's correction without each part (`v9_recency` off = flat weights) - every
+variant against v8 on the same repeats (`PredictionEvaluator::repeatAblation()`); v9's switches never change a first try,
+so the first tries' ablation skips them.
+
+**The flip rule** (set before measuring): `PREDICTION_SHOWN_MODEL=v9` only if v9 beats v8 on the repeats' MAE on **both**
+time splits (two cuts, e.g. 2026-09-01 and 2026-10-01) with no gap bucket worse beyond noise, and its windows hold (50 / 80 %
+hits per gap bucket within ±2 points of 50 / 80, no bucket worse than v8's). A term whose ablation shows no gain on both
+cuts goes to `CandidateFeatures::NOT_KEPT` (off in the daily fit) before the flip - `v9_days` first in line (collinear
+with v8's gap term).
+
+Production steps: prediction-history.md "Candidate v9"; the open steps: `docs/TODO.md` "Solo repeats v9".
+
 ### Pair and team predictions - side by side, never shown (2026-10-27)
 
 Pair/team results get no shown prediction (`predictable = false`; the shown model has only GroupCoordinationFitter's

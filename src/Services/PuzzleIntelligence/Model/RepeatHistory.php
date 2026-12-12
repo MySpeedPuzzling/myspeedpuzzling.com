@@ -93,9 +93,10 @@ final class RepeatHistory
                         PARTITION BY pst.player_id, pst.puzzle_id
                         ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
                     ) - 1 AS previous_solves,
-                    ROW_NUMBER() OVER (
+                    -- RANK: the solves strictly before in (solved, tracked) - a tie is not before it (the live rule)
+                    RANK() OVER (
                         PARTITION BY pst.player_id
-                        ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
+                        ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at
                     ) - 1 AS solo_solves
                 FROM puzzle_solving_time pst
                 JOIN puzzle p ON p.id = pst.puzzle_id
@@ -110,7 +111,7 @@ final class RepeatHistory
                 AND prediction_method = 'personal'
                 AND predicted_seconds > 0
             ORDER BY player_id, solve_moment, tracked_at, id
-        ", $withVolumes ? ['now' => ($now ?? new DateTimeImmutable())->format('Y-m-d H:i:s')] : []);
+        ", $withVolumes ? ['now' => ($now ?? throw new \LogicException('v9\'s inputs need the present (the brand of a secret puzzle)'))->format('Y-m-d H:i:s')] : []);
 
         $player = null;
         $residuals = [];

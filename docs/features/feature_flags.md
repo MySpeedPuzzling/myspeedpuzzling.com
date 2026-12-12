@@ -310,13 +310,16 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   `v7` (the candidate model v7, `CandidatePredictionCalculator` - Jan's decision 2026-10-31 after the live paired
   comparison; production since then) or `v8` (v7 whose repeats account for the skill change and the forgetting since
   the last solve, `RepeatSkillModel` - first tries are v7's and stay labelled 7, repeats are labelled 8; until the
-  candidate's fit carries the v8 repeat model `v8` shows v7's repeats - `ShownPredictionModel::effective()`).
-  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8"
-- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8`) → parameter `predictionShownModel` (`config/services.php`),
+  candidate's fit carries the v8 repeat model `v8` shows v7's repeats - `ShownPredictionModel::effective()`) or `v9`
+  (v8 whose repeats are corrected by explicit terms, `RepeatCorrectionModel` - repeats labelled 9, first tries v7's;
+  until the fit carries `repeat_correction` `v9` shows v8's repeats; a candidate, not shown anywhere yet).
+  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8", "Candidate v9"
+- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8` | `v9`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
   value is `v3`**. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
-  its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`). Production: `v8` since
+  its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`, `ShownModelV9Test` - every v7
+  and v8 test again plus v9's own - with `v9`). Production: `v8` since
   2026-12-12 (Jan; lily 533fec4, after the deploy of #786, the candidate's fit with `repeat_skill` and the backfill of
   175,867 v8 rows - README "Candidate v8"); `v7` from 2026-10-31 to 2026-12-12
 - **Rollback:** set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
@@ -325,7 +328,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
   the time verification) reads the statistical side row of a v7- or v8-labelled time, so it is v3's exactly either way.
-  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's
+  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's; from `v9` back to `v8` likewise
 - **Gated files:**
   - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
     Insights estimate since the launch, 2026-12-10; the recap's
@@ -338,6 +341,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `src/Query/GetPersonalEstimates.php` — the Insights personal estimates
   - `v8` only: `GetCandidatePrediction::skillRepeatOf()` in each reader above (the repeat's first-try view: the
     single-puzzle reader one statement more, the bulk reader its candidate statement over the solved puzzles asked for)
+  - `v9` only: `GetCandidatePrediction::correctedRepeatOf()` on v8's in each reader above - its inputs
+    (`StatisticalInputsSql::repeatVolumeColumns()`, two counts) ride statements that already run: the one-puzzle
+    candidate statement, the bulk reader's ratio statement, the estimates statement's player row; none at `v8`
   - `src/Services/PuzzleIntelligence/SolvingTimePredictor.php` — the live shown prediction of an added time (and its
     candidate row, whatever `PREDICTION_CANDIDATE_ROWS` says)
   - `src/MessageHandler/BackfillSolvingTimePredictionsHandler.php`, `src/ConsoleCommands/BackfillSolvingTimePredictionsConsoleCommand.php`

@@ -791,6 +791,39 @@ v8 = v7 whose repeats move from the statistical centre toward the candidate's fi
 
 **Rollback:** `PREDICTION_SHOWN_MODEL=v7` - instant; the version 8 shown predictions stored meanwhile keep their numbers.
 
+## Candidate v9: v8's repeats corrected by explicit terms (2026-12-12)
+
+v9 = v8 whose repeats are moved by a correction of explicit terms (README "Candidate v9", `RepeatCorrectionModel`). For
+the stored predictions, exactly v8's pattern one step further:
+
+- **Only repeats get version 9** (`CORRECTED_REPEAT_VERSION`, pinned equal in `ShownPredictionModel` and
+  `CandidatePredictionCalculator`); first tries stay v7's computation and label. No bump of `MODEL_VERSION`.
+- **The side rows:** a `candidate` row of version 9 next to the version 8 and 7 ones, repeats only - live for every add
+  (on v8's result, a savepoint of its own: a failing v9 costs only its row), reconstructed by the backfill and a
+  back-dated add.
+- **The fit:** `repeat_correction` inside the version 7 row of `prediction_model_fit` (the same daily
+  `fit-candidate-prediction-model`). Without it: no v9 rows written or listed, `PREDICTION_SHOWN_MODEL=v9` shows v8's
+  repeats (`effective()`).
+- **Readers keyed by the version:** 9 is one of `CANDIDATE_VERSIONS`, so the residuals, `RepeatHistory`, the
+  reconstruction and the scan read the statistical side row of a 9-labelled time too. The calibration at v9 reads v9 rows,
+  v8's where a time has no predictable v9 row, v7's otherwise (`shownRowsSql()`).
+- **The backfill** lists a repeat whose v7 row is personal and that has no v9 row - only while the fit has
+  `repeat_correction`; a time that no longer reconstructs as a repeat gets a "not predictable" v9 row (`ShownModelV9Test`).
+
+### Production run for v9
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays `v8`.
+2. Fit the candidate once by hand so its fit carries `repeat_correction` (the summary: `repeat_correction_terms`, the
+   κs, `seconds_repeat_correction`, `memory_*_repeat_correction_mb`, `memory_peak_mb`):
+   `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+3. Evaluate on a scratch copy (two cuts, README "Candidate v9", "How to evaluate"; the flip rule there).
+4. The v9 rows of every past repeat (resumable, detached, never next to another backfill run):
+   `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v9.log 2>&1 &`
+5. Only after Jan's decision: `PREDICTION_SHOWN_MODEL=v9` on every service of the image, recreate them. Stored shown
+   predictions stay what they are (frozen); new repeats store version 9.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v8` - instant; v8's rows keep being written next to v9's.
+
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`

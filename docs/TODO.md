@@ -38,11 +38,24 @@ that would otherwise be forgotten. Newest section on top.
   44-45 % and the median bias is ~0.5 points higher (README "Candidate v8", the misses)
 - [ ] Two weeks after the deploy: the paired live comparison of the `candidate` v8 and v7 rows on the repeats solved
   since (both written live for every add, predicted before it happened) - keep v8 or flip back to v7
-- [ ] v9 candidate repeat terms from the AI residual lab (LightGBM on v8 residuals, `docs/features/insights/ai-opportunities/09-out-of-the-box.md`
-  §4b): repeats 0.0776 → 0.0737 MAE (-5 %), first tries no gain; the lab leaned on v8's window bucket, brand, earlier
-  attempts + days since the last one, the player's solo and group counts - ablate a brand-level offset first
+- [x] v9 candidate repeat terms from the AI residual lab - built as candidate v9, section "Solo repeats v9" below
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
+
+## Solo repeats v9 - v8 corrected by explicit terms (`docs/features/puzzle-intelligence/README.md` "Candidate v9", 2026-12-12)
+
+Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on production (prediction-history.md "Production run for v9"):
+
+- [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` by hand (its fit then carries `repeat_correction`);
+  note `repeat_correction_terms`, the κs, `seconds_repeat_correction` and `memory_peak_mb` against v8's 138 s / ~590 MB
+- [ ] Evaluate on a scratch copy, two cuts (`--fit-before=2026-09-01` and `2026-10-01`): `evaluate-predictions --candidate`
+  ("Repeats: v9 against v8") and `--ablation=v9_bucket,v9_attempts,v9_days,v9_volume,v9_brand,v9_recency`; a part without a
+  gain on both cuts goes to `CandidateFeatures::NOT_KEPT` (`v9_days` first: collinear with v8's gap term); flat vs decayed
+  weights from the `v9_recency` row
+- [ ] `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v9 rows of every past repeat)
+- [ ] Decide the flip to `PREDICTION_SHOWN_MODEL=v9` (Jan) by the flip rule in README "Candidate v9" (beats v8 on both
+  cuts, no gap bucket worse, windows hold)
+- [ ] Two weeks after: the paired live comparison of the `candidate` v9 and v8 rows on the repeats solved since
 
 ## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
 

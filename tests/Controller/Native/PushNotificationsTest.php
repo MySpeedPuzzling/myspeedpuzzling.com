@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PushInstallationCookie;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,6 +22,8 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
  */
 final class PushNotificationsTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string IOS_UA = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in push]';
     private const string IOS_UA_WITHOUT_PUSH = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [social-sign-in]';
     private const string ANDROID_UA = 'Mozilla/5.0 (Linux; Android 15) MySpeedPuzzling Android/1.1.0; Hotwire Native Android; Turbo Native Android; bridge-components: [social-sign-in push]';
@@ -28,6 +31,13 @@ final class PushNotificationsTest extends WebTestCase
 
     private const string IOS_TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
     private const string INSTALLATION = '6f1c2a5e-8d3b-4c7a-9e21-0b5d4f3a2c11';
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
+    }
 
     private function signedInApp(string $userAgent = self::IOS_UA, string $playerId = PlayerFixture::PLAYER_REGULAR): KernelBrowser
     {
@@ -236,6 +246,37 @@ final class PushNotificationsTest extends WebTestCase
         self::assertIsArray($saved);
         self::assertTrue($saved['comments']);
         self::assertFalse($saved['reactions']);
+    }
+
+    /**
+     * "Questions about puzzles" (docs/features/home-feed/phase-5-puzzle-qa.md "Notifications") is listed only while
+     * puzzle Q&A is visible; while it is not, saving the page keeps the stored value
+     */
+    public function testTheQuestionsSwitchIsListedWhilePuzzleQaIsVisibleAndKeptWhileNot(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_QA', false);
+        $browser = $this->signedInApp();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO push_settings (player_id, categories) VALUES (:id, CAST(:categories AS jsonb)) ON CONFLICT (player_id) DO UPDATE SET categories = EXCLUDED.categories',
+            ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"questions": false}'],
+        );
+
+        $crawler = $browser->request('GET', '/en/push-notifications');
+        self::assertCount(0, $crawler->filter('#push-category-questions'), 'Puzzle Q&A hidden - its switch is hidden.');
+        $browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        self::assertResponseStatusCodeSame(303);
+        $categories = $connection->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($categories);
+        $saved = json_decode($categories, true);
+        self::assertIsArray($saved);
+        self::assertFalse($saved['questions'], 'a hidden switch is never read as "on" nor reset to its default');
+
+        self::ensureKernelShutdown();
+        $this->overrideFeatureFlagEnv('FEED_QA', true);
+        $crawler = $this->signedInApp()->request('GET', '/en/push-notifications');
+        self::assertCount(1, $crawler->filter('#push-category-questions'));
+        self::assertCount(0, $crawler->filter('#push-category-questions[checked]'), 'the stored "off"');
     }
 
     public function testTheSwitchesPageSavesTheCategories(): void

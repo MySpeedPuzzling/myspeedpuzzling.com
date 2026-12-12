@@ -43,12 +43,21 @@ readonly final class GetPuzzleQa
 
     /**
      * The puzzle page's section - ONE statement. A guest (null viewer) reads the anonymous view (guestSectionOf()).
+     *
+     * `$withPageChecks` (the Q&A page only - the puzzle page's SQL stays as it is): the same statement also answers
+     * whether the puzzle takes Q&A at all (`PuzzleQaSection::$puzzleOpen`, the open check the page ran on its own) and,
+     * for a signed-in viewer, whether they solved it (`$viewerSolved`, the tip gate's rule) - two statements fewer
+     * (docs/features/home-feed/phase-5-puzzle-qa.md "Statement budget")
      */
-    public function sectionOf(string $puzzleId, null|string $viewerId, string $language): PuzzleQaSection
+    public function sectionOf(string $puzzleId, null|string $viewerId, string $language, bool $withPageChecks = false): PuzzleQaSection
     {
         if ($viewerId === null) {
-            return $this->guestSectionOf($puzzleId, $language);
+            return $this->guestSectionOf($puzzleId, $language, $withPageChecks);
         }
+
+        $pageChecks = $withPageChecks
+            ? ",\n    EXISTS (SELECT 1 FROM open_puzzle) AS puzzle_open,\n    " . PuzzleQaRules::sqlSolved('CAST(:viewer AS UUID)', ':puzzleId') . ' AS viewer_solved'
+            : '';
 
         $columns = $this->columns('e', 'a');
         $shown = $this->shown('e');
@@ -83,7 +92,7 @@ SELECT
         ORDER BY (q.is_own AND q.answer_count = 0) DESC, (q.language = :language) DESC, q.last_activity_at DESC, q.id DESC
         LIMIT :shown
     ) top_question) AS questions,
-    (SELECT t.id FROM entries t WHERE t.kind = 'tip' AND t.is_own LIMIT 1) AS own_tip_id
+    (SELECT t.id FROM entries t WHERE t.kind = 'tip' AND t.is_own LIMIT 1) AS own_tip_id{$pageChecks}
 SQL;
 
         $row = $this->database->executeQuery($sql, [
@@ -95,7 +104,7 @@ SQL;
         ])->fetchAssociative();
 
         if ($row === false) {
-            return new PuzzleQaSection($puzzleId, 0, 0);
+            return new PuzzleQaSection($puzzleId, 0, 0, puzzleOpen: $withPageChecks === false);
         }
 
         return new PuzzleQaSection(
@@ -105,6 +114,8 @@ SQL;
             tips: self::entries($row['tips']),
             questions: self::entries($row['questions']),
             ownTipId: is_string($row['own_tip_id']) ? $row['own_tip_id'] : null,
+            puzzleOpen: $withPageChecks === false || $row['puzzle_open'] === true,
+            viewerSolved: $withPageChecks ? $row['viewer_solved'] === true : null,
         );
     }
 
@@ -262,11 +273,12 @@ SQL, [
      * language first, then most Helpful, then newest) and up to 3 answered questions (the page's language first, then the
      * newest activity). The same for every guest of the page.
      */
-    public function guestSectionOf(string $puzzleId, string $language): PuzzleQaSection
+    public function guestSectionOf(string $puzzleId, string $language, bool $withOpenCheck = false): PuzzleQaSection
     {
         $columns = $this->guestColumns('e');
         $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
         $shown = PuzzleQaRules::sqlGuestShown('e');
+        $openCheck = $withOpenCheck ? ",\n    EXISTS (SELECT 1 FROM open_puzzle) AS puzzle_open" : '';
 
         $row = $this->database->executeQuery(<<<SQL
 WITH open_puzzle AS (
@@ -294,7 +306,7 @@ SELECT
         WHERE q.kind = 'question'
         ORDER BY (q.language = :language) DESC, q.last_activity_at DESC, q.id DESC
         LIMIT :shown
-    ) top_question) AS questions
+    ) top_question) AS questions{$openCheck}
 SQL, [
             'puzzleId' => $puzzleId,
             'language' => $language,
@@ -303,7 +315,7 @@ SQL, [
         ])->fetchAssociative();
 
         if ($row === false) {
-            return new PuzzleQaSection($puzzleId, 0, 0, isGuest: true);
+            return new PuzzleQaSection($puzzleId, 0, 0, isGuest: true, puzzleOpen: $withOpenCheck === false);
         }
 
         return new PuzzleQaSection(
@@ -313,6 +325,7 @@ SQL, [
             isGuest: true,
             guestTips: self::guestEntries($row['tips']),
             guestQuestions: self::guestEntries($row['questions']),
+            puzzleOpen: $withOpenCheck === false || $row['puzzle_open'] === true,
         );
     }
 

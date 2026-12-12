@@ -205,11 +205,11 @@ that would otherwise be forgotten. Newest section on top.
 - [x] The `private_profile_help` variant (D-private-help) - 2026-12-12, same section
 - [ ] Not built in v1 of the build: the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
 - [x] Android channel `questions` in `PushNotifications.kt` (2026-12-12, default importance like comments; next app build) - `AndroidPushChannelsTest` pins a channel for every push category
-- [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
+- [x] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push - built 2026-12-12 (phase doc "The planned tests left out of the build")
 - [x] Routing cost: production `EXPLAIN ANALYZE` 2026-12-12 (read-only, empty ask log) on the two most-solved puzzles (6,207 / 6,125 results, 2,115 solvers, 1,474 active): **134-153 ms**, all buffers hit - no pre-limit needed (phase doc "Statement budget")
-- [ ] The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
+- [x] The Q&A list's statements: 10 → 8 (the page's own 9 → 7 + Puzzled's layout row), guest 4 → 3 - the open check and the viewer's "solved" ride on the counts statement (2026-12-12, phase doc "Statement budget")
 - [ ] Watch after a week (from 2026-12-18): questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
-- [ ] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset)
+- [x] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset) - fixed 2026-12-12: Reset keeps every notification-switch kind (`FeedCardKind::isNotificationSwitch()`: `beat_your_time`, `questions`), `tests/Entity/FeedSettingsTest.php`
 - [ ] Replies under answers (D-follow-ups), photos in questions (D-question-photos), community moderators removing Q&A (D-moderators) - later, with the numbers
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)

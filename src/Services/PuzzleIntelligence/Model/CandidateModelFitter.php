@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\PictureDispersionModel;
 use SpeedPuzzling\Web\Value\PictureFactors;
 use SpeedPuzzling\Web\Value\PictureLookalikes;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\RepeatCorrectionModel;
 use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\SizeCurve;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
@@ -67,6 +68,11 @@ final readonly class CandidateModelFitter
     private const int MINIMUM_UNBOXED_SAMPLES = 100;
     private const int UNBOXED_SHRINK = 50;
     private const array UNBOXED_SCALE_GRID = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0];
+    /** v9 (fitRepeatCorrection()): rounds of the continuous terms' fit and the two offset sets, the κ grid, the samples an offset needs */
+    private const int CORRECTION_BACKFIT_ROUNDS = 3;
+    private const array CORRECTION_KAPPA_GRID = [3, 10, 30, 100, 300, 1000, 3000];
+    private const int CORRECTION_MINIMUM_BUCKET_SAMPLES = 50;
+    private const int CORRECTION_MINIMUM_BRAND_SAMPLES = 20;
     private const array UNBOXED_VARIANCE_GRID = [0.0, 0.0025, 0.005, 0.0075, 0.01, 0.0125, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05, 0.065, 0.08];
 
     public function __construct(
@@ -161,11 +167,13 @@ final readonly class CandidateModelFitter
         array $pictures = [],
         null|\Closure $tasteStates = null,
         bool $selectionLabels = false,
+        null|\Closure $repeatShiftsSink = null,
     ): CandidateModelParameters {
         $progress = $this->begin($candidate, $priors, $from, $to, $shown, $features);
         $progress->pictures = $pictures;
         $progress->tasteStates = $tasteStates;
         $progress->selectionLabels = $selectionLabels;
+        $progress->repeatShiftsSink = $repeatShiftsSink;
         $this->sample($progress, $candidate, $priors, $imageEstimates, $unboxed, $repeats instanceof RepeatHistory ? $repeats : $repeats());
         $this->fitNoise($progress, $candidate);
         $this->addEvidence($progress, $candidate);
@@ -655,10 +663,23 @@ final readonly class CandidateModelFitter
         $progress->lap('repeats');
 
         if ($progress->repeatViews !== []) {
-            [$parameters, $skillSummary] = $this->fitRepeatSkill($history, $progress->repeatViews, $parameters);
+            [$parameters, $skillSummary, $shifts] = $this->fitRepeatSkill($history, $progress->repeatViews, $parameters);
             $progress->add($skillSummary);
             $progress->repeatViews = [];
             $progress->lap('repeat_skill');
+
+            // v9 (RepeatCorrectionModel): explicit terms on v8's residuals - only with v8's model and v9's inputs loaded
+            if ($parameters->repeatSkill !== null && $history->hasVolumes()) {
+                if ($progress->repeatShiftsSink !== null) {
+                    ($progress->repeatShiftsSink)($shifts);
+                }
+
+                [$parameters, $correctionSummary] = $this->fitRepeatCorrection($history, $shifts, $parameters, $features, $progress->to);
+                $progress->add($correctionSummary);
+                $progress->lap('repeat_correction');
+            }
+
+            unset($shifts);
         }
 
         $progress->repeats = null;
@@ -1632,7 +1653,7 @@ final readonly class CandidateModelFitter
      * without a first-try view keeps v7's repeat and is in neither fit.
      *
      * @param list<array{0: StatisticalPredictionInputs, 1: int, 2: array{0: string, 1: string, 2: float, 3: float, 4: null|float, 5: int}}> $views
-     * @return array{0: CandidateModelParameters, 1: array<string, int|float|string>}
+     * @return array{0: CandidateModelParameters, 1: array<string, int|float|string>, 2: array<int, float>} [parameters, summary, v8's log shift of each repeat it moved by the RepeatHistory row - v9's fit reads them]
      */
     private function fitRepeatSkill(RepeatHistory $repeats, array $views, CandidateModelParameters $parameters): array
     {
@@ -1676,10 +1697,11 @@ final readonly class CandidateModelFitter
         }
 
         if ($coefficients === []) {
-            return [$parameters, $summary];
+            return [$parameters, $summary, []];
         }
 
         $model = new RepeatSkillModel($coefficients, 0.0, 0.0, [], $parameters->repeatConsistencyEdges, []);
+        $shifts = [];
         $gaps = array_slice(RepeatSkillModel::GAP_BUCKETS, 1);
         $normal = new NormalEquations(2 + count($gaps));
         $errors = [];
@@ -1691,6 +1713,7 @@ final readonly class CandidateModelFitter
                 continue;
             }
 
+            $shifts[$r] = $shift;
             $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
             $error = log($repeats->seconds[$r] / ($repeats->predicted[$r] * exp($shift)));
             $errors[$r] = $error;
@@ -1729,21 +1752,299 @@ final readonly class CandidateModelFitter
 
         $model = $model->withWindow($model->spreadWeight, $model->constant, $gapTerms, $edges, self::quantileTable($byKey), $summary);
 
-        return [$parameters->with(repeatSkill: $model), $summary];
+        return [$parameters->with(repeatSkill: $model), $summary, $shifts];
+    }
+
+    /**
+     * v9's repeat correction (RepeatCorrectionModel, README "Candidate v9"): on the residuals of v8's centre (the window's
+     * repeats v8 moved - $shifts), a Huber fit (δ 0.15, the residuals clipped like v8's) of the continuous terms
+     * [1, ln(1 + earlier solves of the puzzle), ln(1 + days since the last), ln(1 + earlier solo solves), ln(1 + earlier
+     * pair / team results)] - each behind its switch - weighted by recency (2^(-age ÷ RECENCY_HALF_LIFE_DAYS) before the
+     * window's end, switch v9_recency; else flat), backfitted CORRECTION_BACKFIT_ROUNDS times with two offset sets shrunk
+     * toward 0 (Σ w r ÷ (Σ w + κ)): one per v8 window bucket (switch v9_bucket, ≥ CORRECTION_MINIMUM_BUCKET_SAMPLES) and one
+     * per brand (switch v9_brand, ≥ CORRECTION_MINIMUM_BRAND_SAMPLES), each κ chosen on the window's newest quarter
+     * (fitted on the older three quarters, the least Huber loss of CORRECTION_KAPPA_GRID). Then the window around the
+     * moved centre (σ² by non-negative least squares on [spread², 1, a term per gap bucket], the standardised errors'
+     * quantiles by v8's keys) - like v8's.
+     *
+     * The inputs are scalar arrays on the history (RepeatHistory::load(withVolumes: true)); nothing of v8's first-try
+     * views is read again.
+     *
+     * @param array<int, float> $shifts v8's log shift by RepeatHistory row
+     * @return array{0: CandidateModelParameters, 1: array<string, int|float|string>}
+     */
+    public function fitRepeatCorrection(RepeatHistory $repeats, array $shifts, CandidateModelParameters $parameters, CandidateFeatures $features, float $to): array
+    {
+        $summary = ['repeat_correction_samples' => count($shifts)];
+        $skill = $parameters->repeatSkill;
+
+        if ($skill === null || count($shifts) < self::MINIMUM_SAMPLES || !$repeats->hasVolumes()) {
+            return [$parameters, $summary];
+        }
+
+        $edges = $skill->consistencyEdges;
+        $terms = array_keys(array_filter(RepeatCorrectionModel::TERMS, static fn (string $switch): bool => $features->on($switch)));
+        [$useBuckets, $useBrands, $recency] = [$features->on('v9_bucket'), $features->on('v9_brand'), $features->on('v9_recency')];
+        $halfLife = RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS * 86400.0;
+
+        $rows = [];
+        $design = [];
+        $targets = [];
+        $weights = [];
+        $bucketOf = [];
+        $brandOf = [];
+        $bucketKeys = [];
+        $bucketIndex = [];
+        $solved = [];
+
+        foreach ($shifts as $r => $shift) {
+            $inputs = $repeats->correctionInputs($r);
+            $values = RepeatCorrectionModel::terms($inputs);
+            $row = [1.0];
+
+            foreach ($terms as $term) {
+                $row[] = $values[$term];
+            }
+
+            $key = RepeatCorrectionModel::bucketKey($inputs, $edges);
+
+            if (!isset($bucketIndex[$key])) {
+                $bucketIndex[$key] = count($bucketKeys);
+                $bucketKeys[] = $key;
+            }
+
+            $rows[] = $r;
+            $design[] = $row;
+            $targets[] = max(-self::RESIDUAL_CLIP, min(self::RESIDUAL_CLIP, log($repeats->seconds[$r] / ($repeats->predicted[$r] * exp($shift)))));
+            $weights[] = $recency ? 2.0 ** (-max(0.0, $to - $repeats->solved[$r]) / $halfLife) : 1.0;
+            $bucketOf[] = $bucketIndex[$key];
+            $brandOf[] = $repeats->brand[$r] ?? -1;
+            $solved[] = $repeats->solved[$r];
+        }
+
+        $count = count($targets);
+        // The newest quarter of the window's repeats: where each offset set's κ is chosen
+        $sortedSolved = $solved;
+        sort($sortedSolved);
+        $holdoutFrom = $sortedSolved[(int) floor(0.75 * ($count - 1))];
+        unset($sortedSolved);
+        $bucketOffsets = array_fill(0, count($bucketKeys), 0.0);
+        $brandOffsets = array_fill(0, count($repeats->brands), 0.0);
+        [$bucketKappa, $brandKappa] = [null, null];
+        $beta = [];
+        $delta = 0.15;
+
+        for ($round = 0; $round < self::CORRECTION_BACKFIT_ROUNDS; $round++) {
+            $adjusted = [];
+
+            foreach ($targets as $n => $target) {
+                $adjusted[] = $target - $bucketOffsets[$bucketOf[$n]] - ($brandOf[$n] >= 0 ? $brandOffsets[$brandOf[$n]] : 0.0);
+            }
+
+            $beta = self::huber($design, $adjusted, $delta, sampleWeights: $weights);
+            unset($adjusted);
+            $fitted = [];
+
+            foreach ($design as $n => $row) {
+                $value = 0.0;
+
+                foreach ($row as $i => $x) {
+                    $value += $x * $beta[$i];
+                }
+
+                $fitted[] = $value;
+            }
+
+            if ($useBuckets) {
+                $residuals = [];
+
+                foreach ($targets as $n => $target) {
+                    $residuals[] = $target - $fitted[$n] - ($brandOf[$n] >= 0 ? $brandOffsets[$brandOf[$n]] : 0.0);
+                }
+
+                $bucketKappa ??= self::correctionKappa($residuals, $bucketOf, $weights, $solved, $holdoutFrom, count($bucketKeys), self::CORRECTION_MINIMUM_BUCKET_SAMPLES, $delta);
+                $bucketOffsets = self::shrunkOffsets($residuals, $bucketOf, $weights, count($bucketKeys), $bucketKappa, self::CORRECTION_MINIMUM_BUCKET_SAMPLES, $delta, null);
+            }
+
+            if ($useBrands) {
+                $residuals = [];
+
+                foreach ($targets as $n => $target) {
+                    $residuals[] = $target - $fitted[$n] - $bucketOffsets[$bucketOf[$n]];
+                }
+
+                $brandKappa ??= self::correctionKappa($residuals, $brandOf, $weights, $solved, $holdoutFrom, count($repeats->brands), self::CORRECTION_MINIMUM_BRAND_SAMPLES, $delta);
+                $brandOffsets = self::shrunkOffsets($residuals, $brandOf, $weights, count($repeats->brands), $brandKappa, self::CORRECTION_MINIMUM_BRAND_SAMPLES, $delta, null);
+            }
+
+            unset($residuals, $fitted);
+        }
+
+        unset($design, $targets, $weights, $solved);
+        $coefficients = [RepeatCorrectionModel::INTERCEPT => round($beta[0] ?? 0.0, 6)];
+
+        foreach ($terms as $index => $term) {
+            $coefficients[$term] = round($beta[$index + 1] ?? 0.0, 6);
+        }
+
+        $storedBuckets = [];
+
+        foreach ($bucketOffsets as $index => $offset) {
+            if (abs($offset) >= 0.0005) {
+                $storedBuckets[$bucketKeys[$index]] = round($offset, 5);
+            }
+        }
+
+        $storedBrands = [];
+
+        foreach ($brandOffsets as $index => $offset) {
+            if (abs($offset) >= 0.0005) {
+                $storedBrands[$repeats->brands[$index]] = round($offset, 5);
+            }
+        }
+
+        ksort($storedBuckets);
+        ksort($storedBrands);
+        $model = new RepeatCorrectionModel($coefficients, $storedBuckets, $storedBrands, $edges);
+
+        // The window around v9's centre: σ² on [spread², 1, a term per gap bucket], then the standardised errors' quantiles
+        $gaps = array_slice(RepeatSkillModel::GAP_BUCKETS, 1);
+        $normal = new NormalEquations(2 + count($gaps));
+        $errors = [];
+
+        foreach ($rows as $r) {
+            $error = log($repeats->seconds[$r] / ($repeats->predicted[$r] * exp($shifts[$r] + $model->shift($repeats->correctionInputs($r)))));
+            $errors[$r] = $error;
+            $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
+            $row = [$repeats->spread[$r] ** 2, 1.0];
+
+            foreach ($gaps as $candidateGap) {
+                $row[] = $gap === $candidateGap ? 1.0 : 0.0;
+            }
+
+            $normal->add($row, min(abs($error), self::RESIDUAL_CLIP) ** 2);
+        }
+
+        $solution = $normal->solveNonNegative();
+        $gapTerms = [];
+
+        foreach ($gaps as $index => $gap) {
+            $gapTerms[$gap] = round($solution[2 + $index], 6);
+        }
+
+        $model = $model->withWindow(round($solution[0], 6), round($solution[1], 6), $gapTerms, []);
+        $byKey = [];
+
+        foreach ($errors as $r => $error) {
+            $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
+            $z = $error / $model->sigma($repeats->spread[$r], $gap);
+
+            foreach (RepeatSkillModel::keys(WindowBucket::quartile($repeats->spread[$r], $edges), $repeats->group[$r], $gap) as $key) {
+                $byKey[$key][] = $z;
+            }
+        }
+
+        $summary += [
+            'repeat_correction_terms' => implode(' ', array_map(static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value), array_keys($coefficients), $coefficients)),
+            'repeat_correction_buckets' => count($storedBuckets),
+            'repeat_correction_brands' => count($storedBrands),
+            'repeat_correction_bucket_kappa' => $bucketKappa ?? '-',
+            'repeat_correction_brand_kappa' => $brandKappa ?? '-',
+            'repeat_correction_recency' => $recency ? sprintf('%.0f d', RepeatCorrectionModel::RECENCY_HALF_LIFE_DAYS) : 'flat',
+        ];
+        $model = $model->withWindow($model->spreadWeight, $model->constant, $gapTerms, self::quantileTable($byKey), $summary);
+
+        return [$parameters->with(repeatCorrection: $model), $summary];
+    }
+
+    /**
+     * The κ of a shrunk offset set (v9): fitted on the window's older three quarters, the least recency-weighted Huber
+     * loss on its newest quarter.
+     *
+     * @param list<float> $residuals
+     * @param list<int> $groupOf the group of each residual (-1 = none)
+     * @param list<float> $weights
+     * @param list<float> $solved
+     */
+    private static function correctionKappa(array $residuals, array $groupOf, array $weights, array $solved, float $holdoutFrom, int $groups, int $minimum, float $delta): float
+    {
+        $best = null;
+        $bestKappa = (float) self::CORRECTION_KAPPA_GRID[0];
+
+        foreach (self::CORRECTION_KAPPA_GRID as $kappa) {
+            $offsets = self::shrunkOffsets($residuals, $groupOf, $weights, $groups, (float) $kappa, $minimum, $delta, static fn (int $n): bool => $solved[$n] < $holdoutFrom);
+            $loss = 0.0;
+
+            foreach ($residuals as $n => $residual) {
+                if ($solved[$n] < $holdoutFrom) {
+                    continue;
+                }
+
+                $error = abs($residual - ($groupOf[$n] >= 0 ? $offsets[$groupOf[$n]] : 0.0));
+                $loss += $weights[$n] * ($error <= $delta ? 0.5 * $error ** 2 : $delta * ($error - 0.5 * $delta));
+            }
+
+            if ($best === null || $loss < $best) {
+                [$best, $bestKappa] = [$loss, (float) $kappa];
+            }
+        }
+
+        return $bestKappa;
+    }
+
+    /**
+     * Σ w h r ÷ (Σ w h + κ) per group (h = the Huber weight of the residual: 1 within δ, δ ÷ |r| beyond) - 0 for a group
+     * with fewer than $minimum residuals.
+     *
+     * @param list<float> $residuals
+     * @param list<int> $groupOf
+     * @param list<float> $weights
+     * @param null|\Closure(int): bool $include which residuals count (null = every one)
+     * @return list<float>
+     */
+    private static function shrunkOffsets(array $residuals, array $groupOf, array $weights, int $groups, float $kappa, int $minimum, float $delta, null|\Closure $include): array
+    {
+        $sums = array_fill(0, $groups, 0.0);
+        $weightSums = array_fill(0, $groups, 0.0);
+        $counts = array_fill(0, $groups, 0);
+
+        foreach ($residuals as $n => $residual) {
+            $group = $groupOf[$n];
+
+            if ($group < 0 || ($include !== null && !$include($n))) {
+                continue;
+            }
+
+            $absolute = abs($residual);
+            $weight = $weights[$n] * ($absolute <= $delta ? 1.0 : $delta / $absolute);
+            $sums[$group] += $weight * $residual;
+            $weightSums[$group] += $weight;
+            $counts[$group]++;
+        }
+
+        $offsets = [];
+
+        foreach ($sums as $group => $sum) {
+            $offsets[] = $counts[$group] >= $minimum ? $sum / ($weightSums[$group] + $kappa) : 0.0;
+        }
+
+        return $offsets;
     }
 
     /**
      * A robust linear fit (Huber, iteratively reweighted least squares) with a tiny ridge on every coefficient but the
-     * first (the intercept) - what v8's repeat coefficients are fitted with.
+     * first (the intercept) - what v8's repeat coefficients are fitted with; $sampleWeights (v9's recency) multiply the
+     * Huber weights (null = every sample alike - v8's fit, untouched).
      *
      * @param list<list<float>> $design
      * @param list<float> $targets
+     * @param null|list<float> $sampleWeights
      * @return list<float>
      */
-    public static function huber(array $design, array $targets, float $delta = 0.15, int $iterations = 30, float $ridge = 0.001): array
+    public static function huber(array $design, array $targets, float $delta = 0.15, int $iterations = 30, float $ridge = 0.001, null|array $sampleWeights = null): array
     {
         $size = count($design[0] ?? []);
-        $weights = array_fill(0, count($targets), 1.0);
+        $weights = $sampleWeights ?? array_fill(0, count($targets), 1.0);
         $beta = array_fill(0, $size, 0.0);
 
         for ($iteration = 0; $iteration < $iterations; $iteration++) {
@@ -1783,6 +2084,10 @@ final readonly class CandidateModelFitter
 
                 $residual = abs($targets[$n] - $fitted);
                 $weights[$n] = $residual <= $delta ? 1.0 : $delta / max($residual, 1e-9);
+
+                if ($sampleWeights !== null) {
+                    $weights[$n] *= $sampleWeights[$n];
+                }
             }
         }
 

@@ -103,6 +103,9 @@ readonly final class CandidateModelParameters
         // v8: the repeat that accounts for the skill change and forgetting since the last solve (RepeatSkillModel) -
         // null = a fit from before it (v8 then shows v7's repeats)
         public null|RepeatSkillModel $repeatSkill = null,
+        // v9: the correction of v8's repeat by explicit terms (RepeatCorrectionModel) - null = a fit from before it (v9
+        // then shows v8's repeats)
+        public null|RepeatCorrectionModel $repeatCorrection = null,
     ) {
         $this->switches = CandidateFeatures::fromArray($features);
         $this->paceParameters = PredictionModelParameters::defaults()->with(thinSizes: $thinSizes);
@@ -160,6 +163,7 @@ readonly final class CandidateModelParameters
         null|float $imageIntervalReference = null,
         null|PictureDispersionModel $pictureDispersion = null,
         null|RepeatSkillModel $repeatSkill = null,
+        null|RepeatCorrectionModel $repeatCorrection = null,
     ): self {
         return new self(
             indexNoise: $indexNoise ?? $this->indexNoise,
@@ -195,6 +199,7 @@ readonly final class CandidateModelParameters
             imageIntervalReference: $imageIntervalReference ?? $this->imageIntervalReference,
             pictureDispersion: $pictureDispersion ?? $this->pictureDispersion,
             repeatSkill: $repeatSkill ?? $this->repeatSkill,
+            repeatCorrection: $repeatCorrection ?? $this->repeatCorrection,
         );
     }
 
@@ -400,6 +405,7 @@ readonly final class CandidateModelParameters
             'image_interval_reference' => $this->imageIntervalReference,
             'picture_dispersion' => $this->pictureDispersion?->toArray(),
             'repeat_skill' => $this->repeatSkill?->toArray(),
+            'repeat_correction' => $this->repeatCorrection?->toArray(),
             'fitted_at' => $this->fittedAt?->format(DATE_ATOM),
             'summary' => $this->summary,
         ];
@@ -483,6 +489,7 @@ readonly final class CandidateModelParameters
             imageIntervalReference: self::number($data['image_interval_reference'] ?? null, 0.0),
             pictureDispersion: is_array($data['picture_dispersion'] ?? null) ? PictureDispersionModel::fromArray($data['picture_dispersion']) : null,
             repeatSkill: is_array($data['repeat_skill'] ?? null) ? RepeatSkillModel::fromArray($data['repeat_skill']) : null,
+            repeatCorrection: is_array($data['repeat_correction'] ?? null) ? RepeatCorrectionModel::fromArray($data['repeat_correction']) : null,
         );
     }
 

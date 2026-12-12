@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\RepeatCorrectionInputs;
 use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\SizeCurve;
@@ -54,6 +55,13 @@ final readonly class CandidatePredictionCalculator
      * with v7's) and its fit is a part of the candidate's one fit (CandidateModelParameters::$repeatSkill).
      */
     public const int REPEAT_SKILL_VERSION = 8;
+
+    /**
+     * The model version of the candidate's v9 repeats (README "Candidate v9": v8's repeat corrected by explicit terms,
+     * RepeatCorrectionModel) - like v8 repeat rows only (first tries stay v7's), its fit a part of the candidate's one
+     * fit (CandidateModelParameters::$repeatCorrection).
+     */
+    public const int CORRECTED_REPEAT_VERSION = 9;
 
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
@@ -317,6 +325,38 @@ final readonly class CandidatePredictionCalculator
             personalSolveCount: $shown->personalSolveCount,
             predictedAttemptNumber: $shown->predictedAttemptNumber,
             lastTimeSeconds: $shown->lastTimeSeconds,
+            range80LowSeconds: $window[0],
+            range80HighSeconds: $window[3],
+            windowBucket: $keys[0],
+        );
+    }
+
+    /**
+     * v9's repeat (RepeatCorrectionModel): v8's repeat ($skillRepeat - skillRepeat()'s result, whatever it fell back to)
+     * moved by the correction's terms, with v9's window. Null = the fit has no v9 model.
+     */
+    public function correctedRepeat(TimePredictionResult $skillRepeat, RepeatCorrectionInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        $model = $parameters->repeatCorrection;
+
+        if ($model === null || $skillRepeat->predictedSeconds <= 0) {
+            return null;
+        }
+
+        $gap = RepeatSkillModel::gapBucket($inputs->gapDays);
+        $centre = $skillRepeat->predictedSeconds * exp($model->shift($inputs));
+        $keys = RepeatSkillModel::keys(WindowBucket::quartile($inputs->spread, $model->consistencyEdges), $inputs->group, $gap);
+        $window = TimePredictionCalculator::window($centre, $model->sigma($inputs->spread, $gap), $model->quantilesFor($keys));
+
+        return new TimePredictionResult(
+            predictedSeconds: TimePredictionCalculator::seconds($centre),
+            rangeLowSeconds: $window[1],
+            rangeHighSeconds: $window[2],
+            difficultyForPlayer: 0.0,
+            isPersonalized: true,
+            personalSolveCount: $skillRepeat->personalSolveCount,
+            predictedAttemptNumber: $skillRepeat->predictedAttemptNumber,
+            lastTimeSeconds: $skillRepeat->lastTimeSeconds,
             range80LowSeconds: $window[0],
             range80HighSeconds: $window[3],
             windowBucket: $keys[0],

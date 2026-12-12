@@ -195,6 +195,18 @@ const scenarios = {
         return { afterThree, waits, reopenedOnShow, healthyDropKept: third.readyState !== RecordingEventSource.CLOSED };
     },
 
+    // The hub answered with an error and the browser gave up (CLOSED): the next visit opens it again
+    async closedByAnErrorThenAVisit() {
+        await reset();
+        await visit(player());
+        const first = live()[0];
+        first.readyState = RecordingEventSource.CLOSED;
+        first.dispatchEvent(new Event('error'));
+        await visit(player());
+
+        return { opened: globalThis.opened.length, live: live().length };
+    },
+
     // iOS hands back a closed stream after the background: shown again, it opens anew
     async closedStreamReopensWhenShown() {
         await reset();

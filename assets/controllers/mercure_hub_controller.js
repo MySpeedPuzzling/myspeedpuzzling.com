@@ -162,6 +162,10 @@ export function acquire(url, owner) {
         hub.streamSource = streamSourceProxy();
         connectStreamSource(hub.streamSource);
         openEventSource();
+    } else if ((hub.eventSource === null || hub.eventSource.readyState === EventSource.CLOSED) && hub.backoffTimer === null) {
+        // The hub answered with an error (a restart, a deploy's 502, a 401) and the browser gave up: every visit tries
+        // again, as it did when each page opened its own stream
+        openEventSource();
     }
 
     hub.owner = owner;

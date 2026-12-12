@@ -362,6 +362,23 @@ switch (input.scenario) {
         out.droppedCopySrc = second.querySelector('img').getAttribute('src');
         break;
     }
+    // Both releases together (app.js installs the left page's): Back, leave the restored page, wait them out, Back again -
+    // the page on screen still has its pictures as they were
+    case 'back-twice-with-left-page-release': {
+        const { installLeftPageRelease } = await import('../assets/left_page_release.js');
+        installLeftPageRelease(w.document, []);
+        await leaveFaq();
+        await back();
+        await settle(700);
+        await leaveFaq();
+        await settle(700);
+        log.length = 0;
+        await back();
+        await settle(700);
+        out.text = text();
+        out.picture = ['srcset', 'sizes'].filter((name) => w.document.querySelector('img')?.hasAttribute(name));
+        break;
+    }
     default:
         throw new Error(`unknown scenario ${input.scenario}`);
 }

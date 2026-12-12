@@ -28,6 +28,7 @@ final class MercureHubScriptTest extends TestCase
 
     public function testOtherTopicsOpenTheirOwnStreamAndSigningOutClosesIt(): void
     {
+        /** @var array{afterOtherTopics: array{opened: int, live: int, url: string}, afterGrace: int, streamSources: int} $facts */
         $facts = $this->scenario('otherTopicsAndSignOut');
 
         self::assertSame(2, $facts['afterOtherTopics']['opened']);
@@ -47,6 +48,7 @@ final class MercureHubScriptTest extends TestCase
 
     public function testAStreamCutRightAfterItOpensWaitsInsteadOfReconnectingEveryThreeSeconds(): void
     {
+        /** @var array{afterThree: array{closed: bool, waits: list<int>}, waits: list<int>, reopenedOnShow: bool, healthyDropKept: bool} $facts */
         $facts = $this->scenario('quickFailuresBackOff');
 
         self::assertTrue($facts['afterThree']['closed']);
@@ -54,6 +56,14 @@ final class MercureHubScriptTest extends TestCase
         self::assertSame([30000], $facts['waits']);
         self::assertTrue($facts['reopenedOnShow'], 'shown again, the stream must try at once (bell and chat stay live)');
         self::assertTrue($facts['healthyDropKept']);
+    }
+
+    public function testAStreamTheHubRefusedOpensAgainOnTheNextVisit(): void
+    {
+        $facts = $this->scenario('closedByAnErrorThenAVisit');
+
+        self::assertSame(2, $facts['opened']);
+        self::assertSame(1, $facts['live']);
     }
 
     public function testAClosedStreamOpensAgainWhenThePageIsShown(): void

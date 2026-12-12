@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { coalesced } from '../refresh_coalesce.js';
 
 /**
  * Fresh 💬 counts (docs/features/home-feed/phase-4-comments.md "Fresh state"): a page shown again from a cache - the
@@ -80,7 +81,8 @@ export default class extends Controller {
 
         hooked = true;
         const url = this.urlValue;
-        const refresh = () => refreshCommentCounts(url);
+        // Shown again + the morph's "refreshed" arrive together: one ask (refresh_coalesce.js)
+        const refresh = coalesced(() => refreshCommentCounts(url));
 
         document.addEventListener('msp:page-refreshed', refresh);
         document.addEventListener('msp:shown-again', refresh);

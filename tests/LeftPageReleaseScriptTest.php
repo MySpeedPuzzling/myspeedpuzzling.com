@@ -20,6 +20,7 @@ final class LeftPageReleaseScriptTest extends TestCase
 {
     public function testTheDynamicModalLetsGoOfItsPage(): void
     {
+        /** @var array{before: array{instance: bool, resize: int}, oldInstance: bool, resizeAfterThreeVisits: int, current: bool} $facts */
         $facts = $this->scenario('dynamicModalDisposed');
 
         self::assertTrue($facts['before']['instance']);

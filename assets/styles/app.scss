@@ -2194,10 +2194,14 @@ header.sticky-top {
 // docs/features/live-event-strip.md). A static dot under prefers-reduced-motion.
 $live-dot-red: #e0262d;
 
+// The pulse is a ring behind the dot that grows and fades: transform + opacity only, which the compositor runs. An
+// animated box-shadow (as before) is painted again on the main thread every frame for as long as the page is open -
+// 65 ms of main-thread work a second on the events page in the app (docs/features/mobile-apps/performance.md)
 .live-dot {
     --live-dot-color: #{$live-dot-red};
     --live-dot-ring: #{rgba($live-dot-red, .55)};
-    --live-dot-ring-end: #{rgba($live-dot-red, 0)};
+    position: relative;
+    isolation: isolate;
     display: inline-block;
     flex: none;
     width: .5rem;
@@ -2207,22 +2211,39 @@ $live-dot-red: #e0262d;
     background: var(--live-dot-color);
     border-radius: 50%;
 
+    &::after {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        content: "";
+        background: var(--live-dot-ring);
+        border-radius: 50%;
+        opacity: 0;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         animation: live-dot-pulse 1.6s ease-out infinite;
+
+        &::after {
+            animation: live-dot-ring 1.6s ease-out infinite;
+        }
     }
 }
 
 .live-dot-light {
     --live-dot-color: #fff;
     --live-dot-ring: #{rgba(#fff, .7)};
-    --live-dot-ring-end: #{rgba(#fff, 0)};
 }
 
 @keyframes live-dot-pulse {
-    0% { opacity: 1; box-shadow: 0 0 0 0 var(--live-dot-ring); }
+    0%, 100% { opacity: 1; }
     50% { opacity: .45; }
-    70% { box-shadow: 0 0 0 .375rem var(--live-dot-ring-end); }
-    100% { opacity: 1; box-shadow: 0 0 0 0 var(--live-dot-ring-end); }
+}
+
+// The ring reaches .375rem around the .5rem dot (as the box-shadow spread did): 1.25rem across = scale 2.5
+@keyframes live-dot-ring {
+    0% { opacity: 1; transform: scale(1); }
+    70%, 100% { opacity: 0; transform: scale(2.5); }
 }
 
 .toast-body {

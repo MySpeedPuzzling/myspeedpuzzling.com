@@ -29,20 +29,26 @@ every logged object - console stubbed, production build), Playwright's request i
 Retainers found with heap snapshots (shortest paths from the GC roots to old `<body>` elements) and a listener diff of
 `window` + `document` after 36 visits.
 
-## Results (120 visits, one document, iOS user agent)
+## Results (120 visits, one document)
 
-| | before | after |
-|---|---|---|
-| JS heap | 53.5 MB | 7.8 MB |
-| DOM nodes | 948,405 | 38,699 |
-| JS event listeners | 5,834 | 329 |
-| Documents | 317 | 87 (bounded - Turbo's parsed answers waiting for GC) |
-| `window` + `document` listeners after 36 visits | 284 (from 121) | 136 (from 123) |
-| Live stream (signed in) | a new EventSource per visit | one for the session |
+| | before | JS fixes only (1, 2, 4-7 below) | all fixes, iOS UA | all fixes, Android UA |
+|---|---|---|---|---|
+| JS heap | 53.5 MB | 7.8 MB | 7.8 MB | 8.5 MB |
+| DOM nodes | 948,405 | 304,810 | 38,699 | 49,595 |
+| JS event listeners | 5,834 | 1,432 | 329 | 421 |
+| Documents | 317 | 188 | 87 | 90 |
 
-Growth per visit before: about 7,900 nodes and 0.4 MB of heap. After: flat (the ten copies Turbo keeps for Back are
-the plateau). Main-thread task time per visit was not comparable between the runs (it includes the forced GCs and the
-machine was not idle) - no CPU number is claimed; a smaller live heap makes every garbage collection cheaper.
+- The JS fixes apply to both engines. The step from 305,000 to 39,000 nodes is fix 3 (responsive pictures), a Chromium
+  retainer: it is the Android WebView's number; WebKit (iOS) has no such registry, so on iOS expect the "JS fixes" column.
+- Growth per visit before: about 7,900 nodes and 0.4 MB of heap. After: flat - the ten copies Turbo keeps for Back and
+  Turbo's parsed answers waiting for GC are the plateau.
+- `window` + `document` listeners after 36 visits: 121 → 284 before, 123 → 136 after (the 13 are one-time listeners of
+  lazily loaded modules).
+- Live stream (signed in): a new EventSource per visit before, one for the session after (20 visits in real Chromium
+  against a local hub: 1 connection; a page with its own topic opens one and closes the other; signed out = closed
+  after 1 s; a Turbo Stream and a JSON message still arrive after the visits).
+- Main-thread task time per visit was not comparable between the runs (it includes the forced GCs and the machine was
+  not idle) - no CPU number is claimed for the leaks; a smaller live heap makes every garbage collection cheaper.
 
 ## What held the pages and the fixes
 
@@ -79,6 +85,18 @@ machine was not idle) - no CPU number is claimed; a smaller live heap makes ever
 Bounded, left alone: Hotwire Native bridge 1.2.2 keeps the callback of a message sent before the shell's adapter was set
 (id null) - one page per document; Turbo's ten copies for Back (by design, page cache stages A/B).
 
+## Animations that repaint every frame
+
+Idle cost of a page left alone for 15 s (headless Chromium, no GPU, main-thread task time per second; ~8 ms/s is the
+measuring loop itself): most pages 8-10 ms/s; the guest Home 17 (the cover wall, transform - run by the compositor on a
+device); Community 15.5 (the Cup's live mark, transform + opacity, even off screen); Recent activity 37.5 (the
+auto-update ring, transform, plus the one-second ticker); **Events 65** - `live-dot-pulse` animated `box-shadow`, which no
+engine can hand to the compositor: style, layout-free repaint of every "Live" dot 60 times a second (120 on a ProMotion
+iPhone) for as long as the page is visible. Changed: `.live-dot` and `.guide-live-dot` pulse through a ring behind the dot
+(`::after`, transform + opacity, same size and colours), the infinite-karma chip's glow fades a still shadow in and out
+(opacity) - Events went to 35.5 ms/s in the same headless run (no GPU: the compositor's work stays on the main thread
+there; on a device it leaves it).
+
 ## Mercure (the live stream)
 
 Production, 2026-12-12 05:09-16:32 (Traefik log, read-only): Mercure connections by client - web 15,554, Android app
@@ -88,9 +106,11 @@ players, 1 iOS player):
 - **A new connection per visit**: the controller sits in `<body>`; about half of the apps' connections lived under 30 s
   and several tabs reconnected in the same millisecond (foreground, start-over). Each is a request (and on HTTP/1.1 / 2
   without a warm connection a TLS handshake) and a radio wake-up.
-- **A reconnect storm**: one Android player behind a path that cuts the stream right after it opens (HTTP/1.1, 8 IPs,
-  every connection held 180 s by the server with 10 bytes sent) opened **855 connections in 58 minutes** - the browser's
-  EventSource reconnects 3 s after each failure, for as long as the page is open, in every tab.
+- **A reconnect storm**: one Android player (HTTP/1.1, 8 IPs, every connection held 180 s by the server with 10 bytes
+  sent) opened **855 connections in 58 minutes**, a new one every 3-5 s. That is consistent with a path (a proxy or VPN)
+  that cuts the stream right after it opens - the browser's EventSource reconnects 3 s after each failure, for as long
+  as the page is open, in every tab - and with a proxy holding the server side open after the client went; the server
+  log cannot tell which.
 - **One stream per tab**: 4-5 concurrent connections per player is the norm (one per WebView); a heartbeat comes every
   ~40 s on each (2 bytes - `DownstreamContentSize` against `Duration`), unsynchronised.
 - Messages themselves are rare (unread counts, chat, import progress) and replacing a badge in a hidden tab is a few
@@ -109,10 +129,25 @@ badges are). It is safe only with a replay of what was missed (`lastEventID` on 
 transport to keep history; not checked) or a refresh of every page with a live part when shown. Proposal for a later
 change.
 
+## Other requests of the apps (the same log, read-only)
+
+12,966 app requests on 2026-12-12 until 16:32 (337 clients, by IP + user agent): median 5 requests per active minute,
+p90 26, max 110. **743 of 10,984 GETs repeated the same URL (query included) from the same client within 1.5 s**:
+`result_social_counts` 276 of 564, `result_comments_counts` 185 of 473, `hub_feed_new_count` 111 of 533 (the native search
+screen's typing aside). A page shown again hears `visibilitychange`, the shell's `msp:shown-again` and, on a class B
+page, the morph's `msp:page-refreshed` within a second, and each of them asked. Changed: `assets/refresh_coalesce.js` -
+one ask per 3 s for the applause and comment counts' hooks, the feed's "↑ N new" poll waits 3 s after the last one
+(`ShownAgainRefreshScriptTest`). Tab-root GETs repeated within 1.5 s were rare (`/en/hub` 18 of 248, `/en/puzzle` 17 of
+233, `/en/puzzlers` 19 of 216) - not worth a change.
+
 ## Not measured
 
 - A real iPhone / Android device (thermal, GPU, radio) - only headless Chromium on a Mac; WebKit's memory behaviour was
   inferred from the code paths, not measured.
 - Signed-in pages in the soak (home feed, chat, unread counts) - the dev database has no password set on purpose; the
   Mercure findings come from the production log and the harness.
-- Idle cost: see below.
+- Idle cost in a hidden tab: headless Chromium has no real hidden WebView. By the code: the feed's poll, the counters'
+  polls and the live feed's refresh all stop while `document.visibilityState` is not `visible`; WebKit and Chromium stop
+  rAF and CSS animations of a hidden page; what stays is the live stream's heartbeat (above).
+- The duplicate tab-root visits the iOS breadcrumbs hinted at (a second "visit started" under a second after a tab root
+  rendered) - the access log shows few such GETs (above); not traced in the shell.

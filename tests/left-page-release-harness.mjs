@@ -119,6 +119,14 @@ const runTimers = () => {
 installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab, Toast], setTimer);
 
 const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+// Waits until `done()` holds - up to a cap (a busy CI machine loads flatpickr and lightGallery slowly); the scenario then
+// reports what it sees, so a leak still fails the test
+const until = async (done, cap = 5000) => {
+    const start = Date.now();
+    while (!done() && Date.now() - start < cap) {
+        await settle(10);
+    }
+};
 
 // A Turbo visit as the document sees it: before-render, the new <body> in place, render, load
 async function visit(html, controllers = '') {
@@ -221,12 +229,12 @@ const scenarios = {
     async tabsListener() {
         const markup = '<ul class="nav" data-controller="tabs"><li><a class="nav-link" href="#one">One</a></li></ul><div id="one" class="tab-pane"></div>';
         await visit(markup);
-        await settle(150);
+        await until(() => count(window, 'hashchange') === 1);
         const whileShown = count(window, 'hashchange');
         await visit(markup);
-        await settle(150);
+        await until(() => count(window, 'hashchange') === 1);
         await visit('<main>Next</main>');
-        await settle(150);
+        await until(() => count(window, 'hashchange') === 0, 1000);
 
         return { whileShown, afterLeaving: count(window, 'hashchange') };
     },
@@ -236,21 +244,23 @@ const scenarios = {
     async datepickerDestroyed() {
         const before = { resize: count(window, 'resize'), focus: count(document, 'focus'), touchstart: count(document, 'touchstart') };
         const first = await visit('<input id="day" class="date-picker" type="text">', 'datepicker');
-        await settle(100);
+        await until(() => first.querySelector('#day')._flatpickr !== undefined);
         const built = first.querySelector('#day')._flatpickr !== undefined;
         const whileShown = { resize: count(window, 'resize') - before.resize, focus: count(document, 'focus') - before.focus };
 
         // A modal with a datepicker controller of its own opens and closes on the page
         const modal = document.createElement('div');
         modal.innerHTML = '<div data-controller="datepicker"></div>';
+        const pagePicker = document.querySelector('#day')._flatpickr;
         document.body.append(modal);
-        await settle(100);
+        // It builds the page's field again (it asks the whole document)
+        await until(() => document.querySelector('#day')._flatpickr !== pagePicker);
         modal.remove();
         await settle(50);
         const pageFieldAfterModal = document.querySelector('#day')._flatpickr !== undefined;
 
         await visit('<main>Next</main>', 'datepicker');
-        await settle(100);
+        await until(() => count(window, 'resize') === before.resize, 1000);
 
         return {
             built,
@@ -265,22 +275,24 @@ const scenarios = {
     async galleryListeners() {
         const markup = '<main><div class="gallery"><a class="gallery-item" href="/p/1.jpg"><img src="/p/1-thumb.jpg" alt=""></a></div></main>';
         const before = total(document);
+        const builtIn = () => document.body.querySelector('.lg-container') !== null;
         await visit(markup, 'gallery');
-        await settle(200);
+        await until(builtIn);
         const built = document.querySelector('.gallery').getAttribute('lg-uid') !== null || document.querySelectorAll('.lg-container').length > 0;
         const whileShown = total(document) - before;
         const shown = total(document);
         for (let i = 0; i < 3; i++) {
             await visit(markup, 'gallery');
-            await settle(200);
+            await until(builtIn);
         }
         await visit('<main>Next</main>', 'gallery');
-        // lightGallery finishes its destroy() after the viewer's closing time; the leftovers go 50 ms later
-        await settle(1500);
-
-        const fullscreen = ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
+        const fullscreenCount = () => ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
             .reduce((sum, type) => sum + count(document, type), 0);
-        const blank = [...live.get(document).entries()].filter(([type]) => type.trim() === '').reduce((sum, [, list]) => sum + list.length, 0);
+        const blankCount = () => [...live.get(document).entries()].filter(([type]) => type.trim() === '').reduce((sum, [, list]) => sum + list.length, 0);
+        // lightGallery finishes its destroy() after the viewer's closing time; the leftovers go 50 ms later
+        await until(() => fullscreenCount() === 0 && blankCount() === 0 && total(document) <= shown, 3000);
+        const fullscreen = fullscreenCount();
+        const blank = blankCount();
 
         return { built, whileShown, fullscreen, blank, growth: total(document) - shown, left: [...live.get(document).entries()].filter(([, list]) => list.length).map(([type, list]) => `${type}:${list.length}`) };
     },

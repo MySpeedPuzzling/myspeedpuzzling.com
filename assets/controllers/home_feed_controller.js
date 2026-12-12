@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown, Offcanvas } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
+import { COALESCE_MS } from '../refresh_coalesce.js';
 
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
@@ -421,6 +422,13 @@ export default class extends Controller {
         if (document.visibilityState !== 'visible' || !this.top || Date.now() - this.lastInteraction > IDLE_STOP_MS) {
             return;
         }
+
+        // Shown again in the apps = visibilitychange + msp:shown-again + the morph's msp:page-refreshed: one ask
+        // (refresh_coalesce.js)
+        if (Date.now() - (this.lastPollAt ?? 0) < COALESCE_MS) {
+            return;
+        }
+        this.lastPollAt = Date.now();
 
         try {
             const url = new URL(this.countUrlValue, window.location.origin);

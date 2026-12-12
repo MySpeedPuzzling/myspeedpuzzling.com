@@ -191,7 +191,7 @@ the doc and this file when behaviour changes.
   smallest size (Story 32, og 30 px - a taller identity row shrinks the covers' box), else two; the name
   above it one line down to 78 % on the Story; it is in the card's
   version hash and in `describe()`); figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
-  (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
+  (`PuzzledCardRendererTest`; the image matrices in `PuzzledStoryCardImageChecksTest` + `PuzzledCardImageMatricesTest`, shared checks in `PuzzledCardTestCase`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)

@@ -174,7 +174,9 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertSame(['qa-asked-' . $muted, 'qa-asked-' . $other], $crawler->filter('.qa-mine-asked')->each(static fn ($row): string => (string) $row->attr('id')), 'both before the mute - no canary otherwise');
 
         $this->browser->request('POST', '/en/hub/feed/hide', ['_token' => 'csrf-token', 'event' => $eventId, 'card' => 'feed-card-' . $eventId, 'name' => 'John'], server: ['HTTP_ORIGIN' => 'http://localhost']);
-        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->db()->fetchOne('SELECT hidden_player_ids::text FROM feed_settings WHERE player_id = :p', ['p' => self::ME]), 'not muted - no canary');
+        $hidden = $this->db()->fetchOne('SELECT hidden_player_ids::text FROM feed_settings WHERE player_id = :p', ['p' => self::ME]);
+        self::assertIsString($hidden, 'not muted - no canary');
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR, $hidden, 'not muted - no canary');
 
         $crawler = $this->browser->request('GET', self::URL);
         self::assertSame(['qa-asked-' . $other], $crawler->filter('.qa-mine-asked')->each(static fn ($row): string => (string) $row->attr('id')));

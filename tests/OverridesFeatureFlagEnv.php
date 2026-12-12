@@ -36,6 +36,13 @@ trait OverridesFeatureFlagEnv
 
         $_ENV[$name] = $value;
         $_SERVER[$name] = $value;
+
+        // A test client keeps its kernel between requests (KeptKernelBrowser): the services built so far would keep
+        // the old value, so a kernel already booted starts again - what every request did before
+        if (static::$booted && static::$kernel !== null) {
+            static::$kernel->shutdown();
+            static::$kernel->boot();
+        }
     }
 
     private function restoreFeatureFlagEnv(): void

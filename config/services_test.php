@@ -28,7 +28,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set('clock', MockClock::class)
         ->args([TestClock::FROZEN_NOW, 'UTC']);
 
-    // EXPERIMENT: test clients keep their kernel between requests (tests/KeptKernelBrowser.php)
+    // Test clients keep their kernel between requests, as a FrankenPHP worker does (tests/KeptKernelBrowser.php)
     $services->set('test.client', \SpeedPuzzling\Web\Tests\KeptKernelBrowser::class)
         ->args([
             service('kernel'),

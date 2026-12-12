@@ -103,14 +103,17 @@ final class SearchQueryLogHooksTest extends WebTestCase
      */
     private function rows(KernelBrowser $browser, string $query): array
     {
-        return array_values($browser->getContainer()->get(Connection::class)->fetchAllAssociative(
+        return $browser->getContainer()->get(Connection::class)->fetchAllAssociative(
             'SELECT * FROM search_query_log WHERE query = :query ORDER BY id',
             ['query' => $query],
-        ));
+        );
     }
 
     private function rowCount(KernelBrowser $browser): int
     {
-        return (int) $browser->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM search_query_log');
+        $count = $browser->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM search_query_log');
+        self::assertIsInt($count);
+
+        return $count;
     }
 }

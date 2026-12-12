@@ -86,6 +86,9 @@ final class LogSearchQueryHandlerTest extends KernelTestCase
 
     private function rowCount(): int
     {
-        return (int) $this->database->fetchOne('SELECT COUNT(*) FROM search_query_log');
+        $count = $this->database->fetchOne('SELECT COUNT(*) FROM search_query_log');
+        self::assertIsInt($count);
+
+        return $count;
     }
 }

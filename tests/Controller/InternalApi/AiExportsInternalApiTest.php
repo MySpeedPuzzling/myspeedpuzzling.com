@@ -20,10 +20,16 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SearchQueryLogFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SoldSwappedItemFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\AiExport;
+use SpeedPuzzling\Web\Value\DifficultySource;
+use SpeedPuzzling\Web\Value\ImageKind;
+use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\MetricConfidence;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PaceSource;
+use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
@@ -31,6 +37,8 @@ use SpeedPuzzling\Web\Value\PuzzleProposalField;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseOrigin;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
+use SpeedPuzzling\Web\Value\TimePredictionMethod;
+use SpeedPuzzling\Web\Value\TimePredictionSource;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -57,6 +65,7 @@ final class AiExportsInternalApiTest extends WebTestCase
         'decisions' => ['createdAt', 'decidedAt', 'fields', 'id', 'kind', 'outcome', 'puzzleId', 'puzzleIds', 'source', 'subjectId'],
         'notifications' => ['createdAt', 'id', 'playerId', 'readAt', 'type'],
         'pushes' => ['category', 'devices', 'id', 'notificationId', 'notificationType', 'openedAt', 'playerId', 'sentAt'],
+        'predictions' => ['actualSeconds', 'basis', 'computedAt', 'difficultySource', 'difficultyUsed', 'firstAttempt', 'id', 'imageKind', 'imageModel', 'imageModelVersion', 'kIndices', 'kind', 'method', 'modelVersion', 'paceSource', 'playerId', 'predictable', 'predictedSeconds', 'predictor', 'priorLog', 'puzzleId', 'range50High', 'range50Low', 'range80High', 'range80Low', 'resultsTogether', 'rough', 'shown', 'solvedAt', 'source', 'timeId', 'unboxed', 'windowBucket'],
     ];
 
     /** Codes that are no enum's values */
@@ -124,6 +133,7 @@ final class AiExportsInternalApiTest extends WebTestCase
     public function testSmallChunksGiveTheSameRecords(): void
     {
         self::bootKernel();
+        $this->insertPredictions(self::getContainer()->get(Connection::class));
         $rows = self::getContainer()->get(GetAiExportRows::class);
 
         foreach (AiExport::cases() as $export) {
@@ -137,6 +147,7 @@ final class AiExportsInternalApiTest extends WebTestCase
     public function testEveryExportIsNdjsonWithItsFieldsOnly(): void
     {
         $browser = self::createClient();
+        $this->insertPredictions(self::getContainer()->get(Connection::class));
 
         foreach (AiExport::cases() as $export) {
             $body = $this->export($browser, $export->value, self::AI_TOKEN);
@@ -457,6 +468,74 @@ final class AiExportsInternalApiTest extends WebTestCase
     }
 
     /**
+     * Every stored prediction of a non-suspicious finished result, with its outcome; `shown` only for the numbers the
+     * result page showed (docs/features/internal-api.md "AI exports", `predictions`)
+     */
+    public function testPredictionsAreEveryStoredPredictionWithItsOutcome(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $ids = $this->insertPredictions($database);
+        $database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_01]);
+        $database->executeStatement('UPDATE puzzle_solving_time SET pieces_placed = 100, seconds_to_solve = NULL WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_04]);
+
+        $byId = [];
+
+        foreach (self::records($this->export($browser, 'predictions', self::AI_TOKEN)) as $record) {
+            $byId[self::text($record['id'])] = $record;
+        }
+
+        self::assertArrayNotHasKey($ids['suspicious'], $byId, 'a suspicious time\'s prediction never leaves');
+        self::assertArrayNotHasKey($ids['unfinished'], $byId, 'an unfinished result\'s prediction never leaves');
+        self::assertCount(5, $byId);
+
+        // The shown candidate prediction of a solo first try, next to its outcome
+        $shown = $byId[$ids['shown']];
+        self::assertSame(PuzzleSolvingTimeFixture::TIME_02, $shown['timeId']);
+        self::assertSame(PuzzleFixture::PUZZLE_500_01, $shown['puzzleId']);
+        self::assertSame(PlayerFixture::PLAYER_PRIVATE, $shown['playerId']);
+        self::assertSame('solo', $shown['kind']);
+        self::assertSame('candidate', $shown['predictor']);
+        self::assertSame(7, $shown['modelVersion']);
+        self::assertSame('live', $shown['source']);
+        self::assertTrue($shown['shown']);
+        self::assertSame(1600, $shown['predictedSeconds']);
+        self::assertSame([1450, 1750, 1300, 1950], [$shown['range50Low'], $shown['range50High'], $shown['range80Low'], $shown['range80High']]);
+        self::assertSame(1500, $shown['actualSeconds']);
+        self::assertTrue($shown['firstAttempt']);
+        self::assertSame(1.05, $shown['difficultyUsed']);
+        self::assertSame(12, $shown['kIndices']);
+        self::assertSame('own', $shown['paceSource']);
+        self::assertSame('2026-12-01T10:00:00Z', $shown['computedAt']);
+        self::assertNull($shown['rough']);
+
+        // The statistical model's side row of the same time and an image row: not what was shown
+        self::assertFalse($byId[$ids['statistical']]['shown']);
+        self::assertSame('reconstructed', $byId[$ids['statistical']]['source']);
+        self::assertFalse($byId[$ids['image']]['shown']);
+        self::assertSame('ridge-siglip2-dinov2', $byId[$ids['image']]['imageModel']);
+        self::assertSame('flat', $byId[$ids['image']]['imageKind']);
+
+        // A prior-only prediction of the shown model, shown as "not predictable": stored, never shown
+        $priorOnly = $byId[$ids['priorOnly']];
+        self::assertTrue($priorOnly['predictable']);
+        self::assertSame(0, $priorOnly['kIndices']);
+        self::assertFalse($priorOnly['shown']);
+
+        // The pair's shown prediction: no player (the line-up is in solves), rough and basis as stored
+        $pair = $byId[$ids['group']];
+        self::assertSame(PuzzleSolvingTimeFixture::TIME_12, $pair['timeId']);
+        self::assertSame('pair', $pair['kind']);
+        self::assertSame('group_shown', $pair['predictor']);
+        self::assertNull($pair['playerId']);
+        self::assertTrue($pair['shown']);
+        self::assertFalse($pair['rough']);
+        self::assertSame('together', $pair['basis']);
+        self::assertSame(2, $pair['resultsTogether']);
+        self::assertSame(3600, $pair['actualSeconds']);
+    }
+
+    /**
      * Canary: no e-mail, no name of a fixture player or a hand-typed borrower, no lending note or comment - and a
      * secret puzzle (or a puzzle with a secret picture) is in no export at all, while it was there a moment before.
      */
@@ -464,6 +543,7 @@ final class AiExportsInternalApiTest extends WebTestCase
     {
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
+        $this->insertPredictions($database);
         $secretPuzzle = PuzzleFixture::PUZZLE_1000_01;
         $secretPicture = PuzzleFixture::PUZZLE_1500_01;
         $this->insertTimeDecision($database, puzzleId: $secretPuzzle);
@@ -476,8 +556,8 @@ final class AiExportsInternalApiTest extends WebTestCase
             $before .= $body;
 
             // Every export about puzzles has the secret-to-be puzzle while it is not secret (fixtures: a listing and
-            // a sale of it, the catalogue, a time decision about it)
-            if (in_array($export, [AiExport::Market, AiExport::Catalogue, AiExport::Decisions], true)) {
+            // a sale of it, the catalogue, a time decision about it, the pair's prediction of TIME_12)
+            if (in_array($export, [AiExport::Market, AiExport::Catalogue, AiExport::Decisions, AiExport::Predictions], true)) {
                 self::assertStringContainsString($secretPuzzle, $body, "positive control: {$export->value}");
             }
         }
@@ -522,6 +602,71 @@ final class AiExportsInternalApiTest extends WebTestCase
                 self::assertStringNotContainsString($text, $body, "{$export->value} carries {$text}");
             }
         }
+    }
+
+    /**
+     * Side-by-side predictions as the predictors write them (the fixtures have none): TIME_02 (solo, shown v7 candidate)
+     * with its shown, statistical and image rows; TIME_03 whose shown prediction was "not predictable" while the side row
+     * holds a prior-only one; TIME_01 and TIME_04 (made suspicious / unfinished by a test); the pair TIME_12's group_shown.
+     *
+     * @return array{shown: string, statistical: string, image: string, priorOnly: string, suspicious: string, unfinished: string, group: string}
+     */
+    private function insertPredictions(Connection $database): array
+    {
+        $database->executeStatement(
+            "UPDATE puzzle_solving_time SET predictable = true, prediction_method = 'statistical', predicted_seconds = 1600, predicted_range_low_seconds = 1450, predicted_range_high_seconds = 1750, predicted_range80_low_seconds = 1300, predicted_range80_high_seconds = 1950, prediction_source = 'live', prediction_computed_at = TIMESTAMP '2026-12-01 10:00:00', prediction_model_version = 7 WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_02],
+        );
+        $database->executeStatement(
+            "UPDATE puzzle_solving_time SET predictable = false, prediction_source = 'reconstructed', prediction_computed_at = TIMESTAMP '2026-12-01 10:00:00', prediction_model_version = 7 WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_03],
+        );
+
+        $rows = [
+            'shown' => [PuzzleSolvingTimeFixture::TIME_02, 'candidate', 7, 'live', 1600, 12, null, null],
+            'statistical' => [PuzzleSolvingTimeFixture::TIME_02, 'statistical', 3, 'reconstructed', 1700, 12, null, null],
+            'image' => [PuzzleSolvingTimeFixture::TIME_02, 'image', 3, 'reconstructed', 1800, 12, 'ridge-siglip2-dinov2', 'flat'],
+            'priorOnly' => [PuzzleSolvingTimeFixture::TIME_03, 'candidate', 7, 'reconstructed', 2000, 0, null, null],
+            'suspicious' => [PuzzleSolvingTimeFixture::TIME_01, 'statistical', 3, 'reconstructed', 1900, 12, null, null],
+            'unfinished' => [PuzzleSolvingTimeFixture::TIME_04, 'statistical', 3, 'reconstructed', 2500, 12, null, null],
+        ];
+        $ids = [];
+
+        foreach ($rows as $key => [$timeId, $predictor, $version, $source, $seconds, $k, $imageModel, $imageKind]) {
+            $ids[$key] = Uuid::uuid7()->toString();
+            $database->executeStatement(
+                <<<SQL
+INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_used, difficulty_source, k_indices, pace_source, prior_log, window_bucket, image_model, image_model_version, image_kind, computed_at)
+VALUES (:id, :time, :predictor, :version, :source, true, 'statistical', :seconds, :low50, :high50, :low80, :high80, 1.05, :difficultySource, :k, 'own', 0.04, 'first|e3-9|u1|solves|3', :imageModel, :imageVersion, :imageKind, TIMESTAMP '2026-12-01 10:00:00')
+SQL,
+                [
+                    'id' => $ids[$key],
+                    'time' => $timeId,
+                    'predictor' => $predictor,
+                    'version' => $version,
+                    'source' => $source,
+                    'seconds' => $seconds,
+                    'low50' => $seconds - 150,
+                    'high50' => $seconds + 150,
+                    'low80' => $seconds - 300,
+                    'high80' => $seconds + 350,
+                    'difficultySource' => $k === 0 ? 'shrunk' : ($imageModel !== null ? 'image' : 'solves'),
+                    'k' => $k,
+                    'imageModel' => $imageModel,
+                    'imageVersion' => $imageModel !== null ? '1.3.0' : null,
+                    'imageKind' => $imageKind,
+                ],
+            );
+        }
+
+        $ids['group'] = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_source, window_bucket, rough, basis, results_together, fingerprint, computed_at)
+            VALUES (:id, :time, 'group_shown', 2, 'live', true, 'statistical', 3333, 3100, 3500, 2900, 3800, 'solves', 'firm', false, 'together', 2, 'canary', " . TestClock::SQL_NOW . ')',
+            ['id' => $ids['group'], 'time' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+
+        return $ids;
     }
 
     /**
@@ -605,6 +750,13 @@ SQL,
             ...array_column(PuzzleChangeRequestSource::cases(), 'value'),
             ...array_column(NotificationType::cases(), 'value'),
             ...array_column(PushCategory::cases(), 'value'),
+            ...array_column(PredictorKind::cases(), 'value'),
+            ...array_column(TimePredictionSource::cases(), 'value'),
+            ...array_column(TimePredictionMethod::cases(), 'value'),
+            ...array_column(DifficultySource::cases(), 'value'),
+            ...array_column(PaceSource::cases(), 'value'),
+            ...array_column(LineUpEstimateBasis::cases(), 'value'),
+            ...array_column(ImageKind::cases(), 'value'),
         ];
 
         foreach ($record as $field => $value) {
@@ -642,6 +794,13 @@ SQL,
                 self::assertMatchesRegularExpression(self::ISO_UTC, $value, "{$export}.{$field}");
             } elseif ($field === 'currency') {
                 self::assertMatchesRegularExpression('/^[A-Z]{3}$/', $value, "{$export}.{$field}");
+            } elseif ($export === 'predictions' && $field === 'windowBucket') {
+                // WindowBucket::key(): short codes joined by | (e.g. first|e3-9|u1|solves|3, w|c2|pieces_500|g1_3m)
+                self::assertMatchesRegularExpression('/^[a-z0-9_+\-]+(\|[a-z0-9_+\-]+)*$/', $value, "{$export}.{$field}");
+            } elseif ($export === 'predictions' && $field === 'imageModel') {
+                self::assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $value, "{$export}.{$field}");
+            } elseif ($export === 'predictions' && $field === 'imageModelVersion') {
+                self::assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $value, "{$export}.{$field}");
             } else {
                 self::assertContains($value, $codes, "{$export}.{$field}");
             }

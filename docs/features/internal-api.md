@@ -1152,7 +1152,7 @@ scoped [AI token](#the-ai-token-internal_api_ai_token).
 
 ```
 GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends | searches | market | catalogue |
-                                        decisions | notifications | pushes     (anything else: 404)
+                                        decisions | notifications | pushes | predictions     (anything else: 404)
 ```
 
 - `200`, `Content-Type: application/x-ndjson`, `Cache-Control: no-store`: one JSON object per line, camelCase keys, ids
@@ -1171,7 +1171,9 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
   2026-12-12 read their tables by primary key in the same keyset chunks: `catalogue` ~49k puzzles (≈ 0.5 s a chunk of
   5,000 cold, tags/artists read for the chunk only), `market` ~1.7k listings + ~2.3k sales, `decisions` ~8.8k change
   requests + ~1.8k merge requests + the time-verification log; `notifications` ~1.75M rows in production (the dev copy
-  has none, so it was not measured - a plain primary-key range scan, no joins).
+  has none, so it was not measured - a plain primary-key range scan, no joins). `predictions` (added 2026-12-12): ~3.3M
+  rows on the dev copy, a primary-key range scan of `solving_time_prediction` with nested loops into the
+  `puzzle_solving_time` and `puzzle` primary keys (≈ 25-150 ms a chunk of 5,000) - the biggest export.
 - **Visibility:** one info line per call on the `ai_export` monolog channel (`AI export {export}: {rows} rows in {ms}
   ms`) - its own stderr handler in production (→ Loki), excluded from `fingers_crossed` and every Sentry handler
   (`SentryMonologHandlersTest`). A failed export is logged on the default channel at error level and reaches Sentry.
@@ -1188,6 +1190,7 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
 | `catalogue` | puzzle (`puzzle` + `tag_puzzle`, `puzzle_artist`, `puzzle_difficulty`) | `id`, `piecesCount`, `brandId` (manufacturer, null = none), `approved`, `addedAt` (null on old rows), `hasEan`, `tagIds` (competition tags), `artistIds` (in order), `difficultyScore`, `difficultyTier`, `difficultyConfidence` (`insufficient` / `low` / `medium` / `high`; all three null = not computed) |
 | `decisions` | moderation decision (`suspicious_time_decision` + `suspicious_time_case`, `puzzle_change_request`, `puzzle_merge_request`) | `kind` (`time_verification` / `change_request` / `merge_request`), `id`, `subjectId`, `puzzleId`, `puzzleIds`, `createdAt`, `decidedAt`, `outcome`, `fields`, `source` - see below |
 | `notifications` | notification (`notification`) | `id`, `playerId` (recipient), `type` (`NotificationType`, e.g. `SubscribedPlayerAddedTime`), `createdAt` (`notified_at`), `readAt` (null = unread) |
+| `predictions` | stored prediction of a result (`solving_time_prediction` + its `puzzle_solving_time`) | `id` (prediction row), `timeId`, `puzzleId`, `playerId` (solo: the tracking player; pair/team: null), `kind` (`solo` / `pair` / `team`), `predictor` (`PredictorKind`), `modelVersion`, `source` (`live` / `reconstructed`), `predictable`, `method` (`personal` / `statistical` / null), `shown`, `rough` / `basis` / `resultsTogether` (group_shown only), `predictedSeconds`, `range50Low`, `range50High`, `range80Low`, `range80High`, `difficultyUsed`, `difficultySource`, `kIndices`, `paceSource`, `priorLog`, `windowBucket`, `imageModel`, `imageModelVersion`, `imageKind`, `computedAt`, `actualSeconds` (the result's `seconds_to_solve`), `solvedAt`, `firstAttempt`, `unboxed` - see below |
 | `pushes` | push sent to the apps (`sent_push`) | `id`, `playerId` (recipient), `category` (`PushCategory`: `messages`, `marketplace`, …), `notificationType` (null = a chat message), `notificationId` (the `notifications` record; null for a chat message and a followed player's time), `devices` (phones it went to), `sentAt`, `openedAt` (first open from the push; null = not opened) |
 
 What each export decides:
@@ -1243,6 +1246,24 @@ What each export decides:
   passed the settings and the burst limit (one per push, not per phone); a push APNs / FCM refused later still has one.
   `openedAt` = the first time the player opened the push's page from it (the `?pushed=` marker); null = not opened.
   History starts 2026-12-12 (the table's start); no text, path or device.
+- **`predictions`:** ([07-prediction-v9.md](./insights/ai-opportunities/07-prediction-v9.md) O1, the residual lab) one
+  record per `solving_time_prediction` row ([prediction-history.md](./puzzle-intelligence/prediction-history.md) "Side
+  by side") - every predictor and model version stored, live and reconstructed, solo and pair/team (`group`,
+  `group_baseline`, `group_shown`), in id order, with its result's outcome. The result's rules are `solves`':
+  **suspicious** and **unfinished** results and secret puzzles are left out with every prediction of them. Columns as
+  stored (`range50_low` → `range50Low`, `computed_at` → `computedAt`, …); `actualSeconds` = the result's
+  `seconds_to_solve`, `solvedAt` = `finished_at`, else `tracked_at`. A pair/team record has `playerId: null` - join
+  its line-up from `solves` by `timeId`.
+  - `shown: true` = the numbers the result page showed: every `group_shown` row; a solo row only when it is the
+    predictor and version of the result's **frozen** shown prediction (`puzzle_solving_time.prediction_model_version`:
+    a candidate version 7/8 = `candidate`, else `statistical`) **and** says the same (`predictable`, centre). So a
+    prior-only prediction (`kIndices: 0` or an image difficulty, stored on the side row but shown as "not
+    predictable") is `shown: false`, and so is a reconstructed side row recomputed after the shown columns froze.
+  - Not stored, so not exported: an attempt number or gap (derive them from `solves`), a prior-only flag (read
+    `kIndices` / `difficultySource`), when a live prediction was shown (`computedAt` = when the row was written). The
+    row's `fingerprint` (what a `group_shown` row was made for) stays inside.
+  - Shown predictions older than the side rows (model versions 1-2, ~16k on the dev copy) have no row and are not in
+    this export.
 
 **Privacy (all exports, guarded by `AiExportsInternalApiTest`, a canary on the exact field set):**
 

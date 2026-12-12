@@ -3618,14 +3618,14 @@ paths:
         A failure after the first byte ends the stream with the line `#export-failed` (not JSON): treat the export
         as failed and read it again. Record shapes: `AiSolveRecord`, `AiShelfRecord`, `AiWishRecord`,
         `AiLendRecord`, `AiSearchRecord`, `AiMarketRecord`, `AiCatalogueRecord`, `AiDecisionRecord`,
-        `AiNotificationRecord`, `AiPushRecord` (docs/features/internal-api.md "AI exports").
+        `AiNotificationRecord`, `AiPushRecord`, `AiPredictionRecord` (docs/features/internal-api.md "AI exports").
       parameters:
         - name: name
           in: path
           required: true
           schema:
             type: string
-            enum: [solves, shelf, wishes, lends, searches, market, catalogue, decisions, notifications, pushes]
+            enum: [solves, shelf, wishes, lends, searches, market, catalogue, decisions, notifications, pushes, predictions]
       responses:
         "200":
           description: One JSON record per line
@@ -3643,6 +3643,7 @@ paths:
                   - $ref: "#/components/schemas/AiDecisionRecord"
                   - $ref: "#/components/schemas/AiNotificationRecord"
                   - $ref: "#/components/schemas/AiPushRecord"
+                  - $ref: "#/components/schemas/AiPredictionRecord"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -5690,6 +5691,47 @@ components:
         devices: { type: integer, description: How many phones it was sent to. }
         sentAt: { type: string, format: date-time }
         openedAt: { type: [string, "null"], format: date-time, description: The first open of its page from the push; null = not opened. }
+    AiPredictionRecord:
+      type: object
+      description: |
+        One per stored side-by-side prediction of a result (solving_time_prediction - every predictor and model version,
+        live and reconstructed, solo and pair/team) next to the result's outcome. Suspicious and unfinished results and
+        secret puzzles are left out, like in `solves`. Every key on every record, null where it does not apply.
+      required: [id, timeId, puzzleId, playerId, kind, predictor, modelVersion, source, predictable, method, shown, rough, basis, resultsTogether, predictedSeconds, range50Low, range50High, range80Low, range80High, difficultyUsed, difficultySource, kIndices, paceSource, priorLog, windowBucket, imageModel, imageModelVersion, imageKind, computedAt, actualSeconds, solvedAt, firstAttempt, unboxed]
+      properties:
+        id: { type: string, format: uuid, description: The prediction row. }
+        timeId: { type: string, format: uuid, description: The result (the `id` of `solves`). }
+        puzzleId: { type: string, format: uuid }
+        playerId: { type: [string, "null"], format: uuid, description: The tracking player of a solo result; null for a pair/team result (its line-up is in `solves`). }
+        kind: { type: string, enum: [solo, pair, team], description: Of the result. }
+        predictor: { type: string, enum: [statistical, image, blend, candidate, group, group_baseline, group_shown] }
+        modelVersion: { type: integer }
+        source: { type: string, enum: [live, reconstructed], description: live = predicted when the result was added; reconstructed = later, from the data before the solve. }
+        predictable: { type: boolean, description: false = no prediction possible from what there was (all numbers null). }
+        method: { type: [string, "null"], enum: [personal, statistical, null], description: personal = a repeat, statistical = a first try; null when not predictable. }
+        shown: { type: boolean, description: "These are the numbers the result page showed: every group_shown row; a solo row of the predictor and version of the result's frozen shown prediction that says the same (predictable, centre). A prior-only prediction (shown as not predictable) is false." }
+        rough: { type: [boolean, "null"], description: group_shown only - shown rough (no likely window). }
+        basis: { type: [string, "null"], enum: [together, members, own_time, null], description: group_shown only - what it rested on. }
+        resultsTogether: { type: [integer, "null"], description: group_shown only - the line-up's results the model counted. }
+        predictedSeconds: { type: [integer, "null"], description: The centre. }
+        range50Low: { type: [integer, "null"] }
+        range50High: { type: [integer, "null"] }
+        range80Low: { type: [integer, "null"] }
+        range80High: { type: [integer, "null"] }
+        difficultyUsed: { type: [number, "null"], description: First tries - the puzzle difficulty (index scale, 1.0 = average) used. }
+        difficultySource: { type: [string, "null"], enum: [solves, shrunk, image, null] }
+        kIndices: { type: [integer, "null"], description: The puzzle's difficulty index count then (0 = the prior alone). }
+        paceSource: { type: [string, "null"], enum: [own, interpolated, scaled_500, pooled, pooled_few, pooled_own, null] }
+        priorLog: { type: [number, "null"], description: The prior (log) the difficulty was shrunk toward. }
+        windowBucket: { type: [string, "null"], description: The calibration bucket of the windows (WindowBucket::key(), codes joined by |). }
+        imageModel: { type: [string, "null"], description: image / blend rows - the picture estimate's model. }
+        imageModelVersion: { type: [string, "null"], description: image / blend rows - the estimate generation (e.g. 1.3.0). }
+        imageKind: { type: [string, "null"], enum: [flat, box, assembled, other, unknown, null] }
+        computedAt: { type: string, format: date-time, description: When the row was written. }
+        actualSeconds: { type: [integer, "null"], description: The result's time (null = no time, e.g. relax). }
+        solvedAt: { type: string, format: date-time, description: finished_at, else tracked_at (as in `solves`). }
+        firstAttempt: { type: boolean }
+        unboxed: { type: boolean }
     LeagueRefusal:
       type: object
       required:

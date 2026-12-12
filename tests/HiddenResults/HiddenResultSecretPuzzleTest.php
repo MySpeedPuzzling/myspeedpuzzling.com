@@ -224,6 +224,8 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
         $crawler = $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('you can save your result now with “Don\'t show this result yet”', $crawler->filter('[data-secret-puzzle-notice]')->text());
+        // The switch the offer points to is on the page
+        self::assertCount(1, $crawler->filter('input[type="checkbox"][name="hidden_until[on]"]'));
         $form = [
             '_token' => (string) $crawler->filter('input[name="puzzle_add_form[_token]"]')->attr('value'),
             'mode' => 'speed_puzzling',
@@ -281,6 +283,7 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
         $crawler = $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('you can save your result now with', $crawler->filter('[data-secret-puzzle-notice]')->text());
+        self::assertCount(1, $crawler->filter('input[type="checkbox"][name="hidden_until[on]"]'));
         $timeId = (string) $crawler->filter('input[name="time_id"]')->attr('value');
 
         $this->browser->request('POST', $url, [
@@ -313,6 +316,31 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
         $this->browser->request('GET', '/en/puzzle-add/' . $puzzleId);
         self::assertResponseStatusCodeSame(404);
         self::assertStringNotContainsString($name, (string) $this->browser->getResponse()->getContent());
+
+        // The plain form with the secret puzzle's id typed in and the switch on: nothing saved, nothing named
+        $crawler = $this->browser->request('GET', '/en/puzzle-add');
+        self::assertResponseIsSuccessful();
+        $timeId = (string) $crawler->filter('input[name="time_id"]')->attr('value');
+        $this->browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => [
+                '_token' => (string) $crawler->filter('input[name="puzzle_add_form[_token]"]')->attr('value'),
+                'mode' => 'speed_puzzling',
+                'brand' => ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+                'puzzle' => $puzzleId,
+                'timeHours' => '0',
+                'timeMinutes' => '41',
+                'timeSeconds' => '17',
+                'finishedAt' => '14.10.2026',
+                'collection' => '__system_collection__',
+            ],
+            'hidden_until' => ['on' => '1', 'mode' => 'time', 'at' => '2026-10-16T10:00', 'timezone' => 'Europe/Prague'],
+            'time_id' => $timeId,
+        ]);
+        self::assertGreaterThanOrEqual(400, $this->browser->getResponse()->getStatusCode());
+        self::assertStringNotContainsString($name, (string) $this->browser->getResponse()->getContent());
+        self::assertFalse($this->hiddenExists($timeId));
+        self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM hidden_result WHERE puzzle_id = :id', ['id' => $puzzleId]));
+        self::assertNull($this->resultRow($timeId));
     }
 
     /**

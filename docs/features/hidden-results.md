@@ -240,7 +240,8 @@ Before P3 a secret round puzzle refused every time until its reveal, organisers 
 - **When it is shown after the reveal:**
   - a stored reveal moment (automatic, scheduled): `ReleaseHiddenResultWhenDueHandler` - only there, never in the sweep
     or Show now - queues one more `ReleaseHiddenResultWhenDue` for the reveal + 1 second when the release answered
-    `WaitingForReveal`, so a row has one such chain at a time. The message is due (the row's moment passed), so it
+    `WaitingForReveal` (each delayed message chains at most one more; a Change time or "not a first try" since starts
+    its own - harmless, the later message finds the row gone). The message is due (the row's moment passed), so it
     releases; a reveal moved later meanwhile queues the next one; a Change time since makes it stale (dropped as any
     older message). **Shown within seconds of the reveal.**
   - a manual or stopwatch reveal (no moment): **the 15-minute sweep** (`GetDueHiddenResults` lists the row - its moment

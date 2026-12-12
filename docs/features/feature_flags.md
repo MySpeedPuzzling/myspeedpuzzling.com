@@ -484,6 +484,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   the form comes back without the field, so the next Save is the player's informed public save.
 - **Not gated on purpose:** the owner's "Hidden for now" block and its actions, the notifications, the delayed release
   message and the safety-net command `myspeedpuzzling:release-hidden-results` - nothing already waiting may get stuck.
+- **Secret round puzzles (P3, §8):** `0` also closes the organisers' way to save a secret puzzle's result hidden - the
+  add form's notice is the old "save times after the reveal" again (`PuzzleAddController` asks `isEnabled()`), and a
+  submit is refused as before. Rows already waiting for a reveal keep waiting and are released as usual.
 - **Gated files:** `src/Services/HiddenResults/AddFormHiddenUntil.php` (`isRequested()`, `isRequestedWhileSwitchedOff()`, `forForm()`), used by
   `PuzzleAddController`.
 - **Remove when:** P1 has been live a few weeks without trouble and P2 (API v1) has shipped - then drop the flag.

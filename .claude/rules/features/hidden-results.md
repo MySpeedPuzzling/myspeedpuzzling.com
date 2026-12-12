@@ -55,6 +55,6 @@ P3 (secret puzzles) 2026-12-12; P2 API v1, P4 "My attempts" not yet.
   never stored raised: reveals move, a round's start is before its automatic reveal). Owner told by one rule,
   `HiddenUntil::waitsForReveal()` + `SecretPuzzleAccess` (flash `saved_reveal`, badge `until_reveal`, never computed
   elsewhere). Release: `waitsForReveal()` before the photos are read → `WaitingForReveal` (quiet: no bell, no log);
-  `ReleaseHiddenResultWhenDueHandler` alone chains one message for a stored reveal + 1 s; manual / stopwatch / an
+  `ReleaseHiddenResultWhenDueHandler` alone chains one message per delayed message for a stored reveal + 1 s; manual / stopwatch / an
   earlier "Reveal now" = the sweep (≤ 15 min). Block: `secretStateAmongFor()` - seen = named + reveal badge, hidden from
   the viewer = masked without the reveal moment. A puzzle typed as new is public at once - the field's help says so.

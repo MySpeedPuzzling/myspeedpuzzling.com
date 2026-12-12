@@ -1682,6 +1682,22 @@ neither help nor hurt (no evidence for the decay); all kept - on one cut of dev 
 points. The gain is smaller than the lab's −2.4 … −2.7 % and the 2 years+ bucket (a few hundred
 repeats) is slightly worse on both cuts - the production evaluation decides.
 
+**Long gaps fade to v8 (2026-12-12, after the first measurement).** The "dev data" above was the copy of production
+(times to 2026-12-12). The 2 years+ loss came from the continuous terms extrapolating (days and volume at their
+largest, few repeats) on a bucket where v8 is already slightly slow (players back 1.2 % faster). Three fixes, both cuts,
+the same rows (typical miss = e^MAE − 1; hits of 100 in the 50 / 80 % windows):
+
+| repeats, v9 against v8 | as first built (09-01 / 10-01) | days term capped at a year | **correction fades 1 → 0 between 1 and 2 years (shipped)** | both |
+|---|---|---|---|---|
+| all | −1.5 % / −1.2 % | −1.5 % / −1.2 % | **−1.5 % / −1.4 %** | −1.5 % / −1.4 % |
+| 1-2 years | 0.0 % / −0.3 % | 0.0 % / −0.5 % | **−0.2 % / −0.5 %** | −0.2 % / −0.5 % |
+| 2 years+ (336 / 256) | +0.7 % / +3.2 % | +0.6 % / +2.9 % | **±0 / ±0 (= v8)** | ±0 / ±0 |
+| hits 50 / 80, all | 49 / 80 | 49 / 80 | **49 / 80** | 49 / 80 |
+
+`RepeatCorrectionModel::fadeFor()` (FADE_FROM_DAYS 365, FADE_TO_DAYS 730) multiplies the whole correction; the fit is
+unchanged. The ablation at 10-01 agrees with 09-01: without `v9_attempts` −0.7 %, `v9_bucket` / `v9_days` −1.0 %,
+`v9_volume` / `v9_brand` −1.1 %, flat weights −1.2 % (= with them).
+
 **How to evaluate** (on a copy, never on production itself):
 
     bin/console myspeedpuzzling:evaluate-predictions --fit-before=2026-09-01 --candidate        # "Repeats: v9 against v8"

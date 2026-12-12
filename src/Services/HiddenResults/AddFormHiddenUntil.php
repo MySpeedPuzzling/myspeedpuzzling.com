@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\HiddenResultRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidHiddenUntil;
 use SpeedPuzzling\Web\Query\GetHiddenUntilRounds;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Results\HiddenUntilCheck;
@@ -41,6 +42,7 @@ readonly final class AddFormHiddenUntil
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
         private HiddenUntilLabel $hiddenUntilLabel,
+        private CompetitionRoundRepository $competitionRoundRepository,
         #[Autowire(param: 'hiddenResults')]
         private bool $enabled,
     ) {
@@ -194,12 +196,23 @@ readonly final class AddFormHiddenUntil
     }
 
     /**
-     * The words of the flash after a save: "Hidden until Sat 14 Dec, 10:00" in the zone it was chosen in.
+     * The words of the flash after a save: "Hidden until Sat 14 Dec, 10:00" in the zone it was chosen in, or "until
+     * <event> – <round> starts" - the round's words read here, never taken from the request. Never throws.
      */
-    public function savedMessage(HiddenUntil $hiddenUntil, null|string $roundLabel): string
+    public function savedMessage(HiddenUntil $hiddenUntil): string
     {
-        if ($hiddenUntil->isRound() && $roundLabel !== null && $roundLabel !== '') {
-            return $this->translator->trans('hidden_results.flash.saved_round', ['%round%' => $roundLabel]);
+        if ($hiddenUntil->roundId !== null) {
+            try {
+                $round = $this->competitionRoundRepository->get($hiddenUntil->roundId);
+
+                return $this->translator->trans('hidden_results.flash.saved_round', [
+                    '%round%' => $round->competition->name . ' – ' . $round->name,
+                ]);
+            } catch (\Throwable $exception) {
+                $this->logger->info('The round of a saved hidden result could not be named - the flash names the time', [
+                    'exception' => $exception,
+                ]);
+            }
         }
 
         return $this->translator->trans('hidden_results.flash.saved', [

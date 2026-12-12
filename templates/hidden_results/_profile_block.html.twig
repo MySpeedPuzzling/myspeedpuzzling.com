@@ -14,7 +14,7 @@
                         <img src="{{ row.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="48" height="48" class="rounded flex-shrink-0" style="object-fit: cover;" loading="lazy">
                     {% endif %}
                     <div class="flex-grow-1 min-w-0">
-                        <div class="fw-semibold text-truncate">{{ row.puzzleName }}</div>
+                        <div class="fw-semibold text-truncate">{{ row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName }}</div>
                         <div class="fs-sm text-muted">
                             {% if row.manufacturerName is not null %}{{ row.manufacturerName }} · {% endif %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}
                             {% if row.kind.value == 'relax' %}

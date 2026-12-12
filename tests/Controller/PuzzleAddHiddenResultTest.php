@@ -142,12 +142,20 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
 
         $browser->request('POST', self::ADD, [
             'puzzle_add_form' => $this->submissionOf($crawler),
-            'hidden_until' => ['on' => '1', 'mode' => 'round', 'round' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'round_label' => 'WJPC 2024 – Qualification Round'],
+            // The picked option's words travel for a refused submit's redisplay - the flash never takes them
+            'hidden_until' => ['on' => '1', 'mode' => 'round', 'round' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'round_label' => 'Forged words'],
             ...$ids,
         ]);
 
         self::assertResponseRedirects('/en/my-profile#hidden-results');
         self::assertSame(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $this->database()->fetchOne('SELECT release_round_id FROM hidden_result WHERE id = :id', ['id' => $ids['time_id']]));
+
+        $browser->followRedirects();
+        $browser->request('GET', '/en/my-profile');
+        $browser->followRedirects(false);
+        $page = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Forged words', $page);
+        self::assertStringContainsString('– Qualification Round starts', $page);
     }
 
     public function testARefusedMomentIs422WithEverythingKeptAndNothingSavedNotEvenANewPuzzle(): void

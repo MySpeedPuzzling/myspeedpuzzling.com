@@ -33,11 +33,14 @@ puzzles, P4 "My attempts" not yet.
   15 min (lily `9-59/15`) = the safety net (worst case 15 min late). `ReleaseHiddenResult` (sync, outside the transaction):
   the normal add with the stored id, `SolvingTimeAlreadySaved` = success, extras replayed (custom values, photos 2-5,
   "Show to others"), row + objects gone, bell `HiddenResultShown`. Secret puzzle → keeps waiting; first try taken →
-  `needs_attention` + `HiddenResultNeedsAttention` (one tap "Show it as not a first try"); other domain refusals →
-  `needs_attention`; anything else → waits (warning).
+  `needs_attention` + `HiddenResultNeedsAttention` (one tap "Show it as not a first try"); a final refusal listed in
+  `PERMANENT_REFUSALS` → `needs_attention`; anything else → waits (warning). Before the add: unreadable payload →
+  `needs_attention`; the id in `solving_time_graveyard` (deleted since) → row goes, nothing re-added; a kept photo that
+  can not be read → waits (never shown without it); only copies handed over are deleted.
 - **Owner:** "Hidden for now" on the own profile (`#hidden-results`, loaded only when `PlayerProfile::$hasHiddenResults`),
   badge "Hidden until …" (`hidden_until_moment()`), Show now / Change time / Delete (tracker only, POST + stateless
-  CSRF `hidden_results`, 303 back; others 404); registered co-puzzlers read-only. Own stats count from the release.
+  CSRF `hidden_results`, 303 back; others 404); registered co-puzzlers read-only (a puzzle kept secret from them = no
+  name, brand or picture). Own stats count from the release.
 - **Words:** "Don't show this result yet", "Hidden until …" - never "delayed", never "suspicious". All 6 locales
   (`hidden_results.*`).
 - **Lifecycle:** player deletion cascades + `DeletePlayerStoredFilesHandler` lists the prefix; data download section

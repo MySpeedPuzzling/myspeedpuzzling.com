@@ -28,7 +28,6 @@ use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\FormData\PuzzleAddFormData;
-use SpeedPuzzling\Web\Results\HiddenUntilFormState;
 use SpeedPuzzling\Web\FormType\PuzzleAddFormType;
 use SpeedPuzzling\Web\FormType\UnfinishedResultFields;
 use SpeedPuzzling\Web\Message\AddPuzzle;
@@ -1058,8 +1057,7 @@ final class PuzzleAddController extends AbstractController
             stopwatchId: $speed ? $stopwatchId : null,
         ));
 
-        $roundLabel = $request->request->all(HiddenUntilFormState::INPUT)['round_label'] ?? null;
-        $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil, is_string($roundLabel) ? $roundLabel : null));
+        $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil));
 
         return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
     }

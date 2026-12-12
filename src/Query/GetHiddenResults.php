@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
@@ -17,7 +18,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * statement, and only when their profile row says there is something - PlayerProfile::$hasHiddenResults).
  *
  * The tracker of a co-puzzler's row follows the read rules: blocked = the row is left out, private (not on the allow
- * list) = no name.
+ * list) = no name, a draft event = no event name; a puzzle a competition keeps secret from the viewer = no name, brand
+ * or picture.
  */
 readonly final class GetHiddenResults
 {
@@ -25,6 +27,7 @@ readonly final class GetHiddenResults
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
+        private SecretPuzzleAccess $secretPuzzleAccess,
     ) {
     }
 
@@ -86,7 +89,19 @@ SQL;
         /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
         $rows = $this->database->executeQuery($query, ['playerId' => strtolower($playerId)])->fetchAllAssociative();
 
-        return array_map(static fn (array $row): HiddenResultRow => HiddenResultRow::fromDatabaseRow($row, $playerId), $rows);
+        if ($rows === []) {
+            return [];
+        }
+
+        // A puzzle a competition made secret after the row was saved: named for nobody it is hidden from (one
+        // statement more, only for a player with rows)
+        $secret = $this->secretPuzzleAccess->hiddenFromPlayerAmong(array_column($rows, 'puzzle_id'), $playerId, alsoWhileImageHidden: true);
+
+        return array_map(static function (array $row) use ($playerId, $secret): HiddenResultRow {
+            $hiddenResult = HiddenResultRow::fromDatabaseRow($row, $playerId);
+
+            return isset($secret[strtolower($row['puzzle_id'])]) ? $hiddenResult->withSecretPuzzle() : $hiddenResult;
+        }, $rows);
     }
 
     public const array EXPORT_COLUMNS = ['hidden_result_id', 'puzzle_id', 'puzzle_name', 'kind', 'time', 'pieces_placed', 'first_attempt', 'hidden_until_utc', 'timezone', 'round_id', 'status', 'created_at_utc'];

@@ -304,7 +304,8 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
 ### Saving (the add form)
 - **Plain fields beside the Symfony form**: `hidden_until[on]` (a hidden `0` + the checkbox `1`), `[mode]` = `time` |
   `round`, `[at]` (`datetime-local`), `[timezone]` (IANA), `[round]` (round id), `[round_label]` (the picked option's
-  words, for the flash). Partial `templates/hidden_results/_add_form_field.html.twig`, included at the end of the
+  words, only to show the pick again on a refused submit - the flash names the round from the round id,
+  `AddFormHiddenUntil::savedMessage()`, never from posted words). Partial `templates/hidden_results/_add_form_field.html.twig`, included at the end of the
   unboxed section of `_solving_time_form.html.twig` **only while `hidden_until` is not null** - kill switch off = the
   form's bytes as before. `hidden_until_controller.js` toggles the panel (disabled while off - nothing is posted),
   fills the full zone list on first focus (`Intl.supportedValuesOf`; the page carries one option: the player's zone,
@@ -345,18 +346,28 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
 - No partial index on `release_at`: the table holds tens of rows; the safety net reads it whole.
 
 ### Release - what (`ReleaseHiddenResult`, sync, `HandledOutsideTransaction` + `SerializedByLock`)
-1. Not waiting / not due (unless "Show now": `evenIfNotDue`) → nothing / still waiting.
-2. Rebuilds the add message by kind (cover from private storage into a temp `UploadedFile`, `stopwatchId` null) and
+1. Not waiting / not due (unless "Show now": `evenIfNotDue`) → nothing / still waiting. The payload is read inside the
+   guard: one it can not read (an unknown version) = `needs_attention` / `refused` + warning, never an exception (the
+   delayed message would end in the failed transport).
+2. A result with the row's id in `solving_time_graveyard` (`SolvingTimeGraveyardRepository::holds()`: shown before, the
+   release broke off before the row went, and its owner deleted it since) → the row and its objects go, **nothing is
+   added again**.
+3. **Every kept photo is read back first** (cover + photos 2-5, `HiddenResultPhotoStorage::restore()`); one that can not
+   be read now (a storage hiccup) → stays **waiting** with a warning, nothing dispatched - a result is never shown
+   without a photo it had (its copy would go with the row).
+4. Rebuilds the add message by kind (the restored cover as a temp `UploadedFile`, `stopwatchId` null) and
    dispatches it with the row id. The add takes the player from `userId` and `tracked_at` from the clock: **own stats
    count from the release** (D1).
-3. `SolvingTimeAlreadySaved` = success (a retry, Show now racing the delayed message).
-4. Only for the result with the row's id: replays the custom field values (`CustomValuesOfAddedResult::save()` - the add form's own save step, extracted so
+5. `SolvingTimeAlreadySaved` = success (a retry, Show now racing the delayed message).
+6. Only for the result with the row's id: replays the custom field values (`CustomValuesOfAddedResult::save()` - the add form's own save step, extracted so
    `AddFormCustomFields` keeps taking no player id) and the
    photos (`ResultPhotosForm::saveSubmittedValues()` - photos 2-5 put back into the player's `PhotoStash` for fresh
    `upload:` tokens; `ArrangeResultPhotos` sets exactly the listed photos, so a replay never duplicates). Their warnings
    are logged (info), the owner is not told (open question).
-5. `FinishHiddenResultRelease` deletes the row and writes `HiddenResultShown` (`target_solving_time_id` = the result);
-   `DeleteHiddenResultObjects` (async) deletes the private copies.
+7. `FinishHiddenResultRelease` deletes the row and writes `HiddenResultShown` (`target_solving_time_id` = the result);
+   `DeleteHiddenResultObjects` (async) deletes **only the copies handed over** (the cover given to the add, photos 2-5
+   put into the photo stash); any other stays in storage with a warning (a twin saved by the add's safety net keeps
+   its own photos, so its copies stay too).
 
 Refusals (the add's exception, unwrapped; the entity manager is cleared or reset before anything else is written):
 
@@ -365,8 +376,8 @@ Refusals (the add's exception, unwrapped; the entity manager is cleared or reset
 | `PuzzleNotRevealedYet`, or `PuzzleNotFound` while a competition keeps the puzzle secret | stays **waiting** (the safety net retries) |
 | `FirstTryAlreadyTaken` | `needs_attention` / `first_try_taken` + `HiddenResultNeedsAttention` bell; "Show it as not a first try" drops the tag and releases |
 | `SolvingTimeIdReused` (a different result of the same player holds the id) | the row is dropped with a warning and the "shown" bell (rare; open question) |
-| any other `SpeedPuzzling\Web\Exceptions\*` (a link refused, too fast, a tracker without an account…) | `needs_attention` / `refused` + bell: Change time or Delete |
-| anything else (DB, storage) | stays **waiting**, warning - retried every 15 minutes |
+| `ReleaseHiddenResultHandler::PERMANENT_REFUSALS` - the add path's final refusals: `CanNotAssembleEmptyGroup`, `PlayerNotFound`, `PuzzleNotFound` (no reveal pending), `CompetitionRoundNotFound`, `SuspiciousPpm`, `SolvingTimeIdTaken`, the unfinished-result refusals (`InvalidPiecesPlaced`, `UnfinishedTotalTimeWithinLimit`, `UnfinishedResultNeedsTimeLimit`, `UnfinishedResultNeedsTypedTimeLimit`, `UnfinishedResultRoundNotIdentified`); also a tracker without an account | `needs_attention` / `refused` + bell: Change time or Delete |
+| anything else (DB, storage, a refusal not known to be final - `CouldNotGenerateUniqueCode`, stopwatch ones…) | stays **waiting**, warning - retried every 15 minutes |
 
 A `needs_attention` row is never tried again by itself (only "Show now" / the not-first-try button).
 
@@ -379,7 +390,10 @@ A `needs_attention` row is never tried again by itself (only "Show now" / the no
   time** (a page of its own, `hidden_result_change_time`, the same field partial with `standalone`), **Delete**
   (confirm), **Show it as not a first try** after a first-try refusal. A registered co-puzzler's rows are read-only
   ("Added by …", "a private player" when the tracker is private to them; a blocked tracker's rows are left out;
-  a round of the tracker's draft event is shown to them as the moment only, without the event's name).
+  a round of the tracker's draft event is shown to them as the moment only, without the event's name; a puzzle a
+  competition keeps secret from the viewer now - `SecretPuzzleAccess::hiddenFromPlayerAmong(…, alsoWhileImageHidden:
+  true)`, one statement more only for a player with rows - shows as "A puzzle kept secret for now", no brand, no
+  picture).
 - Owner actions: POST + stateless CSRF id `hidden_results`, always a 303 back to `my_profile#hidden-results`; somebody
   else's row = 404 (`HiddenResultNotFound`); a refused new time = 422.
 - **Notifications** (`NotificationType::HiddenResultShown`, `::HiddenResultNeedsAttention`, push category `events`):

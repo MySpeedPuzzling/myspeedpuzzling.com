@@ -20309,6 +20309,7 @@ hidden_results:
         intro: "Toi seul les vois. Chacun est ajouté comme un résultat normal à son moment."
         added_by: "Ajouté par %player%"
         private_player: "un joueur privé"
+        secret_puzzle: "Un puzzle gardé secret pour l'instant"
         until: "Masqué jusqu'au %moment%"
         until_round: "Masqué jusqu'au début de %event% (%moment%)"
         first_try_taken: "Il n'a pas pu être affiché : un premier essai de ce puzzle a été enregistré entre-temps. Affiche-le comme n'étant pas un premier essai, ou supprime-le."

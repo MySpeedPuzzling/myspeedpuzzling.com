@@ -41,7 +41,36 @@ readonly final class HiddenResultRow
         public null|string $competitionName,
         public HiddenResultStatus $status,
         public null|HiddenResultFailure $failure,
+        // A competition keeps the puzzle secret from the viewer now: no name, brand or picture
+        public bool $secretPuzzle = false,
     ) {
+    }
+
+    public function withSecretPuzzle(): self
+    {
+        return new self(
+            id: $this->id,
+            isTracker: $this->isTracker,
+            trackerName: $this->trackerName,
+            puzzleId: $this->puzzleId,
+            puzzleName: '',
+            piecesCount: $this->piecesCount,
+            puzzleImage: null,
+            manufacturerName: null,
+            kind: $this->kind,
+            time: $this->time,
+            piecesPlaced: $this->piecesPlaced,
+            firstAttempt: $this->firstAttempt,
+            groupSize: $this->groupSize,
+            releaseAt: $this->releaseAt,
+            timezone: $this->timezone,
+            roundId: $this->roundId,
+            roundName: $this->roundName,
+            competitionName: $this->competitionName,
+            status: $this->status,
+            failure: $this->failure,
+            secretPuzzle: true,
+        );
     }
 
     /**

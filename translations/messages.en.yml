@@ -20569,6 +20569,7 @@ hidden_results:
         intro: "Only you see these. Each is added as a normal result at its moment."
         added_by: "Added by %player%"
         private_player: "a private player"
+        secret_puzzle: "A puzzle kept secret for now"
         until: "Hidden until %moment%"
         until_round: "Hidden until %event% starts (%moment%)"
         first_try_taken: "It couldn't be shown: a first try of this puzzle was saved meanwhile. Show it as not a first try, or delete it."

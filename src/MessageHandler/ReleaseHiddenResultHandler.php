@@ -11,11 +11,21 @@ use Ramsey\Uuid\Uuid;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\HiddenResult;
+use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
+use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
+use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadySaved;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
+use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
+use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
+use SpeedPuzzling\Web\Exceptions\UnfinishedResultRoundNotIdentified;
+use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
@@ -24,6 +34,7 @@ use SpeedPuzzling\Web\Message\FinishHiddenResultRelease;
 use SpeedPuzzling\Web\Message\MarkHiddenResultNeedsAttention;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Repository\SolvingTimeGraveyardRepository;
 use SpeedPuzzling\Web\Services\CustomFields\CustomValuesOfAddedResult;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultPhotoStorage;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
@@ -50,12 +61,37 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - SolvingTimeAlreadySaved - a release that broke off after the add (or a resend): done, with that result;
  * - PuzzleNotRevealedYet - the puzzle went secret meanwhile: it keeps waiting (the sweep tries again);
  * - FirstTryAlreadyTaken - a first try was saved meanwhile: its owner decides ("Show it as not a first try");
- * - any other refusal of ours (a link or co-puzzler no longer possible): its owner decides;
- * - anything else (database, storage): it keeps waiting and a person looks (warning); the sweep tries again.
+ * - a refusal listed in PERMANENT_REFUSALS (a link or co-puzzler no longer possible, too fast…): its owner decides;
+ * - anything else (database, storage, a refusal not known to be final): it keeps waiting and a person looks
+ *   (warning); the sweep tries again.
+ * Before the add: an unreadable payload = its owner decides; a result with this id deleted since = the row goes;
+ * a kept photo that can not be read now = it keeps waiting (never released without it).
  */
 #[AsMessageHandler]
 readonly final class ReleaseHiddenResultHandler
 {
+    private const string COVER = 'cover';
+
+    /**
+     * What the three add handlers (and the services they call) refuse for good - the same submit would be refused
+     * again, so its owner decides (Change time / Delete). FirstTryAlreadyTaken has its own button; PuzzleNotFound
+     * while a competition keeps the puzzle secret waits. Anything not listed keeps waiting (warning; the safety net
+     * tries again) - a needs-attention row is never tried again by itself.
+     */
+    private const array PERMANENT_REFUSALS = [
+        CanNotAssembleEmptyGroup::class,
+        PlayerNotFound::class,
+        PuzzleNotFound::class,
+        CompetitionRoundNotFound::class,
+        SuspiciousPpm::class,
+        SolvingTimeIdTaken::class,
+        InvalidPiecesPlaced::class,
+        UnfinishedTotalTimeWithinLimit::class,
+        UnfinishedResultNeedsTimeLimit::class,
+        UnfinishedResultNeedsTypedTimeLimit::class,
+        UnfinishedResultRoundNotIdentified::class,
+    ];
+
     public function __construct(
         private HiddenResultRepository $hiddenResultRepository,
         private HiddenResultPhotoStorage $photoStorage,
@@ -67,6 +103,7 @@ readonly final class ReleaseHiddenResultHandler
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private SolvingTimeGraveyardRepository $solvingTimeGraveyardRepository,
     ) {
     }
 
@@ -92,16 +129,48 @@ readonly final class ReleaseHiddenResultHandler
         $id = $hiddenResult->id->toString();
         $playerId = $hiddenResult->player->id->toString();
         $userId = $hiddenResult->player->userId;
-        $payload = $hiddenResult->payload();
         $puzzleId = $hiddenResult->puzzle->id->toString();
 
         try {
+            // Read inside the guard: a payload that can not be read (an unknown version) is its owner's to decide -
+            // never an exception on every try (the delayed message would end in the failed transport)
+            try {
+                $payload = $hiddenResult->payload();
+            } catch (\Throwable $exception) {
+                $this->logger->warning('A hidden result\'s stored form could not be read - its owner decides', [
+                    'hidden_result_id' => $id,
+                    'exception' => $exception,
+                ]);
+
+                return $this->needsAttention($id, HiddenResultFailure::Refused);
+            }
+
             if ($userId === null) {
                 return $this->needsAttention($id, HiddenResultFailure::Refused);
             }
 
+            // The result was added before and deleted since (the release broke off before the row went): the owner
+            // deleted it - never add it again under the same id
+            if ($this->solvingTimeGraveyardRepository->holds($id)) {
+                $this->logger->info('A hidden result was shown and deleted before its row went - the row goes now', [
+                    'hidden_result_id' => $id,
+                ]);
+                $this->messageBus->dispatch(new FinishHiddenResultRelease($id, $id));
+                $this->deleteObjects($payload->storedPaths());
+
+                return HiddenResultReleaseOutcome::Released;
+            }
+
+            // Every kept photo is read back first: a photo that can not be read now (storage hiccup) must not be
+            // released without - it would be gone for ever once the row and its objects go
+            $photos = $this->restoredPhotos($id, $payload);
+
+            if ($photos === null) {
+                return HiddenResultReleaseOutcome::StillWaiting;
+            }
+
             try {
-                $this->messageBus->dispatch($this->addMessage($id, $userId, $puzzleId, $payload));
+                $this->messageBus->dispatch($this->addMessage($id, $userId, $puzzleId, $payload, $photos[self::COVER] ?? null));
                 $timeId = $id;
             } catch (\Throwable $exception) {
                 $refusal = self::refusalOf($exception);
@@ -117,19 +186,86 @@ readonly final class ReleaseHiddenResultHandler
 
             // The form's own steps after the result - only for the result with this id (a twin saved by the add's
             // safety net keeps what it has)
+            $handedOver = [];
+
             if ($timeId === $id) {
-                $this->replayExtras($id, $playerId, $payload);
+                if ($payload->cover !== null) {
+                    $handedOver[] = $payload->cover->path;
+                }
+
+                $handedOver = [...$handedOver, ...$this->replayExtras($id, $playerId, $payload, $photos)];
             }
 
             $this->messageBus->dispatch(new FinishHiddenResultRelease($id, $timeId));
 
-            if ($payload->storedPaths() !== []) {
-                $this->messageBus->dispatch(new DeleteHiddenResultObjects($payload->storedPaths()));
+            // Only what reached the result (or the player's photo stash on its way there) - anything else stays
+            $kept = array_values(array_diff($payload->storedPaths(), $handedOver));
+
+            if ($kept !== []) {
+                $this->logger->warning('Photos of a shown hidden result were not handed over - their copies stay in storage', [
+                    'hidden_result_id' => $id,
+                    'paths' => $kept,
+                ]);
             }
+
+            $this->deleteObjects($handedOver);
 
             return HiddenResultReleaseOutcome::Released;
         } finally {
             $this->photoStorage->forget();
+        }
+    }
+
+    /**
+     * Every stored photo as a file, keyed by self::COVER or its index among photos 2-5 - null when any of them can
+     * not be read now (warned by the storage; the release keeps waiting, the safety net tries again).
+     *
+     * @return null|array<string|int, UploadedFile>
+     */
+    private function restoredPhotos(string $id, HiddenResultPayload $payload): null|array
+    {
+        $files = [];
+
+        if ($payload->cover !== null) {
+            $file = $this->photoStorage->restore($payload->cover);
+
+            if ($file === null) {
+                return $this->photosUnreadable($id, $payload->cover->path);
+            }
+
+            $files[self::COVER] = $file;
+        }
+
+        foreach ($payload->photos as $index => $photo) {
+            $file = $this->photoStorage->restore($photo);
+
+            if ($file === null) {
+                return $this->photosUnreadable($id, $photo->path);
+            }
+
+            $files[$index] = $file;
+        }
+
+        return $files;
+    }
+
+    private function photosUnreadable(string $id, string $path): null
+    {
+        $this->logger->warning('A photo of a due hidden result could not be read - it keeps waiting', [
+            'hidden_result_id' => $id,
+            'path' => $path,
+        ]);
+
+        return null;
+    }
+
+    /**
+     * @param list<string> $paths
+     */
+    private function deleteObjects(array $paths): void
+    {
+        if ($paths !== []) {
+            $this->messageBus->dispatch(new DeleteHiddenResultObjects($paths));
         }
     }
 
@@ -138,10 +274,9 @@ readonly final class ReleaseHiddenResultHandler
         return $hiddenResult->releaseRound !== null ? $hiddenResult->releaseRound->startsAt : $hiddenResult->releaseAt;
     }
 
-    private function addMessage(string $id, string $userId, string $puzzleId, HiddenResultPayload $payload): AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime|AddPuzzleTracking
+    private function addMessage(string $id, string $userId, string $puzzleId, HiddenResultPayload $payload, null|UploadedFile $cover): AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime|AddPuzzleTracking
     {
         $timeId = Uuid::fromString($id);
-        $cover = $payload->cover !== null ? $this->photoStorage->restore($payload->cover) : null;
         $coverMetadata = $payload->cover?->browserMetadata;
 
         return match ($payload->kind) {
@@ -208,9 +343,13 @@ readonly final class ReleaseHiddenResultHandler
     /**
      * The own fields, photos 2-5 and "Show to others" - through the very code the add form saves them with. Never
      * throws; what could not be kept is logged (the owner is not on the page to be told).
+     *
+     * @param array<string|int, UploadedFile> $photos restoredPhotos()
+     * @return list<string> the stored paths of photos 2-5 handed over (put into the player's photo stash for the save)
      */
-    private function replayExtras(string $id, string $playerId, HiddenResultPayload $payload): void
+    private function replayExtras(string $id, string $playerId, HiddenResultPayload $payload, array $photos): array
     {
+        $handedOver = [];
         $warnings = $this->customValuesOfAddedResult->save($playerId, $id, $payload->customValues);
 
         $submitted = [];
@@ -229,11 +368,13 @@ readonly final class ReleaseHiddenResultHandler
                     continue;
                 }
 
-                $photo = $payload->photos[(int) substr($ref, strlen(HiddenResultPayload::REF_PHOTO_PREFIX))] ?? null;
-                $token = $photo !== null ? $this->stashed($photo->browserMetadata, $this->photoStorage->restore($photo), $playerId) : null;
+                $index = (int) substr($ref, strlen(HiddenResultPayload::REF_PHOTO_PREFIX));
+                $photo = $payload->photos[$index] ?? null;
+                $token = $photo !== null ? $this->stashed($photo->browserMetadata, $photos[$index] ?? null, $playerId) : null;
 
-                if ($token !== null) {
+                if ($photo !== null && $token !== null) {
                     $refs[] = ResultPhotoRef::upload($token)->toString();
+                    $handedOver[] = $photo->path;
                 }
             }
 
@@ -249,6 +390,8 @@ readonly final class ReleaseHiddenResultHandler
                 'told' => count($warnings),
             ]);
         }
+
+        return $handedOver;
     }
 
     private function stashed(null|UploadedImageMetadata $metadata, null|UploadedFile $file, string $playerId): null|string
@@ -285,7 +428,7 @@ readonly final class ReleaseHiddenResultHandler
             return $this->needsAttention($id, HiddenResultFailure::FirstTryTaken);
         }
 
-        if (str_starts_with($refusal::class, 'SpeedPuzzling\\Web\\Exceptions\\')) {
+        if (in_array($refusal::class, self::PERMANENT_REFUSALS, true)) {
             $this->logger->info('The release of a hidden result was refused - its owner decides', [
                 'hidden_result_id' => $id,
                 'exception' => $refusal,

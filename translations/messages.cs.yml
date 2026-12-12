@@ -20311,6 +20311,7 @@ hidden_results:
         intro: "Vidíš je jen ty. Každý se ve svou chvíli přidá jako běžný výsledek."
         added_by: "Přidal(a) %player%"
         private_player: "soukromý hráč"
+        secret_puzzle: "Puzzle, které je zatím tajné"
         until: "Skryto do %moment%"
         until_round: "Skryto do začátku %event% (%moment%)"
         first_try_taken: "Zobrazit ho nešlo: mezitím se uložil první pokus u těchto puzzle. Zobraz ho jako ne první pokus, nebo ho smaž."

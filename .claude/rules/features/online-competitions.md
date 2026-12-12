@@ -40,6 +40,17 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   30 s, safety net `AutoConfirmOnlineRound` at the round's end, `OnlineResultConfirmation` = the one write path through
   `RecordRoundResultsHandler`, `online_entry.auto_confirmed_at`) or `review` (default with camera) - the organiser
   confirms in `online_review` (`ConfirmOnlineResult`, a result entered meanwhile is a 409). Any result stays correctable.
+  "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
+  automatic result of it gives way to the next tap or to the time-up pieces. This happens only while the official
+  result is still exactly what the automatic confirmation wrote (join-link.md "As built: round ends…").
+- **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
+  ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
+  pieces question, get a result, a Reset happens, 15 min pass, or any round goes live.
+  - State: `round.heldForEnd: true`, only then.
+  - Polling: the page polls the state every 5 s; the heartbeat's light cache for a held link lives 5 s.
+  - Without this, round 2 (waiting) swallowed round 1's end ("You are not entered in this round").
+- Simple-timer rounds (`camera_mode` none): the control room and the review get `camera=false` and show no camera
+  chips, photo boxes or frame panes.
 - **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
   `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only
   when there is none or the old one recorded nothing. The phone holder consents for the table (D8). State JSON `team`

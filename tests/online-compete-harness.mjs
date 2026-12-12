@@ -275,6 +275,18 @@ const scenarios = {
         assert.equal(screenAt(state({ startedAtMs: START, minutesLimit: 30, entry: { taps: 1 } }), START + 31 * MINUTE, { finishes: [undone] }), 'timeup', 'and at the end it asks for the pieces');
     },
 
+    async 'a round held on its open end (state round.heldForEnd): the page asks the pieces of THAT round'() {
+        // "End now" while still puzzling, another round next: the server keeps this round on the page (OnlineAccess)
+        const held = state({ startedAtMs: START, stoppedAtMs: START + 20 * MINUTE, round: { heldForEnd: true } });
+        assert.equal(screenAt(held, START + 20 * MINUTE + 5_000), 'timeup');
+
+        // Kept puzzling after a tap: the server counts the tap, this device's own record says it was not the finish
+        const continued = { eventId: 'e1', momentMs: START + 10 * MINUTE, undone: false, continued: true };
+        const heldWithTap = state({ startedAtMs: START, stoppedAtMs: START + 20 * MINUTE, entry: { taps: 1 }, round: { heldForEnd: true } });
+        assert.equal(screenAt(heldWithTap, START + 20 * MINUTE + 5_000, { finishes: [continued] }), 'timeup');
+        assert.equal(screenAt(held, START + 20 * MINUTE + 5_000, { pieces: { measure: 'left', pieces: 3 } }), 'after', 'answered - the next state moves on');
+    },
+
     async 'taken over: only a device that was ready gives way; one still setting up keeps its checklist'() {
         const waiting = state();
 

@@ -11551,6 +11551,7 @@ online_rounds:
                 finish_candidate: "Manos levantadas detectadas"
                 finish_button: "Tocó «Terminado»"
                 finish_button_undone: "Deshizo el toque"
+                finish_button_continued: "No estaba completo - siguió armando"
                 camera_lost: "Cámara perdida"
                 camera_back: "Cámara recuperada"
                 page_hidden: "Página en segundo plano"
@@ -16973,7 +16974,7 @@ event_wizard:
         participant_links_note: "{1}1 persona de tu lista aún no tiene un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias.|[0,Inf[%count% personas de tu lista aún no tienen un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias."
         join_link: "Enlace de inscripción: compártelo"
         online_test_run: "Haz una prueba"
-        online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia la ronda «en 10 s» y toca «Terminado»; después reinicia el cronómetro y quita tu inscripción de prueba en la hoja de participantes."
+        online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia la ronda «en 10 s» y toca «Terminado». Tu toque se convierte en un resultado real, así que limpia en este orden: en la Mesa de resultados pon tu resultado de prueba en «Sin resultado», después reinicia el cronómetro (una ronda con resultados no se puede reiniciar) y quita tu inscripción de prueba en la hoja de participantes."
         continue: "Seguir configurando"
         continue_text: "Este borrador aún no está terminado: el asistente te lleva al siguiente paso."
         link:

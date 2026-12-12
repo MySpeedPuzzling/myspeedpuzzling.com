@@ -11546,6 +11546,7 @@ online_rounds:
                 finish_candidate: "Mains levées détectées"
                 finish_button: "A appuyé sur « Terminé »"
                 finish_button_undone: "A annulé l'appui"
+                finish_button_continued: "Pas complet - a continué"
                 camera_lost: "Caméra perdue"
                 camera_back: "Caméra revenue"
                 page_hidden: "Page masquée"
@@ -16966,7 +16967,7 @@ event_wizard:
         participant_links_note: "{1}1 personne de votre liste n'a pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions.|[0,Inf[%count% personnes de votre liste n'ont pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions."
         join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
-        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s », appuyez sur « Terminé » – puis réinitialisez le chronomètre et retirez votre inscription de test dans la feuille des participants."
+        online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s » et appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:

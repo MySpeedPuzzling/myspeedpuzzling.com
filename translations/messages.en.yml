@@ -11797,6 +11797,7 @@ online_rounds:
                 finish_candidate: "Raised hands detected"
                 finish_button: "Tapped Finished"
                 finish_button_undone: "Took the tap back"
+                finish_button_continued: "Not complete - kept puzzling"
                 camera_lost: "Camera lost"
                 camera_back: "Camera back"
                 page_hidden: "Page hidden"
@@ -17216,7 +17217,7 @@ event_wizard:
         participant_links_note: "{1}1 person on your list has no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions.|[0,Inf[%count% people on your list have no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions."
         join_link: "Join link - share it"
         online_test_run: "Do a test run"
-        online_test_run_note: "Join through your own link on a phone, start the round \"in 10 s\", tap Finished - then Reset the stopwatch and remove your test entry in the participants sheet."
+        online_test_run_note: "Join through your own link on a phone, start the round \"in 10 s\" and tap Finished. Your tap becomes a real result, so clean up in this order: on the Results desk set your test result to \"No result\", then Reset the stopwatch (a round with results can't be reset) and remove your test entry in the participants sheet."
         continue: "Continue setting up"
         continue_text: "This draft is not finished yet - the wizard takes you to the next step."
         link:

@@ -11549,6 +11549,7 @@ online_rounds:
                 finish_candidate: "Rozpoznány zvednuté ruce"
                 finish_button: "Klepnutí na Hotovo"
                 finish_button_undone: "Klepnutí vzato zpět"
+                finish_button_continued: "Nebylo složené - skládá dál"
                 camera_lost: "Kamera vypadla"
                 camera_back: "Kamera zpět"
                 page_hidden: "Stránka skrytá"
@@ -16968,7 +16969,7 @@ event_wizard:
         participant_links_note: "{1}1 osoba na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[2,4]%count% osoby na vašem seznamu ještě nemají propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[0,Inf[%count% osob na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy."
         join_link: "Odkaz pro přihlášení – sdílejte ho"
         online_test_run: "Udělejte zkušební běh"
-        online_test_run_note: "Přihlaste se na telefonu přes vlastní odkaz, spusťte kolo „za 10 s“ a klepněte na Hotovo – pak resetujte stopky a svou zkušební přihlášku odeberte v tabulce účastníků."
+        online_test_run_note: "Přihlaste se na telefonu přes vlastní odkaz, spusťte kolo „za 10 s“ a klepněte na Hotovo. Vaše klepnutí se stane skutečným výsledkem, takže pak ukliďte v tomto pořadí: ve Výsledkovém pultu nastavte zkušební výsledek na „Bez výsledku“, potom resetujte stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeberte v tabulce účastníků."
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce vás vezme na další krok."
         link:

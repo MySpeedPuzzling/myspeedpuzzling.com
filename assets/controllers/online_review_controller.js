@@ -81,6 +81,8 @@ export default class extends Controller {
         selected: String,
         csrfToken: String,
         texts: Object,
+        // false for a simple-timer round (`camera_mode` none): no photo, no frames - the tap's time is all there is
+        camera: { type: Boolean, default: true },
     };
 
     connect() {
@@ -589,10 +591,11 @@ export default class extends Controller {
         this.burst = null;
         this.frameIndex = -1;
         this.renderTaps();
-        this.evidenceTarget.hidden = moment === null;
+        this.evidenceTarget.hidden = moment === null || !this.cameraValue;
         this.momentBoxTarget.hidden = moment === null;
 
-        if (moment === null) {
+        // No moment, or a simple-timer round: nothing was filmed - the moment to confirm is all there is
+        if (moment === null || !this.cameraValue) {
             this.renderPhotoCheck(null, 'tap');
             this.renderMoment();
 

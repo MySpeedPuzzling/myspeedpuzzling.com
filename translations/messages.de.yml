@@ -11551,6 +11551,7 @@ online_rounds:
                 finish_candidate: "Erhobene Hände erkannt"
                 finish_button: "„Fertig“ getippt"
                 finish_button_undone: "Tipp zurückgenommen"
+                finish_button_continued: "Nicht vollständig - puzzelt weiter"
                 camera_lost: "Kamera verloren"
                 camera_back: "Kamera wieder da"
                 page_hidden: "Seite im Hintergrund"
@@ -16970,7 +16971,7 @@ event_wizard:
         participant_links_note: "{1}1 Person auf Ihrer Liste hat noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge.|[0,Inf[%count% Personen auf Ihrer Liste haben noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge."
         join_link: "Anmeldelink – teilen Sie ihn"
         online_test_run: "Machen Sie einen Probelauf"
-        online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie die Runde „in 10 s“, tippen Sie auf „Fertig“ – setzen Sie dann die Stoppuhr zurück und entfernen Sie Ihren Testeintrag in der Teilnehmertabelle."
+        online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie die Runde „in 10 s“ und tippen Sie auf „Fertig“. Ihr Tipp wird zu einem echten Ergebnis – räumen Sie daher in dieser Reihenfolge auf: im Ergebnisbüro Ihr Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und Ihren Testeintrag in der Teilnehmertabelle entfernen."
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt Sie zum nächsten Schritt."
         link:

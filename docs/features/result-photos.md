@@ -292,8 +292,17 @@ Fix, per platform:
   asks for the camera). Rules unit-tested in `FileChooserCameraTest`. Needs the next binary.
 - **iOS**: unchanged - one Add tile with the system menu (Take Photo is in it).
 
-Verified: `ResultPhotosFormTest` (markup per platform), `NativeContractTest` (`photo-camera` on the web and in the
-shell), the Android workflow (build + unit tests). Not walked on a phone yet (docs/TODO.md).
+The shell change is app-wide: every image input in the app (copy photos, event photos, admin pictures) asks for
+CAMERA the first time its picker opens, multiscan's `capture` button opens the camera at once instead of a chooser,
+and a player who refused gets the all-files picker there. Refused for good ("don't ask again"), "Take photo" opens
+that picker - pointing to the app's settings (`app-settings`) would be a follow-up.
+
+Verified: `ResultPhotosFormTest` (markup per platform), `ResultPhotosCameraScriptTest` (the real controller in jsdom
+on the form rendered for Android Chrome, the app with and without `photo-camera`, iPhone Safari, the iOS app and a
+computer: where the tile shows; a taken photo becomes a tile with its upload, the form hears no change, five photos
+hide both tiles, the commit sends it as the cover's token), `NativeContractTest` (`photo-camera` on the web and in the
+shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked on a phone yet - the shell's glue
+(`WebPhotoCamera`, `MspWebChromeClient`, `PickerWithoutCamera`) has no test of its own (docs/TODO.md).
 
 ## As built: phase 2 (2026-12-07)
 

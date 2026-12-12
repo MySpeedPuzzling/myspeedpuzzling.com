@@ -48,6 +48,9 @@ readonly final class RoundResultEntry implements \JsonSerializable
         public null|DateTimeImmutable $resultEnteredAt,
         public null|string $resultEnteredById,
         public null|string $resultEnteredByName,
+        // The result was recorded by the puzzler's own tap through online timing (OnlineAutomaticResult) - nobody at the
+        // desk entered it; resultEnteredById/Name are null then
+        public bool $resultEnteredAutomatically = false,
         // Person: the linked player's own private profile setting - never serialized, see forReferee()
         public bool $playerIsPrivate = false,
         // Person: forReferee() left the linked player out
@@ -109,6 +112,7 @@ readonly final class RoundResultEntry implements \JsonSerializable
             resultEnteredAt: $this->resultEnteredAt,
             resultEnteredById: $this->resultEnteredById,
             resultEnteredByName: $this->resultEnteredByName,
+            resultEnteredAutomatically: $this->resultEnteredAutomatically,
             playerIsPrivate: $this->playerIsPrivate,
             playerWithheld: $hidePlayer,
             puzzles: $this->puzzles,
@@ -192,6 +196,8 @@ readonly final class RoundResultEntry implements \JsonSerializable
                 'playerId' => $this->resultEnteredById,
                 'name' => $this->resultEnteredByName,
             ],
+            // Only for a result online timing recorded by itself - every other entry's JSON stays as it was
+            ...($this->resultEnteredAutomatically ? ['enteredAutomatically' => true] : []),
         ];
     }
 }

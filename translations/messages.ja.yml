@@ -6540,6 +6540,7 @@ seating:
       too_few: "そこではテーブル %highest% に着席者がいます。少なくとも %highest% 個の名前が必要です。"
       no_rounds: "少なくとも1つのラウンドを選んでください。"
 official_results:
+  entered_automatically: "自動（オンライン）"
   qualified: "通過"
   result:
     pieces_placed: "%placed%ピース"
@@ -11303,6 +11304,9 @@ online_rounds:
         create_label: "%name%のリンクを作成"
         regenerate_confirm: "%name%の現在のリンクはすぐに使えなくなります。新しいリンクを作成しますか？"
         waitlisted: "キャンセル待ちの%count%人には、枠が割り当てられたときにリンクが発行されます。"
+        missing: "参加者のうち%count%人にはまだ専用リンクがありません。"
+        create_missing: "不足しているリンクを作成"
+        captains_link: "チームキャプテンのリンクで参加します"
         open_my_page: "自分の大会ページを開く"
         sheet:
             column: "専用リンク"
@@ -11323,6 +11327,7 @@ online_rounds:
         flash:
             regenerated: "%name%に新しい専用リンクを発行しました。古いリンクは使えなくなりました。"
             created: "%name%に専用リンクを発行しました。"
+            created_missing: "{0}参加者全員にすでに専用リンクがあります。|[1,Inf[%count%人に専用リンクを発行しました。"
             waitlisted: "%name%はキャンセル待ちです。枠が割り当てられるとリンクが発行されます。"
             expired: "ページが長時間開かれていました。もう一度お試しください。"
             not_used: "このイベントにはオンライン計時を使うラウンドがありません。専用リンクを作っても何も開けません。"

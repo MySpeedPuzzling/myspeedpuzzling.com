@@ -2052,8 +2052,9 @@ export default class extends Controller {
         if (shown.item !== null && shown.item.state === 'pending') {
             now = `<i class="bi bi-clock-history text-warning me-1" aria-hidden="true"></i>${escapeHtml(this.t('waiting', { '%result%': this.describe(shown.value, this.shownMissing(entry, items)) }))}`;
         } else if (entry.result !== null && entry.result !== undefined) {
-            now = entry.enteredBy
-                ? escapeHtml(this.t('savedBy', { '%result%': this.describe(entry.result, this.shownMissing(entry, items)), '%name%': this.whoName(entry.enteredBy), '%time%': this.timeOfDay(entry.enteredAt) }))
+            // A result online timing recorded by itself reads "Automatic (online)" where a person's name would be
+            now = entry.enteredBy || entry.enteredAutomatically
+                ? escapeHtml(this.t('savedBy', { '%result%': this.describe(entry.result, this.shownMissing(entry, items)), '%name%': entry.enteredAutomatically ? this.t('enteredAutomatically') : this.whoName(entry.enteredBy), '%time%': this.timeOfDay(entry.enteredAt) }))
                 : escapeHtml(this.t('saved', { '%result%': this.describe(entry.result, this.shownMissing(entry, items)) }));
             now = `<i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>${now}`;
         } else {

@@ -8,9 +8,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 
 readonly final class CompetitionParticipantRepository
@@ -125,7 +127,9 @@ readonly final class CompetitionParticipantRepository
 
     /**
      * The event's participants who are going (CompetitionParticipant::isGoing() - not removed, not on the waitlist) and
-     * have no personal link of an online competition yet (docs/features/online-competitions/README.md §5.4), by name.
+     * have no personal link of an online competition yet (docs/features/online-competitions/README.md §5.4), by name -
+     * except the partners of a join-link pair/team (OnlineJoinLinkPartner, the same rule in DQL): their team competes on
+     * the captain's link, the only one it has.
      *
      * @return list<CompetitionParticipant>
      */
@@ -143,8 +147,16 @@ readonly final class CompetitionParticipantRepository
             ->andWhere('participant.deletedAt IS NULL')
             ->andWhere('(participant.registrationStatus IS NULL OR participant.registrationStatus <> :waitlisted)')
             ->andWhere('participant.onlineToken IS NULL')
+            ->andWhere('NOT (participant.source = :joinLink AND EXISTS (
+                SELECT partnerRound.id
+                FROM ' . CompetitionParticipantRound::class . ' partnerRound
+                INNER JOIN partnerRound.team partnerTeam
+                WHERE partnerRound.participant = participant
+                    AND (partnerTeam.onlineCaptainRound IS NULL OR IDENTITY(partnerTeam.onlineCaptainRound) <> partnerRound.id)
+            ))')
             ->setParameter('competitionId', $competitionId)
             ->setParameter('waitlisted', RegistrationStatus::Waitlisted)
+            ->setParameter('joinLink', ParticipantSource::JoinLink)
             ->orderBy('participant.name', 'ASC')
             ->addOrderBy('participant.id', 'ASC')
             ->getQuery()

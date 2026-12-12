@@ -30,7 +30,11 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Personal links** (`competition_participant.online_token`, page `compete_page`, stateless `/api/compete/{token}/…`
   state/heartbeat/events/media - the heartbeat never touches Postgres, presence lives in redis-state). One round clock =
   the round stopwatch with a `scheduled` status (start in 10 s / at a moment, Mercure published after the commit,
-  `RoundClock::stateHash()`).
+  `RoundClock::stateHash()`). **Viewing never gives a link** (links page, CSV, QR sheet, internal API GET = reads,
+  `GetOnlineLinks`): links come with `EnableOnlineRound` and the writes that add people (`ApplyParticipantSheetChanges`,
+  `ApplyParticipantImport` → `OnlinePersonalLinks::giveMissingIfOnlineTimingIsUsed()`), the rest by the page's POST
+  "Create the missing links" (`online_links_generate`). Join-link partners never get one from these
+  (`OnlineJoinLinkPartner`) - join-link.md "As built: no links from a page view" (2026-12-12).
 - **How people take part** (`online_round.camera_mode`, join-link.md §3.1): **Simple timer** (`none`, the default for
   newly enabled rounds: one clock, a Finished button, no camera, the camera's settings forced off) or **Camera on the
   puzzle** (`required`, tagged Beta: evidence straight to S3 by presigned PUT - `OnlineMediaStorage`, optional second
@@ -38,7 +42,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Results** (`online_round.confirmation`, §3.2): `automatic` (default without camera) - a Finished tap becomes the
   official result once its 10-second undo has passed (`OnlineAutoConfirmTiming`: `AutoConfirmOnlineFinish` delayed
   30 s, safety net `AutoConfirmOnlineRound` at the round's end, `OnlineResultConfirmation` = the one write path through
-  `RecordRoundResultsHandler`, `online_entry.auto_confirmed_at`) or `review` (default with camera) - the organiser
+  `RecordRoundResultsHandler`, `online_entry.auto_confirmed_at`; entered by nobody - `RecordRoundResults::$enteredAutomatically`,
+  readers show "Automatic (online)" by the `OnlineAutomaticResult` rule, old rows too) or `review` (default with camera) - the organiser
   confirms in `online_review` (`ConfirmOnlineResult`, a result entered meanwhile is a 409). Any result stays correctable.
   "Keep puzzling" sends `finish.button.continued` (`{eventId}`). A continued tap is never auto-confirmed, and an
   automatic result of it gives way to the next tap or to the time-up pieces. This happens only while the official

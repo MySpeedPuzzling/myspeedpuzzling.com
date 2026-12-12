@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\ChangeOnlineRoundJoining;
 use SpeedPuzzling\Web\Message\DisableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
+use SpeedPuzzling\Web\Message\GenerateOnlineTokens;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
 use SpeedPuzzling\Web\Message\RegenerateOnlineJoinLink;
 use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
@@ -23,9 +24,11 @@ use SpeedPuzzling\Web\MessageHandler\SendCompetitionJoinInviteEmailHandler;
 use SpeedPuzzling\Web\MessageHandler\SendOnlineJoinLinkEmailHandler;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\CountOnlineJoiners;
+use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
+use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -176,6 +179,28 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
             [['name' => 'Anna Guest', 'hasLink' => true], ['name' => 'Bob Partner', 'hasLink' => false]],
             self::getContainer()->get(GetOnlineTeamMembers::class)->members($team['id']),
         );
+
+        // Nothing that gives the missing links gives the partner one - not "Create the missing links", not turning on
+        // online timing of another round: the pair keeps competing on the captain's link, its text stays
+        $partnerId = $partner['id'];
+        self::assertIsString($partnerId);
+        $this->messageBus->dispatch(new GenerateOnlineTokens(self::COMPETITION));
+        $this->messageBus->dispatch(new EnableOnlineRound(self::COMPETITION, self::SOLO, PlayerFixture::PLAYER_ADMIN));
+        self::assertNull($this->participantRow($partnerId)['online_token']);
+        self::assertSame(
+            [['name' => 'Anna Guest', 'hasLink' => true], ['name' => 'Bob Partner', 'hasLink' => false]],
+            self::getContainer()->get(GetOnlineTeamMembers::class)->members($team['id']),
+        );
+
+        // The links page shows the partner on the captain's link, missing nothing
+        $rows = self::getContainer()->get(GetOnlineLinks::class)->ofCompetition(self::COMPETITION, null);
+        $partnerRow = array_values(array_filter($rows, static fn (OnlineLinkRow $row): bool => $row->participantId === $partnerId))[0] ?? null;
+        self::assertNotNull($partnerRow);
+        self::assertTrue($partnerRow->joinLinkPartner);
+        self::assertFalse($partnerRow->lacksLink());
+        $captainRow = array_values(array_filter($rows, static fn (OnlineLinkRow $row): bool => $row->participantId === $outcome->participantId))[0] ?? null;
+        self::assertNotNull($captainRow);
+        self::assertFalse($captainRow->joinLinkPartner);
     }
 
     public function testAPairNeedsItsPartner(): void

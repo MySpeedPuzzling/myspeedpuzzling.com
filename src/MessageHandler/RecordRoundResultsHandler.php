@@ -167,7 +167,7 @@ readonly final class RecordRoundResultsHandler
             }
 
             match ($change->field) {
-                RoundResultField::Result => $entry->recordResult(self::result($change->to), $actor, $now),
+                RoundResultField::Result => $entry->recordResult(self::result($change->to), $message->enteredAutomatically ? null : $actor, $now),
                 RoundResultField::TableNumber => $entry->assignTableNumber(self::tableNumber($change->to)),
                 RoundResultField::Qualified => $change->to === true ? $entry->markQualified($now) : $entry->unmarkQualified(),
                 RoundResultField::Puzzles => $entry->recordPuzzles(self::puzzles($change->to)),
@@ -377,7 +377,7 @@ readonly final class RecordRoundResultsHandler
             if (self::same($change->field, $current, $change->to)) {
                 $outcomes[] = self::outcome($change, RoundResultChangeStatus::Unchanged, null, $current, $state[$refString]);
             } elseif (self::same($change->field, $current, $change->from)) {
-                $state[$refString] = self::withValue($state[$refString], $change->field, $change->to, $actor, $now);
+                $state[$refString] = self::withValue($state[$refString], $change->field, $change->to, $message->enteredAutomatically ? null : $actor, $now);
                 $applied[] = $index;
 
                 if ($change->field === RoundResultField::TableNumber) {
@@ -792,15 +792,16 @@ readonly final class RecordRoundResultsHandler
      * @param EntryState $entryState
      * @return EntryState
      */
-    private static function withValue(array $entryState, RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|int|bool $value, Player $actor, DateTimeImmutable $now): array
+    private static function withValue(array $entryState, RoundResultField $field, null|RoundEntryResult|RoundEntryPuzzles|int|bool $value, null|Player $actor, DateTimeImmutable $now): array
     {
         if ($field === RoundResultField::Result) {
             $entryState['result'] = self::result($value);
             // HasOfficialResult::recordResult()'s rule: pieces missing stay only next to a finished time
             $entryState['missing_pieces'] = $entryState['result']->isFinished() ? $entryState['missing_pieces'] : null;
             $entryState['enteredAt'] = $now;
-            $entryState['enteredById'] = $actor->id->toString();
-            $entryState['enteredByName'] = PlayerDisplayName::of($actor->name, $actor->code);
+            // null = recorded by online timing itself (RecordRoundResults::$enteredAutomatically)
+            $entryState['enteredById'] = $actor?->id->toString();
+            $entryState['enteredByName'] = $actor !== null ? PlayerDisplayName::of($actor->name, $actor->code) : null;
         } elseif ($field === RoundResultField::TableNumber) {
             $entryState['table_number'] = self::tableNumber($value);
         } elseif ($field === RoundResultField::Puzzles) {

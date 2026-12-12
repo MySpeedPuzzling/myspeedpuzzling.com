@@ -20,8 +20,9 @@ use Symfony\Contracts\Cache\ItemInterface;
 /**
  * The personal links of the Online Test Cup (docs/features/online-competitions/README.md §5.4, stream C1): the links
  * page (online_links), its CSV (online_links_csv) and QR sheet (online_links_qr_sheet), and "New link"
- * (online_link_regenerate). Olivia (linked to PLAYER_REGULAR) and Arthur have links; Nora, going without one, gets hers
- * when the organiser opens any of the three. Every page is a secret: never cached.
+ * (online_link_regenerate), "Create the missing links" (online_links_generate). Olivia (linked to PLAYER_REGULAR) and
+ * Arthur have links; Nora, going without one, is counted as missing one - opening any of the three (or the internal
+ * API's list) never gives it: a GET writes nothing. Every page is a secret: never cached.
  */
 final class OnlineLinksControllerTest extends WebTestCase
 {
@@ -40,24 +41,33 @@ final class OnlineLinksControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertNeverCached($browser);
 
-        // By name; Nora - added after the links were made - got hers as the page opened
-        $nora = $this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN);
-        self::assertNotNull($nora);
+        // By name; Nora - added after the links were made - is listed without one: opening the page gives none
+        self::assertNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
         self::assertSame([
             OnlineRoundsFixture::PARTICIPANT_ANONYMOUS => 'http://localhost/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS,
-            OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN => 'http://localhost/en/compete/' . $nora,
+            OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN => '',
             OnlineRoundsFixture::PARTICIPANT_CONNECTED => 'http://localhost/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED,
         ], $this->links($crawler));
+        self::assertSame('No link yet', $this->row($crawler, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN)->filter('[data-online-link-missing]')->text());
+        self::assertStringContainsString('1 person who is going has no personal link yet.', $crawler->filter('[data-online-links-missing]')->text());
 
         $crawler->filter('[data-online-link]')->each(static function (Crawler $row): void {
             $id = (string) $row->attr('data-online-link');
             $name = $row->filter('th[scope="row"] [data-online-link-name]')->text();
 
+            // Every button says whose link it is
+            if ($row->filter('[data-online-link-url]')->count() === 0) {
+                // A row without a link: no QR, "Create link" for just this person
+                self::assertCount(0, $row->filter('[data-online-link-qr]'));
+                self::assertSame('Create link for ' . $name, $row->filter('[data-online-link-regenerate]')->attr('aria-label'));
+
+                return;
+            }
+
             // No QR drawn on the page (hundreds of rows) - each row opens its own card of the QR sheet
             self::assertCount(0, $row->filter('svg'));
             self::assertSame(self::LINKS . '/qr-sheet?participant=' . $id, $row->filter('[data-online-link-qr]')->attr('href'));
             self::assertSame('QR code of the personal link of ' . $name, $row->filter('[data-online-link-qr]')->attr('aria-label'));
-            // Every button says whose link it is
             self::assertSame('Copy the personal link of ' . $name, $row->filter('[data-online-link-copy]')->attr('aria-label'));
             self::assertSame('New link for ' . $name, $row->filter('[data-online-link-regenerate]')->attr('aria-label'));
             self::assertSame('csrf-token', $row->filter('form input[name="_token"]')->attr('value'));
@@ -194,15 +204,14 @@ final class OnlineLinksControllerTest extends WebTestCase
         $csv = (string) $response->getContent();
         self::assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $lines = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), explode("\n", trim(substr($csv, 3))));
-        $nora = $this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN);
-        self::assertNotNull($nora, 'the CSV gives the missing links too');
+        // Nora has no link yet: not in the CSV - and downloading it gave her none
+        self::assertNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
 
         // Links without a language (stream RP): each participant's page speaks their own, never the organiser's page's
         self::assertSame([
             ['Name', 'Personal link'],
             // Text, never a formula
             ['\'=HYPERLINK("http://example.com","Arthur")', 'http://localhost/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS],
-            ['Nora Notoken', 'http://localhost/compete/' . $nora],
             ['Olivia Online', 'http://localhost/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED],
         ], $lines);
 
@@ -222,8 +231,10 @@ final class OnlineLinksControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertNeverCached($browser);
-        self::assertCount(3, $crawler->filter('[data-online-qr-card]'));
-        self::assertSame('3 cards', $crawler->filter('[data-online-qr-count]')->text());
+        // Everybody going with a link - Nora has none yet, and printing the sheet gives her none
+        self::assertCount(2, $crawler->filter('[data-online-qr-card]'));
+        self::assertSame('2 cards', $crawler->filter('[data-online-qr-count]')->text());
+        self::assertCount(0, $crawler->filter('[data-online-qr-card="' . OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN . '"]'));
 
         $olivia = $crawler->filter('[data-online-qr-card="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]');
         self::assertStringContainsString('Olivia Online', $olivia->text());
@@ -242,6 +253,53 @@ final class OnlineLinksControllerTest extends WebTestCase
             static fn (Crawler $card): string => (string) $card->attr('data-online-qr-card'),
         ));
         self::assertSame('1 card', $crawler->filter('[data-online-qr-count]')->text());
+    }
+
+    public function testViewingTheLinksCreatesNoLink(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $before = $this->tokens($browser);
+        self::assertNull($before[OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
+
+        // The page, the CSV, the whole QR sheet and one card of it - all GETs, none of them writes
+        foreach ([self::LINKS, self::LINKS . '.csv', self::LINKS . '/qr-sheet', self::LINKS . '/qr-sheet?participant=' . OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSame($before, $this->tokens($browser), $url . ' wrote a personal link');
+        }
+    }
+
+    public function testTheMissingLinksAreCreatedWhenTheOrganiserAsks(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', self::LINKS);
+
+        $browser->submit($crawler->filter('[data-online-links-missing] form')->form());
+
+        self::assertResponseRedirects(self::LINKS, 303);
+        $nora = $this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN);
+        self::assertNotNull($nora);
+        self::assertTrue(OnlineToken::looksValid($nora));
+        // The links already given stay
+        self::assertSame(OnlineRoundsFixture::TOKEN_CONNECTED, $this->token($browser, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+
+        $crawler = $browser->followRedirect();
+        self::assertStringContainsString('1 person has a personal link now.', $crawler->filter('.alert-success')->text());
+        self::assertSame('http://localhost/en/compete/' . $nora, $this->links($crawler)[OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
+        // Nobody misses one any more
+        self::assertCount(0, $crawler->filter('[data-online-links-missing]'));
+
+        // A forged token changes nothing
+        $this->connection($browser)->executeStatement('UPDATE competition_participant SET online_token = NULL, online_token_created_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN]);
+        $browser->request('POST', self::LINKS . '/create-missing', ['_token' => 'forged']);
+        self::assertResponseRedirects(self::LINKS, 303);
+        self::assertNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
+
+        // Another event's organiser cannot
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('POST', self::LINKS . '/create-missing', ['_token' => 'csrf-token']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->token($browser, OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN));
     }
 
     public function testANewLinkReplacesTheOldOne(): void
@@ -359,7 +417,8 @@ final class OnlineLinksControllerTest extends WebTestCase
         $links = [];
 
         $crawler->filter('[data-online-link]')->each(static function (Crawler $row) use (&$links): void {
-            $links[(string) $row->attr('data-online-link')] = (string) $row->filter('[data-online-link-url]')->attr('value');
+            $url = $row->filter('[data-online-link-url]');
+            $links[(string) $row->attr('data-online-link')] = $url->count() > 0 ? (string) $url->attr('value') : '';
         });
 
         return $links;

@@ -6625,6 +6625,7 @@ seating:
       too_few: "Někdo tam sedí u stolu %highest% - zadejte aspoň %highest% názvů."
       no_rounds: "Vyberte aspoň jedno kolo."
 official_results:
+  entered_automatically: "Automaticky (online)"
   qualified: "Postupující"
   result:
     pieces_placed: "%placed% dílků"
@@ -11310,6 +11311,9 @@ online_rounds:
         create_label: "Vytvořit odkaz: %name%"
         regenerate_confirm: "Současný odkaz pro %name% okamžitě přestane fungovat. Vytvořit nový?"
         waitlisted: "{1}Jeden člověk na čekací listině dostane odkaz, jakmile bude mít místo.|[2,4]%count% lidé na čekací listině dostanou odkazy, jakmile budou mít místo.|[0,Inf[%count% lidí na čekací listině dostane odkazy, jakmile budou mít místo."
+        missing: "{1}Jeden člověk, který jde, zatím nemá osobní odkaz.|[2,4]%count% lidé, kteří jdou, zatím nemají osobní odkaz.|[0,Inf[%count% lidí, kteří jdou, zatím nemá osobní odkaz."
+        create_missing: "Vytvořit chybějící odkazy"
+        captains_link: "Soutěží přes odkaz kapitána týmu"
         open_my_page: "Otevřít mou soutěžní stránku"
         sheet:
             column: "Osobní odkaz"
@@ -11330,6 +11334,7 @@ online_rounds:
         flash:
             regenerated: "%name% má nový osobní odkaz. Starý už nefunguje."
             created: "%name% teď má osobní odkaz."
+            created_missing: "{0}Všichni, kdo jdou, už osobní odkaz mají.|{1}Jeden člověk teď má osobní odkaz.|[2,4]%count% lidé teď mají osobní odkaz.|[5,Inf[%count% lidí teď má osobní odkaz."
             waitlisted: "%name% je na čekací listině - odkaz dostane spolu s místem."
             expired: "Stránka byla otevřená příliš dlouho. Zkuste to prosím znovu."
             not_used: "Žádné kolo této události nepoužívá online časomíru - osobní odkaz by nic neotevřel."

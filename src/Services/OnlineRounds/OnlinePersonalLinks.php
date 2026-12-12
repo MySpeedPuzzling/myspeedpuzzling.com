@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -15,8 +16,10 @@ use SpeedPuzzling\Web\Value\OnlineToken;
  * Gives personal links (OnlineToken, docs/features/online-competitions/README.md §5.4) - only to participants who are
  * going (removed and waitlisted ones get none: a link is the access right, and they do not compete), only one each (a
  * link once given stays - RegenerateOnlineToken replaces it):
- * - giveMissing(): everybody going without one - when online timing is turned on (EnableOnlineRound) and for the people
- *   the organiser adds later, when they open the links page, its CSV or QR sheet (GenerateOnlineTokens);
+ * - giveMissing(): everybody going without one (but the partners of a join-link pair/team - OnlineJoinLinkPartner: their
+ *   team competes on the captain's link) - when online timing is turned on (EnableOnlineRound), on the links page's
+ *   "Create the missing links" (GenerateOnlineTokens), and through giveMissingIfOnlineTimingIsUsed() right after the
+ *   organiser adds people (ApplyParticipantSheetChanges, ApplyParticipantImport). Never when a page is only viewed;
  * - giveOwnLink(): a participant whose row is their player's own (the link confirmed - "I'm going",
  *   JoinCompetitionHandler) gets theirs the moment they go: at the join, or when promoted from the waitlist
  *   (PromoteParticipantFromWaitlistHandler) - nobody hands it to them, the event page does ("Open my competition page").
@@ -43,6 +46,27 @@ readonly final class OnlinePersonalLinks
         }
 
         return $given;
+    }
+
+    /**
+     * giveMissing() for an online event a round of which uses online timing - nothing (not even a statement) for any
+     * other event. The caller has flushed the people it added: the query reads the database.
+     *
+     * @return int how many participants got a link
+     */
+    public function giveMissingIfOnlineTimingIsUsed(Competition $competition, DateTimeImmutable $now): int
+    {
+        if (EventIsOnline::of($competition) === false) {
+            return 0;
+        }
+
+        $competitionId = $competition->id->toString();
+
+        if ($this->onlineRoundRepository->ofCompetition($competitionId) === []) {
+            return 0;
+        }
+
+        return $this->giveMissing($competitionId, $now);
     }
 
     /**

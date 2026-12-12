@@ -134,8 +134,9 @@ readonly final class OnlineResultConfirmation
 
     /**
      * @param array{RoundEntryResult, null|int, OnlineConfirmedSource} $decision decide()'s answer
-     * @param Player $actor the player the official result's write is credited to (the reviewer; for the automatic
-     *                      confirmation the organiser who turned online timing on)
+     * @param Player $actor the player the official result's write goes through (the reviewer, credited as its "entered
+     *                      by"; for the automatic confirmation the organiser who turned online timing on - it only
+     *                      authorises the write, the result's "entered by" stays empty: OnlineAutomaticResult)
      * @param null|Player $reviewer null = the automatic confirmation
      *
      * @throws OnlineResultRefused nothing was written
@@ -172,6 +173,8 @@ readonly final class OnlineResultConfirmation
             ],
             // The review writes results only
             resultsOnly: true,
+            // The automatic confirmation: the puzzler's own tap entered it - the actor only authorises the write
+            enteredAutomatically: $reviewer === null,
         ));
 
         $outcome = $recorded->outcomes[0] ?? throw new \LogicException('The official results write path answers every change.');

@@ -9199,6 +9199,7 @@ api_usage:
         per_status: "Per status"
 
 official_results:
+    entered_automatically: "Automatic (online)"
     qualified: "Qualified"
     waitlist_note:
         text: "{1}One person on the waitlist is in this round - give them a spot to include them.|[0,Inf[%count% people on the waitlist are in this round - give them a spot to include them."
@@ -11558,6 +11559,9 @@ online_rounds:
         create_label: "Create link for %name%"
         regenerate_confirm: "The current link of %name% will stop working at once. Create a new one?"
         waitlisted: "{1}1 person on the waitlist gets their link once they have a spot.|[0,Inf[%count% people on the waitlist get their links once they have a spot."
+        missing: "{1}1 person who is going has no personal link yet.|[0,Inf[%count% people who are going have no personal link yet."
+        create_missing: "Create the missing links"
+        captains_link: "Competes on the team captain's link"
         open_my_page: "Open my competition page"
         sheet:
             column: "Personal link"
@@ -11578,6 +11582,7 @@ online_rounds:
         flash:
             regenerated: "%name% has a new personal link. The old one no longer works."
             created: "%name% has a personal link now."
+            created_missing: "{0}Everybody going already has a personal link.|{1}1 person has a personal link now.|[2,Inf[%count% people have a personal link now."
             waitlisted: "%name% is on the waitlist - their link comes with a spot."
             expired: "The page was open for too long. Please try again."
             not_used: "No round of this event uses online timing - a personal link would open nothing."

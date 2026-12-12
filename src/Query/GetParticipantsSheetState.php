@@ -517,6 +517,7 @@ SQL,
      */
     private function places(string $competitionId, array $soloRounds, array $pickRounds, array $divisionRounds): array
     {
+        $automaticPlace = OnlineAutomaticResult::sql('cpr.id', 'cpr');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -537,7 +538,8 @@ SELECT
     entered_by.code AS entered_by_code
 FROM competition_participant_round cpr
 INNER JOIN competition_round cr ON cr.id = cpr.round_id
-LEFT JOIN player entered_by ON entered_by.id = cpr.result_entered_by_id
+-- A result online timing recorded by itself (the puzzler's tap) is nobody's entry - never the organiser's (OnlineAutomaticResult)
+LEFT JOIN player entered_by ON entered_by.id = cpr.result_entered_by_id AND NOT {$automaticPlace}
 WHERE cr.competition_id = :competitionId
 ORDER BY cpr.id
 SQL,
@@ -580,6 +582,7 @@ SQL,
      */
     private function teams(string $competitionId, array $pickRounds, array $divisionRounds): array
     {
+        $automaticTeam = OnlineAutomaticResult::sql('ct.online_captain_round_id', 'ct');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -599,7 +602,7 @@ SELECT
     entered_by.code AS entered_by_code
 FROM competition_team ct
 INNER JOIN competition_round cr ON cr.id = ct.round_id
-LEFT JOIN player entered_by ON entered_by.id = ct.result_entered_by_id
+LEFT JOIN player entered_by ON entered_by.id = ct.result_entered_by_id AND NOT {$automaticTeam}
 WHERE cr.competition_id = :competitionId
 -- Ids are UUIDv7 for teams created on the site: the order they were made in
 ORDER BY ct.id

@@ -6551,6 +6551,7 @@ seating:
       too_few: "Allí alguien está en la mesa %highest%: indica al menos %highest% nombres."
       no_rounds: "Elige al menos una ronda."
 official_results:
+  entered_automatically: "Automático (en línea)"
   qualified: "Clasificado"
   result:
     pieces_placed: "%placed% pzs"
@@ -11312,6 +11313,9 @@ online_rounds:
         create_label: "Crear enlace para %name%"
         regenerate_confirm: "El enlace actual de %name% dejará de funcionar al instante. ¿Crear uno nuevo?"
         waitlisted: "{1}1 persona en la lista de espera recibirá su enlace cuando consiga una plaza.|[0,Inf[%count% personas en la lista de espera recibirán su enlace cuando consigan una plaza."
+        missing: "{1}1 persona que participa aún no tiene enlace personal.|[0,Inf[%count% personas que participan aún no tienen enlace personal."
+        create_missing: "Crear los enlaces que faltan"
+        captains_link: "Compite con el enlace del capitán del equipo"
         open_my_page: "Abrir mi página de competición"
         sheet:
             column: "Enlace personal"
@@ -11332,6 +11336,7 @@ online_rounds:
         flash:
             regenerated: "%name% tiene un enlace personal nuevo. El anterior ya no funciona."
             created: "%name% ya tiene un enlace personal."
+            created_missing: "{0}Todos los que participan ya tienen enlace personal.|{1}1 persona ya tiene enlace personal.|[2,Inf[%count% personas ya tienen enlace personal."
             waitlisted: "%name% está en la lista de espera: recibirá su enlace cuando consiga una plaza."
             expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
             not_used: "Ninguna ronda de este evento usa cronometraje en línea: un enlace personal no abriría nada."

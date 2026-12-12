@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotManaged;
@@ -27,6 +28,7 @@ readonly final class PromoteParticipantFromWaitlistHandler
         private CompetitionRegistrationMailer $registrationMailer,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private ClockInterface $clock,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -50,8 +52,14 @@ readonly final class PromoteParticipantFromWaitlistHandler
         $participant->promoteFromWaitlist();
 
         // A player who joined by themselves gets their personal link with the spot - on the event page
-        // (docs/features/online-competitions/README.md §5.4); an organiser's row gets it on the personal links page
-        $this->onlinePersonalLinks->giveOwnLink($participant, $this->clock->now());
+        // (docs/features/online-competitions/README.md §5.4); anybody else going without one gets it now too, never
+        // later as a side effect of a page view (the partners of a join-link pair/team excepted - OnlineJoinLinkPartner).
+        // The query reads the database: the promotion is flushed first (inside the middleware's transaction, under the
+        // event's lock)
+        if ($this->onlinePersonalLinks->giveOwnLink($participant, $this->clock->now()) === false && $participant->onlineToken === null) {
+            $this->entityManager->flush();
+            $this->onlinePersonalLinks->giveMissingIfOnlineTimingIsUsed($participant->competition, $this->clock->now());
+        }
 
         $this->registrationMailer->send($participant, RegistrationEmail::Promoted);
     }

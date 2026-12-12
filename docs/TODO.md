@@ -4,6 +4,19 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online timing - links from a page view, automatic results' "entered by" (`docs/features/online-competitions/join-link.md` "As built: no links from a page view, automatic results entered by nobody", 2026-12-12)
+
+- [ ] Production, ask Jan first: join-link partners (typed in or picked) who got a personal link when the organiser
+  opened the links page before 2026-12-12 still hold it - their team's compete page says "Any of you can open your
+  own link". Count them (`source = 'join_link'`, `online_token IS NOT NULL`, a non-captain member of a team, no
+  `online_entry` on their row) and, if Jan agrees, clear those tokens (nothing competed through them).
+- [ ] Optional backfill, ask Jan first: `result_entered_by_id` of automatic online results written before 2026-12-12
+  still names the organiser who turned online timing on. Every reader already shows them as "Automatic (online)"
+  (`OnlineAutomaticResult`), so a backfill (set it NULL where the rule holds) is only for tidiness.
+- [ ] The participant claim links have the same GET-that-writes pattern: opening the claim links page / its CSV /
+  claim slips dispatches `GenerateParticipantClaimTokens` (`ParticipantClaimLinkList`). Same fix as the personal links
+  (give them at the add, plus an explicit "Create the missing claim links").
+
 ## Comparison launcher out of the way (`docs/features/player-comparison.md` "Launcher out of the way", 2026-12-12)
 
 - [ ] Walk it on a real Android phone (3-button and gesture navigation) and an iPhone: the pill 12 px above the tab bar, slips away on scroll down, aside tab + back, remembered across tabs; the web on a phone and a desktop

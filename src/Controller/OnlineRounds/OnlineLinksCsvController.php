@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
+use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\Export\SpreadsheetSafeValue;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkList;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,8 +32,7 @@ final class OnlineLinksCsvController extends AbstractController
 {
     public function __construct(
         private readonly CompetitionRepository $competitionRepository,
-        private readonly OnlineRoundRepository $onlineRoundRepository,
-        private readonly OnlineLinkList $onlineLinkList,
+        private readonly GetOnlineLinks $getOnlineLinks,
         private readonly OnlineLinkUrl $onlineLinkUrl,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly TranslatorInterface $translator,
@@ -60,9 +58,8 @@ final class OnlineLinksCsvController extends AbstractController
 
         $competition = $this->competitionRepository->get($competitionId);
         $competitionId = $competition->id->toString();
-        $usesOnlineTiming = $this->onlineRoundRepository->ofCompetition($competitionId) !== [];
 
-        $rows = $this->onlineLinkList->forCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId, $usesOnlineTiming);
+        $rows = $this->getOnlineLinks->ofCompetition($competitionId, $this->retrieveLoggedUserProfile->getProfile()?->playerId);
         // A "Team" column only when somebody competes in a pair/team (join-link.md §3.3) - a solo event's CSV stays as it was
         $withTeams = array_any($rows, static fn (OnlineLinkRow $row): bool => $row->teams !== []);
 

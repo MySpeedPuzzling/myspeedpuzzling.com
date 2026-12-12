@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportNotApplicable;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Message\ApplyParticipantImport;
+use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\ParticipantImportResult;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
@@ -28,6 +32,9 @@ readonly final class ApplyParticipantImportHandler
         private CompetitionRepository $competitionRepository,
         private ParticipantImportPlanner $planner,
         private ParticipantImportApplier $applier,
+        private OnlinePersonalLinks $onlinePersonalLinks,
+        private EntityManagerInterface $entityManager,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -38,7 +45,7 @@ readonly final class ApplyParticipantImportHandler
      */
     public function __invoke(ApplyParticipantImport $message): ParticipantImportResult
     {
-        $this->competitionRepository->get($message->competitionId);
+        $competition = $this->competitionRepository->get($message->competitionId);
 
         $mode = ParticipantImportMode::tryFrom($message->mode) ?? throw new ParticipantImportNotApplicable();
 
@@ -57,6 +64,16 @@ readonly final class ApplyParticipantImportHandler
             throw new ParticipantImportNotApplicable();
         }
 
-        return $this->applier->apply($message->competitionId, $plan);
+        $result = $this->applier->apply($message->competitionId, $plan);
+
+        // The people imported into an event using online timing get their personal links now, not when a page is viewed
+        // (docs/features/online-competitions/README.md §5.4) - the query reads the database, so the import is flushed
+        // first (inside the middleware's transaction, under the event's lock)
+        if (EventIsOnline::of($competition)) {
+            $this->entityManager->flush();
+            $this->onlinePersonalLinks->giveMissingIfOnlineTimingIsUsed($competition, $this->clock->now());
+        }
+
+        return $result;
     }
 }

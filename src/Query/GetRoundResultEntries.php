@@ -123,6 +123,7 @@ SQL, [
             resultEnteredAt: $entry->resultEnteredAt,
             resultEnteredById: $entry->resultEnteredById,
             resultEnteredByName: $entry->resultEnteredByName,
+            resultEnteredAutomatically: $entry->resultEnteredAutomatically,
             playerIsPrivate: $entry->playerIsPrivate,
             puzzles: $entry->puzzles,
             puzzlesUsed: $puzzlesUsed ?? $entry->puzzlesUsed,
@@ -191,6 +192,7 @@ SQL, [
     private function people(string $roundId, array $divisions): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
+        $automatic = OnlineAutomaticResult::sql('cpr.id', 'cpr');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -204,6 +206,7 @@ SELECT
     cpr.result_entered_by_id,
     entered_by.name AS entered_by_name,
     entered_by.code AS entered_by_code,
+    {$automatic} AS entered_automatically,
     cpr.qualified_at,
     cpr.result_puzzles,
     cpr.division_id,
@@ -225,7 +228,7 @@ SQL,
 
         $entries = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, qualified_at: null|string, result_puzzles: null|string, division_id: null|string, participant_id: string, participant_name: string, participant_country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_is_private: null|bool} $row */
+            /** @var array{id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string, participant_id: string, participant_name: string, participant_country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_is_private: null|bool} $row */
             $entries[] = new RoundResultEntry(
                 ref: RoundEntryRef::participantRound($row['id']),
                 kind: RoundResultEntry::KIND_PERSON,
@@ -243,8 +246,10 @@ SQL,
                 rank: null,
                 qualifiedAt: self::date($row['qualified_at']),
                 resultEnteredAt: self::date($row['result_entered_at']),
-                resultEnteredById: $row['result_entered_by_id'],
-                resultEnteredByName: $row['entered_by_name'] ?? self::code($row['entered_by_code']),
+                // Recorded by the puzzler's own tap (online timing) - never credited to the organiser the write went through
+                resultEnteredById: $row['entered_automatically'] ? null : $row['result_entered_by_id'],
+                resultEnteredByName: $row['entered_automatically'] ? null : ($row['entered_by_name'] ?? self::code($row['entered_by_code'])),
+                resultEnteredAutomatically: $row['entered_automatically'],
                 playerIsPrivate: $row['player_is_private'] === true,
                 puzzles: RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 missingPieces: $row['result_missing_pieces'],
@@ -263,6 +268,8 @@ SQL,
      */
     private function teams(string $roundId, null|string $lineupsOf, array $divisions): array
     {
+        // A pair's/team's online entry is on its captain's row
+        $automatic = OnlineAutomaticResult::sql('ct.online_captain_round_id', 'ct');
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
@@ -277,6 +284,7 @@ SELECT
     ct.result_entered_by_id,
     entered_by.name AS entered_by_name,
     entered_by.code AS entered_by_code,
+    {$automatic} AS entered_automatically,
     ct.qualified_at,
     ct.result_puzzles,
     ct.division_id
@@ -340,7 +348,7 @@ SQL,
 
         $entries = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, qualified_at: null|string, result_puzzles: null|string, division_id: null|string} $row */
+            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string} $row */
             $teamMembers = $members[$row['id']] ?? [];
             $countries = [];
             foreach ($teamMembers as $member) {
@@ -366,8 +374,10 @@ SQL,
                 rank: null,
                 qualifiedAt: self::date($row['qualified_at']),
                 resultEnteredAt: self::date($row['result_entered_at']),
-                resultEnteredById: $row['result_entered_by_id'],
-                resultEnteredByName: $row['entered_by_name'] ?? self::code($row['entered_by_code']),
+                // Recorded by the puzzler's own tap (online timing) - never credited to the organiser the write went through
+                resultEnteredById: $row['entered_automatically'] ? null : $row['result_entered_by_id'],
+                resultEnteredByName: $row['entered_automatically'] ? null : ($row['entered_by_name'] ?? self::code($row['entered_by_code'])),
+                resultEnteredAutomatically: $row['entered_automatically'],
                 puzzles: RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 lineupId: $lineupsOf !== null && isset($lineupMembers[$row['id']]) ? CompetitionLineupId::of($lineupsOf, $lineupMembers[$row['id']]) : null,
                 missingPieces: $row['result_missing_pieces'],

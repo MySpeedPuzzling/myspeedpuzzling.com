@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\ParticipantSheetChangeReceiptRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\AppliedParticipantSheetChanges;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantsSheet\SheetChangesPlanner;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -53,6 +54,7 @@ readonly final class ApplyParticipantSheetChangesHandler
         private ParticipantImportApplier $applier,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private OnlinePersonalLinks $onlinePersonalLinks,
     ) {
     }
 
@@ -113,6 +115,13 @@ readonly final class ApplyParticipantSheetChangesHandler
         // The version after this write needs the write in the database - inside the middleware's transaction, still
         // under the lock, so it is exactly what this change set left
         $this->entityManager->flush();
+
+        // Somebody added (or given a spot back) on an event using online timing gets their personal link now - never
+        // later as a side effect of a page view (docs/features/online-competitions/README.md §5.4)
+        if ($plan->operations->isEmpty() === false && $this->onlinePersonalLinks->giveMissingIfOnlineTimingIsUsed($competition, $this->clock->now()) > 0) {
+            $this->entityManager->flush();
+        }
+
         $versionAfter = $this->getVersion->ofCompetition($competitionId);
 
         $applied = new AppliedParticipantSheetChanges(

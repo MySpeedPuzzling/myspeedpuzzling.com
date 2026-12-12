@@ -100,7 +100,8 @@ readonly final class RoundResultsExporter
             $entry->result->seconds,
             $entry->result->piecesPlaced,
             $entry->isQualified() ? $this->translator->trans('results_desk.export.yes') : null,
-            $entry->resultEnteredByName,
+            // Recorded by the puzzler's own tap through online timing - nobody at the desk entered it
+            $entry->resultEnteredAutomatically ? $this->translator->trans('official_results.entered_automatically') : $entry->resultEnteredByName,
             $entry->resultEnteredAt?->setTimezone($zone)->format('Y-m-d H:i:s'),
         ];
     }

@@ -27,14 +27,17 @@ readonly final class OnlineLinkRow
         // The display names of the person's pairs/teams in rounds with online timing (join-link.md §3.3) - empty when solo
         /** @var list<string> */
         public array $teams = [],
+        // A partner of a join-link pair/team (OnlineJoinLinkPartner): the team competes on its captain's link - no own link
+        public bool $joinLinkPartner = false,
     ) {
     }
 
     /**
-     * Going (not on the waitlist) and still without a link - GenerateOnlineTokens gives them one
+     * Going (not on the waitlist) and still without a link - GenerateOnlineTokens gives them one. A partner of a join-link
+     * pair/team lacks nothing: the team's link is its captain's
      */
     public function lacksLink(): bool
     {
-        return $this->waitlisted === false && $this->token === null;
+        return $this->waitlisted === false && $this->token === null && $this->joinLinkPartner === false;
     }
 }

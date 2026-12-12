@@ -12,9 +12,9 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * A personal link for every participant of the event who is going and has none yet - the people the organiser added
- * after online timing was turned on, given when the links page, its CSV or QR sheet opens
- * (docs/features/online-competitions/README.md §5.4). Links already given stay as they are. Refused for an event no
+ * A personal link for every participant of the event who is going and has none yet (the partners of a join-link
+ * pair/team excepted - OnlineJoinLinkPartner) - the links page's "Create the missing links" (online_links_generate,
+ * POST; docs/features/online-competitions/README.md §5.4). Never dispatched by a page view. Links already given stay as they are. Refused for an event no
  * round of which uses online timing (OnlineTimingNotUsed): its links would open nothing.
  */
 #[AsMessageHandler]

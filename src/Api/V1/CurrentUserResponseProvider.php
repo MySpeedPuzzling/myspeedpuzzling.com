@@ -57,6 +57,7 @@ final readonly class CurrentUserResponseProvider implements ProviderInterface
             code: $profile->code,
             avatar: $profile->avatar,
             country: $profile->country,
+            state: $profile->state?->value,
             city: $profile->city,
             bio: $profile->bio,
             facebook: $profile->facebook,

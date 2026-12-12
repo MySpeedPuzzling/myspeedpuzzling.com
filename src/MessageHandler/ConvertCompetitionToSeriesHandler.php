@@ -93,6 +93,7 @@ readonly final class ConvertCompetitionToSeriesHandler
             isDraft: $competition->isDraft,
             eligibility: $competition->eligibility,
         );
+        $series->changeLocationSubdivision($competition->locationState());
         $series->changeEventTypes($competition->eventTypes());
 
         foreach ($competition->maintainers as $maintainer) {

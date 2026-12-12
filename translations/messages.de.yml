@@ -20541,3 +20541,12 @@ notification_settings:
     email:
         saved: "Deine E-Mail-Einstellungen sind gespeichert."
         title: "E-Mail"
+
+
+us_state:
+    label: "Bundesstaat"
+    placeholder: "Wähle deinen Bundesstaat"
+    placeholder_event: "Bundesstaat wählen"
+    help_event: "Nur für Events in den USA - die Eventseite filtert danach."
+    all_states: "Alle Bundesstaaten"
+    filter_label: "Bundesstaat"

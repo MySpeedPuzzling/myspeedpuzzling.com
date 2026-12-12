@@ -43,6 +43,8 @@ readonly final class AddCompetition
         public null|EventTypes $eventTypes = null,
         // "Save as draft" - only its team sees it, no admin e-mail until it is published
         public bool $isDraft = false,
+        // The US state, ISO 3166-2 (docs/features/us-states.md) - kept only with the US as the country
+        public null|string $subdivisionCode = null,
     ) {
     }
 }

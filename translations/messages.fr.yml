@@ -20537,3 +20537,12 @@ notification_settings:
     email:
         saved: "Vos réglages des e-mails sont enregistrés."
         title: "E-mail"
+
+
+us_state:
+    label: "État"
+    placeholder: "Choisis ton État"
+    placeholder_event: "Choisir l'État"
+    help_event: "Uniquement pour les événements aux États-Unis : la page des événements filtre par État."
+    all_states: "Tous les États"
+    filter_label: "État"

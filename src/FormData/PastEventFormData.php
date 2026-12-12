@@ -31,6 +31,9 @@ final class PastEventFormData
 
     public null|string $locationCountryCode = null;
 
+    // The US state, ISO 3166-2 (docs/features/us-states.md)
+    public null|string $subdivisionCode = null;
+
     public bool $partOf = false;
 
     // '' = none, a series id the player may add dates to, or NEW

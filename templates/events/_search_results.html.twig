@@ -4,7 +4,7 @@
    year - and "Nothing found". The browser renders the same lines from the index (events_page_controller.js). #}
 {% set sid = search_ids ?? null %}
 {% set limit = 30 %}
-{% set past_hits = sid is null ? [] : page.index|filter(e => e.st == 'past' and not e.w and e.id in sid and (page.scope.key == 'all' or e.sc == page.scope.key))|reverse %}
+{% set past_hits = sid is null ? [] : page.index|filter(e => e.st == 'past' and not e.w and e.id in sid and page.scope.matchesKey(e.sc))|reverse %}
 <section class="ev-block ev-search-past" aria-labelledby="ev-search-past-title" data-ev-section="search-past" data-events-page-target="searchPast" {{ (searching ?? false) and not (search_nothing ?? false) ? '' : 'hidden' }}>
     <div class="ev-block-head">
         <h2 class="ev-block-title" id="ev-search-past-title">{{ 'events_page.search.past'|trans }}</h2>

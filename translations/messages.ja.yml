@@ -20505,3 +20505,12 @@ notification_settings:
     email:
         saved: "メールの設定を保存しました。"
         title: "メール"
+
+
+us_state:
+    label: "州"
+    placeholder: "州を選択"
+    placeholder_event: "州を選択"
+    help_event: "米国のイベントのみ。イベントページで州ごとに絞り込めます。"
+    all_states: "すべての州"
+    filter_label: "州"

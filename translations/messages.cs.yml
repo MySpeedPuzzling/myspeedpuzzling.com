@@ -20540,3 +20540,12 @@ notification_settings:
     email:
         saved: "Nastavení e-mailů je uložené."
         title: "E-mail"
+
+
+us_state:
+    label: "Stát (USA)"
+    placeholder: "Vyber svůj stát"
+    placeholder_event: "Vyber stát"
+    help_event: "Jen pro akce v USA - stránka akcí podle něj filtruje."
+    all_states: "Všechny státy"
+    filter_label: "Stát"

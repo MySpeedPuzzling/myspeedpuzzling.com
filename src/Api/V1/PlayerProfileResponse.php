@@ -30,7 +30,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
                 summary: 'Public profile of a player',
                 description: 'The player\'s profile page as the API: public profile fields plus the three insight blocks. '
                     . 'A private profile is masked exactly as on the website unless the token belongs to that player: '
-                    . 'name, avatar, country, city, bio, facebook and instagram are null, is_private is true, id, code and '
+                    . 'name, avatar, country, state, city, bio, facebook and instagram are null, is_private is true, id, code and '
                     . 'has_active_membership stay, rating and skill are null and badges is empty - clients render the '
                     . '"Secret puzzler #CODE" label from is_private and code. '
                     . '"rating" is the MSP Rating per piece count (points = the rating the website displays, rank and '
@@ -65,6 +65,8 @@ final class PlayerProfileResponse
         public string $code,
         public null|string $avatar,
         public null|string $country,
+        // ISO 3166-2 (`US-WI`), only for a US profile (docs/features/us-states.md); null when masked
+        public null|string $state,
         public null|string $city,
         public null|string $bio,
         public null|string $facebook,
@@ -89,6 +91,7 @@ final class PlayerProfileResponse
             code: $profile->code,
             avatar: null,
             country: null,
+            state: null,
             city: null,
             bio: null,
             facebook: null,

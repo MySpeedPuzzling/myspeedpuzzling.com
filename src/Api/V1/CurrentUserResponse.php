@@ -49,6 +49,8 @@ final class CurrentUserResponse
         public string $code,
         public null|string $avatar,
         public null|string $country,
+        // ISO 3166-2 (`US-WI`), only for a US profile (docs/features/us-states.md); null when masked
+        public null|string $state,
         public null|string $city,
         public null|string $bio,
         public null|string $facebook,

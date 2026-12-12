@@ -77,6 +77,7 @@ final class EditCompetitionSeriesController extends AbstractController
         $formData->isOnline = $series->isOnline;
         $formData->location = $series->location;
         $formData->locationCountryCode = $series->locationCountryCode;
+        $formData->subdivisionCode = $series->locationState()?->value;
 
         $maintainerIds = [];
         foreach ($series->maintainers as $maintainer) {
@@ -137,6 +138,7 @@ final class EditCompetitionSeriesController extends AbstractController
                         isOnline: $data->isOnline === true,
                         location: $data->isOnline === true ? null : $data->location,
                         locationCountryCode: $data->locationCountryCode,
+                        subdivisionCode: $data->subdivisionCode,
                         logo: $data->logo,
                         maintainerIds: $data->maintainers,
                         eligibility: $data->eligibility,

@@ -61,6 +61,10 @@
                 {% set role_badge = this.isHidden ? null : (player.isAdmin ? 'team' : (player.isModerator ? 'moderator' : null)) %}
                 <div class="player-head-meta">
                     #{{ player.code|upper }}
+                    {#- The US state (docs/features/us-states.md): the code, the full name on hover - masked like the country #}
+                    {%- if player.state is not null and not this.isHidden %}
+                        <span aria-hidden="true">·</span> <span class="player-head-state" title="{{ player.state.label }}, {{ player.countryCode ? player.countryCode.localizedName(app.request.locale) : '' }}"><span class="fi fi-us shadow-custom me-1" aria-hidden="true"></span>{{ player.state.shortCode }}</span>
+                    {%- endif %}
                     {%- if show_member %}
                         <span aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}"><i class="ci-heart-filled" aria-hidden="true"></i> {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member"><i class="ci-heart-filled" aria-hidden="true"></i> {{ 'player_header.member'|trans }}</span>{% endif %}
                     {%- endif %}

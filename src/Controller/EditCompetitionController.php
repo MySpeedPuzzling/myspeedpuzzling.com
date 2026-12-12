@@ -155,6 +155,7 @@ final class EditCompetitionController extends AbstractController
                         resultsLink: $data->resultsLink,
                         location: $data->isOnline === true ? null : $data->location,
                         locationCountryCode: $data->locationCountryCode,
+                        subdivisionCode: $data->subdivisionCode,
                         // An online event keeps its dates too - an edition of an online series always is one
                         dateFrom: $data->dateFrom,
                         dateTo: $data->dateTo,

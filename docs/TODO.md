@@ -218,6 +218,14 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Maybe: a gift announcement for Mother's/Father's day (a new `AnnouncementModal` case - each case is once per player ever)
 - [x] Santa Claus achievement backfill on production (2026-12-10, after the #736 deploy): 3 purchases → 3 badges, unrevealed, dated at the payment
 
+## US states (`docs/features/us-states.md`, #714, 2026-12-09)
+
+- [ ] Walk the State select (edit profile, finish profile, wizard, edit event/series) and the events page state chips in a browser and both apps
+- [ ] Run the backfill dry run on production with Jan, then `--apply` if the list looks right
+- [ ] Leaderboards / ladders by state (snapshot key + route per state) - if organisers ask
+- [ ] `state` in API v1 series list and player connections
+- [ ] State names translated or English in every locale (Jan)
+
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in
   Sentry `android` / Play vitals

@@ -23,9 +23,9 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 | Sizes | top 3, counts only | every size: count bar, relax, best, average, pieces |
 | Brands | top 3 | every brand with bars and the brands new to the player |
 | Activity chart | - | puzzles / time / pieces per day, month or year; a bar opens its month/year |
-| Personal bests | - | new fastest times per size in the period, with the time they beat |
+| Personal bests | - | new fastest times per size in the period, with the time they beat and the puzzle's picture |
 | How the puzzles were solved | - | 1st tries, unboxed, at events, relax, with a photo; a row filters the page |
-| Records | - | biggest puzzle, busiest day, most solved puzzle, different puzzles |
+| Records | - | biggest puzzle, busiest day, most solved puzzle (with its picture), different puzzles |
 | Filters | - (locked button opens the members modal) | size, brand, 1st tries, unboxed, events/home, timed/relax |
 
 - Deltas (D2) only on the volume tiles: more is not always "better" for times, so no colours on times.

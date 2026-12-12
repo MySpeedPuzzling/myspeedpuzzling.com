@@ -348,7 +348,9 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
 ### Release - what (`ReleaseHiddenResult`, sync, `HandledOutsideTransaction` + `SerializedByLock`)
 1. Not waiting / not due (unless "Show now": `evenIfNotDue`) → nothing / still waiting. The payload is read inside the
    guard: one it can not read (an unknown version) = `needs_attention` / `refused` + warning, never an exception (the
-   delayed message would end in the failed transport).
+   delayed message would end in the failed transport). Such a row never blocks anything else: the form's checks and
+   `SaveHiddenResultHandler` read `HiddenResult::readablePayload()` (null = not a waiting first try), Delete still
+   deletes it (its photos stay, warning), the block reads its keys in SQL (a missing key = empty, never a throw).
 2. A result with the row's id in `solving_time_graveyard` (`SolvingTimeGraveyardRepository::holds()`: shown before, the
    release broke off before the row went, and its owner deleted it since) → the row and its objects go, **nothing is
    added again**.
@@ -366,7 +368,8 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
    are logged (info), the owner is not told (open question).
 7. `FinishHiddenResultRelease` deletes the row and writes `HiddenResultShown` (`target_solving_time_id` = the result);
    `DeleteHiddenResultObjects` (async) deletes **only the copies handed over** (the cover given to the add, photos 2-5
-   put into the photo stash); any other stays in storage with a warning (a twin saved by the add's safety net keeps
+   once the photo row saved them without a word - any warning of the row keeps all their copies, a photo might sit only
+   in the 24-hour stash); any other stays in storage with a warning (a twin saved by the add's safety net keeps
    its own photos, so its copies stay too).
 
 Refusals (the add's exception, unwrapped; the entity manager is cleared or reset before anything else is written):

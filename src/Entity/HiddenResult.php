@@ -133,9 +133,25 @@ class HiddenResult
         $this->createdAt = $createdAt;
     }
 
+    /**
+     * @throws \Throwable a stored form this code can not read (an unknown version)
+     */
     public function payload(): HiddenResultPayload
     {
         return HiddenResultPayload::fromArray($this->payload);
+    }
+
+    /**
+     * The payload, or null when it can not be read - for the readers that must keep working past one bad row (the add
+     * form's checks, Delete); the release parks such a row for its owner.
+     */
+    public function readablePayload(): null|HiddenResultPayload
+    {
+        try {
+            return $this->payload();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function isTrackedBy(string $playerId): bool

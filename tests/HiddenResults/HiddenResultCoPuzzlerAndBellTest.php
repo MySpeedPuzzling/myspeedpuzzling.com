@@ -55,6 +55,25 @@ final class HiddenResultCoPuzzlerAndBellTest extends WebTestCase
         self::assertNull($this->resultRow($id));
     }
 
+    public function testThePuzzleACompetitionKeepsSecretFromTheCoPuzzlerIsNotNamed(): void
+    {
+        $id = $this->saveHidden(payloadOverrides: ['groupPlayers' => ['#' . $this->codeOf(PlayerFixture::PLAYER_WITH_FAVORITES)]]);
+        $name = self::text($this->db()->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_1500_02]));
+        // The puzzle became a secret (not yet approved) competition puzzle of somebody else meanwhile
+        $this->db()->executeStatement('UPDATE puzzle SET hide_until = :later, approved = false, added_by_user_id = :other WHERE id = :id', [
+            'other' => PlayerFixture::PLAYER_PRIVATE,
+            'later' => $this->clock()->now()->modify('+10 days')->format('Y-m-d H:i:s'),
+            'id' => PuzzleFixture::PUZZLE_1500_02,
+        ]);
+
+        $block = $this->ownBlockOf(PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        self::assertStringContainsString('data-hidden-result-id="' . $id . '"', $block);
+        self::assertStringContainsString('A puzzle kept secret for now', $block);
+        self::assertStringNotContainsString($name, $block);
+        self::assertStringNotContainsString('<img', $block);
+    }
+
     public function testATrackerTheCoPuzzlerBlocksIsLeftOut(): void
     {
         $id = $this->saveHidden(

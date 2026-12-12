@@ -15,6 +15,10 @@ use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Exceptions\StopwatchNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Message\DeleteHiddenResult;
+use SpeedPuzzling\Web\Message\StoreResultPhotos;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
@@ -84,6 +88,66 @@ final class HiddenResultReleaseSafetyTest extends KernelTestCase
             $this->asyncTransport()->getSent(),
             static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof DeleteHiddenResultObjects,
         ));
+    }
+
+    public function testPhotosThePhotoRowCouldNotSaveKeepTheirCopies(): void
+    {
+        $until = $this->inDays(1);
+        $stashed = self::getContainer()->get(PhotoStash::class)->keep($this->jpeg(), PlayerFixture::PLAYER_REGULAR);
+        self::assertNotNull($stashed);
+        $id = $this->saveHidden(
+            $until,
+            cover: $this->jpeg(),
+            photoRefs: [ResultPhotoRef::form()->toString(), ResultPhotoRef::upload($stashed->token)->toString()],
+        );
+        $payload = $this->jsonOf($id);
+        self::assertIsArray($payload['cover']);
+        self::assertIsArray($payload['photos']);
+        self::assertIsArray($payload['photos'][0]);
+        $cover = self::text($payload['cover']['path']);
+        $second = self::text($payload['photos'][0]['path']);
+        $this->asyncTransport()->reset();
+        $this->moveClockTo($until->releaseAt->modify('+1 second'));
+
+        // Saving photos 2-5 breaks (storage, a bug) after the result is added
+        $outcome = $this->handlerWith(StoreResultPhotos::class, new \RuntimeException('Storage hiccup'))(new ReleaseHiddenResult($id));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+
+        self::assertSame(HiddenResultReleaseOutcome::Released, $outcome);
+        self::assertNotNull($this->resultRow($id), 'The result is shown.');
+        $deleted = [];
+
+        foreach ($this->asyncTransport()->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof DeleteHiddenResultObjects) {
+                $deleted = [...$deleted, ...$message->paths];
+            }
+        }
+
+        self::assertSame([$cover], $deleted, 'Only the cover the add took is deleted - the second photo\'s copy stays.');
+        self::assertNotContains($second, $deleted);
+    }
+
+    public function testARowWithAStoredFormThatCanNotBeReadNeverBlocksTheFormAndCanBeDeleted(): void
+    {
+        $id = $this->saveHidden(payloadOverrides: ['firstAttempt' => true]);
+        $this->db()->executeStatement("UPDATE hidden_result SET payload = jsonb_set(payload, '{v}', '99') WHERE id = :id", ['id' => $id]);
+
+        // The next hidden result (also a first try of another puzzle) is still accepted
+        $next = $this->saveHidden(puzzleId: PuzzleFixture::PUZZLE_1000_04, payloadOverrides: ['firstAttempt' => true]);
+        self::assertNotNull($this->hiddenRow($next));
+
+        // The owner's block still shows it
+        self::assertNotSame([], array_filter(
+            self::getContainer()->get(GetHiddenResults::class)->forPlayer(PlayerFixture::PLAYER_REGULAR),
+            static fn ($row): bool => $row->id === $id,
+        ));
+
+        $this->bus()->dispatch(new DeleteHiddenResult($id, PlayerFixture::PLAYER_REGULAR));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+
+        self::assertNull($this->hiddenRow($id));
     }
 
     /**
@@ -195,17 +259,32 @@ final class HiddenResultReleaseSafetyTest extends KernelTestCase
      */
     private function handlerRefusingTheAddWith(\Throwable $refusal): ReleaseHiddenResultHandler
     {
+        return $this->handlerWith(AddPuzzleSolvingTime::class, $refusal);
+    }
+
+    /**
+     * The real handler, with a bus on which $refusedClass is refused with $refusal (wrapped as Messenger does) - every
+     * other message goes through as usual. The photo row's own bus refuses the same (StoreResultPhotos).
+     *
+     * @param class-string $refusedClass
+     */
+    private function handlerWith(string $refusedClass, \Throwable $refusal): ReleaseHiddenResultHandler
+    {
         $container = self::getContainer();
-        $bus = new readonly class ($this->bus(), $refusal) implements MessageBusInterface {
+        $bus = new readonly class ($this->bus(), $refusedClass, $refusal) implements MessageBusInterface {
+            /**
+             * @param class-string $refusedClass
+             */
             public function __construct(
                 private MessageBusInterface $inner,
+                private string $refusedClass,
                 private \Throwable $refusal,
             ) {
             }
 
             public function dispatch(object $message, array $stamps = []): Envelope
             {
-                if ($message instanceof AddPuzzleSolvingTime) {
+                if ($message instanceof $this->refusedClass) {
                     throw new HandlerFailedException(new Envelope($message), [$this->refusal]);
                 }
 
@@ -213,12 +292,22 @@ final class HiddenResultReleaseSafetyTest extends KernelTestCase
             }
         };
 
+        $resultPhotosForm = new ResultPhotosForm(
+            $container->get(PhotoStash::class),
+            $container->get(PuzzleSolvingTimeRepository::class),
+            $bus,
+            $container->get(TranslatorInterface::class),
+            $container->get(LoggerInterface::class),
+            enabled: true,
+            directPhotoUploads: true,
+        );
+
         return new ReleaseHiddenResultHandler(
             $container->get(HiddenResultRepository::class),
             $container->get(HiddenResultPhotoStorage::class),
             $container->get(PhotoStash::class),
             $container->get(CustomValuesOfAddedResult::class),
-            $container->get(ResultPhotosForm::class),
+            $resultPhotosForm,
             $bus,
             $container->get(ManagerRegistry::class),
             $container->get(ClockInterface::class),

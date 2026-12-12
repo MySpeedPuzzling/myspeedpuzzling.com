@@ -128,7 +128,7 @@ readonly final class AddFormHiddenUntil
 
             if ($firstAttempt && $puzzleId !== null) {
                 foreach ($waiting as $other) {
-                    if ($other->puzzle->id->toString() === strtolower($puzzleId) && $other->payload()->firstAttempt) {
+                    if ($other->puzzle->id->toString() === strtolower($puzzleId) && $other->readablePayload()?->firstAttempt === true) {
                         return HiddenUntilCheck::refused(HiddenResultRefused::FIRST_TRY_WAITING);
                     }
                 }

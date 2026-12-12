@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\HiddenResultNotFound;
 use SpeedPuzzling\Web\Message\DeleteHiddenResult;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
@@ -21,6 +22,7 @@ readonly final class DeleteHiddenResultHandler
     public function __construct(
         private HiddenResultRepository $hiddenResultRepository,
         private MessageBusInterface $messageBus,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -30,7 +32,15 @@ readonly final class DeleteHiddenResultHandler
     public function __invoke(DeleteHiddenResult $message): void
     {
         $hiddenResult = $this->hiddenResultRepository->getTrackedBy($message->hiddenResultId, $message->playerId);
-        $paths = $hiddenResult->payload()->storedPaths();
+        $payload = $hiddenResult->readablePayload();
+        $paths = $payload?->storedPaths() ?? [];
+
+        // A stored form this code can not read is still the owner's to delete - its photos (if any) stay in storage
+        if ($payload === null) {
+            $this->logger->warning('A hidden result with a stored form that can not be read was deleted - its photos stay', [
+                'hidden_result_id' => $message->hiddenResultId,
+            ]);
+        }
 
         $this->hiddenResultRepository->delete($hiddenResult);
 

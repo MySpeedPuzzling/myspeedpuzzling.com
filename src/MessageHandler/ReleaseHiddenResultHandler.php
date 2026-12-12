@@ -345,7 +345,8 @@ readonly final class ReleaseHiddenResultHandler
      * throws; what could not be kept is logged (the owner is not on the page to be told).
      *
      * @param array<string|int, UploadedFile> $photos restoredPhotos()
-     * @return list<string> the stored paths of photos 2-5 handed over (put into the player's photo stash for the save)
+     * @return list<string> the stored paths of photos 2-5 handed over (saved with the result - none when the photo row
+     *     told of any problem)
      */
     private function replayExtras(string $id, string $playerId, HiddenResultPayload $payload, array $photos): array
     {
@@ -382,7 +383,13 @@ readonly final class ReleaseHiddenResultHandler
             $submitted[ResultPhotoRef::INPUT] = $refs;
         }
 
-        $warnings = [...$warnings, ...$this->resultPhotosForm->saveSubmittedValues($submitted, $id, $playerId, newResult: true)];
+        $photoWarnings = $this->resultPhotosForm->saveSubmittedValues($submitted, $id, $playerId, newResult: true);
+        $warnings = [...$warnings, ...$photoWarnings];
+
+        // The photo row told of a problem: photos 2-5 may sit only in the stash (gone in 24 h) - their copies stay
+        if ($photoWarnings !== []) {
+            $handedOver = [];
+        }
 
         if ($warnings !== []) {
             $this->logger->info('A hidden result was shown without some of its extras', [

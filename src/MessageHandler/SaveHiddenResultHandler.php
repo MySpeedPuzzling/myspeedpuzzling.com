@@ -110,7 +110,7 @@ readonly final class SaveHiddenResultHandler
 
         if ($message->payload->firstAttempt) {
             foreach ($waiting as $other) {
-                if ($other->puzzle->id->equals($puzzle->id) && $other->payload()->firstAttempt) {
+                if ($other->puzzle->id->equals($puzzle->id) && $other->readablePayload()?->firstAttempt === true) {
                     throw new HiddenResultRefused(HiddenResultRefused::FIRST_TRY_WAITING);
                 }
             }

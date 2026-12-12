@@ -8957,6 +8957,8 @@ comparison_entry:
     in_comparison_open: "In comparison · Open"
     launcher: "Compare"
     launcher_label: "Open comparison, 1 in your line-up|Open comparison, %count% in your line-up"
+    launcher_aside: "Move the Compare button aside"
+    launcher_back: "Show the Compare button, 1 in your line-up|Show the Compare button, %count% in your line-up"
     flash:
         added: "%name% added to your comparison."
         added_unnamed: "Added to your comparison."

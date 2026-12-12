@@ -501,6 +501,20 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame([null, false, 0], [$gone['launcher'], $gone['launcherClass'], $gone['spacers']]);
     }
 
+    /**
+     * The launcher slipped away while scrolling (`is-away`, comparison_launcher_controller.js) is the same launcher as the
+     * fresh page's: kept as it is, still away - no pill popping up under the reader's thumb. A changed one is replaced.
+     */
+    public function testALauncherThatSlippedAwayIsNotReplacedByTheSameOne(): void
+    {
+        $same = $this->after($this->harness(['scenario' => 'shown-again', 'launcher' => 'Compare 1', 'freshLauncher' => 'Compare 1', 'launcherAway' => true]));
+        self::assertSame('puzzle v2', $same['text']);
+        self::assertSame(['Compare 1', true, true, 1], [$same['launcher'], $same['launcherKept'], $same['launcherAway'], $same['spacers']]);
+
+        $changed = $this->after($this->harness(['scenario' => 'shown-again', 'launcher' => 'Compare 1', 'freshLauncher' => 'Compare 2', 'launcherAway' => true]));
+        self::assertSame(['Compare 2', false, false, 1], [$changed['launcher'], $changed['launcherKept'], $changed['launcherAway'], $changed['spacers']]);
+    }
+
     public function testAPageShownAgainIsNotFetchedTwiceOrWhenItShouldNotBe(): void
     {
         // Fetched a moment ago (a tab switched away and straight back): nothing to bring

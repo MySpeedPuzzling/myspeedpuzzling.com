@@ -1,9 +1,14 @@
 {#
     The comparison launcher (docs/features/player-comparison.md, D2): a pill on the bottom right of every page while any
-    line-up holds somebody other than the viewer - the newest three as mini avatars, "Compare" and how many. Everything
-    comes from the viewer's own profile row (ComparisonLineUp), so it costs no query. base.html.twig renders it and makes
-    room for it under the footer; a page opts out with `{% set hide_comparison_launcher = true %}` (the comparison
-    itself, forms, chats, bottom bars, running clocks).
+    line-up holds somebody other than the viewer - the newest three as mini avatars, "Compare" (from 576 px up) and how
+    many. Everything comes from the viewer's own profile row (ComparisonLineUp), so it costs no query. base.html.twig
+    renders it and makes room for it under the footer; a page opts out with `{% set hide_comparison_launcher = true %}`
+    (the comparison itself, forms, chats, bottom bars, running clocks).
+
+    Out of the way (tester feedback 2026-12-12, D2 "Compact + aside"): the pill slips away while the page scrolls down
+    and comes back on the way up (comparison_launcher_controller.js); its chevron puts it aside as a small tab on the
+    screen's edge - remembered in the cookie ComparisonLineUp::LAUNCHER_ASIDE_COOKIE and rendered so by the server (no
+    blip after a page load), the tab brings it back. Right after "Add to comparison" it is out in full again.
 
     Inputs:
       - line_up: ComparisonLineUp of the signed-in viewer (hasOthers() is true)
@@ -11,31 +16,56 @@
 #}
 {% set count = line_up.count() %}
 {% set kind = line_up.newestKind() %}
+{% set aside_cookie = constant('SpeedPuzzling\\Web\\Results\\ComparisonLineUp::LAUNCHER_ASIDE_COOKIE') %}
+{% set aside = not just_added and app.request.cookies.get(aside_cookie) == '1' %}
 {% if not is_web() %}
     {# No footer in the apps: room under the page's last content instead #}
-    <div class="comparison-launcher-spacer" aria-hidden="true"></div>
+    <div class="comparison-launcher-spacer{{ is_android() ? ' is-android-app' }}" aria-hidden="true"></div>
 {% endif %}
-<a class="comparison-launcher{{ just_added ? ' is-new' }}" href="{{ path('comparison', kind is not null ? {kind: kind.value} : {}) }}"
-   aria-label="{{ 'comparison_entry.launcher_label'|trans({'%count%': count}) }}" data-nosnippet>
-    <span class="comparison-launcher-faces" aria-hidden="true">
-        {%- for subject in line_up.recent() -%}
-            {%- if subject.isTeam() -%}
-                <span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi bi-people-fill"></i></span>
-            {%- elseif subject.isMasked -%}
-                <span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi bi-person-fill"></i></span>
-            {%- else -%}
-                {# Too small for the flag on a photo's corner: the photo, else the round flag, else the initial #}
-                <span class="comparison-launcher-face">
-                    {{- include('_player_avatar.html.twig', {
-                        player_id: subject.ref.id,
-                        name: subject.name,
-                        avatar: subject.avatar,
-                        country_code: subject.avatar is null and subject.countryCode is not null ? subject.countryCode.name : null,
-                    }) -}}
-                </span>
-            {%- endif -%}
-        {%- endfor -%}
-    </span>
-    <span class="comparison-launcher-text">{{ 'comparison_entry.launcher'|trans }}</span>
-    <span class="comparison-launcher-count" aria-hidden="true">{{ count }}</span>
-</a>
+{# The parts a state does not show are `display: none` (_comparison-entry.scss): out of the tab order and away from
+   screen readers without an attribute the script would have to keep in step.
+   The Android app's web view ends above the native tab bar, yet its env(safe-area-inset-bottom) still holds the system
+   navigation bar under that tab bar (the shell passes the bottom inset on - SideInsets.kt): there the pill keeps no room
+   for it, or it floats a navigation bar's height above the tab bar #}
+<div class="comparison-launcher{{ just_added ? ' is-new' }}{{ aside ? ' is-aside' }}{{ is_android() ? ' is-android-app' }}"
+     data-controller="comparison-launcher"
+     data-comparison-launcher-cookie-value="{{ aside_cookie }}"
+     data-comparison-launcher-remember-url-value="{{ path('comparison_launcher_aside') }}"
+     data-nosnippet>
+    <a class="comparison-launcher-link" href="{{ path('comparison', kind is not null ? {kind: kind.value} : {}) }}"
+       aria-label="{{ 'comparison_entry.launcher_label'|trans({'%count%': count}) }}"
+       data-comparison-launcher-target="pill">
+        <span class="comparison-launcher-faces" aria-hidden="true">
+            {%- for subject in line_up.recent() -%}
+                {%- if subject.isTeam() -%}
+                    <span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi bi-people-fill"></i></span>
+                {%- elseif subject.isMasked -%}
+                    <span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi bi-person-fill"></i></span>
+                {%- else -%}
+                    {# Too small for the flag on a photo's corner: the photo, else the round flag, else the initial #}
+                    <span class="comparison-launcher-face">
+                        {{- include('_player_avatar.html.twig', {
+                            player_id: subject.ref.id,
+                            name: subject.name,
+                            avatar: subject.avatar,
+                            country_code: subject.avatar is null and subject.countryCode is not null ? subject.countryCode.name : null,
+                        }) -}}
+                    </span>
+                {%- endif -%}
+            {%- endfor -%}
+        </span>
+        <span class="comparison-launcher-text">{{ 'comparison_entry.launcher'|trans }}</span>
+        <span class="comparison-launcher-count" aria-hidden="true">{{ count }}</span>
+    </a>
+    <button type="button" class="comparison-launcher-aside" data-action="comparison-launcher#putAside"
+            aria-label="{{ 'comparison_entry.launcher_aside'|trans }}" title="{{ 'comparison_entry.launcher_aside'|trans }}"
+            data-comparison-launcher-target="asideButton">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="comparison-launcher-tab" data-action="comparison-launcher#bringBack"
+            aria-label="{{ 'comparison_entry.launcher_back'|trans({'%count%': count}) }}"
+            data-comparison-launcher-target="tab">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        <span class="comparison-launcher-count" aria-hidden="true">{{ count }}</span>
+    </button>
+</div>

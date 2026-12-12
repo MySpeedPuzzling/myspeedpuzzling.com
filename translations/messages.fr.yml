@@ -8503,6 +8503,8 @@ comparison_entry:
     in_comparison_open: "Dans la comparaison · Ouvrir"
     launcher: "Comparer"
     launcher_label: "Ouvrir la comparaison, 1 dans votre sélection|Ouvrir la comparaison, %count% dans votre sélection"
+    launcher_aside: "Écarter le bouton Comparer"
+    launcher_back: "Afficher le bouton Comparer, 1 dans votre sélection|Afficher le bouton Comparer, %count% dans votre sélection"
     flash:
         added: "Ajouté à votre comparaison : %name%."
         added_unnamed: "Ajouté à votre comparaison."

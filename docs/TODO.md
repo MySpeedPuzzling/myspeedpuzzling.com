@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Comparison launcher out of the way (`docs/features/player-comparison.md` "Launcher out of the way", 2026-12-12)
+
+- [ ] Walk it on a real Android phone (3-button and gesture navigation) and an iPhone: the pill 12 px above the tab bar, slips away on scroll down, aside tab + back, remembered across tabs; the web on a phone and a desktop
+- [ ] Android shell: consume the bottom system-bar inset in `SideInsets.kt` while the tab bar is shown, so `env(safe-area-inset-bottom)` is 0 in the tab WebViews (today every fixed bottom bar of the site keeps a navigation bar's height too much in the Android app; the launcher works around it on the server with `is-android-app`). Needs a release + a walk of the pages with bottom bars (home feed, chat composer, selection bars, multiscan); then the `is-android-app` workaround can go once old binaries are gone
+- [ ] Confirm the inferred cause with a probe page (`env(safe-area-inset-bottom)` printed) on a 3-button-navigation phone
+
 ## Pair/team predictions - Insights "How you do together" + methodology (`docs/features/pair-team-predictions/README.md` "As built (step 6)", 2026-12-12)
 
 - [ ] Methodology: quote the share of pair/team results inside the "likely" windows only once live `group_shown` rows confirm them (STATUS.md "Gate verdict") - the section says "will be shown once enough real results are in" until then.

@@ -22,7 +22,7 @@ every device), so you keep adding people while browsing and open the comparison 
 | Yourself | You are a row like any other (added automatically the first time you open Solo). Members may remove themselves and compare other people. |
 | At the cap | Adding another one offers a **swap** (never a dead end) - free players and members alike, from the page's add sheet and from the entry points (`?swap=`). Members may swap themselves out; free players stay in their Solo line-up. Free players also get one quiet line about membership. |
 | D1 Results layout (3+ subjects) | **Two views - Table (default, first) and Cards** - behind a segmented switch with icon + text label ("Table", "Cards"; one line at 320 px in all 6 locales: 134-167 px wide, measured 2026-10-03), remembered per player (`player.comparison_view`, default `table`). **Table**: sticky puzzle column, one column per subject, horizontal scroll inside its box, header row pinned under the site header while the page scrolls. **Cards**: per puzzle a ranked mini-leaderboard. With exactly 2 subjects there is no switch - always side-by-side rows (`_duel_rows.html.twig`), following "puzzles to show". **The Duel view (3+) was removed on 2026-10-03 after user feedback**: it listed only what the highlighted pair both solved under a league table counting the whole line-up, so "N puzzles you both solved" and the wins above it never added up, and people did not understand which pair it followed. Every stored `duel` (and every other value - nobody had chosen deliberately yet) was reset to `table` by `Version20261003113151`. |
-| D2 Launcher | **Floating pill** bottom-right on every page except the comparison itself: 3 newest mini avatars + "Compare" + count. Shown once any line-up holds someone other than you. A page opts out with `{% set hide_comparison_launcher = true %}` at its top (read by `base.html.twig`): the comparison, every page whose main content is a form (add/edit time incl. relax/collection, puzzle change proposal, edit profile + its settings and list-settings pages, marketplace/collection/wishlist/lend-borrow forms, feedback/contact/feature-request forms, event/round/series forms, voucher, API access request), a chat (conversation, new message), a bottom bar (multiscan) or a running clock (stopwatches) - the pill would sit over their controls. New form pages add the line too. |
+| D2 Launcher | **Floating pill** bottom-right on every page except the comparison itself: 3 newest mini avatars + "Compare" (from 576 px up) + count; slips away while scrolling down, can be put aside as an edge tab ("Launcher out of the way", 2026-12-12). Shown once any line-up holds someone other than you. A page opts out with `{% set hide_comparison_launcher = true %}` at its top (read by `base.html.twig`): the comparison, every page whose main content is a form (add/edit time incl. relax/collection, puzzle change proposal, edit profile + its settings and list-settings pages, marketplace/collection/wishlist/lend-borrow forms, feedback/contact/feature-request forms, event/round/series forms, voucher, API access request), a chat (conversation, new message), a bottom bar (multiscan) or a running clock (stopwatches) - the pill would sit over their controls. New form pages add the line too. |
 | D3 First tries | Filter is **members-only** (consistent with the profile). Everyone sees the "1st try" badge / "fastest of N tries" on every time, and a line above the list says what every time is: "Each time is their best on that puzzle." / "… their first try on that puzzle." ("best of N" alone was unclear - "which attempts are we comparing?"). |
 | D4 Charts | **Members-only**. Free users get the head-to-head card / league table. |
 | D8 "Someone at your speed" | Members-only "Roll the dice": a random player of similar skill. **Never use the word "rival"** in UI or code (reserved for another feature). |
@@ -286,3 +286,46 @@ is open, nor when the finger lands in an element scrolled itself, in a sideways-
 `touchmove` still cancelable) becomes a pull - other gestures are never prevented. The browser (non-PWA) has no
 pull-to-refresh of ours; `.modal, .modal-body { overscroll-behavior-y: contain }` (app.scss) keeps the sheet's scroll
 from chaining to the page.
+
+### Launcher out of the way (tester feedback, 2026-12-12)
+
+Rebecca (Android app + mobile web): the pill "sits a bit higher [in the app] than it does in the browser and is a bit
+more in the way of things … further down, an option to move or hide it, or just smaller". What changed
+(`templates/comparison_entry/_launcher.html.twig`, `_comparison-entry.scss`, `comparison_launcher_controller.js`):
+
+- **Why it sat higher in the Android app**: the shell's tab hosts end above the native tab bar, but `SideInsets.kt`
+  consumes only the side insets and passes the bottom one (the system navigation bar under the tab bar) on to the
+  WebView, so `env(safe-area-inset-bottom)` there is the navigation bar's height (48 dp with three buttons) although
+  nothing of the page is under it - the pill floated 16 + 48 px above the tab bar (screenshot: ~65 CSS px vs ~16 px in
+  Chrome). Inferred from the layout and the screenshots, not measured with a probe. **Fix on the server** (every
+  installed binary): in the Android app (`is_android()`) the pill and the spacer carry `is-android-app` and keep no
+  room for the inset. iOS keeps it (26+: netted to 0 under the glass bar, native-chrome.md "Glass tab bar"), the web
+  too. The other fixed bottom bars of the site have the same extra room in the Android app; the shell-side fix
+  (consume the bottom inset in `SideInsets` while the tab bar is shown) is a follow-up in `docs/TODO.md` - it needs a
+  release and a walk of every page with a bottom bar.
+- **Smaller**: on phones (< 576 px) 44 px high (was 52), 12 px from the edges (was 16), avatars + count only - the
+  label "Compare" from 576 px up (48 px, 16 px). The link's `aria-label` still names it in full.
+- **Slips away while reading**: scrolling down slides the pill under the screen's edge, scrolling up brings it back;
+  always out near the top and the end of a page (the end keeps room for it) and never hidden while a keyboard user is
+  on it (`:focus-visible`; a tap that leaves focus in it does not pin it). The
+  same on the web, iOS and Android - Material's FAB hides on scroll, iOS minimizes its bars on scroll.
+- **Put aside**: a chevron at the pill's end ("Move the Compare button aside") turns it into a small tab on the right
+  edge (chevron + count, 40 px); the tab ("Show the Compare button, N in your line-up") brings it back. Both look small
+  but take a finger: an invisible `::after` hit area of at least 48 × 48 px (Android's 48 dp, more than iOS's 44 pt),
+  the chevron's ending at the screen's edge (at most 2 px into the link's padding). Focus moves on to the part that replaced the pressed
+  button only after Enter/Space (a click with `detail === 0`); a tap leaves focus alone. No long press -
+  that is the apps' link menu. Remembered in the cookie `ComparisonLineUp::LAUNCHER_ASIDE_COOKIE` (`msp_compare_aside`,
+  1 year, cleared on "show"): the controller writes it at once (the next page is right, also offline) and then posts
+  `comparison_launcher_aside` (POST `/compare/launcher-aside`, signed in, no CSRF token - a UI preference, and
+  `Sec-Fetch-Site: cross-site` is refused; 204), which sets the same cookie from the
+  server - Safari's tracking prevention, in WKWebView too, caps a script-written cookie at 7 days, a server-set one
+  keeps its year. Not HttpOnly, as the script overwrites it. The server renders the tab at once, so no page shows the pill
+  first and folds it after the load (a blip), and the apps' tabs share it. Right after "Add to comparison" the pill is
+  out in full again (with its pop-in); the next page is aside again. Not a database setting: a per-device choice like
+  the share card format (`ResultShareFormat::COOKIE`).
+- The apps' page refresh (`native_page_refresh.js`) compares the launcher without `is-away` (and `is-new`), so a
+  page refreshed in the background keeps it where the scroll left it; a state changed in another tab arrives with the
+  refreshed page (same cookie).
+- Tests: `ComparisonLauncherTest` (aside from the cookie until something is added, the server-set cookie of a year
+  and its clearing, POST + signed in only, the Android class, the buttons' names); `NativePageRefreshScriptTest`
+  (a launcher that slipped away is kept, still away, when the fresh page has the same one; a changed one replaces it).

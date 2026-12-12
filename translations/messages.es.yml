@@ -8439,6 +8439,8 @@ comparison_entry:
     in_comparison_open: "En la comparación · Abrir"
     launcher: "Comparar"
     launcher_label: "Abrir comparación, 1 en tu selección|Abrir comparación, %count% en tu selección"
+    launcher_aside: "Apartar el botón Comparar"
+    launcher_back: "Mostrar el botón Comparar, 1 en tu selección|Mostrar el botón Comparar, %count% en tu selección"
     flash:
         added: "Añadido a tu comparación: %name%."
         added_unnamed: "Añadido a tu comparación."

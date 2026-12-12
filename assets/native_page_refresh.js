@@ -817,7 +817,8 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         const plain = (element) => {
             const copy = element.cloneNode(true);
             copy.querySelectorAll('img.loaded').forEach((img) => img.classList.remove('loaded'));
-            copy.classList.remove('is-new');
+            // `is-away`: the launcher slipped away while scrolling (comparison_launcher_controller.js) - not page data
+            copy.classList.remove('is-new', 'is-away');
 
             return copy.outerHTML;
         };

@@ -196,6 +196,14 @@ every modal and sheet on the site and in the apps and unify:
       marketplace...) - their own routes like `players_scope`, a native modal in `NativePathConfiguration`
 - [ ] Migrate the outliers, then write the rules into `.claude/rules/frontend.md` + `mobile-apps.md` so new screens follow them
 
+## Date fields: the device's picker on phones, our calendar with a mouse (#809, 2026-12-12, `.claude/rules/frontend.md`)
+
+- [ ] Walk the real pickers in the shells (iOS + Android builds) and on a phone browser: the add form's date, "Don't show
+      this result yet" (date + time, earliest allowed), statistics / Insights / profile results ranges after a change
+      (box rebuilt, still the device input), organiser round start (seconds) and the event wizard's day / time fields.
+      Only Selenium iPhone emulation was walked before the merge.
+- [ ] Decide if an iPad (desktop user agent, so the calendar today) should get the device picker too
+
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
 
 - [ ] Walk the drawer on a device with a dev server on this branch: the real `.native-menu-drawer` markup, the current page marked, the ripple, the tile still marked after a language switch (`?under=`), a signed-in player (the emulator walks used main's server: injected CSS, and signed-in pages failed on main's pending dev migrations)

@@ -68,9 +68,9 @@ final class ApplaudedByTest extends WebTestCase
 
         // The counts refresh of a page showing the line brings it as markup
         $this->browser->request('GET', '/en/result-reactions/counts?by=1&ids=' . self::TIME);
-        $counts = json_decode((string) $this->browser->getResponse()->getContent(), true);
-        self::assertIsArray($counts);
-        self::assertStringContainsString('you, ' . PlayerFixture::PLAYER_REGULAR_NAME, (string) ($counts['counts'][self::TIME]['by'] ?? ''));
+        /** @var array{counts: array<string, array{by?: string}>} $counts */
+        $counts = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('you, ' . PlayerFixture::PLAYER_REGULAR_NAME, $counts['counts'][self::TIME]['by'] ?? '');
         $this->browser->request('GET', '/en/result-reactions/counts?ids=' . self::TIME);
         self::assertStringNotContainsString('"by"', (string) $this->browser->getResponse()->getContent());
 
@@ -242,7 +242,7 @@ final class ApplaudedByTest extends WebTestCase
 
             self::assertSame($names, $link->filter('.rx-by-names')->text(), $locale);
             self::assertSame($after, $texts->last()->text(normalizeWhitespace: false), $locale);
-            self::assertSame($before === null ? 1 : 2, $texts->count(), $locale);
+            self::assertCount($before === null ? 1 : 2, $texts, $locale);
 
             if ($before !== null) {
                 self::assertSame($before, $texts->first()->text(normalizeWhitespace: false), $locale);

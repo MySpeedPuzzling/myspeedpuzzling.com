@@ -37,6 +37,9 @@ use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
+use DateTimeImmutable;
+use DateTimeZone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -50,6 +53,9 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
 {
     // Fixed forever: the result id of a retried request is derived from it (Idempotency-Key)
     private const string IDEMPOTENCY_NAMESPACE = 'c3974c43-89ac-4376-a76b-2818d7be9817';
+
+    /** The hide fields as the serializer reads them (snake_case, and the docs' camelCase) */
+    private const array HIDE_FIELDS = ['hidden_until', 'hiddenUntil', 'hidden_until_round_id', 'hiddenUntilRoundId'];
 
     public function __construct(
         private Security $security,
@@ -82,6 +88,12 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
         }
 
         $playerId = $user->getPlayer()->id->toString();
+        $hidden = $data->hiddenUntil !== null || $data->hiddenUntilRoundId !== null;
+
+        // Unknown keys are dropped by the serializer - a client who misspelled hidden_until would have its result
+        // published at once. Anything that reads like a hide field and is not one of ours is refused instead
+        $this->refuseMisspelledHideFields();
+
         $timeId = $this->timeId($playerId);
 
         // The optional round, competition and series, checked here so an unknown id or one of an event that is not
@@ -95,6 +107,14 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
         if ($data->finishedAt !== null) {
             $finishedAt = ApiFinishDay::fromInput($data->finishedAt)
                 ?? throw new UnprocessableEntityHttpException('finished_at must be a date (2026-02-02) or a date-time (2026-02-02T21:30:00-06:00).');
+        }
+
+        // A public result without a day is dated by its tracked_at (= now); a hidden one is added at its release, so it
+        // gets today's day now - in the player's zone, else UTC, stored at midnight UTC like ApiFinishDay
+        if ($finishedAt === null && $hidden) {
+            $zone = TimezoneIdentifier::normalize($user->getPlayer()->timezone) ?? 'UTC';
+            $today = $this->clock->now()->setTimezone(new DateTimeZone($zone))->format('Y-m-d');
+            $finishedAt = new DateTimeImmutable($today . ' 00:00:00', new DateTimeZone('UTC'));
         }
 
         $addMessage = $data->piecesPlaced !== null
@@ -137,7 +157,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
                 );
 
         // "Don't show this result yet" (docs/features/hidden-results.md §4): the same add message, kept as a waiting row
-        if ($data->hiddenUntil !== null || $data->hiddenUntilRoundId !== null) {
+        if ($hidden) {
             return $this->createHidden($data, $addMessage, $timeId, $user->getPlayer());
         }
 
@@ -211,6 +231,36 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
         }
 
         return Uuid::uuid5(self::IDEMPOTENCY_NAMESPACE, $playerId . '|' . $idempotencyKey);
+    }
+
+    /**
+     * A body key that folds (lowercase, letters and digits only) to something starting with "hid" and is not exactly
+     * one of HIDE_FIELDS: 422 naming it, before anything is saved.
+     */
+    private function refuseMisspelledHideFields(): void
+    {
+        $content = $this->requestStack->getCurrentRequest()?->getContent() ?? '';
+
+        try {
+            $body = json_decode($content, true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return;
+        }
+
+        if (!is_array($body)) {
+            return;
+        }
+
+        foreach (array_keys($body) as $key) {
+            $folded = preg_replace('/[^a-z0-9]/', '', strtolower((string) $key)) ?? '';
+
+            // Only the exact spellings the serializer reads - `Hidden_Until` folds the same but would be dropped
+            if (!str_starts_with($folded, 'hid') || in_array($key, self::HIDE_FIELDS, true)) {
+                continue;
+            }
+
+            throw new UnprocessableEntityHttpException(sprintf('Unknown field "%s" - to keep the result hidden, send hidden_until (ISO 8601 with an offset) or hidden_until_round_id. Nothing was saved.', $key));
+        }
     }
 
     private function idempotencyKey(): string

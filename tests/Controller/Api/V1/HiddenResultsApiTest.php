@@ -168,6 +168,47 @@ final class HiddenResultsApiTest extends WebTestCase
         self::assertFalse($this->resultExists(self::string($body['time_id'])));
     }
 
+    public function testTheDocsSpellingOfTheRoundIsHonouredToo(): void
+    {
+        $this->asPat(PlayerFixture::PLAYER_REGULAR);
+
+        $body = $this->create(['puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'time' => '41:13', 'hiddenUntilRoundId' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $body['hidden_until_round_id']);
+        self::assertFalse($this->resultExists(self::string($body['time_id'])));
+    }
+
+    public function testAMisspelledHideFieldIsRefusedNeverPublished(): void
+    {
+        $this->asPat(PlayerFixture::PLAYER_REGULAR);
+
+        // The serializer drops unknown keys - without the guard each of these would publish the result at once
+        foreach (['hidden_unil', 'Hidden_Until', 'hiddenuntil', 'hide_until', 'hidden-until', 'hidden_until_round'] as $key) {
+            $this->create(['puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'time' => '41:13', $key => self::IN_TWO_DAYS]);
+
+            self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY, $key);
+            self::assertStringContainsString($key, (string) $this->browser->getResponse()->getContent(), $key);
+        }
+
+        self::assertSame(0, $this->hiddenCount(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $this->resultCount(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, 2473));
+    }
+
+    public function testWithoutADayItIsDatedTheDayItWasSavedNotTheRelease(): void
+    {
+        $this->asPat(PlayerFixture::PLAYER_REGULAR);
+
+        // The suite's clock is two days before IN_TWO_DAYS; this player has no zone = UTC
+        $body = $this->create(['puzzle_id' => PuzzleFixture::PUZZLE_500_01, 'time' => '41:13', 'hidden_until' => self::IN_TWO_DAYS]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        self::assertSame('2026-10-14T00:00:00+00:00', $body['finished_at']);
+        $payload = json_decode(self::string($this->database()->fetchOne('SELECT payload FROM hidden_result WHERE id = :id', ['id' => $body['time_id']])), true);
+        self::assertIsArray($payload);
+        self::assertSame('2026-10-14T00:00:00+00:00', $payload['finished_at']);
+    }
+
     public function testSwitchedOffTheFieldsAreRefusedAndNothingIsSaved(): void
     {
         $this->overrideFeatureFlagEnv('HIDDEN_RESULTS', false);

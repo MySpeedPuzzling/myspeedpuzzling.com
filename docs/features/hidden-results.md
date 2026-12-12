@@ -445,6 +445,14 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   read a bare date-time in the server's zone) and `hidden_until_round_id` (a round `GetHiddenUntilRounds::pickable()`
   gives - the form's list: public events plus the player's own drafts, a start ahead, ≤ 90 days). Both = 422. The
   window is `HiddenUntil`'s (≥ 1 minute, ≤ 90 days), never repeated.
+- **A misspelled hide field is refused, never dropped** (review of #768): the serializer silently drops unknown keys, so
+  a client sending `hidden_unil` would have had its result published at once. `CreateSolvingTimeProcessor::refuseMisspelledHideFields()`
+  reads the body's keys: one that folds (lowercase, letters and digits) to something starting with `hid` and is not
+  exactly `hidden_until` / `hiddenUntil` / `hidden_until_round_id` / `hiddenUntilRoundId` = 422 naming it, nothing
+  saved (`Hidden_Until` too - it folds the same but the serializer is case-sensitive).
+- **No `finished_at` = the day it was saved** (review of #768): a public result without a day is dated by its
+  `tracked_at`, which for a hidden one would be the release day; a hidden create gets today in the owner's zone (else
+  UTC), stored at midnight UTC like `ApiFinishDay`, so the payload, the 201 and the released result agree.
 - **The zone kept with a set time** (`hidden_result.timezone`, shown by the badge and the Change time page): the owner's
   own `player.timezone`, else `UTC` - an offset is no zone.
 - **Without the fields nothing changed**: the add message is built as before (now in a variable), dispatched as before,

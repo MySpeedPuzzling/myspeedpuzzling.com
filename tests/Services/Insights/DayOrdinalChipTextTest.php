@@ -16,7 +16,6 @@ final class DayOrdinalChipTextTest extends KernelTestCase
     public function testTheChipNamesWhichPuzzleOfTheDayItWas(): void
     {
         $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorInterface::class, $translator);
 
         $chip = static fn (int $ordinal, string $locale): string => $translator->trans('insights.why.second_of_the_day', ['%count%' => $ordinal], 'messages', $locale);
 

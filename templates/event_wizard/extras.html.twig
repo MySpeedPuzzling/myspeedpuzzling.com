@@ -86,7 +86,8 @@
                         <legend class="form-label fs-base fw-semibold">{{ 'online_rounds.settings.camera_mode.label'|trans }}</legend>
                         {% for child in form.onlineCameraMode %}
                             <div class="form-check mb-1" data-event-wizard-online-mode="{{ child.vars.value }}">
-                                {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
+                                {#- The input by hand: Bootstrap 5's radio widget prints its own label, and this one carries the Beta badge -#}
+                                <input type="radio" class="form-check-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{% if child.vars.checked %} checked="checked"{% endif %} required="required">
                                 <label class="form-check-label d-inline-flex align-items-center gap-2" for="{{ child.vars.id }}">
                                     {{- child.vars.label|trans -}}
                                     {%- if child.vars.value == 'required' %}<span class="badge rounded-pill text-bg-warning fw-semibold">{{ 'online_rounds.settings.camera_mode.beta'|trans }}</span>{% endif -%}

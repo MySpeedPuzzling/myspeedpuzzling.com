@@ -66,7 +66,7 @@ final class DraftOrganiserHintsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-        self::assertStringContainsString('The results page stays hidden and the players are told once you publish it.', html_entity_decode($content));
+        self::assertStringContainsString('only you and your team can see it, its results pages included. The players are told about published results once you publish it.', html_entity_decode($content));
         self::assertStringNotContainsString('the players are told once the event is approved', html_entity_decode($content));
     }
 }

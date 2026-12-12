@@ -432,6 +432,17 @@ cannot open.
 - The organisers' tools work on drafts as on any event: rounds, puzzles, participants sheet, seating, results desk,
   page sections (their content shows once the page is public). Their "not public yet" lines say "This is a draft - …"
   instead of the approval wording (page sections, registration settings, results desk).
+- **The edit page tells the state** (2026-12-12, `edit_competition.html.twig`): a draft (never submitted, or taken back)
+  says "This event is a draft: only you and your team can see it." + what Publish will do (an admin checks it / public at
+  once under an approved organization / an edition: just publish) + a Publish button (`publish_competition`, back to the
+  edit page); "This event is pending admin approval" only for a one-time event that is not a draft and not approved
+  (published = submitted). `EditCompetitionControllerTest::testANeverSubmittedDraftSaysItIsADraftNotPendingApproval`.
+- **Round results preview** (2026-12-12): the round results pages of a draft (`event_round_results`,
+  `edition_round_results`) are its team's preview - `COMPETITION_EDIT` (admins too) gets 200 with the draft banner and
+  `noindex`, no "add my time" (`RoundResultsPageBuilder::build(draftPreview: true)` = the controller decided from the
+  entity's `isHiddenAsDraft()` + the voter, so a public page pays no statement for it); a guest or a player off the team
+  still gets `DraftNotVisible`. The event page's inline results stay public-only (DraftCanaryTest). Tests:
+  `DraftPagesTest::testRoundResultsOfADraftAreOnlyItsTeamsPreview`, `DraftCanaryTest::testADraftsRoundResultsAreOnlyItsTeamsPreview`.
 
 ## Restructuring tools and old URLs
 

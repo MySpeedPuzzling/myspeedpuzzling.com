@@ -115,7 +115,7 @@
         {#- Online timing of an online event (docs/features/online-competitions/): its rounds and personal links - for whom
             the feature is on (ONLINE_ROUNDS_MANAGE; no statement - the permissions above answer it) -#}
         {%- if item.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', item.id) -%}
-            {%- set links = links|merge([{label: 'online_rounds.menu.online_timing', url: path('online_links', {competitionId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{label: 'online_rounds.links.title', url: path('online_links', {competitionId: item.id}|merge(back))}]) -%}
         {%- endif -%}
         {%- set links = links|merge([{label: 'events_organizer.menu.page_content', url: path('manage_competition_page', {competitionId: item.id}|merge(back))}]) -%}
         {#- Its Photos page (docs/features/galleries.md §6.3) - the Official tab, where the team adds its photos (E2) -#}

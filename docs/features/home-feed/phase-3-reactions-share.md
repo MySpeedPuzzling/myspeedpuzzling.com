@@ -1377,7 +1377,7 @@ written out as a sentence, and a tap on it opens that list inline under the atte
   `you`), written so that names stay in the nominative and nothing has to agree with "you". Czech uses "Potlesk: ty,
   Anna a 2 další"; German uses "Applaus von dir, …"; Japanese puts さん after each name but never after あなた. The
   catalogue's pipe plurals are used: the project has no `+intl-icu` catalogues, so the brief's ICU plurals were not
-  used. Czech uses explicit intervals (`{1}|[2,4]|[5,Inf[`): Symfony strips a leading "Word:" from a bare plural form
+  used. Czech uses explicit intervals (`[0,1]|[2,4]|[5,Inf[`, a form for every count - `PluralMessagesTest`): Symfony strips a leading "Word:" from a bare plural form
   as its label, so "Potlesk: …" lost its first word (`ApplaudedByPluralsTest` pins the words before the names).
 - **Statements**: + 0. Two LATERALs ride on the detail's counts statement (`ResultSocialQueryBudgetTest::testApplaudedByCostsNoStatement`:
   guest modal 4, signed-in modal 8, the same number as for the same viewer with applause hidden; the react POST

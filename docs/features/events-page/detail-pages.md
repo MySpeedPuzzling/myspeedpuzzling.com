@@ -392,9 +392,10 @@ once the round has results.** Leagues are unchanged.
   elsewhere" lines. `_puzzle_card.html.twig` takes `inline_results`: the event page's card is on top, so inside the
   table only a puzzle name heading for a round of several puzzles - the round page's own output is byte for byte as
   before (`OfficialRoundResultsGoldenTest`, `RoundResultsStateGoldenTest`). The round results URL keeps working.
-  Shown only while the timeline links the round's results (`TimelineRound::$resultsUrl`: a public page, a slugged
-  round with something to show) and the round shows a puzzle - a draft, a page waiting for approval, a round without
-  results or a round whose puzzle is still secret (dropped by `GetEditionRounds`) show the page as before.
+  Shown only while the timeline links the round's results (`TimelineRound::$resultsUrl`: a public page - or a draft's
+  page for its team, its preview (`draftPreview`, `organizations/README.md` "Drafts") - a slugged round with something
+  to show) and the round shows a puzzle - a page waiting for approval, a round without results or a round whose puzzle
+  is still secret (dropped by `GetEditionRounds`) show the page as before.
 - **Round cards** (`_round.html.twig`, `_round_puzzle.html.twig`): a round with results is a card that leads to them as
   a whole (its name is a link stretched over the row, `data-round-card-link`; the other links sit above it), its puzzles'
   thumbnail and name lead to the results too, and "Puzzle page" is a small link of its own. Before results they keep

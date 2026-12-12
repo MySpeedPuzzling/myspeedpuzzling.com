@@ -441,8 +441,17 @@ cannot open.
   `edition_round_results`) are its team's preview - `COMPETITION_EDIT` (admins too) gets 200 with the draft banner and
   `noindex`, no "add my time" (`RoundResultsPageBuilder::build(draftPreview: true)` = the controller decided from the
   entity's `isHiddenAsDraft()` + the voter, so a public page pays no statement for it); a guest or a player off the team
-  still gets `DraftNotVisible`. The event page's inline results stay public-only (DraftCanaryTest). Tests:
-  `DraftPagesTest::testRoundResultsOfADraftAreOnlyItsTeamsPreview`, `DraftCanaryTest::testADraftsRoundResultsAreOnlyItsTeamsPreview`.
+  still gets `DraftNotVisible`. Tests: `DraftPagesTest::testRoundResultsOfADraftAreOnlyItsTeamsPreview`,
+  `DraftCanaryTest::testADraftsRoundResultsAreOnlyItsTeamsPreview`.
+- **Inline results preview** (2026-12-12): the results a draft's event or edition page shows (one round with results:
+  the whole table inline; several: the latest finished round's top 3 - `detail-pages.md` "Results on the event page")
+  follow the same rule - its team and admins see them under the draft banner, never with "add my time". The page itself
+  is reachable only for them (`DraftNotVisible`), so the controller passes `draftPreview` = the entity's
+  `isHiddenAsDraft()` (edition: the edition's or its series' flag from the loaded overview) to
+  `RoundsTimelineBuilder::build()` (round results links only - standings, bracket, studio and video stay public-only)
+  and `EventPageResultsResolver::resolve()` → `forLoadedRound(draftPreview:)`; a public page reads nothing more. An event
+  waiting for approval (published, not a draft) shows its team no results, as its results pages answer 404.
+  `DraftCanaryTest::testADraftsInlineResultsOnItsEventPageAreOnlyItsTeamsPreview`.
 
 ## Restructuring tools and old URLs
 

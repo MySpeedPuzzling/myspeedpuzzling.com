@@ -118,9 +118,13 @@ final class EventDetailController extends AbstractController
             && $competitionEvent->startsAfter($now) === false
             && $isPubliclyVisible;
 
-        // Round results pages of an event that is not public answer 404 - no links to them; only rounds with something
-        // to show get one
-        $resultsPerRound = $isPubliclyVisible && array_any($rounds, static fn (EditionRoundDetail $round): bool => $round->slug !== null)
+        // A draft reaches this line only for whoever may edit it (the check above): its round results pages are the team's
+        // preview (docs/features/organizations/README.md "Drafts"), so are its results here - a public page reads nothing more
+        $draftPreview = $competition->isHiddenAsDraft();
+
+        // Round results pages of an event that is not public answer 404 (a draft's team excepted) - no links to them; only
+        // rounds with something to show get one
+        $resultsPerRound = ($isPubliclyVisible || $draftPreview) && array_any($rounds, static fn (EditionRoundDetail $round): bool => $round->slug !== null)
             ? $this->countCompetitionResults->perRound($competitionId, $competitionEvent->hasPublishedOfficialResults)
             : [];
 
@@ -144,11 +148,12 @@ final class EventDetailController extends AbstractController
             // for an event that is not, so a public page pays no statement for it
             competitorPages: $competitionEvent->competitorPages
                 && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
+            draftPreview: $draftPreview,
         );
 
         // One round with results: its whole table here; two or more: the latest finished round's top 3
         // (detail-pages.md "Results on the event page") - nothing is read before results exist
-        $eventResults = $this->eventPageResultsResolver->resolve($competitionEvent, $eventTitle, $rounds, $timeline, $competitionEvent->isOnline);
+        $eventResults = $this->eventPageResultsResolver->resolve($competitionEvent, $eventTitle, $rounds, $timeline, $competitionEvent->isOnline, $draftPreview);
 
         // With the "Is this you?" card (participant-linking.md §6.1) - `?participant=` is a scanned name tag's (§6.4),
         // checked by the statement like any other candidate (+0 statements)

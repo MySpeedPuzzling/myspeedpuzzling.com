@@ -45,11 +45,13 @@ readonly final class GetEventGetReadyFacts
         $overlay = DisplayKind::Overlay->value;
         $joinSource = ParticipantSource::JoinLink->value;
         $joinVia = ParticipantLinkMethod::JoinLink->value;
+        // An edition is online by its series (EventIsOnline)
+        $isOnline = EventIsOnline::sql('c', 's');
 
         $event = <<<SQL
 SELECT
     c.is_draft,
-    c.is_online,
+    {$isOnline} AS is_online,
     c.date_from,
     c.date_to,
     c.registration_managed,
@@ -70,6 +72,7 @@ SELECT
         WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL AND (cp.source = '{$joinSource}' OR cp.connected_via = '{$joinVia}')
     ) END AS online_joiners
 FROM competition c
+LEFT JOIN competition_series s ON s.id = c.series_id
 WHERE c.id = :competitionId
 SQL;
 

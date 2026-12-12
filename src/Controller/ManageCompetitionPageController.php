@@ -49,10 +49,11 @@ final class ManageCompetitionPageController extends AbstractController
     )]
     public function __invoke(string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) or a mistyped id is 404, not 403 or 500
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $owner = PageSectionOwner::competition($competitionId);
         $this->denyAccessUnlessGranted($owner->editAttribute(), $owner->id());
 
-        $competition = $this->getCompetitionEvents->byId($owner->id());
         $seriesId = $competition->seriesId;
         $isPubliclyVisible = $this->isCompetitionPubliclyVisible->check($owner->id());
 

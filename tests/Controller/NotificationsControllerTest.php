@@ -35,6 +35,17 @@ final class NotificationsControllerTest extends WebTestCase
         $this->assertResponseRedirects();
     }
 
+    public function testAGuestHasNoBell(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/en/marketplace');
+        $this->assertResponseIsSuccessful();
+
+        // No notifications to have - no bell with a "0"
+        self::assertSelectorNotExists('header .ci-bell');
+        self::assertSelectorNotExists(self::BADGE);
+    }
+
     public function testLoggedInUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -64,12 +75,14 @@ final class NotificationsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/marketplace');
         $this->assertResponseIsSuccessful();
         self::assertSame($unread, $crawler->filter(self::BADGE)->text());
+        self::assertNull($crawler->filter(self::BADGE)->attr('hidden'));
 
-        // Unread ones get marked read on the page - the bell shows 0, as it always did
+        // Unread ones get marked read on the page - the bell's count is 0, and no badge shows (hidden, the stream may fill it)
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', '/en/notifications');
         $this->assertResponseIsSuccessful();
         self::assertSame('0', $crawler->filter(self::BADGE)->text());
+        self::assertNotNull($crawler->filter(self::BADGE)->attr('hidden'));
         self::assertSame(1, $this->unreadCountQueries($browser));
         self::assertSame(0, $this->unreadCount($connection));
 

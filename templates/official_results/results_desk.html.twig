@@ -240,14 +240,12 @@
                 return_title: 'results_desk.title'|trans,
             }) }}
             {{ include('official_results/_advance_dialog.html.twig', {competition: competition, rounds: rounds, source_round_id: round.id, with_steps: advancement_steps|default([]) is not empty}) }}
-            <div class="dropdown">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'results_desk.export.button'|trans }}
-                </button>
-                <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" href="{{ path('results_desk_export', {roundId: round.id, format: 'xlsx'}) }}" data-turbo="false">{{ 'results_desk.export.xlsx'|trans }}</a></li>
-                    <li><a class="dropdown-item" href="{{ path('results_desk_export', {roundId: round.id, format: 'csv'}) }}" data-turbo="false">{{ 'results_desk.export.csv'|trans }}</a></li>
-                </ul>
+            {#- Both formats as buttons side by side - a dropdown opened over the publication card below it -#}
+            <div class="btn-group" role="group" aria-label="{{ 'results_desk.export.button'|trans }}" data-results-desk-export>
+                <a class="btn btn-outline-primary" href="{{ path('results_desk_export', {roundId: round.id, format: 'xlsx'}) }}" data-turbo="false">
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'results_desk.export.xlsx'|trans }}
+                </a>
+                <a class="btn btn-outline-primary" href="{{ path('results_desk_export', {roundId: round.id, format: 'csv'}) }}" data-turbo="false">{{ 'results_desk.export.csv'|trans }}</a>
             </div>
         </div>
 

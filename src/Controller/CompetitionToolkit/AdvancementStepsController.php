@@ -53,9 +53,10 @@ final class AdvancementStepsController extends AbstractController
     )]
     public function __invoke(string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionToolkitVoter::COMPETITION_TOOLKIT_MANAGE, $competitionId);
 
-        $competition = $this->getCompetitionEvents->byId($competitionId);
         $rounds = $this->getCompetitionRoundsForManagement->ofCompetition($competitionId);
         $steps = $this->getCompetitionAdvancementSteps->ofCompetition($competitionId);
 

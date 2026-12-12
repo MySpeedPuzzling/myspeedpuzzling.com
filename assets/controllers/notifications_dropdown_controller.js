@@ -74,8 +74,8 @@ export default class extends Controller {
         const text = count > 99 ? '99+' : String(count);
 
         this.countTarget.textContent = text;
-        this.countTarget.classList.toggle('bg-secondary', count === 0);
-        this.countTarget.classList.toggle('text-dark', count === 0);
+        // Nothing unread: no badge at all, never a grey "0"
+        this.countTarget.hidden = count === 0;
         this.countTarget.classList.toggle('navbar-tool-label-wide', count > 99);
         this.boxTarget.classList.toggle('bg-secondary', count > 0);
 

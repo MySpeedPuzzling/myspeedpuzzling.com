@@ -62,9 +62,10 @@ final class MoveEditionController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $edition = $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-        $edition = $this->competitionRepository->get($competitionId);
         $series = $edition->series;
 
         // Only an edition moves to another series (a one-time event into a series is a later step, P23)

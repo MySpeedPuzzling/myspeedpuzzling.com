@@ -55,11 +55,14 @@ readonly final class EventWizardAccess
     {
         $this->player();
 
+        // Read before the access check: a missing event (a deleted draft) is 404 (CompetitionNotFound), not 403
+        $state = $this->getEventWizardState->of($competitionId);
+
         if ($this->security->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId) === false) {
             throw new AccessDeniedException();
         }
 
-        return $this->getEventWizardState->of($competitionId);
+        return $state;
     }
 
     /**

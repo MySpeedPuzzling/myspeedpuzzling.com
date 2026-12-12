@@ -352,8 +352,8 @@
                                 {{ include('notifications/_unread_count.html.twig', {count: notifications_count}) }}
                                 <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
                                     <div class="navbar-tool-icon-box {{ notifications_count > 0 ? 'bg-secondary' }}" data-notifications-dropdown-target="box">
-                                        {# Counted up to GetNotifications::BADGE_CAP (100) only #}
-                                        <span class="navbar-tool-label {{ notifications_count == 0 ? 'bg-secondary text-dark' }} {{ notifications_count > 99 ? 'navbar-tool-label-wide' }}" aria-hidden="true" data-notifications-dropdown-target="count">{{ notifications_count > 99 ? '99+' : notifications_count }}</span>
+                                        {# Counted up to GetNotifications::BADGE_CAP (100) only; nothing unread = no badge (hidden, the stream may fill it) #}
+                                        <span class="navbar-tool-label {{ notifications_count > 99 ? 'navbar-tool-label-wide' }}" aria-hidden="true" data-notifications-dropdown-target="count" {{ notifications_count == 0 ? 'hidden' }}>{{ notifications_count > 99 ? '99+' : notifications_count }}</span>
                                         <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i>
                                     </div>
                                 </a>
@@ -373,14 +373,7 @@
                                     <a class="notifications-dropdown-footer d-block text-center fs-sm fw-medium px-3 py-2 border-top" href="{{ path('notifications') }}">{{ 'notifications.show_all'|trans }}</a>
                                 </div>
                             </div>
-                        {% elseif is_web() %}
-                            <a class="navbar-tool ms-1 ms-lg-0 me-1 me-lg-2" rel="nofollow" href="{{ path('notifications') }}" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': 0}) }}">
-                                <div class="navbar-tool-icon-box">
-                                    <span class="navbar-tool-label bg-secondary text-dark" aria-hidden="true">0</span>
-                                    <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i>
-                                </div>
-                            </a>
-                        {% endif %}
+                        {% endif %}{# A guest has no notifications - no bell #}
 
                         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-expanded="false" aria-controls="navbarCollapse" aria-label="{{ 'accessibility.toggle_navigation'|trans }}">
                             <span class="toggler-bar"></span>

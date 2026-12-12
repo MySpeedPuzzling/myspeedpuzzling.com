@@ -15587,7 +15587,7 @@ competition_toolkit:
             help: "Une page publique pour chaque concurrent ou table, accessible depuis un code QR sur le badge ou la table."
         displays:
             title: "Affichages et incrustations"
-            help: "Des écrans de chronomètre pour la salle et des incrustations pour les diffusions en direct, chacun avec son propre lien."
+            help: "Des écrans du chronomètre pour la salle et des incrustations pour les diffusions en direct, chacun avec son propre lien."
         standings:
             title: "Classements et tableau"
             help: "Des classements généraux qui additionnent plusieurs manches, et le parcours des concurrents qualifiés à travers les manches."
@@ -15601,7 +15601,7 @@ competition_toolkit:
             help: "Les arbitres saisissent les résultats sur leur téléphone dans la saisie en direct. Ajoutez-les sur la page des arbitres."
     reveal_stopwatch:
         checkbox: "[0,1]Révéler le puzzle au démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles au démarrage du chronomètre"
-        help: "Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."
+        help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé au départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés au départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués."
         confirm: "[0,1]Démarrer le chronomètre et révéler le puzzle au départ ? Une fois dévoilé, il ne pourra plus jamais être masqué.|]1,Inf[Démarrer le chronomètre et révéler les %count% puzzles au départ ? Une fois dévoilés, ils ne pourront plus jamais être masqués."
         button_suffix: "{0}ne révéler aucun puzzle|{1}révéler 1 puzzle|]1,Inf[révéler %count% puzzles"
         scope:
@@ -15621,7 +15621,7 @@ competition_toolkit:
         # The round's stopwatch reveal delay > 0 (CompetitionRound::$stopwatchRevealDelayMinutes) - 0 uses the texts above
         delayed:
             checkbox: "[0,1]Révéler le puzzle %minutes% min après le démarrage du chronomètre|]1,Inf[Révéler les %count% puzzles %minutes% min après le démarrage du chronomètre"
-            help: "Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés %minutes% min après le départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués."
+            help: "[0,1]Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : le puzzle est dévoilé %minutes% min après le départ (après le compte à rebours, si vous en programmez un) et ne peut plus jamais être masqué. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, il reste masqué.|]1,Inf[Laissez la case décochée pour un essai - rien n'est alors révélé. Cochez-la pour le vrai départ : les puzzles sont dévoilés %minutes% min après le départ (après le compte à rebours, si vous en programmez un) et ne peuvent plus jamais être masqués. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués."
             confirm: "[0,1]Démarrer le chronomètre et révéler le puzzle %minutes% min après le départ ? Une fois dévoilé, il ne pourra plus jamais être masqué.|]1,Inf[Démarrer le chronomètre et révéler les %count% puzzles %minutes% min après le départ ? Une fois dévoilés, ils ne pourront plus jamais être masqués."
             countdown_reveals: "Ce compte à rebours révèle %minutes% min après sa fin : %puzzles%."
             running: "Révélés à %time% : %puzzles%. Si vous arrêtez, mettez en pause ou réinitialisez le chronomètre avant, ils restent masqués (relancez avec « Révéler » coché, ou utilisez « Révéler maintenant »)."
@@ -16758,7 +16758,7 @@ event_wizard:
         reveal_automatic: "Automatiquement après le départ"
         reveal_automatic_at: "Automatiquement, %after_start% – %time%"
         reveal_stopwatch: "Quand je démarre le chronomètre"
-        reveal_stopwatch_help: "Révélé dès que vous démarrez le chronomètre de la manche avec « Révéler les puzzles » coché (ou les minutes indiquées ci-dessous après) - un essai sans la case cochée ne révèle rien."
+        reveal_stopwatch_help: "Révélé dès que vous démarrez le chronomètre de la manche avec « Révéler » coché (ou les minutes indiquées ci-dessous après) - un essai sans la case cochée ne révèle rien."
         stopwatch_reveal_delay: "Minutes après le démarrage du chronomètre (facultatif)"
         stopwatch_reveal_delay_help: "Vide ou 0 = dès le départ, %max% au maximum. Arrêter ou réinitialiser le chronomètre avant garde les puzzles masqués."
         reveal_manual: "Quand je le révèle moi-même"
@@ -16790,10 +16790,10 @@ event_wizard:
         competitor_pages_help: "Scanner un badge ouvre la page du concurrent avec ses manches et ses résultats."
         time_proposals: "Les concurrents peuvent proposer leur temps"
         time_proposals_help: "Un concurrent touche « Fini » sur sa propre page quand il termine ; un arbitre confirme le temps."
-        timer_screen: "Écran de chronomètre pour la salle"
+        timer_screen: "Écran du chronomètre pour la salle"
         timer_screen_help: "Un grand chronomètre pour une télévision ou un projecteur - vous pourrez modifier son design plus tard."
-        timer_screen_added: "[0,1]%count% écran de chronomètre ajouté|]1,Inf[%count% écrans de chronomètre ajoutés"
-        screen_name: "Écran de chronomètre"
+        timer_screen_added: "[0,1]%count% écran du chronomètre ajouté|]1,Inf[%count% écrans du chronomètre ajoutés"
+        screen_name: "Écran du chronomètre"
         overlay: "Incrustation pour une diffusion en direct"
         overlay_help: "Un calque transparent avec le chronomètre ou les résultats pour OBS."
         overlay_added: "[0,1]%count% incrustation de diffusion ajoutée|]1,Inf[%count% incrustations de diffusion ajoutées"
@@ -16992,13 +16992,15 @@ event_wizard:
         name_tags_qr: "Imprimer les badges avec codes QR"
         name_tags_later: "Imprimez-les une fois vos concurrents inscrits."
         overlay: "Ajouter l'incrustation de diffusion à OBS"
-        timer_screen: "Tester l'écran de chronomètre sur la télévision de la salle"
-        stopwatch_test: "Essai : démarrez le chronomètre sans cocher « Révéler les puzzles »"
+        timer_screen: "Tester l'écran du chronomètre sur la télévision de la salle"
+        stopwatch_test: "Essai : démarrez le chronomètre sans cocher « Révéler »"
         participant_links: "Aidez les gens à relier leur profil"
         participant_links_note: "{1}1 personne de votre liste n'a pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions.|[0,Inf[%count% personnes de votre liste n'ont pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions."
         join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
         online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s » et appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
+        online_test_run_note_secret: "Inscrivez-vous via votre propre lien sur un téléphone et démarrez la manche « dans 10 s » sans cocher « Révéler », pour que le puzzle secret reste masqué, puis appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
+        start_timer: "Le jour J : lancez la manche avec « Lancer le chrono »"
         continue: "Poursuivre la configuration"
         continue_text: "Ce brouillon n'est pas encore terminé - l'assistant vous mène à l'étape suivante."
         link:

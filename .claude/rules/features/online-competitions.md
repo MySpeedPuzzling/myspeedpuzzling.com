@@ -89,7 +89,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `online_round_tools()`), on the Online timing page per round, and on the compete page's waiting screen for a viewer
   with `COMPETITION_EDIT` (join-link.md "As built: Start timer where organisers look").
 - **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
-  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip`.
+  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip` (the only test
+  run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch screen for an online event.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Open source + self-hosted only** (Jan): live
   video on our own LiveKit (`src/Services/LiveKit/`, empty `LIVEKIT_*` = video off, dev server in compose profile
   `video`, `StudioInvite`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:

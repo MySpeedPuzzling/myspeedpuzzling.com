@@ -15589,7 +15589,7 @@ competition_toolkit:
             help: "Veřejná stránka pro každého soutěžícího nebo stůl, dostupná přes QR kód na jmenovce nebo na stole."
         displays:
             title: "Zobrazení a overlaye"
-            help: "Obrazovky s časomírou pro sál a overlaye pro živé přenosy, každé s vlastním odkazem."
+            help: "Obrazovky stopek pro sál a overlaye pro živé přenosy, každé s vlastním odkazem."
         standings:
             title: "Celková pořadí a pavouk"
             help: "Celková pořadí, která sčítají více kol, a cesta postupujících soutěžících jednotlivými koly."
@@ -15603,7 +15603,7 @@ competition_toolkit:
             help: "Rozhodčí zadávají výsledky na svých telefonech v živém zadávání. Přidejte je na stránce rozhodčích."
     reveal_stopwatch:
         checkbox: "{0}Odhalit puzzle při spuštění stopek|{1}Odhalit puzzle při spuštění stopek|[2,4]Odhalit %count% puzzle při spuštění stopek|[5,Inf[Odhalit %count% puzzlí při spuštění stopek"
-        help: "Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt."
+        help: "[0,1]Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjde znovu skrýt.|]1,Inf[Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí při startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt."
         confirm: "{0}Spustit stopky a při startu odhalit puzzle? Jakmile bude venku, už ho nikdy nepůjde skrýt.|{1}Spustit stopky a při startu odhalit puzzle? Jakmile bude venku, už ho nikdy nepůjde skrýt.|[2,4]Spustit stopky a při startu odhalit %count% puzzle? Jakmile budou venku, už je nikdy nepůjde skrýt.|[5,Inf[Spustit stopky a při startu odhalit %count% puzzlí? Jakmile budou venku, už je nikdy nepůjde skrýt."
         button_suffix: "{0}neodhalit žádné puzzle|{1}odhalit 1 puzzle|[2,4]odhalit %count% puzzle|[5,Inf[odhalit %count% puzzlí"
         scope:
@@ -15623,7 +15623,7 @@ competition_toolkit:
         # The round's stopwatch reveal delay > 0 (CompetitionRound::$stopwatchRevealDelayMinutes) - 0 uses the texts above
         delayed:
             checkbox: "{0}Odhalit puzzle %minutes% min po spuštění stopek|{1}Odhalit puzzle %minutes% min po spuštění stopek|[2,4]Odhalit %count% puzzle %minutes% min po spuštění stopek|[5,Inf[Odhalit %count% puzzlí %minutes% min po spuštění stopek"
-            help: "Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí %minutes% min po startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt. Když stopky do té doby zastavíte, pozastavíte nebo vynulujete, zůstanou skrytá."
+            help: "[0,1]Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí %minutes% min po startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjde znovu skrýt. Když stopky do té doby zastavíte, pozastavíte nebo vynulujete, zůstane skryté.|]1,Inf[Pro zkušební běh nechte nezaškrtnuté - pak se nic neodhalí. Pro ostrý start zaškrtněte: puzzle se odhalí %minutes% min po startu (po odpočtu, pokud ho naplánujete) a už nikdy nepůjdou znovu skrýt. Když stopky do té doby zastavíte, pozastavíte nebo vynulujete, zůstanou skrytá."
             confirm: "{0}Spustit stopky a odhalit puzzle %minutes% min po startu? Jakmile bude venku, už ho nikdy nepůjde skrýt.|{1}Spustit stopky a odhalit puzzle %minutes% min po startu? Jakmile bude venku, už ho nikdy nepůjde skrýt.|[2,4]Spustit stopky a odhalit %count% puzzle %minutes% min po startu? Jakmile budou venku, už je nikdy nepůjde skrýt.|[5,Inf[Spustit stopky a odhalit %count% puzzlí %minutes% min po startu? Jakmile budou venku, už je nikdy nepůjde skrýt."
             countdown_reveals: "Tento odpočet odhalí %minutes% min po svém skončení: %puzzles%."
             running: "Odhalí se v %time%: %puzzles%. Když stopky do té doby zastavíte, pozastavíte nebo vynulujete, zůstanou skrytá (spusťte znovu se zaškrtnutým „Odhalit“, nebo použijte „Odhalit teď“)."
@@ -16792,10 +16792,10 @@ event_wizard:
         competitor_pages_help: "Naskenování jmenovky otevře vlastní stránku soutěžícího s jeho koly a výsledky."
         time_proposals: "Soutěžící mohou navrhnout svůj čas"
         time_proposals_help: "Soutěžící po dokončení klepne na své stránce na „Hotovo“; čas potvrdí rozhodčí."
-        timer_screen: "Obrazovka s časomírou pro sál"
+        timer_screen: "Obrazovka stopek pro sál"
         timer_screen_help: "Velká časomíra pro televizi nebo projektor – její vzhled můžete změnit později."
-        timer_screen_added: "{1}Obrazovka s časomírou přidána|[2,4]%count% obrazovky s časomírou přidány|[0,Inf[%count% obrazovek s časomírou přidáno"
-        screen_name: "Obrazovka s časomírou"
+        timer_screen_added: "{1}Obrazovka stopek přidána|[2,4]%count% obrazovky stopek přidány|[0,Inf[%count% obrazovek stopek přidáno"
+        screen_name: "Obrazovka stopek"
         overlay: "Overlay pro živý přenos"
         overlay_help: "Průhledná vrstva s časomírou nebo výsledky pro OBS."
         overlay_added: "{1}Overlay pro stream přidán|[2,4]%count% overlaye pro stream přidány|[0,Inf[%count% overlayů pro stream přidáno"
@@ -16994,13 +16994,15 @@ event_wizard:
         name_tags_qr: "Vytisknout jmenovky s QR kódy"
         name_tags_later: "Vytiskněte je, až budou soutěžící přihlášení."
         overlay: "Přidat overlay pro stream do OBS"
-        timer_screen: "Vyzkoušet obrazovku s časomírou na televizi v sále"
+        timer_screen: "Vyzkoušet obrazovku stopek na televizi v sále"
         stopwatch_test: "Zkušební běh: spusťte stopky bez zaškrtnutého „Odhalit“"
         participant_links: "Pomozte lidem propojit jejich profily"
         participant_links_note: "{1}1 osoba na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[2,4]%count% osoby na vašem seznamu ještě nemají propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy.|[0,Inf[%count% osob na vašem seznamu ještě nemá propojený profil MySpeedPuzzling – rozdejte odkazy k propojení nebo projděte návrhy."
         join_link: "Odkaz pro přihlášení – sdílejte ho"
         online_test_run: "Udělejte zkušební běh"
         online_test_run_note: "Přihlaste se na telefonu přes vlastní odkaz, spusťte kolo „za 10 s“ a klepněte na Hotovo. Vaše klepnutí se stane skutečným výsledkem, takže pak ukliďte v tomto pořadí: ve Výsledkovém pultu nastavte zkušební výsledek na „Bez výsledku“, potom resetujte stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeberte v tabulce účastníků."
+        online_test_run_note_secret: "Přihlaste se na telefonu přes vlastní odkaz a spusťte kolo „za 10 s“ bez zaškrtnutého „Odhalit“, aby tajné puzzle zůstalo skryté – pak klepněte na Hotovo. Vaše klepnutí se stane skutečným výsledkem, takže pak ukliďte v tomto pořadí: ve Výsledkovém pultu nastavte zkušební výsledek na „Bez výsledku“, potom resetujte stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeberte v tabulce účastníků."
+        start_timer: "V den soutěže: spusťte kolo tlačítkem „Spustit stopky“"
         continue: "Pokračovat v nastavení"
         continue_text: "Tento koncept ještě není hotový – průvodce vás vezme na další krok."
         link:

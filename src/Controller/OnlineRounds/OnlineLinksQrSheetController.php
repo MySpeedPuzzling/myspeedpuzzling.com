@@ -50,9 +50,10 @@ final class OnlineLinksQrSheetController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
 
-        $competition = $this->competitionRepository->get($competitionId);
         $competitionId = $competition->id->toString();
         // One participant's card - the links page's "QR code" of a row
         $only = strtolower($request->query->getString('participant'));

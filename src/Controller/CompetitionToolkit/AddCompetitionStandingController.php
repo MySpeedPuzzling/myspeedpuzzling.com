@@ -53,9 +53,10 @@ final class AddCompetitionStandingController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionToolkitVoter::COMPETITION_TOOLKIT_MANAGE, $competitionId);
 
-        $competition = $this->getCompetitionEvents->byId($competitionId);
         $bracketCategories = $this->forms->bracketCategories($competitionId);
         $form = $this->forms->create($competitionId, new CompetitionStandingFormData(), $request->getRequestUri(), $bracketCategories);
         $form->handleRequest($request);

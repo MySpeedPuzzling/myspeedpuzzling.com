@@ -441,6 +441,10 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   phone, start "in 10 s", tap Finished, Reset), linking that round's stopwatch page (it has "Start in 10 s" and Reset).
   Facts stay **2 statements**: the event statement gained `online_join_token` + `online_joiners` (`CountOnlineJoiners`'
   rule, 0 while the link is off), the rounds statement `uses_online_timing` (`EXISTS online_round`).
+  Since 2026-12-12 the online event's list drops the hall things (judges suggestion, name tags, stopwatch screen), shows
+  one test run only (`StopwatchTestRunTip` yields to `OnlineTestRunTip::applies()`, whose note names "Reveal" for a
+  secret puzzle) and adds `StartTimerTip` ("On the day: start the round with "Start timer"") - creation-wizard.md
+  "Get ready".
 - **Keys (English only, stream T translates):** `event_wizard.extras.online_timing`, `.online_timing_help`,
   `.online_join_help`, `.online_results`, `.online_timing_refused`, `.online_timing_added`, `.online_join_on`;
   `event_wizard.get_ready.join_link`, `.online_test_run`, `.online_test_run_note`.

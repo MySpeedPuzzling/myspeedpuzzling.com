@@ -15591,7 +15591,7 @@ competition_toolkit:
             help: "Eine öffentliche Seite für jeden Teilnehmer oder Tisch, erreichbar über einen QR-Code auf dem Namensschild oder dem Tisch."
         displays:
             title: "Anzeigen & Overlays"
-            help: "Timer-Bildschirme für die Halle und Overlays für Livestreams, jeweils mit eigenem Link."
+            help: "Stoppuhr-Bildschirme für die Halle und Overlays für Livestreams, jeweils mit eigenem Link."
         standings:
             title: "Gesamtwertungen & Turnierbaum"
             help: "Gesamtwertungen, die mehrere Runden zusammenzählen, und der Weg der Qualifizierten durch die Runden."
@@ -15605,7 +15605,7 @@ competition_toolkit:
             help: "Schiedsrichter geben Ergebnisse auf ihren Handys in der Live-Eingabe ein. Fügen Sie sie auf der Schiedsrichterseite hinzu."
     reveal_stopwatch:
         checkbox: "{0}Puzzles beim Start der Stoppuhr enthüllen|{1}Das Puzzle beim Start der Stoppuhr enthüllen|]1,Inf[Die %count% Puzzles beim Start der Stoppuhr enthüllen"
-        help: "Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden."
+        help: "[0,1]Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Das Puzzle wird beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und kann nie wieder verborgen werden.|]1,Inf[Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden beim Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden."
         confirm: "{0}Stoppuhr starten und die Puzzles beim Start enthüllen? Einmal enthüllt, können sie nie wieder verborgen werden.|{1}Stoppuhr starten und das Puzzle beim Start enthüllen? Einmal enthüllt, kann es nie wieder verborgen werden.|]1,Inf[Stoppuhr starten und die %count% Puzzles beim Start enthüllen? Einmal enthüllt, können sie nie wieder verborgen werden."
         button_suffix: "{0}kein Puzzle enthüllen|{1}1 Puzzle enthüllen|]1,Inf[%count% Puzzles enthüllen"
         scope:
@@ -15625,7 +15625,7 @@ competition_toolkit:
         # The round's stopwatch reveal delay > 0 (CompetitionRound::$stopwatchRevealDelayMinutes) - 0 uses the texts above
         delayed:
             checkbox: "{0}Puzzles %minutes% Min. nach dem Start der Stoppuhr enthüllen|{1}Das Puzzle %minutes% Min. nach dem Start der Stoppuhr enthüllen|]1,Inf[Die %count% Puzzles %minutes% Min. nach dem Start der Stoppuhr enthüllen"
-            help: "Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden %minutes% Min. nach dem Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden. Wenn Sie die Stoppuhr vorher anhalten, pausieren oder zurücksetzen, bleiben sie verborgen."
+            help: "[0,1]Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Das Puzzle wird %minutes% Min. nach dem Start enthüllt (nach dem Countdown, falls Sie einen planen) und kann nie wieder verborgen werden. Wenn Sie die Stoppuhr vorher anhalten, pausieren oder zurücksetzen, bleibt es verborgen.|]1,Inf[Lassen Sie es für einen Testlauf leer – dann wird nichts enthüllt. Haken Sie es für den echten Start an: Die Puzzles werden %minutes% Min. nach dem Start enthüllt (nach dem Countdown, falls Sie einen planen) und können nie wieder verborgen werden. Wenn Sie die Stoppuhr vorher anhalten, pausieren oder zurücksetzen, bleiben sie verborgen."
             confirm: "{0}Stoppuhr starten und die Puzzles %minutes% Min. nach dem Start enthüllen? Einmal enthüllt, können sie nie wieder verborgen werden.|{1}Stoppuhr starten und das Puzzle %minutes% Min. nach dem Start enthüllen? Einmal enthüllt, kann es nie wieder verborgen werden.|]1,Inf[Stoppuhr starten und die %count% Puzzles %minutes% Min. nach dem Start enthüllen? Einmal enthüllt, können sie nie wieder verborgen werden."
             countdown_reveals: "Dieser Countdown enthüllt %minutes% Min. nach seinem Ende: %puzzles%."
             running: "Wird um %time% enthüllt: %puzzles%. Wenn Sie die Stoppuhr vorher anhalten, pausieren oder zurücksetzen, bleiben sie verborgen (erneut mit angehaktem „Enthüllen“ starten oder „Jetzt enthüllen“ nutzen)."
@@ -16762,7 +16762,7 @@ event_wizard:
         reveal_automatic: "Automatisch nach dem Start"
         reveal_automatic_at: "Automatisch, %after_start% – %time%"
         reveal_stopwatch: "Wenn ich die Stoppuhr starte"
-        reveal_stopwatch_help: "Enthüllt in dem Moment, in dem Sie die Stoppuhr der Runde mit angehaktem „Puzzles enthüllen“ starten (oder die unten angegebenen Minuten danach) – ein Testlauf ohne Haken enthüllt nichts."
+        reveal_stopwatch_help: "Enthüllt in dem Moment, in dem Sie die Stoppuhr der Runde mit angehaktem „Enthüllen“ starten (oder die unten angegebenen Minuten danach) – ein Testlauf ohne Haken enthüllt nichts."
         stopwatch_reveal_delay: "Minuten nach dem Start der Stoppuhr (optional)"
         stopwatch_reveal_delay_help: "Leer oder 0 = direkt beim Start, höchstens %max%. Anhalten oder Zurücksetzen der Stoppuhr vorher lässt die Puzzles verborgen."
         reveal_manual: "Wenn ich es selbst enthülle"
@@ -16794,10 +16794,10 @@ event_wizard:
         competitor_pages_help: "Das Scannen eines Schilds öffnet die eigene Seite des Teilnehmers mit seinen Runden und Ergebnissen."
         time_proposals: "Teilnehmer können ihre Zeit selbst vorschlagen"
         time_proposals_help: "Ein Teilnehmer tippt beim Fertigwerden auf seiner eigenen Seite auf „Fertig“; ein Schiedsrichter bestätigt die Zeit."
-        timer_screen: "Timer-Bildschirm für die Halle"
+        timer_screen: "Stoppuhr-Bildschirm für die Halle"
         timer_screen_help: "Ein großer Timer für Fernseher oder Beamer – das Design können Sie später ändern."
-        timer_screen_added: "{1}Timer-Bildschirm hinzugefügt|[0,Inf[%count% Timer-Bildschirme hinzugefügt"
-        screen_name: "Timer-Bildschirm"
+        timer_screen_added: "{1}Stoppuhr-Bildschirm hinzugefügt|[0,Inf[%count% Stoppuhr-Bildschirme hinzugefügt"
+        screen_name: "Stoppuhr-Bildschirm"
         overlay: "Overlay für einen Livestream"
         overlay_help: "Eine transparente Ebene mit dem Timer oder den Ergebnissen für OBS."
         overlay_added: "{1}Stream-Overlay hinzugefügt|[0,Inf[%count% Stream-Overlays hinzugefügt"
@@ -16996,13 +16996,15 @@ event_wizard:
         name_tags_qr: "Namensschilder mit QR-Codes drucken"
         name_tags_later: "Drucken Sie sie, sobald Ihre Teilnehmer feststehen."
         overlay: "Stream-Overlay in OBS einfügen"
-        timer_screen: "Timer-Bildschirm auf dem Fernseher in der Halle testen"
-        stopwatch_test: "Testlauf: Stoppuhr ohne angehaktes „Puzzles enthüllen“ starten"
+        timer_screen: "Stoppuhr-Bildschirm auf dem Fernseher in der Halle testen"
+        stopwatch_test: "Testlauf: Stoppuhr ohne angehaktes „Enthüllen“ starten"
         participant_links: "Helfen Sie den Leuten, ihre Profile zu verknüpfen"
         participant_links_note: "{1}1 Person auf Ihrer Liste hat noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge.|[0,Inf[%count% Personen auf Ihrer Liste haben noch kein MySpeedPuzzling-Profil verknüpft – verteilen Sie Verknüpfungslinks oder prüfen Sie die Vorschläge."
         join_link: "Anmeldelink – teilen Sie ihn"
         online_test_run: "Machen Sie einen Probelauf"
         online_test_run_note: "Melden Sie sich auf einem Handy über Ihren eigenen Link an, starten Sie die Runde „in 10 s“ und tippen Sie auf „Fertig“. Ihr Tipp wird zu einem echten Ergebnis – räumen Sie daher in dieser Reihenfolge auf: im Ergebnisbüro Ihr Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und Ihren Testeintrag in der Teilnehmertabelle entfernen."
+        online_test_run_note_secret: "Melden Sie sich auf einem Handy über Ihren eigenen Link an und starten Sie die Runde „in 10 s“ ohne angehaktes „Enthüllen“, damit das geheime Puzzle verborgen bleibt – dann tippen Sie auf „Fertig“. Ihr Tipp wird zu einem echten Ergebnis – räumen Sie daher in dieser Reihenfolge auf: im Ergebnisbüro Ihr Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und Ihren Testeintrag in der Teilnehmertabelle entfernen."
+        start_timer: "Am Tag selbst: die Runde mit „Timer starten“ beginnen"
         continue: "Weiter einrichten"
         continue_text: "Dieser Entwurf ist noch nicht fertig – der Assistent führt Sie zum nächsten Schritt."
         link:

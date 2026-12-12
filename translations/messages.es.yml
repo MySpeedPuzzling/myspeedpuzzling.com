@@ -15594,7 +15594,7 @@ competition_toolkit:
             help: "Una página pública para cada participante o mesa, a la que se llega con un código QR en la acreditación o en la mesa."
         displays:
             title: "Pantallas y overlays"
-            help: "Pantallas de cronómetro para la sala y overlays para retransmisiones en directo, cada una con su propio enlace."
+            help: "Pantallas del cronómetro para la sala y overlays para retransmisiones en directo, cada una con su propio enlace."
         standings:
             title: "Clasificaciones generales y cuadro"
             help: "Clasificaciones generales que suman varias rondas, y el camino de los clasificados a través de las rondas."
@@ -15608,7 +15608,7 @@ competition_toolkit:
             help: "Los árbitros introducen resultados en su móvil en la entrada en vivo. Añádelos en la página de árbitros."
     reveal_stopwatch:
         checkbox: "[0,1]Revelar el puzzle al iniciar el cronómetro|]1,Inf[Revelar los %count% puzzles al iniciar el cronómetro"
-        help: "Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan al inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse."
+        help: "[0,1]Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: el puzzle se revela al inicio (tras la cuenta atrás, si programas una) y nunca puede volver a ocultarse.|]1,Inf[Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan al inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse."
         confirm: "[0,1]¿Iniciar el cronómetro y revelar el puzzle al inicio? Una vez revelado, nunca puede volver a ocultarse.|]1,Inf[¿Iniciar el cronómetro y revelar los %count% puzzles al inicio? Una vez revelados, nunca pueden volver a ocultarse."
         button_suffix: "{0}no revelar ningún puzzle|{1}revelar 1 puzzle|]1,Inf[revelar %count% puzzles"
         scope:
@@ -15628,7 +15628,7 @@ competition_toolkit:
         # The round's stopwatch reveal delay > 0 (CompetitionRound::$stopwatchRevealDelayMinutes) - 0 uses the texts above
         delayed:
             checkbox: "[0,1]Revelar el puzzle %minutes% min después de iniciar el cronómetro|]1,Inf[Revelar los %count% puzzles %minutes% min después de iniciar el cronómetro"
-            help: "Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan %minutes% min después del inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos."
+            help: "[0,1]Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: el puzzle se revela %minutes% min después del inicio (tras la cuenta atrás, si programas una) y nunca puede volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, sigue oculto.|]1,Inf[Déjalo sin marcar para una prueba: entonces no se revela nada. Márcalo para el inicio real: los puzzles se revelan %minutes% min después del inicio (tras la cuenta atrás, si programas una) y nunca pueden volver a ocultarse. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos."
             confirm: "[0,1]¿Iniciar el cronómetro y revelar el puzzle %minutes% min después del inicio? Una vez revelado, nunca puede volver a ocultarse.|]1,Inf[¿Iniciar el cronómetro y revelar los %count% puzzles %minutes% min después del inicio? Una vez revelados, nunca pueden volver a ocultarse."
             countdown_reveals: "Esta cuenta atrás revela %minutes% min después de terminar: %puzzles%."
             running: "Se revelan a las %time%: %puzzles%. Si paras, pausas o reinicias el cronómetro antes, siguen ocultos (inicia de nuevo con «Revelar» marcado o usa «Revelar ahora»)."
@@ -16765,7 +16765,7 @@ event_wizard:
         reveal_automatic: "Automáticamente tras el inicio"
         reveal_automatic_at: "Automáticamente, %after_start% · %time%"
         reveal_stopwatch: "Cuando inicie el cronómetro"
-        reveal_stopwatch_help: "Se revela en cuanto inicias el cronómetro de la ronda con «Revelar los puzzles» marcado (o los minutos de abajo después); una prueba sin la marca no revela nada."
+        reveal_stopwatch_help: "Se revela en cuanto inicias el cronómetro de la ronda con «Revelar» marcado (o los minutos de abajo después); una prueba sin la marca no revela nada."
         stopwatch_reveal_delay: "Minutos después de iniciar el cronómetro (opcional)"
         stopwatch_reveal_delay_help: "Vacío o 0 = justo al inicio, %max% como máximo. Parar o reiniciar el cronómetro antes mantiene los puzzles ocultos."
         reveal_manual: "Cuando lo revele yo"
@@ -16797,10 +16797,10 @@ event_wizard:
         competitor_pages_help: "Al escanear una acreditación se abre la página del participante con sus rondas y resultados."
         time_proposals: "Los participantes pueden proponer su tiempo"
         time_proposals_help: "Un participante toca «Listo» en su propia página al terminar; un árbitro confirma el tiempo."
-        timer_screen: "Pantalla de cronómetro para la sala"
+        timer_screen: "Pantalla del cronómetro para la sala"
         timer_screen_help: "Un cronómetro grande para un televisor o un proyector: puedes cambiar su diseño más tarde."
-        timer_screen_added: "{1}Pantalla de cronómetro añadida|[0,Inf[%count% pantallas de cronómetro añadidas"
-        screen_name: "Pantalla de cronómetro"
+        timer_screen_added: "{1}Pantalla del cronómetro añadida|[0,Inf[%count% pantallas del cronómetro añadidas"
+        screen_name: "Pantalla del cronómetro"
         overlay: "Overlay para una retransmisión en directo"
         overlay_help: "Una capa transparente con el cronómetro o los resultados para OBS."
         overlay_added: "{1}Overlay de retransmisión añadido|[0,Inf[%count% overlays de retransmisión añadidos"
@@ -16999,13 +16999,15 @@ event_wizard:
         name_tags_qr: "Imprimir acreditaciones con códigos QR"
         name_tags_later: "Imprímelas cuando ya tengas a tus participantes."
         overlay: "Añade el overlay de retransmisión a OBS"
-        timer_screen: "Prueba la pantalla de cronómetro en el televisor de la sala"
-        stopwatch_test: "Prueba: inicia el cronómetro sin marcar «Revelar los puzzles»"
+        timer_screen: "Prueba la pantalla del cronómetro en el televisor de la sala"
+        stopwatch_test: "Prueba: inicia el cronómetro sin marcar «Revelar»"
         participant_links: "Ayuda a la gente a vincular sus perfiles"
         participant_links_note: "{1}1 persona de tu lista aún no tiene un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias.|[0,Inf[%count% personas de tu lista aún no tienen un perfil de MySpeedPuzzling vinculado: reparte enlaces para vincular o revisa las sugerencias."
         join_link: "Enlace de inscripción: compártelo"
         online_test_run: "Haz una prueba"
         online_test_run_note: "Inscríbete con tu propio enlace en un móvil, inicia la ronda «en 10 s» y toca «Terminado». Tu toque se convierte en un resultado real, así que limpia en este orden: en la Mesa de resultados pon tu resultado de prueba en «Sin resultado», después reinicia el cronómetro (una ronda con resultados no se puede reiniciar) y quita tu inscripción de prueba en la hoja de participantes."
+        online_test_run_note_secret: "Inscríbete con tu propio enlace en un móvil e inicia la ronda «en 10 s» sin marcar «Revelar», para que el puzzle secreto siga oculto; después toca «Terminado». Tu toque se convierte en un resultado real, así que limpia en este orden: en la Mesa de resultados pon tu resultado de prueba en «Sin resultado», después reinicia el cronómetro (una ronda con resultados no se puede reiniciar) y quita tu inscripción de prueba en la hoja de participantes."
+        start_timer: "El día de la competición: inicia la ronda con «Iniciar cronómetro»"
         continue: "Seguir configurando"
         continue_text: "Este borrador aún no está terminado: el asistente te lleva al siguiente paso."
         link:

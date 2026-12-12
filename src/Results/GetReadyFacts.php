@@ -62,6 +62,20 @@ readonly final class GetReadyFacts
         return null;
     }
 
+    /**
+     * A round has a puzzle hidden until it starts (a test run must then leave "Reveal" unticked)
+     */
+    public function hasSecretPuzzles(): bool
+    {
+        foreach ($this->rounds as $round) {
+            if ($round->secretPuzzlesCount > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function hasEntries(): bool
     {
         foreach ($this->rounds as $round) {

@@ -55,9 +55,10 @@ final class ParticipantNamesSettingsController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-        $competition = $this->getCompetitionEvents->byId($competitionId);
         $settings = $this->getParticipantNamesSettings->of($competitionId);
 
         $form = $this->createForm(

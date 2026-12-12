@@ -4,6 +4,7 @@ import { Modal } from 'bootstrap';
 import { officialResultsRequest, newClientId, isGone } from '../official_results_api.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { formatResultTime } from '../official_results_time.js';
+import { formatDeskMoment } from '../official_results_desk_moment.js';
 import { bindTimeEntry, formatTimeEntry, readTimeEntry } from '../time_entry.js';
 import { rankEntries } from '../official_results_ranking.js';
 import { bestOfEachCountry, overallForRound, qualificationDiff, topN } from '../official_results_qualification.js';
@@ -807,32 +808,16 @@ export default class extends Controller {
     }
 
     /**
-     * "entered at" / "published since" in the round's zone - the zone the export and the round's pages use, not the
-     * device's (review2-b nit); the date is left out on the round's own today.
+     * "entered at" / "published since" - formatDeskMoment(): the round's zone, the date along unless the moment is on
+     * the round's own day and that is today
      */
     formatTime(iso) {
-        const date = new Date(iso);
-
-        if (Number.isNaN(date.getTime())) {
-            return '';
-        }
-
-        const zone = typeof this.round.timezone === 'string' && this.round.timezone !== '' ? this.round.timezone : undefined;
-        const day = (value) => {
-            try {
-                return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
-            } catch (e) {
-                return value.toDateString();
-            }
-        };
-        const today = day(new Date()) === day(date);
-        const options = today ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' };
-
-        try {
-            return new Intl.DateTimeFormat(this.localeValue || undefined, { ...options, timeZone: zone }).format(date);
-        } catch (e) {
-            return date.toLocaleString();
-        }
+        return formatDeskMoment(iso, {
+            now: new Date(),
+            zone: this.round.timezone,
+            locale: this.localeValue,
+            roundStartsAt: this.round.startsAt ?? null,
+        });
     }
 
     renderCounts() {

@@ -71,6 +71,8 @@ final class DuplicateCompetitionController extends AbstractController
     public function __invoke(Request $request, string $competitionId): Response
     {
         $competitionId = strtolower($competitionId);
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
         if ($request->isMethod('POST') && $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {

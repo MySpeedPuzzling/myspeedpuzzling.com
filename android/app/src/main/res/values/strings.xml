@@ -25,6 +25,8 @@
     <string name="push_channel_comments_description">Comments on your results and replies to yours</string>
     <string name="push_channel_faster">Faster than you</string>
     <string name="push_channel_faster_description">Someone you follow beat your time on a puzzle</string>
+    <string name="push_channel_questions">Questions about puzzles</string>
+    <string name="push_channel_questions_description">Questions about puzzles you solved and answers to yours</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">Purchases are not allowed on this device or account.</string>
     <string name="store_billing_error_network">No connection to Google Play. Check your internet connection and try again.</string>

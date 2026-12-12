@@ -23,6 +23,8 @@
     <string name="push_channel_comments_description">Komentáře u tvých výsledků a odpovědi na ty tvoje</string>
     <string name="push_channel_faster">Rychlejší než ty</string>
     <string name="push_channel_faster_description">Někdo, koho sleduješ, složil puzzle rychleji než ty</string>
+    <string name="push_channel_questions">Otázky k puzzle</string>
+    <string name="push_channel_questions_description">Otázky k puzzle, která jsi složil(a), a odpovědi na ty tvoje</string>
     <!-- Store billing failures (store-subscription bridge component), a fallback text for the page -->
     <string name="store_billing_error_not_allowed">Na tomto zařízení nebo účtu nejsou nákupy povolené.</string>
     <string name="store_billing_error_network">Nepodařilo se spojit s Google Play. Zkontroluj připojení k internetu a zkus to znovu.</string>

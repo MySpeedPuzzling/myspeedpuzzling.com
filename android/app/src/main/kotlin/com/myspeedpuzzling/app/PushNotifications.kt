@@ -22,7 +22,7 @@ import java.util.UUID
  */
 object PushNotifications {
     /** The categories the server sends (PushCategory), each its own channel the player can silence in the OS too */
-    val categories = listOf("messages", "marketplace", "together", "events", "catalogue", "followed", "reactions", "comments", "faster")
+    val categories = listOf("messages", "marketplace", "together", "events", "catalogue", "followed", "reactions", "comments", "faster", "questions")
 
 
     const val EXTRA_PATH = "path"
@@ -73,12 +73,13 @@ object PushNotifications {
     /**
      * How loud each category is (R2-11, Night 2026-12-04, push-notifications.md "Channels"): a heads-up with sound only
      * for what a person sends the player directly (chat, partner / pair / team requests); marketplace and events sound
-     * without popping up, and so do comments on your results; catalogue news, followed players' times, applause and
+     * without popping up, and so do comments on your results and puzzle questions (asked of you, answers to yours -
+     * someone wrote to the player, like a comment); catalogue news, followed players' times, applause and
      * "faster than you" arrive silently.
      */
     fun importance(category: String): Int = when (category) {
         "messages", "together" -> NotificationManager.IMPORTANCE_HIGH
-        "marketplace", "events", "comments" -> NotificationManager.IMPORTANCE_DEFAULT
+        "marketplace", "events", "comments", "questions" -> NotificationManager.IMPORTANCE_DEFAULT
         else -> NotificationManager.IMPORTANCE_LOW
     }
 
@@ -103,6 +104,8 @@ object PushNotifications {
             "reactions" to (R.string.push_channel_reactions to R.string.push_channel_reactions_description),
             "comments" to (R.string.push_channel_comments to R.string.push_channel_comments_description),
             "faster" to (R.string.push_channel_faster to R.string.push_channel_faster_description),
+            // Puzzle questions (Home feed phase 5): questions about a puzzle you solved and answers to yours
+            "questions" to (R.string.push_channel_questions to R.string.push_channel_questions_description),
         )
         manager.createNotificationChannels(categories.map { category ->
             val (name, description) = names.getValue(category)

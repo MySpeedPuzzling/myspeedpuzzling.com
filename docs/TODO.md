@@ -4,6 +4,20 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Pair/team predictions - forward path (`docs/features/puzzle-intelligence/README.md` "the forward path", step 2, 2026-12-12)
+
+- [ ] After the deploy: run `fit-group-prediction-model` once by hand (1G, `SENTRY_DSN=`) so the forward state tables
+  are filled before step 4 reads them (until then every estimate is missing - fails closed)
+- [ ] Production check of `check-group-forward-parity` after the first nightly run (expect 0 above 1e-6 apart from a
+  difficulty the 15-minute batch moved), and the statement's time for 50 puzzles on lily (dev copy: 18.5 ms median on a
+  loaded host)
+- [ ] Decide the first-try rule (open question in the step 2 PR): the forward path says "first" when no member has any
+  result of the puzzle; the stored flag disagrees on 575 first tries (somebody knew) and 6,057 repeats (nobody had
+  logged it) of 68k predictable results
+- [ ] Puzzle Picker's time budget with a line-up (`GetPuzzlePickerSuggestions::budgetPredictionSql()`, #760): the
+  estimate is PHP (`predictRow()`), so the budget filter needs either a two-phase pick (candidates → one forward
+  statement → filter in PHP) or a per-line-up constants table in SQL - never a second calculator
+
 ## First tries and duplicates - results on another tab (`docs/features/first-try-integrity.md`, 2026-12-11)
 
 - [ ] Puzzle page "My attempts": say when the viewer also has results of the puzzle on another tab (e.g. on Solo:

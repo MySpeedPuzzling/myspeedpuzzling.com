@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value;
+
+use DateTimeImmutable;
+
+/**
+ * The exact set of people a pair/team estimate is for (docs/features/pair-team-predictions/README.md, "Contract between
+ * the forward path and the UI"; a team is the exact set of people - docs/features/pairs-and-teams/README.md D1). Always
+ * a line-up the viewer belongs to: one they puzzled in (`teamId`), or one built in "Choose people…" from co-puzzlers
+ * they may see (`teamId` null - it never solved together).
+ *
+ * `playerIds` are for the forward path's SQL only (sorted, the viewer included) - a template never prints them: a
+ * masked member's id would re-identify them. What a page shows is `members` (already masked, never the viewer).
+ */
+readonly final class LineUp
+{
+    /**
+     * @param list<string> $playerIds sorted, the viewer included
+     * @param list<LineUpMember> $members everybody but the viewer, in the team's order
+     */
+    public function __construct(
+        public null|string $teamId,
+        public array $playerIds,
+        public int $guestCount,
+        public int $size,
+        public null|string $name,
+        public array $members,
+        public int $resultsTogether,
+        public null|DateTimeImmutable $lastTogetherAt,
+    ) {
+    }
+
+    /**
+     * @param list<string> $playerIds the viewer included
+     * @param list<LineUpMember> $members
+     */
+    public static function create(
+        null|string $teamId,
+        array $playerIds,
+        int $guestCount,
+        null|string $name,
+        array $members,
+        int $resultsTogether = 0,
+        null|DateTimeImmutable $lastTogetherAt = null,
+    ): self {
+        $playerIds = array_values(array_unique(array_map(strtolower(...), $playerIds)));
+        sort($playerIds);
+
+        return new self(
+            teamId: $teamId,
+            playerIds: $playerIds,
+            guestCount: $guestCount,
+            size: count($playerIds) + $guestCount,
+            name: $name,
+            members: $members,
+            resultsTogether: $resultsTogether,
+            lastTogetherAt: $lastTogetherAt,
+        );
+    }
+
+    public function kind(): LineUpKind
+    {
+        return LineUpKind::ofSize($this->size);
+    }
+
+    public function isNew(): bool
+    {
+        return $this->teamId === null;
+    }
+
+    /**
+     * The codes of a new line-up's people ("Choose people…" submits them, a link carries them) - visible players only
+     *
+     * @return list<string> "#CODE"
+     */
+    public function memberCodes(): array
+    {
+        $codes = [];
+
+        foreach ($this->members as $member) {
+            if ($member->code !== null) {
+                $codes[] = $member->code;
+            }
+        }
+
+        return $codes;
+    }
+
+    /**
+     * The people as one short line: "Anna", "Anna, Tomáš", "Anna, Tomáš +2"
+     */
+    public function membersLabel(int $limit = 2): string
+    {
+        $labels = array_map(static fn (LineUpMember $member): string => $member->label, $this->members);
+        $shown = array_slice($labels, 0, $limit);
+        $rest = count($labels) - count($shown);
+
+        return implode(', ', $shown) . ($rest > 0 ? ' +' . $rest : '');
+    }
+}

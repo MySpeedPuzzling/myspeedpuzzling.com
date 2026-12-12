@@ -24,6 +24,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
 
     /** Files reading puzzle_solving_time without a word about suspicious results */
     private const array NOT_FILTERED = [
+        'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => 'The read-only parity check of the pair/team forward path (console, no viewer): whether a member has any result of a puzzle, suspicious or not - the forward path\'s first-try rule, which it checks - and which pairs were most active; no figure is shown.',
         'Query/GetRelayResultRound.php' => 'The round one relay result links to, by its id (solo-and-relays.md §2) - nothing counted or ranked; the round page leaves a suspicious one out.',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => 'Picks the puzzles to recompute - PuzzleStatisticsCalculator leaves suspicious results out.',
         'ConsoleCommands/WarmupImgproxyCacheConsoleCommand.php' => self::BACKGROUND,

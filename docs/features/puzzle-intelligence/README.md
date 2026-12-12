@@ -1620,6 +1620,82 @@ alone) → 19 s / 394 MB (both; the first run 28-46 s / 397 MB with 84,083 v2 ro
 with `-part` suffixes), `--ablation` (v1, v2 and v2 without each v2 part), `--live` (the same times' stored v1 live
 rows next to the replay), `--json`.
 
+#### The forward path (step 2, 2026-12-11) - "this line-up, these puzzles, now", no caller yet
+
+Contract and decisions: [pair-team-predictions/README.md](../pair-team-predictions/README.md) "Contract between the
+forward path (step 2) and the UI (steps 4-5)". `Services\Insights\GroupLineUpEstimateSource` implements
+`LineUpEstimateSource`: `estimatesFor(viewer, lineUp, puzzleIds)` and `estimatesForLineUps(viewer, lineUps, puzzleId)` -
+**one statement** per call whatever the number of line-ups and puzzles (`Query\GetLineUpEstimateInputs`, built by
+`Group\GroupForwardInputs`).
+
+- **One calculator.** `GroupPredictionModel::predictRow(parameters, GroupRowInputs)` is the per-result prediction - the
+  replay calls it for every result, the forward path once per line-up × puzzle; SQL only fetches inputs. The fit's
+  `off` list is honoured there, so H3 is still one constant (`KILLED_PARTS`). Refactoring the replay onto it kept every
+  replay column bit for bit (v1, shipped v2, every part, shipped + H3 on a varied synthetic set).
+- **State the daily job stores** with the v2 fit (`GroupForwardStateWriter`, same transaction as the fit, DELETE +
+  multi-row INSERT of the version - a bulk write): `group_prediction_team_state` (per pair/team: results, faded weight
+  and residual sums **as of its last result**, that moment - the reader fades them to now with the fit's half-life,
+  exact), `group_prediction_member_state` (per member: residual sums and counts over all their pairs/teams and over the
+  all-known ones - the synergy prior, shrunk at read time), `group_prediction_puzzle_state` (H3's per-puzzle sums, only
+  while the part is on). Sums, never finished effects: `GroupPredictionModel::forwardState()` = the replay's own loop
+  after the last result (`GroupForwardStateParityTest`: a result appended now gets the same centre, window, kind and
+  rough from the replay and from `predictRow()` on the stored state, bit for bit, every kind and size, H3 off and on).
+- **Read live** (as of the call): the members' rates (their latest `player_pace_history` rows per piece count, drift
+  included, through `PaceTimeline` + `GroupResultSetLoader::rates()` - the loader's own code: rules 1 and 2,
+  interpolation across counts, unknown members = guests and players without a pace counted at the known members' mean
+  rate); the puzzle's shown difficulty (`puzzle_difficulty`: k, Σ ln index, score) and picture estimate; first try =
+  **no registered member has any result of the puzzle** (any way: solo, pair/team, with or without seconds, suspicious
+  or not - GetGroupPredictionResults' member rule), else repeat; own = the line-up's latest earlier result the model
+  could predict (boxed, timed, not suspicious, some member with a pace before it) → its time × the repeat ratio; event
+  offset = "elsewhere" (a forward estimate is never at an event). Secret puzzle → missing; no member with a pace →
+  missing; no v2 fit → nothing (never v1); a window the fit cannot give → missing.
+- **`rough`** = expected error (mean |scaled residual| of the kind and scale band × the scale) > `ROUGH_ERROR` 0.15, or
+  no expected error. **`basis`** = `own_time` for an own repeat, `together` when the line-up has results in the stored
+  state, else `members`. **`resultsTogether`** = the stored results count (the model's experience).
+- **Privacy.** The caller passes only line-ups the viewer may see (`ViewerLineUps`); the statement answers nothing for
+  a line-up without the viewer or with a block either way between the viewer and a member (the second lock). Only one
+  number per line-up × puzzle leaves the source - never a member's pace or offset.
+
+**What lags, and by how long.** Live at every call: paces (as fresh as `player_pace_history`, i.e. the 15-minute batch
+after a solo solve), the puzzle's difficulty and picture estimate (same batch), first try / repeat and the own earlier
+time (the moment a result is saved), secret, blocks. Nightly (the daily job, `56 4 * * *` on lily): the fit, every
+pair's/team's synergy sums and results count (`resultsTogether`, `basis` together vs members), the members' offset sums
+and H3's puzzle sums. So a pair's result saved at 10:00 moves its own-time estimate at once, its synergy and
+"N results together" at the next 04:56 run (up to ~19 h; a result back-dated into the past joins the sums the same way).
+Against the replay (what the next run would store for a result saved now) the only other differences are D (the replay
+reads `GroupDifficultyTimeline` - the plain median of the indices known before; the forward path the stored
+`puzzle_difficulty` score, which a censored first try can move, `README "Unfinished results"`) and the float order of
+member sums (sorted ids vs member order, ≤ 1e-15).
+
+Parity on a copy of the dev database (`myspeedpuzzling:check-group-forward-parity`, read only; 2026-12-12): 400
+line-ups with a result in the last 60 days, each probed on its own puzzles (own), its members' solo puzzles (repeat)
+and three recent puzzles of other line-ups (first try or repeat by the rule above) - the forward path (statement +
+stored state) against what the replay would feed a result added now (the loader's pace and difficulty timelines, the
+replay's own end state). |Δ ln| of the centre and of every window edge:
+
+| kind | size 2 | 3 | 4 | 5 | 6+ | median / p95 / max | above 1e-6 |
+|---|---|---|---|---|---|---|---|
+| first try | 731 | 102 | 250 | 20 | 32 | 0 / 1.8e-10 / 3.2e-10 | 0 |
+| repeat | 691 | 156 | 433 | 58 | 77 | 0 / 0 / 5.5e-3 | 2 (the stored `puzzle_difficulty` ≠ the replay's timeline: k, Σ ln or score) |
+| own earlier time | 960 | 51 | 175 | 25 | 65 | 0 / 0 / 0 | 0 |
+
+Rough never differs; nothing is missing on one side. With H3 on (a v2 fit without `puzzle` in the off list, its
+10,690 puzzle sums stored) the table is the same. The ≤ 3e-10 is float noise (the scaling exponent and member sums
+read back from SQL).
+
+Forward population (the 20 most active pairs of the last year × up to 200 unsolved puzzles of their members'
+collections and wishlists - 647 estimates, all first tries): every one shown, none rough, 2.8 % without any difficulty
+(the average puzzle), 16.7 % from the picture alone; nothing missing (no secret puzzle among them). The statement
+(EXPLAIN ANALYZE, planning + execution, a dev copy on a host with load 10-15): 1 puzzle 13 ms, 50 puzzles 18.5 ms
+(max 27 ms), 200 puzzles 44 ms - the members' pace rows, their known puzzles and the line-up's own earlier results are
+read by player / team, so the cost grows slowly with the puzzles.
+
+Cost: the daily job with the state write (prod settings, the copy): the state write 0.8-1.8 s (10,913 teams, 3,696
+members, with H3 10,690 puzzles), resident peak 370-416 MB over four runs (394 MB before) - in `messenger-consumer`'s
+512 MB with ~100 MB to spare. The wall times on that host (load 10-19, three other sessions) were 114-214 s and say
+nothing; in one process on the same set the refactored fit costs +3-12 % and the replay ×1.3-2 against main's code
+(the replay builds one `GroupRowInputs` per result) - about +1-2 s on the 19 s measured before.
+
 ### Requirements
 
 - Personal: At least 1 prior solo solve on the same puzzle

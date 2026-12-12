@@ -64,6 +64,8 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/FindSimilarSpeedPuzzler.php' => self::SOLO,
         'Query/GetAccountDeletionSummary.php' => self::OWN,
         'Entity/WaitingEventLink.php' => 'A link the player made for their own time - an imported result is refused before (canBeModifiedBy()).',
+        'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => 'The read-only parity check of the pair/team forward path (console): solo results by a given member\'s `player_id`, pair/team results by `puzzling_team_member` - an imported result nobody has claimed is nobody\'s; its anonymous slots are guests, as in the replay.',
+        'Query/GetLineUpEstimateInputs.php' => 'The pair/team forward path\'s inputs for line-ups the viewer is in: solo results by the given members\' `player_id`, pair/team results by `puzzling_team_member` or the given team ids - an imported result nobody has claimed has neither, and its anonymous slots are guests (unknown members) like the daily replay\'s.',
         'Query/GetLinkableSolvingTimes.php' => self::OWN,
         'Query/GetMyRelaxSolves.php' => self::OWN,
         'Query/GetEventDayFacts.php' => 'The add form\'s "When was it?" (docs/features/event-day-hint.md): the day most results of a puzzle at an event carry - an imported result without a player is a result of that event on its day and counts like any other; no identity is read.',

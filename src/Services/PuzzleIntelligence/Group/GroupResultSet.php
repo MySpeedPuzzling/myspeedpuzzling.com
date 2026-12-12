@@ -65,6 +65,12 @@ final class GroupResultSet
     public array $memberStart = [];
     /** @var list<int> registered members (numbered players), every row's after each other */
     public array $memberPlayers = [];
+    /** @var list<string> the pairs'/teams' ids by their number (the forward state is stored by id) */
+    public array $teamIds = [];
+    /** @var list<string> the players' ids by their number */
+    public array $playerIds = [];
+    /** @var list<string> the puzzles' ids by their number */
+    public array $puzzleIds = [];
 
     public function count(): int
     {

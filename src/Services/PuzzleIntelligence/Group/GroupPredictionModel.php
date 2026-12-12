@@ -176,9 +176,14 @@ final class GroupPredictionModel
      */
     public static function knowersKind(GroupResultSet $set, int $i): string
     {
+        return self::knowersKindOf($set->knowers[$i], $set->members[$i]);
+    }
+
+    private static function knowersKindOf(int $knowers, int $members): string
+    {
         return match (true) {
-            $set->knowers[$i] <= 0 => GroupReplay::KIND_NONE,
-            $set->knowers[$i] >= $set->members[$i] => GroupReplay::KIND_ALL,
+            $knowers <= 0 => GroupReplay::KIND_NONE,
+            $knowers >= $members => GroupReplay::KIND_ALL,
             default => GroupReplay::KIND_SOME,
         };
     }
@@ -191,14 +196,21 @@ final class GroupPredictionModel
      */
     public static function logDifficulty(GroupResultSet $set, int $i, float $tau): array
     {
-        $image = $set->imageLog[$i];
-        $shown = TimePredictionCalculator::logDifficulty($set->k[$i], $set->sumLog[$i], $set->score[$i], $image, $tau);
+        return self::logDifficultyOf($set->k[$i], $set->sumLog[$i], $set->score[$i], $set->imageLog[$i], $tau);
+    }
+
+    /**
+     * @return array{0: float, 1: string}
+     */
+    public static function logDifficultyOf(int $k, float $sumLog, null|float $score, null|float $image, float $tau): array
+    {
+        $shown = TimePredictionCalculator::logDifficulty($k, $sumLog, $score, $image, $tau);
 
         if ($shown !== null) {
             return [$shown[0], $shown[1]->value];
         }
 
-        return $set->k[$i] >= TimePredictionCalculator::RATED_INDICES || $image === null ? [0.0, 'none'] : [$image, 'image'];
+        return $k >= TimePredictionCalculator::RATED_INDICES || $image === null ? [0.0, 'none'] : [$image, 'image'];
     }
 
     /**
@@ -334,7 +346,15 @@ final class GroupPredictionModel
         $puzzleValidationError = null;
 
         if ($parameters->isOn(GroupModelParameters::PART_PUZZLE) && $validation !== []) {
-            [$puzzleWeights, $puzzleSums, $netResiduals] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
+            [$puzzleStates, $netResiduals] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
+            $puzzleWeights = [];
+            $puzzleSums = [];
+
+            foreach ($puzzleStates as $i => [$weight, $sum, $last]) {
+                [$puzzleWeights[$i], $puzzleSums[$i]] = self::fadedPuzzle($weight, $sum, $last, $set->solved[$i], $parameters->halfLifeDays);
+            }
+
+            unset($puzzleStates);
             $best = null;
 
             foreach (self::PUZZLE_KAPPA_GRID as $candidate) {
@@ -403,21 +423,31 @@ final class GroupPredictionModel
     }
 
     /**
-     * Every result predicted as of its moment with the given fit.
+     * Every result predicted as of its moment with the given fit - each by predictRow() (the forward path's calculator
+     * too), fed with the running state of the results before it.
      */
     public function replay(GroupResultSet $set, GroupModelParameters $parameters, bool $withWindows = true): GroupReplay
     {
         $replay = new GroupReplay();
-        $bases = $this->bases($set, $parameters);
-        $residuals = self::residualsOf($set, $bases);
-        [$synergy, $experience] = $this->synergy($set, $residuals, $parameters);
-        $puzzle = $this->puzzleOffsets($set, $residuals, $synergy, $experience, $parameters);
         $ownEarlier = $this->ownEarlier($set, $parameters);
         $count = $set->count();
-        $version2 = $parameters->modelVersion >= 2;
+        // H3: the puzzles' "splits well" sums before each result (they need every earlier result's synergy first)
+        $puzzleStates = null;
+
+        if ($parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
+            $residuals = self::residualsOf($set, $this->bases($set, $parameters));
+            [$synergy, $experience] = $this->synergy($set, $residuals, $parameters);
+            [$puzzleStates] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
+            unset($residuals, $synergy, $experience);
+        }
+
+        /** @var array<int, array{0: float, 1: float, 2: float, 3: int}> $teams weight sum, weighted residual sum, last solve, results */
+        $teams = [];
+        /** @var array<int, array{0: int, 1: float, 2: int, 3: float}> $members */
+        $members = [];
 
         for ($i = 0; $i < $count; $i++) {
-            $replay->experience[$i] = $experience[$i];
+            $team = $set->team[$i];
             $replay->baselineCentre[$i] = null;
             $replay->baselineWindow[$i] = null;
             $replay->puzzleOffset[$i] = null;
@@ -425,6 +455,7 @@ final class GroupPredictionModel
             $replay->rough[$i] = null;
 
             if (!$set->isPredictable($i)) {
+                $replay->experience[$i] = $teams[$team][3] ?? 0;
                 $replay->centre[$i] = null;
                 $replay->window[$i] = null;
                 $replay->kind[$i] = null;
@@ -437,66 +468,145 @@ final class GroupPredictionModel
                 continue;
             }
 
-            [$logDifficulty, $source] = self::logDifficulty($set, $i, $parameters->tau);
-            $base = (float) $bases[$i];
-            $earlier = $ownEarlier[$i];
+            $players = $set->registeredMembers($i);
+            $memberStates = [];
 
-            if ($earlier !== null) {
-                $kind = GroupReplay::KIND_OWN;
-                $centre = $earlier + $parameters->repeatLogRatio;
-            } else {
-                $kind = self::kindOf($set, $i, $parameters);
-                // The order of v1's additions (its replay stays bit for bit the same)
-                $centre = $base + $synergy[$i]
-                    + ($parameters->experienceOffsets[self::experienceBucket($experience[$i])] ?? 0.0)
-                    + ($parameters->sourceOffsets[$source] ?? 0.0)
-                    + ($parameters->eventOffsets[self::eventKey($set->competition[$i])] ?? 0.0);
-
-                if ($parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
-                    $centre += $puzzle[$i];
-                }
-
-                $replay->puzzleOffset[$i] = $puzzle[$i];
+            foreach ($players as $player) {
+                $memberStates[] = $members[$player] ?? [0, 0.0, 0, 0.0];
             }
 
-            $replay->centre[$i] = $centre;
-            $replay->kind[$i] = $kind;
-            $replay->logDifficulty[$i] = $logDifficulty;
-            $replay->source[$i] = $source;
-            $replay->base[$i] = $base;
-            $replay->synergy[$i] = $synergy[$i];
+            [$weights, $sum, $last, $results] = $teams[$team] ?? [0.0, 0.0, $set->solved[$i], 0];
+            [$puzzleWeight, $puzzleSum, $puzzleLast] = $puzzleStates[$i] ?? [0.0, 0.0, $set->solved[$i]];
+            $prediction = self::predictRow($parameters, new GroupRowInputs(
+                at: $set->solved[$i],
+                members: $set->members[$i],
+                unknown: $set->unknown[$i],
+                rate: $set->rate[$i],
+                rateWithoutDrift: $set->rateWithoutDrift[$i],
+                first: $set->first[$i],
+                knowers: $set->knowers[$i],
+                competition: $set->competition[$i],
+                k: $set->k[$i],
+                sumLog: $set->sumLog[$i],
+                score: $set->score[$i],
+                imageLog: $set->imageLog[$i],
+                experience: $results,
+                teamWeights: $weights,
+                teamSum: $sum,
+                teamLast: $last,
+                memberStates: $memberStates,
+                ownEarlier: $ownEarlier[$i],
+                puzzleWeight: $puzzleWeight,
+                puzzleSum: $puzzleSum,
+                puzzleLast: $puzzleLast,
+            ), $withWindows);
 
-            if ($withWindows) {
-                $scale = self::scaleOf($parameters->scaleFactors, self::scaleLevels($set, $i, $kind, $source, $experience[$i], $parameters));
-                $levels = self::calibrationLevels($set, $i, $kind, $source, $experience[$i]);
-                $calibration50 = self::scaleOf($parameters->calibration, self::prefixed('50|', $levels));
-                $calibration80 = self::scaleOf($parameters->calibration, self::prefixed('80|', $levels));
-                $banded = $parameters->scaleBands !== [] ? $kind . '|' . self::band($scale, $parameters->scaleBands) : null;
-                $replay->window[$i] = self::window($centre, ($banded !== null ? $parameters->quantiles[$banded] ?? null : null) ?? $parameters->quantiles[$kind] ?? $parameters->quantiles['all'] ?? null, $scale, $calibration50, $calibration80);
-                $meanAbsoluteZ = ($banded !== null ? $parameters->meanAbsoluteZ[$banded] ?? null : null) ?? $parameters->meanAbsoluteZ[$kind] ?? $parameters->meanAbsoluteZ['all'] ?? null;
+            $replay->experience[$i] = $results;
+            $replay->centre[$i] = $prediction->centre;
+            $replay->window[$i] = $prediction->window;
+            $replay->kind[$i] = $prediction->kind;
+            $replay->logDifficulty[$i] = $prediction->logDifficulty;
+            $replay->source[$i] = $prediction->source;
+            $replay->base[$i] = $prediction->base;
+            $replay->synergy[$i] = $prediction->synergy;
+            $replay->bucket[$i] = $prediction->bucket;
+            $replay->puzzleOffset[$i] = $prediction->puzzleOffset;
+            $replay->expectedError[$i] = $prediction->expectedError;
+            $replay->rough[$i] = $prediction->rough;
+            $replay->baselineCentre[$i] = $prediction->baselineCentre;
+            $replay->baselineWindow[$i] = $prediction->baselineWindow;
 
-                if ($meanAbsoluteZ !== null) {
-                    $replay->expectedError[$i] = $meanAbsoluteZ * $scale * sqrt($calibration50 * $calibration80);
-                    $replay->rough[$i] = $replay->expectedError[$i] > self::ROUGH_ERROR;
-                }
-            } else {
-                $replay->window[$i] = null;
-            }
-
-            $replay->bucket[$i] = $version2
-                ? self::windowBucketV2($kind, $experience[$i], $set->unknown[$i], $source, $set->members[$i], $replay->rough[$i] === true)
-                : self::windowBucket($kind, $experience[$i], $set->unknown[$i], $source, GroupCoordination::sizeGroup($set->members[$i]));
-
-            if (self::hasBaseline($set, $i)) {
-                $size = GroupCoordination::sizeGroup($set->members[$i]);
-                $baselineCentre = ($parameters->baselineCoordination[$size . '|' . (int) $set->first[$i]] ?? log(GroupCoordination::seed($set->members[$i], $set->first[$i])))
-                    + log((float) $set->score[$i]) - log($set->rateWithoutDrift[$i]);
-                $replay->baselineCentre[$i] = $baselineCentre;
-                $replay->baselineWindow[$i] = $withWindows ? self::window($baselineCentre, $parameters->baselineQuantiles[$size] ?? $parameters->baselineQuantiles['all'] ?? null, 1.0) : null;
-            }
+            // The state after it: synergy()'s update, with the result's own residual
+            self::addResult($teams, $members, $team, $players, $set->unknown[$i] === 0, log($set->seconds[$i]) - $prediction->base, $set->solved[$i], $parameters);
         }
 
         return $replay;
+    }
+
+    /**
+     * One pair/team prediction from its inputs as of its moment - THE calculator: the replay of every stored result and
+     * the forward path ("this line-up, this puzzle, now" - GroupForwardState, GetLineUpEstimateInputs) both call it, so a
+     * shown estimate is computed by the same code the evaluation measured. Pure.
+     */
+    public static function predictRow(GroupModelParameters $parameters, GroupRowInputs $in, bool $withWindows = true): GroupRowPrediction
+    {
+        [$logDifficulty, $source] = self::logDifficultyOf($in->k, $in->sumLog, $in->score, $in->imageLog, $parameters->tau);
+        $base = self::coordinationFor($in->members, $in->unknown, $in->first, $in->knowers, $parameters) + $logDifficulty
+            + self::pacePartOf($in->rate, $in->rateWithoutDrift, $in->members, $in->unknown, $parameters);
+        $known = $in->unknown === 0;
+        [$weights, $sum] = self::fadedTeam($in->teamWeights, $in->teamSum, $in->teamLast, $in->experience, $in->at, $parameters);
+        $synergy = self::synergyFrom($weights, $sum, self::memberPrior($in->memberStates, $known, $parameters), $known, $parameters);
+        $puzzleOffset = null;
+
+        if ($in->ownEarlier !== null) {
+            $kind = GroupReplay::KIND_OWN;
+            $centre = $in->ownEarlier + $parameters->repeatLogRatio;
+        } else {
+            $kind = self::kindFor($in->first, $in->knowers, $in->members, $parameters);
+            // The order of v1's additions (its replay stays bit for bit the same)
+            $centre = $base + $synergy
+                + ($parameters->experienceOffsets[self::experienceBucket($in->experience)] ?? 0.0)
+                + ($parameters->sourceOffsets[$source] ?? 0.0)
+                + ($parameters->eventOffsets[self::eventKey($in->competition)] ?? 0.0);
+            $puzzleOffset = 0.0;
+
+            if ($parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
+                $puzzleOffset = self::puzzleOffsetOf($in->puzzleWeight, $in->puzzleSum, $in->puzzleLast, $in->at, $parameters);
+                $centre += $puzzleOffset;
+            }
+        }
+
+        $window = null;
+        $expectedError = null;
+        $rough = null;
+
+        if ($withWindows) {
+            $scale = self::scaleOf($parameters->scaleFactors, self::scaleLevelsOf($in->unknown, $in->members, $kind, $source, $in->experience, $parameters));
+            $levels = self::calibrationLevelsOf($in->unknown, $in->members, $in->competition, $kind, $source, $in->experience);
+            $calibration50 = self::scaleOf($parameters->calibration, self::prefixed('50|', $levels));
+            $calibration80 = self::scaleOf($parameters->calibration, self::prefixed('80|', $levels));
+            $banded = $parameters->scaleBands !== [] ? $kind . '|' . self::band($scale, $parameters->scaleBands) : null;
+            $window = self::window($centre, ($banded !== null ? $parameters->quantiles[$banded] ?? null : null) ?? $parameters->quantiles[$kind] ?? $parameters->quantiles['all'] ?? null, $scale, $calibration50, $calibration80);
+            $meanAbsoluteZ = ($banded !== null ? $parameters->meanAbsoluteZ[$banded] ?? null : null) ?? $parameters->meanAbsoluteZ[$kind] ?? $parameters->meanAbsoluteZ['all'] ?? null;
+
+            if ($meanAbsoluteZ !== null) {
+                $expectedError = $meanAbsoluteZ * $scale * sqrt($calibration50 * $calibration80);
+                $rough = $expectedError > self::ROUGH_ERROR;
+            }
+        }
+
+        $bucket = $parameters->modelVersion >= 2
+            ? self::windowBucketV2($kind, $in->experience, $in->unknown, $source, $in->members, $rough === true)
+            : self::windowBucket($kind, $in->experience, $in->unknown, $source, GroupCoordination::sizeGroup($in->members));
+        $baselineCentre = null;
+        $baselineWindow = null;
+
+        if ($in->unknown === 0 && $in->score !== null && $in->score > 0 && $in->rateWithoutDrift > 0) {
+            $size = GroupCoordination::sizeGroup($in->members);
+            $baselineCentre = ($parameters->baselineCoordination[$size . '|' . (int) $in->first] ?? log(GroupCoordination::seed($in->members, $in->first)))
+                + log($in->score) - log($in->rateWithoutDrift);
+            $baselineWindow = $withWindows ? self::window($baselineCentre, $parameters->baselineQuantiles[$size] ?? $parameters->baselineQuantiles['all'] ?? null, 1.0) : null;
+        }
+
+        return new GroupRowPrediction($centre, $window, $kind, $logDifficulty, $source, $base, $synergy, $puzzleOffset, $expectedError, $rough, $bucket, $baselineCentre, $baselineWindow);
+    }
+
+    /**
+     * What the forward path needs of the results so far with this fit (the daily job stores it - GroupForwardStateWriter):
+     * every pair's/team's synergy sums, every member's offset sums and - with H3 on - every puzzle's "splits well" sums,
+     * as they stand after the last result. Sums, not effects: the reader fades and shrinks them with the fit.
+     */
+    public function forwardState(GroupResultSet $set, GroupModelParameters $parameters): GroupForwardState
+    {
+        $residuals = self::residualsOf($set, $this->bases($set, $parameters));
+        [$synergy, $experience, $teams, $members] = $this->synergy($set, $residuals, $parameters);
+        $puzzles = [];
+
+        if ($parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
+            [, , $puzzles] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
+        }
+
+        return new GroupForwardState($teams, $members, $puzzles);
     }
 
     /**
@@ -513,15 +623,20 @@ final class GroupPredictionModel
      */
     public static function kindOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): string
     {
+        return self::kindFor($set->first[$i], $set->knowers[$i], $set->members[$i], $parameters);
+    }
+
+    private static function kindFor(bool $first, int $knowers, int $members, GroupModelParameters $parameters): string
+    {
         if ($parameters->isOn(GroupModelParameters::PART_KNOWERS)) {
-            if ($set->first[$i]) {
-                return $set->knowers[$i] > 0 ? GroupReplay::KIND_FIRST_KNOWN : GroupReplay::KIND_FIRST;
+            if ($first) {
+                return $knowers > 0 ? GroupReplay::KIND_FIRST_KNOWN : GroupReplay::KIND_FIRST;
             }
 
-            return self::knowersKind($set, $i);
+            return self::knowersKindOf($knowers, $members);
         }
 
-        return $set->first[$i] ? GroupReplay::KIND_FIRST : GroupReplay::KIND_REPEAT;
+        return $first ? GroupReplay::KIND_FIRST : GroupReplay::KIND_REPEAT;
     }
 
     /**
@@ -543,7 +658,8 @@ final class GroupPredictionModel
             }
 
             [$logDifficulty] = self::logDifficulty($set, $i, $parameters->tau);
-            $bases[] = self::coordinationOf($set, $i, $parameters) + $logDifficulty + $this->pacePart($set, $i, $parameters);
+            $bases[] = self::coordinationFor($set->members[$i], $set->unknown[$i], $set->first[$i], $set->knowers[$i], $parameters) + $logDifficulty
+                + self::pacePartOf($set->rate[$i], $set->rateWithoutDrift[$i], $set->members[$i], $set->unknown[$i], $parameters);
         }
 
         return $bases;
@@ -553,11 +669,11 @@ final class GroupPredictionModel
      * ln c of the result: its bucket, else the bucket without unknown members, else (H1) the size curve of its kind with
      * and without unknown members, else the seed.
      */
-    private static function coordinationOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): float
+    private static function coordinationFor(int $members, int $unknownMembers, bool $first, int $knowers, GroupModelParameters $parameters): float
     {
-        $size = self::sizeOf($set, $i, $parameters);
-        $flag = self::flagOf($set, $i, $parameters);
-        $unknown = min($set->unknown[$i], 2);
+        $size = self::sizeFor($members, $parameters);
+        $flag = self::flagFor($first, $knowers, $members, $parameters);
+        $unknown = min($unknownMembers, 2);
         // A first try somebody knew (H2, rare) falls back to the first tries' buckets
         $flags = $flag === self::FLAG_FIRST_KNOWN ? [$flag, '1'] : [$flag];
 
@@ -581,7 +697,7 @@ final class GroupPredictionModel
             }
         }
 
-        return log(GroupCoordination::seed($set->members[$i], $set->first[$i]));
+        return log(GroupCoordination::seed($members, $first));
     }
 
     /**
@@ -589,7 +705,12 @@ final class GroupPredictionModel
      */
     private static function sizeOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): int
     {
-        return $parameters->isOn(GroupModelParameters::PART_SIZES) ? min($set->members[$i], self::LARGEST_SIZE) : GroupCoordination::sizeGroup($set->members[$i]);
+        return self::sizeFor($set->members[$i], $parameters);
+    }
+
+    private static function sizeFor(int $members, GroupModelParameters $parameters): int
+    {
+        return $parameters->isOn(GroupModelParameters::PART_SIZES) ? min($members, self::LARGEST_SIZE) : GroupCoordination::sizeGroup($members);
     }
 
     /**
@@ -598,15 +719,20 @@ final class GroupPredictionModel
      */
     private static function flagOf(GroupResultSet $set, int $i, GroupModelParameters $parameters): string
     {
+        return self::flagFor($set->first[$i], $set->knowers[$i], $set->members[$i], $parameters);
+    }
+
+    private static function flagFor(bool $first, int $knowers, int $members, GroupModelParameters $parameters): string
+    {
         if (!$parameters->isOn(GroupModelParameters::PART_KNOWERS)) {
-            return (string) (int) $set->first[$i];
+            return (string) (int) $first;
         }
 
-        if ($set->first[$i]) {
-            return $set->knowers[$i] > 0 ? self::FLAG_FIRST_KNOWN : '1';
+        if ($first) {
+            return $knowers > 0 ? self::FLAG_FIRST_KNOWN : '1';
         }
 
-        return substr(self::knowersKind($set, $i), 0, 1);
+        return substr(self::knowersKindOf($knowers, $members), 0, 1);
     }
 
     /**
@@ -686,18 +812,24 @@ final class GroupPredictionModel
      */
     private function pacePart(GroupResultSet $set, int $i, GroupModelParameters $parameters): float
     {
-        $rate = $parameters->isOn(GroupModelParameters::PART_DRIFT) ? $set->rate[$i] : $set->rateWithoutDrift[$i];
-        $known = $set->members[$i] - $set->unknown[$i];
+        return self::pacePartOf($set->rate[$i], $set->rateWithoutDrift[$i], $set->members[$i], $set->unknown[$i], $parameters);
+    }
 
-        return -log($rate * $set->members[$i] / $known);
+    private static function pacePartOf(float $rate, float $rateWithoutDrift, int $members, int $unknown, GroupModelParameters $parameters): float
+    {
+        $rate = $parameters->isOn(GroupModelParameters::PART_DRIFT) ? $rate : $rateWithoutDrift;
+        $known = $members - $unknown;
+
+        return -log($rate * $members / $known);
     }
 
     /**
      * Every predictable result's synergy as of it (its pair/team's earlier residuals, fading, shrunk toward the members'
-     * offsets) and how many results of the pair/team came before it. In the order of the set (= of the solves).
+     * offsets) and how many results of the pair/team came before it. In the order of the set (= of the solves). And the
+     * state after the last result (forwardState()).
      *
      * @param list<null|float> $residuals
-     * @return array{0: list<float>, 1: list<int>}
+     * @return array{0: list<float>, 1: list<int>, 2: array<int, array{0: float, 1: float, 2: float, 3: int}>, 3: array<int, array{0: int, 1: float, 2: int, 3: float}>}
      */
     private function synergy(GroupResultSet $set, array $residuals, GroupModelParameters $parameters): array
     {
@@ -707,9 +839,6 @@ final class GroupPredictionModel
         $members = [];
         $synergy = [];
         $experience = [];
-        $useSynergy = $parameters->isOn(GroupModelParameters::PART_SYNERGY);
-        $useMembers = $parameters->isOn(GroupModelParameters::PART_MEMBER);
-        $halfLife = $parameters->halfLifeDays;
         $count = $set->count();
 
         for ($i = 0; $i < $count; $i++) {
@@ -725,40 +854,87 @@ final class GroupPredictionModel
 
             $players = $set->registeredMembers($i);
             $known = $set->unknown[$i] === 0;
-            $prior = 0.0;
+            $memberStates = [];
 
-            // Like with like: a pair/team whose every member is known starts from its members' offsets in other such
-            // pairs/teams; one with an unknown member from their offsets in all of theirs - the unknown people they
-            // bring (often the same family) are part of those
-            if ($useMembers && $players !== []) {
-                foreach ($players as $player) {
-                    $state = $members[$player] ?? [0, 0.0, 0, 0.0];
-                    $prior += $known ? $state[3] / ($state[2] + $parameters->memberKappa) : $state[1] / ($state[0] + $parameters->memberKappa);
-                }
-
-                $prior /= count($players);
+            foreach ($players as $player) {
+                $memberStates[] = $members[$player] ?? [0, 0.0, 0, 0.0];
             }
 
             [$weights, $sum, $last, $results] = $teams[$team] ?? [0.0, 0.0, $set->solved[$i], 0];
-
-            if ($halfLife !== null && $results > 0) {
-                $fade = 0.5 ** (($set->solved[$i] - $last) / self::DAY / $halfLife);
-                $weights *= $fade;
-                $sum *= $fade;
-            }
-
-            $kappa = $known ? $parameters->kappaKnown : $parameters->kappaUnknown;
-            $synergy[] = $useSynergy ? ($sum + $kappa * $prior) / ($weights + $kappa) : 0.0;
+            [$weights, $sum] = self::fadedTeam($weights, $sum, $last, $results, $set->solved[$i], $parameters);
+            $synergy[] = self::synergyFrom($weights, $sum, self::memberPrior($memberStates, $known, $parameters), $known, $parameters);
             $experience[] = $results;
-            $teams[$team] = [$weights + 1.0, $sum + $residual, $set->solved[$i], $results + 1];
-
-            foreach ($players as $player) {
-                $state = $members[$player] ?? [0, 0.0, 0, 0.0];
-                $members[$player] = [$state[0] + 1, $state[1] + $residual, $state[2] + ($known ? 1 : 0), $state[3] + ($known ? $residual : 0.0)];
-            }
+            self::addResult($teams, $members, $team, $players, $known, $residual, $set->solved[$i], $parameters);
         }
 
-        return [$synergy, $experience];
+        return [$synergy, $experience, $teams, $members];
+    }
+
+    /**
+     * The members' offset the synergy shrinks toward - like with like: a pair/team whose every member is known starts
+     * from its members' offsets in other such pairs/teams; one with an unknown member from their offsets in all of theirs
+     * (the unknown people they bring, often the same family, are part of those).
+     *
+     * @param list<array{0: int, 1: float, 2: int, 3: float}> $memberStates
+     */
+    public static function memberPrior(array $memberStates, bool $known, GroupModelParameters $parameters): float
+    {
+        if (!$parameters->isOn(GroupModelParameters::PART_MEMBER) || $memberStates === []) {
+            return 0.0;
+        }
+
+        $prior = 0.0;
+
+        foreach ($memberStates as $state) {
+            $prior += $known ? $state[3] / ($state[2] + $parameters->memberKappa) : $state[1] / ($state[0] + $parameters->memberKappa);
+        }
+
+        return $prior / count($memberStates);
+    }
+
+    /**
+     * A pair's/team's weight and residual sum faded from its last result to $at
+     *
+     * @return array{0: float, 1: float}
+     */
+    public static function fadedTeam(float $weights, float $sum, float $last, int $results, float $at, GroupModelParameters $parameters): array
+    {
+        if ($parameters->halfLifeDays !== null && $results > 0) {
+            $fade = 0.5 ** (($at - $last) / self::DAY / $parameters->halfLifeDays);
+            $weights *= $fade;
+            $sum *= $fade;
+        }
+
+        return [$weights, $sum];
+    }
+
+    /**
+     * (Σ fade·r + κ·m) ÷ (Σ fade + κ)
+     */
+    private static function synergyFrom(float $fadedWeights, float $fadedSum, float $prior, bool $known, GroupModelParameters $parameters): float
+    {
+        $kappa = $known ? $parameters->kappaKnown : $parameters->kappaUnknown;
+
+        return $parameters->isOn(GroupModelParameters::PART_SYNERGY) ? ($fadedSum + $kappa * $prior) / ($fadedWeights + $kappa) : 0.0;
+    }
+
+    /**
+     * A predictable result's residual into its pair's/team's and its members' sums.
+     *
+     * @param array<int, array{0: float, 1: float, 2: float, 3: int}> $teams
+     * @param array<int, array{0: int, 1: float, 2: int, 3: float}> $members
+     * @param list<int> $players
+     */
+    private static function addResult(array &$teams, array &$members, int $team, array $players, bool $known, float $residual, float $solved, GroupModelParameters $parameters): void
+    {
+        [$weights, $sum, $last, $results] = $teams[$team] ?? [0.0, 0.0, $solved, 0];
+        [$weights, $sum] = self::fadedTeam($weights, $sum, $last, $results, $solved, $parameters);
+        $teams[$team] = [$weights + 1.0, $sum + $residual, $solved, $results + 1];
+
+        foreach ($players as $player) {
+            $state = $members[$player] ?? [0, 0.0, 0, 0.0];
+            $members[$player] = [$state[0] + 1, $state[1] + $residual, $state[2] + ($known ? 1 : 0), $state[3] + ($known ? $residual : 0.0)];
+        }
     }
 
     /**
@@ -1026,13 +1202,21 @@ final class GroupPredictionModel
      */
     private static function calibrationLevels(GroupResultSet $set, int $i, string $kind, string $source, int $experience): array
     {
+        return self::calibrationLevelsOf($set->unknown[$i], $set->members[$i], $set->competition[$i], $kind, $source, $experience);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function calibrationLevelsOf(int $unknown, int $members, bool $competition, string $kind, string $source, int $experience): array
+    {
         return [
             'kind:' . $kind,
             'experience:' . self::experienceBucket($experience),
-            'unknown:' . min($set->unknown[$i], 2),
+            'unknown:' . min($unknown, 2),
             'source:' . $source,
-            'size:' . min($set->members[$i], 5),
-            'event:' . (int) $set->competition[$i],
+            'size:' . min($members, 5),
+            'event:' . (int) $competition,
             'kxe:' . $kind . '|' . self::experienceBucket($experience),
         ];
     }
@@ -1064,74 +1248,83 @@ final class GroupPredictionModel
 
     /**
      * H3: per predictable result, its puzzle's "splits well" evidence strictly before it (by the as-of tuple - never a
-     * result of the same moment, like at an event's import): the faded weight and the faded sum of the earlier non-event
-     * residuals net of the synergy and the centre offsets - and the result's own net residual.
+     * result of the same moment, like at an event's import): the weight and the sum of the earlier non-event residuals net
+     * of the synergy and the centre offsets as of the puzzle's last update (puzzleOffsetOf() fades them) - the result's
+     * own net residual, and every puzzle's evidence after the last result (forwardState()).
      *
      * @param list<null|float> $residuals
      * @param list<float> $synergy
      * @param list<int> $experience
-     * @return array{0: list<float>, 1: list<float>, 2: list<null|float>}
+     * @return array{0: list<array{0: float, 1: float, 2: float}>, 1: list<null|float>, 2: array<int, array{0: float, 1: float, 2: float}>}
      */
     private function puzzleEvidence(GroupResultSet $set, array $residuals, array $synergy, array $experience, GroupModelParameters $parameters): array
     {
         /** @var array<int, array{0: float, 1: float, 2: float}> $puzzles weight, sum, last update */
         $puzzles = [];
-        $weights = [];
-        $sums = [];
+        $states = [];
         $net = [];
-        $halfLife = $parameters->halfLifeDays;
         $count = $set->count();
         $applied = 0;
 
         for ($i = 0; $i < $count; $i++) {
             // Feed every earlier result solved strictly before this one
             while ($applied < $i && ($set->solved[$applied] < $set->solved[$i] || ($set->solved[$applied] === $set->solved[$i] && $set->tracked[$applied] < $set->tracked[$i]))) {
-                $j = $applied++;
-                $residual = $residuals[$j];
-
-                if ($residual === null || $set->competition[$j]) {
-                    continue;
-                }
-
-                [$weight, $sum, $last] = $puzzles[$set->puzzle[$j]] ?? [0.0, 0.0, $set->solved[$j]];
-                $fade = $halfLife !== null ? 0.5 ** (($set->solved[$j] - $last) / self::DAY / $halfLife) : 1.0;
-                $netResidual = $residual - $synergy[$j] - self::centreOffset($parameters, $experience[$j], self::logDifficulty($set, $j, $parameters->tau)[1], false);
-                $puzzles[$set->puzzle[$j]] = [$weight * $fade + 1.0, $sum * $fade + $netResidual, $set->solved[$j]];
+                $this->feedPuzzle($puzzles, $set, $applied++, $residuals, $synergy, $experience, $parameters);
             }
 
             $residual = $residuals[$i];
-            [$weight, $sum, $last] = $puzzles[$set->puzzle[$i]] ?? [0.0, 0.0, $set->solved[$i]];
-            $fade = $halfLife !== null && $weight > 0.0 ? 0.5 ** (($set->solved[$i] - $last) / self::DAY / $halfLife) : 1.0;
-            $weights[] = $weight * $fade;
-            $sums[] = $sum * $fade;
+            $states[] = $puzzles[$set->puzzle[$i]] ?? [0.0, 0.0, $set->solved[$i]];
             $net[] = $residual !== null ? $residual - $synergy[$i] - self::centreOffset($parameters, $experience[$i], self::logDifficulty($set, $i, $parameters->tau)[1], $set->competition[$i]) : null;
         }
 
-        return [$weights, $sums, $net];
+        while ($applied < $count) {
+            $this->feedPuzzle($puzzles, $set, $applied++, $residuals, $synergy, $experience, $parameters);
+        }
+
+        return [$states, $net, $puzzles];
     }
 
     /**
-     * H3: every result's "splits well" offset as of it (0 with the part off).
-     *
+     * @param array<int, array{0: float, 1: float, 2: float}> $puzzles
      * @param list<null|float> $residuals
      * @param list<float> $synergy
      * @param list<int> $experience
-     * @return list<float>
      */
-    private function puzzleOffsets(GroupResultSet $set, array $residuals, array $synergy, array $experience, GroupModelParameters $parameters): array
+    private function feedPuzzle(array &$puzzles, GroupResultSet $set, int $j, array $residuals, array $synergy, array $experience, GroupModelParameters $parameters): void
     {
-        if (!$parameters->isOn(GroupModelParameters::PART_PUZZLE)) {
-            return array_fill(0, $set->count(), 0.0);
+        $residual = $residuals[$j];
+
+        if ($residual === null || $set->competition[$j]) {
+            return;
         }
 
-        [$weights, $sums] = $this->puzzleEvidence($set, $residuals, $synergy, $experience, $parameters);
-        $offsets = [];
+        $halfLife = $parameters->halfLifeDays;
+        [$weight, $sum, $last] = $puzzles[$set->puzzle[$j]] ?? [0.0, 0.0, $set->solved[$j]];
+        $fade = $halfLife !== null ? 0.5 ** (($set->solved[$j] - $last) / self::DAY / $halfLife) : 1.0;
+        $netResidual = $residual - $synergy[$j] - self::centreOffset($parameters, $experience[$j], self::logDifficulty($set, $j, $parameters->tau)[1], false);
+        $puzzles[$set->puzzle[$j]] = [$weight * $fade + 1.0, $sum * $fade + $netResidual, $set->solved[$j]];
+    }
 
-        foreach ($weights as $i => $weight) {
-            $offsets[] = $weight > 0.0 ? $sums[$i] / ($weight + $parameters->puzzleKappa) : 0.0;
-        }
+    /**
+     * A puzzle's "splits well" weight and sum faded from its last update to $at
+     *
+     * @return array{0: float, 1: float}
+     */
+    private static function fadedPuzzle(float $weight, float $sum, float $last, float $at, null|float $halfLife): array
+    {
+        $fade = $halfLife !== null && $weight > 0.0 ? 0.5 ** (($at - $last) / self::DAY / $halfLife) : 1.0;
 
-        return $offsets;
+        return [$weight * $fade, $sum * $fade];
+    }
+
+    /**
+     * H3: the puzzle's "splits well" offset at $at, shrunk toward 0 with the fit's κp.
+     */
+    public static function puzzleOffsetOf(float $weight, float $sum, float $last, float $at, GroupModelParameters $parameters): float
+    {
+        [$weight, $sum] = self::fadedPuzzle($weight, $sum, $last, $at, $parameters->halfLifeDays);
+
+        return $weight > 0.0 ? $sum / ($weight + $parameters->puzzleKappa) : 0.0;
     }
 
     /**
@@ -1142,6 +1335,14 @@ final class GroupPredictionModel
      */
     private static function scaleLevels(GroupResultSet $set, int $i, string $kind, string $source, int $experience, GroupModelParameters $parameters): array
     {
+        return self::scaleLevelsOf($set->unknown[$i], $set->members[$i], $kind, $source, $experience, $parameters);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function scaleLevelsOf(int $unknown, int $members, string $kind, string $source, int $experience, GroupModelParameters $parameters): array
+    {
         $levels = [
             'kind:' . $kind,
             // A puzzle without any difficulty (no index, no estimate) is scaled like one known from its picture alone,
@@ -1149,18 +1350,18 @@ final class GroupPredictionModel
             // the earlier puzzles without one, while out of period - new puzzles without an estimate yet, 16 % of the
             // first tries of Nov-Dec 2026 - they are the hardest: 31-37 % / 53-61 % hits, evaluation.md "H5")
             'source:' . ($source === 'none' ? 'image' : $source),
-            'unknown:' . min($set->unknown[$i], 2),
+            'unknown:' . min($unknown, 2),
             'experience:' . self::experienceBucket($experience),
         ];
 
         if (!$parameters->isOn(GroupModelParameters::PART_WINDOW_LEVELS)) {
-            $levels[] = 'size:' . GroupCoordination::sizeGroup($set->members[$i]);
+            $levels[] = 'size:' . GroupCoordination::sizeGroup($members);
 
             return $levels;
         }
 
         // Size 5+ together: 6+ alone had too few results for a level before 2026-10 (a pair's scale then - 37 % / 63 %)
-        $levels[] = 'size:' . min($set->members[$i], 5);
+        $levels[] = 'size:' . min($members, 5);
         $levels[] = 'kxe:' . $kind . '|' . self::experienceBucket($experience);
 
         return $levels;

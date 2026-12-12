@@ -49,11 +49,13 @@ final class EventWizardPastDoneController extends AbstractController
     {
         $this->access->player();
 
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->competitionRepository->get($competitionId);
+
         if ($this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId) === false) {
             throw new AccessDeniedException();
         }
 
-        $competition = $this->competitionRepository->get($competitionId);
         $rounds = $this->competitionRoundRepository->ofCompetition($competition);
         return $this->render('event_wizard/past_done.html.twig', [
             'competition' => $competition,

@@ -8,8 +8,9 @@ use SpeedPuzzling\Web\Results\GetReadyFacts;
 use SpeedPuzzling\Web\Results\GetReadyRow;
 
 /**
- * Competition toolkit tip: "Try the timer screen on the hall's TV" - for whom the toolkit is on, once the event has a
- * timer screen (an OBS overlay does not count). Without a tick (v1 stores no "opened once").
+ * Competition toolkit tip: "Try the stopwatch screen on the hall's TV" - for whom the toolkit is on, once an in-person
+ * event has a stopwatch screen (DisplayKind::Screen; an OBS overlay does not count, an online event has no hall).
+ * Without a tick (v1 stores no "opened once").
  */
 readonly final class TimerScreenTip implements GetReadyItem
 {
@@ -20,7 +21,7 @@ readonly final class TimerScreenTip implements GetReadyItem
 
     public function row(GetReadyFacts $facts): null|GetReadyRow
     {
-        if ($facts->toolkitAvailable === false || $facts->screenDisplaysCount === 0) {
+        if ($facts->toolkitAvailable === false || $facts->isOnline || $facts->screenDisplaysCount === 0) {
             return null;
         }
 

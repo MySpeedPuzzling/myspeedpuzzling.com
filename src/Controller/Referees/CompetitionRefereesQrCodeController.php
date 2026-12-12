@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Referees;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionRefereesPage;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
@@ -24,6 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class CompetitionRefereesQrCodeController extends AbstractController
 {
     public function __construct(
+        private readonly CompetitionRepository $competitionRepository,
         private readonly NameTagQrCode $qrCode,
         private readonly UrlGeneratorInterface $urlGenerator,
     ) {
@@ -37,6 +39,8 @@ final class CompetitionRefereesQrCodeController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
         $link = CompetitionRefereesPage::refereesLink($this->urlGenerator, strtolower($competitionId), $request->getLocale());

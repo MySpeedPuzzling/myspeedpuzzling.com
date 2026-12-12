@@ -53,9 +53,10 @@ final class ParticipantImportPreviewController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId, string $token): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-        $competition = $this->getCompetitionEvents->byId($competitionId);
         $stashed = $this->stash->describe($token, $competitionId)
             ?? throw new NotFoundHttpException('The uploaded participant list is gone or belongs to another event.');
 

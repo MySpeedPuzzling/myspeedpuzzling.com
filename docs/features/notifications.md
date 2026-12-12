@@ -5,8 +5,9 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
 ## What the reader sees
 
 - **Bell**: the unread count (`GetNotifications::countUnreadForPlayer()`, an index-only scan of
-  `custom_notification_unread` on every page), live over Mercure ("Live badge" below). Guests get the plain bell,
-  which leads to sign-in.
+  `custom_notification_unread` on every page), live over Mercure ("Live badge" below). Nothing unread = no badge
+  (the count element stays, `hidden`, so the stream can fill it). Guests get no bell at all (2026-12-12 - a bell with a
+  grey "0" for somebody who cannot have notifications).
 - **Dropdown**: a click on the bell opens the newest 8 (`NotificationsDropdownController::SIZE`) with **Show all** under
   them. `notifications_dropdown_controller.js` loads them into `<turbo-frame id="notifications-dropdown">` on the first
   open only, so a page view that never opens it costs nothing. The answer marks everything read, like opening the
@@ -158,7 +159,7 @@ other player only after a refresh).
 - **Update** = `notifications/_unread_count_stream.html.twig`: a Turbo Stream replacing the hidden
   `<data id="notifications-unread-count" value="N">` beside the bell (`notifications/_unread_count.html.twig`) and the
   apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
-  `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge, its colours and the bell's label
+  `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge (hidden at 0), its colours and the bell's label
   (`data-notifications-dropdown-label-value` = the translated label with `__COUNT__`, rendered with the page). A count
   above 0 makes a list loaded before stale (the frame's `src` is dropped, the next open loads it again); a 0 - the
   dropdown's own "everything read" - keeps it.

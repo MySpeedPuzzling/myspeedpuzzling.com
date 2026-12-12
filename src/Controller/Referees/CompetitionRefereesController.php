@@ -7,8 +7,9 @@ namespace SpeedPuzzling\Web\Controller\Referees;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\FormData\AddCompetitionRefereesFormData;
 use SpeedPuzzling\Web\FormType\AddCompetitionRefereesFormType;
-use SpeedPuzzling\Web\Message\AddCompetitionReferee;
 use SpeedPuzzling\Web\MessageHandler\AddCompetitionRefereeHandler;
+use SpeedPuzzling\Web\Message\AddCompetitionReferee;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionRefereesPage;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -31,6 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class CompetitionRefereesController extends AbstractController
 {
     public function __construct(
+        private readonly GetCompetitionEvents $getCompetitionEvents,
         private readonly CompetitionRefereesPage $page,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly MessageBusInterface $messageBus,
@@ -53,6 +55,8 @@ final class CompetitionRefereesController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
         $data = new AddCompetitionRefereesFormData();
@@ -79,7 +83,7 @@ final class CompetitionRefereesController extends AbstractController
         }
 
         $response = $this->render(CompetitionRefereesPage::TEMPLATE, [
-            ...$this->page->parameters($competitionId, $request->getLocale()),
+            ...$this->page->parameters($competitionId, $request->getLocale(), $competition),
             'form' => $form,
         ]);
         self::privatePage($response);

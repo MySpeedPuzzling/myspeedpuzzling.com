@@ -50,6 +50,7 @@ const $ = (selector) => window.document.querySelector(selector);
 const frame = () => $('turbo-frame#notifications-dropdown');
 const state = () => ({
     text: $('[data-notifications-dropdown-target="count"]').textContent,
+    badgeHidden: $('[data-notifications-dropdown-target="count"]').hidden,
     countClasses: ['bg-secondary', 'text-dark', 'navbar-tool-label-wide'].filter((name) => $('[data-notifications-dropdown-target="count"]').classList.contains(name)),
     boxHighlighted: $('[data-notifications-dropdown-target="box"]').classList.contains('bg-secondary'),
     label: $('[data-notifications-dropdown-target="toggle"]').getAttribute('aria-label'),

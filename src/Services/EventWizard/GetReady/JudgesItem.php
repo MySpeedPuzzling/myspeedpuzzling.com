@@ -9,7 +9,8 @@ use SpeedPuzzling\Web\Results\GetReadyRow;
 
 /**
  * Judges: "Judges added (n)" ✓ once a referee exists; before that a suggestion without a tick (a small event runs
- * without judges - never a task to tick off).
+ * without judges - never a task to tick off). An online event gets no suggestion (its times come from the puzzlers'
+ * own phones); judges added to one anyway still show as done.
  */
 readonly final class JudgesItem implements GetReadyItem
 {
@@ -22,6 +23,10 @@ readonly final class JudgesItem implements GetReadyItem
     {
         // A meetup, swap or workshop on the calendar has no rounds to add and no judges (creation-wizard.md "Calendar path")
         if ($facts->calendarEvent) {
+            return null;
+        }
+
+        if ($facts->isOnline && $facts->refereesCount === 0) {
             return null;
         }
 

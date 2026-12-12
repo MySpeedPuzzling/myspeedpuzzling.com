@@ -453,6 +453,31 @@ final class OfficialResultsDeskHelpersTest extends TestCase
         self::assertGreaterThan(8, $result['passed'] ?? 0);
     }
 
+    public function testDeskMomentsCarryTheDateUnlessOnTheRoundsDayToday(): void
+    {
+        $round = '2027-01-16T18:00:00+01:00';
+        $context = ['fn' => 'formatDeskMoment', 'zone' => 'Europe/Prague', 'locale' => 'en-GB', 'roundStartsAt' => $round];
+
+        [$onRoundDayToday, $beforeTheRound, $onRoundDayLater, $withoutRound, $invalid] = $this->runInNode([
+            [...$context, 'iso' => '2027-01-16T17:05:00+01:00', 'now' => '2027-01-16T19:00:00+01:00'],
+            // Entered today (a test run on 12 Dec) for a round on 16 Jan - never a bare 17:05 that reads as the 16th
+            [...$context, 'iso' => '2026-12-12T17:05:00+01:00', 'now' => '2026-12-12T18:00:00+01:00'],
+            [...$context, 'iso' => '2027-01-16T17:05:00+01:00', 'now' => '2027-01-20T09:00:00+01:00'],
+            ['fn' => 'formatDeskMoment', 'zone' => 'Europe/Prague', 'locale' => 'en-GB', 'iso' => '2027-01-16T17:05:00+01:00', 'now' => '2027-01-16T19:00:00+01:00'],
+            [...$context, 'iso' => 'nonsense', 'now' => '2027-01-16T19:00:00+01:00'],
+        ]);
+
+        self::assertSame('17:05', $onRoundDayToday);
+        self::assertIsString($beforeTheRound);
+        self::assertStringContainsString('12 Dec', $beforeTheRound);
+        self::assertStringContainsString('17:05', $beforeTheRound);
+        self::assertStringNotContainsString('2026', $beforeTheRound, 'The current year is left out');
+        self::assertIsString($onRoundDayLater);
+        self::assertStringContainsString('16 Jan', $onRoundDayLater);
+        self::assertSame('17:05', $withoutRound);
+        self::assertSame('', $invalid);
+    }
+
     /**
      * @param list<array<string, mixed>> $cases
      * @return list<mixed>

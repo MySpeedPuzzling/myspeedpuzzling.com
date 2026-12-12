@@ -62,9 +62,10 @@ final class OnlineLinksController extends AbstractController
     )]
     public function __invoke(string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
 
-        $competition = $this->competitionRepository->get($competitionId);
         $competitionId = $competition->id->toString();
 
         $onlineRoundIds = array_map(

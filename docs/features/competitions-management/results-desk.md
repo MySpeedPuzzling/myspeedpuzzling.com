@@ -47,7 +47,10 @@ table numbers), entrant (team: members with flags and #CODE), country flags, res
 timing recorded by itself reads "Automatic (online) · at" - `OnlineAutomaticResult`, join-link.md 2026-12-12), Qualified.
 Entries without a result and did-not-start are listed (organisers only). Search by table number (exact), names,
 member names and #CODE (accent-insensitive); filter all / without a result / qualified / not saved yet. "Entered at"
-and "published since" are shown in the round's zone (like the export), not the device's.
+and "published since" are shown in the round's zone (like the export), not the device's - the time alone only when the
+moment falls on the round's own day and that day is today, else with the date ("12 Dec, 17:05"; the year when it is not
+this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a test run made on 12 Dec for a round on
+16 Jan read as if entered on the 16th).
 
 - **Divisions** (shared-puzzles-and-divisions.md D2, a round that uses divisions only): a "Division" column after the
   rank, the rank cell "3 · S 1" (overall rank, then the division's short label - else its name - and the rank within it,
@@ -145,6 +148,8 @@ round-formats.md "Reveal at the stopwatch start".
 
 ### Export
 
+On the desk: two buttons side by side, "Excel (XLSX)" and "CSV" (a button group labelled Export - since 2026-12-12; the
+dropdown it replaced opened over the publication card's "Only organisers see these results").
 `RoundResultsExporter`: one row per entry in ranking order - rank, table, entrant, members, country codes, result as
 the pages show it ("1:23:45", "479 / 500 pcs", "Did not start"), time in seconds, pieces placed, qualified, entered
 by, entered at (round's zone). Headers in the organiser's language. CSV = one UTF-8 file with a BOM (Excel), XLSX =

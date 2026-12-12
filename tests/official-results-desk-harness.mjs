@@ -1,10 +1,11 @@
-// Runs the results desk's pure helpers (assets/official_results_qualification.js and
-// assets/official_results_pending_changes.js) for the cases tests/OfficialResultsDeskHelpersTest.php hands over on
+// Runs the results desk's pure helpers (assets/official_results_qualification.js,
+// assets/official_results_pending_changes.js and assets/official_results_desk_moment.js) for the cases tests/OfficialResultsDeskHelpersTest.php hands over on
 // stdin, and prints one result per case as JSON.
 
 import { readFileSync } from 'node:fs';
 import { bestOfEachCountry, overallForRound, prefillFromStep, qualificationDiff, seatAdvanced, topN } from '../assets/official_results_qualification.js';
 import { PendingChanges, keepMineInEditor, openEditor, saveEditor, savedMeanwhile } from '../assets/official_results_pending_changes.js';
+import { formatDeskMoment } from '../assets/official_results_desk_moment.js';
 
 const cases = JSON.parse(readFileSync(0, 'utf8'));
 
@@ -123,6 +124,8 @@ process.stdout.write(JSON.stringify(cases.map((testCase) => {
             return prefillFromStep(testCase.step, testCase.rounds);
         case 'pending':
             return runPending(testCase.steps);
+        case 'formatDeskMoment':
+            return formatDeskMoment(testCase.iso, { now: new Date(testCase.now), zone: testCase.zone, locale: testCase.locale, roundStartsAt: testCase.roundStartsAt ?? null });
         case 'suite':
             return suites.get(testCase.name);
         default:

@@ -10,7 +10,8 @@ use SpeedPuzzling\Web\Results\GetReadyRow;
 /**
  * Competition toolkit tip: "Test run: start the stopwatch without Reveal" - for whom the toolkit is on, when a round
  * has a secret puzzle (the reveal at the stopwatch start is ticked per start, never by default). Links the stopwatch
- * of the first such round. Without a tick.
+ * of the first such round. Without a tick. Never next to OnlineTestRunTip - one test run, whose note then says to leave
+ * "Reveal" unticked.
  */
 readonly final class StopwatchTestRunTip implements GetReadyItem
 {
@@ -21,7 +22,7 @@ readonly final class StopwatchTestRunTip implements GetReadyItem
 
     public function row(GetReadyFacts $facts): null|GetReadyRow
     {
-        if ($facts->toolkitAvailable === false) {
+        if ($facts->toolkitAvailable === false || OnlineTestRunTip::applies($facts)) {
             return null;
         }
 

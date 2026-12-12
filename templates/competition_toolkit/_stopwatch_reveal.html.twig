@@ -22,7 +22,7 @@
             <li data-stopwatch-reveal-item>{{ item.name }} – <span class="text-muted">{{ ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
         {% endfor %}
     </ul>
-    <div class="form-text mt-0">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.help' : 'competition_toolkit.reveal_stopwatch.help')|trans({'%minutes%': delay}) }}</div>
+    <div class="form-text mt-0">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.help' : 'competition_toolkit.reveal_stopwatch.help')|trans({'%count%': reveal|length, '%minutes%': delay}) }}</div>
 </div>
 
 {# A countdown: whether it reveals - it does only when it was started with the box ticked #}

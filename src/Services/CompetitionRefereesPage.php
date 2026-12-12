@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionReferees;
+use SpeedPuzzling\Web\Results\CompetitionEvent;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -29,9 +30,10 @@ final readonly class CompetitionRefereesPage
      * @return array<string, mixed>
      * @throws CompetitionNotFound
      */
-    public function parameters(string $competitionId, string $locale): array
+    public function parameters(string $competitionId, string $locale, null|CompetitionEvent $competition = null): array
     {
-        $competition = $this->getCompetitionEvents->byId($competitionId);
+        // The event the caller has read already (before its access check) - not read twice
+        $competition ??= $this->getCompetitionEvents->byId($competitionId);
 
         return [
             'competition' => $competition,

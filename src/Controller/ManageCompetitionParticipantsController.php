@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Value\ReturnQuery;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,6 +21,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class ManageCompetitionParticipantsController extends AbstractController
 {
+    public function __construct(
+        private readonly CompetitionRepository $competitionRepository,
+    ) {
+    }
+
     #[Route(
         path: [
             'cs' => '/sprava-ucastniku-udalosti/{competitionId}',
@@ -33,6 +39,8 @@ final class ManageCompetitionParticipantsController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): RedirectResponse
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
         // A validated `?return=` goes along - the sheet's back link goes where the old page's went

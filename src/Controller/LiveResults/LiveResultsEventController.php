@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Query\GetRoundResultsOverview;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionResultsEntryVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
@@ -26,6 +27,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class LiveResultsEventController extends AbstractController
 {
     public function __construct(
+        private readonly CompetitionRepository $competitionRepository,
         private readonly GetRoundResultsOverview $getRoundResultsOverview,
         private readonly CompetitionDetailUrl $competitionDetailUrl,
         private readonly ClockInterface $clock,
@@ -47,6 +49,8 @@ final class LiveResultsEventController extends AbstractController
     )]
     public function __invoke(string $competitionId): RedirectResponse
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $this->competitionRepository->get($competitionId);
         $this->denyAccessUnlessGranted(CompetitionResultsEntryVoter::COMPETITION_RESULTS_ENTRY, $competitionId);
 
         $current = LiveResultsCurrentRound::pick(

@@ -46,12 +46,13 @@ final class ManageLeagueAddEventController extends AbstractController
     public function __invoke(string $competitionId): Response
     {
         $competitionId = strtolower($competitionId);
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
         assert($playerId !== null);
 
-        $competition = $this->getCompetitionEvents->byId($competitionId);
         $leagues = $this->getManagedLeagues->forPlayer($playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), competitionId: $competitionId);
         usort($leagues, static fn (object $a, object $b): int => [$b->holdsEvent, $a->name] <=> [$a->holdsEvent, $b->name]);
 

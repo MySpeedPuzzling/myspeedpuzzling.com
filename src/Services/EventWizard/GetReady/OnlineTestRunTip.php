@@ -11,7 +11,8 @@ use SpeedPuzzling\Web\Results\GetReadyRow;
  * "Do a test run" (docs/features/online-competitions/join-link.md §3.6, D2): open your own join link on a phone, start
  * the round "in 10 s", tap Finished, then Reset - while the join link is on and the planned start of the first round
  * using online timing lies ahead (a test run after it would reset the real one). Links that round's stopwatch page, which has both
- * "Start in 10 s" and Reset. Without a tick.
+ * "Start in 10 s" and Reset. Without a tick. With a secret puzzle in a round its note also says to leave "Reveal"
+ * unticked (StopwatchTestRunTip then stays away - one test run in the list).
  */
 readonly final class OnlineTestRunTip implements GetReadyItem
 {
@@ -20,18 +21,24 @@ readonly final class OnlineTestRunTip implements GetReadyItem
         return 82;
     }
 
-    public function row(GetReadyFacts $facts): null|GetReadyRow
+    /**
+     * The row exists: the join link is on and the planned start of the first round using online timing lies ahead
+     */
+    public static function applies(GetReadyFacts $facts): bool
     {
         $onlineRound = $facts->firstOnlineRound();
 
         // A join link exists only for an online event (EnableOnlineJoin refuses otherwise - an edition by its series, so
-        // the event's own is_online is not asked)
-        if ($facts->onlineJoinToken === null || $onlineRound === null) {
-            return null;
-        }
+        // the event's own is_online is not asked). Kept during the test run itself (its clock runs, then Reset) - gone
+        // once the round's planned start passed
+        return $facts->onlineJoinToken !== null && $onlineRound !== null && $onlineRound->startsAt > $facts->now;
+    }
 
-        // Kept during the test run itself (its clock runs, then Reset) - gone once the round's planned start passed
-        if ($onlineRound->startsAt <= $facts->now) {
+    public function row(GetReadyFacts $facts): null|GetReadyRow
+    {
+        $onlineRound = $facts->firstOnlineRound();
+
+        if ($onlineRound === null || self::applies($facts) === false) {
             return null;
         }
 
@@ -42,7 +49,7 @@ readonly final class OnlineTestRunTip implements GetReadyItem
             route: 'manage_round_stopwatch',
             routeParameters: ['roundId' => $onlineRound->roundId],
             linkKey: 'event_wizard.get_ready.link.stopwatch',
-            noteKey: 'event_wizard.get_ready.online_test_run_note',
+            noteKey: $facts->hasSecretPuzzles() ? 'event_wizard.get_ready.online_test_run_note_secret' : 'event_wizard.get_ready.online_test_run_note',
         );
     }
 }

@@ -34,9 +34,10 @@ final class ExportCompetitionParticipantsController extends AbstractController
     )]
     public function __invoke(string $competitionId): Response
     {
+        // Loaded before the access check: a missing event (a deleted draft) is 404, not 403
+        $competition = $this->getCompetitionEvents->byId($competitionId);
         $this->denyAccessUnlessGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId);
 
-        $competition = $this->getCompetitionEvents->byId($competitionId);
         $content = $this->exporter->export($competitionId);
 
         $response = new Response($content);

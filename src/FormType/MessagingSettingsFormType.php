@@ -128,7 +128,7 @@ final class MessagingSettingsFormType extends AbstractType
     }
 
     /**
-     * @param FormBuilderInterface<MessagingSettingsFormData> $builder
+     * @param FormBuilderInterface<MessagingSettingsFormData|null> $builder
      * @param mixed[] $options
      */
     private function addInAppFields(FormBuilderInterface $builder, array $options): void

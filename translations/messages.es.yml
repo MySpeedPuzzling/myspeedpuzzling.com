@@ -20301,6 +20301,7 @@ hidden_results:
             could_not_check: "No pudimos comprobar cuándo mostrarlo. No se ha guardado nada; inténtalo de nuevo."
             switched_off: "Ahora mismo no se puede ocultar un resultado, así que no se ha guardado nada. Guarda de nuevo para mostrar este resultado a todos ahora."
     flash:
+        edited: "Guardado. Sigue oculto hasta su momento."
         saved: "Guardado. Oculto hasta el %moment%; hasta entonces solo tú lo ves."
         saved_round: "Guardado. Oculto hasta que empiece %round%; hasta entonces solo tú lo ves."
         already_saved: "Este resultado ya está guardado y esperando a mostrarse."
@@ -20312,6 +20313,7 @@ hidden_results:
         deleted: "Se ha borrado el resultado oculto."
         invalid: "Algo ha fallado; inténtalo de nuevo."
     block:
+        edit: "Editar"
         title: "Ocultos por ahora"
         intro: "Solo tú los ves. Cada uno se añade como un resultado normal en su momento."
         added_by: "Añadido por %player%"
@@ -20326,6 +20328,20 @@ hidden_results:
         delete: "Borrar"
         delete_confirm: "¿Borrar este resultado oculto? No se mostrará nunca."
         not_first_try: "Mostrar como no primer intento"
+    edit:
+        title: "Editar resultado oculto"
+        save: "Guardar"
+        keeps: "Para cambiar quién lo montó o las fotos, bórralo y añádelo de nuevo."
+        error:
+            first_try_taken: "Este puzle ya tiene un primer intento: desmarca «primer intento» para guardar."
+            secret_puzzle: "Este puzle es secreto por ahora: podrás cambiarlo después de que se revele."
+            refused: "Estos valores no se pueden guardar para este resultado. Bórralo y añádelo de nuevo."
+    attempts:
+        would_be: "Sería el #%rank% de %total%"
+        behind_own_best: "Tu mejor tiempo sigue siendo más rápido"
+        pieces_placed: "%placed% / %total% piezas"
+        team_of: "Equipo de %count%"
+        show_or_delete: "Mostrar ahora o borrar"
     change:
         title: "Cuándo mostrar este resultado"
         save: "Guardar"

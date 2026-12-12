@@ -82,7 +82,9 @@
        attempt with its chart behind a toggle #}
     {#~ Unfinished results (docs/features/competitions-management/unfinished-results-plan.md) count as attempts here, but
         the latest / best / new PB lines are about times only #}
-    {% if logged_user.profile is not null and (this.myAttempts|length > 0 or this.myUnfinishedAttempts|length > 0 or this.myRelaxAttempts|length > 0) %}
+    {#~ A result the viewer asked not to show yet (docs/features/hidden-results.md §17) gets its own row on top, on every
+        tab, outside the count: it is no attempt yet - it counts from its moment #}
+    {% if logged_user.profile is not null and (this.myAttempts|length > 0 or this.myUnfinishedAttempts|length > 0 or this.myRelaxAttempts|length > 0 or this.myHiddenAttempts|length > 0) %}
         {% set myLast = this.myLastAttempt %}
         {% set myBest = this.myFastestAttempt %}
         {% set timedCount = this.myAttempts|length %}
@@ -92,6 +94,12 @@
         {% set collapseId = 'my-attempts-collapse-' ~ this.category %}
 
         <div class="lb-mine fs-sm" data-nosnippet>
+            {% for hidden_row in this.myHiddenAttempts %}
+                {{ include('hidden_results/_attempt_row.html.twig', {row: hidden_row, standing: this.hiddenAttemptStandings[hidden_row.id] ?? null, pieces_count: this.piecesCount, separated: not loop.first}) }}
+            {% endfor %}
+
+            {% if attemptsCount > 0 %}
+            {% if this.myHiddenAttempts|length > 0 %}<div class="border-top pt-2 mt-2">{% endif %}
             {# One line of parts: latest time, how they stand, the gap to the next milestone. A part that does not fit
                moves to the next line whole - the "·" shows only between parts sharing a line (.lb-parts) #}
             <div class="lb-mine-row">
@@ -252,6 +260,8 @@
                     </div>
                 {% endif %}
             </div>
+            {% endif %}
+            {% if this.myHiddenAttempts|length > 0 %}</div>{% endif %}
             {% endif %}
         </div>
     {% endif %}

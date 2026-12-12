@@ -38,6 +38,7 @@ use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
+use SpeedPuzzling\Web\Message\EditHiddenResult;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
@@ -617,6 +618,7 @@ final class SerializedByLockMessagesTest extends TestCase
         ClaimEventResultSlot::class => 'only reads the round of an imported event result (one spot per person per round) - never a participant, entry, team or official result; serialized per result with its release and removal (docs/features/event-results-import/README.md "Claiming a spot")',
         SaveHiddenResult::class => 'a player\'s own hidden result (docs/features/hidden-results.md): reads a round (HiddenReleaseMoment) only for its start, to hide the result until then - never an entry, a participant or an official result; the release links the time through AddPuzzleSolvingTime',
         ChangeHiddenResultRelease::class => 'a new moment for a player\'s own hidden result: reads a round (HiddenReleaseMoment) only for its start - never an entry, a participant or an official result',
+        EditHiddenResult::class => 'new values for a player\'s own hidden result (docs/features/hidden-results.md §17): reads the round of its event link only to check the values as the save would (ApiHiddenResultCheck, UnfinishedResultRound) - never writes a round, an entry, a participant or an official result; serialized per row with its save and release',
         AddPuzzleSolvingTime::class => 'a player\'s own time - reads the round to link the time, never writes entries or official results',
         AddUnfinishedPuzzleSolvingTime::class => 'a player\'s own unfinished result - reads the round for its limit and to link it, never writes entries or official results',
         AddPuzzleToCompetitionRound::class => 'adds a puzzle to a round - entries and results are not touched',

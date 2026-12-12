@@ -20554,6 +20554,7 @@ hidden_results:
             could_not_check: "We couldn't check when to show it. Nothing was saved - please try again."
             switched_off: "Hiding a result isn't available right now, so nothing was saved. Save again to show this result to everybody now."
     flash:
+        edited: "Saved. It stays hidden until its moment."
         saved: "Saved. Hidden until %moment% - only you see it until then."
         saved_round: "Saved. Hidden until %round% starts - only you see it until then."
         already_saved: "This result is already saved and waiting to be shown."
@@ -20565,6 +20566,7 @@ hidden_results:
         deleted: "The hidden result was deleted."
         invalid: "Something went wrong - please try again."
     block:
+        edit: "Edit"
         title: "Hidden for now"
         intro: "Only you see these. Each is added as a normal result at its moment."
         added_by: "Added by %player%"
@@ -20579,6 +20581,20 @@ hidden_results:
         delete: "Delete"
         delete_confirm: "Delete this hidden result? It will never be shown."
         not_first_try: "Show it as not a first try"
+    edit:
+        title: "Edit hidden result"
+        save: "Save"
+        keeps: "To change who puzzled or the photos, delete it and add it again."
+        error:
+            first_try_taken: "This puzzle already has a first try - untick \"first try\" to save."
+            secret_puzzle: "This puzzle is kept secret for now - you can change it after the reveal."
+            refused: "These values can't be saved for this result. Delete it and add it again."
+    attempts:
+        would_be: "Would be #%rank% of %total%"
+        behind_own_best: "Your best time stays faster"
+        pieces_placed: "%placed% / %total% pcs"
+        team_of: "Team of %count%"
+        show_or_delete: "Show now or delete"
     change:
         title: "When to show this result"
         save: "Save"

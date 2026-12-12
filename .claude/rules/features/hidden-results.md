@@ -11,8 +11,8 @@ paths:
 
 # Hidden results ("Don't show this result yet")
 
-Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2). P1 (web) built 2026-12-11,
-P2 (API v1) 2026-12-12; P3 secret puzzles, P4 "My attempts" not yet.
+Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = as built P2, §17 = as built P4). P1 (web)
+built 2026-12-11, P2 (API v1) and P4 (owner polish) 2026-12-12; P3 secret puzzles not yet.
 
 - **The model:** a hidden result is **no result** until its moment - a `hidden_result` row (versioned JSON payload
   `Value\HiddenResultPayload`, `v: 1`; id = the add form's `time_id` = the future result's id), its photos in
@@ -56,3 +56,12 @@ P2 (API v1) 2026-12-12; P3 secret puzzles, P4 "My attempts" not yet.
   P1 messages (co-puzzler rows read-only, `is_owner: false`; PATCH/DELETE tracker only, others 404). Scope =
   `solving-times:write` (no `results:write`); the list also `results:read`. Kill switch off = the create's fields 422,
   management keeps working.
+- **P4 (§17):** "My attempts" on the puzzle page - `PuzzleTimes::$myHiddenAttempts` (`_attempt_row.html.twig`, every
+  tab, outside the attempts count), read only when `PlayerProfile::$hasHiddenResults`, then one statement
+  `GetHiddenResults::ofPuzzleFor()` (puzzle_id index; no row while the puzzle is secret - `PuzzleSecrecy`);
+  "Would be #N of M" / "Your best time stays faster" from the leaderboard rows already loaded (before the viewer's
+  filters, no statement); tracker = links (Edit, Change time, the block), co-puzzler read-only. **Edit** = page
+  `hidden_result_edit` (own small form, tracker only, others 404) → `EditHiddenResult` (locked like the save) →
+  `ApiHiddenResultCheck::assertSavable()` on the rebuilt add message + a waiting first try among the other rows →
+  `HiddenResult::changeValues()`; stale pace / duplicate / first-try answers dropped, moment + status kept; 422 on a
+  refusal, 303 to the block. API PATCH = moment only (TODO).

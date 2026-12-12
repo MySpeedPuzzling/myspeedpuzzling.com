@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Value\HiddenResultFailure;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
 use SpeedPuzzling\Web\Value\HiddenResultStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
@@ -43,6 +44,8 @@ readonly final class HiddenResultRow
         public null|HiddenResultFailure $failure,
         // A competition keeps the puzzle secret from the viewer now: no name, brand or picture
         public bool $secretPuzzle = false,
+        // The day it was solved, as typed (read only for the puzzle page's "My attempts" row)
+        public null|DateTimeImmutable $finishedAt = null,
     ) {
     }
 
@@ -70,11 +73,12 @@ readonly final class HiddenResultRow
             status: $this->status,
             failure: $this->failure,
             secretPuzzle: true,
+            finishedAt: $this->finishedAt,
         );
     }
 
     /**
-     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string} $row
+     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, finished_at?: null|string} $row
      */
     public static function fromDatabaseRow(array $row, string $viewerPlayerId): self
     {
@@ -102,7 +106,34 @@ readonly final class HiddenResultRow
             competitionName: $row['competition_name'],
             status: HiddenResultStatus::from($row['status']),
             failure: $row['failure'] !== null ? HiddenResultFailure::tryFrom($row['failure']) : null,
+            finishedAt: self::dayOf($row['finished_at'] ?? null),
         );
+    }
+
+    /**
+     * The stored day (DATE_ATOM) - null when absent or not readable (a row is never broken by it)
+     */
+    private static function dayOf(null|string $value): null|DateTimeImmutable
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        try {
+            return new DateTimeImmutable($value);
+        } catch (\Exception) {
+            return null;
+        }
+    }
+
+    /**
+     * The stored time in seconds ("1:02:03" / "02:03") - null for none, or a shape it can not read
+     */
+    public function seconds(): null|int
+    {
+        $seconds = HiddenResultPayload::secondsOf($this->time);
+
+        return $seconds !== null && $seconds > 0 ? $seconds : null;
     }
 
     public function needsAttention(): bool

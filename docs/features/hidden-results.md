@@ -1,9 +1,10 @@
 # Hidden results (a result hidden until a set time)
 
 Status: **P1 built** (web, 2026-12-11; branch `feature/hidden-results`), **P2 built** (API v1, 2026-12-12; branch
-`feature/hidden-results-api`). Jan decided D1-D7 on 2026-12-11, all as recommended. §1-§14 are the plan; **§15 "As
-built (P1)" and §16 "As built (P2)" are the record where they differ** (timing, sweep, first try, names, the API's wire
-names and scope). P3 (secret puzzles) and P4 ("My attempts") are still to do. In code the feature is called **hidden
+`feature/hidden-results-api`), **P4 built** (owner polish, 2026-12-12; branch `feature/hidden-results-polish`). Jan
+decided D1-D7 on 2026-12-11, all as recommended. §1-§14 are the plan; **§15 "As built (P1)", §16 "As built (P2)" and
+§17 "As built (P4)" are the record where they differ** (timing, sweep, first try, names, the API's wire names and
+scope, the "My attempts" row). P3 (secret puzzles) is still to do. In code the feature is called **hidden
 result** (`hidden_result` table, `HiddenResult*` classes), never "delayed" in anything a person reads.
 
 ## 1. Goal and motivation
@@ -162,8 +163,8 @@ The owner gets a bell notification "Your result for X is now shown" (D5).
   A `needs_attention` row says why and offers the fix.
 - **Co-puzzlers** (D2): the same row in their own block, read-only, "Added by Jan, hidden until …".
 - **Not counted yet:** a line in the block says "It counts in your stats from then." (D1)
-- **Later phase:** "My attempts" on the puzzle page as a `kind: delayed` row (like `relax` / `unfinished`), so the
-  organiser sees where the time would stand. Editing a waiting result's values, until then "Delete" and add again.
+- **Later phase (built in P4, §17):** "My attempts" on the puzzle page as a row of its own (like `relax` /
+  `unfinished`), so the organiser sees where the time would stand. Editing a waiting result's values.
 
 **Gate, so nobody else pays a statement:** the signed-in player's profile row (`GetPlayerProfile::byUserId()`, already
 loaded per request) gets an `EXISTS` over the `player_id` index. The block (and later the puzzle-page row) is read only
@@ -279,7 +280,8 @@ form's help text says so.
    - a row in the CLAUDE.md table
 2. **P2 - API v1:** §4 (right after P1, a separate PR for review size). **Done 2026-12-12 (§16).**
 3. **P3 - secret puzzles:** §8.
-4. **P4 - owner polish:** a "My attempts" row on the puzzle page, editing a waiting result's values.
+4. **P4 - owner polish:** a "My attempts" row on the puzzle page, editing a waiting result's values. **Done 2026-12-12
+   (§17)** - the API's PATCH changes the moment only (TODO).
 
 Membership: if D3 = members-only, P1 also updates `templates/membership/_benefits.html.twig` and its texts.
 
@@ -525,3 +527,77 @@ list also `results:read`. No new scope, so no app has to ask its users again.
 - OpenAPI: the create's 201 schema stays `SolvingTimeResponse`; `hidden_until` / `hidden_until_round_id` of the answer
   are described in the operation's text (the input schema has both fields). The three manage operations have their own
   schemas (`MyHiddenResults`, `HiddenResultResponse`, `UpdateHiddenResult`).
+
+## 17. As built (P4: owner polish)
+
+### "My attempts" on the puzzle page
+- **Where:** `PuzzleTimes` (the puzzle page's Live component) → `$myHiddenAttempts`, rendered by
+  `templates/hidden_results/_attempt_row.html.twig` at the top of the "My attempts" block (`.lb-mine`), **on every tab**
+  and outside the attempts count: it is no attempt yet (D1), never in `$myAttempts`, the best, a new PB or the chart. Every
+  tab, because a waiting pair/team result must be reachable while the Pair/Team tab has no public row (a tab without
+  results is disabled). The block now shows with only waiting rows too (the summary line and the history stay as they
+  were for the other kinds).
+- **Statements:** read only when the viewer's own profile row says something waits (`PlayerProfile::$hasHiddenResults`,
+  the EXISTS P1 added) - **nobody else pays a statement**; with it, exactly **one**: `GetHiddenResults::ofPuzzleFor()`
+  (`hidden.puzzle_id = :puzzleId` over the puzzle_id index + tracker-or-member, the block's read rules:
+  `HiddenPlayers::sqlExclude()` on the tracker, `PrivateProfileAccess::sqlIsPrivate()` for the name, a draft event not
+  named). Pinned by `PuzzleDetailQueryBudgetTest::testAWaitingResultCostsOneStatementOnlyForItsOwner` (24 → 25 for the
+  owner, another player unchanged; the five pinned cases are everybody without a waiting row). Live re-renders (tab,
+  filters) read it again - still only for that viewer.
+- **A puzzle kept secret now gives no row, for anybody** (`PuzzleSecrecy::sqlNotSecret('puzzle')` in the same statement):
+  the page names the puzzle (an image-only hide still opens the page), so a row would tell a co-puzzler that their
+  tracker tested it. The "Hidden for now" block keeps showing it, unnamed. Simpler than asking `SecretPuzzleAccess` per
+  viewer (a second statement) - organisers of the secret puzzle lose the row on the puzzle page until the reveal, not the
+  block (P3 may refine it).
+- **Row:** the time (`HiddenResultRow::seconds()` + `puzzlingTime`) / "N / M pcs" / Relax, the solve day, the 1st try and
+  pair/team pills (`_result_pill.html.twig`), the badge "Hidden until …" (`hidden_until_moment()`, the profile block's
+  words), the needs-attention note. The tracker's row: **Edit**, **Change time** and **"Show now or delete"** = a link to
+  `my_profile#hidden-results` - links only, no POST form inside the Live component; the block's POST routes and the
+  stateless CSRF `hidden_results` stay the only way to show or delete. A registered co-puzzler's row is read-only
+  ("Added by …", "a private player" for a private tracker not allowing them; no tracker id in the markup).
+- **"Would be #12 of 340"** (finished results only, `PuzzleTimes::$hiddenAttemptStandings`): computed in PHP from the
+  rows the page already loaded (`GetPuzzleSolvers::solo/duo/teamByPuzzleId()` - the whole leaderboard of its kind), **no
+  statement**: each player or pair/team led by its fastest time, private rows left out as the table leaves them out,
+  **before the viewer's own filters** (country, favourites, first tries); rank = 1 + rows strictly faster, total = rows +
+  1. Solo: the viewer's own row is left out (the faster of the two would stand), and a time slower than their best shown
+  now says **"Your best time stays faster"** instead. Pair/team: a line-up can not be matched to a row from the stored
+  names, so every row counts (the total is one too high when the same line-up already has a row).
+- Guards: `HiddenResultMyAttemptsTest` (owner: badge, "Would be #1 of N", the links, no form; "Your best time stays
+  faster"; co-puzzler read-only on the default tab; guest / other players / a private player see nothing; a secret
+  puzzle shows no row while the block keeps it), `HiddenResultCanaryTest` (the owner's puzzle page names the id in the
+  row only), `BlocklistCanaryTest::testMyAttemptsLeaveOutTheWaitingResultOfABlockedTracker`,
+  `PrivateProfileCanaryTest::testMyAttemptsUnnameAPrivateTracker`; `HiddenResultCoverageTest`'s reason for
+  `GetHiddenResults` names the puzzle page (no new file reads the table).
+
+### Edit a waiting result's values (web)
+- **Page:** `hidden_result_edit` (`/{_locale}/hidden-results/{id}/edit`, GET + POST, `EditHiddenResultController`), from
+  "Hidden for now" (Edit button) and the "My attempts" row. A plain page (the same in the browser and the iOS / Android
+  shells, the shell's own back; no modal) with an explicit `action`. **The tracker only**: anybody else, a co-puzzler
+  included, 404 (`HiddenResultRepository::getTrackedBy()`); a payload it can not read = 404.
+- **Form:** `EditHiddenResultFormType` / `EditHiddenResultFormData` - **not** the add form (`PuzzleAddFormType` and the
+  add messages are untouched). Fields by kind: finished = the time (h:m:s), unfinished = pieces placed + the optional
+  total, both = first try + unboxed; every kind = the day (flatpickr like the add form) and the comment. The page says
+  "To change who puzzled or the photos, delete it and add it again." The form asks a finished time / the pieces placed
+  itself (as the add form); the rest is the handler's.
+- **Message:** `EditHiddenResult` (`SerializedByLock` on `SaveHiddenResult::lockKeyOf()` - an edit never races the
+  release) → `EditHiddenResultHandler`: the new payload by `HiddenResultPayload::withValues()`, rebuilt into the add
+  message the release would send (`ReleaseHiddenResultHandler::addMessage()`) and checked by
+  **`ApiHiddenResultCheck::assertSavable()`** - the public save's refusals (puzzle, people, the unfinished rules,
+  `FirstTryAssessor`, PPM < 100), relax skipped (day + comment only) - then a waiting first try of the same puzzle among
+  the tracker's **other** rows. Written through `HiddenResult::changeValues()`; nothing written on a refusal.
+- **What changes with it:** a changed time drops the pace confirmation (`paceConfirmedExpectedSeconds`), a changed time or
+  day drops "saved twice on purpose" (`duplicateConfirmed`), unticking first try drops its resolution - an answer given
+  for the old values is no answer for the new ones (the release would record them). Who puzzled, the event link, photos,
+  custom values, the moment and the **status stay**: a row needing attention keeps its note until Change time, Show now
+  or "not a first try" (the fixes that try the release again). `HiddenResultPayload::VERSION` stays 1 (the shape did not
+  change).
+- **Answers:** saved = 303 to `my_profile#hidden-results` + flash "Saved. It stays hidden until its moment."; refused =
+  the page again with **422** and everything typed: first try held by a shown result ("untick first try"), a waiting
+  first try (the save's words), too fast (the save's words), the unfinished refusals on their fields, a puzzle a
+  competition made secret since ("after the reveal"), the other final refusals of the save as one line; anything else is
+  not dressed up as a refusal (it is thrown). Every POST that does not redirect answers 422.
+- Guards: `EditHiddenResultHandlerTest` (values changed and nothing else, pace kept for the same time, tracker only, too
+  fast, a second waiting first try but not its own, a first try held by a shown result, first-try resolution dropped,
+  unfinished rules, relax, needs-attention kept), `HiddenResultEditPageTest` (owner form filled, co-puzzler + stranger
+  404 on GET and POST, 422 for too fast / waiting first try / no time, 303 + payload + the block's Edit link).
+- **API v1:** `PATCH /me/hidden-results/{id}` still changes the moment only - TODO.

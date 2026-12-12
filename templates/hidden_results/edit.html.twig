@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Edit" of a waiting hidden result (docs/features/hidden-results.md §17) - its tracker only. A plain page: the same in
+    the browser and in the iOS / Android shells (the shell's own back button, no modal).
+#}
+
+{% block title %}{{ 'hidden_results.edit.title'|trans }}{% endblock %}
+{% block native_title %}{{ 'hidden_results.edit.title'|trans }}{% endblock %}
+
+{% block content %}
+    <p class="mt-3">
+        <a href="{{ path('my_profile', {_fragment: 'hidden-results'}) }}" class="text-decoration-none">
+            <i class="bi bi-arrow-left"></i> {{ 'forms.back'|trans }}
+        </a>
+    </p>
+
+    <h1 class="h3">{{ 'hidden_results.edit.title'|trans }}</h1>
+    <p class="text-muted mb-1">{{ row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName }} · {{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</p>
+    <p class="mb-3">
+        <span class="badge bg-secondary" data-testid="hidden-result-edit-badge">
+            {%- if row.roundId is not null -%}
+                {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+            {%- else -%}
+                {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+            {%- endif -%}
+        </span>
+    </p>
+
+    {{ form_start(form, {action: path('hidden_result_edit', {hiddenResultId: row.id}), attr: {class: 'card card-body shadow mb-3', style: 'max-width: 40rem;', 'data-testid': 'hidden-result-edit'}}) }}
+        {{ form_errors(form) }}
+
+        {% if kind.value != 'relax' %}
+            {% if kind.value == 'unfinished' %}
+                <div class="mb-3">
+                    {{ form_row(form.piecesPlaced) }}
+                </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label {{ kind.value == 'finished' ? 'required' }}">{{ kind.value == 'unfinished' ? 'unfinished_result.form.time_total'|trans : 'time'|trans }}</label>
+                <div class="d-flex align-items-center gap-1" style="max-width: 20rem;">
+                    <div class="flex-grow-1">
+                        {{ form_widget(form.timeHours) }}
+                        <div class="text-center text-muted small">{{ 'forms.hours_short'|trans }}</div>
+                    </div>
+                    <span class="fs-4 text-muted pb-3">:</span>
+                    <div class="flex-grow-1">
+                        {{ form_widget(form.timeMinutes) }}
+                        <div class="text-center text-muted small">{{ 'forms.minutes_short'|trans }}</div>
+                    </div>
+                    <span class="fs-4 text-muted pb-3">:</span>
+                    <div class="flex-grow-1">
+                        {{ form_widget(form.timeSeconds) }}
+                        <div class="text-center text-muted small">{{ 'forms.seconds_short'|trans }}</div>
+                    </div>
+                </div>
+                {{ form_errors(form.timeHours) }}
+                {{ form_errors(form.timeMinutes) }}
+                {{ form_errors(form.timeSeconds) }}
+                {% if kind.value == 'unfinished' %}
+                    <div class="form-text">{{ 'unfinished_result.form.time_total_help'|trans }}</div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="mb-3">
+            {{ form_label(form.finishedAt) }}
+            <div class="input-group" style="max-width: 20rem;">
+                {{ form_widget(form.finishedAt, {attr: {class: 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}}) }}
+                <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+            </div>
+            {{ form_errors(form.finishedAt) }}
+        </div>
+
+        {% if kind.value != 'relax' %}
+            {{ form_row(form.firstAttempt) }}
+            {{ form_row(form.unboxed) }}
+        {% endif %}
+
+        {{ form_row(form.comment) }}
+
+        <p class="text-muted fs-sm mb-3" data-testid="hidden-result-edit-keeps">{{ 'hidden_results.edit.keeps'|trans }}</p>
+
+        <div>
+            <button type="submit" class="btn btn-primary">{{ 'hidden_results.edit.save'|trans }}</button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

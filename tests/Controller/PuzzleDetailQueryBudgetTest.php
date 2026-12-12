@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The puzzle page costs a fixed number of statements, measured on the high-frequency series foundation commit before
@@ -59,6 +66,43 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         }
 
         self::assertSame($statements, $this->measure($browser, '/en/puzzle/' . $puzzleId), ($playerId ?? 'guest') . ' ' . $puzzleId);
+    }
+
+    /**
+     * "My attempts" with a result not shown yet (docs/features/hidden-results.md §17): the cases above are every viewer
+     * without a waiting row (their profile row's EXISTS says no - no statement), a viewer with one pays exactly one
+     * statement more (their rows of this puzzle, over the puzzle_id index)
+     */
+    public function testAWaitingResultCostsOneStatementOnlyForItsOwner(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01;
+        $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $otherBefore = $this->measure($browser, $url);
+        $this->viewAs($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(24, $this->measure($browser, $url));
+
+        $now = self::getContainer()->get(ClockInterface::class)->now();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SaveHiddenResult(
+            hiddenResultId: Uuid::uuid7(),
+            playerId: PlayerFixture::PLAYER_REGULAR,
+            puzzleId: PuzzleFixture::PUZZLE_500_01,
+            hiddenUntil: HiddenUntil::at($now->modify('+2 days'), 'Europe/Prague', $now),
+            payload: new HiddenResultPayload(kind: HiddenResultKind::Finished, time: '00:59:00', comment: null, groupPlayers: [], finishedAt: null),
+        ));
+
+        self::assertSame(25, $this->measure($browser, $url), 'the owner of a waiting result of this puzzle');
+
+        // Another player of the same page still pays nothing for it
+        $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertSame($otherBefore, $this->measure($browser, $url), 'a player without a waiting result');
+    }
+
+    private function viewAs(KernelBrowser $browser, string $playerId): void
+    {
+        $browser->getCookieJar()->clear();
+        $browser->restart();
+        TestingLogin::asPlayer($browser, $playerId);
     }
 
     private function measure(KernelBrowser $browser, string $url): int

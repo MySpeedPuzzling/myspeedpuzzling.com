@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
@@ -28,6 +30,7 @@ readonly final class GetHiddenResults
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -102,6 +105,80 @@ SQL;
 
             return isset($secret[strtolower($row['puzzle_id'])]) ? $hiddenResult->withSecretPuzzle() : $hiddenResult;
         }, $rows);
+    }
+
+    /**
+     * "My attempts" on the puzzle page (docs/features/hidden-results.md §17): the same rows as forPlayer(), narrowed to
+     * one puzzle - ONE statement over the puzzle_id index, asked only when the viewer's own profile row says there is
+     * something waiting (PlayerProfile::$hasHiddenResults). The same read rules: a blocked tracker's rows are left out,
+     * a private one is not named, a draft event is not named. A puzzle a competition keeps secret right now (its name
+     * or its picture - PuzzleSecrecy) gives no row at all, for anybody: the page names the puzzle, so a row would tell
+     * a co-puzzler that their tracker tested it - the "Hidden for now" block keeps showing it, unnamed.
+     *
+     * @return list<HiddenResultRow> soonest first
+     */
+    public function ofPuzzleFor(string $playerId, string $puzzleId): array
+    {
+        if (Uuid::isValid($playerId) === false || Uuid::isValid($puzzleId) === false) {
+            return [];
+        }
+
+        $notHidden = $this->hiddenPlayers->sqlExclude('hidden.player_id');
+        $trackerPrivate = $this->privateProfileAccess->sqlIsPrivate('tracker');
+        $roundZone = RoundTimezone::sqlResolve('round.timezone', 'c.location_country_code', 'cs.location_country_code');
+        $eventShown = '(hidden.player_id = :playerId OR ' . IsCompetitionPubliclyVisible::SQL_CONDITION . ')';
+        $notSecret = PuzzleSecrecy::sqlNotSecret('puzzle');
+
+        $query = <<<SQL
+SELECT
+    hidden.id,
+    hidden.player_id,
+    tracker.name AS tracker_name,
+    tracker.code AS tracker_code,
+    {$trackerPrivate} AS tracker_private,
+    puzzle.id AS puzzle_id,
+    puzzle.name AS puzzle_name,
+    puzzle.pieces_count,
+    puzzle.image AS puzzle_image,
+    NULL AS manufacturer_name,
+    hidden.kind,
+    hidden.payload ->> 'time' AS time,
+    (hidden.payload ->> 'pieces_placed')::int AS pieces_placed,
+    (hidden.payload ->> 'first_attempt')::boolean AS first_attempt,
+    1 + jsonb_array_length(COALESCE(hidden.payload -> 'group_players', '[]'::jsonb)) AS group_size,
+    hidden.payload ->> 'finished_at' AS finished_at,
+    COALESCE(round.starts_at, hidden.release_at) AS release_at,
+    hidden.timezone,
+    CASE WHEN {$eventShown} THEN round.id END AS round_id,
+    CASE WHEN {$eventShown} THEN round.name END AS round_name,
+    CASE WHEN {$eventShown} THEN c.name END AS competition_name,
+    CASE WHEN round.id IS NOT NULL THEN {$roundZone} END AS round_timezone,
+    hidden.status,
+    hidden.failure
+FROM hidden_result hidden
+INNER JOIN player tracker ON tracker.id = hidden.player_id
+INNER JOIN puzzle ON puzzle.id = hidden.puzzle_id
+LEFT JOIN competition_round round ON round.id = hidden.release_round_id
+LEFT JOIN competition c ON c.id = round.competition_id
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+WHERE hidden.puzzle_id = :puzzleId
+    AND (
+        hidden.player_id = :playerId
+        OR hidden.member_player_ids @> jsonb_build_array(CAST(:playerId AS text))
+    )
+    AND {$notSecret}
+    {$notHidden}
+ORDER BY (hidden.status = 'needs_attention') DESC, COALESCE(round.starts_at, hidden.release_at), hidden.id
+SQL;
+
+        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, finished_at: null|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
+        $rows = $this->database->executeQuery($query, [
+            'playerId' => strtolower($playerId),
+            'puzzleId' => strtolower($puzzleId),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ])->fetchAllAssociative();
+
+        return array_map(static fn (array $row): HiddenResultRow => HiddenResultRow::fromDatabaseRow($row, $playerId), $rows);
     }
 
     public const array EXPORT_COLUMNS = ['hidden_result_id', 'puzzle_id', 'puzzle_name', 'kind', 'time', 'pieces_placed', 'first_attempt', 'hidden_until_utc', 'timezone', 'round_id', 'status', 'created_at_utc'];

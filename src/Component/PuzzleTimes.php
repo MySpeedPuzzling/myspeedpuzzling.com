@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component;
 
 use SpeedPuzzling\Web\Message\ChangeLeaderboardChartView;
+use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetMyRelaxSolves;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
 use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
+use SpeedPuzzling\Web\Results\HiddenResultRow;
 use SpeedPuzzling\Web\Results\MyRelaxSolve;
 use SpeedPuzzling\Web\Results\PlayersPerCountry;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
@@ -18,6 +20,7 @@ use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\RelaxSolvesBoard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UnfinishedResultsBoard;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
@@ -229,6 +232,26 @@ final class PuzzleTimes
      */
     public array $myRelaxAttempts = [];
 
+    /**
+     * The viewer's results of this puzzle that are not shown yet ("Don't show this result yet", docs/features/hidden-results.md
+     * §17): their own (with the actions) and those a registered co-puzzler tracks with them in it (read-only). Shown on
+     * every tab - a waiting pair result must be reachable while the Pair tab has no public row - and never part of
+     * $myAttempts, the best, a new PB or the chart: it counts from its moment (D1). Read only when the viewer's profile
+     * row says something waits (PlayerProfile::$hasHiddenResults) - nobody else pays a statement.
+     *
+     * @var list<HiddenResultRow>
+     */
+    public array $myHiddenAttempts = [];
+
+    /**
+     * Where a waiting finished time would stand, by hidden result id: `rank` of `total` on the leaderboard of its kind
+     * (solo / pair / team) as everyone sees it - before the viewer's own filters, the viewer's own solo row left out;
+     * `behindOwnBest` = a solo time slower than the viewer's best shown now, so their place would not change.
+     *
+     * @var array<string, array{rank: int, total: int, behindOwnBest: bool}>
+     */
+    public array $hiddenAttemptStandings = [];
+
     /** @var array<PuzzleSolver|PuzzleSolversGroup> */
     public array $myAttempts = [];
 
@@ -265,6 +288,7 @@ final class PuzzleTimes
         readonly private GetMyRelaxSolves $getMyRelaxSolves,
         readonly private RelaxSolvesBoard $relaxSolvesBoard,
         readonly private GetResultPhotoCounts $getResultPhotoCounts,
+        readonly private GetHiddenResults $getHiddenResults,
     ) {
     }
 
@@ -505,6 +529,10 @@ final class PuzzleTimes
                 : null,
         );
         $this->populateMyRelaxAttempts($loggedPlayerId);
+        $this->populateMyHiddenAttempts(
+            loggedPlayerId: $loggedProfile !== null && $loggedProfile->hasHiddenResults ? $loggedPlayerId : null,
+            rawByType: ['solo' => $rawSoloAttempts, 'duo' => $rawDuoAttempts, 'group' => $rawTeamAttempts],
+        );
 
         $this->myAttempts = [];
         $this->myLastAttempt = null;
@@ -980,6 +1008,84 @@ final class PuzzleTimes
             $this->getMyRelaxSolves->forPuzzle($loggedPlayerId, $this->puzzleId),
             static fn (MyRelaxSolve $solve): bool => $solve->puzzlingType === $tabType,
         ));
+    }
+
+    /**
+     * The viewer's waiting results of this puzzle (docs/features/hidden-results.md §17): one statement, only for a viewer
+     * whose profile row has one somewhere (null otherwise - no statement), and where each finished time would stand.
+     *
+     * @param array{solo: array<PuzzleSolver>, duo: array<PuzzleSolversGroup>, group: array<PuzzleSolversGroup>} $rawByType
+     */
+    private function populateMyHiddenAttempts(null|string $loggedPlayerId, array $rawByType): void
+    {
+        $this->myHiddenAttempts = [];
+        $this->hiddenAttemptStandings = [];
+
+        if ($loggedPlayerId === null) {
+            return;
+        }
+
+        assert($this->puzzleId !== null);
+        $this->myHiddenAttempts = $this->getHiddenResults->ofPuzzleFor($loggedPlayerId, $this->puzzleId);
+
+        foreach ($this->myHiddenAttempts as $row) {
+            $seconds = $row->seconds();
+
+            if ($row->kind !== HiddenResultKind::Finished || $seconds === null) {
+                continue;
+            }
+
+            $type = match (true) {
+                $row->groupSize <= 1 => 'solo',
+                $row->groupSize === 2 => 'duo',
+                default => 'group',
+            };
+
+            $this->hiddenAttemptStandings[$row->id] = $this->standingOf($seconds, $rawByType[$type], $type === 'solo' ? $loggedPlayerId : null);
+        }
+    }
+
+    /**
+     * The rank a time would take among the rows of its leaderboard (each player or pair/team led by its fastest time,
+     * private rows left out as the table leaves them out), the viewer's own solo row not counted: it would be replaced
+     * by the faster of the two. A pair/team line-up cannot be matched to a row from the stored names, so there every
+     * row counts (the total is one too high when the same line-up already has a row).
+     *
+     * @param array<PuzzleSolver|PuzzleSolversGroup> $raw
+     * @return array{rank: int, total: int, behindOwnBest: bool}
+     */
+    private function standingOf(int $seconds, array $raw, null|string $soloPlayerId): array
+    {
+        $rows = $this->puzzlesSorter->filterOutPrivateProfiles(
+            $this->puzzlesSorter->groupPlayers($this->puzzlesSorter->sortByFastest($raw)),
+            $soloPlayerId,
+        );
+
+        $faster = 0;
+        $others = 0;
+        $ownBest = null;
+
+        foreach ($rows as $grouped) {
+            $best = $grouped[0];
+
+            if ($soloPlayerId !== null && $best instanceof PuzzleSolver && $best->playerId === $soloPlayerId) {
+                $ownBest = $best->time;
+
+                continue;
+            }
+
+            $others++;
+
+            if ($best->time !== null && $best->time < $seconds) {
+                $faster++;
+            }
+        }
+
+        return [
+            'rank' => $faster + 1,
+            'total' => $others + 1,
+            'behindOwnBest' => $ownBest !== null && $ownBest <= $seconds,
+        ];
     }
 
     /**

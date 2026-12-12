@@ -26,7 +26,12 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
 - [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
 - [x] P2 API v1 (§4, §16) - built 2026-12-12
-- [ ] P3 secret puzzles (§8), P4 "My attempts" row (§12)
+- [ ] P3 secret puzzles (§8)
+- [x] P4 owner polish (§17, 2026-12-12): "My attempts" row on the puzzle page + "Edit" of a waiting result's values (web)
+- [ ] PATCH /me/hidden-results/{id}: change the values too (P4 did the web)
+- [ ] Walk P4 in the browser and the iOS / Android shells: the "My attempts" row (owner + co-puzzler), the Edit page (finished, unfinished, relax), a refused edit (422 keeps what was typed)
+- [ ] Decide (P4): Show now / Delete from the puzzle page's row go through the profile block (links only inside the Live component) - a return to the puzzle page instead?
+- [ ] Decide (P4): an edit of a result whose puzzle a competition made secret since is refused ("after the reveal") - P3 may want the organiser to edit it
 - [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)

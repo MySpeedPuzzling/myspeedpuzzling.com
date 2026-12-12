@@ -20262,6 +20262,7 @@ hidden_results:
             could_not_check: "表示するタイミングを確認できませんでした。何も保存されていません。もう一度お試しください。"
             switched_off: "現在は結果を非表示にできないため、何も保存されていません。もう一度保存すると、この結果がすぐに全員に表示されます。"
     flash:
+        edited: "保存しました。表示する時刻まで非表示のままです。"
         saved: "保存しました。%moment% まで非表示です。それまではあなただけに見えます。"
         saved_round: "保存しました。%round% の開始まで非表示です。それまではあなただけに見えます。"
         already_saved: "この記録はすでに保存され、表示を待っています。"
@@ -20273,6 +20274,7 @@ hidden_results:
         deleted: "非表示の記録を削除しました。"
         invalid: "問題が発生しました。もう一度お試しください。"
     block:
+        edit: "編集"
         title: "まだ非表示の記録"
         intro: "これらはあなただけに見えます。それぞれの時刻に通常の記録として追加されます。"
         added_by: "%player% が追加"
@@ -20287,6 +20289,20 @@ hidden_results:
         delete: "削除"
         delete_confirm: "この非表示の記録を削除しますか？表示されることはありません。"
         not_first_try: "初挑戦ではない記録として表示"
+    edit:
+        title: "非表示の記録を編集"
+        save: "保存"
+        keeps: "一緒に組んだ人や写真を変えるには、削除してもう一度追加してください。"
+        error:
+            first_try_taken: "このパズルにはすでに初挑戦の記録があります。保存するには「初挑戦」のチェックを外してください。"
+            secret_puzzle: "このパズルは今は秘密です。公開後に変更できます。"
+            refused: "この記録にはこれらの値を保存できません。削除してもう一度追加してください。"
+    attempts:
+        would_be: "%total% 中 %rank% 位になります"
+        behind_own_best: "自己ベストのほうが速いままです"
+        pieces_placed: "%placed% / %total% ピース"
+        team_of: "%count% 人のチーム"
+        show_or_delete: "今すぐ表示または削除"
     change:
         title: "この記録を表示する時刻"
         save: "保存"

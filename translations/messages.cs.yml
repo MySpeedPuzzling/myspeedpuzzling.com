@@ -19215,6 +19215,7 @@ result_photos:
     drop: "Přetáhni sem fotky, nebo"
     choose: "je vyber"
     add: "Přidat fotku"
+    take_photo: "Vyfotit"
     cover: "Hlavní"
     make_cover: "Nastavit jako hlavní fotku"
     retry: "Klepni a zkus to znovu"

@@ -443,10 +443,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Firefox: drag to reorder in the row (the tile body is a `div` so Firefox can start the drag - not walked, no Firefox)
 - [ ] Crop / turn is offered only for photos picked in this visit, not for stored or kept ones, and not in the edit modal
   (as the single photo field before) - decide whether stored photos should be editable
-- [ ] Android shell: a working camera in the photo picker - ask for the `CAMERA` permission before
-  `ACTION_IMAGE_CAPTURE` (Android refuses it today while not granted - the chooser closes, nothing happens); then give
-  the Android app `accept="image/*"` like iOS (`result_photos/_form_row.html.twig`;
-  result-photos.md "Platforms as walked") - needs a new binary
+- [x] Android shell: a working camera in the photo picker - `PhotoCamera.kt` asks for the `CAMERA` permission first,
+  `capture` opens the camera at once; the add form's "Take photo" tile for shells advertising `photo-camera` and for
+  Chrome on Android (result-photos.md "Camera on Android", 2026-12-12)
+- [ ] "Take photo" on real phones: Chrome on Android (camera at once, photo joins the row, the gallery tile = the
+  system photo picker), the Android app's next binary (permission prompt, allowed / refused / "don't ask again",
+  the camera at once, other pages' image inputs: copy photos, event photos, multiscan) - result-photos.md
+  "Camera on Android"
 
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 

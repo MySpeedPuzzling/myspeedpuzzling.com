@@ -19220,6 +19220,7 @@ result_photos:
     drop: "Arrastra las fotos aquí o"
     choose: "elígelas"
     add: "Añadir foto"
+    take_photo: "Hacer foto"
     cover: "Portada"
     make_cover: "Usar como portada"
     retry: "Toca para intentarlo de nuevo"

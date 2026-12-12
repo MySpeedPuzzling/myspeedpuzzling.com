@@ -751,6 +751,46 @@ predictions keep the model that made them (since 2026-12-09 no run rewrites them
 Production runs v7 since ~2026-10-31 (`PREDICTION_SHOWN_MODEL: "v7"` on every service of lily.srv's compose.yaml, checked
 2026-12-09); the one-off recompute of step 3 ran then.
 
+## Candidate v8: repeats with the skill change and forgetting (2026-12-12)
+
+v8 = v7 whose repeats move from the statistical centre toward the candidate's first-try view of the puzzle (README
+"Candidate v8", `RepeatSkillModel`). For the stored predictions:
+
+- **Only repeats get version 8.** A v8 first try is v7's computation, so it is stored and labelled 7; a v8 repeat is
+  labelled 8 (`ShownPredictionModel::versionOf()`). `CandidatePredictionCalculator::MODEL_VERSION` stays 7 on purpose:
+  bumping it would move the candidate's one fit row (`prediction_model_fit` is keyed by it) to version 8 - v7 could no
+  longer be served for a rollback - and write a second, identical row for every first try. `REPEAT_SKILL_VERSION` = 8 = `ShownPredictionModel::REPEAT_SKILL_VERSION` (pinned).
+- **The side rows:** a `candidate` row of version 8 next to the version 7 one, for repeats only - live for every add
+  (the same savepoint as v7's), reconstructed by the backfill and a back-dated add. v7's rows keep being written for
+  every time, so v7 stays servable and comparable.
+- **The fit:** the v8 repeat model is a part of the candidate's one fit (`repeat_skill` in the version 7 row of
+  `prediction_model_fit`, fitted by the same daily `fit-candidate-prediction-model`) - no fit row of its own. A fit
+  without it (before the first fit after the deploy): no v8 rows are written or listed, and `PREDICTION_SHOWN_MODEL=v8`
+  shows v7's repeats (`ShownPredictionModel::effective()`).
+- **Readers keyed by the version:** a candidate shown prediction is one of `ShownPredictionModel::CANDIDATE_VERSIONS`
+  (7, 8): the repeats' residuals, `RepeatHistory`, the reconstruction and the time verification's scan read the
+  statistical side row of both, so the inputs of every model still do not depend on what was shown. The calibration
+  report at v8 reads its version 8 rows and v7's first-try rows (`ShownPredictionModel::shownRowsSql()`). The recap's
+  basis reads the row of the time's own version (`GetPredictionBasis`), its "tuned" line stays first tries only.
+- **The backfill** lists a repeat whose v7 row is personal and that has no v8 row - only while the fit has
+  `repeat_skill`; every such repeat gets one (without a first-try view: v7's repeat as its v8 row), so nothing is
+  listed forever (`ShownModelV8Test`).
+
+### Production run for v8
+
+1. Deploy (no migration). `PREDICTION_SHOWN_MODEL` stays `v7`.
+2. Fit the candidate once by hand so its fit carries `repeat_skill` (the summary shows `repeat_skill_samples*` and the
+   coefficients `repeat_skill_first` / `repeat_skill_later`; on the copy ~200 s and ~590 MB resident, +36 s and +225 MB
+   for the repeats' first-try views - README "Candidate v8", "Cost"):
+   `docker compose run --rm --no-deps messenger-consumer php -d memory_limit=1G bin/console myspeedpuzzling:fit-candidate-prediction-model`
+3. The v8 rows of every past repeat (resumable, detached, never next to another backfill run):
+   `nohup docker compose exec -T -e SENTRY_DSN= web php -d memory_limit=1G bin/console myspeedpuzzling:backfill-solving-time-predictions > /tmp/backfill-candidate-v8.log 2>&1 &`
+4. Only after Jan's decision (README "Candidate v8" lists what misses: the 1-2 year window, the median bias): flip
+   `PREDICTION_SHOWN_MODEL=v8` on every service of the image and recreate them. Stored shown predictions stay what
+   they are (frozen); new repeats store version 8.
+
+**Rollback:** `PREDICTION_SHOWN_MODEL=v7` - instant; the version 8 shown predictions stored meanwhile keep their numbers.
+
 ## Pair and team predictions (2026-10-27)
 
 The pair/team model (README "Pair and team predictions") - **never shown**; pair/team times keep `predictable = false`

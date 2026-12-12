@@ -4,6 +4,17 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Solo repeats v8 - skill change and forgetting (`docs/features/puzzle-intelligence/README.md` "Candidate v8", 2026-12-12)
+
+- [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` (its fit then carries `repeat_skill`), then
+  `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v8 rows of every repeat)
+- [ ] Decide the flip to `PREDICTION_SHOWN_MODEL=v8` (Jan): repeats' error -13 %, but the 1-2 year 50 % window holds only
+  44-45 % and the median bias is ~0.5 points higher (README "Candidate v8", the misses)
+- [ ] Two weeks after the deploy: the paired live comparison of the `candidate` v8 and v7 rows on the repeats solved
+  since (both written live for every add, predicted before it happened) - keep v8 or flip back to v7
+- [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
+  term on the group model
+
 ## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
 
 - [ ] Device re-check after merge (iOS): the pushed result detail's composer + in-place edit, the pushed question's answer composer and the ask / tip sheet keep field + button above the accessory bar; the spacer never shows and goes with the keyboard; the web modal behaves as before
@@ -1836,7 +1847,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       found by the artist picker, artist search, site search and admin tools. Shipped #758 (2026-12-11); Vroni's
       reply is MSP #623 (F296 cancelled - the mail delivers it).
 - [ ] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (shown v7
-      ignores both; branch repeat-skill). Promised to Allison (MSP #632, follow-up F300).
+      ignores both; branch repeat-skill - built as candidate v8, shown after the flip, section "Solo repeats v8" above).
+      Promised to Allison (MSP #632, follow-up F300).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

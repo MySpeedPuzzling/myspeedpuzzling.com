@@ -725,7 +725,7 @@ final class CandidatePredictionsSideBySideTest extends KernelTestCase
             $puzzleId,
             $this->getPlayerPrediction()->sideBySide(PlayerFixture::PLAYER_REGULAR, $puzzleId),
             new SolveConditions(),
-        );
+        )[0] ?? null;
     }
 
     private function reconstructor(): PredictionReconstructor

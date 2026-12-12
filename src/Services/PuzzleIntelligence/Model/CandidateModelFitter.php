@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\PictureDispersionModel;
 use SpeedPuzzling\Web\Value\PictureFactors;
 use SpeedPuzzling\Web\Value\PictureLookalikes;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\SizeCurve;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\SolveConditions;
@@ -165,7 +166,7 @@ final readonly class CandidateModelFitter
         $progress->pictures = $pictures;
         $progress->tasteStates = $tasteStates;
         $progress->selectionLabels = $selectionLabels;
-        $this->sample($progress, $candidate, $priors, $imageEstimates, $unboxed);
+        $this->sample($progress, $candidate, $priors, $imageEstimates, $unboxed, $repeats instanceof RepeatHistory ? $repeats : $repeats());
         $this->fitNoise($progress, $candidate);
         $this->addEvidence($progress, $candidate);
         $this->adjustPace($progress, $candidate);
@@ -204,7 +205,7 @@ final readonly class CandidateModelFitter
      *
      * @param array<string, ImagePriorInput> $imageEstimates by puzzle id
      */
-    public function sample(CandidateFitProgress $progress, CandidateEngine $candidate, PriorLookup $priors, array $imageEstimates, UnboxedFirstTries $unboxed): void
+    public function sample(CandidateFitProgress $progress, CandidateEngine $candidate, PriorLookup $priors, array $imageEstimates, UnboxedFirstTries $unboxed, null|RepeatHistory $repeats = null): void
     {
         $engine = $candidate->engine;
         [$from, $to, $features] = [$progress->from, $progress->to, $progress->features];
@@ -248,6 +249,25 @@ final readonly class CandidateModelFitter
             }
         }
 
+        // v8's repeats (RepeatSkillModel): the window's repeats' first-try views, built like the unboxed first tries'
+        // inputs - the shown part now, the candidate's evidence and pace by the later steps
+        if ($repeats !== null) {
+            $progress->repeats = $repeats;
+
+            foreach ($repeats->solved as $r => $solved) {
+                if ($solved < $from || $solved >= $to) {
+                    continue;
+                }
+
+                [$player, $puzzle, $pieces, $tracked] = [$repeats->player[$r], $repeats->puzzle[$r], $repeats->pieces[$r], $repeats->tracked[$r]];
+                $progress->repeatViews[] = [
+                    $engine->inputsAt($player, $puzzle, $pieces, $solved, $tracked, $priors)->withImageEstimate($imageEstimates[$puzzle] ?? null),
+                    $r,
+                    [$player, $puzzle, $solved, $tracked, $priors->puzzleWeightedBrandPrior($puzzle, $pieces, $progress->parameters->brandPseudoPuzzles), $pieces],
+                ];
+            }
+        }
+
         $progress->lap('samples');
     }
 
@@ -274,6 +294,12 @@ final readonly class CandidateModelFitter
 
         foreach ($progress->unboxed as $u => [$inputs, , , [$player, $puzzle, $solved, $tracked, $prior]]) {
             $progress->unboxed[$u][0] = $inputs->withCandidate($candidate->evidenceAt($puzzle, $solved, $tracked, $progress->parameters), $prior, $candidate->experienceAt($player, $solved, $tracked));
+        }
+
+        $evidence = self::evidenceOfViews($candidate, $progress->repeatViews, $progress->parameters);
+
+        foreach ($progress->repeatViews as $v => [$inputs, , [$player, , $solved, $tracked, $prior]]) {
+            $progress->repeatViews[$v][0] = $inputs->withCandidate($evidence[$v] ?? CandidateEvidence::none(), $prior, $candidate->experienceAt($player, $solved, $tracked));
         }
 
         $progress->lap('evidence');
@@ -344,6 +370,12 @@ final readonly class CandidateModelFitter
 
         foreach ($progress->unboxed as $u => [$inputs, , , [$player, $puzzle, $solved, $tracked, $prior]]) {
             $progress->unboxed[$u][0] = $inputs->withCandidate($candidate->evidenceAt($puzzle, $solved, $tracked, $progress->parameters), $prior, $candidate->experienceAt($player, $solved, $tracked));
+        }
+
+        $evidence = self::evidenceOfViews($candidate, $progress->repeatViews, $progress->parameters);
+
+        foreach ($progress->repeatViews as $v => [$inputs, , [$player, , $solved, $tracked, $prior]]) {
+            $progress->repeatViews[$v][0] = $inputs->withCandidate($evidence[$v] ?? CandidateEvidence::none(), $prior, $candidate->experienceAt($player, $solved, $tracked));
         }
 
         $progress->lap('adjusted_evidence');
@@ -493,6 +525,13 @@ final readonly class CandidateModelFitter
             );
         }
 
+        foreach ($progress->repeatViews as $v => [$inputs, , [$player, , $solved, $tracked, , $pieces]]) {
+            $progress->repeatViews[$v][0] = $inputs->withCandidatePace(
+                $candidate->paceRowsAt($player, $solved, $tracked),
+                $candidate->fewAt($player, $pieces, $solved, $tracked, self::logDifficultyAt($candidate, $solved, $tracked, $priorsOf, $parameters)),
+            );
+        }
+
         $progress->lap('samples_with_curve');
     }
 
@@ -610,9 +649,19 @@ final readonly class CandidateModelFitter
             $progress->lap('unboxed');
         }
 
-        [$parameters, $repeatSummary] = $this->fitRepeats($repeats instanceof RepeatHistory ? $repeats : $repeats(), $progress->from, $progress->to, $parameters, $features->on('repeat_gap'));
+        $history = $progress->repeats ?? ($repeats instanceof RepeatHistory ? $repeats : $repeats());
+        [$parameters, $repeatSummary] = $this->fitRepeats($history, $progress->from, $progress->to, $parameters, $features->on('repeat_gap'));
         $progress->add($repeatSummary);
         $progress->lap('repeats');
+
+        if ($progress->repeatViews !== []) {
+            [$parameters, $skillSummary] = $this->fitRepeatSkill($history, $progress->repeatViews, $parameters);
+            $progress->add($skillSummary);
+            $progress->repeatViews = [];
+            $progress->lap('repeat_skill');
+        }
+
+        $progress->repeats = null;
         $progress->add(['memory_peak_mb' => round(memory_get_peak_usage(true) / 1048576)]);
 
         return $parameters->with(fittedAt: $now, summary: $progress->summary);
@@ -755,17 +804,26 @@ final readonly class CandidateModelFitter
      */
     public static function unboxedInputs(CandidateEngine $candidate, UnboxedFirstTries $unboxed, int $u, PriorLookup $priors, array $imageEstimates, CandidateModelParameters $parameters): StatisticalPredictionInputs
     {
-        $puzzle = $unboxed->puzzle[$u];
+        return self::inputsAt($candidate, $unboxed->player[$u], $unboxed->puzzle[$u], $unboxed->pieces[$u], $unboxed->solved[$u], $unboxed->tracked[$u], $priors, $imageEstimates, $parameters);
+    }
 
-        $inputs = $candidate->engine->inputsAt($unboxed->player[$u], $puzzle, $unboxed->pieces[$u], $unboxed->solved[$u], $unboxed->tracked[$u], $priors)
+    /**
+     * The inputs of a candidate first-try prediction of any player × puzzle as of a moment (a solve outside the
+     * qualifying set: the unboxed first tries, a repeat's first-try view): everything known strictly before it.
+     *
+     * @param array<string, ImagePriorInput> $imageEstimates
+     */
+    public static function inputsAt(CandidateEngine $candidate, string $player, string $puzzle, int $pieces, float $solved, float $tracked, PriorLookup $priors, array $imageEstimates, CandidateModelParameters $parameters): StatisticalPredictionInputs
+    {
+        $inputs = $candidate->engine->inputsAt($player, $puzzle, $pieces, $solved, $tracked, $priors)
             ->withImageEstimate($imageEstimates[$puzzle] ?? null)
             ->withCandidate(
-                $candidate->evidenceAt($puzzle, $unboxed->solved[$u], $unboxed->tracked[$u], $parameters),
-                $priors->puzzleWeightedBrandPrior($puzzle, $unboxed->pieces[$u], $parameters->brandPseudoPuzzles),
-                $candidate->experienceAt($unboxed->player[$u], $unboxed->solved[$u], $unboxed->tracked[$u]),
+                $candidate->evidenceAt($puzzle, $solved, $tracked, $parameters),
+                $priors->puzzleWeightedBrandPrior($puzzle, $pieces, $parameters->brandPseudoPuzzles),
+                $candidate->experienceAt($player, $solved, $tracked),
             );
 
-        return self::withPaceInputs($inputs, $candidate, $unboxed->player[$u], $unboxed->pieces[$u], $unboxed->solved[$u], $unboxed->tracked[$u], $priors, $imageEstimates, $parameters);
+        return self::withPaceInputs($inputs, $candidate, $player, $pieces, $solved, $tracked, $priors, $imageEstimates, $parameters);
     }
 
     /**
@@ -1513,6 +1571,222 @@ final readonly class CandidateModelFitter
         }
 
         return [$parameters->with(quantiles: [...$parameters->quantiles, ...self::quantileTable($byKey)]), ['repeat_samples' => count($window)]];
+    }
+
+    /**
+     * The candidate's evidence of each repeat view's puzzle as of the repeat - CandidateEngine::evidenceAt() for every
+     * view, but one pass per puzzle: its indices in the order they became known, the views in time order, a running
+     * sum (the evidence is a sum of terms). evidenceAt() per view would read every index of a popular puzzle once per
+     * repeat of it.
+     *
+     * @param list<array{0: StatisticalPredictionInputs, 1: int, 2: array{0: string, 1: string, 2: float, 3: float, 4: null|float, 5: int}}> $views
+     * @return array<int, CandidateEvidence> by the view's position
+     */
+    private static function evidenceOfViews(CandidateEngine $candidate, array $views, CandidateModelParameters $parameters): array
+    {
+        $byPuzzle = [];
+
+        foreach ($views as $v => [, , [, $puzzle, $solved, $tracked]]) {
+            $byPuzzle[$puzzle][] = [$solved, $tracked, $v];
+        }
+
+        $evidence = [];
+        $set = $candidate->engine->set;
+
+        foreach ($byPuzzle as $puzzle => $moments) {
+            $terms = [];
+
+            foreach ($set->attemptsOfPuzzle((string) $puzzle) as $i) {
+                $term = $candidate->indexTerms($i, $parameters);
+
+                if ($term !== null) {
+                    [$knownSolved, $knownTracked] = $set->knownFrom($i);
+                    $terms[] = [$knownSolved, $knownTracked, $term];
+                }
+            }
+
+            usort($terms, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+            usort($moments, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+            $sum = CandidateEvidence::none();
+            [$next, $count] = [0, count($terms)];
+
+            foreach ($moments as [$solved, $tracked, $v]) {
+                // An index known strictly before the repeat counts (evidenceAt()'s rule)
+                while ($next < $count && ($terms[$next][0] <=> $solved ?: $terms[$next][1] <=> $tracked) < 0) {
+                    $sum = $sum->with($terms[$next][2][0], $terms[$next][2][1], $terms[$next][2][2]);
+                    $next++;
+                }
+
+                $evidence[$v] = $sum;
+            }
+        }
+
+        return $evidence;
+    }
+
+    /**
+     * v8's repeat (RepeatSkillModel): per attempt group a Huber regression of the window's clipped repeat residuals
+     * (against the statistical centre) on [1, g, d, d × g] - g = ln(1 + gap ÷ 30 days), d = the clipped log difference of
+     * the first-try view and the centre - then the window around the moved centre: σ² by non-negative least squares on
+     * [spread², 1, a gap term per bucket], the standardised errors' quantiles by consistency × size group × gap. A repeat
+     * without a first-try view keeps v7's repeat and is in neither fit.
+     *
+     * @param list<array{0: StatisticalPredictionInputs, 1: int, 2: array{0: string, 1: string, 2: float, 3: float, 4: null|float, 5: int}}> $views
+     * @return array{0: CandidateModelParameters, 1: array<string, int|float|string>}
+     */
+    private function fitRepeatSkill(RepeatHistory $repeats, array $views, CandidateModelParameters $parameters): array
+    {
+        $rows = [];
+
+        foreach ($views as [$inputs, $r]) {
+            $firstTry = $this->calculator->firstTryView($inputs, $parameters);
+
+            if ($firstTry === null || $firstTry->predictedSeconds <= 0) {
+                continue;
+            }
+
+            $rows[] = [$r, RepeatSkillModel::difference(log($firstTry->predictedSeconds), log($repeats->predicted[$r]))];
+        }
+
+        $summary = ['repeat_skill_samples' => count($rows), 'repeat_skill_without_view' => count($views) - count($rows)];
+        $coefficients = [];
+
+        foreach ([RepeatSkillModel::FIRST, RepeatSkillModel::LATER] as $group) {
+            $design = [];
+            $targets = [];
+
+            foreach ($rows as [$r, $difference]) {
+                if (RepeatSkillModel::attemptGroup($repeats->previousSolves[$r]) !== $group) {
+                    continue;
+                }
+
+                $g = RepeatSkillModel::gapFeature($repeats->gapDays[$r]);
+                $design[] = [1.0, $g, $difference, $difference * $g];
+                $targets[] = max(-self::RESIDUAL_CLIP, min(self::RESIDUAL_CLIP, log($repeats->seconds[$r] / $repeats->predicted[$r])));
+            }
+
+            $summary['repeat_skill_samples_' . $group] = count($targets);
+
+            if (count($targets) < self::MINIMUM_SAMPLES) {
+                continue;
+            }
+
+            $beta = self::huber($design, $targets);
+            $coefficients[$group] = [round($beta[0], 6), round($beta[1], 6), round($beta[2], 6), round($beta[3], 6)];
+        }
+
+        if ($coefficients === []) {
+            return [$parameters, $summary];
+        }
+
+        $model = new RepeatSkillModel($coefficients, 0.0, 0.0, [], $parameters->repeatConsistencyEdges, []);
+        $gaps = array_slice(RepeatSkillModel::GAP_BUCKETS, 1);
+        $normal = new NormalEquations(2 + count($gaps));
+        $errors = [];
+
+        foreach ($rows as [$r, $difference]) {
+            $shift = $model->shift($difference, $repeats->gapDays[$r], $repeats->previousSolves[$r]);
+
+            if ($shift === null) {
+                continue;
+            }
+
+            $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
+            $error = log($repeats->seconds[$r] / ($repeats->predicted[$r] * exp($shift)));
+            $errors[$r] = $error;
+            $row = [$repeats->spread[$r] ** 2, 1.0];
+
+            foreach ($gaps as $candidateGap) {
+                $row[] = $gap === $candidateGap ? 1.0 : 0.0;
+            }
+
+            $normal->add($row, min(abs($error), self::RESIDUAL_CLIP) ** 2);
+        }
+
+        $solution = $normal->solveNonNegative();
+        $gapTerms = [];
+
+        foreach ($gaps as $index => $gap) {
+            $gapTerms[$gap] = round($solution[2 + $index], 6);
+        }
+
+        $edges = PredictionModelFitter::quartileEdges(array_map(static fn (int $r): float => $repeats->spread[$r], array_keys($errors)));
+        $model = $model->withWindow(round($solution[0], 6), round($solution[1], 6), $gapTerms, $edges, [], []);
+        $byKey = [];
+
+        foreach ($errors as $r => $error) {
+            $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$r]);
+            $z = $error / $model->sigma($repeats->spread[$r], $gap);
+
+            foreach (RepeatSkillModel::keys(WindowBucket::quartile($repeats->spread[$r], $edges), $repeats->group[$r], $gap) as $key) {
+                $byKey[$key][] = $z;
+            }
+        }
+
+        foreach ($coefficients as $group => [$c0, $c1, $b0, $b1]) {
+            $summary['repeat_skill_' . $group] = sprintf('%.4f %.4f %.4f %.4f', $c0, $c1, $b0, $b1);
+        }
+
+        $model = $model->withWindow($model->spreadWeight, $model->constant, $gapTerms, $edges, self::quantileTable($byKey), $summary);
+
+        return [$parameters->with(repeatSkill: $model), $summary];
+    }
+
+    /**
+     * A robust linear fit (Huber, iteratively reweighted least squares) with a tiny ridge on every coefficient but the
+     * first (the intercept) - what v8's repeat coefficients are fitted with.
+     *
+     * @param list<list<float>> $design
+     * @param list<float> $targets
+     * @return list<float>
+     */
+    public static function huber(array $design, array $targets, float $delta = 0.15, int $iterations = 30, float $ridge = 0.001): array
+    {
+        $size = count($design[0] ?? []);
+        $weights = array_fill(0, count($targets), 1.0);
+        $beta = array_fill(0, $size, 0.0);
+
+        for ($iteration = 0; $iteration < $iterations; $iteration++) {
+            $gram = array_fill(0, $size, array_fill(0, $size, 0.0));
+            $moment = array_fill(0, $size, 0.0);
+
+            foreach ($design as $n => $row) {
+                $w = $weights[$n];
+
+                for ($i = 0; $i < $size; $i++) {
+                    $moment[$i] += $w * $row[$i] * $targets[$n];
+
+                    for ($j = $i; $j < $size; $j++) {
+                        $gram[$i][$j] += $w * $row[$i] * $row[$j];
+                    }
+                }
+            }
+
+            for ($i = 0; $i < $size; $i++) {
+                for ($j = 0; $j < $i; $j++) {
+                    $gram[$i][$j] = $gram[$j][$i];
+                }
+
+                if ($i > 0) {
+                    $gram[$i][$i] += $ridge;
+                }
+            }
+
+            $beta = TasteFitter::solve($gram, $moment);
+
+            foreach ($design as $n => $row) {
+                $fitted = 0.0;
+
+                foreach ($row as $i => $x) {
+                    $fitted += $x * $beta[$i];
+                }
+
+                $residual = abs($targets[$n] - $fitted);
+                $weights[$n] = $residual <= $delta ? 1.0 : $delta / max($residual, 1e-9);
+            }
+        }
+
+        return $beta;
     }
 
     /**

@@ -64,6 +64,15 @@ final class GetPlayerPredictions implements ResetInterface
      */
     private array $candidateByPlayer = [];
 
+    /**
+     * v8's repeats still to move toward their first-try view (GetCandidatePrediction::skillRepeatOf()), per player:
+     * puzzle id → [statistical centre, repeat spread, pieces, gap days, solves] - read only for the puzzles asked for
+     * (withSkillRepeats()), so a page of puzzles never pays for every puzzle the player solved.
+     *
+     * @var array<string, array<string, array{0: TimePredictionResult, 1: float, 2: int, 3: int, 4: int}>>
+     */
+    private array $skillPendingByPlayer = [];
+
     private readonly ShownPredictionModel $shownModel;
 
     public function __construct(
@@ -83,6 +92,7 @@ final class GetPlayerPredictions implements ResetInterface
         $this->personalByPlayer = [];
         $this->parametersByPlayer = [];
         $this->candidateByPlayer = [];
+        $this->skillPendingByPlayer = [];
     }
 
     /**
@@ -91,7 +101,7 @@ final class GetPlayerPredictions implements ResetInterface
      */
     public function modelParameters(string $playerId): PredictionModelParameters
     {
-        $this->forAllSolvedPuzzles($playerId);
+        $this->personalOf($playerId);
 
         return $this->parametersByPlayer[$playerId] ?? PredictionModelParameters::defaults();
     }
@@ -104,7 +114,7 @@ final class GetPlayerPredictions implements ResetInterface
      */
     public function candidateOf(string $playerId): null|array
     {
-        $this->forAllSolvedPuzzles($playerId);
+        $this->personalOf($playerId);
 
         return $this->candidateByPlayer[$playerId] ?? null;
     }
@@ -124,7 +134,8 @@ final class GetPlayerPredictions implements ResetInterface
             return [];
         }
 
-        $personal = $this->forAllSolvedPuzzles($playerId);
+        $this->withSkillRepeats($playerId, $puzzleIds);
+        $personal = $this->personalOf($playerId);
         $predictions = [];
         $missing = [];
 
@@ -158,11 +169,58 @@ final class GetPlayerPredictions implements ResetInterface
      */
     public function forAllSolvedPuzzles(string $playerId): array
     {
+        $this->withSkillRepeats($playerId, array_map(strval(...), array_keys($this->personalOf($playerId))));
+
+        return $this->personalOf($playerId);
+    }
+
+    /**
+     * The personal pass (v8's repeats still v7's until withSkillRepeats() moved them).
+     *
+     * @return array<string, TimePredictionResult>
+     */
+    private function personalOf(string $playerId): array
+    {
         if (isset($this->personalByPlayer[$playerId])) {
             return $this->personalByPlayer[$playerId];
         }
 
         return $this->personalByPlayer[$playerId] = $this->personalPredictions($playerId);
+    }
+
+    /**
+     * v8: the given puzzles' repeats moved toward their first-try view - the candidate's bulk statement over those of
+     * them still pending (one statement, none when nothing is), the player's columns from the ratio statement.
+     *
+     * @param list<string> $puzzleIds
+     */
+    private function withSkillRepeats(string $playerId, array $puzzleIds): void
+    {
+        $this->personalOf($playerId);
+        $pending = array_intersect_key($this->skillPendingByPlayer[$playerId] ?? [], array_flip($puzzleIds));
+        $candidate = $this->candidateByPlayer[$playerId] ?? null;
+
+        if ($pending === [] || $candidate === null) {
+            return;
+        }
+
+        $views = [];
+
+        foreach ($this->candidateRows($playerId, array_map(strval(...), array_keys($pending))) as $row) {
+            if (is_string($row['puzzle_id'] ?? null)) {
+                $views[$row['puzzle_id']] = StatisticalInputsSql::withPlayerColumns($row, $candidate[1]);
+            }
+        }
+
+        foreach ($pending as $puzzleId => [$statistical, $repeatSpread, $piecesCount, $gapDays, $solves]) {
+            $skill = $this->getCandidatePrediction->skillRepeatOf($statistical, $views[$puzzleId] ?? null, $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]);
+
+            if ($skill !== null) {
+                $this->personalByPlayer[$playerId][$puzzleId] = $skill;
+            }
+
+            unset($this->skillPendingByPlayer[$playerId][$puzzleId]);
+        }
     }
 
     /**
@@ -221,6 +279,10 @@ SQL;
         $globalRatios = $this->globalRatios(array_values(array_unique(array_column($attempts, 'pieces_count'))));
         $now = $this->clock->now();
         $predictions = [];
+        // v8 (PREDICTION_SHOWN_MODEL = v8, its fit with the v8 repeat model): the repeats move toward their first-try
+        // view when they are asked for (withSkillRepeats()) - v7's until then
+        $skill = $candidate !== null && $candidate[0]->repeatSkill !== null && $this->shownModel->repeatsAccountForSkill();
+        $this->skillPendingByPlayer[$playerId] = [];
 
         foreach ($attempts as $puzzleId => $attempt) {
             $transition = TimePredictionCalculator::transitionFor(count($attempt['times']));
@@ -243,6 +305,10 @@ SQL;
             $predictions[$puzzleId] = $candidate !== null
                 ? $this->getCandidatePrediction->repeatOf($prediction, $repeatSpread, $attempt['pieces_count'], $gapDays, $candidate[0])
                 : $prediction;
+
+            if ($skill) {
+                $this->skillPendingByPlayer[$playerId][(string) $puzzleId] = [$prediction, $repeatSpread, $attempt['pieces_count'], $gapDays, count($attempt['times'])];
+            }
         }
 
         return $predictions;

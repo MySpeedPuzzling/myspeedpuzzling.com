@@ -306,20 +306,25 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 
 ## Shown prediction model (`PREDICTION_SHOWN_MODEL`)
 
-- **Feature:** which model makes the prediction players see - `v3` (the statistical model, `TimePredictionCalculator`)
-  or `v7` (the candidate model v7, `CandidatePredictionCalculator` - Jan's decision 2026-10-31 after the live paired
-  comparison). `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch"
-- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7`) → parameter `predictionShownModel` (`config/services.php`),
+- **Feature:** which model makes the prediction players see - `v3` (the statistical model, `TimePredictionCalculator`),
+  `v7` (the candidate model v7, `CandidatePredictionCalculator` - Jan's decision 2026-10-31 after the live paired
+  comparison; production since then) or `v8` (v7 whose repeats account for the skill change and the forgetting since
+  the last solve, `RepeatSkillModel` - first tries are v7's and stay labelled 7, repeats are labelled 8; until the
+  candidate's fit carries the v8 repeat model `v8` shows v7's repeats - `ShownPredictionModel::effective()`).
+  `docs/features/puzzle-intelligence/README.md` "Step 8", "The shown model switch", "Candidate v8"
+- **Flag:** env var `PREDICTION_SHOWN_MODEL` (`v3` | `v7` | `v8`) → parameter `predictionShownModel` (`config/services.php`),
   read by `#[Autowire(param:)]` as a string and turned into `Value\ShownPredictionModel::fromSetting()` - **an unknown
   value is `v3`**. Not a Twig global
 - **Default:** `v3` (`.env`, `.env.test` - every existing test and query budget measures v3; `ShownModelV7Test` boots
-  its kernel with `v7`)
+  its kernel with `v7`, `ShownModelV8Test` - every v7 test again plus v8's own - with `v8`). Production: `v7`; `v8`
+  after the deploy, the candidate's fit and the backfill of the v8 rows (README "Candidate v8", "Production run")
 - **Rollback:** set it back to `v3` - every number computed on read (the puzzle page, collections, the Picker and its
   filters, API v1, the Insights estimates) is v3's again at once, nothing is migrated: both models keep being computed
   side by side (`solving_time_prediction`). Stored shown predictions made while v7 was on keep their numbers and say so
   (`prediction_model_version = 7`), live and reconstructed alike - since 2026-12-09 no run rewrites a stored shown
   prediction (`prediction-history.md` "A shown prediction is frozen"); new ones are v3's again. What reads stored predictions as a model input (the repeats' residuals,
-  the time verification) reads the statistical side row of a v7-labelled time, so it is v3's exactly either way
+  the time verification) reads the statistical side row of a v7- or v8-labelled time, so it is v3's exactly either way.
+  From `v8` back to `v7`: the same - v7's repeat rows keep being written next to v8's
 - **Gated files:**
   - `src/Query/GetPlayerPrediction.php` — `forPuzzle()` (API v1 `me/predicted-time` - the puzzle page shows the
     Insights estimate since the launch, 2026-12-10; the recap's
@@ -330,6 +335,8 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `src/Query/GetPuzzlePickerSuggestions.php` — the pre-LIMIT centre: `CandidateCentreSql` instead of
     `StatisticalInputsSql::centreSql()`
   - `src/Query/GetPersonalEstimates.php` — the Insights personal estimates
+  - `v8` only: `GetCandidatePrediction::skillRepeatOf()` in each reader above (the repeat's first-try view: the
+    single-puzzle reader one statement more, the bulk reader its candidate statement over the solved puzzles asked for)
   - `src/Services/PuzzleIntelligence/SolvingTimePredictor.php` — the live shown prediction of an added time (and its
     candidate row, whatever `PREDICTION_CANDIDATE_ROWS` says)
   - `src/MessageHandler/BackfillSolvingTimePredictionsHandler.php`, `src/ConsoleCommands/BackfillSolvingTimePredictionsConsoleCommand.php`

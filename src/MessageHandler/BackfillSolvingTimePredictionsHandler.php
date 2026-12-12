@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\PredictionsSideBySide;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
+use SpeedPuzzling\Web\Value\TimePredictionMethod;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -83,6 +84,7 @@ readonly final class BackfillSolvingTimePredictionsHandler
             imageTimeIds: $imageTimeIds,
             withCandidateRows: $candidateFittedAt !== null,
             recomputeCandidateBefore: $recomputeCandidateBefore,
+            withSkillRepeatRows: $scope->skillRepeats,
         );
 
         if ($times === []) {
@@ -96,6 +98,9 @@ readonly final class BackfillSolvingTimePredictionsHandler
             : [];
         $candidateRecords = $candidateFittedAt !== null
             ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::MODEL_VERSION)[PredictorKind::Candidate->value] ?? []
+            : [];
+        $skillRecords = $scope->skillRepeats
+            ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::REPEAT_SKILL_VERSION)[PredictorKind::Candidate->value] ?? []
             : [];
         $reevaluate = array_flip($message->reevaluateTimeIds);
         $awaitingImage = array_flip($imageTimeIds);
@@ -146,10 +151,40 @@ readonly final class BackfillSolvingTimePredictionsHandler
                 $estimate = $sideBySide->firstTry ? $sideBySide->imageEstimate : null;
 
                 if ($record === null) {
-                    $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::MODEL_VERSION, $sideBySide->candidate, $now, $estimate));
+                    $candidateRecords[$timeId] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::MODEL_VERSION, $sideBySide->candidate, $now, $estimate);
+                    $this->recordRepository->save($candidateRecords[$timeId]);
                     $written = true;
                 } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
                     $record->record($sideBySide->candidate, $now, $estimate);
+                    $written = true;
+                }
+            }
+
+            // A repeat's v8 row, the same way (v8's first try is v7's - no row of its own)
+            if ($scope->skillRepeats) {
+                $record = $skillRecords[$timeId] ?? null;
+
+                if ($sideBySide->skillRepeat !== null) {
+                    if ($record === null) {
+                        $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REPEAT_SKILL_VERSION, $sideBySide->skillRepeat, $now));
+                        $written = true;
+                    } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
+                        $record->record($sideBySide->skillRepeat, $now);
+                        $written = true;
+                    }
+                } elseif ($record === null ? ($candidateRecords[$timeId] ?? null)?->method === TimePredictionMethod::Personal : ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore))) {
+                    // No v8 now, yet listed for it: v7's repeat row (personal) without a v8 one, but the time no longer
+                    // reconstructs as a repeat (its earlier solve was removed or flagged) - or an edit / a recompute made
+                    // the v8 row there obsolete. A reconstructed "not predictable" v8 row closes it, or the work list
+                    // (findForPredictionOfPlayer(), GetPlayersWithPendingPredictions) would name it on every run
+                    $closed = SolvingTimePrediction::notPredictable(TimePredictionSource::Reconstructed, CandidatePredictionCalculator::REPEAT_SKILL_VERSION);
+
+                    if ($record === null) {
+                        $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REPEAT_SKILL_VERSION, $closed, $now));
+                    } else {
+                        $record->record($closed, $now);
+                    }
+
                     $written = true;
                 }
             }

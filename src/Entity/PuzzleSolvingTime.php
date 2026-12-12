@@ -1301,7 +1301,7 @@ class PuzzleSolvingTime implements EntityWithEvents
 
     /**
      * Whether the stored shown prediction depended on the solve's conditions (unboxed, at an event): only the candidate
-     * model's (v7) first try reads them (CandidatePredictionCalculator::firstTry() with SolveConditions) - a repeat's
+     * model's (v7 - a v8 first try is v7's) first try reads them (CandidatePredictionCalculator::firstTry() with SolveConditions) - a repeat's
      * window, the statistical model's predictions and "not predictable" do not, so a change of the conditions keeps those
      * (frozen, prediction-history.md). Nothing stored = nothing to keep.
      */
@@ -1309,7 +1309,7 @@ class PuzzleSolvingTime implements EntityWithEvents
     {
         return $this->predictable === true
             && $this->predictionMethod === TimePredictionMethod::Statistical
-            && $this->predictionModelVersion === ShownPredictionModel::CANDIDATE_VERSION;
+            && in_array($this->predictionModelVersion, ShownPredictionModel::CANDIDATE_VERSIONS, true);
     }
 
     /**

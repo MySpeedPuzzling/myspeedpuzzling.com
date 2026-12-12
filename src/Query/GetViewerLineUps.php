@@ -18,7 +18,9 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * - without a team that has a member blocked EITHER way (D7: blocked either way, never - stricter than the picker,
  *   which hides only the viewer's own blocks); archived teams come with their flag;
  * - private members masked by PrivateProfileAccess (code only);
- * - on every row the viewer's results of the last RECENT_DAYS days by kind (D3's habit), evaluated once.
+ * - on every row the viewer's results of the last RECENT_DAYS days by kind (D3's habit), evaluated once;
+ * - `results_together` = the printed "N together" (ResultsTogether: completed, not waiting for verification), while
+ *   `times_count` (every result) keeps the picker's order and who is offered.
  *
  * GetCoPuzzlers itself is the add form's and is left as it is; this statement skips its favourites lookup (a
  * second statement), which the line-ups do not need.
@@ -39,6 +41,7 @@ readonly final class GetViewerLineUps
      *     team_name: null|string,
      *     team_size: int,
      *     times_count: int,
+     *     results_together: int,
      *     last_together_at: null|string,
      *     archived: bool,
      *     player_id: null|string,
@@ -61,6 +64,7 @@ readonly final class GetViewerLineUps
             ? ''
             : " AND NOT EXISTS (SELECT 1 FROM puzzling_team_member hidden_member WHERE hidden_member.team_id = team.id AND NOT (TRUE{$notHidden}))";
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+        $resultsTogether = ResultsTogether::condition('together');
         $halfLife = 60;
         $now = $this->clock->now();
         $recentSince = $now->modify('-' . GetCoPuzzlers::RECENT_DAYS . ' days')->format('Y-m-d H:i:s');
@@ -73,6 +77,7 @@ WITH teams AS (
         team.size AS team_size,
         me.id AS my_member_id,
         stats.times_count,
+        stats.results_together,
         stats.last_together_at,
         stats.score,
         (archive.id IS NOT NULL) AS archived
@@ -81,9 +86,10 @@ WITH teams AS (
     INNER JOIN LATERAL (
         SELECT
             COUNT(*) AS times_count,
+            COUNT(*) FILTER (WHERE {$resultsTogether}) AS results_together,
             MAX(COALESCE(finished_at, tracked_at)) AS last_together_at,
             COALESCE(SUM(1.0 / (1 + GREATEST(0, EXTRACT(EPOCH FROM (CAST(:now AS TIMESTAMP) - COALESCE(finished_at, tracked_at))) / 86400.0) / {$halfLife})), 0) AS score
-        FROM puzzle_solving_time
+        FROM puzzle_solving_time together
         WHERE puzzling_team_id = team.id
     ) stats ON TRUE
     LEFT JOIN puzzling_team_archive archive ON archive.team_id = team.id AND archive.player_id = me.player_id
@@ -124,6 +130,7 @@ SELECT
     teams.team_name,
     teams.team_size,
     teams.times_count,
+    teams.results_together,
     teams.last_together_at,
     teams.archived,
     member.player_id,
@@ -151,6 +158,7 @@ SQL;
          *     team_name: null|string,
          *     team_size: int,
          *     times_count: int,
+         *     results_together: int,
          *     last_together_at: null|string,
          *     archived: bool,
          *     player_id: null|string,
@@ -169,6 +177,27 @@ SQL;
         ]);
 
         return $rows;
+    }
+
+    /**
+     * The printed "N together" of one pair/team (ResultsTogether) - the frozen pair/team prediction stores it on add
+     * (GroupShownPredictor), so a recap says what the puzzle page said. One statement.
+     */
+    public function resultsTogetherOf(string $teamId): int
+    {
+        if (Uuid::isValid($teamId) === false) {
+            return 0;
+        }
+
+        $resultsTogether = ResultsTogether::condition('together');
+
+        /** @var int|string|false $count */
+        $count = $this->database->fetchOne(
+            "SELECT COUNT(*) FROM puzzle_solving_time together WHERE together.puzzling_team_id = :teamId AND {$resultsTogether}",
+            ['teamId' => $teamId],
+        );
+
+        return (int) $count;
     }
 
     /**

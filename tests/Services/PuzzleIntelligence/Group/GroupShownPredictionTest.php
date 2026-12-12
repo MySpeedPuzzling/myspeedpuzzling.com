@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Results\LineUpEstimate;
 use SpeedPuzzling\Web\Services\Insights\GroupLineUpEstimateSource;
+use SpeedPuzzling\Web\Services\Insights\ViewerLineUps;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupShownPredictor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
@@ -107,6 +108,33 @@ final class GroupShownPredictionTest extends KernelTestCase
 
         // The solo columns stay "not evaluated" - they carry solo model versions only
         self::assertNull($this->database->fetchOne('SELECT predictable FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+    }
+
+    /**
+     * One "together" count (docs/features/pair-team-predictions/README.md): the frozen row stores the line-up's printed
+     * count at the add - completed results not waiting for verification, this one not yet among them - so the recap
+     * says what the puzzle page said, never the model's count at its last fit
+     */
+    public function testTheFrozenRowStoresTheLineUpsTogetherCountNotTheModels(): void
+    {
+        $experience = $this->database->fetchOne(
+            'SELECT results FROM group_prediction_team_state WHERE model_version = :v AND team_id = (SELECT puzzling_team_id FROM puzzle_solving_time WHERE id = :id)',
+            ['v' => GroupPredictionModel::MODEL_VERSION, 'id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+        self::assertSame(2, self::integer($experience), 'The model counted both fixture results at its fit');
+        // After the fit, one of the two turns out to need verification: the pages say 1 together
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_41]);
+
+        $before = $this->estimateNow(PuzzleFixture::PUZZLE_500_01);
+        self::assertNotNull($before);
+        self::assertSame(1, $before->resultsTogether, 'The puzzle page: the line-up\'s count');
+
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0), PuzzleFixture::PUZZLE_500_01);
+
+        $row = $this->shownRow($timeId);
+        self::assertNotNull($row);
+        self::assertSame(1, self::integer($row['results_together']), 'Stored as the page showed it, before this result');
+        self::assertSame(1, $this->read($timeId, PuzzleFixture::PUZZLE_500_01)?->resultsTogether);
     }
 
     /**
@@ -329,12 +357,15 @@ final class GroupShownPredictionTest extends KernelTestCase
         $source = $container->get(GroupLineUpEstimateSource::class);
         $teamId = $this->database->fetchOne('SELECT CAST(puzzling_team_id AS text) FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
         self::assertIsString($teamId);
+        $viewer = $profiles->byId(PlayerFixture::PLAYER_REGULAR);
+        // The pair as the puzzle page has it - its printed "N together" included (ViewerLineUps)
+        /** @var ViewerLineUps $viewerLineUps */
+        $viewerLineUps = $container->get(ViewerLineUps::class);
+        $viewerLineUps->reset();
+        $pair = array_values(array_filter($viewerLineUps->forViewer($viewer)->lineUps, static fn (LineUp $lineUp): bool => $lineUp->teamId === $teamId))[0] ?? null;
+        self::assertNotNull($pair, 'The fixtures\' pair is one of the viewer\'s line-ups');
 
-        return $source->estimatesFor(
-            $profiles->byId(PlayerFixture::PLAYER_REGULAR),
-            LineUp::create($teamId, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], 0, null, []),
-            [$puzzleId],
-        )[$puzzleId] ?? null;
+        return $source->estimatesFor($viewer, $pair, [$puzzleId])[$puzzleId] ?? null;
     }
 
     private function fingerprintOf(string $timeId): null|string

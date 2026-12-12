@@ -350,12 +350,15 @@ SQL;
      */
     private static function sqlEstimatesLineUpOf(string $viewerAlias): string
     {
+        // The printed "N together" (ResultsTogether) - the same number as the puzzle page's line-ups
+        $resultsTogether = ResultsTogether::condition('together');
+
         return <<<SQL
 CASE WHEN {$viewerAlias}.estimates_line_up_team_id IS NULL THEN NULL ELSE (
         SELECT json_build_object(
             'team_id', line_up_team.id,
             'name', line_up_team.name,
-            'times_count', (SELECT COUNT(*) FROM puzzle_solving_time together WHERE together.puzzling_team_id = line_up_team.id),
+            'times_count', (SELECT COUNT(*) FROM puzzle_solving_time together WHERE together.puzzling_team_id = line_up_team.id AND {$resultsTogether}),
             'last_together_at', (SELECT MAX(COALESCE(together.finished_at, together.tracked_at)) FROM puzzle_solving_time together WHERE together.puzzling_team_id = line_up_team.id),
             'is_member', EXISTS (SELECT 1 FROM puzzling_team_member me WHERE me.team_id = line_up_team.id AND me.player_id = {$viewerAlias}.id),
             'blocked', EXISTS (

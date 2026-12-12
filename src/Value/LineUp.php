@@ -14,6 +14,10 @@ use DateTimeImmutable;
  *
  * `playerIds` are for the forward path's SQL only (sorted, the viewer included) - a template never prints them: a
  * masked member's id would re-identify them. What a page shows is `members` (already masked, never the viewer).
+ *
+ * `resultsTogether` is THE "N together" of the line-up everywhere it is printed (Query\ResultsTogether: completed, not
+ * waiting for verification) - the estimate card, the sheet, the chooser, the add form's picker and Insights say the
+ * same number; the model's own count (its experience at the last daily fit) is never printed.
  */
 readonly final class LineUp
 {

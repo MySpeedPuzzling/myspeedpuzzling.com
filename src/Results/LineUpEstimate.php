@@ -33,7 +33,8 @@ readonly final class LineUpEstimate
         public int $range80High,
         public bool $rough,
         public LineUpEstimateBasis $basis,
-        // Results the line-up has together (0 for a new one)
+        // The line-up's "N together" (LineUp::$resultsTogether, Query\ResultsTogether; 0 for a new one) - the frozen
+        // prediction's as stored at the add. Never the model's own count
         public int $resultsTogether,
     ) {
     }

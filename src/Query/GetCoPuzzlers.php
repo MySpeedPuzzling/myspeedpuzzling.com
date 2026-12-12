@@ -53,6 +53,8 @@ readonly final class GetCoPuzzlers
 
         // A private co-puzzler is listed by the player code the viewer once entered, nothing more
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('player');
+        // Printed "N together" (ResultsTogether); every result still decides who is offered and the order
+        $resultsTogether = ResultsTogether::condition('together');
         $halfLife = self::SCORE_HALF_LIFE_DAYS;
         $recentSince = $this->clock->now()->modify('-' . self::RECENT_DAYS . ' days')->format('Y-m-d H:i:s');
 
@@ -62,6 +64,7 @@ SELECT
     team.name AS team_name,
     team.size AS team_size,
     stats.times_count,
+    stats.results_together,
     stats.last_together_at,
     stats.score,
     (archive.id IS NOT NULL) AS archived,
@@ -78,9 +81,10 @@ INNER JOIN puzzling_team team ON team.id = me.team_id
 INNER JOIN LATERAL (
     SELECT
         COUNT(*) AS times_count,
+        COUNT(*) FILTER (WHERE {$resultsTogether}) AS results_together,
         MAX(COALESCE(finished_at, tracked_at)) AS last_together_at,
         COALESCE(SUM(1.0 / (1 + GREATEST(0, EXTRACT(EPOCH FROM (CAST(:now AS TIMESTAMP) - COALESCE(finished_at, tracked_at))) / 86400.0) / {$halfLife})), 0) AS score
-    FROM puzzle_solving_time
+    FROM puzzle_solving_time together
     WHERE puzzling_team_id = team.id
 ) stats ON TRUE
 INNER JOIN puzzling_team_member member ON member.team_id = team.id AND member.id <> me.id
@@ -103,6 +107,7 @@ SQL;
          *     team_name: null|string,
          *     team_size: int,
          *     times_count: int,
+         *     results_together: int,
          *     last_together_at: null|string,
          *     score: float|string,
          *     archived: bool,
@@ -122,9 +127,9 @@ SQL;
             'recentSince' => $recentSince,
         ]);
 
-        /** @var array<string, array{name: null|string, size: int, count: int, last: null|string, score: float, archived: bool, members: list<string>}> $teams */
+        /** @var array<string, array{name: null|string, size: int, count: int, together: int, last: null|string, score: float, archived: bool, members: list<string>}> $teams */
         $teams = [];
-        /** @var array<string, array{value: string, label: string, playerId: null|string, code: null|string, country: null|string, avatar: null|string, hidden: bool, count: int, pairCount: int, last: null|string, pairLast: null|string, score: float, pairScore: float}> $people */
+        /** @var array<string, array{value: string, label: string, playerId: null|string, code: null|string, country: null|string, avatar: null|string, hidden: bool, count: int, pairCount: int, together: int, pairTogether: int, last: null|string, pairLast: null|string, score: float, pairScore: float}> $people */
         $people = [];
 
         foreach ($rows as $row) {
@@ -136,6 +141,7 @@ SQL;
                 'name' => $row['team_name'],
                 'size' => $row['team_size'],
                 'count' => $row['times_count'],
+                'together' => $row['results_together'],
                 'last' => $row['last_together_at'],
                 'score' => $score,
                 'archived' => $row['archived'],
@@ -153,6 +159,8 @@ SQL;
                 'hidden' => $row['player_hidden'],
                 'count' => 0,
                 'pairCount' => 0,
+                'together' => 0,
+                'pairTogether' => 0,
                 'last' => null,
                 'pairLast' => null,
                 'score' => 0.0,
@@ -160,11 +168,13 @@ SQL;
             ];
 
             $people[$key]['count'] += $row['times_count'];
+            $people[$key]['together'] += $row['results_together'];
             $people[$key]['score'] += $score;
             $people[$key]['last'] = max($people[$key]['last'], $row['last_together_at']);
 
             if ($row['team_size'] === 2) {
                 $people[$key]['pairCount'] += $row['times_count'];
+                $people[$key]['pairTogether'] += $row['results_together'];
                 $people[$key]['pairScore'] += $score;
                 $people[$key]['pairLast'] = max($people[$key]['pairLast'], $row['last_together_at']);
             }
@@ -186,6 +196,8 @@ SQL;
                 'hidden' => $favorite->isPrivate,
                 'count' => 0,
                 'pairCount' => 0,
+                'together' => 0,
+                'pairTogether' => 0,
                 'last' => null,
                 'pairLast' => null,
                 'score' => 0.0,
@@ -209,6 +221,7 @@ SQL;
                 name: $team['name'],
                 size: $team['size'],
                 timesCount: $team['count'],
+                resultsTogether: $team['together'],
                 lastTogetherAt: $team['last'] !== null ? new DateTimeImmutable($team['last']) : null,
                 score: $team['score'],
                 memberKeys: $team['members'],
@@ -229,6 +242,8 @@ SQL;
                 avatar: $person['avatar'],
                 timesCount: $person['count'],
                 pairTimesCount: $person['pairCount'],
+                resultsTogether: $person['together'],
+                pairResultsTogether: $person['pairTogether'],
                 lastTogetherAt: $person['last'] !== null ? new DateTimeImmutable($person['last']) : null,
                 pairLastTogetherAt: $person['pairLast'] !== null ? new DateTimeImmutable($person['pairLast']) : null,
                 score: $person['score'],

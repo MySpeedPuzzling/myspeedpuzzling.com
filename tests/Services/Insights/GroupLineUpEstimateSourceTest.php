@@ -200,7 +200,8 @@ final class GroupLineUpEstimateSourceTest extends KernelTestCase
 
     /**
      * The chooser's call: several line-ups, one puzzle, one statement - keyed by the line-up's index, a line-up without
-     * an answer left out; each estimate's window ordered and its basis and results together from the inputs.
+     * an answer left out; each estimate's window ordered, its basis from the inputs and its results together the
+     * line-up's own printed count - never the model's (its experience at the last fit decides the basis only).
      */
     public function testEstimatesForSeveralLineUpsKeyedByTheirIndex(): void
     {
@@ -218,8 +219,10 @@ final class GroupLineUpEstimateSourceTest extends KernelTestCase
         $profiles = self::getContainer()->get(GetPlayerProfile::class);
         $viewer = $profiles->byId(PlayerFixture::PLAYER_REGULAR);
 
+        // The pair as ViewerLineUps hands it over: its printed "N together" - here deliberately not the model's count
+        $pair = LineUp::create($this->teamId, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], 0, null, [], resultsTogether: 41);
         $lineUps = [
-            $this->pair(),
+            $pair,
             LineUp::create(null, [PlayerFixture::PLAYER_REGULAR], 1, null, []),
             LineUp::create(null, [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN], 0, null, []),
             LineUp::create(null, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES], 0, null, []),
@@ -241,14 +244,15 @@ final class GroupLineUpEstimateSourceTest extends KernelTestCase
         $together = $this->number("SELECT results FROM group_prediction_team_state WHERE model_version = " . GroupPredictionModel::MODEL_VERSION . " AND team_id = '{$this->teamId}'");
         self::assertGreaterThan(0, $together);
         self::assertSame(LineUpEstimateBasis::OwnTime, $estimates[0]->basis, 'The pair solved PUZZLE_1000_01 together (TIME_12)');
-        self::assertSame($together, $estimates[0]->resultsTogether);
+        self::assertNotSame(41, $together);
+        self::assertSame(41, $estimates[0]->resultsTogether, 'The line-up\'s own count, never the model\'s experience');
         self::assertSame(LineUpEstimateBasis::Members, $estimates[1]->basis, 'A player with a guest has no results together');
         self::assertSame(0, $estimates[1]->resultsTogether);
         self::assertSame(LineUpEstimateBasis::Members, $estimates[3]->basis);
         self::assertSame(0, $estimates[3]->resultsTogether);
 
         // The same line-up through estimatesFor(): the same estimate
-        self::assertEquals([PuzzleFixture::PUZZLE_1000_01 => $estimates[0]], $source->estimatesFor($viewer, $this->pair(), [PuzzleFixture::PUZZLE_1000_01]));
+        self::assertEquals([PuzzleFixture::PUZZLE_1000_01 => $estimates[0]], $source->estimatesFor($viewer, $pair, [PuzzleFixture::PUZZLE_1000_01]));
     }
 
     private static function integer(mixed $value): int

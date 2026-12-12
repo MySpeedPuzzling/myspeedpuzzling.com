@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
@@ -217,6 +218,99 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             self::assertCount(0, $row->filter('.lu-row__no-time'), 'every row carries its time');
             self::assertStringContainsString('≈', $row->filter('.lu-row__time')->text());
         });
+    }
+
+    /**
+     * One pair or team, one "together" number everywhere (docs/features/pair-team-predictions/README.md "One 'together'
+     * count"): the real forward path, and after the nightly fit the pair adds two results, one that needs verification
+     * and one unfinished competition result - so the model's count (12 at its fit), every result (16) and the printed
+     * count (14: completed, not waiting for verification) all differ. The measured card's state line and basis
+     * sentence, the chooser row, a list line's sheet, the Pairs & teams card, the Insights row and a rough card (a
+     * puzzle without any difficulty) all say 14; the team says its own 3 in its chooser row and in Insights (its card no other number).
+     */
+    public function testOnePairOrTeamShowsTheSameTogetherCountEverywhere(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$pair, $team] = $this->seedLineUps();
+        $this->fitPredictionModel();
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new FitGroupPredictionModel());
+        $this->connection()->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
+            ['v' => GroupPredictionModel::MODEL_VERSION],
+        );
+        $experience = $this->connection()->fetchOne(
+            'SELECT results FROM group_prediction_team_state WHERE model_version = :v AND team_id = :team',
+            ['v' => GroupPredictionModel::MODEL_VERSION, 'team' => $pair],
+        );
+        self::assertIsInt($experience);
+        self::assertSame(12, $experience, 'The model counted 12 results of the pair at its fit');
+
+        // After the fit: two more results, one waiting for verification, one unfinished - and one more for the team
+        $now = TestClock::now();
+        $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_03, 2500, $now->modify('-30 minutes'), teamId: $pair);
+        $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_04, 2600, $now->modify('-20 minutes'), teamId: $pair);
+        $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_05, 900, $now->modify('-15 minutes'), suspicious: true, teamId: $pair);
+        $unfinished = $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_1000_01, null, $now->modify('-10 minutes'), teamId: $pair);
+        $this->connection()->executeStatement('UPDATE puzzle_solving_time SET pieces_placed = 400, seconds_spent = 3600 WHERE id = :id', ['id' => $unfinished]);
+        $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_05, 2000, $now->modify('-5 minutes'), teamId: $team);
+        self::assertSame(16, $this->connection()->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE puzzling_team_id = :team', ['team' => $pair]), 'every result of the pair');
+
+        $browser->disableReboot();
+        $this->fake($browser)->real = true;
+
+        // The measured pair on the puzzle page
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        $card = $page->filter('[data-testid="estimate-card"]');
+        self::assertSame('pair', $card->attr('data-tab'));
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-rough"]'), 'No canary: the pair\'s estimate must be measured');
+        self::assertSame('14 together · measured', trim($card->filter('[data-testid="estimate-card-line-up-state"]')->text()));
+        self::assertStringContainsString('From your 14 results together.', $card->text());
+        self::assertDoesNotMatchRegularExpression('/\b(12|16)\b (results )?together/', $card->text(), 'neither the model\'s count nor every result');
+
+        // The chooser
+        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertStringContainsString('14 together', $frame->filter('[data-testid="line-up-row"]')->first()->filter('.lu-row__facts')->text());
+
+        // A list line's sheet with the pair in "Estimates for" - the card's puzzle on the wishlist too
+        $this->connection()->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $pair, 'id' => self::MEMBER]);
+        $this->connection()->executeStatement(
+            'INSERT INTO wish_list_item (id, added_at, player_id, puzzle_id) VALUES (:id, ' . TestClock::SQL_NOW . ', :player, :puzzle) ON CONFLICT DO NOTHING',
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::MEMBER, 'puzzle' => self::PUZZLE],
+        );
+        $lines = $browser->request('GET', '/en/wish-list/' . self::MEMBER)->filter('[data-testid="estimate-line"][data-basis="line-up"]');
+        self::assertGreaterThan(0, $lines->count(), 'No canary: the wishlist shows no line-up estimates.');
+        $bases = $lines->each(static fn (Crawler $line): string => (string) $line->attr('data-estimate-sheet-basis-value'));
+        self::assertContains('From your 14 results together.', $bases, 'the card\'s puzzle, measured: the same number');
+        foreach ($bases as $basis) {
+            self::assertDoesNotMatchRegularExpression('/\b(12|16) results together/', $basis);
+        }
+
+        // Pairs & teams
+        $cards = $browser->request('GET', '/en/pairs-and-teams')->filter('[data-team-id="' . $pair . '"]');
+        self::assertCount(1, $cards);
+        self::assertStringContainsString('14', $cards->text());
+        self::assertStringNotContainsString('16', $cards->text());
+
+        // Insights "How you do together"
+        $insights = $browser->request('GET', '/en/insights/pairs-and-teams?period=all', server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+        $counts = $insights->filter('[data-testid="insights-together-count"]')->each(static fn (Crawler $count): string => trim($count->text()));
+        self::assertContains('14 results together', $counts);
+        self::assertContains('3 results together', $counts, 'the team, the same number as its card and chooser row');
+
+        // A rough estimate (D5 - the gate: a puzzle without any difficulty): never "measured", the same 14
+        $this->connection()->executeStatement('DELETE FROM puzzle_difficulty WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_1000_02]);
+        $this->connection()->executeStatement('DELETE FROM puzzle_difficulty_estimate WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_1000_02]);
+        $roughCard = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_02 . '/estimate-card?tab=pair', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertCount(1, $roughCard->filter('[data-testid="estimate-card-line-up-rough"]'), 'No canary: the pair\'s estimate here must be rough');
+        self::assertSame('14 together', trim($roughCard->filter('[data-testid="estimate-card-line-up-state"]')->text()));
+
+        // The team (a guest: the model has no results of it, so its estimate rests on each person's pace and its card
+        // prints no count at all - never another number); its chooser row says its own 3, as Insights did
+        $teamCard = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=team', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertCount(1, $teamCard->filter('[data-testid="estimate-card-line-up-state"]'), 'No canary: the team has an estimate');
+        self::assertDoesNotMatchRegularExpression('/\\b(?!3\\b)\\d+ (results )?together/', $teamCard->text());
+        $teamRows = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser'])->filter('[data-testid="line-up-row"]');
+        self::assertStringContainsString('3 together', $teamRows->first()->filter('.lu-row__facts')->text());
     }
 
     public function testARoughTeamEstimateIsDashedWithAQuestionMarkAndNeverMeasured(): void

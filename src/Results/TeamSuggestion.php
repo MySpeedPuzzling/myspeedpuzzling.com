@@ -13,7 +13,10 @@ readonly final class TeamSuggestion
         public null|string $name,
         // Everybody including the viewer: 2 = pair, 3+ = team
         public int $size,
+        // Every result together - who is offered and the order
         public int $timesCount,
+        // The printed "N together" (Query\ResultsTogether: completed, not waiting for verification)
+        public int $resultsTogether,
         public null|DateTimeImmutable $lastTogetherAt,
         public float $score,
         /** @var list<string> Member keys of everybody but the viewer - see PersonSuggestion::$key */

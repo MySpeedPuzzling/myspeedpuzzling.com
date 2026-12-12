@@ -54,14 +54,14 @@ readonly final class GetLineUpSynergyInputs
                 FROM puzzling_team_member me
                 JOIN puzzling_team t ON t.id = me.team_id
                 JOIN LATERAL (
-                    -- How many puzzles they completed together (an unfinished result is not a solve), and the piece
-                    -- count they solve most (the larger one on a tie)
+                    -- Their printed N together (ResultsTogether: completed, not waiting for verification - the
+                    -- estimate card's and the add form's number), and the piece count they solve most (the larger one
+                    -- on a tie)
                     SELECT COUNT(*) AS results_count, mode() WITHIN GROUP (ORDER BY p.pieces_count DESC) AS pieces_count
                     FROM puzzle_solving_time pst
                     JOIN puzzle p ON p.id = pst.puzzle_id
                     WHERE pst.puzzling_team_id = t.id
-                        AND pst.suspicious = false
-                        AND " . CountsAsSolve::condition('pst') . "
+                        AND " . ResultsTogether::condition('pst') . "
                 ) stats ON stats.results_count > 0
                 WHERE me.player_id = CAST(:viewerId AS uuid)
                     AND NOT EXISTS (

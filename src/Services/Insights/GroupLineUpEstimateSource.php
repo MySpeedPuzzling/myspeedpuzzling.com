@@ -28,7 +28,9 @@ use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
  * - `basis`: own_time = a repeat after the line-up's own earlier time on the puzzle; together = the line-up's synergy
  *   rests on its own results (as of the last daily fit); members = none yet (a new line-up, or its first results came
  *   after the last fit);
- * - `resultsTogether` = the line-up's results the model counted at the last daily fit (its experience).
+ * - `resultsTogether` = the line-up's own "N together" (LineUp::$resultsTogether - Query\ResultsTogether), the number
+ *   the chooser and the add form print; the model's count at the last daily fit (its experience) only decides the
+ *   basis and never leaves this class.
  *
  * The caller passes only line-ups the viewer may see (ViewerLineUps: the viewer's own, or built from visible
  * co-puzzlers, nobody blocked); the statement checks the viewer's membership and the blocks either way again and
@@ -85,7 +87,7 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
         $estimates = [];
 
         foreach ($rows as ['position' => $position, 'puzzleId' => $puzzleId, 'inputs' => $inputs]) {
-            $estimate = self::estimateOf($puzzleId, GroupPredictionModel::predictRow($parameters, $inputs), $inputs);
+            $estimate = self::estimateOf($puzzleId, GroupPredictionModel::predictRow($parameters, $inputs), $inputs, $lineUps[$position]->resultsTogether ?? 0);
 
             if ($estimate !== null) {
                 $estimates[] = [$position, $estimate];
@@ -98,9 +100,10 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
     /**
      * One prediction as the estimate that is shown - shared with the frozen prediction written on add
      * (GroupShownPredictor), so the puzzle page and the result page can never tell two stories. Null = the fit cannot
-     * give a window.
+     * give a window. `$resultsTogether` = the line-up's printed "N together" (Query\ResultsTogether), never the model's
+     * experience.
      */
-    public static function estimateOf(string $puzzleId, GroupRowPrediction $prediction, GroupRowInputs $inputs): null|LineUpEstimate
+    public static function estimateOf(string $puzzleId, GroupRowPrediction $prediction, GroupRowInputs $inputs, int $resultsTogether): null|LineUpEstimate
     {
         $window = $prediction->window;
 
@@ -117,7 +120,7 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
             range80High: TimePredictionCalculator::seconds(exp($window[3])),
             rough: $prediction->shownAsRough(),
             basis: self::basisOf($prediction, $inputs),
-            resultsTogether: $inputs->experience,
+            resultsTogether: $resultsTogether,
         );
     }
 

@@ -45,7 +45,11 @@ final class SeriesPageUiTest extends WebTestCase
         // The start time in the event's zone, the zone named; online: the slot for the visitor's own time
         self::assertSame('22:00 Eastern Time', trim($next->filter('.ev-time')->text()));
         self::assertCount(1, $next->filter('[data-local-time][hidden]'));
-        self::assertSame('Online', trim($next->filter('.ev-place-online')->text()));
+        // An online series with a country: its flag before "Online" (aria-hidden), the name for screen readers only
+        self::assertSame(
+            '<span class="fi fi-us ev-flag" aria-hidden="true"></span>Online<span class="visually-hidden">, United States</span>',
+            trim($next->filter('.ev-place-online')->html()),
+        );
         // In 25 days: the countdown
         self::assertMatchesRegularExpression('/^In \d+ days$/', trim($next->filter('.ev-next-when')->text()));
 

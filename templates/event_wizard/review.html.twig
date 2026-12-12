@@ -19,11 +19,13 @@
                 {% if competition.dateFrom is not null %}
                     {{ events_date_range(competition.dateFrom, competition.dateTo ?? competition.dateFrom, 'yMMMd') }} ·
                 {% endif %}
-                {#- Online = "Online event" alone (its country only sets the clock); in person = the place, then its flag - a comma only between the two -#}
+                {#- Online = "Online event", then its country's flag when it has one (the public pages show that flag next to
+                    "Online" - series_review.html.twig alike); in person = the place, then its flag - a comma only between the two.
+                    The flag is aria-hidden, the country's name is there for screen readers -#}
                 {% if competition.isOnline %}
-                    {{- 'competition.form.event_type_online'|trans -}}
+                    {{- 'competition.form.event_type_online'|trans -}}{% if competition.locationCountryCode is not null %}<span class="visually-hidden">, {{ competition.locationCountryCode.localizedName(app.request.locale) }}</span> <span class="fi fi-{{ competition.locationCountryCode.name }}" aria-hidden="true"></span>{% endif %}
                 {% else %}
-                    {{- competition.location -}}{% if competition.locationCountryCode is not null %}{% if competition.location is not empty %}, {% endif %}<span class="fi fi-{{ competition.locationCountryCode.name }}"></span>{% endif %}
+                    {{- competition.location -}}{% if competition.locationCountryCode is not null %}{% if competition.location is not empty %}, {% endif %}<span class="fi fi-{{ competition.locationCountryCode.name }}" aria-hidden="true"></span><span class="visually-hidden">{{ competition.locationCountryCode.localizedName(app.request.locale) }}</span>{% endif %}
                 {% endif %}
             </p>
             {#- The calendar path ("Something else"): what kind of event it is -#}

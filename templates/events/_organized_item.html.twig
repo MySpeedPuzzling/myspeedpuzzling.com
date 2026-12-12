@@ -44,7 +44,8 @@
                 {{- ' · ' }}{{ events_date_range(item.startDate, item.endDate, 'yMMMd') -}}
             {%- endif -%}
         {%- endif -%}
-        {%- if item.isOnline %} · {{ 'events_organizer.organize.online'|trans }}
+        {#- Online with a country: its flag before the word (event_parts/_place.html.twig), the name for screen readers -#}
+        {%- if item.isOnline %} · <span class="text-nowrap">{% if item.countryCode %}<span class="fi fi-{{ item.countryCode.name }}" aria-hidden="true"></span> {% endif %}{{ 'events_organizer.organize.online'|trans }}{% if country %}<span class="visually-hidden">, {{ country }}</span>{% endif %}</span>
         {%- elseif city or country %} · {% if item.countryCode %}<span class="fi fi-{{ item.countryCode.name }}" aria-hidden="true"></span> {% endif %}{{ [city, country]|filter(part => part is not null)|join(', ') }}{% endif -%}
     </div>
     {% if item.isRejected and item.rejectionReason %}

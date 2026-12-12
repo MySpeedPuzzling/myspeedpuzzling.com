@@ -96,7 +96,12 @@ counts, and "More countries…") and, in the list view, a **mini calendar** whos
   equals the series name (case-insensitive, as `CompetitionReference::displayName()`). The whole row opens its page.
 - **Place**: `[flag] City, Country`. The city is cut with an ellipsis when too long; the country is always shown in
   full; a location that already contains the country name shows the country only. The flag (`fi fi-xx`) is never the
-  only sign of the country. Online occurrences say "Online".
+  only sign of the country. Online occurrences say "Online"; one with a country (`location_country_code`, which also
+  sets its clock) shows that country's flag before it - `[flag] Online` (Jan 2026-12-12: CJPA's virtual events only
+  Canadian residents may enter) - with the country's name visually hidden after the word, flag and word on one line.
+  The same everywhere a place shows: rows, lines, series directory, detail pages, "You organize", the site search, the
+  creation wizard's review and "Is it one of these?"; the browser's lines (`placeParts()` in `assets/events_index.js`)
+  build the server's markup. `Place` keeps the country of an online occurrence (`EventRowFactory::place()`).
 - **Tags**: Waiting for approval (admins only, never a draft) · ✓ Going · Recurring (editions) · Who can enter (the
   organiser's text - an edition's own, else its series' - with a visually hidden "Who can enter:" before it) ·
   registration state · Results (past) · Runs until … · "41 going".
@@ -209,8 +214,8 @@ The full table with organizations, drafts and the organization page is in
 ## Scope: country chips and the sheet
 
 - **Online occurrences count under Online only**, never under a country - an online series whose country is Canada
-  is not in the Canada view. This deliberately differs from the old filter, which matched the
-  country column alone.
+  is not in the Canada view (its flag shows next to "Online", see "Place", but never moves it into the country's scope).
+  This deliberately differs from the old filter, which matched the country column alone.
 - Chips show only countries with upcoming dates (live + upcoming + long spans running now, in person, public), by
   count then name. The home
   chip is the one chip that may show 0: tapping it gives the honest empty state with the last past event and

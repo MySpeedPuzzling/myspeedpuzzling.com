@@ -487,9 +487,33 @@ final class EventsIndexScriptTest extends TestCase
     }
 
     /**
+     * A line the browser builds from the index shows its place like the server's (events/_search_results.html.twig,
+     * event_parts/_place.html.twig - EventsListUiTest pins the same markup): the flag of `c` - also before "Online",
+     * with the country's name for screen readers only - never a flag without its name
+     */
+    public function testALinesPlaceIsTheServersMarkup(): void
+    {
+        $places = $this->runInNode(['places' => [
+            ['entry' => ['id' => 0, 'f' => '2025-03-05', 'sc' => 'online', 'c' => 'ca', 'p' => 'Online'], 'lang' => 'en', 'onlineLabel' => 'Online'],
+            ['entry' => ['id' => 1, 'f' => '2025-03-05', 'sc' => 'online', 'c' => 'ca', 'p' => 'Online'], 'lang' => 'cs', 'onlineLabel' => 'Online'],
+            ['entry' => ['id' => 2, 'f' => '2025-03-05', 'sc' => 'online', 'c' => null, 'p' => 'Online'], 'lang' => 'en', 'onlineLabel' => 'Online'],
+            ['entry' => ['id' => 3, 'f' => '2025-03-05', 'sc' => 'de', 'c' => 'de', 'p' => 'Hamburg, Germany'], 'lang' => 'en', 'onlineLabel' => 'Online'],
+            ['entry' => ['id' => 4, 'f' => '2025-03-05', 'sc' => '', 'c' => null, 'p' => null], 'lang' => 'en', 'onlineLabel' => 'Online'],
+        ]])['places'];
+
+        self::assertSame([
+            '<span class="ev-place ev-place-online"><span class="fi fi-ca ev-flag" aria-hidden="true"></span>Online<span class="visually-hidden">, Canada</span></span>',
+            '<span class="ev-place ev-place-online"><span class="fi fi-ca ev-flag" aria-hidden="true"></span>Online<span class="visually-hidden">, Kanada</span></span>',
+            '<span class="ev-place ev-place-online">Online</span>',
+            '<span class="ev-place"><span class="fi fi-de ev-flag" aria-hidden="true"></span><span class="ev-place-city">Hamburg, Germany</span></span>',
+            '<span class="ev-place"><span class="ev-place-city"></span></span>',
+        ], $places);
+    }
+
+    /**
      * @param array<string, list<mixed>> $input
      *
-     * @return array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>}
+     * @return array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>, places: list<string>}
      */
     private function runInNode(array $input, string $zone = 'UTC'): array
     {
@@ -498,10 +522,10 @@ final class EventsIndexScriptTest extends TestCase
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/events-index-harness.mjs'], env: ['TZ' => $zone]);
-        $process->setInput(json_encode($input + ['scopes' => [], 'queries' => [], 'days' => [], 'months' => [], 'formatted' => [], 'dates' => [], 'times' => [], 'zones' => [], 'visitor' => [], 'expand' => [], 'search' => [], 'archive' => [], 'expandedDays' => [], 'organizers' => [], 'hitsInScope' => []], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode($input + ['scopes' => [], 'queries' => [], 'days' => [], 'months' => [], 'formatted' => [], 'dates' => [], 'times' => [], 'zones' => [], 'visitor' => [], 'expand' => [], 'search' => [], 'archive' => [], 'expandedDays' => [], 'organizers' => [], 'hitsInScope' => [], 'places' => []], JSON_THROW_ON_ERROR));
         $process->mustRun();
 
-        /** @var array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>} $results */
+        /** @var array{scopes: list<bool>, queries: list<bool>, days: list<bool>, months: list<bool>, formatted: list<string>, dates: list<string>, times: list<string>, zones: list<string>, visitor: list<null|array{time: string, zone: string, dayShift: int}>, expanded: list<list<array<string, mixed>>>, searched: list<list<int>>, archives: list<list<array{ids: list<int>, editions: int, title: string, scope: string}>>, expandedDays: list<list<string>>, organizers: list<list<int>>, hitsInScope: list<bool>, places: list<string>} $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         return $results;

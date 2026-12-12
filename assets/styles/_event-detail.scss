@@ -275,6 +275,11 @@
         overflow: visible;
     }
 
+    // "[flag] Online" has nothing to wrap - the flag never stays behind at a line's end
+    .ev-place-online {
+        white-space: nowrap;
+    }
+
     // Inline: the country's own leading space separates it
     .ev-place-city + .ev-place-country {
         margin-left: 0;

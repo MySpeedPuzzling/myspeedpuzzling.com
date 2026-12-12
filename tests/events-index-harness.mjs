@@ -1,11 +1,31 @@
 // Runs assets/events_index.js (the events page index helpers) for what tests/EventsIndexScriptTest.php hands over on
 // stdin - scope checks, typed queries against entries, day and month checks, dates, the detail pages' times, rebuilding
 // the compact index the page ships, the archive's lines and the organizer cards - and prints the results as JSON.
+// `places`: a line's place as fillArchiveLine() builds it into the archive line template (jsdom, loaded only then).
 
 import { readFileSync } from 'node:fs';
-import { createQueryMatcher, occursOn, overlapsMonth, scopeMatches, formatDays, formatDate, formatDayRange, dateLocale, formatTime, zoneLabel, visitorTime, expandEventsIndex, archiveLinesOf, matchingOrganizers, hitInScope } from '../assets/events_index.js';
+import { createRequire } from 'node:module';
+import { createQueryMatcher, occursOn, overlapsMonth, scopeMatches, formatDays, formatDate, formatDayRange, dateLocale, formatTime, zoneLabel, visitorTime, expandEventsIndex, archiveLinesOf, matchingOrganizers, hitInScope, fillArchiveLine } from '../assets/events_index.js';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
+
+// The template mode of templates/event_parts/_archive_line.html.twig (its data-slot elements)
+const LINE_TEMPLATE = '<template><li class="ev-line" data-ev-ids=""><span class="ev-line-date" data-slot="date"></span>'
+    + '<span class="ev-line-main"><a class="ev-line-title" data-slot="link" href=""><span data-slot="title"></span></a>'
+    + '<span class="ev-tag ev-tag-results" data-slot="results"></span></span><span class="ev-line-place" data-slot="place"></span></li></template>';
+
+const placesOf = (cases) => {
+    if (cases.length === 0) {
+        return [];
+    }
+
+    const { JSDOM } = createRequire(import.meta.url)('jsdom');
+    const { document } = new JSDOM(`<!DOCTYPE html><body>${LINE_TEMPLATE}</body>`).window;
+    const template = document.querySelector('template');
+
+    return cases.map(({ entry, lang, onlineLabel }) => fillArchiveLine(template, entry, { locale: dateLocale(lang), onlineLabel })
+        .querySelector('[data-slot="place"]').innerHTML);
+};
 
 // The archive of one year from a shipped index, as the events page builds it (events_page_controller.js)
 const archiveOf = ({ index, year }) => archiveLinesOf(expandEventsIndex(index)
@@ -35,4 +55,5 @@ process.stdout.write(JSON.stringify({
 
         return ids.map((id) => formatDays(entries[id], dateLocale(lang)));
     }),
+    places: placesOf(input.places ?? []),
 }));

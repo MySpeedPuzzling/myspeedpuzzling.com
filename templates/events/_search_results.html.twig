@@ -23,8 +23,10 @@
                     {% if entry.r %}<span class="ev-tag ev-tag-results">{{ 'events_page.tag.results'|trans }}</span>{% endif %}
                 </span>
                 <span class="ev-line-place">
+                    {#- Like event_parts/_place.html.twig and placeParts() in assets/events_index.js -#}
                     {%- if entry.sc == 'online' -%}
-                        <span class="ev-place ev-place-online">{{ 'events_page.place.online'|trans }}</span>
+                        {%- set online_country = entry.c ? constant('SpeedPuzzling\\Web\\Value\\CountryCode::' ~ entry.c) : null -%}
+                        <span class="ev-place ev-place-online">{% if online_country %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}{{ 'events_page.place.online'|trans }}{% if online_country %}<span class="visually-hidden">, {{ online_country.localizedName(app.request.locale) }}</span>{% endif %}</span>
                     {%- else -%}
                         <span class="ev-place">{% if entry.c %}<span class="fi fi-{{ entry.c }} ev-flag" aria-hidden="true"></span>{% endif %}<span class="ev-place-city">{{ entry.p }}</span></span>
                     {%- endif -%}

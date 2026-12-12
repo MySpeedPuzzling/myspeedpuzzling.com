@@ -170,6 +170,13 @@ final class EventsListUiTest extends WebTestCase
         $crawler = $this->page($browser, '/en/events?onlineOnly=1');
         $harbor = $this->rows($crawler, '.ev-agenda .ev-row', EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME);
         self::assertNull($harbor->attr('hidden'));
+
+        // ... yet its country shows: the flag before "Online" (aria-hidden), the name for screen readers only - on the
+        // row and on the series directory's line
+        $onlineInCanada = '<span class="fi fi-ca ev-flag" aria-hidden="true"></span>Online<span class="visually-hidden">, Canada</span>';
+        self::assertSame($onlineInCanada, trim($harbor->filter('.ev-place-online')->html()));
+        $line = $this->rows($crawler, '[data-ev-series-group="online"] .ev-series-line', EventsPageFixture::SERIES_HARBOR_NIGHTS_NAME);
+        self::assertSame($onlineInCanada, trim($line->filter('.ev-place-online')->html()));
         self::assertNotNull($this->rows($crawler, '.ev-agenda .ev-row', EventsPageFixture::COMPETITION_RIVERSIDE_OPEN_NAME)->attr('hidden'));
         self::assertSame('true', $crawler->filter('.ev-chips [data-ev-scope="online"]')->attr('aria-current'));
         self::assertSame('Upcoming · Online', trim($crawler->filter('[data-ev-agenda-title]')->text()));
@@ -284,6 +291,11 @@ final class EventsListUiTest extends WebTestCase
         self::assertNull($crawler->filter('.ev-search-past')->attr('hidden'));
         self::assertCount(2, $past);
         self::assertMatchesRegularExpression('/\d{4}$/', trim($past->first()->filter('.ev-line-date')->text()));
+        // From the index (`c` of an online entry) - the markup placeParts() in assets/events_index.js builds
+        self::assertSame(
+            '<span class="ev-place ev-place-online"><span class="fi fi-ca ev-flag" aria-hidden="true"></span>Online<span class="visually-hidden">, Canada</span></span>',
+            trim($past->first()->filter('.ev-line-place')->html()),
+        );
 
         self::assertNotNull($crawler->filter('.ev-archive')->attr('hidden'));
         self::assertNotNull($crawler->filter('.ev-search-nothing')->attr('hidden'));

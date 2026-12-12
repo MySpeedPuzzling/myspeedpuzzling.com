@@ -882,10 +882,12 @@ final class EventsPageBuilderTest extends TestCase
         self::assertSame('Prague', $place->city);
         self::assertSame('Tschechien', $place->country);
 
+        // Online: never a city; its country stays - shown as its flag next to "Online"
         $online = EventsPageBuilder::place(true, 'Online', CountryCode::ca, 'en');
         self::assertTrue($online->isOnline);
         self::assertNull($online->city);
-        self::assertNull($online->country);
+        self::assertSame('Canada', $online->country);
+        self::assertSame(CountryCode::ca, $online->countryCode);
     }
 
     public function testTheEmptyStateNamesTheLastEventOfTheScope(): void

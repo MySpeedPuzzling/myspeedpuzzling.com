@@ -33,7 +33,10 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
 - **Window bar: not met** (5 / 6 / 8 slices outside it, v1 8 / 12 / 14). Merged anyway because nothing is shown; it
   **blocks showing** (steps 3-4) until:
   - the worst slice - first tries of a puzzle **without any difficulty** (35-39 % / 61-64 % inside) - is shown as
-    rough with no "likely" range (or a range widened for that slice), never as a normal window;
+    rough with no "likely" range (or a range widened for that slice), never as a normal window; **done in #760**:
+    `GroupRowPrediction::shownAsRough()` = the model's flag or a puzzle without any difficulty (unless the own earlier
+    time carries it) - the forward path and the frozen shown prediction (step 3) read it, the replay rows keep the
+    model's flag;
   - v2's live rows (not chosen on the three splits) confirm the windows before any hit rate is quoted on the
     methodology page.
 - **H3 (puzzle offset) default: stays killed** as the pre-registered bar says. Its gain (first tries −2.7 to −4.2 %)

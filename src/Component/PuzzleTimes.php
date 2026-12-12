@@ -1041,7 +1041,7 @@ final class PuzzleTimes
                 default => 'group',
             };
 
-            $this->hiddenAttemptStandings[$row->id] = $this->standingOf($seconds, $rawByType[$type], $type === 'solo' ? $loggedPlayerId : null);
+            $this->hiddenAttemptStandings[$row->id] = $this->standingOf($seconds, $rawByType[$type], $loggedPlayerId, $type === 'solo');
         }
     }
 
@@ -1054,11 +1054,11 @@ final class PuzzleTimes
      * @param array<PuzzleSolver|PuzzleSolversGroup> $raw
      * @return array{rank: int, total: int, behindOwnBest: bool}
      */
-    private function standingOf(int $seconds, array $raw, null|string $soloPlayerId): array
+    private function standingOf(int $seconds, array $raw, string $viewerId, bool $solo): array
     {
         $rows = $this->puzzlesSorter->filterOutPrivateProfiles(
             $this->puzzlesSorter->groupPlayers($this->puzzlesSorter->sortByFastest($raw)),
-            $soloPlayerId,
+            $viewerId,
         );
 
         $faster = 0;
@@ -1068,7 +1068,7 @@ final class PuzzleTimes
         foreach ($rows as $grouped) {
             $best = $grouped[0];
 
-            if ($soloPlayerId !== null && $best instanceof PuzzleSolver && $best->playerId === $soloPlayerId) {
+            if ($solo && $best instanceof PuzzleSolver && $best->playerId === $viewerId) {
                 $ownBest = $best->time;
 
                 continue;

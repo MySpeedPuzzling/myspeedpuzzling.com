@@ -237,6 +237,11 @@ each stream action's `render` (`turbo:before-stream-render`) and looks again onc
 no longer calls `scrollIntoView({block: 'nearest'})` in the iOS app (the layout viewport runs on under the keyboard,
 so it scrolled the composer down against the keep). Pinned by `NativeKeyboardKeepScriptTest::testACommentStreamedInAfterSubmitEndIsFollowedAndNothingFightsIt`.
 Android after Post: the composer sits right on the keyboard's edge (a few px of the field's border) - left as is.
+**Re-walk with that fix: still failed** (the composer 31-61 pt under the bar after Post, typing did not bring it up, cause
+not found on the device). So the **iOS app lets the keyboard close on Post** (the tap takes the focus as before #787 -
+`keepFieldFocus` is off in `keep` mode, `testTheIosAppLetsTheKeyboardCloseOnPost`); the web and Android keep the field
+focused. Keeping the keyboard up after Post on iOS stays in `docs/TODO.md` (needs a debugging session with Web Inspector
+on the simulator).
 
 ### Autofocus does not raise the keyboard (both apps) - a platform limit
 

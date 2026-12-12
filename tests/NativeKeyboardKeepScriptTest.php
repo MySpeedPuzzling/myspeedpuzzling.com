@@ -78,9 +78,17 @@ final class NativeKeyboardKeepScriptTest extends TestCase
 
     public function testATapOnPostKeepsTheFieldFocused(): void
     {
-        $facts = $this->scenario('post-tap');
+        $facts = $this->scenario('post-tap', keep: false);
 
         self::assertTrue($facts['focusedTapKeepsFocus'], 'the tap does not take the focus off the field (the keyboard stays)');
+        self::assertTrue($facts['unfocusedTapUntouched']);
+    }
+
+    public function testTheIosAppLetsTheKeyboardCloseOnPost(): void
+    {
+        $facts = $this->scenario('post-tap');
+
+        self::assertFalse($facts['focusedTapKeepsFocus'], 'iOS app: the tap takes the focus (the keyboard closes, the composer stays in view)');
         self::assertTrue($facts['unfocusedTapUntouched']);
     }
 

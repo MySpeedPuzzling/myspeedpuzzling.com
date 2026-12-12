@@ -17,9 +17,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
 
-- [ ] Device re-check after merge (iOS): the pushed result detail's composer + in-place edit, the pushed question's answer composer and the ask / tip sheet keep field + button above the accessory bar; the spacer never shows and goes with the keyboard; the web modal behaves as before
-- [ ] Device re-check after merge (both): answer from Home's question card on the pushed page, Back → "You answered …" in the card's place; the bell's Q&A row opens the question from anywhere in its text; the keyboard stays up after posting a comment with the composer still visible (iOS and Android - Android's behaviour changes too)
-- [ ] If Post still sits under the iOS accessory bar after the fix: the visual viewport ends at the keyboard, not the bar - raise `MARGIN` in `native_keyboard_keep.js` by the bar's height (keyboard.md "Composers under the accessory bar")
+- [x] Device re-check 2026-12-12 (iOS 27.2 simulator + Android 36 emulator, local dev at e7b46cd06): iOS composers, edit, answer, ask and tip clear the accessory bar (18-39 pt, no spacer left); the done line after answering + Back (both); the bell's Q&A row opens from its text (both); Android keeps the keyboard up after Post with the composer in view
+- [ ] iOS: keep the keyboard up after posting a comment - after Post the streamed comment pushed the composer 31-61 pt under the accessory bar and neither the stream re-check (59872dcd2) nor typing brought it back; the iOS app lets the keyboard close on Post for now (keyboard.md "After Post"). Needs a Web Inspector session on the simulator to see why `keep()` does not scroll
 - [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
 - [ ] iOS: the result detail's web modal scrolls its ✕ off the top while typing (visual viewport panning under a fixed modal) - size web modals to the visual viewport + pan back (the chat's R4-1 approach) if it bothers players
 - [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask

@@ -45,7 +45,11 @@ export default class extends Controller {
         // A tap on Post keeps the field focused (the spec: focus stays in the composer after posting). Without it the
         // tap moved the focus off the field, and on a phone the keyboard closed under the posted comment (device walk
         // 2026-12-12); the stream's morph keeps the same field, emptied. The click still posts
+        // Not in the iOS app (keyboard controller in `keep` mode): there the posted comment pushed the composer under the
+        // keyboard's accessory bar with the keyboard still up, and nothing brought it back (device re-walks 2026-12-12) -
+        // the keyboard closes on Post there, as before, and the composer stays in view
         this.keepFieldFocus = (event) => {
+            if (document.querySelector('[data-native-keyboard-fields-keep-value="true"]') !== null) return;
             if (this.hasFieldTarget && document.activeElement === this.fieldTarget) {
                 event.preventDefault();
             }

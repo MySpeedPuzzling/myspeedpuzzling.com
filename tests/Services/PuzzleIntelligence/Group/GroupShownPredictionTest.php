@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Results\LineUpEstimate;
-use SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource;
+use SpeedPuzzling\Web\Services\Insights\GroupLineUpEstimateSource;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupShownPredictor;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
@@ -324,8 +324,9 @@ final class GroupShownPredictionTest extends KernelTestCase
         $container = self::getContainer();
         /** @var GetPlayerProfile $profiles */
         $profiles = $container->get(GetPlayerProfile::class);
-        /** @var LineUpEstimateSource $source */
-        $source = $container->get(LineUpEstimateSource::class);
+        // The real forward path - the interface is the UI's test fake (FakeLineUpEstimateSource) in the test container
+        /** @var GroupLineUpEstimateSource $source */
+        $source = $container->get(GroupLineUpEstimateSource::class);
         $teamId = $this->database->fetchOne('SELECT CAST(puzzling_team_id AS text) FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
         self::assertIsString($teamId);
 

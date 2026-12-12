@@ -106,7 +106,7 @@ final class HiddenResultsApiTest extends WebTestCase
             'no offset' => '2026-10-16T10:00:00',
             'a day only' => '2026-10-16',
             'no such day' => '2026-02-30T10:00:00+01:00',
-            'not a date' => 'next friday',
+            'not a date' => 'whenever it suits',
             'in the past' => '2026-10-14T11:00:00Z',
             'under a minute ahead' => '2026-10-14T12:00:30Z',
             'over 90 days ahead' => '2027-01-13T12:00:00Z',

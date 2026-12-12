@@ -179,7 +179,7 @@ final class ReleaseHiddenResultHandlerTest extends KernelTestCase
         ]);
         $this->moveClockTo($until->releaseAt->modify('+1 second'));
 
-        self::assertSame(HiddenResultReleaseOutcome::StillWaiting, $this->release($id));
+        self::assertSame(HiddenResultReleaseOutcome::WaitingForReveal, $this->release($id));
         self::assertSame('waiting', $this->hiddenRow($id)['status'] ?? null);
         self::assertNull($this->resultRow($id));
     }

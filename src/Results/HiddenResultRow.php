@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Value\HiddenResultFailure;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\HiddenResultStatus;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 
 /**
@@ -43,7 +45,51 @@ readonly final class HiddenResultRow
         public null|HiddenResultFailure $failure,
         // A competition keeps the puzzle secret from the viewer now: no name, brand or picture
         public bool $secretPuzzle = false,
+        // A secret puzzle the viewer sees (docs/features/hidden-results.md §8): shown no earlier than its reveal, which
+        // comes after the moment chosen (or has no moment yet) - "Hidden until the puzzle is revealed"
+        public bool $waitsForReveal = false,
+        // That reveal's moment and the zone of its round - null for a manual or stopwatch reveal
+        public null|DateTimeImmutable $revealsAt = null,
+        public null|string $revealTimezone = null,
     ) {
+    }
+
+    /**
+     * The puzzle is still secret, and the viewer sees it: never for a row withSecretPuzzle() masked - the reveal's
+     * moment would name the round.
+     */
+    public function withPendingReveal(PuzzleNotRevealedYet $reveal): self
+    {
+        if ($this->secretPuzzle || HiddenUntil::waitsForReveal($this->releaseAt, $reveal->revealsAt) === false) {
+            return $this;
+        }
+
+        return new self(
+            id: $this->id,
+            isTracker: $this->isTracker,
+            trackerName: $this->trackerName,
+            puzzleId: $this->puzzleId,
+            puzzleName: $this->puzzleName,
+            piecesCount: $this->piecesCount,
+            puzzleImage: $this->puzzleImage,
+            manufacturerName: $this->manufacturerName,
+            kind: $this->kind,
+            time: $this->time,
+            piecesPlaced: $this->piecesPlaced,
+            firstAttempt: $this->firstAttempt,
+            groupSize: $this->groupSize,
+            releaseAt: $this->releaseAt,
+            timezone: $this->timezone,
+            roundId: $this->roundId,
+            roundName: $this->roundName,
+            competitionName: $this->competitionName,
+            status: $this->status,
+            failure: $this->failure,
+            secretPuzzle: false,
+            waitsForReveal: true,
+            revealsAt: $reveal->revealsAt,
+            revealTimezone: $reveal->timezone,
+        );
     }
 
     public function withSecretPuzzle(): self

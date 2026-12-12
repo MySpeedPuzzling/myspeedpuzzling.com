@@ -59,7 +59,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *
  * A refusal of the add is sorted:
  * - SolvingTimeAlreadySaved - a release that broke off after the add (or a resend): done, with that result;
- * - PuzzleNotRevealedYet - the puzzle went secret meanwhile: it keeps waiting (the sweep tries again);
+ * - PuzzleNotRevealedYet - a competition keeps the puzzle secret (an organiser's test of a round puzzle, or it went
+ *   secret meanwhile): it waits for the reveal, quietly (asked before the photos are read back, too);
  * - FirstTryAlreadyTaken - a first try was saved meanwhile: its owner decides ("Show it as not a first try");
  * - a refusal listed in PERMANENT_REFUSALS (a link or co-puzzler no longer possible, too fast…): its owner decides;
  * - anything else (database, storage, a refusal not known to be final): it keeps waiting and a person looks
@@ -159,6 +160,13 @@ readonly final class ReleaseHiddenResultHandler
                 $this->deleteObjects($payload->storedPaths());
 
                 return HiddenResultReleaseOutcome::Released;
+            }
+
+            // A competition still keeps the puzzle secret (an organiser's test, docs/features/hidden-results.md §8, or
+            // a puzzle that became secret meanwhile): the add would refuse it - it waits, quietly, without reading its
+            // photos back on every sweep. No statement while the puzzle is not hidden
+            if ($this->waitsForReveal($hiddenResult)) {
+                return HiddenResultReleaseOutcome::WaitingForReveal;
             }
 
             // Every kept photo is read back first: a photo that can not be read now (storage hiccup) must not be
@@ -267,6 +275,15 @@ readonly final class ReleaseHiddenResultHandler
         if ($paths !== []) {
             $this->messageBus->dispatch(new DeleteHiddenResultObjects($paths));
         }
+    }
+
+    /**
+     * The add's own rule (SecretPuzzleAccess::assertWritableBy() refuses everybody while it holds), asked up front.
+     */
+    private function waitsForReveal(HiddenResult $hiddenResult): bool
+    {
+        return $hiddenResult->puzzle->isHiddenAt($this->clock->now())
+            && $this->secretPuzzleAccess->pendingReveal($hiddenResult->puzzle->id->toString()) !== null;
     }
 
     public static function effectiveReleaseAt(HiddenResult $hiddenResult): DateTimeImmutable
@@ -426,9 +443,9 @@ readonly final class ReleaseHiddenResultHandler
         }
 
         // A competition keeps the puzzle secret now (it may even hide it from the player: PuzzleNotFound) - the result
-        // waits for the reveal, the safety net tries again
+        // waits for the reveal, the safety net tries again (made secret between waitsForReveal() and the add)
         if ($refusal instanceof PuzzleNotRevealedYet || ($refusal instanceof PuzzleNotFound && $this->secretPuzzleAccess->pendingReveal($puzzleId) !== null)) {
-            return HiddenResultReleaseOutcome::StillWaiting;
+            return HiddenResultReleaseOutcome::WaitingForReveal;
         }
 
         if ($refusal instanceof FirstTryAlreadyTaken) {

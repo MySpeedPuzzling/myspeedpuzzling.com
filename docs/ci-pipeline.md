@@ -32,7 +32,7 @@ pushes can finish out of order), otherwise `docker buildx imagetools create` the
 commit's image as `website:main` (registry-side copy) and fire the lily webhook
 (`{"app":"myspeedpuzzling","tag":"main"}`). A red commit never reaches `main`.
 
-## Test suite speed (measured 2026-12-12, PR #804)
+## Test suite speed (measured 2026-12-12, PRs #804-#820)
 
 The slowest test shard grew from ~100 s (early October) to ~980 s (December) while the suite grew only from ~15k to
 ~23.6k tests. Measured on the runners with JUnit times, an excimer wall-clock profile per ParaTest worker and
@@ -69,6 +69,13 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   3.8 s (its harness waited ~20 s for leftover jsdom timers after answering - a harness ends once it has written its
   answer). Still CPU-bound in jsdom, not waits: `CollectionFilterScriptTest`'s 1,754-card sort (the selection
   controller recounts every card after each reconcile chunk).
+- Every test client keeps its kernel between requests (PR #819, `tests/KeptKernelBrowser.php` as `test.client`,
+  `disableReboot()` - as a FrankenPHP worker): a reboot cost a container rebuild + a full GC per request. The suite
+  -10 % worker time, page walks about half (`NativeTitlesTest` 47 → 23 s); `OverridesFeatureFlagEnv` boots the kernel
+  again after changing an env flag. `PuzzledCardRendererTest` covers each axis where it varies (PR #813, 157 → ~100 s).
+- **Result (2026-12-12):** worker time ~6,500 → ~2,600 s; a PR from push to green 280-312 s, the shards 184-258 s
+  (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
+  that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).
 
 ## PHPStan and PHPCS (measured 2026-10-04)
 

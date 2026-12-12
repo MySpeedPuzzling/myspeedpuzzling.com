@@ -1,0 +1,82 @@
+# 10 - Where predictions miss most, and what each fix measured (2026-12-12)
+
+Jan: "run experiments in different areas - where are the biggest gaps … one by one propose improvements", "numbers must
+be human readable". Every number here:
+- **typical miss** = e^MAE(ln seconds) − 1: how far off a prediction usually is (7 % ≈ 3 min on a 45-min solve);
+- **hits** = out of 100 results, how many landed inside the likely range (target 50) and the wide range (target 80).
+  More than 50 / 80 is not better (the range would just be too wide); the goal is a smaller miss with the hits staying
+  near 50 / 80.
+
+Data: the copy of production (times to 2026-12-12) for `evaluate-predictions --fit-before=` (fit on the year before the
+cut, every result after it), production read-only for the live rows. About 7 % is a known player's day-to-day noise on
+a well-known puzzle.
+
+## The gap map (cut 2026-10-01, candidate = what players see today)
+
+| # | where | results | typical miss | reference |
+|---|---|---|---|---|
+| 1 | pairs and teams (group v2) | 7,916 | 13.6 % (first tries 15.1 %) | solo 8.7 % / repeats 7.0 % |
+| 1a | … with members who have no solo times | 2,450 | 15-21 % | 12.9 % all known |
+| 1b | … teams of 4+ | 1,250 | 18-25 % | pairs 13.1 % |
+| 2 | first tries on a puzzle nobody solved yet, **live** (30 days, production) | 2,204 | 23.6 % without the picture estimate (1,659), 16.8 % with it (545) | |
+| 3 | players with thin history (< 30 first tries, no pace at the size) | ~6,000 | 10.5-13.3 % | 7.1-7.8 % |
+| 4 | puzzles with 1-4 results | 4,620 | 11.0 % | 7.5 % at 20+ |
+| 5 | unboxed first tries | 1,453 | 14.3 % | |
+| 6 | repeats where the player had no pace at the earlier solve | 4,093 | 9.1 % | 6.3 % |
+| 7 | solo repeats (v9) | 20,777 | 6.9 % | near the noise |
+
+## Experiments
+
+### E1 - describe (Qwen's picture description) in the picture estimate - **no**
+7,333 puzzles with 5+ results: can describe's numbers (areas sky / water / buildings / foliage / plain background,
+counts of people / animals / objects, text lines, style, scene, themes, moods, subjects) predict the picture estimate's
+out-of-fold miss? LightGBM, 5 folds and newer-from-older.
+
+| | picture estimate alone | + describe |
+|---|---|---|
+| 5 folds | off by 8.2 % | 8.3 % |
+| trained on puzzles before 2026-03-01 / 07-01 | 8.3 % / 7.9 % | +0.9 % / +1.9 % worse |
+
+The embeddings already carry it (the model leaned on object count, plain area, foliage - and gained nothing).
+
+### E2 - describe as a personal term (taste-like) - **no**
+~97k / 55k later first tries (cuts 06-01 / 09-01), per player (20+ first tries) a shrunk regression of the miss on
+describe's numbers: 8.81 % → 8.91-9.05 % and 9.08 % → 9.15-9.27 % - worse. Even a plain personal offset is worse
+(+0.5-0.7 %): the model already has the player's level, taste the picture side.
+
+### E3 - repeats more than 2 years after the last attempt (v9) - **shipped** (#824)
+v9's correction extrapolated there. Faded to v8 between 1 and 2 years: 2 years+ from +0.7 % / +3.2 % worse to = v8,
+every repeat −1.5 % / −1.4 % against v8, hits 49 / 80 (README "Candidate v9", "Long gaps fade to v8").
+
+### E4 - how much is learnable in pairs and teams - **headroom ~5 %, plain terms ~1.5 %** (parked as "team v3")
+68k stored group v2 predictions; LightGBM on everything known as of the result (difficulty, picture estimate, brand,
+size, guests, members without solo times, members' and owner's solo volume, the team's earlier results and their
+decayed miss, days since, event, unboxed, the range width), trained before 2026-09-15, tested from 2026-10-15 (6,556).
+
+| slice | today | flexible model | explicit terms (+ brand offset) |
+|---|---|---|---|
+| all | 13.1 % | 12.5 % (−5.1 %) | 12.9 % (−1.5 %) |
+| first tries | 14.3 % | 13.5 % | 14.0 % |
+| with a guest | 15.9 % | 15.0 % | 15.7 % |
+| teams 4+ | 16.9 % | 16.0 % | |
+| hits today | 50 / 79 | | |
+
+Strongest inputs: picture estimate, brand, the predicted time, difficulty, the team's earlier miss. Composition of
+"unknown members" (90 days): 1 unknown 3,904 results, 2,413 of them with a guest (no account - no solo pace possible).
+
+### E5 - picture estimate latency: lily can embed, but most of the gap is the creator's own result - **decision for Jan**
+- Lily (4 cores in `mspai.slice`): SigLIP 2 whole-picture vector **2.5 s per picture**, identical to the Mac's (cosine ≥
+  0.9996 on 12, one HEIC - needs pillow-heif); ~130 new puzzles a day ≈ 6 CPU-minutes.
+- What lily can run alone: the fallback `ridge-siglip2-full` (picture difficulty off by ~10 %, ranking 0.66) vs the
+  brand × size guess (~15 %) vs the main model (~8 %, 0.79; needs the Mac's crop, DINOv2, Apple Vision).
+- The 1,659 live predictions without a picture estimate (30 days): **1,236 were added together with the brand-new
+  puzzle** (25 % miss), 158 later the same day, 132 within a week, 132 later. A faster pipeline helps ~420 a month;
+  the 1,236 need the prediction to wait ~1 minute for lily's picture (visible: the recap card appears a moment later).
+- Picture changes (admin edit, change request, merge, revert) already re-run every analyzer: a new picture always gets a
+  new file name → new fingerprint → every analysis stale (`PuzzleImageFingerprint`).
+
+## Next, in order
+1. E5 decision (A: wait for the picture on the creator's result; B: lily for later solvers + changed pictures; M1 hourly).
+2. Team v3 explicit terms (−1.5 %), first looking for interaction terms (difficulty × size) to get closer to the 5 %.
+3. Puzzles with 1-4 results (are early solvers a skewed sample? should the picture keep more weight?).
+4. Thin-history players (a better starting pace from other sizes, the picture, team results).

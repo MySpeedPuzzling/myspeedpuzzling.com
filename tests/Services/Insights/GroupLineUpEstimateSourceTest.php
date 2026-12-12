@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
 use SpeedPuzzling\Web\Query\GetLineUpEstimateInputs;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\GroupPredictionFitRepository;
-use SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource;
+use SpeedPuzzling\Web\Services\Insights\GroupLineUpEstimateSource;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupForwardInputs;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupResultSetLoader;
@@ -181,8 +181,9 @@ final class GroupLineUpEstimateSourceTest extends KernelTestCase
         self::assertSame([], $this->rows(PlayerFixture::PLAYER_REGULAR, $this->pair(), $puzzles), 'A member blocked the viewer');
         self::assertSame([], $this->rows(PlayerFixture::PLAYER_PRIVATE, $this->pair(), $puzzles), 'The viewer blocked a member');
 
-        /** @var LineUpEstimateSource $source */
-        $source = self::getContainer()->get(LineUpEstimateSource::class);
+        // The forward path itself - the test environment aliases the interface to FakeLineUpEstimateSource
+        /** @var GroupLineUpEstimateSource $source */
+        $source = self::getContainer()->get(GroupLineUpEstimateSource::class);
         /** @var GetPlayerProfile $profiles */
         $profiles = self::getContainer()->get(GetPlayerProfile::class);
         $viewer = $profiles->byId(PlayerFixture::PLAYER_REGULAR);
@@ -210,8 +211,9 @@ final class GroupLineUpEstimateSourceTest extends KernelTestCase
             ['v' => GroupPredictionModel::MODEL_VERSION],
         );
 
-        /** @var LineUpEstimateSource $source */
-        $source = self::getContainer()->get(LineUpEstimateSource::class);
+        // The forward path itself - the test environment aliases the interface to FakeLineUpEstimateSource
+        /** @var GroupLineUpEstimateSource $source */
+        $source = self::getContainer()->get(GroupLineUpEstimateSource::class);
         /** @var GetPlayerProfile $profiles */
         $profiles = self::getContainer()->get(GetPlayerProfile::class);
         $viewer = $profiles->byId(PlayerFixture::PLAYER_REGULAR);

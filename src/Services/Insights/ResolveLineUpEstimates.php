@@ -51,26 +51,20 @@ readonly final class ResolveLineUpEstimates
     }
 
     /**
-     * One puzzle for several line-ups - the choosers' rows. One statement PER LINE-UP (the contract asks the source for
-     * one line-up × many puzzles); the choosers cap their rows (LineUpChooser::MAX_ROWS). Step 2 may add a
-     * many-line-ups × one-puzzle statement and swap it in here.
+     * One puzzle for several line-ups - the choosers' rows - in ONE statement however many line-ups
+     * (LineUpEstimateSource::estimatesForLineUps()).
      *
      * @param list<LineUp> $lineUps
      *
-     * @return array<int, null|LineUpEstimate> by the line-up's index in $lineUps; empty for a viewer who sees no times
+     * @return array<int, LineUpEstimate> by the line-up's index in $lineUps; a line-up without an estimate is missing
+     *                                    (its row shows without a time); empty for a viewer who sees no times
      */
     public function forLineUps(null|PlayerProfile $viewer, array $lineUps, string $puzzleId): array
     {
-        if ($viewer === null || $viewer->activeMembership === false || $viewer->timePredictionsOptedOut) {
+        if ($viewer === null || $viewer->activeMembership === false || $viewer->timePredictionsOptedOut || $lineUps === []) {
             return [];
         }
 
-        $estimates = [];
-
-        foreach ($lineUps as $index => $lineUp) {
-            $estimates[$index] = $this->source->estimatesFor($viewer, $lineUp, [$puzzleId])[$puzzleId] ?? null;
-        }
-
-        return $estimates;
+        return $this->source->estimatesForLineUps($viewer, $lineUps, $puzzleId);
     }
 }

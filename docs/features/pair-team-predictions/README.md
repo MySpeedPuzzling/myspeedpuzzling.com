@@ -126,14 +126,15 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `basis` = `own_time` / `together` (results in the last daily fit) / `members`; `resultsTogether` = the line-up's
   results the last daily fit counted (puzzle-intelligence README "the forward path" - what lags and by how long).
 
-## As built: steps 4-5 (UI, PR #760 - waits for the forward path)
+## As built: steps 4-5 (UI, PR #760, on top of the forward path #765)
 
-Built against the contract above with a stand-in source; nothing shows a number until step 2 replaces the stand-in.
-
-- **The seam**: `LineUpEstimateSource` (interface, one statement per call) - `NullLineUpEstimateSource` is wired in
-  `config/services.php` (every card says "No estimate for this line-up yet"), the tests run on
-  `tests/TestDouble/FakeLineUpEstimateSource` (realistic numbers, one marker statement per call so the budgets count
-  it). Step 2 points the alias at its own source; `ResolveLineUpEstimates` (guest / locked / opted out) stays.
+- **The source**: `LineUpEstimateSource` = the forward path `GroupLineUpEstimateSource` (alias in
+  `config/services.php`; `NullLineUpEstimateSource` there would switch pair/team estimates off), read through
+  `ResolveLineUpEstimates` (guest / locked / opted out first): `forViewer()` = one line-up × the page's puzzles,
+  `forLineUps()` = the chooser's and "Estimates for"'s rows × one puzzle - each ONE statement; a line-up × puzzle
+  without an estimate is missing and its row / card says so calmly. The tests run on
+  `tests/TestDouble/FakeLineUpEstimateSource` (realistic numbers, one marker statement per call; `real = true` hands
+  every call to the forward path - `testWithTheForwardPathEachSurfaceRunsOneEstimateStatement`).
   `LineUpEstimates` also carries its `lineUp` (the lists name it); `LineUp` / `LineUpMember` / `LineUpKind` live in
   `src/Value`.
 - **Line-ups** (`ViewerLineUps::forViewer()`, memoised per request, `ResetInterface`; one statement
@@ -163,18 +164,18 @@ Built against the contract above with a stand-in source; nothing shows a number 
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
   below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
   Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
-  current one; "Choose people…" last (people you puzzled with or follow who have a pace; up to 8 rows, one estimate
-  statement per row). A built line-up is shown, never stored (the setting holds a team id - accepted by Jan
+  current one; "Choose people…" last (people you puzzled with or follow who have a pace; up to 8 rows, all in one
+  estimate statement). A built line-up is shown, never stored (the setting holds a team id - accepted by Jan
   2026-12-11). Archived teams are not line-ups; a private partner is `#CODE` as in the co-puzzler picker (both
-  accepted). `ResolveLineUpEstimates::forLineUps()` (the chooser's rows) is one call per line-up today - step 2's
-  several-line-ups × one-puzzle statement replaces that loop.
+  accepted).
 - **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
   Solo when null) on collections, wishlist, unsolved, marketplace, the shelf and the Picker; the line shows a
   two-people icon and fits one line at 320 px; the estimate sheet lists the line-ups to switch
   (`estimate-sheet-choices` frame). The control: an item of the collection's Display menu, a pill on wishlist /
   unsolved / marketplace, the Picker's "Who's solving?" (`PuzzlePickerCriteria::$solving`, +1 statement for
-  `ViewerLineUps`). **The Picker's time budget stays solo** until step 2 fills the hook
-  `GetPuzzlePickerSuggestions::budgetPredictionSql()` (a note under the control says so).
+  `ViewerLineUps`). **The Picker's time budget stays solo** (a note under the control says so): the estimate is PHP
+  (`predictRow()`), so a line-up budget needs a two-phase pick - `docs/TODO.md`, hook
+  `GetPuzzlePickerSuggestions::budgetPredictionSql()`.
 - **Texts**: `insights.line_up.*`, `puzzle_picker.solving.*` in all 6 locales; the membership benefit
   `membership.benefits.items.predictions.text` now says "alone or with your pair or team".
 - **Tests**: `LineUpEstimatesDisplayTest` (card states, chooser web + apps, lists, budgets), `ViewerLineUpsTest`,

@@ -8,13 +8,18 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Value\LineUp;
 
 /**
- * The stand-in until the forward path of model v2 exists (docs/features/pair-team-predictions/README.md step 2):
- * no estimates, no statement - the surfaces show their "no estimate together yet" state. Step 2 wires its own
- * LineUpEstimateSource in config/services.php.
+ * No estimates, no statement - every surface shows its "no estimate together yet" state. Not wired: the forward path
+ * (GroupLineUpEstimateSource) is the source in config/services.php; this one is for switching pair/team estimates off
+ * by pointing the alias at it.
  */
 readonly final class NullLineUpEstimateSource implements LineUpEstimateSource
 {
     public function estimatesFor(PlayerProfile $viewer, LineUp $lineUp, array $puzzleIds): array
+    {
+        return [];
+    }
+
+    public function estimatesForLineUps(PlayerProfile $viewer, array $lineUps, string $puzzleId): array
     {
         return [];
     }

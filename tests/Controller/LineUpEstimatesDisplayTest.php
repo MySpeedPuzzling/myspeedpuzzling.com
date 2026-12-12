@@ -5,26 +5,32 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\FakeLineUpEstimateSource;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * Pair/team estimates on the pages (docs/features/pair-team-predictions/README.md, steps 4-5), against the forward
- * path's stand-in (FakeLineUpEstimateSource: realistic estimates, one statement per call): the puzzle page card with
- * Solo · Pair · Team, the chooser, "Estimates for" and the lists - and what each costs.
+ * Pair/team estimates on the pages (docs/features/pair-team-predictions/README.md, steps 4-5): the puzzle page card with
+ * Solo · Pair · Team, the chooser, "Estimates for" and the lists - and what each costs. Most tests run against
+ * FakeLineUpEstimateSource (made-up estimates of every shape, one statement per call - the test DB has no v2 fit);
+ * with `real` it hands over to the forward path, GroupLineUpEstimateSource, for the budgets and the real render.
  */
 final class LineUpEstimatesDisplayTest extends WebTestCase
 {
     use ComparisonSeeding;
+    use FitsThePredictionModel;
     use QueryCountAssertions;
 
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -35,6 +41,9 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
     /** The stand-in's statement - one per line-up estimated */
     private const string FAKE = FakeLineUpEstimateSource::STATEMENT_MARKER;
+
+    /** The forward path's one statement (GetLineUpEstimateInputs) */
+    private const string FORWARD_PATH = 'line_up_players AS MATERIALIZED';
 
     public function testAGuestGetsNoCardAndNoLineUpStatement(): void
     {
@@ -139,6 +148,75 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
         self::assertSame($withoutLineUps + 1, $soloTab, "the line-ups: {$withoutLineUps} → {$soloTab}");
         self::assertSame($soloTab + 1, $pairTab, "the pair's estimate: {$soloTab} → {$pairTab}");
+    }
+
+    /**
+     * The same budgets with the real source (GroupLineUpEstimateSource): one statement per call - the puzzle page's
+     * line-up, every row of the chooser together, a whole list. The test database has no v2 fit, so nothing is
+     * estimated: the chooser still lists every line-up, without a time.
+     */
+    public function testWithTheForwardPathEachSurfaceRunsOneEstimateStatement(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$pair] = $this->seedLineUps(withSecondPair: true);
+        $browser->disableReboot();
+        $this->fake($browser)->real = true;
+        $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+
+        $this->startCountingQueries($browser);
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertSame('pair', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
+        self::assertSame(1, $this->statementsWith($browser, self::FORWARD_PATH), 'the puzzle page: one statement for the shown line-up');
+        self::assertSame(0, $this->statementsWith($browser, self::FAKE));
+        self::assertCount(1, $page->filter('[data-testid="estimate-card-line-up-none"]'), 'no fit, no estimate - said calmly');
+
+        $this->startCountingQueries($browser);
+        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertCount(2, $frame->filter('[data-testid="line-up-row"]'), 'a line-up without an estimate is still a row');
+        self::assertSame(1, $this->statementsWith($browser, self::FORWARD_PATH), 'the chooser: every row in one statement');
+
+        $this->connection()->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $pair, 'id' => self::MEMBER]);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/en/wish-list/' . self::MEMBER);
+        self::assertSame(1, $this->statementsWith($browser, self::FORWARD_PATH), 'a list: one statement for all its puzzles');
+        self::assertSame(0, $this->statementsWith($browser, 'listed AS ('), 'instead of the solo statement');
+    }
+
+    /**
+     * The real forward path end to end: a v2 fit and its stored state (the daily FitGroupPredictionModel) put the
+     * pair's time on the card and a time on every chooser row - the shape GroupLineUpEstimateSourceTest checks, here
+     * rendered. The fixtures' few results fit no windows, so the stored fit gets some, as in that test.
+     */
+    public function testWithAFitAndItsStoredStateTheCardAndTheChooserShowRealTimes(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $this->seedLineUps(withSecondPair: true);
+        $this->fitPredictionModel();
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new FitGroupPredictionModel());
+        $this->connection()->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
+            ['v' => GroupPredictionModel::MODEL_VERSION],
+        );
+        $browser->disableReboot();
+        $this->fake($browser)->real = true;
+
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        $card = $page->filter('[data-testid="estimate-card"]');
+        self::assertSame('pair', $card->attr('data-tab'));
+        self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up"]'));
+        self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-none"]'), 'a fit and a stored state: an estimate');
+        self::assertMatchesRegularExpression('/\d/', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
+        self::assertCount(1, $card->filter('[data-testid="estimate-card-line-up-range80"]'));
+        $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]')->count() > 0;
+        self::assertCount($rough ? 0 : 1, $card->filter('[data-testid="estimate-card-line-up-likely"]'), 'the 50 % range only when not rough');
+
+        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        $rows = $frame->filter('[data-testid="line-up-row"]');
+        self::assertCount(2, $rows);
+        $rows->each(static function (Crawler $row): void {
+            self::assertCount(0, $row->filter('.lu-row__no-time'), 'every row carries its time');
+            self::assertStringContainsString('≈', $row->filter('.lu-row__time')->text());
+        });
     }
 
     public function testARoughTeamEstimateIsDashedWithAQuestionMarkAndNeverMeasured(): void
@@ -271,7 +349,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         });
         self::assertStringContainsString('/estimate-card?tab=pair&team=' . $tomPair, (string) $rows->eq(1)->attr('href'));
         self::assertStringContainsString('Choose people', $frame->filter('[data-testid="line-up-choose-people"]')->text(), '"Choose people…" last');
-        self::assertSame(2, $this->statementsWith($browser, self::FAKE), 'one statement per row (capped at PuzzleLineUpChooserController::MAX_ROWS)');
+        self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'all the rows in one statement (LineUpEstimateSource::estimatesForLineUps())');
     }
 
     public function testTheAppsOpenTheChooserAsANativeSheetThatVisitsThePuzzlePage(): void

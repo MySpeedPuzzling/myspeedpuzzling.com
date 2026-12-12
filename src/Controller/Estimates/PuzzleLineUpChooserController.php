@@ -28,7 +28,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class PuzzleLineUpChooserController extends AbstractController
 {
-    /** Rows with their own estimate - one statement each (ResolveLineUpEstimates::forLineUps()) */
+    /** Rows with their own estimate - all of them in one statement (ResolveLineUpEstimates::forLineUps()) */
     public const int MAX_ROWS = 8;
 
     public const string FRAME_ID = 'line-up-chooser';

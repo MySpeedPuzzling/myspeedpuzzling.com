@@ -746,9 +746,9 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(\SpeedPuzzling\Web\Services\HomeFeed\FeedStatsCounter::class, \SpeedPuzzling\Web\Services\HomeFeed\RedisFeedStatsCounter::class);
 
     // Pair/team estimates (docs/features/pair-team-predictions/README.md): the UI reads every line-up estimate through
-    // this source; until the forward path ships it answers nothing (the cards say "no estimate together yet") -
-    // config/services_test.php swaps in a fake with realistic estimates
-    $services->alias(\SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource::class, \SpeedPuzzling\Web\Services\Insights\NullLineUpEstimateSource::class);
+    // the forward path of model v2 (one statement per call); NullLineUpEstimateSource here would switch them off -
+    // config/services_test.php swaps in a fake with realistic estimates that can hand calls to the real source
+    $services->alias(\SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource::class, \SpeedPuzzling\Web\Services\Insights\GroupLineUpEstimateSource::class);
 
     // Online competitions (docs/features/online-competitions/): presence in redis-state (the API usage counters'
     // connection), evidence in object storage - config/services_test.php keeps the in-process doubles

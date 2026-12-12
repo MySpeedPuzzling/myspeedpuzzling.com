@@ -2632,6 +2632,53 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Applauded by" on the result detail (phase-3-reactions-share.md "Applauded by"): her applause is counted in
+     * "others" for a stranger and a guest - never her name, code or id, not on the page, not in the react answer that
+     * morphs the line, not in the counts refresh's markup (memory: masked rows carry no player id). Her friend (the
+     * result's owner, on her allow list) sees her named - the control.
+     */
+    public function testApplaudedByNamesHerToHerFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $member = self::STRANGERS['member'];
+        // The friend's solo time
+        $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+        $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
+
+        foreach ([self::OWNER, self::STRANGERS['admin'], $member] as $reactor) {
+            $limiter->create(strtolower($reactor) . '|' . $friendsTime)->reset();
+        }
+
+        foreach ([self::STRANGERS['admin'], self::OWNER] as $reactor) {
+            TestingLogin::asPlayer($browser, $reactor);
+            $browser->request('POST', '/en/result/' . $friendsTime . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseIsSuccessful();
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/result/' . $friendsTime), 'Her friend\'s "Applauded by" does not name her - it is no canary.');
+
+        TestingLogin::asPlayer($browser, $member);
+        $page = $this->get($browser, '/en/result/' . $friendsTime);
+        self::assertStringContainsString('Applauded by Admin User and 1 other', $page, 'Her applause is not counted for the stranger - it is no canary.');
+        $browser->request('POST', '/en/result/' . $friendsTime . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1', 'by' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        $stream = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('rx-by-link', $stream, 'The react answer carries no line - it is no canary.');
+        $counts = $this->get($browser, '/en/result-reactions/counts?by=1&ids=' . $friendsTime);
+
+        self::ensureKernelShutdown();
+        $guest = self::createClient();
+        $guestPage = $this->get($guest, '/en/result/' . $friendsTime);
+        self::assertStringContainsString('rx-by-link', $guestPage);
+
+        foreach (['the stranger\'s detail' => $page, 'the react answer' => $stream, 'the counts refresh' => $counts, 'the guest\'s detail' => $guestPage] as $where => $content) {
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+            self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+            self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+        }
+    }
+
+    /**
      * Comments, the other way round (phase-4-comments.md "Notifications"): a stranger commented while she was public;
      * once she is private again her thread is for her and her friend only - the stranger's reply row leaves list and
      * badge, and her friend's next reply tells the stranger nothing (no bell row, so no push quoting it)

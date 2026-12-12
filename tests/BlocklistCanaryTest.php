@@ -2565,6 +2565,54 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * "Applauded by" on the result detail (phase-3-reactions-share.md "Applauded by"): the blocked player's applause on
+     * a third player's result is neither named nor counted for the blocker - not on the page, not in the react answer
+     * that morphs the line, not in the counts refresh's markup; no id anywhere
+     */
+    public function testApplaudedByNeverNamesNorCountsABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_REGULAR's solo time
+        $thirdTime = PuzzleSolvingTimeFixture::TIME_06;
+        $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
+
+        foreach ([self::BLOCKED, self::BYSTANDER] as $reactor) {
+            $limiter->create(strtolower($reactor) . '|' . $thirdTime)->reset();
+            TestingLogin::asPlayer($browser, $reactor);
+            $browser->request('POST', '/en/result/' . $thirdTime . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseIsSuccessful();
+        }
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $crawler = $browser->request('GET', '/en/result/' . $thirdTime);
+        self::assertStringContainsString(self::BLOCKED_NAME, $crawler->filter('.rx-by-' . $thirdTime)->text(), '"Applauded by" does not name the player before the block - it is no canary.');
+
+        $this->block();
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
+        $limiter->create(strtolower(self::BLOCKER) . '|' . $thirdTime)->reset();
+
+        $crawler = $browser->request('GET', '/en/result/' . $thirdTime);
+        self::assertResponseIsSuccessful();
+        // The bystander alone, nobody counted for the blocked player
+        self::assertStringNotContainsString(' other', $crawler->filter('.rx-by-' . $thirdTime)->text());
+        $page = (string) $browser->getResponse()->getContent();
+        $browser->request('POST', '/en/result/' . $thirdTime . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1', 'by' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        $stream = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('rx-by-link', $stream, 'The react answer carries no line - it is no canary.');
+        $browser->request('GET', '/en/result-reactions/counts?by=1&ids=' . $thirdTime);
+        $counts = (string) $browser->getResponse()->getContent();
+
+        foreach (['the result detail' => $page, 'the react answer' => $stream, 'the counts refresh' => $counts] as $where => $content) {
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, "{$where} names a player the viewer blocked.");
+            self::assertStringNotContainsString(self::BLOCKED, $content, "{$where} carries the id of a player the viewer blocked.");
+        }
+    }
+
+    /**
      * Comments (docs/features/home-feed/phase-4-comments.md "Blocks (both ways)"): the blocked player's comment on a
      * third result is nowhere for the blocker - not in the thread, not in the count; on the blocker's own result their
      * earlier comment leaves the blocker's bell row (not named, not quoted, not counted - the bystander's stays); the

@@ -19849,6 +19849,13 @@ reactions:
     failed: "No ha funcionado - inténtalo de nuevo"
     too_many: "Demasiados toques - inténtalo dentro de un minuto"
     sign_in: "Inicia sesión para aplaudir"
+    applauded_by:
+        names: "Aplaudido por %names%"
+        with_others: "Aplaudido por %names% y 1 persona más|Aplaudido por %names% y %count% personas más"
+        pair: "%first% y %second%"
+        separator: ", "
+        name: "%name%"
+        you: "ti"
 share_card:
     title: "Comparte tu resultado"
     share: "Compartir"

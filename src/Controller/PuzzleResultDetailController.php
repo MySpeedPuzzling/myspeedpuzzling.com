@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetRelayResultRound;
 use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Query\GetResultReactions;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -36,6 +37,7 @@ final class PuzzleResultDetailController extends AbstractController
         readonly private GetResultReactions $getResultReactions,
         readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
+        readonly private ReactionsVisibility $reactionsVisibility,
     ) {
     }
 
@@ -102,8 +104,9 @@ final class PuzzleResultDetailController extends AbstractController
             'difficulty_tiers' => $this->resolveDifficultyTiers->forViewer($viewer, [$result->puzzleId]),
             // A refused "Choose the round" inside the modal (ChooseSolvingTimeRoundController) - said next to the picker
             // Reactions per attempt (docs/features/home-feed/phase-3-reactions-share.md "Result detail"): one counts
-            // statement for every attempt
-            'reaction_counts' => $this->getResultReactions->countsFor(array_map(static fn ($attempt): string => $attempt->timeId, $result->attempts), $viewer?->playerId),
+            // statement for every attempt, with "Applauded by Anna and 3 others" folded in while applause is shown to the
+            // viewer (phase-3-reactions-share.md "Applauded by")
+            'reaction_counts' => $this->getResultReactions->countsFor(array_map(static fn ($attempt): string => $attempt->timeId, $result->attempts), $viewer?->playerId, withNames: $this->reactionsVisibility->forViewer()),
             'comment_summaries' => $commentSummaries,
             'comment_thread' => $commentThread,
             'comment_focus' => $focusComment ?? ($request->query->getString('focus') === 'comments' ? 'comments' : null),

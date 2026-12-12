@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Fresh counts for the reactions rows on screen (docs/features/home-feed/phase-3-reactions-share.md "Fresh counts"):
  * the apps' held Home list is never morphed, a web Back restores an old page - reactions_controller.js asks here and
  * updates count and state in place. Only ids that pass GetReactableResult for the viewer come back (a blocked owner's
- * or a hidden private player's result is silently left out); at most 30.
+ * or a hidden private player's result is silently left out); at most 30. With `by=1` also "Applauded by" as markup.
  */
 final class ResultReactionCountsController extends AbstractController
 {
@@ -52,10 +52,20 @@ final class ResultReactionCountsController extends AbstractController
         );
 
         $answer = [];
+        // A page showing "Applauded by" (the result detail) asks for the line too (`by=1`): the same statement, and the
+        // line comes back as the markup the page renders (phase-3-reactions-share.md "Applauded by")
+        $withNames = $request->query->getString('by') === '1';
 
         if ($visible !== []) {
-            foreach ($this->getResultReactions->countsFor(array_map(static fn ($result): string => $result->timeId, array_values($visible)), $viewer?->playerId) as $timeId => $counts) {
+            foreach ($this->getResultReactions->countsFor(array_map(static fn ($result): string => $result->timeId, array_values($visible)), $viewer?->playerId, withNames: $withNames) as $timeId => $counts) {
                 $answer[$timeId] = $counts->toArray();
+
+                if ($withNames) {
+                    $answer[$timeId]['by'] = trim($this->renderView('result_social/_applauded_by.html.twig', [
+                        'time_id' => $timeId,
+                        'by' => $counts->applaudedBy,
+                    ]));
+                }
             }
         }
 

@@ -218,6 +218,13 @@ the post's footer" - Jan's round 2, 2026-12-09).
 - **Who applauded** (anyone, guests too - 2026-12-11; the count is the link): "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
   `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.
+- **Applauded by** (2026-12-12, doc "Applauded by"): the result detail's line under an attempt's footer, "Applauded by
+  you, Anna and 2 others" = the list's first rows (≤ 2 named, "you" takes a slot; `ApplaudedBy`, two LATERALs in
+  `countsFor(withNames: true)` with the list's fragments - + 0 statements). Viewer's blocks (one way, as the list)
+  neither named nor counted, hidden private players counted only, guests the public names; shown only when somebody but
+  the viewer is nameable (own tap never adds or removes the line). Wrapper `.rx-by-<time>` always there; the react
+  POST's `by=1` and `result_social_counts?by=1` return it. Names part ellipsised, no `|raw` (marker split). Guards
+  `ApplaudedByTest`, `ApplaudedByPluralsTest`, both canaries.
 - **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
   under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
   time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on

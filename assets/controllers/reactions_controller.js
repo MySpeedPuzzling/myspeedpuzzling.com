@@ -62,6 +62,8 @@ export default class extends Controller {
         body.set('seq', String(sequence));
         body.set('return', window.location.pathname + window.location.search);
         body.set('label', button.getAttribute('aria-label') ?? '');
+        // The result detail's "Applauded by" line comes back in the answer only when this page shows it
+        body.set('by', document.querySelector(`.rx-by-${this.timeValue}`) ? '1' : '0');
 
         const url = this.urlValue;
         const failed = this.failedValue;
@@ -207,6 +209,8 @@ export function showToast(message, type = 'success', closeLabel = 'Close') {
 export async function refreshCounts(countsUrl, root = document) {
     const rows = Array.from(root.querySelectorAll('.rx-row[data-rx-time]'));
     const ids = [...new Set(rows.map((row) => row.dataset.rxTime))];
+    // The result detail's "Applauded by" lines: the answer brings their markup too (the same statement)
+    const withNames = root.querySelector('.rx-by[data-rx-by]') !== null;
 
     if (ids.length === 0 || !countsUrl) {
         return;
@@ -223,6 +227,10 @@ export async function refreshCounts(countsUrl, root = document) {
             const url = new URL(countsUrl, window.location.href);
             url.searchParams.set('ids', chunk.join(','));
 
+            if (withNames) {
+                url.searchParams.set('by', '1');
+            }
+
             const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
             if (!response.ok) {
@@ -238,6 +246,10 @@ export async function refreshCounts(countsUrl, root = document) {
                     applyFresh(row, fresh);
                 }
             });
+
+            if (withNames) {
+                chunk.forEach((id) => applyFreshBy(root, id, counts?.[id]?.by));
+            }
         } catch (error) {
             // Counts stay as they were - nothing to tell the player
         }
@@ -253,6 +265,26 @@ export function applyFresh(row, fresh) {
         clap.setAttribute('aria-pressed', fresh.applauded ? 'true' : 'false');
         clap.classList.toggle('is-on', fresh.applauded);
     }
+}
+
+/**
+ * "Applauded by" gets the server's fresh markup (one line, the same wrapper - never a reflow beyond the line's own
+ * text); an unchanged line is left alone
+ */
+export function applyFreshBy(root, id, markup) {
+    if (typeof markup !== 'string' || markup === '') {
+        return;
+    }
+
+    root.querySelectorAll(`.rx-by[data-rx-by="${id}"]`).forEach((node) => {
+        const template = document.createElement('template');
+        template.innerHTML = markup;
+        const fresh = template.content.firstElementChild;
+
+        if (fresh && node.innerHTML !== fresh.innerHTML) {
+            node.innerHTML = fresh.innerHTML;
+        }
+    });
 }
 
 /**

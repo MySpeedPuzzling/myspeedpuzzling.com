@@ -1,0 +1,43 @@
+{#
+    "Applauded by Anna, Petr and 3 others" under a result detail attempt's footer (docs/features/home-feed/phase-3-reactions-share.md
+    "Applauded by"): the first rows of "who applauded" as the viewer sees them - "you" first, then the people they
+    follow, then newest; at most two named ("you" takes a slot), the rest counted. Players the viewer blocks are neither
+    named nor counted, private players hidden from the viewer only counted (ApplaudedBy, the list's own rules), names
+    through player_display_name(). A tap opens the list inline under the attempt - the count's frame.
+
+    Shown only when somebody other than the viewer can be named, so the viewer's own tap never makes it appear or go
+    (no layout jump): it only adds or takes "you". The wrapper is always there while the attempt shows applause - the
+    react answer and the counts refresh morph it (`.rx-by-<time id>`, `data-rx-by`). One line: the names part ends in
+    "…", the "and 3 others" part stays whole. Carries the time id only - never a player id. No |raw: the sentence is split
+    around a marker and every part printed escaped.
+
+    Inputs: time_id (string), by (null|ApplaudedBy)
+#}
+{%- set tid = time_id|lower -%}
+<div class="rx-by rx-by-{{ tid }}{{ is_android() ? ' is-android' }}" data-rx-by="{{ tid }}">
+    {%- if by is not null and by.shown -%}
+        {%- set marker = '{{applauded-by-names}}' -%}
+        {%- set labels = by.people|map(person => person is null
+            ? 'reactions.applauded_by.you'|trans
+            : 'reactions.applauded_by.name'|trans({'%name%': player_display_name(person.name, person.code)})) -%}
+        {%- set others = by.othersCount -%}
+        {%- if others > 0 -%}
+            {%- set names = labels|join('reactions.applauded_by.separator'|trans) -%}
+            {%- set sentence = 'reactions.applauded_by.with_others'|trans({'%names%': marker, '%count%': others}) -%}
+        {%- else -%}
+            {%- set names = labels|length > 1 ? 'reactions.applauded_by.pair'|trans({'%first%': labels[0], '%second%': labels[1]}) : labels|first -%}
+            {%- set sentence = 'reactions.applauded_by.names'|trans({'%names%': marker}) -%}
+        {%- endif -%}
+        {%- set parts = sentence|split(marker, 2) -%}
+        {#- A sentence without the marker (a broken translation) is printed as it is (ApplaudedByPluralsTest pins the marker in every locale) -#}
+        {%- set names = parts|length > 1 ? names : '' -%}
+        {%- set before = parts|length > 1 ? parts[0] : sentence -%}
+        {%- set after = parts|length > 1 ? parts[1] : '' -%}
+        <a class="rx-by-link" href="{{ path('result_social_reactions', {timeId: tid}) }}" rel="nofollow" data-turbo-frame="rx-who-{{ tid }}"
+           title="{{ before ~ names ~ after }}">
+            {%- if before is not empty %}<span class="rx-by-text">{{ before }}</span>{% endif -%}
+            {%- if names is not empty %}<span class="rx-by-names">{{ names }}</span>{% endif -%}
+            {%- if after is not empty %}<span class="rx-by-text">{{ after }}</span>{% endif -%}
+        </a>
+    {%- endif -%}
+</div>

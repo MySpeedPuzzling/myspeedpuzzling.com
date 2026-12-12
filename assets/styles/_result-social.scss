@@ -304,6 +304,61 @@ a.rx-count-link {
     margin-top: .375rem;
 }
 
+// "Applauded by Anna, Petr and 3 others" under the attempt's footer (phase-3-reactions-share.md "Applauded by"): calm
+// muted text on the text's edge, one line - the names part ends in "…", the words around it ("Applauded by", "and 3
+// others") never shrink, so the count always reads. Clear of the footer's hanging 44 px targets (12 px below its
+// row); its own target grows downwards by padding that hangs into the space after it (32 px, 40 dp on Android), never
+// visible space. An empty wrapper (nobody but the viewer to name) takes no room.
+.rx-by {
+    margin-top: 10px;
+    min-width: 0;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.rx-by-link {
+    display: flex;
+    align-items: baseline;
+    max-width: 100%;
+    min-width: 0;
+    padding: 2px 0 10px;
+    margin-bottom: -10px;
+    font-size: .8125rem;
+    line-height: 1.25;
+    color: $gray-600;
+    white-space: nowrap;
+    text-decoration: none;
+
+    &:hover .rx-by-names {
+        text-decoration: underline;
+    }
+
+    &:active {
+        color: $gray-800;
+    }
+
+    .rx-by.is-android & {
+        padding-bottom: 18px;
+        margin-bottom: -18px;
+    }
+}
+
+.rx-by-text {
+    flex: none;
+    // The spaces around the names belong to the sentence: a flex item would drop them
+    white-space: pre;
+}
+
+.rx-by-names {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: $gray-700;
+    font-weight: $font-weight-medium;
+}
+
 // The profile's Recent activity (Jan 2026-12-10): the footer under the row's pills, its hands on the text's edge - the
 // hands' padding hangs into the cell's padding and the picture's cell, never past the row
 .ra-post-footer .post-footer {

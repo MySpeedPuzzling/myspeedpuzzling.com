@@ -80,7 +80,9 @@ final class ReactToResultController extends AbstractController
             ));
         }
 
-        $counts = $this->getResultReactions->countsFor([$result->timeId], $viewer->playerId)[strtolower($result->timeId)] ?? null;
+        // "Applauded by" only when the page shows the line (the result detail sends `by=1`): the feed and the lists pay
+        // nothing - the same statement either way
+        $counts = $this->getResultReactions->countsFor([$result->timeId], $viewer->playerId, withNames: $request->request->getString('by') === '1')[strtolower($result->timeId)] ?? null;
 
         if (str_contains((string) $request->headers->get('Accept'), 'text/vnd.turbo-stream.html') === false) {
             $back = ReturnUrl::tryFrom($request->request->getString('return'));

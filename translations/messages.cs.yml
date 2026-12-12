@@ -19844,6 +19844,14 @@ reactions:
     failed: "Nepovedlo se - zkus to znovu"
     too_many: "Příliš mnoho klepnutí - zkus to za minutu"
     sign_in: "Přihlas se a zatleskej"
+    applauded_by:
+        names: "Potlesk: %names%"
+        # Intervals, not bare forms: a bare form starting with "Word:" loses it (Symfony reads it as a plural label)
+        with_others: "{1}Potlesk: %names% a %count% další|[2,4]Potlesk: %names% a %count% další|[5,Inf[Potlesk: %names% a %count% dalších"
+        pair: "%first% a %second%"
+        separator: ", "
+        name: "%name%"
+        you: "ty"
 share_card:
     title: "Sdílej svůj výsledek"
     share: "Sdílet"

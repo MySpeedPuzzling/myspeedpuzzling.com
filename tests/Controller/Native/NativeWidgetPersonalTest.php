@@ -120,7 +120,9 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $after = $this->me($browser, $token)['month'];
         self::assertIsArray($after);
         self::assertSame($before['month'], $after['month'], 'No canary: the month changed during the test.');
-        self::assertSame((int) $before['solved'] + 1, (int) $after['solved'], 'One solve more this month - the suspicious one is not counted');
+        self::assertIsInt($before['solved']);
+        self::assertIsInt($after['solved']);
+        self::assertSame($before['solved'] + 1, $after['solved'], 'One solve more this month - the suspicious one is not counted');
 
         $connection->executeStatement('UPDATE player SET ranking_opted_out = true, experience_system_opted_out = true WHERE id = :id', ['id' => self::VIEWER]);
         $payload = $this->me($browser, $token);

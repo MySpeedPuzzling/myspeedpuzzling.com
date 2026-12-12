@@ -123,7 +123,7 @@ final readonly class NativeWidgetPersonal
         $rows = [];
         $items = $this->getRecentActivity->ofPlayerFavorites(self::FOLLOWING_CANDIDATES, $playerId);
         // The feed names a secret puzzle (only its picture is hidden); the widget leaves it out, as Home's feed does
-        $secret = $this->getSecretPuzzles->among(array_map(static fn (RecentActivityItem $item): string => $item->puzzleId, $items));
+        $secret = $this->getSecretPuzzles->among(array_values(array_map(static fn (RecentActivityItem $item): string => $item->puzzleId, $items)));
 
         foreach ($items as $item) {
             $row = in_array($item->puzzleId, $secret, true) ? null : self::followingRow($item);

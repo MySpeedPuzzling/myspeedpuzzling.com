@@ -35,6 +35,7 @@ final readonly class NativeAppMinimumVersionSubscriber implements EventSubscribe
         'native_path_configuration',
         // JSON the shells and the home-screen widgets fetch (the widgets' user agent has no build token)
         'native_widget_community',
+        'native_widget_personal',
         'native_widget_open',
         'native_unread_counts',
         'native_store_apple_intro_eligibility',

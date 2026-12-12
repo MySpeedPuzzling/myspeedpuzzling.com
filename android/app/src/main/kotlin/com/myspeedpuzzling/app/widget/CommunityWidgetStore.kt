@@ -32,7 +32,15 @@ class CommunityWidgetStore(context: Context) {
         return nowMillis - fetchedAt < (wanted - 60) * 1000
     }
 
+    /** Whether a widget on the home screen shows personal numbers - the worker keeps it, WidgetComponent reads it */
+    fun hasPersonalWidgets(): Boolean = preferences.getBoolean(KEY_HAS_PERSONAL, false)
+
+    fun setHasPersonalWidgets(value: Boolean) {
+        if (hasPersonalWidgets() != value) preferences.edit().putBoolean(KEY_HAS_PERSONAL, value).apply()
+    }
+
     private companion object {
+        const val KEY_HAS_PERSONAL = "has_personal_widgets"
         const val KEY_JSON = "json"
         const val KEY_ETAG = "etag"
         const val KEY_FETCHED_AT = "fetched_at"

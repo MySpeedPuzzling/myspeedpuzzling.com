@@ -219,3 +219,13 @@ Community uploads by any signed-in player) are live for everybody since 2026-12-
 | G4 | Apple | App Review notes (`ios/fastlane/metadata/review_information/notes.txt`) | **Updated 2026-12-08** - goes up with the next version's metadata | the 1.2 part said "finish photos are visible only to their owner" (wrong since 2026-12-07); it now names Show to others, the event-upload confirmation, the 4th gallery as a members-only lock, "Report photo" / "Report gallery", block from a gallery or an event photo and the organisers' hide (3,936 characters, room for the password line). **Updated 2026-12-12**: Report names a result comment and a puzzle question, answer or tip; the actions name removing comments and Q&A posts (3,931 characters) |
 
 Nothing to change in App Store Connect or the Play Console now; only the review notes, with the next submission.
+
+## Personal home-screen widget (Android, 2026-12-12)
+
+Android's widget can show the player's own month, level, MSP Rating and the followed puzzlers' newest results
+(`docs/features/mobile-apps/widget.md` "Personal widget").
+
+| # | Store | Row | Set to | Why |
+|---|---|---|---|---|
+| W1 | Google | Data safety | **No change** | no new data type and no new purpose: the widget shows the player's own account data and other players' public results, which the app already shows (App functionality). The read-only widget token and the last payload stay in the app's private storage on the phone, are never shared, and go on sign-out |
+| W2 | Apple | App Privacy | **No change** | iOS keeps the community-only widget (no App Group); revisit when the iOS personal modes ship |

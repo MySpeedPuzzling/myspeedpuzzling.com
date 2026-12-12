@@ -620,9 +620,14 @@
                auth-state: the shell starts the other tabs over when this changes - signed in or out, or another account
                (native_auth_state_controller.js).
                button: a shell with native bar buttons gets no web header at all (above) - its buttons and the More page
-               hold everything (docs/features/mobile-apps/native-chrome.md); an older shell keeps the slim header #}
+               hold everything (docs/features/mobile-apps/native-chrome.md); an older shell keeps the slim header
+               widget: the personal home-screen widget's read-only token, '' signed out (native_widget_controller.js,
+               docs/features/mobile-apps/widget.md "Personal widget") #}
             {% if native_bridge_component('auth-state') %}
                 <div hidden data-controller="native-auth-state" data-native-auth-state-signed-in-value="{{ logged_user.profile is not null ? 'true' : 'false' }}" data-native-auth-state-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"{% if logged_user.profile is not null and native_bridge_component('top-bar') %} data-native-auth-state-avatar-value="{{ logged_user.profile.avatar ? absolute_url(logged_user.profile.avatar|thumbnail('puzzle_small')) }}" data-native-auth-state-initials-value="{{ (logged_user.profile.playerName ?? logged_user.profile.code)|default('?')|first|upper }}"{% endif %}></div>
+            {% endif %}
+            {% if native_bridge_component('widget') %}
+                <div hidden data-controller="native-widget" data-native-widget-token-value="{{ logged_user.profile is not null ? native_widget_token() }}" data-native-widget-account-value="{{ logged_user.profile is not null ? logged_user.profile.playerId }}"></div>
             {% endif %}
             {# The native search screen (`search`) is the shell's own: its page sends no top bar #}
             {% if native_bridge_component('button') and currentRoute != 'native_search' %}

@@ -2,7 +2,7 @@
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
 <resources>
     <string name="widget_name">La comunidad hoy</string>
-    <string name="widget_description">Lo que la comunidad de speed puzzling resolvió en las últimas 24 horas.</string>
+    <string name="widget_description">Las últimas 24 horas de la comunidad de speed puzzling, tu mes, nivel y MSP Rating, o los puzzlers que sigues.</string>
     <string name="widget_last24h">Últimas 24 horas</string>
     <string name="widget_solved">puzzles resueltos</string>
     <string name="widget_puzzlers">puzzleros</string>
@@ -15,4 +15,25 @@
     <string name="widget_all_time">%1$s puzzles resueltos en MySpeedPuzzling</string>
     <string name="widget_most_solved">El más resuelto hoy</string>
     <string name="widget_solved_times">%1$d× resuelto</string>
+    <!-- What a widget shows and the personal modes (widget.md "Personal widget") -->
+    <string name="widget_mode_title">¿Qué debe mostrar el widget?</string>
+    <string name="widget_mode_community">Comunidad hoy</string>
+    <string name="widget_mode_community_hint">Lo que toda la comunidad resolvió en las últimas 24 horas</string>
+    <string name="widget_mode_me">Mis estadísticas</string>
+    <string name="widget_mode_me_hint">Tus puzzles de este mes, tu nivel y tu MSP Rating</string>
+    <string name="widget_mode_following">Puzzlers que sigo</string>
+    <string name="widget_mode_following_hint">Los resultados más recientes de los puzzlers que sigues</string>
+    <string name="widget_mode_sign_in_note">Inicia sesión en la app y el widget mostrará tus números.</string>
+    <string name="widget_mode_done">Listo</string>
+    <string name="widget_this_month">Este mes</string>
+    <string name="widget_level">Nivel %1$d</string>
+    <string name="widget_level_label">Nivel</string>
+    <string name="widget_xp_to_next">%1$s XP para el nivel %2$d</string>
+    <string name="widget_rating">MSP Rating</string>
+    <string name="widget_rating_rank">#%1$s de %2$s</string>
+    <string name="widget_rating_none">Aún sin rating</string>
+    <string name="widget_following">Puzzlers que sigues</string>
+    <string name="widget_following_empty">Todavía no hay resultados nuevos de los puzzlers que sigues.</string>
+    <string name="widget_sign_in">Abre la app e inicia sesión para ver aquí tus números.</string>
+    <string name="widget_loading">Tus números están en camino…</string>
 </resources>

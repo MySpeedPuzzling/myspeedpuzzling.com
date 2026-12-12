@@ -2,7 +2,7 @@
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
 <resources>
     <string name="widget_name">Komunita dnes</string>
-    <string name="widget_description">Co komunita speed puzzlerů složila za posledních 24 hodin.</string>
+    <string name="widget_description">Posledních 24 hodin komunity speed puzzlerů, tvůj měsíc, level a MSP Rating, nebo puzzleři, které sleduješ.</string>
     <string name="widget_last24h">Posledních 24 hodin</string>
     <string name="widget_solved">složených puzzlí</string>
     <string name="widget_puzzlers">puzzlerů</string>
@@ -15,4 +15,25 @@
     <string name="widget_all_time">Na MySpeedPuzzling složeno už %1$s puzzlí</string>
     <string name="widget_most_solved">Dnes nejskládanější</string>
     <string name="widget_solved_times">%1$d× složeno</string>
+    <!-- What a widget shows and the personal modes (widget.md "Personal widget") -->
+    <string name="widget_mode_title">Co má widget ukazovat?</string>
+    <string name="widget_mode_community">Komunita dnes</string>
+    <string name="widget_mode_community_hint">Co celá komunita složila za posledních 24 hodin</string>
+    <string name="widget_mode_me">Moje statistiky</string>
+    <string name="widget_mode_me_hint">Tvoje puzzle tento měsíc, tvůj level a MSP Rating</string>
+    <string name="widget_mode_following">Puzzleři, které sleduji</string>
+    <string name="widget_mode_following_hint">Nejnovější výsledky puzzlerů, které sleduješ</string>
+    <string name="widget_mode_sign_in_note">Přihlas se v aplikaci a widget ukáže tvoje čísla.</string>
+    <string name="widget_mode_done">Hotovo</string>
+    <string name="widget_this_month">Tento měsíc</string>
+    <string name="widget_level">Level %1$d</string>
+    <string name="widget_level_label">Level</string>
+    <string name="widget_xp_to_next">%1$s XP do levelu %2$d</string>
+    <string name="widget_rating">MSP Rating</string>
+    <string name="widget_rating_rank">#%1$s z %2$s</string>
+    <string name="widget_rating_none">Zatím bez hodnocení</string>
+    <string name="widget_following">Puzzleři, které sleduješ</string>
+    <string name="widget_following_empty">Puzzleři, které sleduješ, zatím nic nového nepřidali.</string>
+    <string name="widget_sign_in">Otevři aplikaci a přihlas se – uvidíš tu svoje čísla.</string>
+    <string name="widget_loading">Tvoje čísla jsou na cestě…</string>
 </resources>

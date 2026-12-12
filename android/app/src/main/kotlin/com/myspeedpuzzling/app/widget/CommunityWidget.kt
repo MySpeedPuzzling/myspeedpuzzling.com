@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.currentState
@@ -47,11 +48,13 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The home-screen widget: the community's last 24 hours (docs/features/mobile-apps/widget.md). Draws what
- * CommunityWidgetWorker stored - provideGlance never fetches and never schedules.
+ * The home-screen widget (docs/features/mobile-apps/widget.md): the community's last 24 hours, or - chosen per widget in
+ * CommunityWidgetConfigActivity (WidgetMode) - the player's own month, level and MSP Rating, or the newest results of the
+ * puzzlers they follow (PersonalWidgetContent.kt). Draws what CommunityWidgetWorker stored - provideGlance never fetches
+ * and never schedules.
  */
 class CommunityWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE, TALL))
 
     // The worker writes each fetched payload into the widget's Glance state as well: a running session recomposes on
     // update() but does not call provideGlance again, so the payload must be read inside the composition
@@ -59,23 +62,39 @@ class CommunityWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val stored = CommunityWidgetStore(context).json()
+        val auth = WidgetAuthStore(context)
+        val storedPersonal = auth.personalJson()
+        val storedSignedIn = auth.token() != null
         provideContent {
-            val json = currentState(SNAPSHOT_KEY) ?: stored
-            Content(json?.let(CommunitySnapshot::parse))
+            val mode = WidgetMode.fromKey(currentState(MODE_KEY))
+            if (mode.personal) {
+                // Never written yet = what the app has stored; "" = written as none (signed out, another account)
+                val personal = (currentState(PERSONAL_KEY) ?: storedPersonal)?.ifEmpty { null }
+                PersonalContent(mode, personal?.let(PersonalSnapshot::parse), currentState(SIGNED_IN_KEY) ?: storedSignedIn)
+            } else {
+                val json = currentState(SNAPSHOT_KEY) ?: stored
+                Content(json?.let(CommunitySnapshot::parse))
+            }
         }
     }
 
     companion object {
         val SNAPSHOT_KEY = stringPreferencesKey("community_v1")
+        val MODE_KEY = stringPreferencesKey("mode")
+        val PERSONAL_KEY = stringPreferencesKey("me_v1")
+        val SIGNED_IN_KEY = booleanPreferencesKey("signed_in")
 
         val SMALL = DpSize(120.dp, 120.dp)
         val MEDIUM = DpSize(250.dp, 120.dp)
         val LARGE = DpSize(250.dp, 280.dp)
+
+        /** Only the personal "My stats" layout uses the extra height (two followed results); the community one stays Large */
+        val TALL = DpSize(250.dp, 340.dp)
     }
 }
 
 /** The brand: coral, indigo, navy; the light ground is the Prism tint of the app icon (res/drawable/widget_background) */
-private object Brand {
+internal object Brand {
     val coral = ColorProvider(day = Color(0xFFFE696A), night = Color(0xFFFF7E7F))
     val ink = ColorProvider(day = Color(0xFF2C3679), night = Color(0xFFFFFFFF))
     val secondary = ColorProvider(day = Color(0xB82C3679), night = Color(0xB8FFFFFF))
@@ -103,8 +122,8 @@ private fun Content(snapshot: CommunitySnapshot?) {
     }
 }
 
-private val MEDIUM_WIDTH = 250.dp
-private val LARGE_HEIGHT = 280.dp
+internal val MEDIUM_WIDTH = 250.dp
+internal val LARGE_HEIGHT = 280.dp
 
 @Composable
 private fun Header() {
@@ -270,7 +289,7 @@ private fun LatestRow(solve: CommunitySnapshot.Solve) {
 }
 
 
-private fun number(value: Long): String = NumberFormat.getIntegerInstance().format(value)
+internal fun number(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 private fun compact(value: Long): String = CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(value)
 

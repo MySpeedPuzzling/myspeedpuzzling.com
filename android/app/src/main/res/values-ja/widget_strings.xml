@@ -2,7 +2,7 @@
 <!-- The home-screen widget (docs/features/mobile-apps/widget.md) - all 6 locales together -->
 <resources>
     <string name="widget_name">今日のコミュニティ</string>
-    <string name="widget_description">スピードパズルのコミュニティが過去24時間に完成させたパズル。</string>
+    <string name="widget_description">スピードパズルのコミュニティの過去24時間、あなたの今月の記録・レベル・MSP Rating、またはフォロー中のパズラー。</string>
     <string name="widget_last24h">過去24時間</string>
     <string name="widget_solved">完成したパズル</string>
     <string name="widget_puzzlers">人のパズラー</string>
@@ -15,4 +15,25 @@
     <string name="widget_all_time">MySpeedPuzzlingで完成したパズル：%1$s</string>
     <string name="widget_most_solved">今日いちばん完成</string>
     <string name="widget_solved_times">%1$d回完成</string>
+    <!-- What a widget shows and the personal modes (widget.md "Personal widget") -->
+    <string name="widget_mode_title">ウィジェットに何を表示しますか？</string>
+    <string name="widget_mode_community">今日のコミュニティ</string>
+    <string name="widget_mode_community_hint">コミュニティ全体が過去24時間に完成させたパズル</string>
+    <string name="widget_mode_me">自分の統計</string>
+    <string name="widget_mode_me_hint">今月完成させたパズル、レベル、MSP Rating</string>
+    <string name="widget_mode_following">フォロー中のパズラー</string>
+    <string name="widget_mode_following_hint">フォロー中のパズラーの最新の記録</string>
+    <string name="widget_mode_sign_in_note">アプリでサインインすると、ウィジェットにあなたの数字が表示されます。</string>
+    <string name="widget_mode_done">完了</string>
+    <string name="widget_this_month">今月</string>
+    <string name="widget_level">レベル%1$d</string>
+    <string name="widget_level_label">レベル</string>
+    <string name="widget_xp_to_next">レベル%2$dまであと%1$s XP</string>
+    <string name="widget_rating">MSP Rating</string>
+    <string name="widget_rating_rank">%2$s人中%1$s位</string>
+    <string name="widget_rating_none">まだレーティングがありません</string>
+    <string name="widget_following">フォロー中のパズラー</string>
+    <string name="widget_following_empty">フォロー中のパズラーの新しい記録はまだありません。</string>
+    <string name="widget_sign_in">アプリを開いてサインインすると、ここにあなたの数字が表示されます。</string>
+    <string name="widget_loading">数字を読み込んでいます…</string>
 </resources>

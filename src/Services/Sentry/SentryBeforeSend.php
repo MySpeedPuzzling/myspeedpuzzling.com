@@ -13,7 +13,9 @@ use Sentry\EventHint;
  * config/packages/sentry.php, config/services.php): no personal link's token of an online competition, no e-mailed
  * account deletion or password reset link's token (OnlineTokenSentryScrubber), nothing a player typed into their own fields (OwnFieldsSentryScrubber), nothing of the
  * apps' social sign-in hand-off - token, verifier, confirmation cookie, nonce (NativeAuthSentryScrubber), no phone's push
- * token (PushTokenSentryScrubber). Breadcrumbs (`before_breadcrumb`) lose the online tokens and the push tokens. Events
+ * token (PushTokenSentryScrubber), no `Authorization` header - the widget's token, a personal access or OAuth2 token
+ * (AuthorizationHeaderSentryScrubber). Breadcrumbs (`before_breadcrumb`) lose the online tokens, the push tokens and an
+ * `Authorization` header. Events
  * from the apps are tagged with the app's platform and version (NativeAppSentryTagger); the apps' JavaScript errors are
  * grouped by message + file and lose the beacon's raw body (NativeJsErrorSentryGrouping).
  */
@@ -26,6 +28,7 @@ final readonly class SentryBeforeSend
         private NativeAppSentryTagger $nativeAppTagger,
         private PushTokenSentryScrubber $pushTokenScrubber,
         private NativeJsErrorSentryGrouping $nativeJsErrorGrouping,
+        private AuthorizationHeaderSentryScrubber $authorizationScrubber,
     ) {
     }
 
@@ -35,7 +38,7 @@ final readonly class SentryBeforeSend
     public function beforeSend(): \Closure
     {
         return fn (Event $event, null|EventHint $hint = null): Event => $this->nativeJsErrorGrouping->apply($this->nativeAppTagger->tag($this->pushTokenScrubber->scrub(
-            $this->nativeAuthScrubber->scrub($this->ownFieldsScrubber->scrub($this->onlineTokenScrubber->scrub($event))),
+            $this->nativeAuthScrubber->scrub($this->ownFieldsScrubber->scrub($this->onlineTokenScrubber->scrub($this->authorizationScrubber->scrub($event)))),
         )));
     }
 
@@ -46,6 +49,6 @@ final readonly class SentryBeforeSend
     {
         $online = $this->onlineTokenScrubber->beforeBreadcrumb();
 
-        return static fn (Breadcrumb $breadcrumb): Breadcrumb => PushTokenSentryScrubber::scrubBreadcrumb($online($breadcrumb));
+        return static fn (Breadcrumb $breadcrumb): Breadcrumb => AuthorizationHeaderSentryScrubber::scrubBreadcrumb(PushTokenSentryScrubber::scrubBreadcrumb($online($breadcrumb)));
     }
 }

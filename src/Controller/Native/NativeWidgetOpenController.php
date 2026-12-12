@@ -15,6 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Where a tap on the apps' home-screen widget lands (docs/features/mobile-apps/widget.md): the shells open this
  * locale-free URL in the Community tab, and it redirects once to the live activity feed in the player's language - the
  * page of the widget's "Just solved". The destination can change without a release, like the tab start URLs.
+ * Android's personal widget adds `?show=me|following` (widget.md "Personal widget").
  */
 final class NativeWidgetOpenController extends AbstractController
 {
@@ -31,10 +32,20 @@ final class NativeWidgetOpenController extends AbstractController
     )]
     public function __invoke(Request $request): RedirectResponse
     {
-        $locale = NativeTabController::localeFor($this->retrieveLoggedUserProfile->getProfile(), $request);
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+        $locale = NativeTabController::localeFor($profile, $request);
+
+        // `?show=`: what the tapped widget showed (Android's personal widget, widget.md "Personal widget") - the player's
+        // statistics for "My stats" (opened in the Me tab), Home's feed of the followed for "Puzzlers I follow"; a guest
+        // and the community widget get the live feed
+        $url = match (true) {
+            $profile !== null && $request->query->get('show') === 'me' => $this->generateUrl('player_statistics', ['_locale' => $locale, 'playerId' => $profile->playerId]),
+            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale]),
+            default => $this->generateUrl('recent_activity', ['_locale' => $locale]),
+        };
 
         // One redirect straight to the final page (Hotwire Native iOS 1.3.1 #274 reloads redirect chains)
-        $response = new RedirectResponse($this->generateUrl('recent_activity', ['_locale' => $locale]));
+        $response = new RedirectResponse($url);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');

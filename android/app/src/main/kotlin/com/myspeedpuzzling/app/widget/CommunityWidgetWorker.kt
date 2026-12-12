@@ -3,7 +3,9 @@ package com.myspeedpuzzling.app.widget
 import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -22,26 +24,59 @@ import java.net.URL
 import java.util.concurrent.TimeUnit
 
 /**
- * Fetches the community snapshot every 30 minutes while a widget is on the home screen (docs/features/mobile-apps/widget.md)
- * and redraws the widgets. Scheduled from CommunityWidgetReceiver only - never from provideGlance (scheduling work
- * there re-triggers widget updates in a loop).
+ * Fetches the widgets' payloads every 30 minutes while a widget is on the home screen (docs/features/mobile-apps/widget.md)
+ * and redraws the widgets: the community snapshot for every widget, and - only while a widget shows the player's own
+ * numbers or the puzzlers they follow and the app handed over a token - the personal one (`me_v1.json`). Scheduled from
+ * CommunityWidgetReceiver, the configuration screen and WidgetComponent only - never from provideGlance (scheduling
+ * work there re-triggers widget updates in a loop).
  */
 class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        val store = CommunityWidgetStore(applicationContext)
+        val context = applicationContext
+        val store = CommunityWidgetStore(context)
+        val auth = WidgetAuthStore(context)
         val now = System.currentTimeMillis()
-        if (!inputData.getBoolean(KEY_FORCE, false) && store.notDueYet(now)) return Result.success()
+        val force = inputData.getBoolean(KEY_FORCE, false)
+        val personalOnly = inputData.getBoolean(KEY_PERSONAL_ONLY, false)
 
-        when (val fetched = fetch(store.etag())) {
-            is Fetch.Body -> store.save(fetched.json, fetched.etag, now)
-            Fetch.NotModified -> store.touch(now)
-            Fetch.Failed -> Unit // keep the last good numbers; the next run tries again
+        val manager = GlanceAppWidgetManager(context)
+        val ids = manager.getGlanceIds(CommunityWidget::class.java)
+        val modes = ids.associateWith { id ->
+            WidgetMode.fromKey(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[CommunityWidget.MODE_KEY])
         }
-        val json = store.json() ?: return Result.success()
+        val anyPersonal = modes.values.any { it.personal }
+        store.setHasPersonalWidgets(anyPersonal)
+
+        if (!personalOnly && (force || !store.notDueYet(now))) {
+            when (val fetched = fetch("/native/widget/community_v1.json", etag = store.etag(), token = null)) {
+                is Fetch.Body -> if (CommunitySnapshot.parse(fetched.json) != null) store.save(fetched.json, fetched.etag, now)
+                Fetch.NotModified -> store.touch(now)
+                Fetch.Unauthorized, Fetch.Failed -> Unit // keep the last good numbers; the next run tries again
+            }
+        }
+
+        val token = auth.token()
+        if (anyPersonal && token != null && (force || personalOnly || WidgetSchedule.personalDue(auth.personalFetchedAt(), auth.personal()?.refreshAfterSeconds, now))) {
+            when (val fetched = fetch("/native/widget/me_v1.json", etag = null, token = token)) {
+                // Compare-and-set: a page may have switched the account or signed out during the fetch
+                is Fetch.Body -> if (PersonalSnapshot.parse(fetched.json) != null) auth.savePersonalIfToken(token, fetched.json, now)
+                // A new password, a sign-out elsewhere, expired: the next app page brings a new token
+                Fetch.Unauthorized -> auth.forgetIfToken(token)
+                Fetch.NotModified, Fetch.Failed -> Unit
+            }
+        }
+
+        val community = store.json()
+        val personal = auth.personalJson()
+        val signedIn = auth.token() != null
         val widget = CommunityWidget()
-        GlanceAppWidgetManager(applicationContext).getGlanceIds(CommunityWidget::class.java).forEach { id ->
-            updateAppWidgetState(applicationContext, id) { it[CommunityWidget.SNAPSHOT_KEY] = json }
-            widget.update(applicationContext, id)
+        ids.forEach { id ->
+            updateAppWidgetState(context, id) { state ->
+                community?.let { state[CommunityWidget.SNAPSHOT_KEY] = it }
+                state[CommunityWidget.PERSONAL_KEY] = personal ?: ""
+                state[CommunityWidget.SIGNED_IN_KEY] = signedIn
+            }
+            widget.update(context, id)
         }
         return Result.success()
     }
@@ -49,31 +84,33 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
     private sealed interface Fetch {
         data class Body(val json: String, val etag: String?) : Fetch
         data object NotModified : Fetch
+        data object Unauthorized : Fetch
         data object Failed : Fetch
     }
 
-    private suspend fun fetch(etag: String?): Fetch = withContext(Dispatchers.IO) {
-        val connection = URL("${BuildConfig.BASE_URL}/native/widget/community_v1.json").openConnection() as HttpURLConnection
+    private suspend fun fetch(path: String, etag: String?, token: String?): Fetch = withContext(Dispatchers.IO) {
+        val connection = URL("${BuildConfig.BASE_URL}$path").openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 15_000
+            connection.useCaches = token == null
             // The site and its edge recognise the apps by this prefix (src/Services/PlatformDetector.php)
             connection.setRequestProperty("User-Agent", "MySpeedPuzzling Android/${BuildConfig.VERSION_NAME}; widget")
             connection.setRequestProperty("Accept", "application/json")
             etag?.let { connection.setRequestProperty("If-None-Match", it) }
+            token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
             when (connection.responseCode) {
-                HttpURLConnection.HTTP_OK -> {
-                    val json = connection.inputStream.bufferedReader().use { it.readText() }
-                    if (CommunitySnapshot.parse(json) != null) Fetch.Body(json, connection.getHeaderField("ETag")) else Fetch.Failed
-                }
+                HttpURLConnection.HTTP_OK -> Fetch.Body(connection.inputStream.bufferedReader().use { it.readText() }, connection.getHeaderField("ETag"))
                 HttpURLConnection.HTTP_NOT_MODIFIED -> Fetch.NotModified
+                HttpURLConnection.HTTP_UNAUTHORIZED -> Fetch.Unauthorized
                 else -> {
-                    Log.i(TAG, "Community snapshot answered ${connection.responseCode}")
+                    // The path only - never the token
+                    Log.i(TAG, "Widget payload $path answered ${connection.responseCode}")
                     Fetch.Failed
                 }
             }
         } catch (exception: Exception) {
-            Log.i(TAG, "Community snapshot not fetched", exception)
+            Log.i(TAG, "Widget payload $path not fetched: ${exception.javaClass.simpleName}")
             Fetch.Failed
         } finally {
             connection.disconnect()
@@ -84,7 +121,9 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
         private const val TAG = "CommunityWidget"
         private const val PERIODIC = "community_widget_refresh"
         private const val NOW = "community_widget_refresh_now"
+        private const val PERSONAL_NOW = "community_widget_refresh_personal"
         private const val KEY_FORCE = "force"
+        private const val KEY_PERSONAL_ONLY = "personal_only"
 
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -103,9 +142,36 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
             WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
         }
 
+        /**
+         * The personal payload now (a token arrived, another account, a widget switched to a personal mode) - only
+         * while a widget shows personal numbers. [redrawFirst]: signed out or another account - the widgets drop the
+         * previous account's numbers even without a network.
+         */
+        fun refreshPersonal(context: Context, redrawFirst: Boolean = false) {
+            if (!CommunityWidgetStore(context).hasPersonalWidgets()) return
+            val builder = OneTimeWorkRequestBuilder<CommunityWidgetWorker>()
+                .setInputData(workDataOf(KEY_PERSONAL_ONLY to true))
+            if (!redrawFirst) builder.setConstraints(online)
+            WorkManager.getInstance(context).enqueueUniqueWork(PERSONAL_NOW, ExistingWorkPolicy.REPLACE, builder.build())
+        }
+
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
             WorkManager.getInstance(context).cancelUniqueWork(NOW)
+            WorkManager.getInstance(context).cancelUniqueWork(PERSONAL_NOW)
         }
+    }
+}
+
+/** When the personal payload is asked for again - pure, tested in WidgetScheduleTest */
+object WidgetSchedule {
+    private const val MINIMUM_SECONDS = 30L * 60
+    private const val MAXIMUM_SECONDS = 6L * 60 * 60
+
+    fun personalDue(fetchedAtMillis: Long, refreshAfterSeconds: Long?, nowMillis: Long): Boolean {
+        if (fetchedAtMillis == 0L) return true
+        val wanted = (refreshAfterSeconds ?: MINIMUM_SECONDS).coerceIn(MINIMUM_SECONDS, MAXIMUM_SECONDS)
+        // A minute of slack: the periodic work does not run to the second
+        return nowMillis - fetchedAtMillis >= (wanted - 60) * 1000
     }
 }

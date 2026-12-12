@@ -607,6 +607,44 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Android's personal widget (widget.md "Personal widget") lists the followed puzzlers' newest results as the viewer:
+     * a player the viewer blocked is gone from it even while still followed.
+     */
+    public function testThePersonalWidgetLeavesOutAFollowedPlayerTheViewerBlocked(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        $connection->executeStatement(
+            'UPDATE player SET favorite_players = json_build_array(:blocked::text, :regular::text) WHERE id = :id',
+            ['blocked' => self::BLOCKED, 'regular' => PlayerFixture::PLAYER_REGULAR, 'id' => self::BLOCKER],
+        );
+        foreach ([[PlayerFixture::PLAYER_REGULAR, 2200], [self::BLOCKED, 1500]] as [$playerId, $seconds]) {
+            $connection->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count)
+                 VALUES (:id, :player, :puzzle, :seconds, " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', " . TestClock::SQL_NOW . " - INTERVAL '10 minutes', true, false, 'solo', 1)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'seconds' => $seconds],
+            );
+        }
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $account = self::getContainer()->get(\SpeedPuzzling\Web\Repository\UserAccountRepository::class)->findByUserId(PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID);
+        self::assertNotNull($account);
+        $token = self::getContainer()->get(\SpeedPuzzling\Web\Services\Native\NativeWidgetToken::class)->issue($account);
+        $browser->restart();
+
+        $browser->request('GET', '/native/widget/me_v1.json', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the personal widget names nobody.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The personal widget names a player the viewer blocked.');
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+    }
+
+    /**
      * The apps' home-screen widget (docs/features/mobile-apps/widget.md) is one anonymous snapshot for everybody - it
      * cannot hide a player from one viewer only, so a player anybody blocked is named for nobody: not for the blocker,
      * not for a bystander, not for a guest. John's solve beside it proves the widget names players at all.

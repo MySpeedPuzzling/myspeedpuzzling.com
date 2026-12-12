@@ -131,6 +131,85 @@ apps in all 6 locales (iOS `MySpeedPuzzlingWidget/<lang>.lproj/Localizable.strin
   When the server asks for a longer pause than 30 min, it skips fetches until then.
 - `CommunitySnapshot.parse()` (org.json) has JVM tests in `CommunitySnapshotTest`.
 
+## Personal widget (Android, 2026-12-12)
+
+A tester asked to choose what the widget shows. Android places one widget and asks **"What should the widget show?"**
+(`CommunityWidgetConfigActivity`, `android:configure` + `widgetFeatures="reconfigurable"`: asked when it is placed, again
+from the widget's long-press "Reconfigure" on Android 12+). Each widget keeps its own choice (`WidgetMode` in its Glance
+state, key `mode`), so two widgets can show two things. A widget placed before this, or holding an unknown value, shows
+the community.
+
+| Mode | Shows | Tap opens |
+|---|---|---|
+| Community today (`community`) | the snapshot above, unchanged | Community tab → live feed (`/native/widget/open`) |
+| My stats (`me`) | this month's solves, level + progress to the next, MSP Rating (500 pieces) + rank | Me tab → own statistics page (`?show=me`) |
+| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed (`?show=following`) |
+
+**Auth: a read-only widget token, never a session or a PAT.** The widget runs without the WebView's cookies, so the
+signed-in page hands the shell a token through the new bridge component `widget` (`native_widget_controller.js`, the
+element at the end of `base.html.twig`, only for a shell advertising `widget`; a guest page sends none and the shell
+forgets its token and the numbers at once - also on another account). A Turbo preview or a page restored from the
+apps' page cache sends nothing (`html[data-turbo-preview]`, `body[data-msp-snapshot]`): a copy is no proof of who is
+signed in now; every page loaded from the server reports, so nothing is lost.
+- `NativeWidgetToken`: `mspw1.<b64url user id>.<expires>.<signature>`, a bearer credential: Symfony's
+  `SignatureHasher` over the account's `email` + `rememberMeSignatureSecret` with its own secret (kernel secret +
+  purpose) - no table. A new password or a new e-mail always ends every widget token of the account. A sign-out ends
+  them only through the remember-me generation, and that is **best effort**: a cross-site `/logout` does not bump it
+  (`RevokeRememberMeOnSignOutSubscriber`), and the bump gives up after a 3 s lock timeout (`RevokeRememberMeCookiesHandler`,
+  fail-open so the sign-out still happens) - then a token stays valid until it expires. A sign-out in the app makes the
+  shell forget its token at once either way. **30 days**, short on purpose: every app page hands over a fresh one, so
+  only a player who has not opened the app for a month opens it once again; expiry rounded to the UTC day so a day's
+  pages hand over the same token. Never in Sentry: `AuthorizationHeaderSentryScrubber` withholds the `Authorization`
+  header (also a personal access / OAuth2 token) in events, transactions and breadcrumbs.
+- Accepted only by `GET /native/widget/me_v1.json` on its own stateless firewall `native_widget`
+  (`NativeWidgetTokenAuthenticator`, `Authorization: Bearer …`) → `NativeWidgetUser`, an **`ApiUser`**: `HiddenPlayers`
+  and `PrivateProfileAccess` read the player's own blocks and allow list through `ApiViewerRelations`, exactly as on
+  their own pages. Not a PAT on purpose: no write power, nothing in the player's token list to explain.
+- 401 (wrong / old / revoked) → the widget drops the token and asks to sign in to the app. The shell never logs it
+  (`ShellTrail.bridge` = event names; the worker logs the path only).
+
+**`me_v1.json`** (`NativeWidgetPersonal`, `private, no-store`, no cookie, `noindex`, version 1 = native contract like
+`community_v1.json`): `version`, `generatedAt`, `refreshAfterSeconds` (1800), `player {name, country}`, `month {month,
+solved}` (Statistics page counts: `GetPlayerSolvedPuzzles::countSolvesPerMonth()` - solo + pair/team, never suspicious
+or unfinished; a result counts in the month of its own finish date, "this month" = now in the player's time zone; no
+previous month - the Statistics page's month-over-month delta is members-only), `progress {level, xp, xpToNextLevel, levelProgress}`
+(null unless XP is shown to the player - `XpFeatureGate` - and they did not opt out), `rating {pieces, rating, rank,
+total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankings or unrated), `following[]` (≤ 5 from
+`GetRecentActivity::ofPlayerFavorites()`: never suspicious, blocked players left out; a private player the viewer may
+not see, an imported result, a relay leg and a secret puzzle (`GetSecretPuzzles` - the feed itself hides only a
+secret puzzle's picture; Home's feed leaves it out, so does the widget) are **left out**, not masked; a pair/team names only its visible members,
+`groupSize` counts all; the feed's LIMIT runs before these filters - and before its own private-player filter - so
+15 candidates first and, when fewer than 5 rows are left, one more read of 60). Nothing members-only. Hidden-until results are no results yet, so they cannot appear.
+
+**Android**: `WidgetComponent` → `WidgetAuthStore` (app-private SharedPreferences: token, account, last payload;
+`WidgetTokenChange` decides keep / refresh / drop). `CommunityWidgetWorker` counts the personal widgets on each run,
+fetches `me_v1.json` only while one exists and a token is there (30 min to 6 h by `refreshAfterSeconds`), writes the
+payload + "signed in" into every widget's state; `refreshPersonal()` runs at once when a token arrives or goes. A fetch
+takes seconds, so its answer is stored - and its 401 forgets - only while its token is still the stored one
+(`savePersonalIfToken` / `forgetIfToken`, compare-and-set under one lock with the bridge's `accept`): a late answer for
+account A never lands after a switch to B, a 401 on an old token never wipes a fresh one (`WidgetAuthStoreTest`).
+Compositions in `PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
+250×340 dp - Glance draws the layout of the largest size that fits, so a layout must fit its size's minimum: the large My
+stats = month + level/rating cards + 1 followed result, tall + 2; the community widget treats tall as large); strings in
+the 6 `widget_strings.xml`. JVM tests: `PersonalSnapshotTest`, `WidgetModeTest`, `WidgetTokenChangeTest`,
+`WidgetScheduleTest`. Server tests: `NativeWidgetPersonalTest` (incl. a pair with a private member and a team with a
+blocked one), canary methods in `BlocklistCanaryTest` / `PrivateProfileCanaryTest` / `TrackerlessTimeCanaryTest` (a
+claimed imported result stays out) / `HiddenResultCanaryTest` (a follower's widget, before and after the release),
+`NativeContractTest`.
+
+Walked on the emulator (Pixel AVD, debug build with an injected token + payload, 2026-12-12): placement asks the
+question, Back cancels the placement (no widget), Done saves the mode; Reconfigure preselects the current mode, Back
+keeps it; My stats small / medium / large (1 followed row) / tall (2) and Puzzlers I follow drawn; a tap on a Puzzlers I
+follow widget, app not running, opened `/native/widget/open?show=following` in the Home tab. Not walked: a real token
+from a signed-in page (the dev server ran main), the My stats tap into the Me tab and the server's `?show=` redirect on a
+device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
+(unit-tested: `WidgetTokenChangeTest`), dark mode. Android 9-11 have no Reconfigure: the mode is chosen
+when the widget is placed (remove + place again to change it).
+
+**iOS: not yet.** The WidgetKit extension has no App Group, so it cannot read a token the app stores. Personal modes
+there need an App Group (+ Keychain sharing) and an `AppIntentConfiguration` with the same three choices - one release
+of the iOS app; the server side is ready (`docs/TODO.md`).
+
 ## Lines in shared files (merged with #521, #522, #525, #526 on 2026-12-02)
 
 The branch was rebased onto main after the push, native-chrome, links and free-trial PRs. Later merges must keep these:
@@ -153,7 +232,6 @@ The branch was rebased onto main after the push, native-chrome, links and free-t
 
 ## Not in 1.0
 
-- A personal variant (my last time, my streak). It needs the signed-in session shared with the widget (an App Group
-  + Keychain sharing on iOS), so it is not built.
+- A personal variant on iOS: built on Android (above, "Personal widget"); iOS needs an App Group + Keychain sharing.
 - Lock-screen accessories were built (iOS rectangular + inline) but checked only in the build. They were not placed on
   a simulator lock screen.

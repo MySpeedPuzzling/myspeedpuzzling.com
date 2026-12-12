@@ -22,7 +22,8 @@ readonly final class InsightsRow
     /**
      * @param null|float $ratio time ÷ the puzzle's median solo time
      * @param null|float $form your usual then: median ratio of your boxed first tries within ±75 days
-     * @param null|float $residual ratio ÷ form ÷ the community's learning factor - 1.0 = exactly your usual
+     * @param null|float $residual ratio ÷ form ÷ the community's learning factor (a repeat also ÷ your own repeat gain,
+     *                              InsightsRowsPreparer::ownRepeatGains()) - 1.0 = exactly your usual
      * @param string $solveDate Y-m-d - the date you gave, else the logging day in your zone (UTC without one)
      * @param int $weekday ISO-8601 day of solveDate; NO_WEEKDAY for a result known to its month or year only
      * @param null|int $daysSincePrevious days since the previous solo result's solve day, null for the first result

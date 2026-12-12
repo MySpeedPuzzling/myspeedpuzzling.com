@@ -12228,7 +12228,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 výsledek, nejrychlejší proti obvyklému tempu první|[2,4]%segment%: %count% výsledky, nejrychlejší proti obvyklému tempu první|[0,Inf[%segment%: %count% výsledků, nejrychlejší proti obvyklému tempu první"
             more: "{1}a 1 další|[2,4]a %count% další|[0,Inf[a %count% dalších"
-        note: "Každý řádek porovnává tyto výsledky s vaším obvyklým tempem v té době, bez vlivu obtížnosti puzzle a vašeho zlepšování. Pruh ukazuje pravděpodobné rozmezí: krátký pruh znamená, že si jsme jistí, dlouhý ještě ne. Řádky s méně než 5 výsledky vynecháváme a silnou či slabší stránkou se řádek stane, až celé rozmezí leží za ±1,5 % a stojí na 10 výsledcích."
+        note: "0 je vaše vlastní obvyklé tempo, ne ostatní puzzleři. Každý čas nejdřív porovnáme s mediánem sólo časů daného puzzle (tím odpadne obtížnost puzzle), pak se středem vašich prvních pokusů z doby asi 2½ měsíce před ním i po něm, takže odpadne i vaše zlepšování; opakované skládání porovnáváme s tím, o kolik se při opakování obvykle zrychlíte. Pruh ukazuje pravděpodobné rozmezí: krátký pruh znamená, že si jsme jistí, dlouhý ještě ne. Řádky s méně než 5 výsledky vynecháváme a silnou či slabší stránkou se řádek stane, až celé rozmezí leží za ±1,5 % a stojí na 10 výsledcích."
     skill_group:
         brand: "Značka"
         pieces: "Počet dílků"
@@ -12359,6 +12359,7 @@ insights:
             title: "Zpomalí vás pauza?"
             text: "{0}Vaše tempo po pauzách, v jednotlivé dny a podle denní doby.|{1}Vaše tempo po pauzách, v jednotlivé dny a podle denní doby - 1 váš výsledek přišel po pauze dvou a více týdnů.|[2,4]Vaše tempo po pauzách, v jednotlivé dny a podle denní doby - %count% vaše výsledky přišly po pauze dvou a více týdnů.|[5,Inf[Vaše tempo po pauzách, v jednotlivé dny a podle denní doby - %count% vašich výsledků přišlo po pauze dvou a více týdnů."
         note_logged: "Denní doba je chvíle, kdy jste výsledek zapsali ve stejný den, kdy jste ho složili."
+        note_baseline: "0 % je vaše vlastní obvyklé tempo, ne ostatní puzzleři: stejné srovnání jako u silných a slabších stránek. + znamená rychleji než obvykle, − pomaleji."
         note_no_zone: "Nastavte si časové pásmo a uvidíte své tempo podle denní doby."
         set_zone: "Nastavit časové pásmo"
     break:
@@ -12629,6 +12630,7 @@ insights:
             curve: "Vaše tempo na %pieces% dílcích se změnilo z %first% na %now% (prvních pokusů: %count%): %change%."
             typical: "Typický puzzler je po stejném počtu prvních pokusů zhruba o %percent% % rychlejší."
             plateau: "Od %date% se drží v rozmezí 2 % (prvních pokusů: %count%)."
+            average_puzzle: "Na puzzle průměrné obtížnosti se změnilo z %first% na %now%: %change%."
         change:
             faster: "o %percent% % rychleji"
             slower: "o %percent% % pomaleji"
@@ -12637,6 +12639,9 @@ insights:
         legend:
             you: "Vaše tempo (%pieces% dílků)"
             typical: "Typický puzzler ze stejného startu"
+            average_puzzle: "Vaše tempo na puzzle průměrné obtížnosti"
+        note_average: "Vaše tempo je střed vašich prvních pokusů v tomto počtu dílků, takže ho posune série lehkých nebo těžkých puzzle. Plná čára obtížnost každého puzzle odečítá: je to vaše tempo na puzzle průměrné obtížnosti (puzzle zatím bez hodnocení obtížnosti v ní nejsou)."
+        note_average_typical: "Vaše tempo je střed vašich prvních pokusů v tomto počtu dílků, takže ho posune série lehkých nebo těžkých puzzle. Plná čára obtížnost každého puzzle odečítá: je to vaše tempo na puzzle průměrné obtížnosti (puzzle zatím bez hodnocení obtížnosti v ní nejsou). Typický puzzler začíná tam, kde začíná plná čára."
         other_sizes: "Další počty dílků"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 první pokus|[2,4]%first% → %now% · %count% první pokusy|[5,Inf[%first% → %now% · %count% prvních pokusů"
         jumps:

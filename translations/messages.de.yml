@@ -12230,7 +12230,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 Ergebnis, das schnellste gegenüber deinem üblichen Tempo zuerst|[0,Inf[%segment%: %count% Ergebnisse, die schnellsten gegenüber deinem üblichen Tempo zuerst"
             more: "{1}und 1 weiteres|[0,Inf[und %count% weitere"
-        note: "Jede Zeile vergleicht diese Ergebnisse mit deinem damaligen üblichen Tempo, ohne die Schwierigkeit des Puzzles und deinen Fortschritt. Der Balken ist der wahrscheinliche Bereich: ein kurzer Balken heißt, wir sind sicher, ein langer noch nicht. Zeilen mit weniger als 5 Ergebnissen fehlen, und eine Zeile wird erst zur Stärke oder Schwachstelle, wenn ihr ganzer Bereich jenseits von ±1,5 % liegt und sie auf 10 Ergebnissen beruht."
+        note: "0 ist dein eigenes übliches Tempo, nicht das anderer Puzzler. Jede Zeit wird zuerst mit der mittleren Solo-Zeit des Puzzles verglichen (das nimmt die Schwierigkeit heraus), dann mit der Mitte deiner eigenen ersten Versuche aus etwa 2½ Monaten davor und danach, sodass auch dein Fortschritt herausfällt; eine Wiederholung wird damit verglichen, wie viel du bei Wiederholungen sonst schneller wirst. Der Balken ist der wahrscheinliche Bereich: ein kurzer Balken heißt, wir sind sicher, ein langer noch nicht. Zeilen mit weniger als 5 Ergebnissen fehlen, und eine Zeile wird erst zur Stärke oder Schwachstelle, wenn ihr ganzer Bereich jenseits von ±1,5 % liegt und sie auf 10 Ergebnissen beruht."
     skill_group:
         brand: "Marke"
         pieces: "Teilezahl"
@@ -12361,6 +12361,7 @@ insights:
             title: "Bremst dich eine Pause?"
             text: "{0}Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit.|{1}Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit - 1 deiner Ergebnisse kam nach einer Pause von zwei Wochen oder mehr.|]1,Inf[Dein Tempo nach Pausen, an jedem Wochentag und nach Tageszeit - %count% deiner Ergebnisse kamen nach einer Pause von zwei Wochen oder mehr."
         note_logged: "Die Tageszeit ist der Zeitpunkt, an dem du ein Ergebnis am selben Tag eingetragen hast, an dem du es gelegt hast."
+        note_baseline: "0 % ist dein eigenes übliches Tempo, nicht das anderer Puzzler: derselbe Vergleich wie bei Stärken und Schwachstellen. + heißt schneller als sonst, − langsamer."
         note_no_zone: "Stell deine Zeitzone ein, um dein Tempo nach Tageszeit zu sehen."
         set_zone: "Zeitzone einstellen"
     break:
@@ -12631,6 +12632,7 @@ insights:
             curve: "Dein Tempo bei %pieces% Teilen ging über %count% erste Versuche von %first% auf %now%: %change%."
             typical: "Der typische Puzzler ist nach ebenso vielen ersten Versuchen etwa %percent% % schneller."
             plateau: "Seit %date% bleibt es innerhalb von 2 % (%count% erste Versuche)."
+            average_puzzle: "Auf einem Puzzle mittlerer Schwierigkeit ging es von %first% auf %now%: %change%."
         change:
             faster: "%percent% % schneller"
             slower: "%percent% % langsamer"
@@ -12639,6 +12641,9 @@ insights:
         legend:
             you: "Dein Tempo (%pieces% Teile)"
             typical: "Typischer Puzzler vom gleichen Start"
+            average_puzzle: "Dein Tempo auf einem Puzzle mittlerer Schwierigkeit"
+        note_average: "Dein Tempo ist die Mitte deiner ersten Versuche bei dieser Teilezahl, eine Reihe leichter oder schwerer Puzzles verschiebt es also. Die durchgezogene Linie nimmt die Schwierigkeit jedes Puzzles heraus: Sie ist dein Tempo auf einem Puzzle mittlerer Schwierigkeit (noch nicht eingestufte Puzzles fehlen darin)."
+        note_average_typical: "Dein Tempo ist die Mitte deiner ersten Versuche bei dieser Teilezahl, eine Reihe leichter oder schwerer Puzzles verschiebt es also. Die durchgezogene Linie nimmt die Schwierigkeit jedes Puzzles heraus: Sie ist dein Tempo auf einem Puzzle mittlerer Schwierigkeit (noch nicht eingestufte Puzzles fehlen darin). Der typische Puzzler startet dort, wo die durchgezogene Linie beginnt."
         other_sizes: "Andere Teilezahlen"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 erster Versuch|]1,Inf[%first% → %now% · %count% erste Versuche"
         jumps:

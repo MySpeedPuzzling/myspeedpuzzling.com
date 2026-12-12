@@ -12225,7 +12225,7 @@ insights:
         drill:
             title: "[0,1]%segment% : %count% résultat, le plus rapide face à votre rythme habituel d'abord|]1,Inf[%segment% : %count% résultats, les plus rapides face à votre rythme habituel d'abord"
             more: "[0,1]et %count% autre|]1,Inf[et %count% autres"
-        note: "Chaque ligne compare ces résultats à votre rythme habituel du moment, sans la difficulté du puzzle ni vos progrès. La barre est la plage probable : une barre courte veut dire que nous sommes sûrs, une longue pas encore. Les lignes de moins de 5 résultats sont omises, et une ligne ne devient point fort ou point faible que lorsque toute sa plage dépasse ±1,5 % et repose sur 10 résultats."
+        note: "0 correspond à votre propre rythme habituel, pas à celui des autres puzzleurs. Chaque temps est d'abord comparé au temps solo médian du puzzle (cela retire sa difficulté), puis au milieu de vos propres premiers essais d'environ 2 mois et demi avant et après, ce qui retire aussi vos progrès ; une répétition est comparée à ce que vous gagnez d'habitude en répétant. La barre est la plage probable : une barre courte veut dire que nous sommes sûrs, une longue pas encore. Les lignes de moins de 5 résultats sont omises, et une ligne ne devient point fort ou point faible que lorsque toute sa plage dépasse ±1,5 % et repose sur 10 résultats."
     skill_group:
         brand: "Marque"
         pieces: "Nombre de pièces"
@@ -12356,6 +12356,7 @@ insights:
             title: "Une pause vous ralentit-elle ?"
             text: "{0}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée.|{1}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - 1 de vos résultats est venu après une pause de deux semaines ou plus.|]1,Inf[Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - %count% de vos résultats sont venus après une pause de deux semaines ou plus."
         note_logged: "Le moment de la journée est celui où vous avez enregistré un résultat le jour même où vous l'avez fait."
+        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. + veut dire plus rapide que d'habitude, − plus lent."
         note_no_zone: "Réglez votre fuseau horaire pour voir votre rythme selon le moment de la journée."
         set_zone: "Régler le fuseau horaire"
     break:
@@ -12626,6 +12627,7 @@ insights:
             curve: "Votre rythme en %pieces% pièces est passé de %first% à %now% en %count% premiers essais : %change%."
             typical: "Le puzzleur typique est environ %percent% % plus rapide après autant de premiers essais."
             plateau: "Il reste dans une marge de 2 % depuis le %date% (%count% premiers essais)."
+            average_puzzle: "Sur un puzzle de difficulté moyenne, il est passé de %first% à %now% : %change%."
         change:
             faster: "%percent% % plus rapide"
             slower: "%percent% % plus lent"
@@ -12634,6 +12636,9 @@ insights:
         legend:
             you: "Votre rythme (%pieces% pièces)"
             typical: "Puzzleur typique, même départ"
+            average_puzzle: "Votre rythme sur un puzzle de difficulté moyenne"
+        note_average: "Votre rythme est le milieu de vos premiers essais pour ce nombre de pièces, donc une série de puzzles faciles ou difficiles le fait bouger. La ligne pleine retire la difficulté de chaque puzzle : c'est votre rythme sur un puzzle de difficulté moyenne (les puzzles pas encore évalués n'y comptent pas)."
+        note_average_typical: "Votre rythme est le milieu de vos premiers essais pour ce nombre de pièces, donc une série de puzzles faciles ou difficiles le fait bouger. La ligne pleine retire la difficulté de chaque puzzle : c'est votre rythme sur un puzzle de difficulté moyenne (les puzzles pas encore évalués n'y comptent pas). Le puzzleur typique part du même point que la ligne pleine."
         other_sizes: "Autres nombres de pièces"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 premier essai|]1,Inf[%first% → %now% · %count% premiers essais"
         jumps:

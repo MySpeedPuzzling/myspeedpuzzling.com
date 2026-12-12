@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Insights;
 
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\Insights\SkillMapBuilder;
+use SpeedPuzzling\Web\Value\InsightsSituation;
 use SpeedPuzzling\Web\Value\InsightsSkillGroup;
 use SpeedPuzzling\Web\Value\InsightsVerdict;
 
@@ -45,6 +46,23 @@ final class SkillMapBuilderTest extends TestCase
         // The dark pictures are the same fast results - image traits count like every other group
         $strengthGroups = array_map(static fn ($strength) => $strength->group, $map->strengths);
         self::assertContains(InsightsSkillGroup::ImageTraits, $strengthGroups);
+    }
+
+    public function testTheSituationGroupHasNoRepeatsRow(): void
+    {
+        $results = [
+            ...InsightsTestResults::series(12, 1.0),
+            ...InsightsTestResults::series(12, 1.0, overrides: ['firstAttempt' => false, 'attempt' => 2]),
+        ];
+        usort($results, static fn ($a, $b): int => $a->solvedAt <=> $b->solvedAt);
+
+        $map = (new SkillMapBuilder())->build(InsightsTestResults::rows($results));
+        $situation = array_values(array_filter($map->groups, static fn ($group) => $group->group === InsightsSkillGroup::Situation));
+
+        self::assertCount(1, $situation);
+        $keys = array_map(static fn ($segment) => $segment->key, $situation[0]->segments);
+        self::assertContains(InsightsSituation::FirstTries->value, $keys);
+        self::assertNotContains(InsightsSituation::Repeats->value, $keys, 'a repeat is measured against your own repeat gain - the learning curve answers how much that is');
     }
 
     public function testSegmentsNeedFiveResultsAndThePieceGroupTwoClasses(): void

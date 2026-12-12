@@ -12477,7 +12477,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 result, fastest against your usual first|[0,Inf[%segment%: %count% results, fastest against your usual first"
             more: "{1}and 1 more|[0,Inf[and %count% more"
-        note: "Each row compares those results with your usual pace at the time, after taking out puzzle difficulty and your improvement. The bar is the likely range: a short bar means we are sure, a long one not yet. Rows with fewer than 5 results are left out, and a row only becomes a strength or weak spot when its whole range sits beyond ±1.5% and it rests on 10 results."
+        note: "0 is your own usual, not other puzzlers. Each time is first set against the puzzle's median solo time (that takes puzzle difficulty out), then against the middle of your own first tries from about 2½ months either side of it, so your improvement is taken out too; a repeat is set against how much you usually gain on a repeat. The bar is the likely range: a short bar means we are sure, a long one not yet. Rows with fewer than 5 results are left out, and a row only becomes a strength or weak spot when its whole range sits beyond ±1.5% and it rests on 10 results."
     skill_group:
         brand: "Brand"
         pieces: "Piece count"
@@ -12608,6 +12608,7 @@ insights:
             title: "Does a break slow you down?"
             text: "{0}Your pace after breaks, on each weekday and by the time of day.|{1}Your pace after breaks, on each weekday and by the time of day - 1 of your results came after a break of two weeks or more.|]1,Inf[Your pace after breaks, on each weekday and by the time of day - %count% of your results came after a break of two weeks or more."
         note_logged: "The time of day is when you logged a result on the day you solved it."
+        note_baseline: "0 % is your own usual, not other puzzlers: the same comparison as in strengths and weak spots. + means faster than your usual there, − slower."
         note_no_zone: "Set your time zone to see your pace by the time of day."
         set_zone: "Set your time zone"
     break:
@@ -12878,6 +12879,7 @@ insights:
             curve: "Your %pieces%-piece pace went from %first% to %now% over %count% first tries: %change%."
             typical: "The typical puzzler is about %percent%% faster after as many first tries."
             plateau: "It has stayed within 2% since %date% (%count% first tries)."
+            average_puzzle: "On a puzzle of average difficulty it went from %first% to %now%: %change%."
         change:
             faster: "%percent%% faster"
             slower: "%percent%% slower"
@@ -12886,6 +12888,9 @@ insights:
         legend:
             you: "Your pace (%pieces% pieces)"
             typical: "Typical puzzler from the same start"
+            average_puzzle: "Your pace on a puzzle of average difficulty"
+        note_average: "Your pace is the middle of your first tries at this size, so a run of easy or hard puzzles moves it. The solid line takes each puzzle's difficulty out: it is your pace on a puzzle of average difficulty (puzzles not rated yet are left out of it)."
+        note_average_typical: "Your pace is the middle of your first tries at this size, so a run of easy or hard puzzles moves it. The solid line takes each puzzle's difficulty out: it is your pace on a puzzle of average difficulty (puzzles not rated yet are left out of it). The typical puzzler starts where the solid line starts."
         other_sizes: "Other piece counts"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 first try|]1,Inf[%first% → %now% · %count% first tries"
         jumps:

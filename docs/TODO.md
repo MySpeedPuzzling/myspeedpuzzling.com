@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
+
+- [ ] The puzzle median every ratio divides by (`puzzle_statistics.median_time_solo`) holds repeat times too, so a
+      puzzle many people repeat looks easier than it is (a first try there reads slower than it was). A stored first-try solo median would be the cleaner yardstick - schema change + the
+      statistics recalculation; measure how many puzzles it moves first.
+- [ ] Measure the improvement frame's "on an average puzzle" line on production (the largest pace histories) and note
+      it in computation.md §4c table.
+- [ ] A tester asked for an "only puzzles used at a competition" filter on the curve - the average-puzzle line answers
+      the difficulty skew; revisit if more players ask.
+
 ## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
 
 - [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the

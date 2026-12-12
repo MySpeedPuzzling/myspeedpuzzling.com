@@ -10,6 +10,13 @@ namespace SpeedPuzzling\Web\Value;
  */
 readonly final class InsightsCacheKey
 {
+    /**
+     * Bump with every change of what a cached part holds (a result class's shape or a calculation): entries of the
+     * old format are never asked for again - an older object unserialized into a newer class would miss properties.
+     * 2: the residual takes your own repeat gain out, the improvement curve's "on an average puzzle" line (2026-12-12).
+     */
+    public const int FORMAT = 2;
+
     public function __construct(
         public string $playerId,
         public int $generation,
@@ -25,7 +32,7 @@ readonly final class InsightsCacheKey
     {
         ksort($context);
 
-        return 'insights.' . $part . '.' . $this->playerId . '.' . $this->generation . '.' . $this->fingerprint . '.' . $this->viewer
+        return 'insights.v' . self::FORMAT . '.' . $part . '.' . $this->playerId . '.' . $this->generation . '.' . $this->fingerprint . '.' . $this->viewer
             . ($context !== [] ? '.' . substr(sha1(serialize($context)), 0, 16) : '');
     }
 }

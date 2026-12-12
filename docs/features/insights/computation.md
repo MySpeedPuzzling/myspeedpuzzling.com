@@ -218,7 +218,7 @@ the batch tables above and the player's own data, pure PHP after a fixed number 
 | Rating forecast | `RatingForecast::build(playerId, piecesCount = 500)` → `RatingForecastResult` | ≤ 10 | 62 ms |
 | Both in one part | `RatingModelLoader::load()` once, `RatingOpportunities::fromModel()` + `RatingForecast::forModel()` | ≤ 10 | 63 ms |
 | Re-solve radar | `ResolveRadar::build(playerId, pieces)` → `ResolveRadarResult` | 4 | 27 ms |
-| Improvement curve | `ImprovementCurve::build(playerId)` → `ImprovementCurveResult` | 1 | 15 ms |
+| Improvement curve | `ImprovementCurve::build(playerId, withAveragePuzzle)` → `ImprovementCurveResult` | 1 (2 with the "on an average puzzle" line, members) | 15 ms (the line: not measured on production yet) |
 | Rating over time | `RatingOverTime::build(playerId, from, to)` → `RatingOverTimeResult` | 1 | 3 ms |
 | Shelf picks | `ShelfPicks::build(playerId, isMember, pieces)` → `ShelfPicksResult` | ≤ 5 (1 for free players; was ≤ 7 before 6c) | 47 ms (before 6c) |
 | Cache key | `InsightsCache::keyFor(playerId)` | 2 | 1.5-5.6 ms (fingerprint ~1-3 ms) |
@@ -346,7 +346,22 @@ first:
 - `plateau`: the pace within ±2 % of today's for the last 20+ first tries spanning 60+ days (`since`), else null;
 - at 500 pieces the typical newcomer's curve from the same first pace (`ImprovementCurve::TYPICAL_500`: −4.5 / −7.6 /
   −12.2 / −15.0 / −21.0 % after 25 / 50 / 100 / 150 / 300 first tries, prediction-research.md §4; log-linear between,
-  nothing beyond 300) and `typicalChange` at the player's count next to `changeSinceFirst`.
+  nothing beyond 300) and `typicalChange` at the player's count next to `changeSinceFirst`;
+- **the pace on a puzzle of average difficulty** (`averagePuzzlePoints`, members only - free players see the lock; added
+  2026-12-12 after a tester's report: her first three puzzles were easy, the next ones hard, so her pace rose for
+  weeks and the typical newcomer from "the same start" ran far ahead of her). The pace is the weighted median of raw
+  first-try times, so the mix of puzzles moves it. The line is the same baseline rule
+  (`PlayerBaselineCalculator::weightedBaselineSeconds()`, ages to the k-th solve) over the same qualifying first
+  attempts (`qualifyingFirstAttemptsQuery()`, `GetInsightsPaceHistory::qualifyingFirstTries()`, one more statement)
+  with each time ÷ its puzzle's `difficulty_score` (1.0 = average difficulty); a puzzle not rated yet is left out of
+  this line only, a point needs 5 rated first tries; at most `AVERAGE_PUZZLE_MAX_POINTS` = 60 points (evenly spread
+  first-try counts + the last - each point is a median over every first try so far, so a 2,000-first-try player costs
+  60 × 2,000 weights, not 2,000²). The chart draws it as the solid red line and the pace as it was in light red under
+  it; the takeaway adds "On a puzzle of average difficulty it went from … to …". When the line starts with the pace
+  history (its first point = the first pace row's count), **the typical newcomer's curve starts from the line's first
+  pace** (`typicalFromAveragePuzzle`) - `TYPICAL_500` was measured on raw paces, where the first five puzzles' mix
+  averages out over many players; for one player it does not, so the start that is not set by a few easy (or hard)
+  puzzles is the fairer anchor. The note under the chart says so. It is a modest claim: "about", from one start.
 
 ### 4c.6 Rating over time
 
@@ -541,12 +556,27 @@ filters), the same definitions as the profile card (§6):
 - `ratio` = time ÷ puzzle median; `form` ("your usual") = the median ratio of your **boxed first tries** within ±75 days
   (`InsightsMath::rollingMedian()`, one sorted window sliding along both lists - O(n·w); the profile card now uses the
   same function); `residual` = ratio ÷ form ÷ the community learning factor (`LearningFactors`, the profile card's rule,
-  now shared too). 1.0 = exactly your usual, 0.9 = 10 % faster.
+  now shared too) - **and a repeat's ÷ your own repeat gain** (`InsightsRowsPreparer::ownRepeatGains()`, page only,
+  2026-12-12): per attempt 2 / 3 / 4+ the shrunk median (`ShrunkEffect`, n / (n + 8), from 5 results) of your boxed
+  repeats' community residuals, over all results before the filters. 1.0 = exactly your usual, 0.9 = 10 % faster.
+  Why: a tester's every split - weekdays, breaks, time of day, difficulty tiers, picture traits - read "slower than
+  your usual". Her first tries sat at her usual; her repeats well above it, because she gains less from a repeat than
+  the community's factor says (and the puzzles people repeat have their median pulled down by repeat times). About
+  half her results were repeats, so that one difference leaked into every row. A sample of players checked the same
+  day showed the same direction for most of them, so it is not one player's quirk. With the own gain taken out every split compares like with like; how much you
+  gain from a repeat is the learning curve's question (§8), so the skill map has no "Repeats" row any more. **The
+  profile card (§6) keeps the community factor**: its percentiles compare players with each other. Two consequences,
+  accepted on purpose: the Consistency section's spread (page residuals, own gain out - a repeat-gain mismatch no
+  longer widens it) sits next to the card's stored percentile (community residuals), so the two can differ a little
+  for a heavy repeater; and the monthly snapshot (§12: consistency, strengths, weak spots) uses the new residual from
+  this change on - months stored before used the old one (nothing reads the snapshots yet).
+  The puzzle median itself still holds repeat times (`puzzle_statistics.median_time_solo`); a first-try median would
+  be the cleaner yardstick (`docs/TODO.md`).
 - Solve day = the date you gave (`finished_at`), else the logging day in your zone (UTC without one); weekday of it;
   `daysSincePrevious` (to the latest earlier solve day, solo results only); `sameDayIndex`.
 - Time of day = `tracked_at` in `player.timezone` - only with a zone and only when the logging day is the solve day.
 - Situations ("why" chips, skill map): first try / repeat, at an event, weekend, after a break (> 14 days), second of the
-  day, unboxed.
+  day, unboxed. The skill map leaves "repeat" out (about usual by construction since the own repeat gain, above).
 
 ### 6. Splits (`SegmentEffect`) - skill map, habits, pairs later
 

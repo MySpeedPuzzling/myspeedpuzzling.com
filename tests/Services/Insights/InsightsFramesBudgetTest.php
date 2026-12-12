@@ -42,7 +42,7 @@ final class InsightsFramesBudgetTest extends KernelTestCase
         'top row, free' => 10,
         're-solve radar' => 5,
         'pairs & teams' => 5,
-        'improvement, member' => 3,
+        'improvement, member' => 4,
         'improvement, free' => 2,
     ];
 

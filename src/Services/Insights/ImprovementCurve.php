@@ -11,13 +11,18 @@ use SpeedPuzzling\Web\Results\Insights\PaceHistoryRow;
 use SpeedPuzzling\Web\Results\Insights\PaceJump;
 use SpeedPuzzling\Web\Results\Insights\PacePlateau;
 use SpeedPuzzling\Web\Results\Insights\PacePoint;
+use SpeedPuzzling\Web\Results\Insights\QualifyingFirstTry;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerBaselineCalculator;
 use SpeedPuzzling\Web\Results\Insights\TypicalPacePoint;
 
 /**
  * "Am I getting better, and when did it happen?" from the pace history (docs/features/insights/computation.md §4c.5,
  * prediction-research.md §4): the pace curve per piece count, the biggest jumps (a solve that moved the pace more
  * than 3 % faster at once, with that solve and its puzzle), a plateau (the pace within ±2 % of today's for 20+ first
- * tries over 60+ days) and, at 500 pieces, the typical newcomer's curve from the same first pace. One statement.
+ * tries over 60+ days) and, at 500 pieces, the typical newcomer's curve from the same first pace. One statement - two
+ * with the "on an average puzzle" line (members): the pace is the weighted median of raw first-try times, so a run of
+ * easy or hard puzzles moves it; that line is the same baseline rule (PlayerBaselineCalculator::weightedBaselineSeconds())
+ * over each first try's time ÷ its puzzle's difficulty score, i.e. the pace on a puzzle of average difficulty.
  */
 readonly final class ImprovementCurve
 {
@@ -35,20 +40,40 @@ readonly final class ImprovementCurve
      */
     public const array TYPICAL_500 = [5 => 0.0, 25 => -0.045, 50 => -0.076, 100 => -0.122, 150 => -0.150, 300 => -0.210];
 
+    /** The "on an average puzzle" line: at most this many points (evenly spread first tries + the last), each a weighted median over the first tries so far */
+    public const int AVERAGE_PUZZLE_MAX_POINTS = 60;
+
     public function __construct(
         private GetInsightsPaceHistory $getInsightsPaceHistory,
+        private PlayerBaselineCalculator $baselineCalculator,
     ) {
     }
 
-    public function build(string $playerId): ImprovementCurveResult
+    /**
+     * @param bool $withAveragePuzzle the "on an average puzzle" line too (one more statement - only members see the curve)
+     */
+    public function build(string $playerId, bool $withAveragePuzzle = false): ImprovementCurveResult
     {
-        return self::fromRows($this->getInsightsPaceHistory->forPlayer($playerId));
+        $rows = $this->getInsightsPaceHistory->forPlayer($playerId);
+
+        if ($withAveragePuzzle === false || $rows === []) {
+            return self::fromRows($rows);
+        }
+
+        return self::fromRows(
+            $rows,
+            $this->getInsightsPaceHistory->qualifyingFirstTries($playerId),
+            $this->baselineCalculator->weightedBaselineSeconds(...),
+        );
     }
 
     /**
      * @param list<PaceHistoryRow> $rows by piece count, in time order
+     * @param list<QualifyingFirstTry> $firstTries by piece count, in solve order (GetInsightsPaceHistory::qualifyingFirstTries())
+     * @param null|callable(non-empty-list<array{seconds: int, solved_at: \DateTimeImmutable}>, \DateTimeImmutable): int $weightedBaseline
+     *        the one baseline rule (PlayerBaselineCalculator::weightedBaselineSeconds()); null = no "on an average puzzle" line
      */
-    public static function fromRows(array $rows): ImprovementCurveResult
+    public static function fromRows(array $rows, array $firstTries = [], null|callable $weightedBaseline = null): ImprovementCurveResult
     {
         /** @var array<int, non-empty-list<PaceHistoryRow>> $bySize */
         $bySize = [];
@@ -57,10 +82,18 @@ readonly final class ImprovementCurve
             $bySize[$row->piecesCount][] = $row;
         }
 
+        /** @var array<int, list<QualifyingFirstTry>> $firstTriesBySize */
+        $firstTriesBySize = [];
+
+        foreach ($firstTries as $firstTry) {
+            $firstTriesBySize[$firstTry->piecesCount][] = $firstTry;
+        }
+
         $sizes = [];
 
         foreach ($bySize as $piecesCount => $sizeRows) {
-            $sizes[] = self::size($piecesCount, $sizeRows);
+            $averagePuzzle = $weightedBaseline !== null ? self::averagePuzzlePoints($firstTriesBySize[$piecesCount] ?? [], $weightedBaseline) : [];
+            $sizes[] = self::size($piecesCount, $sizeRows, $averagePuzzle);
         }
 
         usort($sizes, static fn (ImprovementCurveSize $a, ImprovementCurveSize $b): int => $b->firstTries <=> $a->firstTries ?: $a->piecesCount <=> $b->piecesCount);
@@ -99,9 +132,63 @@ readonly final class ImprovementCurve
     }
 
     /**
-     * @param non-empty-list<PaceHistoryRow> $rows
+     * The pace on a puzzle of average difficulty after the k-th qualifying first try: the weighted median (ages to the
+     * k-th solve, like the pace history) of time ÷ difficulty score over the rated first tries 1..k - from
+     * PlayerBaselineCalculator::MINIMUM_SOLVE_COUNT rated ones on; a puzzle not rated yet has no difficulty to take
+     * out, so it is left out of this line only. At most AVERAGE_PUZZLE_MAX_POINTS points (each one a median over all
+     * first tries so far).
+     *
+     * @param list<QualifyingFirstTry> $firstTries one piece count, in solve order
+     * @param callable(non-empty-list<array{seconds: int, solved_at: \DateTimeImmutable}>, \DateTimeImmutable): int $weightedBaseline
+     * @return list<PacePoint> x = first tries so far (the pace history's qualifying count)
      */
-    private static function size(int $piecesCount, array $rows): ImprovementCurveSize
+    public static function averagePuzzlePoints(array $firstTries, callable $weightedBaseline): array
+    {
+        $count = count($firstTries);
+        $from = PlayerBaselineCalculator::MINIMUM_SOLVE_COUNT;
+
+        if ($count < $from) {
+            return [];
+        }
+
+        // Evenly spread first-try counts from the 5th to the last
+        $counts = [];
+        $span = $count - $from;
+        $points = min(self::AVERAGE_PUZZLE_MAX_POINTS, $span + 1);
+
+        for ($i = 0; $i < $points; $i++) {
+            $counts[$points === 1 ? $count : $from + (int) round($i * $span / ($points - 1))] = true;
+        }
+
+        $result = [];
+        $rated = [];
+        $index = 0;
+
+        foreach (array_keys($counts) as $k) {
+            for (; $index < $k; $index++) {
+                $firstTry = $firstTries[$index];
+
+                if ($firstTry->difficultyScore !== null && $firstTry->difficultyScore > 0 && $firstTry->seconds > 0) {
+                    $rated[] = ['seconds' => (int) round($firstTry->seconds / $firstTry->difficultyScore), 'solved_at' => $firstTry->solvedAt];
+                }
+            }
+
+            if ($rated === [] || count($rated) < $from) {
+                continue;
+            }
+
+            $at = $firstTries[$k - 1]->solvedAt;
+            $result[] = new PacePoint($at, $k, $weightedBaseline($rated, $at));
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param non-empty-list<PaceHistoryRow> $rows
+     * @param list<PacePoint> $averagePuzzle the "on an average puzzle" line (averagePuzzlePoints())
+     */
+    private static function size(int $piecesCount, array $rows, array $averagePuzzle = []): ImprovementCurveSize
     {
         $first = $rows[0];
         $last = $rows[count($rows) - 1];
@@ -139,10 +226,19 @@ readonly final class ImprovementCurve
         $typicalCurve = [];
         $typicalChange = null;
 
-        if ($piecesCount === 500 && $first->baselineSeconds > 0) {
+        $averagePuzzle = count($averagePuzzle) >= 2 ? $averagePuzzle : [];
+        $averageFirst = $averagePuzzle[0] ?? null;
+        $averageLast = $averagePuzzle !== [] ? $averagePuzzle[count($averagePuzzle) - 1] : null;
+        // The typical newcomer starts where you started on a puzzle of average difficulty when that line starts with
+        // the pace history (the first first tries' own difficulty no longer sets the start - an easy first few made
+        // every later pace look like falling behind); else from the first pace as it was
+        $typicalFromAveragePuzzle = $averageFirst !== null && $averageFirst->firstTries === $first->qualifyingCount && $averageFirst->paceSeconds > 0;
+        $typicalStart = $typicalFromAveragePuzzle ? $averageFirst->paceSeconds : $first->baselineSeconds;
+
+        if ($piecesCount === 500 && $typicalStart > 0) {
             foreach (self::TYPICAL_500 as $count => $change) {
                 if ($count >= $first->qualifyingCount && $count <= $last->qualifyingCount) {
-                    $typicalCurve[] = new TypicalPacePoint($count, (int) round($first->baselineSeconds * (1.0 + $change)));
+                    $typicalCurve[] = new TypicalPacePoint($count, (int) round($typicalStart * (1.0 + $change)));
                 }
             }
 
@@ -162,6 +258,11 @@ readonly final class ImprovementCurve
             jumpsCount: $jumpsCount,
             stepsCount: $steps,
             plateau: self::plateau($rows),
+            averagePuzzlePoints: $averagePuzzle,
+            averagePuzzleChange: $averageFirst !== null && $averageLast !== null && $averageFirst->paceSeconds > 0
+                ? $averageLast->paceSeconds / $averageFirst->paceSeconds - 1.0
+                : null,
+            typicalFromAveragePuzzle: $typicalFromAveragePuzzle && $typicalCurve !== [],
         );
     }
 

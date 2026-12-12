@@ -246,7 +246,7 @@ case "$command" in
 
     test)
         require_postgres
-        heavy test sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/paratest --testsuite "Project Test Suite" --processes='"$TEST_PROCESSES"' "$@"' paratest "$@"
+        heavy test sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/paratest --testsuite "Project Test Suite" --processes='"$TEST_PROCESSES"' --max-batch-size=100 "$@"' paratest "$@"
         ;;
 
     phpunit)
@@ -305,7 +305,7 @@ case "$command" in
             php bin/console cache:warmup --no-optional-warmers -q
             vendor/bin/phpstan --memory-limit=2G analyse --no-progress
             echo "== tests"
-            DATABASE_URL="$TEST_DATABASE_URL" vendor/bin/paratest --testsuite "Project Test Suite" --processes='"$TEST_PROCESSES"'
+            DATABASE_URL="$TEST_DATABASE_URL" vendor/bin/paratest --testsuite "Project Test Suite" --processes='"$TEST_PROCESSES"' --max-batch-size=100
             echo "== doctrine:schema:validate"
             DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=test php bin/console doctrine:schema:validate
             echo "== cache:warmup"

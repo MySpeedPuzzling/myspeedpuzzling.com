@@ -110,8 +110,11 @@ jobs:
           with:
               name: test-run-history
               path: .phpunit.cache
-      # Each worker gets its own clone of the test database - see tests/bootstrap.php
-      -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/4 --shard-test-distribution=duration --order-by=duration-descending --log-junit var/junit.xml
+      # Each worker gets its own clone of the test database - see tests/bootstrap.php. A worker starts afresh after
+      # 100 test classes (--max-batch-size counts test files): it keeps ~0.1 MB per class plus one-time caches
+      # (PHPStan's container in the rule tests ~100 MB, API Platform's metadata ~40 MB) - a worker of a whole local
+      # run reached ~500 of its 512 MB and crashed now and then (2026-12-12, docs/ci-pipeline.md "Test suite speed")
+      -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/4 --shard-test-distribution=duration --order-by=duration-descending --max-batch-size=100 --log-junit var/junit.xml
       # The durations for the next runs (test-history-save, main only); on a PR it shows which classes made a
       # shard slow
       -   if: always()

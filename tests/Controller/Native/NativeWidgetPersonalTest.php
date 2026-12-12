@@ -116,8 +116,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $this->me($browser, $token);
 
         // Valid for VALID_DAYS whole UTC days after today; the day after that it is refused
-        $clock = self::getContainer()->get(\Psr\Clock\ClockInterface::class);
-        self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
+        $clock = self::getContainer()->get(\Symfony\Component\Clock\ClockInterface::class);
         $clock->sleep(NativeWidgetToken::VALID_DAYS * 86400);
         $this->me($browser, $token);
 

@@ -22,7 +22,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * The reveal on the stopwatch start (RoundStopwatchReveal): a reveal still ahead from an earlier countdown is withdrawn
  * first - always, ticked or not, so moving a countdown never reveals at its old moment - then "Reveal the puzzles"
- * (ScheduleRoundStart::$revealPuzzles) sets the new start's moment: hidden until the countdown ends.
+ * (ScheduleRoundStart::$revealPuzzles) sets the new start's moment (+ the round's stopwatch reveal delay): hidden until
+ * the countdown ends and the delay has passed.
  */
 #[AsMessageHandler]
 readonly final class ScheduleRoundStartHandler

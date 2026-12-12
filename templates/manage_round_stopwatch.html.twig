@@ -52,7 +52,7 @@
              data-stopwatch-phase="{{ phase }}"{% if stopwatch_reveal is not empty %}
              data-action="submit->round-stopwatch-reveal#submit"
              data-round-stopwatch-reveal-hash-value="{{ stopwatch_reveal_hash }}"
-             data-round-stopwatch-reveal-confirm-value="{{ 'competition_toolkit.reveal_stopwatch.confirm'|trans({'%count%': stopwatch_reveal|length}) }}"
+             data-round-stopwatch-reveal-confirm-value="{{ (round.stopwatchRevealDelayMinutes > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.confirm' : 'competition_toolkit.reveal_stopwatch.confirm')|trans({'%count%': stopwatch_reveal|length, '%minutes%': round.stopwatchRevealDelayMinutes}) }}"
              data-round-stopwatch-reveal-suffix-value="{{ 'competition_toolkit.reveal_stopwatch.button_suffix'|trans({'%count%': stopwatch_reveal|length}) }}"{% endif %}
         >
             <div class="card-body">

@@ -62,6 +62,10 @@ final class EventWizardPuzzleFormData
         // The three choices of the round edit form (reliability hardening T1) - CompetitionRoundFormData::FORMAT_CHOICE_*:
         // "Solve all N" is `pick` with K = the round's puzzles, set by the controller (a puzzle added on this submit counts)
         public string $puzzleFormatChoice = CompetitionRoundFormData::FORMAT_CHOICE_TOTAL,
+        // The round's stopwatch reveal delay - minutes after the stopwatch start with "Reveal the puzzles" ticked (0 = at
+        // the start); on the form with the stopwatch reveal only, saved when a secret puzzle uses it
+        #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
+        public null|int $stopwatchRevealDelayMinutes = null,
     ) {
     }
 

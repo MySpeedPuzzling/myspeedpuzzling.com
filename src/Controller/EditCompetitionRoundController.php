@@ -184,6 +184,8 @@ final class EditCompetitionRoundController extends AbstractController
                         // Null = keep (the form without the toolkit field)
                         puzzleFormat: $form->has('puzzleFormat') ? $data->puzzleFormat : null,
                         puzzlesToSolve: $form->has('puzzleFormat') && $data->puzzleFormat === RoundPuzzleFormat::Pick ? $data->puzzlesToSolve : null,
+                        // Read by the next stopwatch start only - no confirmation (that start's own names the delay)
+                        stopwatchRevealDelayMinutes: $data->stopwatchRevealDelayMinutes,
                     ));
 
                     // The handler worked on freshly read rows - read the round again for the flash

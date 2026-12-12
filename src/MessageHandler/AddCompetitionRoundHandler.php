@@ -34,6 +34,7 @@ readonly final class AddCompetitionRoundHandler
 
         // Checked before anything is created - the entity's constructor checks the range too
         RoundPuzzleReveal::assertValidDelay($message->revealDelayMinutes);
+        RoundPuzzleReveal::assertValidDelay($message->stopwatchRevealDelayMinutes);
         if (ParticipantRules::isValidTeamSize($teamSize) === false) {
             throw new \InvalidArgumentException('A team size is 2 to 20 people.');
         }
@@ -58,6 +59,7 @@ readonly final class AddCompetitionRoundHandler
             revealDelayMinutes: $message->revealDelayMinutes,
             teamSize: $teamSize,
             startTimeKnown: $message->startTimeKnown,
+            stopwatchRevealDelayMinutes: $message->stopwatchRevealDelayMinutes,
         );
 
         $this->competitionRoundRepository->save($round);

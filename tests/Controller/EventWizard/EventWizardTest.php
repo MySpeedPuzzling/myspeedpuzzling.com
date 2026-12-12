@@ -387,12 +387,17 @@ final class EventWizardTest extends WebTestCase
         // No format question before the round has a puzzle
         self::assertSelectorNotExists('[data-event-wizard-format]');
 
+        // The round's optional stopwatch reveal delay sits under the choice - 0 until set
+        self::assertSame('0', $crawler->filter('[data-stopwatch-reveal-delay] input[name="event_wizard_puzzle_form[stopwatchRevealDelayMinutes]"]')->attr('value'));
+
         $this->submitPuzzle($crawler, [
             'minutesLimit' => '60',
             'hideUntilRoundStarts' => true,
             'revealMode' => 'stopwatch',
+            'stopwatchRevealDelayMinutes' => '7',
         ]);
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/extras', 303);
+        self::assertSame(7, $this->dbInt('SELECT stopwatch_reveal_delay_minutes FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
 
         $roundPuzzle = $this->database()->fetchAssociative(
             'SELECT crp.* FROM competition_round_puzzle crp JOIN competition_round cr ON cr.id = crp.round_id WHERE cr.competition_id = :id',
@@ -408,7 +413,7 @@ final class EventWizardTest extends WebTestCase
         // Review names every inferred value, the secret's reveal included
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-event-wizard-review-puzzles]', 'revealed when you start the stopwatch');
+        self::assertSelectorTextContains('[data-event-wizard-review-puzzles]', 'revealed 7 min after you start the stopwatch');
         self::assertSelectorTextContains('[data-event-wizard-review-round]', 'Solo');
         self::assertSelectorTextContains('[data-event-wizard-review-round]', 'Czechia Time');
     }

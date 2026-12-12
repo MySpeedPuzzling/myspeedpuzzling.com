@@ -18,6 +18,10 @@ final class EventWizardPuzzlesFormData
     public bool $secret = false;
     public RoundPuzzleReveal $revealMode = RoundPuzzleReveal::Automatic;
     public PuzzleHideMode $hideMode = PuzzleHideMode::Entirely;
+    // The stopwatch reveal delay for every round getting a puzzle revealed at its stopwatch start - minutes after the
+    // start with "Reveal the puzzles" ticked (0 = at the start); empty = each round keeps its own
+    #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
+    public null|int $stopwatchRevealDelayMinutes = null;
 
     /**
      * @param array<string, EventWizardPuzzlesRowFormData> $rows

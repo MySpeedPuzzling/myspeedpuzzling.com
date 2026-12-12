@@ -138,15 +138,26 @@ readonly final class SecretRevealPreview
     /**
      * A stopwatch start with "Reveal the puzzles" ticked (StartRoundStopwatch / ScheduleRoundStart): the round's rows
      * waiting for it (RoundPuzzleReveal::Stopwatch, still hidden - with no moment, or with one still ahead from a
-     * countdown that will be withdrawn first), each with how far it comes out (scope, judged at $now). revealsAt is
-     * null = "at the start" (the moment is the start's: now, or the one typed in), previousRevealsAt = the moment it
-     * waits for now (null = none) - so a page opened before a countdown was scheduled or moved confirms nothing.
+     * countdown or a delay that will be withdrawn first), each with how far it comes out (scope, judged at the moment a
+     * start now would reveal it: now + the round's stopwatch reveal delay - RoundPuzzleReveal::stopwatchRevealAt()).
+     * revealsAt is null = "at the start (+ the delay)" (the moment is the start's: now, or the one typed in),
+     * previousRevealsAt = the moment it waits for now (null = none) - so a page opened before a countdown was scheduled
+     * or moved confirms nothing. The delay itself is part of stopwatchStartHash().
      *
      * @return list<RevealedPuzzle>
      */
     public function byStopwatchStart(CompetitionRound $round, null|DateTimeImmutable $now = null): array
     {
         $now ??= $this->clock->now();
+
+        return $this->waitingForTheStopwatch($round, $now, RoundPuzzleReveal::stopwatchRevealAt($now, $round->stopwatchRevealDelayMinutes));
+    }
+
+    /**
+     * @return list<RevealedPuzzle>
+     */
+    private function waitingForTheStopwatch(CompetitionRound $round, DateTimeImmutable $now, DateTimeImmutable $outFrom): array
+    {
         $revealed = [];
 
         foreach ($round->roundPuzzles as $row) {
@@ -154,8 +165,8 @@ readonly final class SecretRevealPreview
                 continue;
             }
 
-            $after = $this->secretPuzzleHides->hideOf($row->puzzle, [], [], [$round->id->toString() => $now]);
-            $revealed[] = self::scopedItem($row, null, $row->revealAt, $after, $now);
+            $after = $this->secretPuzzleHides->hideOf($row->puzzle, [], [], [$round->id->toString() => $outFrom]);
+            $revealed[] = self::scopedItem($row, null, $row->revealAt, $after, $outFrom);
         }
 
         usort($revealed, static fn (array $a, array $b): int => [$a['name'], $a['id']] <=> [$b['name'], $b['id']]);
@@ -197,8 +208,11 @@ readonly final class SecretRevealPreview
      */
     public function byRevealingWhatTheStopwatchMissed(CompetitionRound $round): array
     {
+        $now = $this->clock->now();
+
+        // Revealed right away (RevealPuzzlesTheStopwatchMissed) - the stopwatch reveal delay is for a start only
         return array_values(array_filter(
-            $this->byStopwatchStart($round),
+            $this->waitingForTheStopwatch($round, $now, $now),
             static fn (array $item): bool => $item['previousRevealsAt'] === null,
         ));
     }
@@ -219,18 +233,26 @@ readonly final class SecretRevealPreview
     /**
      * What the organiser confirmed by ticking "Reveal the puzzles" (R-review-and-plan.md §2.1): the list (hash()) AND the
      * round's stopwatch as the page showed it - a countdown scheduled, moved or called off meanwhile asks again, even
-     * when the list itself reads the same.
+     * when the list itself reads the same - AND the round's stopwatch reveal delay the page named: a delay shortened
+     * meanwhile (say 10 minutes -> 0) asks again, never reveals earlier than the organiser said yes to. A delay of 0 adds
+     * nothing, so a page rendered before the delay existed still confirms (blue-green deploy).
      *
      * @param list<RevealedPuzzle> $revealed
      */
     public static function stopwatchStartHash(array $revealed, CompetitionRound $round): string
     {
-        return hash('sha256', implode('|', [
+        $parts = [
             self::hash($revealed),
             $round->stopwatchStatus ?? '',
             $round->stopwatchStartedAt !== null ? (string) $round->stopwatchStartedAt->getTimestamp() : '',
             $round->stopwatchStoppedAt !== null ? (string) $round->stopwatchStoppedAt->getTimestamp() : '',
-        ]));
+        ];
+
+        if ($round->stopwatchRevealDelayMinutes !== RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES) {
+            $parts[] = 'delay:' . $round->stopwatchRevealDelayMinutes;
+        }
+
+        return hash('sha256', implode('|', $parts));
     }
 
     /**

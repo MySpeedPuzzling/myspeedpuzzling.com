@@ -24,6 +24,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * "Reveal the puzzles" ticked (StartRoundStopwatch::$revealPuzzles): the round's puzzles waiting for the stopwatch
  * start come out at this moment (the resume moment for a paused clock) - only for the list the organiser confirmed,
  * never for a start that changes nothing (already running). Unticked: nothing is revealed (RoundStopwatchReveal).
+ * With the round's stopwatch reveal delay they come out that many minutes after this moment (a stop, pause or reset
+ * before then takes the reveal back).
  */
 #[AsMessageHandler]
 readonly final class StartRoundStopwatchHandler

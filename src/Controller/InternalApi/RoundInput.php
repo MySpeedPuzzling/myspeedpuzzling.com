@@ -25,6 +25,10 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * `revealDelayMinutes` - when the round's secret puzzles with an automatic reveal come out, whole minutes after its
  * start (0..RoundPuzzleReveal::MAX_DELAY_MINUTES).
  *
+ * `stopwatchRevealDelayMinutes` - when the round's secret puzzles with a stopwatch reveal come out, whole minutes after
+ * the stopwatch start with "Reveal the puzzles" ticked (0..RoundPuzzleReveal::MAX_DELAY_MINUTES, 0 = at the start, the
+ * default). Read by the next start only - a reveal moment already written never moves.
+ *
  * `teamSize` - how many people a team of a team round is expected to have (2..20, null = not set) - a hint for the
  * participants sheet, never a limit; ignored for solo and pair rounds.
  */
@@ -40,6 +44,7 @@ final class RoundInput
         'badgeTextColor',
         'resultsLink',
         'revealDelayMinutes',
+        'stopwatchRevealDelayMinutes',
         'teamSize',
     ];
 
@@ -114,6 +119,10 @@ final class RoundInput
 
         if ($input->has('revealDelayMinutes')) {
             $data->revealDelayMinutes = $input->int('revealDelayMinutes', required: true, minimum: 0, maximum: RoundPuzzleReveal::MAX_DELAY_MINUTES);
+        }
+
+        if ($input->has('stopwatchRevealDelayMinutes')) {
+            $data->stopwatchRevealDelayMinutes = $input->int('stopwatchRevealDelayMinutes', required: true, minimum: 0, maximum: RoundPuzzleReveal::MAX_DELAY_MINUTES);
         }
 
         return $startsAt;

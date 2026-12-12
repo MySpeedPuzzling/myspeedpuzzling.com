@@ -544,6 +544,40 @@ round with no such row, e.g. a stale page). Translations go in the existing `com
 - **Internal API**: `revealMode` output can be `stopwatch`, with `revealsAt` null until the start.
   `docs/features/internal-api.md` adds the value. The API never starts stopwatches, so there is nothing else to add.
 
+### 4.3a Optional delay after the start (2026-12-12)
+
+Jan: "Timer start + delay on top - the delay optional." The round's secret puzzles of mode `stopwatch` may come out
+N minutes **after** the start with the tick, instead of at it.
+
+- **Per round, not per puzzle**: `competition_round.stopwatch_reveal_delay_minutes` (INT, default `0`, range
+  `0..RoundPuzzleReveal::MAX_DELAY_MINUTES` = 240). One start = one confirmed moment for the whole ticked list; it
+  mirrors the automatic reveal's per-round `reveal_delay_minutes` (a separate column - that one keeps its default 10).
+  `0` = today's behaviour, statement for statement.
+- **The moment is computed only in `RoundPuzzleReveal::stopwatchRevealAt($start, $delay)`** (= start + delay), called by
+  `RoundStopwatchReveal::revealAt()` (the delay read from the locked round) and `SecretRevealPreview` (scope judged at
+  start + delay). The start writes start + delay into `reveal_at`; every reader (SQL `sqlRevealAt`, `SecretPuzzleHides`
+  → `hide_until`, `SecretPuzzleAccess` → the hidden-result release, `RoundPuzzlesVisibleNow` → `nextRevealAtMs` on every
+  timer screen, overlay, competitor page and judge page) follows the stored moment, so nothing else changed. A scheduled
+  start writes its moment + delay.
+- **Stop, pause, reset, cancel or reschedule within the delay take the reveal back** - the unchanged `withdrawFuture`
+  rule (a `reveal_at` still in the future is withdrawn). The puzzles then stay hidden until the next start with the tick
+  (which writes resume + delay - always later) or "Reveal now". Never earlier than start + delay, and the delay doubles
+  as an undo window for a false start. After the moment nothing is ever hidden again.
+- **A delay change never moves a moment already written**; it counts from the next start. No confirmation needed
+  (nothing moves earlier).
+- **Confirmation**: `SecretRevealPreview::stopwatchStartHash()` includes the delay when it is not 0 (pages from before
+  stay valid); a delay shortened after the page was shown → `RevealChangedMeanwhile`, nothing starts.
+- Where it is set: the round form ("Reveal at the stopwatch start: minutes after the start (optional)", `#stopwatch-reveal-delay`,
+  linked from the round puzzles page next to the option), the event wizard (under the stopwatch choice, one round or the
+  grid - only rounds that get a stopwatch puzzle take it), internal API `stopwatchRevealDelayMinutes` on round create /
+  `PATCH` / answers. Duplicate copies it. Texts with the delay: the checkbox, its confirm and help, "Coming out at …"
+  on the stopwatch page and the online control room (instead of "started without Reveal" while the moment is ahead),
+  the round puzzles page's option + status, the wizard review.
+- Tests: `StopwatchRevealTest` (delay written, scheduled + delay, pause/reset within and after, shortened delay refused,
+  change not moving, 0 = old hash), `HiddenResultSecretPuzzleTest` (released after the delay, not at the start),
+  `StopwatchRevealPagesTest`, `RoundRevealDelayFormTest`, `RoundsInternalApiTest`, the wizard tests,
+  `RoundRevealMomentComputedOnlyHereTest`.
+
 ### 4.4 The stopwatch is never started
 
 The row behaves exactly like `manual`: hidden until "Reveal now", for every surface, the whole site included.

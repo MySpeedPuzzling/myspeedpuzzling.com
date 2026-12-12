@@ -36,7 +36,7 @@
                                 {%- if round_puzzle.revealMode.value == 'automatic' %}
                                     {{ 'event_wizard.review.secret_automatic'|trans({'%time%': zoned_datetime(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)}) }}
                                 {%- else %}
-                                    {{ ('event_wizard.review.secret_' ~ round_puzzle.revealMode.value)|trans }}
+                                    {{ (round_puzzle.revealMode.value == 'stopwatch' and round.stopwatchRevealDelayMinutes > 0 ? 'event_wizard.review.secret_stopwatch_delayed' : 'event_wizard.review.secret_' ~ round_puzzle.revealMode.value)|trans({'%minutes%': round.stopwatchRevealDelayMinutes}) }}
                                 {%- endif -%}
                             </span>
                         {% endif %}

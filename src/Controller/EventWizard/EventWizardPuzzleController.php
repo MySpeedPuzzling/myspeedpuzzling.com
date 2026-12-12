@@ -128,6 +128,7 @@ final class EventWizardPuzzleController extends AbstractController
                 $round->puzzlesToSolve !== null && $round->puzzlesToSolve >= $progress->state->roundPuzzlesCount => CompetitionRoundFormData::FORMAT_CHOICE_ALL,
                 default => CompetitionRoundFormData::FORMAT_CHOICE_PICK,
             },
+            stopwatchRevealDelayMinutes: $round->stopwatchRevealDelayMinutes,
         );
         $form = $this->createForm(EventWizardPuzzleFormType::class, $formData, [
             'action' => $request->getRequestUri(),
@@ -238,6 +239,11 @@ final class EventWizardPuzzleController extends AbstractController
             keepFields: ['startsAt', 'timezone', 'badgeBackgroundColor', 'badgeTextColor', 'resultsLink', ...($renamed ? ['name'] : [])],
             teamSize: $data->category === RoundCategory::Team ? $data->teamSize : null,
             clearTeamSize: $data->category === RoundCategory::Team && $data->teamSize === null,
+            // The round's stopwatch reveal delay, typed under "when I start the stopwatch" - saved with a secret puzzle
+            // using that reveal (empty = the round keeps its own); read by the round's next stopwatch start
+            stopwatchRevealDelayMinutes: $puzzle !== null && $data->hideUntilRoundStarts && $data->revealMode === RoundPuzzleReveal::Stopwatch
+                ? $data->stopwatchRevealDelayMinutes
+                : null,
         );
 
         $puzzles = [];

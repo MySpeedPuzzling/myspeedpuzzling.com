@@ -166,8 +166,16 @@ class CompetitionRound implements EntityWithEvents
         // day without a time. A start saved in the web form or the internal API is always known.
         #[Column(options: ['default' => true])]
         public bool $startTimeKnown = true,
+        // Minutes after the stopwatch start with "Reveal the puzzles" ticked when the round's secret puzzles with a
+        // stopwatch reveal come out (RoundPuzzleReveal::stopwatchRevealAt()), 0..RoundPuzzleReveal::MAX_DELAY_MINUTES -
+        // changed only through changeStopwatchRevealDelay(). 0 = at the start (every round of before - the column default
+        // keeps a round inserted by an older release there too). Read at the start: a moment already written never moves.
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(options: ['default' => RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES])]
+        public int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
     ) {
         RoundPuzzleReveal::assertValidDelay($revealDelayMinutes);
+        RoundPuzzleReveal::assertValidDelay($stopwatchRevealDelayMinutes);
         self::assertValidTeamSize($teamSize);
 
         // A new round changes the round days and categories of its competition - series picks of an edition may move
@@ -263,6 +271,17 @@ class CompetitionRound implements EntityWithEvents
     {
         RoundPuzzleReveal::assertValidDelay($minutes);
         $this->revealDelayMinutes = $minutes;
+    }
+
+    /**
+     * The organiser's delay of the reveal at the stopwatch start (round form, wizard, internal API). Only the next start
+     * with the tick reads it - a reveal moment already written (a countdown, a start within its delay) stays where it is,
+     * so no re-sync is needed and nothing comes out earlier than the organiser confirmed.
+     */
+    public function changeStopwatchRevealDelay(int $minutes): void
+    {
+        RoundPuzzleReveal::assertValidDelay($minutes);
+        $this->stopwatchRevealDelayMinutes = $minutes;
     }
 
     public function displayTimezone(): string

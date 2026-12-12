@@ -30,6 +30,10 @@ use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
  * (409, `revealedPuzzles` - each with when, `rightAway` / `revealsAt`, and how far, `scope`) unless the body says
  * `"confirmReveal": true`. A later moment needs no yes and hides them longer on the whole site too.
  *
+ * `stopwatchRevealDelayMinutes` (0..240) changes when a stopwatch reveal comes out after the next stopwatch start with
+ * "Reveal the puzzles" - it needs no `confirmReveal`: a reveal moment already written (a countdown, a start within its
+ * delay) never moves, and the start's own confirmation names the delay.
+ *
  * `puzzleFormat` / `puzzlesToSolve` set the round's format (spws-wizard.md package D) through the same message and checks
  * as the round form - `RoundPuzzleFormatRefused` is a 409.
  */
@@ -91,6 +95,9 @@ final class UpdateCompetitionRoundController extends AbstractController
             // round using online timing or when entries' per-puzzle records would break (RoundPuzzleFormatRefused)
             puzzleFormat: $puzzleFormat,
             puzzlesToSolve: $puzzlesToSolve,
+            // Left out = null = the round's stopwatch reveal delay as it is under the handler's lock. Read by the next
+            // stopwatch start only, so no confirmReveal: a reveal moment already written never moves
+            stopwatchRevealDelayMinutes: $input->has('stopwatchRevealDelayMinutes') ? $data->stopwatchRevealDelayMinutes : null,
         ));
 
         // After the commit (competition toolkit D5)

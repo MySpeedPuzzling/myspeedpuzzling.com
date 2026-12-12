@@ -105,51 +105,27 @@ final class CompetitionRoundFormType extends AbstractType
         ]);
 
         // The automatic reveal of the round's secret puzzles - minutes after the start, so the start stays the real start.
-        // The templates render it inside <div id="reveal-delay"> - the round's puzzles page links there
+        // The templates render it inside <div id="reveal-delay"> - the round's puzzles page links there. Next to it the
+        // reveal at the stopwatch start's own delay (0 = at the start), inside <div id="stopwatch-reveal-delay">
         $data = $options['data'] ?? null;
-        $current = $data instanceof CompetitionRoundFormData && $data->revealDelayMinutes !== null
-            ? $data->revealDelayMinutes
-            : RoundPuzzleReveal::DEFAULT_DELAY_MINUTES;
-        $rangeParameters = ['{{ min }}' => '0', '{{ max }}' => (string) RoundPuzzleReveal::MAX_DELAY_MINUTES];
-
-        $builder->add('revealDelayMinutes', IntegerType::class, [
-            'label' => 'competition.round.form.reveal_delay_minutes',
-            'help' => 'competition.round.form.reveal_delay_minutes_help',
-            'help_translation_parameters' => ['%max%' => RoundPuzzleReveal::MAX_DELAY_MINUTES],
-            'required' => true,
-            // A missing or blank value keeps the delay the form was shown with (also a page rendered by a release
-            // without the field)
-            'empty_data' => (string) $current,
-            'invalid_message' => 'competition_round_reveal_delay_range',
-            'invalid_message_parameters' => $rangeParameters,
-            'attr' => [
-                'min' => 0,
-                'max' => RoundPuzzleReveal::MAX_DELAY_MINUTES,
-                'step' => 1,
-                'inputmode' => 'numeric',
-                'class' => 'w-auto',
-            ],
-        ]);
-
-        // Whole minutes exactly as typed, the same in every page language - IntegerType parses with the language's
-        // decimal and grouping separators ("2,5" or "2.5" mean different things in en and cs). A number input sends
-        // plain digits anyway; anything else is the range error, never a guess
-        $builder->get('revealDelayMinutes')
-            ->resetViewTransformers()
-            ->addViewTransformer(new CallbackTransformer(
-                static fn (mixed $minutes): string => is_int($minutes) ? (string) $minutes : '',
-                static function (mixed $typed): null|int {
-                    if ($typed === null || $typed === '') {
-                        return null;
-                    }
-
-                    if (!is_string($typed) || preg_match('/^\s*\d{1,4}\s*$/', $typed) !== 1) {
-                        throw new TransformationFailedException('Whole minutes are expected.');
-                    }
-
-                    return (int) trim($typed);
-                },
-            ));
+        $this->addMinutesField(
+            $builder,
+            'revealDelayMinutes',
+            'competition.round.form.reveal_delay_minutes',
+            'competition.round.form.reveal_delay_minutes_help',
+            $data instanceof CompetitionRoundFormData && $data->revealDelayMinutes !== null
+                ? $data->revealDelayMinutes
+                : RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
+        );
+        $this->addMinutesField(
+            $builder,
+            'stopwatchRevealDelayMinutes',
+            'competition.round.form.stopwatch_reveal_delay_minutes',
+            'competition.round.form.stopwatch_reveal_delay_minutes_help',
+            $data instanceof CompetitionRoundFormData && $data->stopwatchRevealDelayMinutes !== null
+                ? $data->stopwatchRevealDelayMinutes
+                : RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
+        );
 
         // Editing a round with secret puzzles: saving a start or a reveal delay that reveals them earlier than planned needs
         // an explicit yes (EditCompetitionRoundController)
@@ -291,5 +267,54 @@ final class CompetitionRoundFormType extends AbstractType
         $resolver->setAllowedTypes('team_size_guess', ['null', 'int']);
         $resolver->setAllowedTypes('puzzle_format', 'bool');
         $resolver->setAllowedTypes('puzzles_count', 'int');
+    }
+
+    /**
+     * A reveal delay in whole minutes, 0..RoundPuzzleReveal::MAX_DELAY_MINUTES.
+     *
+     * @param FormBuilderInterface<null|CompetitionRoundFormData> $builder
+     */
+    private function addMinutesField(FormBuilderInterface $builder, string $name, string $label, string $help, int $current): void
+    {
+        $rangeParameters = ['{{ min }}' => '0', '{{ max }}' => (string) RoundPuzzleReveal::MAX_DELAY_MINUTES];
+
+        $builder->add($name, IntegerType::class, [
+            'label' => $label,
+            'help' => $help,
+            'help_translation_parameters' => ['%max%' => RoundPuzzleReveal::MAX_DELAY_MINUTES],
+            'required' => true,
+            // A missing or blank value keeps the delay the form was shown with (also a page rendered by a release
+            // without the field)
+            'empty_data' => (string) $current,
+            'invalid_message' => 'competition_round_reveal_delay_range',
+            'invalid_message_parameters' => $rangeParameters,
+            'attr' => [
+                'min' => 0,
+                'max' => RoundPuzzleReveal::MAX_DELAY_MINUTES,
+                'step' => 1,
+                'inputmode' => 'numeric',
+                'class' => 'w-auto',
+            ],
+        ]);
+
+        // Whole minutes exactly as typed, the same in every page language - IntegerType parses with the language's
+        // decimal and grouping separators ("2,5" or "2.5" mean different things in en and cs). A number input sends
+        // plain digits anyway; anything else is the range error, never a guess
+        $builder->get($name)
+            ->resetViewTransformers()
+            ->addViewTransformer(new CallbackTransformer(
+                static fn (mixed $minutes): string => is_int($minutes) ? (string) $minutes : '',
+                static function (mixed $typed): null|int {
+                    if ($typed === null || $typed === '') {
+                        return null;
+                    }
+
+                    if (!is_string($typed) || preg_match('/^\s*\d{1,4}\s*$/', $typed) !== 1) {
+                        throw new TransformationFailedException('Whole minutes are expected.');
+                    }
+
+                    return (int) trim($typed);
+                },
+            ));
     }
 }

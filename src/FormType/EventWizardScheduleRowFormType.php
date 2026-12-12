@@ -40,7 +40,7 @@ final class EventWizardScheduleRowFormType extends AbstractType
             'label' => 'event_wizard.structure.round_name',
             'required' => false,
         ]);
-        // Rendered as <input type="datetime-local"> (templates/event_wizard/structure.html.twig)
+        // A date picker with the time (templates/event_wizard/structure.html.twig), posting "Y-m-d\TH:i"
         $builder->add('start', TextType::class, [
             'label' => 'event_wizard.structure.start',
             'required' => false,

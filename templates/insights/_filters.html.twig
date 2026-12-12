@@ -40,12 +40,18 @@
     </div>
 
     {% if this.isMember and criteria.period.value == 'custom' %}
-        <div class="ins-filters__dates">
+        {# Date pickers (datepicker_controller.js): our calendar with a mouse, the device's own picker on a phone. Live
+           leaves the box alone (flatpickr's inputs are not in the server's HTML); its id carries the chosen days, so new
+           days from the server bring a fresh box. #}
+        {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'} %}
+        {# The date pickers are kept away from re-renders (data-live-ignore: flatpickr adds its own inputs); Live never removes
+           an ignored element, so a plain wrapper keyed by the values goes when they change on the server (Clear filters) #}
+        <div class="date-picker-keyed" id="insights-dates-{{ this.from ?: 'none' }}-{{ this.to ?: 'none' }}"><div class="ins-filters__dates" data-live-ignore data-controller="datepicker">
             <label for="insights-from">{{ 'insights.filters.from'|trans }}</label>
-            <input type="date" id="insights-from" class="form-control form-control-sm" data-model="from" value="{{ this.from }}">
+            <input type="text" id="insights-from" class="form-control form-control-sm date-picker" data-model="from" value="{{ this.from }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
             <label for="insights-to">{{ 'insights.filters.to'|trans }}</label>
-            <input type="date" id="insights-to" class="form-control form-control-sm" data-model="to" value="{{ this.to }}">
-        </div>
+            <input type="text" id="insights-to" class="form-control form-control-sm date-picker" data-model="to" value="{{ this.to }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
+        </div></div>
     {% endif %}
 
     {# A free player whose results are all older than the free window: say why every section is empty. The membership

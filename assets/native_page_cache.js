@@ -42,7 +42,8 @@ export const RESTORED = 'data-msp-snapshot';
 
 export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show';
 export const BUSY = '[aria-busy="true"], [data-live-is-loading]';
-// A flatpickr showing the day in a second input: the copy would get a third one (none on a kept page today)
+// A flatpickr showing the day in a second input or the device's own picker (its field hidden either way): the copy
+// would get a third one - such a page is not kept (the Times boards' members' own dates: their page is not kept then)
 const NOT_RESTORABLE = 'input.flatpickr-input[type="hidden"]';
 // The page refreshed in place (native_page_refresh.js REFRESHED_EVENT - not imported: that module imports this one)
 const REFRESHED_EVENT = 'msp:page-refreshed';
@@ -148,6 +149,9 @@ function defaultIndexOf(select) {
  */
 function takeWidgetsBack(body) {
     body.querySelectorAll(WIDGETS).forEach((widget) => widget.remove());
+    // The date picker's clear button and its box (datepicker_locale.js addClearButton): the field stays where it was
+    body.querySelectorAll('.date-picker-clear').forEach((button) => button.remove());
+    body.querySelectorAll('.date-picker-box').forEach((box) => box.replaceWith(...box.childNodes));
     body.querySelectorAll('.tomselected').forEach((field) => {
         field.classList.remove('tomselected', 'ts-hidden-accessible');
         if (field.getAttribute('tabindex') === '-1') {

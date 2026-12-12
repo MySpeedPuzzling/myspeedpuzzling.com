@@ -65,7 +65,7 @@
                     {% if form.startTime is defined %}
                         <div class="col-7 col-sm-5 mb-3">
                             {{ form_label(form.startTime, null, {label_attr: {class: 'form-label required'}}) }}
-                            {{ form_widget(form.startTime, {type: 'time'}) }}
+                            {{ form_widget(form.startTime) }}
                             {{ form_errors(form.startTime) }}
                         </div>
                         <div class="col-12 form-text mt-n2 mb-2">{{ 'event_wizard.basics.start_time_help'|trans }}</div>

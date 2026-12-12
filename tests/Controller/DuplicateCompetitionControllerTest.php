@@ -70,7 +70,7 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         $browser->request('GET', self::PATH);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('form[data-duplicate-form][action^="' . self::PATH . '"] input[type="date"][name="dateFrom"][required]');
+        self::assertSelectorExists('form[data-duplicate-form][action^="' . self::PATH . '"] input.date-picker[name="dateFrom"][required]');
         // A one-time event: no date proposed, the same name
         self::assertInputValueSame('dateFrom', '');
         self::assertInputValueSame('name', 'Results Cup');

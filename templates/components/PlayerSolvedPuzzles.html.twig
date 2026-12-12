@@ -194,8 +194,10 @@
                         </label>
                     </div>
 
-                    {# Date range filter #}
-                    <div class="mb-3" data-controller="datepicker">
+                    {# Date range filter: kept away from re-renders (flatpickr hides the field and adds its own inputs -
+                       the device's picker on a phone); Live never removes an ignored element, so a plain wrapper keyed by
+                       the values goes when they change on the server (Clear filters) #}
+                    <div class="date-picker-keyed" id="solved-dates-{{ this.dateFrom ?: 'none' }}-{{ this.dateTo ?: 'none' }}-{{ isMember ? 'm' : 'f' }}"><div class="mb-3" data-live-ignore data-controller="datepicker">
                         <div class="row g-2">
                             <div class="col-6">
                                 <div class="input-group input-group-sm">
@@ -226,7 +228,7 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </div></div>
 
                     {# Time/PPM filter #}
                     <div class="mb-3">

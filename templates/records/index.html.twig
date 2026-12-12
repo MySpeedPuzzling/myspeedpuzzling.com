@@ -109,11 +109,13 @@
                         {% for name, value in f.filterParams()|filter((v, k) => k not in ['period', 'from', 'to']) %}
                             <input type="hidden" name="{{ name }}" value="{{ value }}">
                         {% endfor %}
+                        {# Date pickers (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
+                        {% set date_options = {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today'} %}
                         <label class="form-label fs-sm mb-0">{{ 'records.custom.from'|trans }}
-                            <input class="form-control form-control-sm" type="date" name="from" value="{{ f.customFrom ? f.customFrom|date('Y-m-d') }}" max="{{ now()|date('Y-m-d') }}">
+                            <input class="form-control form-control-sm date-picker" type="text" name="from" value="{{ f.customFrom ? f.customFrom|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
                         </label>
                         <label class="form-label fs-sm mb-0">{{ 'records.custom.to'|trans }}
-                            <input class="form-control form-control-sm" type="date" name="to" value="{{ f.customTo ? f.customTo|date('Y-m-d') }}" max="{{ now()|date('Y-m-d') }}">
+                            <input class="form-control form-control-sm date-picker" type="text" name="to" value="{{ f.customTo ? f.customTo|date('Y-m-d') }}" autocomplete="off" data-datepicker-options="{{ date_options|json_encode }}">
                         </label>
                         <button type="submit" class="btn btn-primary btn-sm">{{ 'records.show'|trans }}</button>
                     </form>

@@ -189,6 +189,152 @@ final class DatePickerScriptTest extends TestCase
     }
 
     /**
+     * Jan 2026-12-12: native where people tap, our calendar where they click. On a touch-first phone the field becomes
+     * the device's own picker (flatpickr's mobile mode) and still submits the form's own format, so no server reads a
+     * different value; scripts that set the day (the event-day hint, the round dates) keep working through setDate.
+     */
+    #[DataProvider('visitorZones')]
+    public function testAPhoneGetsTheDevicesOwnPickerAndTheFormItsOwnFormat(string $zone): void
+    {
+        [$addForm, $dateTime, $timeOnly, $isoRange, $seconds, $desktopTouch, $phoneMouse, $multiple, $noLabel] = $this->runDevices([
+            // The add-time form's day: d.m.Y, not after today, the event-day hint sets a day by script
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y', 'maxDate' => '31.12.2026'], 'value' => '05.10.2026', 'nativeValue' => '2026-10-06', 'setDate' => ['07.10.2026', 'd.m.Y']],
+            // A round's start (d.m.Y H:i) with a min
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y H:i', 'enableTime' => true, 'time_24hr' => true, 'minDate' => '01.10.2026 08:00', 'maxDate' => '31.10.2026 00:00'], 'value' => '05.10.2026 18:45', 'nativeValue' => '2026-10-06T09:30'],
+            // A round's start time only
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['noCalendar' => true, 'enableTime' => true, 'time_24hr' => true, 'dateFormat' => 'H:i'], 'value' => '18:45', 'nativeValue' => '07:15'],
+            // Statistics / Insights / records ranges: Y-m-d both ways
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'Y-m-d', 'maxDate' => '2026-12-31', 'static' => true], 'value' => '', 'nativeValue' => '2026-03-01'],
+            // The organisers' scheduled start with seconds
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'Y-m-d\\TH:i:S', 'enableTime' => true, 'enableSeconds' => true, 'time_24hr' => true, 'minDate' => '2026-10-05T18:00:00'], 'value' => '2026-10-05T18:45:30', 'nativeValue' => '2026-10-05T19:00:05'],
+            // A desktop browser that says touch (a touch laptop's odd answer): flatpickr's own check keeps the calendar
+            ['userAgent' => 'desktop', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y'], 'value' => '05.10.2026'],
+            // A phone with a mouse (not touch-first): the calendar
+            ['userAgent' => 'phone', 'touchFirst' => false, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y'], 'value' => '05.10.2026'],
+            // Many days at once (the series' dates): no native picker can, the calendar stays
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['mode' => 'multiple', 'dateFormat' => 'd.m.Y'], 'value' => '05.10.2026'],
+            // A field without a <label for>: nothing to retarget
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y'], 'value' => '05.10.2026', 'label' => false],
+        ], $zone);
+        [$optionalDesktop, $optionalInGroup, $optionalPhone] = $this->runDevices([
+            // An optional range bound on a desktop: × empties it (flatpickr's inputs are read-only)
+            ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['altInput' => true, 'dateFormat' => 'Y-m-d'], 'value' => '2026-03-01', 'required' => false],
+            // The profile's filter: no second input, inside an input group
+            ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['dateFormat' => 'd.m.Y'], 'value' => '', 'required' => false, 'group' => true, 'setDate' => ['05.10.2026', 'd.m.Y']],
+            // A phone: the device's picker has its own Clear
+            ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'Y-m-d'], 'value' => '2026-03-01', 'required' => false],
+        ], $zone);
+
+        self::assertTrue($optionalDesktop['hasClear']);
+        self::assertTrue($optionalDesktop['clearShownAtStart'] ?? null);
+        self::assertTrue($optionalDesktop['clearInBox'] ?? null);
+        self::assertSame('', $optionalDesktop['afterClear'] ?? null);
+        self::assertFalse($optionalDesktop['clearShownAfterClear'] ?? null);
+        self::assertContains('change', $optionalDesktop['fired']);
+        self::assertSame(0, $optionalDesktop['leftAfterDestroy']);
+
+        self::assertTrue($optionalInGroup['hasClear']);
+        self::assertTrue($optionalInGroup['clearShownAtStart'] ?? null, 'shown once a day was set');
+        self::assertFalse($optionalInGroup['clearInBox'] ?? null);
+        self::assertStringContainsString('btn', (string) ($optionalInGroup['clearClasses'] ?? ''));
+        self::assertSame('', $optionalInGroup['afterClear'] ?? null);
+
+        self::assertFalse($optionalPhone['hasClear']);
+        // A required field gets none
+        self::assertFalse($addForm['hasClear']);
+        self::assertFalse($desktopTouch['hasClear']);
+
+        self::assertTrue($addForm['native']);
+        self::assertSame('date', $addForm['nativeType']);
+        self::assertSame('2026-10-05', $addForm['nativeValue']);
+        self::assertSame('2026-12-31', $addForm['nativeMax']);
+        self::assertTrue($addForm['nativeRequired']);
+        self::assertNull($addForm['nativeTabindex'], 'the normal tab order, not flatpickr\'s tabindex 1');
+        self::assertTrue($addForm['nativeIsField'], 'the controller must skip it: it carries the field\'s classes');
+        self::assertSame('hidden', $addForm['fieldType']);
+        self::assertSame('05.10.2026', $addForm['value'], 'the form keeps its own format');
+        // The label now opens the device's picker
+        self::assertSame('field-native', $addForm['nativeId']);
+        self::assertSame('field-native', $addForm['labelFor']);
+        // The player picks a day: the form gets it in d.m.Y and hears change + input (Live, the add form's checks)
+        self::assertSame('06.10.2026', $addForm['afterNative'] ?? null);
+        // A script sets a day (event-day hint): the field and the device's input follow, change is fired
+        self::assertSame('07.10.2026', $addForm['afterSetDate'] ?? null);
+        self::assertSame('2026-10-07', $addForm['nativeAfterSetDate'] ?? null);
+        self::assertContains('change', $addForm['fired']);
+        self::assertContains('input', $addForm['fired']);
+
+        self::assertSame('datetime-local', $dateTime['nativeType']);
+        self::assertSame('2026-10-05T18:45', $dateTime['nativeValue'], 'the browser drops :00 seconds');
+        self::assertSame('2026-10-01T08:00', $dateTime['nativeMin'], 'a date-time min carries its time');
+        self::assertSame('2026-10-31T23:59', $dateTime['nativeMax'], 'a date-time max = the end of its day');
+        self::assertSame('06.10.2026 09:30', $dateTime['afterNative'] ?? null);
+
+        self::assertSame('time', $timeOnly['nativeType']);
+        self::assertSame('07:15', $timeOnly['afterNative'] ?? null);
+
+        self::assertSame('date', $isoRange['nativeType']);
+        self::assertSame('', $isoRange['nativeValue']);
+        self::assertSame('2026-03-01', $isoRange['afterNative'] ?? null);
+
+        self::assertSame('datetime-local', $seconds['nativeType']);
+        // (jsdom writes ".000" after the seconds, a browser does not)
+        self::assertMatchesRegularExpression('/^2026-10-05T18:45:30(\.000)?$/', (string) $seconds['nativeValue']);
+        self::assertSame('2026-10-05T19:00:05', $seconds['afterNative'] ?? null);
+
+        self::assertFalse($desktopTouch['native']);
+        self::assertSame('05.10.2026', $desktopTouch['value']);
+        self::assertSame('field', $desktopTouch['labelFor']);
+        self::assertFalse($phoneMouse['native']);
+        self::assertFalse($multiple['native']);
+
+        self::assertTrue($noLabel['native']);
+        self::assertNull($noLabel['labelFor']);
+        self::assertSame('05.10.2026', $noLabel['afterSetDate'] ?? $noLabel['value']);
+    }
+
+    public function testTouchFirstMeansNoHoverAndACoarsePointer(): void
+    {
+        self::assertSame([true, false, false], $this->runInNodeRaw(['touchFirst' => [
+            ['touch' => true],
+            ['touch' => false],
+            ['touch' => true, 'broken' => true],
+        ]])['touchFirst'] ?? null);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $devices
+     * @return list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}>
+     */
+    private function runDevices(array $devices, string $zone): array
+    {
+        /** @var list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}> $results */
+        $results = $this->runInNodeRaw(['devices' => $devices], $zone)['devices'] ?? [];
+
+        return $results;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    private function runInNodeRaw(array $input, string $zone = 'UTC'): array
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/datepicker-harness.mjs'], env: ['TZ' => $zone]);
+        $process->setInput(json_encode($input, JSON_THROW_ON_ERROR));
+        $process->mustRun();
+
+        /** @var array<string, mixed> $results */
+        $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $results;
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array{
      *     firstDays: list<int>,

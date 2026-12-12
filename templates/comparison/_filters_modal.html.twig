@@ -74,8 +74,9 @@
                     </div>
 
                     {% if is_member and (criteria.period.value == 'custom' or this.customRange) %}
-                        {# Kept away from re-renders: flatpickr puts its own display input next to these #}
-                        <div class="row g-2 mt-1" data-live-ignore data-controller="datepicker">
+                        {# Kept away from re-renders: flatpickr puts its own display input next to these. Live never
+                           removes an ignored element - the plain wrapper goes when the custom range is left #}
+                        <div class="date-picker-keyed" id="comparison-dates"><div class="row g-2 mt-1" data-live-ignore data-controller="datepicker">
                             {% for bound in ['from', 'to'] %}
                                 <div class="col-6">
                                     <label class="form-label fs-sm mb-1" for="comparison-{{ bound }}">{{ ('comparison.filters.' ~ bound)|trans }}</label>
@@ -86,7 +87,7 @@
                                         data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control form-control-sm', maxDate: 'today', static: true}|json_encode }}">
                                 </div>
                             {% endfor %}
-                        </div>
+                        </div></div>
                     {% endif %}
                 </fieldset>
 

@@ -94,7 +94,13 @@ final class EventWizardDatesFormType extends AbstractType
             'label' => 'event_wizard.basics.start_time',
             'help' => 'event_wizard_series.dates.start_time_help',
             'required' => false,
-            'attr' => ['placeholder' => '19:00', 'autocomplete' => 'off'],
+            // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM"
+            'attr' => [
+                'placeholder' => '19:00',
+                'autocomplete' => 'off',
+                'class' => 'date-picker',
+                'data-datepicker-options' => '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}',
+            ],
         ]);
 
         if (LeagueWizardTimezones::hasSeveralClocks(is_string($options['country']) ? $options['country'] : null)) {

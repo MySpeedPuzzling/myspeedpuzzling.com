@@ -426,9 +426,11 @@ in `docs/features/collections/bulk-actions.md`.
   (the viewer's own; "Solved by me" for a visitor, nothing for a guest), At home / Lent out (owner), 7 sorts + the
   members' Easiest / Hardest, remembered per collection in `localStorage`, "Filter by my fields" → My data. Card data
   attributes on collection pages only (`CollectionItemOverview::$ean` + `firstEan()`, `UserPuzzleStatuses::isSolved()` /
-  `isLent()`); no statement. `collection_selection_controller.js` recounts once per batch (was once per moved card).
-  jsdom (`CollectionFilterScriptTest`, real Stimulus, both controllers): 1,754 cards sorted with **1** recount, the same
-  order again **0** DOM moves; measured in jsdom ~1 s per sort, ~0.2 s per filter (a browser is faster - not measured).
+  `isLent()`); no statement. `collection_selection_controller.js` recounts once per batch (was once per moved card),
+  and not at all when the batch only moved cards (every reported box still on the page - a sort's chunks; 2026-12-12: it
+  had recounted every box once per 60-card chunk, ~30 times per sort of 1,754). jsdom (`CollectionFilterScriptTest`,
+  real Stimulus, both controllers): a 300-card collection sorted with **0** recounts, a removed card **1**, the same
+  order again **0** DOM moves (the scenario had 1,754 cards - the same behaviour, ~40 s more CI).
 - **Set a field…** (`SetFieldOnSelectedPuzzlesController`, `SetCollectionItemsCustomValue` + handler,
   `my_fields/set_on_selected_modal.html.twig`): field → value + "Only where it is empty" / "Overwrite"; 422 for an
   invalid or empty value, nothing written; toast without refresh; no-JS 303 + flash. The submit's SELECTs: 6 for any

@@ -1,7 +1,7 @@
 // Runs the real Stimulus controllers of a collection page (assets/controllers/collection_filter_controller.js and
 // collection_selection_controller.js, with the real @hotwired/stimulus) in jsdom for
 // tests/CollectionFilterScriptTest.php: the Solved / Solved by the owner / Lent chips and a link's ?owner_solved, every sort, the sort remembered per collection, reset,
-// and 1,754 cards sorted with the selection controller on the same element. Tom Select is stubbed - the brand select is
+// and a big collection sorted with the selection controller on the same element. Tom Select is stubbed - the brand select is
 // not part of these scenarios. The scenarios' names come on stdin as a JSON list; one object of observed facts per
 // scenario is printed.
 //
@@ -127,6 +127,9 @@ const sortBy = (value) => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
 };
 const controller = () => application.getControllerForElementAndIdentifier(document.querySelector('[data-controller~="collection-filter"]'), 'collection-filter');
+
+// The big collection's size: several chunks (RECONCILE_CHUNK 60) of the DOM catching up with a sort
+const BIG = 300;
 
 // Page order = recently added first (GetCollectionItems)
 const CARDS = [
@@ -254,18 +257,20 @@ const scenarios = {
         return { stored, restored, otherCollection, unknownOption, afterReset, failing };
     },
 
-    // 1,754 cards with the selection controller on the same element: a sort paints at once by CSS order and moves no
-    // card; the cards then follow in the DOM while idle, and the orders are cleared - focus order = what is seen
+    // A big collection (300 cards: 5 chunks of the DOM catching up - the behaviour, not the speed: jsdom cannot tell how
+    // fast a browser is, and every card more only made the scenario slower) with the selection controller on the same
+    // element: a sort paints at once by CSS order and moves no card; the cards then follow in the DOM while idle, and
+    // the orders are cleared - focus order = what is seen. Moving them recounts no selection; removing one does
     async big() {
-        const cards = Array.from({ length: 1754 }, (_, index) => ({
+        const cards = Array.from({ length: BIG }, (_, index) => ({
             id: `p${index}`,
-            name: `puzzle ${String((index * 7919) % 1754).padStart(4, '0')}`,
+            name: `puzzle ${String((index * 7919) % BIG).padStart(4, '0')}`,
             brand: ['ravensburger', 'trefl', 'clementoni', ''][index % 4],
             pieces: [500, 1000, 1500][index % 3],
             solved: index % 2 ? '1' : '0',
             lent: index % 5 ? '0' : '1',
             added: `2026-01-01T00:00:00`,
-            ean: index % 3 ? String(4000000000000 + ((index * 104729) % 1754)) : '',
+            ean: index % 3 ? String(4000000000000 + ((index * 104729) % BIG)) : '',
             score: '',
         }));
         window.localStorage.clear();
@@ -293,6 +298,8 @@ const scenarios = {
         const domMatches = domOrder().join() === seen.join();
         const left = ordersLeft();
         const stillSelected = document.querySelectorAll('[data-collection-selection-target="checkbox"]:checked').length;
+        // Every card was moved (5 chunks): not one recount of the selection
+        const recountsWhileMoving = updates;
 
         // The same order again touches nothing
         const before = moves;
@@ -317,7 +324,21 @@ const scenarios = {
         const visibleSolved = shown().length;
         observer.disconnect();
 
-        return { cards: order().length, movesAtOnce, sortedRight, domAtOnce, domMatches, left, stillSelected, movesSameOrder, secondSortWins, backToPage, visibleSolved };
+        const cardCount = order().length;
+
+        // A Turbo Stream removes the selected card (moved to another collection): the selection and "Total found" follow
+        pick('solved', '');
+        updates = 0;
+        box.closest('[data-collection-filter-target="item"]').remove();
+        await settle();
+        const afterRemoval = {
+            recounts: updates,
+            selected: document.querySelectorAll('[data-collection-selection-target="inputs"] input').length,
+            barHidden: document.querySelector('[data-collection-selection-target="bar"]').hidden,
+            visibleCount: document.querySelector('[data-collection-filter-target="visibleCount"]').textContent,
+        };
+
+        return { cards: cardCount, movesAtOnce, sortedRight, domAtOnce, domMatches, left, stillSelected, recountsWhileMoving, movesSameOrder, secondSortWins, backToPage, visibleSolved, afterRemoval };
     },
 
     // A list that is not a flex row (CSS order would do nothing): the cards move at once

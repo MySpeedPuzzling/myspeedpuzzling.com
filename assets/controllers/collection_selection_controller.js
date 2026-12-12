@@ -28,10 +28,13 @@ export default class extends Controller {
         this.update();
     }
 
-    checkboxTargetDisconnected() {
-        // A card removed by a Turbo Stream (moved, removed) - recount once the DOM settled, the filters' "Total found"
-        // too (collection_filter_controller.js only counts when a filter changes). Once per batch of changes: a sort
-        // moves every card (Stimulus reports each as disconnected and connected again) - one recount, not 1,754
+    checkboxTargetDisconnected(checkbox) {
+        // A card removed by a Turbo Stream (removed, replaced) - recount once the DOM settled, the filters' "Total found"
+        // too (collection_filter_controller.js only counts when a filter changes). Once per batch of changes, and not at
+        // all when every reported box is still on the page: a sort moves the cards (Stimulus reports each as
+        // disconnected and connected again, one batch per moved chunk) - nothing was checked, added or removed
+        (this.disconnectedBoxes ??= new Set()).add(checkbox);
+
         if (this.recountQueued) {
             return;
         }
@@ -40,6 +43,13 @@ export default class extends Controller {
 
         queueMicrotask(() => {
             this.recountQueued = false;
+            const boxes = this.disconnectedBoxes;
+            this.disconnectedBoxes = new Set();
+
+            if ([...boxes].every((box) => this.element.contains(box))) {
+                return;
+            }
+
             this.update();
 
             const visibleCount = this.element.querySelector('[data-collection-filter-target~="visibleCount"]');

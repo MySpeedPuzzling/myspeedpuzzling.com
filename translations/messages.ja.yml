@@ -12186,7 +12186,7 @@ insights:
         at_event: "イベントで"
         weekend: "週末"
         after_break: "2週間以上の間隔のあと"
-        second_of_the_day: "その日2つ目のパズル"
+        second_of_the_day: "その日2つ目以降のパズル"
         unboxed: "箱の絵なし"
     personality:
         rewards_skill: "腕が出る"
@@ -12204,7 +12204,7 @@ insights:
         at_event: "イベント"
         weekend: "週末"
         after_break: "間隔のあと"
-        second_of_the_day: "その日2つ目"
+        second_of_the_day: "その日%count%つ目"
         unboxed: "箱の絵なし"
     meta:
         result: "%pieces%ピース · %brand% · %date%"

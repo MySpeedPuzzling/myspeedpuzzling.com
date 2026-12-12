@@ -19,6 +19,7 @@ readonly final class InsightsResultItem
      * @param null|float $residual ratio ÷ your usual then ÷ the community's learning factor (1.0 = your usual)
      * @param list<InsightsSituation> $situations
      * @param list<InsightsImageTrait> $imageTraits
+     * @param int $dayOrdinal which solo result of its day it was (1 = the first; 1 also for a result without a known day)
      */
     public function __construct(
         public string $timeId,
@@ -36,6 +37,7 @@ readonly final class InsightsResultItem
         public null|int $daysSincePrevious,
         public array $situations,
         public array $imageTraits,
+        public int $dayOrdinal = 1,
     ) {
     }
 }

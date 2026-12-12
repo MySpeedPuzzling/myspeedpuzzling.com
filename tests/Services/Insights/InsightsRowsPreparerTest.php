@@ -46,6 +46,23 @@ final class InsightsRowsPreparerTest extends TestCase
         self::assertEqualsWithDelta(1.0, $rows[1]->residual, 1e-12);
     }
 
+    public function testTheChipSaysWhichResultOfTheDayItWas(): void
+    {
+        // Three on one day: the 2nd and the 3rd both carry the situation, each item says which one it was
+        $results = [
+            InsightsTestResults::result(['days_ago' => 3]),
+            InsightsTestResults::result(['days_ago' => 3]),
+            InsightsTestResults::result(['days_ago' => 3]),
+        ];
+
+        $rows = InsightsTestResults::rows($results, null);
+
+        self::assertSame([1, 2, 3], array_map(static fn ($row): int => $row->toItem()->dayOrdinal, $rows));
+        self::assertNotContains(InsightsSituation::SecondOfTheDay, $rows[0]->situations());
+        self::assertContains(InsightsSituation::SecondOfTheDay, $rows[1]->situations());
+        self::assertContains(InsightsSituation::SecondOfTheDay, $rows[2]->situations());
+    }
+
     public function testSolveDaysBreaksAndTheTimeYouLogged(): void
     {
         $sameDay = InsightsTestResults::result(['days_ago' => 5]);

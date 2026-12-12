@@ -56,6 +56,7 @@
                                     number: ins.signed_percent(1 - item.seconds / item.expectedSeconds),
                                     number_note: 'insights.expected.vs'|trans({'%actual%': item.seconds|puzzlingTime, '%expected%': item.expectedSeconds|puzzlingTime}),
                                     situations: item.situations,
+                                    day_ordinal: item.dayOrdinal,
                                 }) }}
                             {% endif %}
                         {% else %}

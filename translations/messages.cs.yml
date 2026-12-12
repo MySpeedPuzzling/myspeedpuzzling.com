@@ -12193,7 +12193,7 @@ insights:
         at_event: "Na akci"
         weekend: "Víkend"
         after_break: "Po pauze 2+ týdny"
-        second_of_the_day: "Druhé puzzle dne"
+        second_of_the_day: "Další puzzle téhož dne"
         unboxed: "Bez obrázku"
     personality:
         rewards_skill: "Odměňuje zručnost"
@@ -12211,7 +12211,7 @@ insights:
         at_event: "na akci"
         weekend: "víkend"
         after_break: "po pauze"
-        second_of_the_day: "2. puzzle dne"
+        second_of_the_day: "%count%. puzzle dne"
         unboxed: "bez obrázku"
     meta:
         result: "%pieces% dílků · %brand% · %date%"

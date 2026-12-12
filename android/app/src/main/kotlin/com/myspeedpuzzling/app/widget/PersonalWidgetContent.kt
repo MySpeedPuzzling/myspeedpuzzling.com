@@ -192,7 +192,7 @@ internal val TALL_HEIGHT = 340.dp
 /** Followed results under the cards: one at the large size (280 dp), two from [TALL_HEIGHT] */
 internal fun meLargeFollowed(tall: Boolean): Int = if (tall) 2 else 1
 
-/** Rows that fit: small 1, medium 2, large up to 5 (a title + spacer/row pairs stay within Glance's 10 children per Column) */
+/** Rows that fit: small 1, medium 2, large 4 (a title + spacer/row pairs stay within Glance's 10 children per Column) */
 internal fun followingRows(wide: Boolean, tall: Boolean): Int = when {
     tall -> 4
     wide -> 2

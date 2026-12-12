@@ -168,7 +168,8 @@ previous month - the Statistics page's month-over-month delta is members-only), 
 (null unless XP is shown to the player - `XpFeatureGate` - and they did not opt out), `rating {pieces, rating, rank,
 total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankings or unrated), `following[]` (≤ 5 from
 `GetRecentActivity::ofPlayerFavorites()`: never suspicious, blocked players left out; a private player the viewer may
-not see, an imported result and a relay leg are **left out**, not masked; a pair/team names only its visible members,
+not see, an imported result, a relay leg and a secret puzzle (`GetSecretPuzzles` - the feed itself hides only a
+secret puzzle's picture; Home's feed leaves it out, so does the widget) are **left out**, not masked; a pair/team names only its visible members,
 `groupSize` counts all). Nothing members-only. Hidden-until results are no results yet, so they cannot appear.
 
 **Android**: `WidgetComponent` → `WidgetAuthStore` (app-private SharedPreferences: token, account, last payload;
@@ -184,11 +185,13 @@ blocked one), canary methods in `BlocklistCanaryTest` / `PrivateProfileCanaryTes
 claimed imported result stays out) / `HiddenResultCanaryTest` (a follower's widget, before and after the release),
 `NativeContractTest`.
 
-Walked on the emulator (Pixel, Android 15, debug build with an injected token + payload, 2026-12-12): placement asks
-the question, Back cancels the placement (no widget), Done saves the mode; Reconfigure preselects the current mode, Back
-keeps it; My stats small / medium / large / tall and Puzzlers I follow drawn; a tap opens `/native/widget/open?show=…`
-in the mode's tab. Not walked: a real token from a signed-in page (the dev server ran main), a sign-out clearing the
-widget (unit-tested: `WidgetTokenChangeTest`), a phone in dark mode. Android 9-11 have no Reconfigure: the mode is chosen
+Walked on the emulator (Pixel AVD, debug build with an injected token + payload, 2026-12-12): placement asks the
+question, Back cancels the placement (no widget), Done saves the mode; Reconfigure preselects the current mode, Back
+keeps it; My stats small / medium / large (1 followed row) / tall (2) and Puzzlers I follow drawn; a tap on a Puzzlers I
+follow widget, app not running, opened `/native/widget/open?show=following` in the Home tab. Not walked: a real token
+from a signed-in page (the dev server ran main), the My stats tap into the Me tab and the server's `?show=` redirect on a
+device (redirect: `NativeWidgetPersonalTest`), two widgets in different modes at once, a sign-out clearing the widget
+(unit-tested: `WidgetTokenChangeTest`), dark mode. Android 9-11 have no Reconfigure: the mode is chosen
 when the widget is placed (remove + place again to change it).
 
 **iOS: not yet.** The WidgetKit extension has no App Group, so it cannot read a token the app stores. Personal modes

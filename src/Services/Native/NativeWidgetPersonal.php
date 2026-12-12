@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
+use SpeedPuzzling\Web\Query\GetSecretPuzzles;
 use SpeedPuzzling\Web\Results\RecentActivityItem;
 use SpeedPuzzling\Web\Security\NativeWidgetUser;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
@@ -33,7 +34,8 @@ use Throwable;
  * - progress: only while XP is shown to the player (XpFeatureGate) and they did not opt out of it;
  * - rating: the 500-piece MSP Rating as the player's own rating card has it, never when they opted out of rankings;
  * - following: GetRecentActivity::ofPlayerFavorites() (never suspicious, blocked players left out); a private player
- *   the viewer may not see, a tracker-less import and a relay leg are left out here rather than masked.
+ *   the viewer may not see, a tracker-less import, a relay leg and a secret puzzle (PuzzleSecrecy, GetSecretPuzzles - the
+ *   feed hides only its picture) are left out here rather than masked.
  *
  * Version 1 is native contract like `community_v1.json`: fields are only added.
  */
@@ -50,6 +52,7 @@ final readonly class NativeWidgetPersonal
         private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         private GetPlayerRatingRanking $getPlayerRatingRanking,
         private GetRecentActivity $getRecentActivity,
+        private GetSecretPuzzles $getSecretPuzzles,
         private XpFeatureGate $xpFeatureGate,
         private ClockInterface $clock,
     ) {
@@ -118,9 +121,12 @@ final readonly class NativeWidgetPersonal
     private function following(string $playerId): array
     {
         $rows = [];
+        $items = $this->getRecentActivity->ofPlayerFavorites(self::FOLLOWING_CANDIDATES, $playerId);
+        // The feed names a secret puzzle (only its picture is hidden); the widget leaves it out, as Home's feed does
+        $secret = $this->getSecretPuzzles->among(array_map(static fn (RecentActivityItem $item): string => $item->puzzleId, $items));
 
-        foreach ($this->getRecentActivity->ofPlayerFavorites(self::FOLLOWING_CANDIDATES, $playerId) as $item) {
-            $row = self::followingRow($item);
+        foreach ($items as $item) {
+            $row = in_array($item->puzzleId, $secret, true) ? null : self::followingRow($item);
 
             if ($row !== null) {
                 $rows[] = $row;

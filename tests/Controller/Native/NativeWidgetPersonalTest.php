@@ -176,8 +176,10 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $container = self::getContainer();
         $connection = $container->get(Connection::class);
         $connection->executeStatement("UPDATE player SET name = 'Canary Blocked Admin' WHERE id = :id", ['id' => PlayerFixture::PLAYER_ADMIN]);
-        $privateCode = (string) $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
-        $adminCode = (string) $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        $privateCode = $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_PRIVATE]);
+        $adminCode = $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertIsString($privateCode);
+        self::assertIsString($adminCode);
         // The fixtures put the viewer on Jane's allow list - take it away for this test
         $connection->executeStatement('DELETE FROM private_profile_viewer WHERE owner_id = :owner AND viewer_id = :viewer', ['owner' => PlayerFixture::PLAYER_PRIVATE, 'viewer' => self::VIEWER]);
 
@@ -209,6 +211,27 @@ final class NativeWidgetPersonalTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_ADMIN, $content);
         self::assertStringNotContainsString('"' . $adminCode . '"', $content);
         self::assertStringNotContainsString('Jane Smith', $content);
+    }
+
+    /**
+     * A result on a puzzle a competition still keeps secret: the recent activity names it (only its picture hidden),
+     * the widget leaves the whole row out - as Home's feed does.
+     */
+    public function testASecretPuzzleIsLeftOut(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        $connection = self::getContainer()->get(Connection::class);
+
+        $this->solve($connection, PlayerFixture::PLAYER_REGULAR, 2233);
+        self::assertStringContainsString('"seconds":2233', $this->meRaw($browser, $token), 'No canary: the followed result is not shown.');
+
+        $connection->executeStatement(
+            'UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day', approved = false WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_500_02],
+        );
+        self::assertStringNotContainsString('"seconds":2233', $this->meRaw($browser, $token), 'The widget shows a result on a secret puzzle.');
     }
 
     public function testOnlyAnAppShellWithTheComponentGetsTheToken(): void

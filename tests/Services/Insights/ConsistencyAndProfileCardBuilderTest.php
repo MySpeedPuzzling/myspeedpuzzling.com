@@ -27,9 +27,13 @@ final class ConsistencyAndProfileCardBuilderTest extends TestCase
         $section = (new ConsistencyBuilder())->build(InsightsTestResults::rows($results), $axes, InsightsTestResults::now());
 
         self::assertNotNull($section->spread);
-        // 80 residuals: 20 × 0.9, 40 × 1.0, 20 × 1.1 → q25 = 0.975, q75 = 1.025
-        self::assertEqualsWithDelta(1.025 / 0.975, $section->spread, 1e-9);
-        self::assertEqualsWithDelta((1.025 / 0.975 - 1) / 2, $section->plusMinus, 1e-9);
+        // 80 residuals: 20 × 0.9, 40 × 1.0, 20 × 1.1 - the repeats divided by your own repeat gain (the median of 40
+        // repeats' logs, (ln 0.9 + ln 1.1) / 2, shrunk by 40 / 48) → q25 = 0.75 + 0.25 × 0.9 ÷ gain, q75 = 0.75 + 0.25 × 1.1 ÷ gain
+        $gain = exp((log(0.9) + log(1.1)) / 2 * 40 / 48);
+        $q25 = 0.75 + 0.25 * 0.9 / $gain;
+        $q75 = 0.75 + 0.25 * 1.1 / $gain;
+        self::assertEqualsWithDelta($q75 / $q25, $section->spread, 1e-9);
+        self::assertEqualsWithDelta(($q75 / $q25 - 1) / 2, $section->plusMinus, 1e-9);
         self::assertSame(80, $section->sampleSize);
         self::assertSame(63.5, $section->percentile);
         self::assertNotNull($section->recentSpread);

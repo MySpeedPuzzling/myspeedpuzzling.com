@@ -12,8 +12,10 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\Api\V1\TimePredictionResponse;
 use SpeedPuzzling\Web\Query\GetGroupShownPrediction;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Results\LineUpEstimate;
 use SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource;
@@ -27,6 +29,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\UserBlockFixture;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -104,6 +107,53 @@ final class GroupShownPredictionTest extends KernelTestCase
 
         // The solo columns stay "not evaluated" - they carry solo model versions only
         self::assertNull($this->database->fetchOne('SELECT predictable FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+    }
+
+    /**
+     * The common case in production: a pair on a puzzle it never solved together - a first try or a repeat by what the
+     * members know, never "own time"; frozen = the page's estimate, the gate read back the same way
+     */
+    public function testAPairOnAPuzzleItNeverSolvedTogetherFreezesThePagesEstimate(): void
+    {
+        $before = $this->estimateNow(PuzzleFixture::PUZZLE_500_01);
+        self::assertNotNull($before, 'The pair has an estimate for a puzzle it never solved together');
+        self::assertNotSame(LineUpEstimateBasis::OwnTime, $before->basis);
+
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0), PuzzleFixture::PUZZLE_500_01);
+
+        $read = $this->read($timeId, PuzzleFixture::PUZZLE_500_01);
+        self::assertNotNull($read);
+        self::assertEquals($before, $read, 'The recap and the API read exactly what the puzzle page showed');
+    }
+
+    /**
+     * The gate verdict after step 1: a puzzle without any difficulty is a rough estimate - stored all the same, read
+     * back rough, so neither the recap nor the API shows a "likely" window
+     */
+    public function testAPuzzleWithoutAnyDifficultyIsStoredAndReadAsRough(): void
+    {
+        $this->database->executeStatement('DELETE FROM puzzle_difficulty WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
+        $this->database->executeStatement('DELETE FROM puzzle_difficulty_estimate WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_500_01]);
+        $before = $this->estimateNow(PuzzleFixture::PUZZLE_500_01);
+        self::assertNotNull($before);
+        self::assertTrue($before->rough, 'The puzzle page shows it rough');
+
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0), PuzzleFixture::PUZZLE_500_01);
+
+        $row = $this->shownRow($timeId);
+        self::assertNotNull($row, 'A rough estimate is stored too');
+        self::assertNull($row['difficulty_source']);
+        $read = $this->read($timeId, PuzzleFixture::PUZZLE_500_01);
+        self::assertNotNull($read);
+        self::assertTrue($read->rough);
+        self::assertEquals($before, $read);
+
+        $api = TimePredictionResponse::fromLineUpEstimate($read);
+        self::assertSame($read->predictedSeconds, $api->predictedSeconds);
+        self::assertNull($api->rangeLowSeconds);
+        self::assertNull($api->rangeHighSeconds);
+        self::assertNull($api->range80LowSeconds);
+        self::assertNull($api->range80HighSeconds);
     }
 
     public function testTheDailyRunKeepsAnUnchangedOneByteForByte(): void
@@ -186,6 +236,10 @@ final class GroupShownPredictionTest extends KernelTestCase
 
         self::assertNotFalse($this->database->fetchOne('SELECT id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
         self::assertNull($this->shownRow($timeId), 'Never v1 in its place');
+
+        /** @var GetSolvingTimePrediction $solo */
+        $solo = self::getContainer()->get(GetSolvingTimePrediction::class);
+        self::assertNull($solo->resultForTime($timeId), 'Never a solo number for a pair either (the fallback reads solo times only)');
     }
 
     /**
@@ -222,14 +276,14 @@ final class GroupShownPredictionTest extends KernelTestCase
         self::assertNull($this->shownRow($timeId->toString()));
     }
 
-    private function addPair(DateTimeImmutable $finishedAt): string
+    private function addPair(DateTimeImmutable $finishedAt, string $puzzleId = self::PUZZLE): string
     {
         $timeId = Uuid::uuid7();
 
         $this->messageBus->dispatch(new AddPuzzleSolvingTime(
             timeId: $timeId,
             userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
-            puzzleId: self::PUZZLE,
+            puzzleId: $puzzleId,
             competitionId: null,
             time: '00:31:00',
             comment: null,
@@ -265,7 +319,7 @@ final class GroupShownPredictionTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
     }
 
-    private function estimateNow(): null|LineUpEstimate
+    private function estimateNow(string $puzzleId = self::PUZZLE): null|LineUpEstimate
     {
         $container = self::getContainer();
         /** @var GetPlayerProfile $profiles */
@@ -278,8 +332,8 @@ final class GroupShownPredictionTest extends KernelTestCase
         return $source->estimatesFor(
             $profiles->byId(PlayerFixture::PLAYER_REGULAR),
             LineUp::create($teamId, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], 0, null, []),
-            [self::PUZZLE],
-        )[self::PUZZLE] ?? null;
+            [$puzzleId],
+        )[$puzzleId] ?? null;
     }
 
     private function fingerprintOf(string $timeId): null|string
@@ -290,12 +344,12 @@ final class GroupShownPredictionTest extends KernelTestCase
         return GroupShownPredictor::fingerprintOf($times->get($timeId));
     }
 
-    private function read(string $timeId): null|LineUpEstimate
+    private function read(string $timeId, string $puzzleId = self::PUZZLE): null|LineUpEstimate
     {
         /** @var GetGroupShownPrediction $query */
         $query = self::getContainer()->get(GetGroupShownPrediction::class);
 
-        return $query->ofTime($timeId, self::PUZZLE);
+        return $query->ofTime($timeId, $puzzleId);
     }
 
     /**

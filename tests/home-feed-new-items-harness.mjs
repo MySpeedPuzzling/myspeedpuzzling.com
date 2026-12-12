@@ -4,7 +4,10 @@
 //   replaces (X-Feed-Replaces) and never reorders the rest;
 // - infinite scroll (`scroll`): the sentinel coming near the viewport loads the next page under the list, and the page's
 //   own sentinel the one after; a failed page shows its "Show more".
-// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool}; prints facts as JSON.
+// - shown again in the apps (`shownAgain`): visibilitychange, msp:shown-again and the morph's msp:page-refreshed arrive
+//   together - one new-count ask (assets/refresh_coalesce.js);
+// Input on stdin: {replaces?: list<string>, reducedMotion?: bool, scroll?: bool, failNext?: bool, shownAgain?: bool};
+// prints facts as JSON.
 
 import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -98,6 +101,10 @@ globalThis.fetch = async (url) => {
         };
     }
 
+    if (String(url).includes('/new-count')) {
+        return { ok: true, json: async () => ({ count: 0 }), text: async () => '', headers: { get: () => null } };
+    }
+
     const headers = { 'X-Feed-Top': 'TOP2', 'X-Feed-Replaces': (input.replaces ?? []).join(' ') };
 
     return {
@@ -134,6 +141,19 @@ if (input.scroll === true) {
     }
 
     process.stdout.write(JSON.stringify(scrolled));
+    process.exit(0);
+}
+
+if (input.shownAgain === true) {
+    const counts = () => fetched.filter((url) => url.includes('/new-count')).length;
+    const before = counts();
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    window.document.dispatchEvent(new window.Event('msp:shown-again'));
+    await settle(300);
+    window.document.dispatchEvent(new window.Event('msp:page-refreshed'));
+    await settle();
+
+    process.stdout.write(JSON.stringify({ visibility: window.document.visibilityState, asked: counts() - before }));
     process.exit(0);
 }
 

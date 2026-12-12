@@ -33,12 +33,12 @@ Retainers found with heap snapshots (shortest paths from the GC roots to old `<b
 
 | | before | JS fixes only (1, 2, 4-7 below) | all fixes, iOS UA | all fixes, Android UA |
 |---|---|---|---|---|
-| JS heap | 53.5 MB | 7.8 MB | 7.8 MB | 8.5 MB |
-| DOM nodes | 948,405 | 304,810 | 38,699 | 49,595 |
-| JS event listeners | 5,834 | 1,432 | 329 | 421 |
-| Documents | 317 | 188 | 87 | 90 |
+| JS heap | 53.5 MB | 7.3-7.8 MB | 7.8 MB | 8.5 MB |
+| DOM nodes | 948,405 | 296,674-304,810 | 38,699 | 49,595 |
+| JS event listeners | 5,834 | 1,413-1,432 | 329 | 421 |
+| Documents | 317 | 185-188 | 87 | 90 |
 
-- The JS fixes apply to both engines. The step from 305,000 to 39,000 nodes is fix 3 (responsive pictures), a Chromium
+- "JS fixes only" = three runs before fix 3 existed or worked (ranges). The JS fixes apply to both engines. The step from 305,000 to 39,000 nodes is fix 3 (responsive pictures), a Chromium
   retainer: it is the Android WebView's number; WebKit (iOS) has no such registry, so on iOS expect the "JS fixes" column.
 - Growth per visit before: about 7,900 nodes and 0.4 MB of heap. After: flat - the ten copies Turbo keeps for Back and
   Turbo's parsed answers waiting for GC are the plateau.
@@ -94,7 +94,10 @@ engine can hand to the compositor: style, layout-free repaint of every "Live" do
 iPhone) for as long as the page is visible. Changed: `.live-dot` and `.guide-live-dot` pulse through a ring behind the dot
 (`::after`, transform + opacity, same size and colours), the infinite-karma chip's glow fades a still shadow in and out
 (opacity) - Events went to 35.5 ms/s in the same headless run (no GPU: the compositor's work stays on the main thread
-there; on a device it leaves it).
+there; on a device it leaves it). `InfiniteAnimationsCompositedTest` keeps every endless animation on transform and
+opacity. Left as they are: the two loading shimmers (`background-position`, only until their content arrives) and the
+Christmas voucher modal's snow, which animates `top` (layout every frame) while the modal is open - worth moving to
+`transform: translateY()` if the modal comes back next year.
 
 ## Mercure (the live stream)
 
@@ -134,9 +137,12 @@ change.
 p90 26, max 110. **743 of 10,984 GETs repeated the same URL (query included) from the same client within 1.5 s**:
 `result_social_counts` 276 of 564, `result_comments_counts` 185 of 473, `hub_feed_new_count` 111 of 533 (the native search
 screen's typing aside). A page shown again hears `visibilitychange`, the shell's `msp:shown-again` and, on a class B
-page, the morph's `msp:page-refreshed` within a second, and each of them asked. Changed: `assets/refresh_coalesce.js` -
-one ask per 3 s for the applause and comment counts' hooks, the feed's "↑ N new" poll waits 3 s after the last one
-(`ShownAgainRefreshScriptTest`). Tab-root GETs repeated within 1.5 s were rare (`/en/hub` 18 of 248, `/en/puzzle` 17 of
+page, the morph's `msp:page-refreshed` within a second, and each of them asked - the pattern is consistent with that (read
+from the log and the listeners, not traced on a device; the harnesses reproduce 3 asks for the feed and 2 for the
+counts). Changed: `assets/refresh_coalesce.js` -
+one ask per 3 s and page for the applause and comment counts' hooks (another page - Back to Home inside the window -
+always asks: Home's feed is a held block only these asks refresh), the feed's "↑ N new" poll waits 3 s after the last
+one (`ShownAgainRefreshScriptTest`, `HomeFeedNewItemsScriptTest`). Tab-root GETs repeated within 1.5 s were rare (`/en/hub` 18 of 248, `/en/puzzle` 17 of
 233, `/en/puzzlers` 19 of 216) - not worth a change.
 
 ## Not measured

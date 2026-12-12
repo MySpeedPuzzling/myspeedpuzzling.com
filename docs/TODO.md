@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - memory, idle cost and the live stream (`docs/features/mobile-apps/performance.md`, 2026-12-12)
+
+- [ ] Pause the live stream in hidden tabs (4 of 5 WebViews keep a Mercure connection and its ~40 s heartbeat) - only
+  with a replay of what was missed (`lastEventID` on reopen; check that the production hub keeps history) or a refresh
+  of every page with a live part when shown again (the chat page is not refreshed today)
+- [ ] Measure on a real iPhone and Android phone (Safari Web Inspector / chrome://inspect): heap and nodes over a
+  session of visits, idle CPU of Events and Recent activity - headless Chromium on a Mac was the only measurement
+- [ ] The Christmas voucher modal's snow animates `top` (layout every frame while open) - `transform` if it comes back
+- [ ] First real reports of IOS-3 / ANDROID-3 after this ships: still only background reclaim?
 
 ## Stopwatch reveal delay - review leftovers (`docs/features/competitions-management/toolkit/A-round-formats.md` §4.3a, #816, 2026-12-12)
 - [ ] A **scheduled** start judges the reveal's scope (this event only / everywhere) at now + delay, while the reveal happens at

@@ -119,7 +119,7 @@ the doc and this file when behaviour changes.
   team member; a deleted member id is nobody; an unclaimed imported result is nobody's but counts in community totals.
 - **What counts:** never suspicious, never a secret puzzle, year by `COALESCE(finished_at, tracked_at)`; unfinished =
   pieces but no solve (`CountsAsSolve`); imported event results are solves, never times (no seconds, no speed, out of
-  `zen`); speed = the fastest solo 500-piece own time vs the player's own earlier best only; a result known only to its
+  `zen`); speed = the fastest solo 500-piece own time vs the player's own earlier best only (before the year, else the year's own times before the fastest - "your first 500-piece time" only when it truly is, `RecapFacts::VERSION` 6); a result known only to its
   month/year never shows a day (`DatePrecision`); active days and the streak are the calendar's own
   (`GetPlayerActivityCalendar`, `ActivityCalendarStreakCalculator`). Never custom values, birth year, time zone, copy
   photos or members-only numbers.

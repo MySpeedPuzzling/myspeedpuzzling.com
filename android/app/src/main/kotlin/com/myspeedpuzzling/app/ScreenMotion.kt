@@ -149,9 +149,13 @@ object ScreenMotion {
     /**
      * A full-screen web screen is created: it enters as it was announced (else without motion - a tab's first screen),
      * and leaves by Back along its own axis.
+     *
+     * [navigatorName] is asked only for a screen created fresh. A screen Android restores after it ended the app in the
+     * background is created inside `NavigatorHost.onCreate` - before Hotwire sets the host's navigator - so reading
+     * `navigator` there throws (ANDROID-9: the app crashed on every return after the system ended it, 2026-12-12).
      */
-    fun arriving(fragment: Fragment, navigatorName: String, location: String, modal: Boolean, restored: Boolean) {
-        val entry = if (restored) null else take(navigatorName, location)
+    fun arriving(fragment: Fragment, navigatorName: () -> String, location: String, modal: Boolean, restored: Boolean) {
+        val entry = entryFor(restored, navigatorName, location)
         fragment.enterTransition = entry?.let { sharedAxis(it, forward = true) }
         fragment.returnTransition = sharedAxis(if (modal) Motion.AXIS_Y else Motion.AXIS_X, forward = false)
         fragment.exitTransition = sharedAxis(Motion.AXIS_X, forward = true)
@@ -184,6 +188,10 @@ object ScreenMotion {
             Motion.DIALOG, Motion.NO_SCREEN -> Unit
         }
     }
+
+    /** A restored screen has no entry and never asks for its navigator's name (it may not exist yet) */
+    fun entryFor(restored: Boolean, navigatorName: () -> String, location: String): Motion? =
+        if (restored) null else take(navigatorName(), location)
 
     /** The entry announced for this screen, once; null = no motion */
     private fun take(navigatorName: String, location: String): Motion? {

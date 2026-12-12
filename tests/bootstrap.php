@@ -82,6 +82,23 @@ if (is_string($workerToken) && $workerToken !== '') {
 flock($databaseLock, LOCK_UN);
 fclose($databaseLock);
 
+// MEASUREMENT ONLY (branch ci/test-timing): wall-clock sampling profile of this worker
+if (getenv('MSP_EXCIMER_PROFILE') === '1' && extension_loaded('excimer')) {
+    $GLOBALS['mspExcimer'] = new ExcimerProfiler();
+    $GLOBALS['mspExcimer']->setPeriod(0.01);
+    $GLOBALS['mspExcimer']->setEventType(EXCIMER_REAL);
+    $GLOBALS['mspExcimer']->setMaxDepth(250);
+    $GLOBALS['mspExcimer']->start();
+    register_shutdown_function(static function (): void {
+        $profiler = $GLOBALS['mspExcimer'];
+        $profiler->stop();
+        $log = $profiler->flush();
+        $token = getenv('TEST_TOKEN') ?: '0';
+        @mkdir(__DIR__ . '/../var/profile', 0777, true);
+        file_put_contents(__DIR__ . '/../var/profile/collapsed-' . getmypid() . '-' . $token . '.txt', $log->formatCollapsed());
+    });
+}
+
 
 /**
  * Building the database boots a debug kernel on a cold cache, creates the schema and loads every fixture - and

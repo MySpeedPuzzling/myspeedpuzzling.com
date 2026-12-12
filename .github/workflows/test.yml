@@ -21,19 +21,43 @@ env:
     DATABASE_URL: postgresql://postgres:postgres@postgres:5432/speedpuzzling_test?serverVersion=18&charset=utf8
 
 jobs:
-  # The suite runs as 3 parallel jobs (ParaTest shards, test classes dealt out
-  # round-robin), each with one worker per CPU. ~60s of every job is fixed cost
-  # (containers, checkout, caches, database build), so a 4th shard bought nothing.
+  # Every test's duration from the last green main run, handed to all shards as ONE file. ParaTest's
+  # duration sharding needs every shard to read the same history - shards reading different ones would
+  # disagree on the split, and a test would run twice or never - so it is restored once here (the newest
+  # saved by test-history-save) instead of by each shard. A missing cache = an empty history: the shards
+  # then split by test count, still alike.
+  test-history:
+    runs-on: ubuntu-latest
+    steps:
+      -   uses: actions/cache/restore@v6
+          with:
+              path: history/test-run-history
+              key: test-run-history-${{ github.run_id }}
+              restore-keys: |
+                  test-run-history-
+      -   run: test -f history/test-run-history || (mkdir -p history && echo '{"version":2,"defects":[],"times":[]}' > history/test-run-history)
+      -   uses: actions/upload-artifact@v7
+          with:
+              name: test-run-history
+              path: history/test-run-history
+              retention-days: 1
+
+  # The suite runs as 4 parallel jobs (ParaTest shards), each with one worker per CPU. Test classes are
+  # dealt out by their last duration (longest first, to the shard with the least so far) and each shard
+  # runs its slowest classes first: ParaTest hands a worker a whole class, and a slow class started last
+  # used to finish alone while the other workers were done (round-robin + alphabetical order, 2026-12-12).
+  # ~70 s of every job is fixed cost (containers, checkout, caches, assets, database build).
   #
   # Postgres 18.7 (Debian), the same as production (since 2026-11-16) and development (compose.yml).
   tests:
-    name: tests (${{ matrix.shard }}/3)
+    name: tests (${{ matrix.shard }}/4)
+    needs: test-history
     runs-on: ubuntu-latest
     container: ghcr.io/myspeedpuzzling/web-base-php85:main
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     services:
       postgres:
           image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
@@ -82,8 +106,39 @@ jobs:
           run: npm install
       -   if: steps.webpack-cache.outputs.cache-hit != 'true'
           run: npm run dev
+      -   uses: actions/download-artifact@v7
+          with:
+              name: test-run-history
+              path: .phpunit.cache
       # Each worker gets its own clone of the test database - see tests/bootstrap.php
-      -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/3 --shard-test-distribution=round-robin
+      -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/4 --shard-test-distribution=duration --order-by=duration-descending --log-junit var/junit.xml
+      # The durations for the next runs (test-history-save), from main only
+      -   if: github.event_name == 'push'
+          uses: actions/upload-artifact@v7
+          with:
+              name: junit-${{ matrix.shard }}
+              path: var/junit.xml
+              retention-days: 1
+
+  # A green main run saves every test's duration from the shards' JUnit files for the next runs (PRs
+  # read main's caches too). Saved under the run's own id; test-history restores the newest.
+  test-history-save:
+    if: github.event_name == 'push'
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      -   uses: actions/checkout@v7
+          with:
+              sparse-checkout: .github/scripts
+      -   uses: actions/download-artifact@v7
+          with:
+              pattern: junit-*
+              path: junit
+      -   run: mkdir -p history && python3 .github/scripts/test_run_history_from_junit.py junit/*/junit.xml > history/test-run-history
+      -   uses: actions/cache/save@v6
+          with:
+              path: history/test-run-history
+              key: test-run-history-${{ github.run_id }}
 
   # DISABLED 2026-07-30 (issue #147 / PR #172): the Panther-managed `php -S`
   # server this job relies on serves requests with stale per-test DATABASE_URLs

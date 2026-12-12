@@ -73,6 +73,11 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   `disableReboot()` - as a FrankenPHP worker): a reboot cost a container rebuild + a full GC per request. The suite
   -10 % worker time, page walks about half (`NativeTitlesTest` 47 → 23 s); `OverridesFeatureFlagEnv` boots the kernel
   again after changing an env flag. `PuzzledCardRendererTest` covers each axis where it varies (PR #813, 157 → ~100 s).
+- **Worker memory:** a ParaTest worker keeps ~0.1 MB per test class (median, after GC) plus one-time caches - PHPStan's
+  container in the rule tests (`tests/PHPStan/*RuleTest`, ~100 MB, static by PHPStan's design), API Platform's
+  metadata in the first API test (~25-45 MB). A whole local run (~600 classes per worker) reached 300-494 MB of the
+  512 MB limit and crashed a worker now and then. `--max-batch-size=100` (CI and `bin/worktree`; it counts test
+  files) starts a worker afresh after 100 classes - a local full run green again (10:46).
 - **Result (2026-12-12):** worker time ~6,500 → ~2,600 s; a PR from push to green 280-312 s, the shards 184-258 s
   (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
   that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).

@@ -35,6 +35,14 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([246, 60], $facts['scrolls'], 'the composer moved 60 px down under the bar: up again');
     }
 
+    public function testACommentStreamedInAfterSubmitEndIsFollowedAndNothingFightsIt(): void
+    {
+        $facts = $this->scenario('posted-late');
+
+        self::assertSame([246, 60], $facts['scrolls'], 'the comment landed after submit-end and pushed the composer 60 px down: up again');
+        self::assertSame(0, $facts['scrollIntoViewCalls'], 'the comments controller leaves the iOS app to the keyboard controller');
+    }
+
     public function testTheFieldsTopWinsOverItsButton(): void
     {
         $facts = $this->scenario('answer');

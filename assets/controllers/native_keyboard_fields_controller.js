@@ -53,11 +53,23 @@ export default class extends Controller {
         this.onSubmitEnd = () => {
             if (this.keeps(document.activeElement)) this.scheduleKeep();
         };
+        // The stream's comment lands after submit-end (Turbo renders it on a later frame, a slow answer later still):
+        // look again once each stream action is in (device re-walk 2026-12-12 - the composer stayed 25 pt under the bar)
+        this.onBeforeStreamRender = (event) => {
+            if (!this.keepValue || !event.detail || typeof event.detail.render !== 'function') return;
+
+            const render = event.detail.render;
+            event.detail.render = async (streamElement) => {
+                await render(streamElement);
+                if (this.keeps(document.activeElement)) this.scheduleKeep();
+            };
+        };
 
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
+        document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.addEventListener('resize', this.onResize);
         this.viewport?.addEventListener('scroll', this.onScroll);
         this.publishViewport();
@@ -68,6 +80,7 @@ export default class extends Controller {
         document.removeEventListener('input', this.onInput);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
+        document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.removeEventListener('resize', this.onResize);
         this.viewport?.removeEventListener('scroll', this.onScroll);
         document.documentElement.style.removeProperty('--native-viewport-height');

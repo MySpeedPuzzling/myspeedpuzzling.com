@@ -259,7 +259,10 @@ export default class extends Controller {
         // Posted with the field still focused (keepFieldFocus): the new comment lands above the composer and pushes it
         // down - keep it in view once the stream is in (a page whose viewport shrinks with the keyboard - Android; the
         // iOS app's keyboard controller looks after it there, native_keyboard_fields_controller.js)
-        if (event.detail && event.detail.success && this.hasFieldTarget && this.hasFormTarget && document.activeElement === this.fieldTarget) {
+        // Never in the iOS app: there the layout viewport runs on under the keyboard, so `nearest` scrolled the composer
+        // down under the accessory bar, against the keyboard controller (device re-walk 2026-12-12)
+        const iosKeeps = document.querySelector('[data-native-keyboard-fields-keep-value="true"]') !== null;
+        if (!iosKeeps && event.detail && event.detail.success && this.hasFieldTarget && this.hasFormTarget && document.activeElement === this.fieldTarget) {
             [50, 300].forEach((delay) => setTimeout(() => {
                 if (this.formTarget.isConnected && document.activeElement === this.fieldTarget) {
                     this.formTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });

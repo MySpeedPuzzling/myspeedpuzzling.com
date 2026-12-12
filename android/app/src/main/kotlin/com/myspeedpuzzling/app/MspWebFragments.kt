@@ -7,7 +7,9 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -490,6 +492,41 @@ class MspWebSideSheetFragment : MspWebBottomSheetFragment() {
 class MspSideSheetDialog(context: Context, theme: Int) : SideSheetDialog(context, theme) {
     private var closeAtOnce: OnBackInvokedCallback? = null
 
+    // The gesture's direction lock (DrawerDrag): where the finger went down and what the gesture turned out to be
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var gesture: DrawerDrag.Intent? = null
+
+    /**
+     * Scrolling the menu must never close it (Jan 2026-12-12: a scroll that drifted towards the edge folded the drawer).
+     * Material's SideSheetBehavior captures the sheet as soon as the finger has moved a touch slop towards the edge,
+     * however far it moved down (ViewDragHelper checks only dx for a sheet with no vertical range), and the WebView never
+     * asks its parents to keep out. The window's touches come here before the sheet's behavior sees them: once the
+     * finger has moved a slop - never later than the behavior could capture - a gesture that is not clearly sideways
+     * turns the sheet's dragging off until the finger lifts, so the page scrolls; a clearly sideways one closes it.
+     */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.rawX
+                downY = ev.rawY
+                gesture = null
+                behavior.isDraggable = true
+            }
+            MotionEvent.ACTION_MOVE -> if (gesture == null) {
+                gesture = DrawerDrag.intent(ev.rawX - downX, ev.rawY - downY, touchSlop.toFloat())
+                if (gesture == DrawerDrag.Intent.SCROLL) behavior.isDraggable = false
+            }
+            // Before the behavior sees the lift: draggable again, so it clears its "ignore this gesture" flag
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                gesture = null
+                behavior.isDraggable = true
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (DrawerBack.closesAtOnce(ValueAnimator.areAnimatorsEnabled(), Build.VERSION.SDK_INT) &&
@@ -508,6 +545,26 @@ class MspSideSheetDialog(context: Context, theme: Int) : SideSheetDialog(context
         }
         closeAtOnce = null
         super.onDetachedFromWindow()
+    }
+}
+
+/** What a touch on the drawer is: a scroll of its page or a swipe that closes it (see [MspSideSheetDialog]) */
+object DrawerDrag {
+    enum class Intent { SCROLL, CLOSE }
+
+    /** A swipe closes only when it runs at most ~30° off the horizontal (|dx| > 1.75 × |dy|): scrolling has priority */
+    private const val SIDEWAYS_RATIO = 1.75f
+
+    /**
+     * Null while the finger has moved less than a touch slop - too little to tell, and the first few pixels are often
+     * sideways jitter of a scroll. The behavior captures only once dx alone passes a slop, and the move that gets the
+     * distance past a slop comes no later, so the answer is always there first. Then CLOSE for a clearly sideways move,
+     * in either direction (the drawer is on the right in a right-to-left language), and SCROLL for anything else - a
+     * scroll that drifts sideways stays a scroll.
+     */
+    fun intent(dx: Float, dy: Float, touchSlop: Float): Intent? {
+        if (dx * dx + dy * dy < touchSlop * touchSlop) return null
+        return if (kotlin.math.abs(dx) > SIDEWAYS_RATIO * kotlin.math.abs(dy)) Intent.CLOSE else Intent.SCROLL
     }
 }
 

@@ -542,10 +542,11 @@ html.native-app {
 
     // Android's navigation drawer (Jan 2026-12-11, native-chrome.md "Navigation drawer"; `.native-menu-drawer` only for
     // shells advertising `nav-drawer`): the menu in a Material side sheet, 304-360 dp wide. Still two columns (Jan: many
-    // items), as Material tiles: the icon over the label - the label gets the tile's whole width and wraps to two lines,
-    // so long German / French / Spanish words keep two columns where the icon-beside-label tile went to one - Material's
-    // shape (16 dp), its ripple from the touch point, and the page under the drawer marked like Material's active
-    // indicator. Headings as Material's section titles. iOS and older builds keep the sheet above.
+    // items) of compact tiles - since 2026-12-12 (Jan: "the items feel pretty big") the icon beside the label again, 48 dp
+    // high (Material's touch target and its drawer row), the label on up to two lines in a smaller type; a word too long
+    // for its line is hyphenated, so the two columns stay (English fits a 304 dp drawer whole). Material's ripple from
+    // the touch point, and the page under the drawer marked like Material's active indicator. Headings as Material's
+    // section titles. iOS and older builds keep the sheet above.
     @keyframes native-menu-ripple {
         0% {
             opacity: 1;
@@ -589,35 +590,23 @@ html.native-app {
             position: relative;
             isolation: isolate;
             overflow: hidden;
-            flex-direction: column;
-            justify-content: center;
-            gap: .3125rem;
-            min-height: 4rem;
-            padding: .625rem .5rem .5rem;
-            border-radius: 1rem;
+            gap: .375rem;
+            min-height: 3rem;
+            padding: .375rem .5rem;
+            border-radius: .75rem;
             font-size: .8125rem;
             font-weight: $font-weight-medium;
             line-height: 1.2;
-            text-align: center;
-            // A label on two lines splits evenly ("マーケット / プレイス", not "マーケットプレイ / ス")
-            text-wrap: balance;
             -webkit-tap-highlight-color: transparent;
 
             > .bi {
-                font-size: 1.375rem;
+                font-size: 1.125rem;
                 line-height: 1;
             }
 
-            // A queue's count in a corner (the label keeps the tile's width)
-            > .native-menu-tile-badge {
-                position: absolute;
-                top: .5rem;
-                inset-inline-end: .5rem;
-                margin: 0;
-            }
-
-            &:has(> .native-menu-tile-badge) > span:not(.native-menu-tile-badge) {
-                -webkit-line-clamp: 2;
+            // A word longer than the line ("Veranstaltungen" in a 304 dp drawer) breaks at a syllable, with a hyphen
+            > span {
+                hyphens: auto;
             }
 
             // The page under the drawer: Material's active indicator - the brand's container colour, the label bolder

@@ -144,10 +144,23 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 
-- [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones)
+- [ ] The apps: the filters as a native sheet (today the in-page Bootstrap sheet, fullscreen on phones) - part of
+      "Modals and sheets: one approach per kind of screen" below
 - [ ] Compare filter from D5 (members: this period next to another one or another line-up) - agreed 2026-12-11, not built
-- [ ] Time format on the page follows the site (`01:13:21`); dropping the leading zero ("1:13:21") would be a site-wide change - decide for every page at once, not here
 - [ ] Remove `statistics_page_is_new()` (three uses) and `insights_page_is_new()` (four uses), i.e. `NewPageBadgeTwigExtension`, after 2027-01-11
+
+## Modals and sheets: one approach per kind of screen (Jan 2026-12-12)
+
+The same kind of screen is built several ways today (in-page Bootstrap modals, `modal-frame` Turbo Frame modals,
+fullscreen-on-phone sheets, native sheets in the apps via path configuration, popovers, bottom sheets). Go through
+every modal and sheet on the site and in the apps and unify:
+- [ ] Inventory every modal/sheet/popover (template, how it opens, web vs iOS vs Android look, what it holds: filters,
+      a picker, a form, a confirm, info)
+- [ ] One pattern per kind (filters sheet, picker/chooser, small form, confirm, info/"why?"), per platform: web modal or
+      bottom sheet, iOS native sheet (medium/large detent), Android Material bottom sheet / full-screen dialog
+- [ ] Filter sheets as native sheets in the apps everywhere (statistics, Insights, comparison, records, puzzle search,
+      marketplace...) - their own routes like `players_scope`, a native modal in `NativePathConfiguration`
+- [ ] Migrate the outliers, then write the rules into `.claude/rules/frontend.md` + `mobile-apps.md` so new screens follow them
 
 ## Apps - Android navigation drawer + shared axis (`docs/features/mobile-apps/native-chrome.md` "Navigation drawer and screen transitions", 2026-12-11)
 

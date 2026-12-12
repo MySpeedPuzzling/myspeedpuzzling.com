@@ -10,9 +10,11 @@ use Generator;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\AiExport;
 use SpeedPuzzling\Web\Value\ChangeRequestArtists;
+use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleProposalChanges;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
 
 /**
  * The records of the AI exports (docs/features/internal-api.md "AI exports"), already shaped for NDJSON: camelCase
@@ -25,7 +27,7 @@ use SpeedPuzzling\Web\Value\PuzzleProposalField;
  * the free-text lending names, the typed buyer / seller names of a sale, puzzle / brand / artist / tag names), free text
  * (comments, notes, listing descriptions, rejection reasons, moderator notes, proposed values of a change request - only
  * the names of its fields), custom field values, photos or storage paths, shipping details; secret puzzles (hide_until /
- * hide_image_until ahead) with every row about them; suspicious and unfinished results in `solves`; guests - only
+ * hide_image_until ahead) with every row about them; suspicious and unfinished results in `solves` and `predictions`; guests - only
  * registered players' ids; who reviewed or decided anything. A deleted account's rows are gone or turned into guests by
  * DeletePlayerHandler, so it never appears. Private players and blocklists are not applied (no viewer; Jan's decision,
  * the doc's "Decided by Jan"); unapproved puzzles are included.
@@ -36,7 +38,8 @@ use SpeedPuzzling\Web\Value\PuzzleProposalField;
  *
  * Exports: solves, shelf, wishes, lends, searches; market (listings + completed sales/swaps), catalogue (one record per
  * puzzle), decisions (time verification, change and merge requests as labels), notifications (one per notification), pushes
- * (one per push sent to the apps, with when it was opened).
+ * (one per push sent to the apps, with when it was opened), predictions (one per stored side-by-side prediction of a
+ * time - every predictor and model version - next to the result's outcome).
  */
 readonly final class GetAiExportRows
 {
@@ -72,6 +75,7 @@ readonly final class GetAiExportRows
             AiExport::Decisions => $this->decisions($now, $chunkSize),
             AiExport::Notifications => $this->notifications($chunkSize),
             AiExport::Pushes => $this->pushes($chunkSize),
+            AiExport::Predictions => $this->predictions($now, $chunkSize),
         };
     }
 
@@ -881,6 +885,151 @@ SQL,
                     'devices' => (int) $row['devices'],
                     'sentAt' => $row['sent_at'],
                     'openedAt' => $row['opened_at'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * One record per solving_time_prediction row (docs/features/puzzle-intelligence/prediction-history.md "Side by side")
+     * - every predictor and model version, live and reconstructed, solo rows and the pair/team ones (`group`,
+     * `group_baseline`, `group_shown`) - next to its result's outcome. The result's rules are the `solves` export's:
+     * suspicious and unfinished results and secret puzzles are left out with every prediction of them.
+     *
+     * `shown` = these are the numbers the result page showed (or its matching "not predictable"): a `group_shown` row always
+ * (GetGroupShownPrediction reads it as stored until the daily sweep removes a stale one); a solo row when it is the
+     * predictor and version of the time's frozen shown prediction (puzzle_solving_time.prediction_model_version - a
+     * candidate version = the `candidate` predictor, else `statistical`) AND says the same (predictable, centre). A
+     * prior-only prediction is stored on the side row but shown as "not predictable", and a reconstructed side row can be
+     * recomputed after the shown columns froze - both are `shown: false`. Shown predictions older than the side rows
+     * (model versions 1-2) have no row, so they are not in this export.
+     *
+     * `playerId` = the tracking player of a solo result; null on a pair/team result (its line-up is in `solves`, by
+     * `timeId`). The row's `fingerprint` (what a group_shown row was made for) stays inside.
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function predictions(string $now, int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $hidden = self::secretPuzzleExcluded('p');
+        $countsAsSolve = CountsAsSolve::condition('pst');
+        $candidateShown = ShownPredictionModel::candidateShownSql('pst');
+        $candidate = PredictorKind::Candidate->value;
+        $statistical = PredictorKind::Statistical->value;
+        $groupShown = PredictorKind::GroupShown->value;
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    stp.id::text AS id,
+    stp.time_id::text AS time_id,
+    pst.puzzle_id::text AS puzzle_id,
+    CASE WHEN pst.puzzling_team_id IS NULL THEN pst.player_id::text END AS player_id,
+    pst.puzzling_type,
+    stp.predictor,
+    stp.model_version,
+    stp.source,
+    stp.predictable,
+    stp.method,
+    CASE
+        WHEN stp.predictor = '{$groupShown}' THEN true
+        WHEN pst.prediction_model_version IS NULL THEN false
+        ELSE stp.predictor = CASE WHEN {$candidateShown} THEN '{$candidate}' ELSE '{$statistical}' END
+            AND stp.model_version = pst.prediction_model_version
+            AND stp.predictable IS NOT DISTINCT FROM pst.predictable
+            AND stp.predicted_seconds IS NOT DISTINCT FROM pst.predicted_seconds
+    END AS shown,
+    stp.rough,
+    stp.basis,
+    stp.results_together,
+    stp.predicted_seconds,
+    stp.range50_low,
+    stp.range50_high,
+    stp.range80_low,
+    stp.range80_high,
+    stp.difficulty_used,
+    stp.difficulty_source,
+    stp.k_indices,
+    stp.pace_source,
+    stp.prior_log,
+    stp.window_bucket,
+    stp.image_model,
+    stp.image_model_version,
+    stp.image_kind,
+    to_char(stp.computed_at, '{$iso}') AS computed_at,
+    pst.seconds_to_solve,
+    to_char(COALESCE(pst.finished_at, pst.tracked_at), '{$iso}') AS solved_at,
+    pst.first_attempt,
+    pst.unboxed
+FROM solving_time_prediction stp
+JOIN puzzle_solving_time pst ON pst.id = stp.time_id
+JOIN puzzle p ON p.id = pst.puzzle_id
+WHERE stp.id > :after
+    AND pst.suspicious = false
+    AND {$countsAsSolve}
+    AND {$hidden}
+ORDER BY stp.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'now' => $now, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, time_id: string, puzzle_id: string, player_id: null|string, puzzling_type: string, predictor: string, model_version: int, source: string, predictable: bool, method: null|string, shown: bool, rough: null|bool, basis: null|string, results_together: null|int, predicted_seconds: null|int, range50_low: null|int, range50_high: null|int, range80_low: null|int, range80_high: null|int, difficulty_used: null|float|string, difficulty_source: null|string, k_indices: null|int, pace_source: null|string, prior_log: null|float|string, window_bucket: null|string, image_model: null|string, image_model_version: null|string, image_kind: null|string, computed_at: string, seconds_to_solve: null|int, solved_at: string, first_attempt: bool, unboxed: bool} $row */
+                $after = $row['id'];
+
+                yield [
+                    'id' => $row['id'],
+                    'timeId' => $row['time_id'],
+                    'puzzleId' => $row['puzzle_id'],
+                    'playerId' => $row['player_id'],
+                    'kind' => match ($row['puzzling_type']) {
+                        'duo' => 'pair',
+                        'team' => 'team',
+                        default => 'solo',
+                    },
+                    // PredictorKind: statistical | image | blend | candidate | group | group_baseline | group_shown
+                    'predictor' => $row['predictor'],
+                    'modelVersion' => $row['model_version'],
+                    // live (predicted when the time was added) | reconstructed (as of the solve, later)
+                    'source' => $row['source'],
+                    'predictable' => $row['predictable'],
+                    // personal (a repeat) | statistical (a first try); null when not predictable
+                    'method' => $row['method'],
+                    'shown' => $row['shown'],
+                    // group_shown only: shown rough (no "likely" window); what it rested on (together | members |
+                    // own_time) and the line-up's results counted
+                    'rough' => $row['rough'],
+                    'basis' => $row['basis'],
+                    'resultsTogether' => $row['results_together'],
+                    'predictedSeconds' => $row['predicted_seconds'],
+                    'range50Low' => $row['range50_low'],
+                    'range50High' => $row['range50_high'],
+                    'range80Low' => $row['range80_low'],
+                    'range80High' => $row['range80_high'],
+                    // First tries: the difficulty (index scale) used, what it rested on (solves | shrunk | image), the
+                    // puzzle's index count then (0 = the prior alone) and the prior (log) it was shrunk toward
+                    'difficultyUsed' => $row['difficulty_used'] !== null ? (float) $row['difficulty_used'] : null,
+                    'difficultySource' => $row['difficulty_source'],
+                    'kIndices' => $row['k_indices'],
+                    // PaceSource: own | interpolated | scaled_500 | pooled | pooled_few | pooled_own
+                    'paceSource' => $row['pace_source'],
+                    'priorLog' => $row['prior_log'] !== null ? (float) $row['prior_log'] : null,
+                    // The calibration bucket of the windows (WindowBucket::key())
+                    'windowBucket' => $row['window_bucket'],
+                    // image / blend rows: the picture estimate's model, its version and what the picture shows
+                    'imageModel' => $row['image_model'],
+                    'imageModelVersion' => $row['image_model_version'],
+                    'imageKind' => $row['image_kind'],
+                    // When the row was written (a reconstruction: later than the solve, from the data before it)
+                    'computedAt' => $row['computed_at'],
+                    'actualSeconds' => $row['seconds_to_solve'],
+                    'solvedAt' => $row['solved_at'],
+                    'firstAttempt' => $row['first_attempt'],
+                    'unboxed' => $row['unboxed'],
                 ];
             }
         } while (count($rows) === $chunkSize);

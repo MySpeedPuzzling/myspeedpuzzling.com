@@ -22,4 +22,6 @@ enum AiExport: string
     case Notifications = 'notifications';
     /** Pushes sent to the apps and whether they were opened (docs/features/mobile-apps/push-notifications.md "Opens") */
     case Pushes = 'pushes';
+    /** Every stored prediction of a time (solving_time_prediction) next to its outcome - the prediction model's residual lab */
+    case Predictions = 'predictions';
 }

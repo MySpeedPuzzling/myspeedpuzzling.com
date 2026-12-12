@@ -38,6 +38,9 @@ that would otherwise be forgotten. Newest section on top.
   44-45 % and the median bias is ~0.5 points higher (README "Candidate v8", the misses)
 - [ ] Two weeks after the deploy: the paired live comparison of the `candidate` v8 and v7 rows on the repeats solved
   since (both written live for every add, predicted before it happened) - keep v8 or flip back to v7
+- [ ] v9 candidate repeat terms from the AI residual lab (LightGBM on v8 residuals, `docs/features/insights/ai-opportunities/09-out-of-the-box.md`
+  §4b): repeats 0.0776 → 0.0737 MAE (-5 %), first tries no gain; the lab leaned on v8's window bucket, brand, earlier
+  attempts + days since the last one, the player's solo and group counts - ablate a brand-level offset first
 - [ ] The pair/team own-repeat = earlier time × 0.90 has the same flaw (no skill change / forgetting); test the same
   term on the group model
 

@@ -1254,12 +1254,15 @@ What each export decides:
   stored (`range50_low` → `range50Low`, `computed_at` → `computedAt`, …); `actualSeconds` = the result's
   `seconds_to_solve`, `solvedAt` = `finished_at`, else `tracked_at`. A pair/team record has `playerId: null` - join
   its line-up from `solves` by `timeId`.
-  - `shown: true` = the numbers the result page showed: every `group_shown` row; a solo row only when it is the
+  - `shown: true` = the numbers the result page showed (or its matching "not predictable"): every `group_shown` row
+    (read as stored until the daily sweep removes a stale one); a solo row only when it is the
     predictor and version of the result's **frozen** shown prediction (`puzzle_solving_time.prediction_model_version`:
     a candidate version 7/8 = `candidate`, else `statistical`) **and** says the same (`predictable`, centre). So a
     prior-only prediction (`kIndices: 0` or an image difficulty, stored on the side row but shown as "not
     predictable") is `shown: false`, and so is a reconstructed side row recomputed after the shown columns froze.
-  - Not stored, so not exported: an attempt number or gap (derive them from `solves`), a prior-only flag (read
+  - Not stored per side row, so not exported: an attempt number or gap (the time's shown personal prediction keeps
+    `predicted_attempt_number` / `prediction_last_time_seconds` on `puzzle_solving_time` - left out for now, derive
+    them from `solves`), a prior-only flag (read
     `kIndices` / `difficultySource`), when a live prediction was shown (`computedAt` = when the row was written). The
     row's `fingerprint` (what a `group_shown` row was made for) stays inside.
   - Shown predictions older than the side rows (model versions 1-2, ~16k on the dev copy) have no row and are not in

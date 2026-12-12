@@ -3612,7 +3612,7 @@ paths:
         `INTERNAL_API_TOKEN` or the scoped `INTERNAL_API_AI_TOKEN` (`/internal-api/ai/*` only; with
         `INTERNAL_API_AI_NETWORK_CIDR` set, only from a TCP peer inside it). camelCase keys, ids as UUID strings,
         timestamps ISO-8601 UTC (`…Z`). Never: e-mails, names, free text, custom field values, photos, secret puzzles
-        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results (in `solves`), guests, typed names,
+        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results (in `solves` and `predictions`), guests, typed names,
         who decided. The one deliberate free text: `searches` carries what was typed into the site and puzzle search,
         tied to no player.
         A failure after the first byte ends the stream with the line `#export-failed` (not JSON): treat the export
@@ -5709,7 +5709,7 @@ components:
         source: { type: string, enum: [live, reconstructed], description: live = predicted when the result was added; reconstructed = later, from the data before the solve. }
         predictable: { type: boolean, description: false = no prediction possible from what there was (all numbers null). }
         method: { type: [string, "null"], enum: [personal, statistical, null], description: personal = a repeat, statistical = a first try; null when not predictable. }
-        shown: { type: boolean, description: "These are the numbers the result page showed: every group_shown row; a solo row of the predictor and version of the result's frozen shown prediction that says the same (predictable, centre). A prior-only prediction (shown as not predictable) is false." }
+        shown: { type: boolean, description: "These are the numbers the result page showed (or its matching not predictable): every group_shown row; a solo row of the predictor and version of the result's frozen shown prediction that says the same (predictable, centre). A prior-only prediction (shown as not predictable) is false." }
         rough: { type: [boolean, "null"], description: group_shown only - shown rough (no likely window). }
         basis: { type: [string, "null"], enum: [together, members, own_time, null], description: group_shown only - what it rested on. }
         resultsTogether: { type: [integer, "null"], description: group_shown only - the line-up's results the model counted. }

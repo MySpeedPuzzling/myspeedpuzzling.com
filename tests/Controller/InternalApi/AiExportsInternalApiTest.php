@@ -45,7 +45,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * docs/features/internal-api.md "AI exports": the scoped AI token, the NDJSON exports and - canary - what they must
  * never carry: e-mails, names, free text (save the searched text of `searches`, tied to nobody), secret puzzles,
- * suspicious times (in solves), guests, who decided.
+ * suspicious and unfinished results (in solves and predictions), guests, who decided.
  */
 final class AiExportsInternalApiTest extends WebTestCase
 {

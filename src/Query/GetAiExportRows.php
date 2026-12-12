@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Value\ShownPredictionModel;
  * the free-text lending names, the typed buyer / seller names of a sale, puzzle / brand / artist / tag names), free text
  * (comments, notes, listing descriptions, rejection reasons, moderator notes, proposed values of a change request - only
  * the names of its fields), custom field values, photos or storage paths, shipping details; secret puzzles (hide_until /
- * hide_image_until ahead) with every row about them; suspicious and unfinished results in `solves`; guests - only
+ * hide_image_until ahead) with every row about them; suspicious and unfinished results in `solves` and `predictions`; guests - only
  * registered players' ids; who reviewed or decided anything. A deleted account's rows are gone or turned into guests by
  * DeletePlayerHandler, so it never appears. Private players and blocklists are not applied (no viewer; Jan's decision,
  * the doc's "Decided by Jan"); unapproved puzzles are included.
@@ -896,7 +896,8 @@ SQL,
      * `group_baseline`, `group_shown`) - next to its result's outcome. The result's rules are the `solves` export's:
      * suspicious and unfinished results and secret puzzles are left out with every prediction of them.
      *
-     * `shown` = these are the numbers the result page showed: a `group_shown` row always; a solo row when it is the
+     * `shown` = these are the numbers the result page showed (or its matching "not predictable"): a `group_shown` row always
+ * (GetGroupShownPrediction reads it as stored until the daily sweep removes a stale one); a solo row when it is the
      * predictor and version of the time's frozen shown prediction (puzzle_solving_time.prediction_model_version - a
      * candidate version = the `candidate` predictor, else `statistical`) AND says the same (predictable, centre). A
      * prior-only prediction is stored on the side row but shown as "not predictable", and a reconstructed side row can be

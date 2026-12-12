@@ -1,0 +1,322 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\Group;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
+use SpeedPuzzling\Web\Query\GetGroupShownPrediction;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Results\LineUpEstimate;
+use SpeedPuzzling\Web\Services\Insights\LineUpEstimateSource;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupShownPredictor;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\UserBlockFixture;
+use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\FitsThePredictionModel;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\PredictorKind;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The frozen pair/team prediction (docs/features/pair-team-predictions/README.md "Storage of the shown pair/team
+ * prediction", step 3): a pair added today stores exactly the estimate the puzzle page showed right before (the forward
+ * path of model v2) as its `group_shown` row; the daily run keeps it byte for byte - its PHP fingerprint is the loader's
+ * SQL one - and removes it only when what it was made for changed, never because the time dropped out of the model's
+ * result set; a back-dated add, a missing v2 fit and a failing statement store nothing and never lose the time.
+ *
+ * The fixtures' pair: PLAYER_REGULAR + PLAYER_PRIVATE (TIME_12, TIME_41) - REGULAR blocks PRIVATE in the fixtures, lifted
+ * here (the forward path answers nothing for a line-up with a block).
+ */
+final class GroupShownPredictionTest extends KernelTestCase
+{
+    use FitsThePredictionModel;
+
+    private const string PUZZLE = PuzzleFixture::PUZZLE_1000_01;
+
+    private Connection $database;
+    private MessageBusInterface $messageBus;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $this->database = $container->get(Connection::class);
+        $this->database->executeStatement('DELETE FROM user_block WHERE id = :id', ['id' => UserBlockFixture::BLOCK_REGULAR_BLOCKS_PRIVATE]);
+
+        /** @var PuzzleIntelligenceRecalculator $recalculator */
+        $recalculator = $container->get(PuzzleIntelligenceRecalculator::class);
+        $recalculator->recalculate();
+        $this->fitPredictionModel();
+
+        /** @var MessageBusInterface $messageBus */
+        $messageBus = $container->get(MessageBusInterface::class);
+        $this->messageBus = $messageBus;
+        $this->messageBus->dispatch(new FitGroupPredictionModel());
+        // The fixtures' few results fit no windows: give the stored fit some (nothing is shown - nor stored - without one)
+        $this->database->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = :v",
+            ['v' => GroupPredictionModel::MODEL_VERSION],
+        );
+        $container->get(EntityManagerInterface::class)->clear();
+    }
+
+    public function testAPairAddedTodayFreezesTheEstimateThePuzzlePageShowed(): void
+    {
+        $before = $this->estimateNow();
+        self::assertNotNull($before, 'The fixtures\' pair has an estimate for the puzzle - else this test proves nothing');
+
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+
+        $row = $this->shownRow($timeId);
+        self::assertNotNull($row, 'A pair added today gets its shown prediction');
+        self::assertSame('live', $row['source']);
+        self::assertTrue($row['predictable']);
+        self::assertSame(GroupPredictionModel::MODEL_VERSION, self::integer($row['model_version']));
+        self::assertSame($before->predictedSeconds, self::integer($row['predicted_seconds']));
+        self::assertSame($before->range50Low, self::integer($row['range50_low']));
+        self::assertSame($before->range50High, self::integer($row['range50_high']));
+        self::assertSame($before->range80Low, self::integer($row['range80_low']));
+        self::assertSame($before->range80High, self::integer($row['range80_high']));
+        self::assertSame($before->basis->value, $row['basis']);
+        self::assertSame($before->resultsTogether, self::integer($row['results_together']));
+        self::assertIsString($row['window_bucket']);
+        self::assertSame($this->fingerprintOf($timeId), $row['fingerprint']);
+
+        // Read back as what the recap shows: the same estimate, the gate applied the same way
+        $read = $this->read($timeId);
+        self::assertNotNull($read);
+        self::assertSame($before->predictedSeconds, $read->predictedSeconds);
+        self::assertSame($before->rough, $read->rough);
+
+        // The solo columns stay "not evaluated" - they carry solo model versions only
+        self::assertNull($this->database->fetchOne('SELECT predictable FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+    }
+
+    public function testTheDailyRunKeepsAnUnchangedOneByteForByte(): void
+    {
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+        $stored = $this->shownRow($timeId);
+        self::assertNotNull($stored);
+
+        $this->messageBus->dispatch(new FitGroupPredictionModel());
+
+        self::assertSame($stored, $this->shownRow($timeId), 'Frozen: the daily run neither rewrites nor removes it');
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function changesUnderTheTime(): iterable
+    {
+        yield 'first try flag' => ['UPDATE puzzle_solving_time SET first_attempt = NOT first_attempt WHERE id = :id', false];
+        yield 'unboxed' => ['UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', false];
+        yield 'another day' => ["UPDATE puzzle_solving_time SET finished_at = finished_at - INTERVAL '1 day' WHERE id = :id", false];
+        yield 'another puzzle (a merge)' => ["UPDATE puzzle_solving_time SET puzzle_id = '" . PuzzleFixture::PUZZLE_500_02 . "' WHERE id = :id", false];
+        yield 'the puzzle made secret' => ["UPDATE puzzle SET hide_until = TIMESTAMP '2030-01-01 00:00:00' WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)", false];
+        yield 'became solo' => ["UPDATE puzzle_solving_time SET puzzling_type = 'solo', team = NULL, puzzling_team_id = NULL, puzzlers_count = 1 WHERE id = :id", false];
+        // Out of the model's result set, yet what it was made for is unchanged - it stays
+        yield 'marked for verification' => ['UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', true];
+        yield 'a comment' => ["UPDATE puzzle_solving_time SET comment = 'great fun' WHERE id = :id", true];
+    }
+
+    #[DataProvider('changesUnderTheTime')]
+    public function testTheDailyRunRemovesItOnlyWhenWhatItWasMadeForChanged(string $change, bool $kept): void
+    {
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+        self::assertNotNull($this->shownRow($timeId));
+
+        $this->database->executeStatement($change, ['id' => $timeId]);
+        $this->messageBus->dispatch(new FitGroupPredictionModel());
+
+        if ($kept) {
+            self::assertNotNull($this->shownRow($timeId));
+        } else {
+            self::assertNull($this->shownRow($timeId), 'Removed - never recomputed');
+        }
+    }
+
+    public function testAnEditRemovesItOnlyWhenWhatItWasMadeForChanged(): void
+    {
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+
+        $this->edit($timeId, TestClock::now()->setTime(0, 0), comment: 'still the same solve');
+        self::assertNotNull($this->shownRow($timeId), 'A comment changes nothing it was made for');
+
+        $this->edit($timeId, TestClock::now()->setTime(0, 0)->modify('-1 day'), comment: 'another day');
+        self::assertNull($this->shownRow($timeId), 'Another day: removed, not made again');
+    }
+
+    public function testAnEditChangingTheLineUpRemovesIt(): void
+    {
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+        self::assertNotNull($this->shownRow($timeId));
+
+        $this->edit($timeId, TestClock::now()->setTime(0, 0), comment: null, groupPlayers: ['#player2', 'Guest Puzzler']);
+
+        self::assertNull($this->shownRow($timeId), 'Another line-up (a team of three now)');
+    }
+
+    public function testABackDatedPairGetsNone(): void
+    {
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0)->modify('-10 days'));
+
+        self::assertNotFalse($this->database->fetchOne('SELECT id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertNull($this->shownRow($timeId), 'No verdict for a solve added days later');
+    }
+
+    public function testWithoutAV2FitTheTimeIsSavedWithoutAPrediction(): void
+    {
+        $this->database->executeStatement('DELETE FROM group_prediction_fit WHERE model_version = :v', ['v' => GroupPredictionModel::MODEL_VERSION]);
+
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+
+        self::assertNotFalse($this->database->fetchOne('SELECT id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertNull($this->shownRow($timeId), 'Never v1 in its place');
+    }
+
+    /**
+     * The add form must never break: the forward statement failing inside the handler's transaction (here: its state
+     * table gone) costs the prediction only
+     */
+    public function testAFailingStatementNeverLosesTheTime(): void
+    {
+        $this->database->executeStatement('ALTER TABLE group_prediction_member_state RENAME TO group_prediction_member_state_gone');
+
+        $timeId = $this->addPair(TestClock::now()->setTime(0, 0));
+
+        self::assertNotFalse($this->database->fetchOne('SELECT id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]), 'The time is saved');
+        self::assertNull($this->shownRow($timeId));
+    }
+
+    public function testASoloTimeGetsNone(): void
+    {
+        $timeId = Uuid::uuid7();
+        $this->messageBus->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: self::PUZZLE,
+            competitionId: null,
+            time: '00:30:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: TestClock::now()->setTime(0, 0),
+            firstAttempt: false,
+            unboxed: false,
+        ));
+
+        self::assertNull($this->shownRow($timeId->toString()));
+    }
+
+    private function addPair(DateTimeImmutable $finishedAt): string
+    {
+        $timeId = Uuid::uuid7();
+
+        $this->messageBus->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: self::PUZZLE,
+            competitionId: null,
+            time: '00:31:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['#player2'],
+            finishedAt: $finishedAt,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return $timeId->toString();
+    }
+
+    /**
+     * @param list<string> $groupPlayers
+     */
+    private function edit(string $timeId, DateTimeImmutable $finishedAt, null|string $comment, array $groupPlayers = ['#player2']): void
+    {
+        $this->messageBus->dispatch(new EditPuzzleSolvingTime(
+            currentUserId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleSolvingTimeId: $timeId,
+            competitionId: null,
+            time: '00:31:00',
+            comment: $comment,
+            groupPlayers: $groupPlayers,
+            finishedAt: $finishedAt,
+            finishedPuzzlesPhoto: null,
+            firstAttempt: false,
+            unboxed: false,
+            puzzleId: self::PUZZLE,
+        ));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function estimateNow(): null|LineUpEstimate
+    {
+        $container = self::getContainer();
+        /** @var GetPlayerProfile $profiles */
+        $profiles = $container->get(GetPlayerProfile::class);
+        /** @var LineUpEstimateSource $source */
+        $source = $container->get(LineUpEstimateSource::class);
+        $teamId = $this->database->fetchOne('SELECT CAST(puzzling_team_id AS text) FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        self::assertIsString($teamId);
+
+        return $source->estimatesFor(
+            $profiles->byId(PlayerFixture::PLAYER_REGULAR),
+            LineUp::create($teamId, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], 0, null, []),
+            [self::PUZZLE],
+        )[self::PUZZLE] ?? null;
+    }
+
+    private function fingerprintOf(string $timeId): null|string
+    {
+        /** @var PuzzleSolvingTimeRepository $times */
+        $times = self::getContainer()->get(PuzzleSolvingTimeRepository::class);
+
+        return GroupShownPredictor::fingerprintOf($times->get($timeId));
+    }
+
+    private function read(string $timeId): null|LineUpEstimate
+    {
+        /** @var GetGroupShownPrediction $query */
+        $query = self::getContainer()->get(GetGroupShownPrediction::class);
+
+        return $query->ofTime($timeId, self::PUZZLE);
+    }
+
+    /**
+     * @return null|array<string, mixed>
+     */
+    private function shownRow(string $timeId): null|array
+    {
+        $row = $this->database->fetchAssociative(
+            'SELECT id, source, predictable, model_version, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high,
+                difficulty_used, difficulty_source, k_indices, prior_log, window_bucket, rough, basis, results_together, fingerprint, computed_at
+            FROM solving_time_prediction WHERE time_id = :id AND predictor = :predictor',
+            ['id' => $timeId, 'predictor' => PredictorKind::GroupShown->value],
+        );
+
+        return $row === false ? null : $row;
+    }
+
+    private static function integer(mixed $value): int
+    {
+        self::assertTrue(is_int($value) || is_string($value));
+
+        return (int) $value;
+    }
+}

@@ -8,6 +8,8 @@ use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupShownPredictions;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupShownPredictor;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Entity\PuzzlingTeam;
@@ -66,6 +68,7 @@ readonly final class EditPuzzleSolvingTimeHandler
         private MistypedYearNormalizer $mistypedYearNormalizer,
         private LoggerInterface $logger,
         private PuzzlingTeamResolver $puzzlingTeamResolver,
+        private GroupShownPredictions $groupShownPredictions,
         private SolvingTimePredictor $solvingTimePredictor,
         private FirstTryAssessor $firstTryAssessor,
         private ResultDuplicatePreventionRepository $resultDuplicatePreventionRepository,
@@ -216,6 +219,8 @@ readonly final class EditPuzzleSolvingTimeHandler
         }
 
         $membersBeforeEdit = $solvingTime->memberPlayerIds();
+        // What its frozen pair/team prediction was made for, before the edit (null = solo)
+        $groupShownBeforeEdit = GroupShownPredictor::fingerprintOf($solvingTime);
         $puzzleIdBeforeEdit = $solvingTime->puzzle->id->toString();
 
         // Time verification: the entry a mark is about, before the edit changes it (null unless flagged)
@@ -267,6 +272,8 @@ readonly final class EditPuzzleSolvingTimeHandler
         // modify() forgets the prediction when the date, solo/group or the presence of a time changed, moveToPuzzle()
         // always
         $this->solvingTimePredictor->reconstructIfPending($solvingTime);
+        // A pair/team prediction is frozen: removed when the line-up, puzzle, day, first try or unboxed changed, never made again
+        $this->groupShownPredictions->forgetIfChanged($solvingTime, $groupShownBeforeEdit);
 
         // Time verification (docs/features/suspicious-time-review.md, "When the player edits a marked time"): a marked
         // time whose time, puzzle or group changed is judged again - unmarked when the fix passes a detector mark,

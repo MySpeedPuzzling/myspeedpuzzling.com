@@ -276,7 +276,9 @@ SELECT
                     'player_name', COALESCE(p.name, player_elem.player ->> 'player_name'),
                     'player_code', p.code,
                     'player_country', p.country,
-                    'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')}
+                    'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')},
+                    -- The recap's pair/team prediction shows nothing to others of a line-up with a member out of the rankings
+                    'ranking_opted_out', COALESCE(p.ranking_opted_out, false)
                 ) ORDER BY player_elem.ordinality
             )
         ELSE NULL

@@ -24,6 +24,8 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvi
  * 4. the forward path's state of MODEL_VERSION's new fit (GroupForwardState - the pairs'/teams' and members' sums,
  *    whatever the rows switch says), replacing yesterday's in the same transaction as the fit row
  *    (docs/features/puzzle-intelligence/README.md "Pair and team predictions: the forward path").
+ * Before all that, the frozen shown predictions (`group_shown`) whose time no longer matches what they were made for are
+ * removed (GroupShownPredictions::sweep()) - never recomputed.
  * The versions share the fingerprints (group_prediction_input), read once before any write, so what one version's
  * write updates cannot hide a change from the other. Reads the shown model's τ, writes only its own tables and its own
  * predictors' rows.
@@ -37,6 +39,7 @@ readonly final class GroupModelRecalculator
         private GroupPredictionFitRepository $fitRepository,
         private PredictionModelParametersProvider $parametersProvider,
         private GroupForwardStateWriter $stateWriter,
+        private GroupShownPredictions $shownPredictions,
         private GroupPredictionModel $model = new GroupPredictionModel(),
     ) {
     }
@@ -49,6 +52,8 @@ readonly final class GroupModelRecalculator
         $startedAt = microtime(true);
         $set = $this->loader->load($now);
         $summary = ['results' => $set->count(), 'predictable' => count(array_filter($set->notPredictable, static fn (int $reason): bool => $reason === 0)), 'load_seconds' => round(microtime(true) - $startedAt, 1), 'resident_after_load_mb' => PeakMemory::residentMegabytes() ?? '-'];
+        // The frozen shown predictions whose time changed under them (whatever the rows switch says - they are not this job's rows)
+        $summary['shown_removed'] = $this->shownPredictions->sweep($now);
         $stored = $writeRows ? $this->getGroupPredictionInputs->all() : [];
         $tau = $this->parametersProvider->current()->tau;
         $written = 0;

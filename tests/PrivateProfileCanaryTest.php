@@ -685,6 +685,36 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString('33:07', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
     }
 
+    /**
+     * The recap's pair/team card of a pair she is in (TIME_12, with PLAYER_REGULAR): a member she never allowed sees
+     * nothing of it - not even the neutral line other members get for a public pair; an admin sees it
+     * (docs/features/pair-team-predictions/README.md "As built (step 3)")
+     */
+    public function testThePairPredictionOfAPairSheIsInIsNotShownToAStranger(): void
+    {
+        $browser = self::createClient();
+        /** @var Connection $connection */
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_source, window_bucket, rough, basis, results_together, fingerprint, computed_at)
+            VALUES (gen_uuid_v7(), :time, 'group_shown', 2, 'live', true, 'statistical', 3333, 3100, 3500, 2900, 3800, 'solves', 'firm', false, 'together', 2, 'canary', TIMESTAMP '2026-10-01 12:00:00')",
+            ['time' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+
+        $recap = '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_12;
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+        $crawler = $browser->request('GET', $recap);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid^="recap-group-prediction"]'), 'A stranger is shown the pair prediction of a pair with a private player.');
+        self::assertStringNotContainsString('55:33', (string) $browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['admin']);
+        $crawler = $browser->request('GET', $recap);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction"]'));
+    }
+
     public function testResultDetailOfHerSoloTimeExistsForTheFriendOnly(): void
     {
         $browser = self::createClient();

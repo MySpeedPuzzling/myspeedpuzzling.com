@@ -52,6 +52,7 @@ use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Services\MistypedYearNormalizer;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\SolvingTimePredictor;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupShownPredictor;
 use SpeedPuzzling\Web\Services\PuzzlingTeamResolver;
 use SpeedPuzzling\Web\Services\SeriesEditions\SeriesEditionResolver;
 use SpeedPuzzling\Web\Value\DuplicatePreventionKind;
@@ -73,6 +74,7 @@ readonly final class AddPuzzleSolvingTimeHandler
         private PuzzleRepository $puzzleRepository,
         private Filesystem $filesystem,
         private PuzzlersGrouping $puzzlersGrouping,
+        private GroupShownPredictor $groupShownPredictor,
         private ClockInterface $clock,
         private CompetitionRepository $competitionRepository,
         private CompetitionRoundRepository $competitionRoundRepository,
@@ -309,6 +311,8 @@ readonly final class AddPuzzleSolvingTimeHandler
 
         // Before persist: the insights tables do not know this solve yet
         $this->solvingTimePredictor->predictAddedTime($solvingTime);
+        // A pair/team: the line-up's estimate as the puzzle page showed it, frozen (never fails the add)
+        $this->groupShownPredictor->predictAddedTime($solvingTime);
 
         $this->entityManager->persist($solvingTime);
 

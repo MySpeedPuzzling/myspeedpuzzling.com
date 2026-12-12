@@ -10,7 +10,10 @@ namespace SpeedPuzzling\Web\Value;
  * picture estimate alone (`image`) and the statistical model shrunk toward it (`blend`) - Insights 5d, never shown -
  * and the candidate model (`candidate`, model version CandidatePredictionCalculator::MODEL_VERSION), never shown.
  * Pair and team results (README "Pair and team predictions"): the group model (`group`) and the coordination rule it
- * is gated against (`group_baseline`), a row each per GroupPredictionModel::VERSIONS (side by side), never shown.
+ * is gated against (`group_baseline`), a row each per GroupPredictionModel::VERSIONS (side by side), never shown -
+ * and the one that is shown (`group_shown`, docs/features/pair-team-predictions/README.md "Storage of the shown
+ * pair/team prediction"): written once when the result is added (the forward path of model v2), frozen, removed only
+ * when what it was made for changes (its fingerprint).
  */
 enum PredictorKind: string
 {
@@ -23,12 +26,14 @@ enum PredictorKind: string
     case Group = 'group';
     // Pair/team results: the coordination rule alone (GroupExpectation's rule, as of the solve) - the group model's reference
     case GroupBaseline = 'group_baseline';
+    // Pair/team results: what the result page showed as predicted - one row per time, written on add, frozen (GroupShownPredictor)
+    case GroupShown = 'group_shown';
 
     /**
      * Rows of pair/team results (the others are solo results only)
      */
     public function isGroup(): bool
     {
-        return $this === self::Group || $this === self::GroupBaseline;
+        return $this === self::Group || $this === self::GroupBaseline || $this === self::GroupShown;
     }
 }

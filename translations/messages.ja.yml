@@ -19842,6 +19842,42 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
+    group:
+        eyebrow:
+            pair: "予測 · おふたり"
+            team: "予測 · あなたのチーム"
+            pair_other: "予測 · このペア"
+            team_other: "予測 · このチーム"
+        headline:
+            inside: "ぴったりふたりのペース"
+            ahead: "予測の幅より%margin%速い"
+            past: "予測の幅を少しオーバー"
+            past_far: "今回は手ごわいパズルでした"
+        detail:
+            inside: "%time%は予測の幅%range%に収まりました。"
+            ahead: "%time%で予測の幅%range%を上回りました。すばらしいチームワーク。"
+            past: "%end%を%margin%オーバー。一緒に記録を追加するたびに次の予測が正確になります。"
+        rough:
+            headline:
+                inside: "おおまかな予測どおり"
+                ahead: "おおまかな予測より%margin%速い"
+                past: "おおまかな予測より%margin%長い"
+            detail: "予測は約%estimate% - 実際は%time%でした。"
+        rough_other:
+            headline:
+                inside: "おおまかな予測どおり"
+                ahead: "おおまかな予測より%margin%速い"
+                past: "おおまかな予測より%margin%長い"
+            detail: "予測 約%estimate%、記録 %time%。"
+        rough_label: "おおまかな予測 · 一緒のデータがまだ少ないため"
+        basis:
+            together: "一緒の記録%count%件から"
+            members: "それぞれのペースから - 一緒の記録がまだ少ないため"
+            own_time: "このパズルでの以前の一緒の記録から"
+        next_try:
+            label: "次回の一緒の挑戦"
+            rough: "おおまかな予測"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline:

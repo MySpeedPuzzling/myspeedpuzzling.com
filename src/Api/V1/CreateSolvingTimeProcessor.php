@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\RecordDuplicatePrevention;
+use SpeedPuzzling\Web\Query\GetGroupShownPrediction;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Security\ApiUser;
@@ -62,6 +63,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
         private MessageBusInterface $messageBus,
         private ApiTokenOwner $tokenOwner,
         private GetSolvingTimePrediction $getSolvingTimePrediction,
+        private GetGroupShownPrediction $getGroupShownPrediction,
         private RequestStack $requestStack,
         private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         private SolvingTimeEventLinkResolver $eventLinkResolver,
@@ -214,7 +216,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             timeLimitSeconds: $solvingTime->timeLimitSeconds,
             estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->lowSeconds,
             estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->highSeconds,
-            prediction: $this->predictionBefore($data->groupPlayers !== [], $timeSeconds, $timeId->toString()),
+            prediction: $this->predictionBefore($data->groupPlayers !== [], $timeSeconds, $timeId->toString(), $data->puzzleId),
         );
     }
 
@@ -437,25 +439,28 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             timeLimitSeconds: $solvingTime->timeLimitSeconds,
             estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->lowSeconds,
             estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->highSeconds,
-            prediction: $this->predictionBefore($solvingTime->puzzlingTeam !== null, $solvingTime->secondsToSolve, $resend->timeId),
+            prediction: $this->predictionBefore($solvingTime->puzzlingTeam !== null, $solvingTime->secondsToSolve, $resend->timeId, $solvingTime->puzzle->id->toString()),
         );
     }
 
     /**
      * The prediction that applied *before* this solve - what the website's added-time
-     * recap shows (AddedTimeRecapController: solo, time present, owner not opted out;
-     * the template reveals it to members only). The new time is excluded from the
-     * prediction query, so personal_solve_count is the count before it. Null when the
-     * token is not entitled to one: group time, no time, not a member, opted out, or an
-     * OAuth2 token without results:read (the write scope alone does not grant reading
-     * insights - the same PAT / results:read rule as every other prediction object).
-     * The cheap checks come first so a non-eligible request costs at most the one
-     * owner-profile query.
+     * recap shows (AddedTimeRecapController: time present, the token owner not opted out;
+     * the template reveals it to members only). Solo: the stored prediction - the new time is
+     * excluded from the prediction query, so personal_solve_count is the count before it.
+     * A pair/team time: its frozen prediction (GetGroupShownPrediction - the line-up's estimate
+     * as the puzzle page showed it, docs/features/pair-team-predictions/README.md step 3) in the
+     * same fields: is_personalized = after the line-up's own earlier time on the puzzle, no solve
+     * count / attempt / last time (nothing about one member), and a rough estimate (D5) carries no
+     * window at all - the website shows it without a "likely" range either. Null when the token is
+     * not entitled to one: no time, not a member, opted out, or an OAuth2 token without
+     * results:read (the write scope alone does not grant reading insights - the same PAT /
+     * results:read rule as every other prediction object). The cheap checks come first so a
+     * non-eligible request costs at most the one owner-profile query.
      */
-    private function predictionBefore(bool $isGroup, null|int $timeSeconds, string $timeId): null|TimePredictionResponse
+    private function predictionBefore(bool $isGroup, null|int $timeSeconds, string $timeId, string $puzzleId): null|TimePredictionResponse
     {
-        // A non-empty group_players list always makes a duo/team time (or fails in the handler)
-        if ($isGroup || $timeSeconds === null) {
+        if ($timeSeconds === null) {
             return null;
         }
 
@@ -467,6 +472,12 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
 
         if ($profile === null || $profile->timePredictionsOptedOut) {
             return null;
+        }
+
+        // A non-empty group_players list always makes a duo/team time (or fails in the handler); D8: the owner's own
+        // switch decides, not a partner's
+        if ($isGroup) {
+            return TimePredictionResponse::fromLineUpEstimate($this->getGroupShownPrediction->ofTime($timeId, $puzzleId));
         }
 
         // Stored by the add handler before the new time reached the insights tables

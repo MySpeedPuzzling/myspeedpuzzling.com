@@ -1,0 +1,24 @@
+{# The recap's pair/team prediction (D6, docs/features/pair-team-predictions/README.md) - members: the card
+   (_group_prediction_card.html.twig) when there is something to show, the quiet "switched off" card for a viewer who
+   switched predictions off (their own switch - D8), nothing otherwise; everybody else: the locked teaser (made-up
+   numbers, never real ones). A viewer outside a line-up with a private or ranking-opted-out member: nothing
+   (group_prediction_hidden, AddedTimeRecapController) #}
+{% if logged_user.profile is not null and logged_user.profile.activeMembership %}
+    {% if group_prediction_hidden ?? false %}
+    {% elseif logged_user.profile.timePredictionsOptedOut %}
+        <div class="recap-prediction recap-prediction--quiet mb-3" data-testid="recap-prediction-opted-out">
+            <p class="recap-prediction__eyebrow">{{ 'recap_prediction.eyebrow.plain'|trans }}</p>
+            <div class="recap-prediction__head">
+                <span class="recap-prediction__badge recap-prediction__badge--slate" aria-hidden="true"><i class="bi bi-eye-slash"></i></span>
+                <p class="recap-prediction__quiet-text mb-0">
+                    {{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
+                    <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+                </p>
+            </div>
+        </div>
+    {% elseif group_prediction_card is defined and group_prediction_card is not null %}
+        {{ include('added_time_recap/_group_prediction_card.html.twig', {card: group_prediction_card}) }}
+    {% endif %}
+{% else %}
+    {{ include('added_time_recap/_prediction_locked.html.twig') }}
+{% endif %}

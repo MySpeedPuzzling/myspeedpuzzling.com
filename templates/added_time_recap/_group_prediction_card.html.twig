@@ -1,0 +1,90 @@
+{#
+    The recap's pair/team prediction card (RecapGroupPredictionCard, built by RecapGroupPredictionCardBuilder - D6 in
+    docs/features/pair-team-predictions/README.md): what was predicted for the result, frozen when it was added, and the
+    line-up's next try together - the solo card's look and tone (_prediction_card.html.twig), never failure wording.
+    A rough prediction (D5, the gate verdict) has no "likely" window and no bar: the estimate, the time and a dashed "?"
+    with "A rough estimate · not enough data together yet" - marked by words and outline, never by colour alone.
+    Not full (card.full false: anybody outside the line-up, not an admin): the prediction and a neutral headline only - no
+    basis, no next try. No "Why?" sheet and no hit-rate fact: the windows' hit rates are not confirmed on live rows yet.
+    Plain HTML and CSS - the same in the web, the iOS and the Android app.
+    Variables: card (RecapGroupPredictionCard)
+#}
+{% set g = 'recap_prediction.group' %}
+{% set predicted = card.predicted %}
+{% set outcome = predicted is not null ? predicted.outcome.value : 'next' %}
+{% set tone = outcome == 'past' ? 'slate' : 'mint' %}
+<div class="recap-prediction recap-prediction--{{ outcome }} mb-3" data-testid="recap-group-prediction" data-outcome="{{ outcome }}"{% if predicted is not null %} data-rough="{{ predicted.rough ? 'true' : 'false' }}"{% endif %}>
+    <p class="recap-prediction__eyebrow">{{ (g ~ '.eyebrow.' ~ (card.pair ? 'pair' : 'team') ~ (card.full ? '' : '_other'))|trans }}</p>
+
+    {% if predicted is not null %}
+        {% set texts = predicted.rough ? (g ~ (card.full ? '.rough' : '.rough_other')) : (card.full ? g : 'recap_prediction.other') %}
+        <div class="recap-prediction__head">
+            <span class="recap-prediction__badge recap-prediction__badge--{{ tone }}" aria-hidden="true">
+                <i class="bi {{ {inside: 'bi-bullseye', ahead: 'bi-lightning-charge-fill', past: 'bi-arrow-right'}[outcome] }}"></i>
+            </span>
+            <h2 class="recap-prediction__headline" data-testid="recap-group-prediction-headline">
+                {%- if outcome == 'past' and not predicted.rough and predicted.farPast -%}
+                    {{ (texts ~ '.headline.past_far')|trans }}
+                {%- else -%}
+                    {{ (texts ~ '.headline.' ~ outcome)|trans({'%margin%': predicted.marginText}) }}
+                {%- endif -%}
+            </h2>
+        </div>
+        <p class="recap-prediction__detail" data-testid="recap-group-prediction-detail">
+            {%- if predicted.rough -%}
+                {{ (texts ~ '.detail')|trans({'%estimate%': predicted.estimateText, '%time%': predicted.timeText}) }}
+            {%- elseif outcome == 'inside' -%}
+                {{ (texts ~ '.detail.inside')|trans({'%time%': predicted.timeText, '%range%': predicted.rangeText}) }}
+            {%- elseif outcome == 'ahead' -%}
+                {{ (texts ~ '.detail.ahead')|trans({'%time%': predicted.timeText, '%range%': predicted.rangeText}) }}
+            {%- else -%}
+                {{ (texts ~ '.detail.past')|trans({'%margin%': predicted.marginText, '%end%': predicted.highLabel}) }}
+            {%- endif -%}
+        </p>
+
+        {% if predicted.rough %}
+            <p class="recap-prediction__rough" data-testid="recap-group-prediction-rough">
+                <span class="recap-prediction__rough-mark" aria-hidden="true">?</span>
+                <span>{{ (g ~ '.rough_label')|trans }}</span>
+            </p>
+        {% else %}
+            {# The window bar: the 80 % range pale, the 50 % window strong, the time as a dot - positions from the builder #}
+            <div class="recap-prediction__bar" role="img" aria-label="{{ 'recap_prediction.other.bar_label'|trans({'%range%': predicted.rangeText, '%time%': predicted.timeText}) }}" data-testid="recap-group-prediction-bar">
+                <div class="recap-prediction__track"></div>
+                {% if predicted.band80Left is not null %}
+                    <div class="recap-prediction__band80" style="left: {{ predicted.band80Left }}%; width: {{ predicted.band80Width }}%;"></div>
+                {% endif %}
+                <div class="recap-prediction__band50" style="left: {{ predicted.band50Left }}%; width: {{ predicted.band50Width }}%;"></div>
+                <div class="recap-prediction__dot recap-prediction__dot--{{ tone }}" style="left: {{ predicted.dot }}%;">
+                    <span class="recap-prediction__dot-label{% if predicted.dot > 85 %} recap-prediction__dot-label--end{% elseif predicted.dot < 15 %} recap-prediction__dot-label--start{% endif %}">{{ predicted.timeText }}</span>
+                </div>
+                <span class="recap-prediction__end recap-prediction__end--low" style="left: {{ predicted.band50Left }}%;">{{ predicted.lowLabel }}</span>
+                <span class="recap-prediction__end recap-prediction__end--high" style="left: {{ predicted.band50Left + predicted.band50Width }}%;">{{ predicted.highLabel }}</span>
+            </div>
+        {% endif %}
+
+        {% if card.full and card.basisKey != '' %}
+            <div class="recap-prediction__basis">
+                <i class="bi bi-people" aria-hidden="true"></i>
+                <span class="recap-prediction__basis-text" data-testid="recap-group-prediction-basis">{{ card.basisKey|trans(card.basisParams) }}</span>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    {% if card.nextTry is not null %}
+        <div class="recap-prediction__next" data-testid="recap-group-prediction-next">
+            <span class="recap-prediction__next-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+            <span class="recap-prediction__next-text">
+                <span class="recap-prediction__next-label">{{ (g ~ '.next_try.label')|trans }}</span>
+                <span class="recap-prediction__next-sub">
+                    {%- if card.nextTryRangeText is not null -%}
+                        {{ 'recap_prediction.next_try.likely'|trans({'%range%': card.nextTryRangeText}) }}
+                    {%- else -%}
+                        {{ (g ~ '.next_try.rough')|trans }}
+                    {%- endif -%}
+                </span>
+            </span>
+            <span class="recap-prediction__next-time{% if card.nextTry.rough %} recap-prediction__next-time--rough{% endif %}">≈ {{ card.nextTryText }}{% if card.nextTry.rough %}<span class="visually-hidden"> ?</span>{% endif %}</span>
+        </div>
+    {% endif %}
+</div>

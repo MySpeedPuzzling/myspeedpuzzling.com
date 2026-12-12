@@ -18,7 +18,9 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\ImageKind;
+use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Value\ImagePriorInput;
+use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PredictorKind;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
@@ -35,6 +37,12 @@ use SpeedPuzzling\Web\Value\TimePredictionSource;
  * The `image` and `blend` rows (first tries only, Insights plan §5.4) say which picture estimate they rested on:
  * `imageModel` (+ version) + `imageKind` - null on a live row written while the puzzle had no estimate (predictable = false; the
  * backfill replaces it with a reconstruction once an out-of-fold estimate exists).
+ *
+ * The `group_shown` row of a pair/team result (groupShown(), docs/features/pair-team-predictions/README.md "Storage of
+ * the shown pair/team prediction") also says whether the model called it rough (verbatim - the display applies the gate,
+ * GroupLineUpEstimateSource::shownRough()), what it rested on, how many results the line-up had together and what it
+ * was made for (`fingerprint` = GroupPredictionModel::fingerprint() - the edit and the daily run remove the row when the
+ * time's own changes). Null on every other predictor's row.
  */
 #[Entity]
 #[Table(name: 'solving_time_prediction')]
@@ -119,6 +127,26 @@ class SolvingTimePredictionRecord
     #[Column]
     public DateTimeImmutable $computedAt;
 
+    // group_shown only: the model's own "rough" flag (expected error above GroupPredictionModel::ROUGH_ERROR, or none)
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|bool $rough = null;
+
+    // group_shown only: together / members / own_time
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, length: 20, nullable: true, enumType: LineUpEstimateBasis::class)]
+    public null|LineUpEstimateBasis $basis = null;
+
+    // group_shown only: the line-up's results the model counted at its last daily fit
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|int $resultsTogether = null;
+
+    // group_shown only: what it was made for (GroupPredictionModel::fingerprint() of the time)
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, nullable: true)]
+    public null|string $fingerprint = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -139,6 +167,30 @@ class SolvingTimePredictionRecord
         null|ImagePriorInput $imageEstimate = null,
     ) {
         $this->record($prediction, $computedAt, $imageEstimate);
+    }
+
+    /**
+     * The shown prediction of a pair/team result, made when it was added (GroupShownPredictor) - frozen: nothing records
+     * into it again, only a changed fingerprint removes it.
+     */
+    public static function groupShown(
+        UuidInterface $id,
+        PuzzleSolvingTime $time,
+        int $modelVersion,
+        TimePredictionResult $result,
+        bool $rough,
+        LineUpEstimateBasis $basis,
+        int $resultsTogether,
+        string $fingerprint,
+        DateTimeImmutable $computedAt,
+    ): self {
+        $record = new self($id, $time, PredictorKind::GroupShown, $modelVersion, SolvingTimePrediction::predicted($result, TimePredictionSource::Live, $modelVersion), $computedAt);
+        $record->rough = $rough;
+        $record->basis = $basis;
+        $record->resultsTogether = max(0, min($resultsTogether, 32767));
+        $record->fingerprint = $fingerprint;
+
+        return $record;
     }
 
     /**

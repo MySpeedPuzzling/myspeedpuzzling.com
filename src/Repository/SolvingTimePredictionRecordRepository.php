@@ -91,4 +91,25 @@ readonly final class SolvingTimePredictionRecordRepository
 
         return $byTime;
     }
+
+    /**
+     * The time's frozen pair/team prediction (predictor `group_shown`, one per time - any model version)
+     *
+     * @return list<SolvingTimePredictionRecord>
+     */
+    public function groupShownOf(string $timeId): array
+    {
+        /** @var list<SolvingTimePredictionRecord> $records */
+        $records = $this->entityManager->createQueryBuilder()
+            ->select('record')
+            ->from(SolvingTimePredictionRecord::class, 'record')
+            ->where('record.time = :timeId')
+            ->andWhere('record.predictor = :predictor')
+            ->setParameter('timeId', $timeId)
+            ->setParameter('predictor', PredictorKind::GroupShown)
+            ->getQuery()
+            ->getResult();
+
+        return $records;
+    }
 }

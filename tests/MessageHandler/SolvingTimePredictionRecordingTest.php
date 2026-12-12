@@ -135,6 +135,10 @@ final class SolvingTimePredictionRecordingTest extends KernelTestCase
         self::assertNull($row['prediction_method']);
     }
 
+    /**
+     * The solo columns stay "not evaluated" for a pair/team - its own frozen prediction is a `group_shown` row in
+     * solving_time_prediction (GroupShownPredictionTest), never these columns
+     */
     public function testAGroupTimeIsNotEvaluated(): void
     {
         $timeId = Uuid::uuid7();

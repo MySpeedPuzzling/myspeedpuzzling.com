@@ -40,14 +40,16 @@ readonly final class GetSolvingTimePrediction
             return $stored->result;
         }
 
+        // Solo only: the fallback reconstructs the tracker's SOLO prediction - for a pair/team time that would be a
+        // solo number shown as theirs (their shown prediction is the frozen `group_shown` row, GetGroupShownPrediction)
         /** @var false|null|string $playerId */
         $playerId = $this->database->fetchOne(
-            'SELECT player_id FROM puzzle_solving_time WHERE id = :timeId',
+            "SELECT player_id FROM puzzle_solving_time WHERE id = :timeId AND puzzling_type = 'solo'",
             ['timeId' => $timeId],
         );
 
         // An imported event result nobody has claimed yet is nobody's - no prediction
-        // (docs/features/event-results-import/README.md)
+        // (docs/features/event-results-import/README.md); a pair/team time: never the solo fallback
         if (!is_string($playerId)) {
             return null;
         }

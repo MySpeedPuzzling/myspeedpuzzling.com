@@ -98,6 +98,52 @@ flag, unboxed, secret (the `group_prediction_input` fingerprint - it also catche
 `PuzzlingTeamMemberConversion`), checked in the edit handlers and by the daily run. Back-dated adds get none (no
 verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's side-by-side rows.
 
+### As built (step 3, 2026-12-12)
+
+- **Write on add** - `Group\GroupShownPredictor::predictAddedTime()` in `AddPuzzleSolvingTimeHandler` right after the solo
+  predictor, before `persist()` (the web form and API POST share the handler): a pair/team with seconds, boxed, solved
+  today or yesterday (`SolvingTimePredictor::isSolvedRecently()` - the solo freeze's rule; back-dated = none). The line-up
+  is the time's own pair/team (`puzzling_team_id`, every registered member + guests); the viewer of the forward statement
+  is the tracker. The estimate is **exactly what the puzzle page showed right before** - `GroupForwardInputs::build()` +
+  `predictRow()`, mapped by the one shared `GroupLineUpEstimateSource::estimateOf()` (first try / repeat by "no member has
+  a result", like the page) - with one change: a result at an event (`isAtEvent()`) gets the model's event offset
+  (`GroupRowInputs::atEvent()`, as the replay and the solo freeze's `SolveConditions::competition` do). Model v2 only (a
+  missing v2 fit or its state = nothing, never v1).
+- **Never breaks the add**: the statement runs in a named savepoint; any throwable rolls it back, logs a `warning` with
+  the exception and saves the time without a prediction. Nothing-to-predict (no fit, no member with a pace, secret
+  puzzle, a block between the members) is silent. The row is plain values in `LivePredictionRowsWriter`'s one post-flush
+  INSERT (window bucket cut to the column length, ints clamped). Cost: savepoint + 1 statement + release (+ the INSERT
+  when a row is written).
+- **The row** (`solving_time_prediction`, predictor `group_shown`, model version 2, source `live`): centre, 50 % / 80 %
+  windows, `method` personal = after the line-up's own earlier time, difficulty used / source / k (first tries) / picture
+  estimate, the v2 window bucket (with the model's rough|firm), and four columns only this predictor fills: `rough` (the
+  model's own flag, verbatim), `basis` (together / members / own_time), `results_together`, `fingerprint`
+  (`GroupShownPredictor::fingerprintOf()` = `GroupPredictionModel::fingerprint()` of the time's team, puzzle, pieces,
+  `COALESCE(finished_at, tracked_at)` epoch, first-try flag, unboxed, secret = false - the loader's own formula).
+- **The gate at display** (`GroupLineUpEstimateSource::shownRough()`, also in the forward estimates of steps 4-5): rough =
+  the model's flag, or a first try / repeat of a puzzle without any difficulty (the step 1 gate verdict). A rough
+  prediction shows no "likely" window anywhere (recap, API); no hit rate is quoted until live v2 rows confirm the windows.
+- **Removed, never recomputed**: `GroupShownPredictions::forgetIfChanged()` in `EditPuzzleSolvingTimeHandler` (fingerprint
+  before vs after the edit - zero statements when nothing it was made for changed; the API PATCH goes through the same
+  handler) and `sweep()` at the start of the daily `fit-group-prediction-model` (one statement over every `group_shown`
+  row + bulk DELETE of the stale ones: line-up rewrites, merges, a first try moved, a puzzle made secret, a time made
+  solo). It compares fingerprints, never "still in the model's result set" - a time marked for verification keeps its row.
+- **Read**: `GetGroupShownPrediction::ofTime()` (one statement on `solving_time_prediction` alone) → a `LineUpEstimate`.
+  - Recap (`AddedTimeRecapController` → `RecapGroupPredictionCards` → `RecapGroupPredictionCardBuilder` →
+    `templates/added_time_recap/_group_prediction_card.html.twig`, texts `recap_prediction.group.*`): members of MSP only
+    (others: the locked teaser); a member of the line-up (`isOwnedBy()`) or an admin: the full card - the outcome against
+    the shown window (rough: against the estimate, within a minute = on it, a dashed "?" + "A rough estimate · not enough
+    data together yet", no bar), the basis line from what the line-up shares, and "Your next try together" (the forward
+    path now, 1 statement; rough = no "likely" range); anybody else: the prediction with a neutral headline
+    (`recap_prediction.other.*` / `group.rough_other.*`), nothing at all when a member is private to the viewer
+    (`PrivateProfileAccess` in `GetPlayerSolvedPuzzles::byTimeId()`) or out of the rankings. The viewer's own
+    "predictions off" switch decides (D8), never a partner's. No "Why?" sheet. Plain HTML/CSS - the same in the web and
+    both apps. The result detail (`puzzle_result_detail`) shows no prediction, solo or pair/team (as before).
+  - API v1 POST (`CreateSolvingTimeProcessor::predictionBefore()`): a pair/team time returns its frozen prediction in the
+    same `prediction` object (`TimePredictionResponse::fromLineUpEstimate()`: `is_personalized` = own earlier time, no
+    solve count / attempt / last time, a rough one has every range null); nothing stored = every field null.
+  - `GetSolvingTimePrediction::resultForTime()`'s fallback reads solo times only - never a solo number for a pair.
+
 ## Contract between the forward path (step 2) and the UI (steps 4-5)
 
 Built against these names so both can be developed in parallel (`src/Results`, `src/Value`, `src/Services/Insights`):

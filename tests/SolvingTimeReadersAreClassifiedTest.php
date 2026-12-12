@@ -75,6 +75,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/CountRoundFinishedTimesOverLimit.php' => self::PERFORMANCE,
         'Entity/WaitingEventLink.php' => self::NEUTRAL,
         'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => 'neutral: the read-only parity check of the pair/team forward path (console) - whether a member has any result of a puzzle (an unfinished one too, the forward path\'s rule) and which pairs were most active; no figure about solves.',
+        'Services/PuzzleIntelligence/Group/GroupShownPredictions.php' => 'neutral: the daily sweep of the frozen pair/team predictions (cron) - recomputes the fingerprint of times that have a `group_shown` row and removes a stale row; no figure about solves.',
         'Query/GetLineUpEstimateInputs.php' => 'predictions: the pair/team forward path - the line-up\'s own earlier time reads timed rows only (`seconds_to_solve > 0`), like the replay; "has a member seen the puzzle" counts any result of it, an unfinished one too, as GetGroupPredictionResults\' member_first does (a member who stopped part-way has seen it).',
         'Query/GetLinkableSolvingTimes.php' => 'neutral: the player\'s own results to link to an event ("Link my results") - an unfinished result is left out (`pieces_placed IS NULL`): its event goes with its own edit.',
         'Query/GetWaitingEventLinks.php' => self::NEUTRAL,

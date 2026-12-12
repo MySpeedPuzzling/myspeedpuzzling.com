@@ -19874,6 +19874,42 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
+    group:
+        eyebrow:
+            pair: "Prédiction · vous deux"
+            team: "Prédiction · votre équipe"
+            pair_other: "Prédiction · ce duo"
+            team_other: "Prédiction · cette équipe"
+        headline:
+            inside: "Pile à votre rythme commun"
+            ahead: "%margin% d'avance sur votre fenêtre"
+            past: "Juste au-delà de votre fenêtre"
+            past_far: "Un puzzle plus coriace cette fois"
+        detail:
+            inside: "%time% tombe dans votre fenêtre de %range%."
+            ahead: "%time% bat votre fenêtre de %range%. Bel esprit d'équipe."
+            past: "%margin% au-delà de %end%. Chaque temps ajouté ensemble affine la prochaine prédiction."
+        rough:
+            headline:
+                inside: "Pile sur notre estimation approximative"
+                ahead: "%margin% plus rapide que notre estimation approximative"
+                past: "%margin% au-delà de notre estimation approximative"
+            detail: "Nous avions estimé ≈ %estimate% - vous avez mis %time%."
+        rough_other:
+            headline:
+                inside: "Pile sur l'estimation approximative"
+                ahead: "%margin% plus rapide que l'estimation approximative"
+                past: "%margin% au-delà de l'estimation approximative"
+            detail: "Estimé ≈ %estimate%, terminé en %time%."
+        rough_label: "Une estimation approximative · pas encore assez de données ensemble"
+        basis:
+            together: "D'après votre résultat ensemble|D'après vos %count% résultats ensemble"
+            members: "D'après le rythme de chacun - pas encore assez de résultats ensemble"
+            own_time: "D'après votre temps précédent ensemble sur ce puzzle"
+        next_try:
+            label: "Votre prochain essai ensemble"
+            rough: "une estimation approximative"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline:

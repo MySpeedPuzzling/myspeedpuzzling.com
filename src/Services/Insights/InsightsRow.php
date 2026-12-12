@@ -90,6 +90,7 @@ readonly final class InsightsRow
             daysSincePrevious: $this->daysSincePrevious,
             situations: $this->situations(),
             imageTraits: $this->result->imageTraits(),
+            dayOrdinal: $this->sameDayIndex + 1,
         );
     }
 }

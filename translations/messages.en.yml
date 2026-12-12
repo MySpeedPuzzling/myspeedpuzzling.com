@@ -12442,7 +12442,7 @@ insights:
         at_event: "At an event"
         weekend: "Weekend"
         after_break: "After a break of 2+ weeks"
-        second_of_the_day: "Second puzzle of the day"
+        second_of_the_day: "Not the first puzzle of the day"
         unboxed: "Without the box"
     personality:
         rewards_skill: "Rewards skill"
@@ -12460,7 +12460,7 @@ insights:
         at_event: "at an event"
         weekend: "weekend"
         after_break: "after a break"
-        second_of_the_day: "2nd puzzle that day"
+        second_of_the_day: "[0,2]2nd puzzle that day|{3}3rd puzzle that day|[4,20]%count%th puzzle that day|[21,Inf[Puzzle no. %count% that day"
         unboxed: "without the box"
     meta:
         result: "%pieces% pc · %brand% · %date%"

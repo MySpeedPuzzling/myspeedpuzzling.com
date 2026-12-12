@@ -12195,7 +12195,7 @@ insights:
         at_event: "Auf einem Event"
         weekend: "Wochenende"
         after_break: "Nach 2+ Wochen Pause"
-        second_of_the_day: "Zweites Puzzle des Tages"
+        second_of_the_day: "Nicht das erste Puzzle des Tages"
         unboxed: "Ohne Vorlagenbild"
     personality:
         rewards_skill: "Belohnt Können"
@@ -12213,7 +12213,7 @@ insights:
         at_event: "auf einem Event"
         weekend: "Wochenende"
         after_break: "nach einer Pause"
-        second_of_the_day: "2. Puzzle des Tages"
+        second_of_the_day: "%count%. Puzzle des Tages"
         unboxed: "ohne Vorlagenbild"
     meta:
         result: "%pieces% Teile · %brand% · %date%"

@@ -154,6 +154,10 @@ final class InsightsFramesControllerTest extends WebTestCase
         $improvement = $frames['/en/insights/improvement'];
         self::assertCount(1, $improvement->filter('[id^="ins-chart-improvement-"]'), 'pace curve');
         self::assertCount(1, $improvement->filter('[data-testid="insights-rating-over-time"]'));
+        // The ladder puzzles are rated after the batch: the pace on a puzzle of average difficulty, its note and takeaway
+        self::assertCount(1, $improvement->filter('[data-testid="insights-improvement-average-note"]'));
+        self::assertStringContainsString('On a puzzle of average difficulty', $improvement->filter('[data-testid="insights-improvement-takeaway"]')->text());
+        self::assertStringContainsString('Your pace on a puzzle of average difficulty', $improvement->filter('.ins-legend')->text());
     }
 
     public function testAFreePlayerGetsOneLockPerSectionWithCounts(): void

@@ -565,7 +565,11 @@ filters), the same definitions as the profile card (§6):
   half her results were repeats, so that one difference leaked into every row. A sample of players checked the same
   day showed the same direction for most of them, so it is not one player's quirk. With the own gain taken out every split compares like with like; how much you
   gain from a repeat is the learning curve's question (§8), so the skill map has no "Repeats" row any more. **The
-  profile card (§6) keeps the community factor**: its percentiles compare players with each other.
+  profile card (§6) keeps the community factor**: its percentiles compare players with each other. Two consequences,
+  accepted on purpose: the Consistency section's spread (page residuals, own gain out - a repeat-gain mismatch no
+  longer widens it) sits next to the card's stored percentile (community residuals), so the two can differ a little
+  for a heavy repeater; and the monthly snapshot (§12: consistency, strengths, weak spots) uses the new residual from
+  this change on - months stored before used the old one (nothing reads the snapshots yet).
   The puzzle median itself still holds repeat times (`puzzle_statistics.median_time_solo`); a first-try median would
   be the cleaner yardstick (`docs/TODO.md`).
 - Solve day = the date you gave (`finished_at`), else the logging day in your zone (UTC without one); weekday of it;

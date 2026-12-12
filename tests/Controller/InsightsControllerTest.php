@@ -89,6 +89,7 @@ final class InsightsControllerTest extends WebTestCase
         self::assertCount(0, $page->filter('.ins-srow'), 'skill map rows');
         self::assertCount(0, $page->filter('[data-testid="insights-outliers-slow"], [data-testid="insights-outliers-fast"]'));
         self::assertCount(0, $page->filter('[data-testid="insights-breaks"], [data-testid="insights-time-of-day"]'));
+        self::assertCount(0, $page->filter('[data-testid="insights-habits-baseline"]'), 'the baseline line belongs to the members\' bars');
         self::assertCount(0, $page->filter('[id^="ins-chart-expected"], [id^="ins-chart-learning"]'));
         self::assertCount(0, $page->filter('#insights-filters-modal'));
 
@@ -188,6 +189,7 @@ final class InsightsControllerTest extends WebTestCase
 
         $this->assertEverySection($page);
         self::assertCount(0, $page->filter('.ins-lock'), 'no locks for a member');
+        self::assertStringContainsString('0 % is your own usual', $page->filter('[data-testid="insights-habits-baseline"]')->text());
         self::assertCount(1, $page->filter('#insights-filters-modal'));
         self::assertContains('all', $page->filter('#insights-when option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
     }

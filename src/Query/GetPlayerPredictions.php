@@ -212,8 +212,16 @@ final class GetPlayerPredictions implements ResetInterface
             }
         }
 
+        $corrected = $this->shownModel->repeatsAreCorrected() && $candidate[0]->repeatCorrection !== null;
+
         foreach ($pending as $puzzleId => [$statistical, $repeatSpread, $piecesCount, $gapDays, $solves]) {
             $skill = $this->getCandidatePrediction->skillRepeatOf($statistical, $views[$puzzleId] ?? null, $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]);
+
+            // v9: v8's repeat corrected - the player's volumes from the ratio statement, the brand from the bulk row (none
+            // without one: the player's columns and the puzzle's own brand from the personal pass)
+            if ($skill !== null && $corrected) {
+                $skill = $this->getCandidatePrediction->correctedRepeatOf($skill, $views[$puzzleId] ?? $candidate[1], $repeatSpread, $piecesCount, $gapDays, $solves, $candidate[0]) ?? $skill;
+            }
 
             if ($skill !== null) {
                 $this->personalByPlayer[$playerId][$puzzleId] = $skill;
@@ -329,7 +337,7 @@ SQL;
         $candidateColumns = '';
 
         if ($this->shownModel->isCandidate()) {
-            $candidateColumns = ', (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns();
+            $candidateColumns = ', (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters, ' . StatisticalInputsSql::candidatePlayerColumns(withRepeatVolumes: $this->shownModel->repeatsAreCorrected());
             $params['candidateModelVersion'] = CandidatePredictionCalculator::MODEL_VERSION;
         }
 

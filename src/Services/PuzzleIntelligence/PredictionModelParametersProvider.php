@@ -66,20 +66,32 @@ readonly final class PredictionModelParametersProvider
     }
 
     /**
-     * When the candidate was last fitted and whether that fit carries the v8 repeat model - one statement (the
-     * reconstruction scope's); null = never fitted.
+     * When the candidate was last fitted and whether that fit carries the v8 repeat model and v9's correction - one
+     * statement (the reconstruction scope's); null = never fitted.
      *
-     * @return null|array{0: DateTimeImmutable, 1: bool}
+     * @return null|array{0: DateTimeImmutable, 1: bool, 2: bool}
      */
     public function candidateFit(): null|array
     {
-        /** @var array{fitted_at: string, skill: bool|null}|false $row */
+        /** @var array{fitted_at: string, skill: bool|null, corrected: bool|null}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill FROM prediction_model_fit WHERE model_version = :modelVersion",
+            "SELECT fitted_at, jsonb_typeof(parameters->'repeat_skill') = 'object' AS skill, jsonb_typeof(parameters->'repeat_correction') = 'object' AS corrected FROM prediction_model_fit WHERE model_version = :modelVersion",
             ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
         );
 
-        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true] : null;
+        return $row !== false ? [new DateTimeImmutable($row['fitted_at']), $row['skill'] === true, $row['corrected'] === true] : null;
+    }
+
+    /**
+     * Whether the candidate's fit carries v9's correction (CandidateModelParameters::$repeatCorrection) with v8's repeat
+     * model - only then are v9 repeat rows written.
+     */
+    public function candidateHasCorrectedRepeats(): bool
+    {
+        return $this->connection->fetchOne(
+            "SELECT jsonb_typeof(parameters->'repeat_skill') = 'object' AND jsonb_typeof(parameters->'repeat_correction') = 'object' FROM prediction_model_fit WHERE model_version = :modelVersion",
+            ['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION],
+        ) === true;
     }
 
     /**

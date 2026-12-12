@@ -81,7 +81,7 @@ readonly final class CandidateModelRecalculator
 
             $imageEstimates = $this->imageEstimates($now);
             // The repeats too (v8's first-try views of them are built with the first tries' samples, RepeatSkillModel)
-            $this->fitter->sample($progress, $candidate, $priors, $imageEstimates, UnboxedFirstTries::load($this->connection), RepeatHistory::load($this->connection, $from));
+            $this->fitter->sample($progress, $candidate, $priors, $imageEstimates, UnboxedFirstTries::load($this->connection), RepeatHistory::load($this->connection, $from, withVolumes: true, now: $now));
             $candidate->engine->releaseAsOfDifficulty();
             unset($priors, $imageEstimates);
 
@@ -118,7 +118,7 @@ readonly final class CandidateModelRecalculator
             };
 
             // The repeats were loaded for sample() (v8's first-try views) - finish() reads them from the progress
-            $parameters = $this->fitter->finish($progress, fn (): RepeatHistory => RepeatHistory::load($this->connection, $from), $now);
+            $parameters = $this->fitter->finish($progress, fn (): RepeatHistory => RepeatHistory::load($this->connection, $from, withVolumes: true, now: $now), $now);
             $tasteWritten += $this->writeTasteStates($tasteStates, $now);
             unset($tasteStates);
 

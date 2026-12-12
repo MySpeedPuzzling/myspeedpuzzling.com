@@ -146,11 +146,13 @@ readonly final class SolvingTimePredictor
 
         // v8 of a repeat (null = the fit has no v8 repeat model yet): in a savepoint of its own - a failing v8 costs only its
         // row (the backfill writes it later), never v7's row or, while v7 is shown, its shown prediction
-        [$candidate, $skillRepeatOf] = $candidate === false || $candidate === null ? [null, null] : $candidate;
+        [$candidate, $skillRepeatOf, $correctedRepeatOf] = $candidate === false || $candidate === null ? [null, null, null] : $candidate;
         $skillRepeat = $skillRepeatOf !== null ? $this->skillRepeatPrediction($time, $skillRepeatOf) : null;
-        $skillShown = ShownPredictionModel::fromSetting($this->shownModel)->repeatsAccountForSkill();
+        $shownModel = ShownPredictionModel::fromSetting($this->shownModel);
+        $skillShown = $shownModel->repeatsAccountForSkill();
 
-        // v8 is shown and failed: like a failed shown candidate - pending, reconstructed in the background
+        // v8 (or v9, which builds on it) is shown and failed: like a failed shown candidate - pending, reconstructed in the
+        // background
         if ($skillShown && $skillRepeat === false) {
             $this->scheduleReconstruction($time);
 
@@ -158,9 +160,25 @@ readonly final class SolvingTimePredictor
         }
 
         $skillRepeat = $skillRepeat === false ? null : $skillRepeat;
+        // v9 of a repeat (null = the fit has no v9 correction yet, or no v8): on v8's prediction, in a savepoint of its own -
+        // a failing v9 costs only its row, never v7's or v8's (or, while one of them is shown, the shown prediction)
+        $correctedRepeat = $correctedRepeatOf !== null && $skillRepeat !== null ? $this->correctedRepeatPrediction($time, $correctedRepeatOf, $skillRepeat) : null;
+
+        // v9 is shown and failed: pending, reconstructed in the background
+        if ($shownModel->repeatsAreCorrected() && $correctedRepeat === false) {
+            $this->scheduleReconstruction($time);
+
+            return;
+        }
+
+        $correctedRepeat = $correctedRepeat === false ? null : $correctedRepeat;
         // v8 (PREDICTION_SHOWN_MODEL = v8): a repeat shows its v8 prediction - none = the fit has no v8 repeat model yet,
-        // v7's then (ShownPredictionModel::effective()); a first try is v7's
-        $shownCandidate = $skillRepeat !== null && $skillShown ? $skillRepeat : $candidate;
+        // v7's then (ShownPredictionModel::effective()); v9 its v9 prediction, else v8's, else v7's; a first try is v7's
+        $shownCandidate = match (true) {
+            $correctedRepeat !== null && $shownModel->repeatsAreCorrected() => $correctedRepeat,
+            $skillRepeat !== null && $skillShown => $skillRepeat,
+            default => $candidate,
+        };
         $time->recordPrediction(($candidateShown && $shownCandidate !== null ? $shownCandidate : $prediction)->forDisplay(), $now);
 
         if ($candidate !== null) {
@@ -169,6 +187,10 @@ readonly final class SolvingTimePredictor
 
         if ($skillRepeat !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $skillRepeat->modelVersion, $skillRepeat, $now);
+        }
+
+        if ($correctedRepeat !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $correctedRepeat->modelVersion, $correctedRepeat, $now);
         }
 
         $this->liveRows->add(...$records);
@@ -262,7 +284,7 @@ readonly final class SolvingTimePredictor
     }
 
     /**
-     * @return null|false|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction)} [v7, a repeat's v8 still to compute - skillRepeatPrediction()]; false = it failed (logged); null = the candidate has nothing (no fit)
+     * @return null|false|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction), 2: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction)} [v7, a repeat's v8 and v9 still to compute - skillRepeatPrediction(), correctedRepeatPrediction()]; false = it failed (logged); null = the candidate has nothing (no fit)
      */
     private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|false|array
     {
@@ -312,6 +334,33 @@ readonly final class SolvingTimePredictor
             $this->connection->rollBack();
 
             $this->logger->warning('Could not compute the v8 repeat prediction of an added solving time - left for the backfill', [
+                'timeId' => $time->id->toString(),
+                'exception' => $e,
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * v9's prediction of an added repeat (on v8's), in a savepoint of its own; false = failed (logged).
+     *
+     * @param Closure(SolvingTimePrediction): (null|SolvingTimePrediction) $correctedRepeatOf
+     */
+    private function correctedRepeatPrediction(PuzzleSolvingTime $time, Closure $correctedRepeatOf, SolvingTimePrediction $skillRepeat): null|false|SolvingTimePrediction
+    {
+        $this->connection->beginTransaction();
+
+        try {
+            $correctedRepeat = $correctedRepeatOf($skillRepeat);
+
+            $this->connection->commit();
+
+            return $correctedRepeat;
+        } catch (Throwable $e) {
+            $this->connection->rollBack();
+
+            $this->logger->warning('Could not compute the v9 repeat prediction of an added solving time - left for the backfill', [
                 'timeId' => $time->id->toString(),
                 'exception' => $e,
             ]);

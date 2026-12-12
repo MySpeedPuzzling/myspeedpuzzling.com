@@ -39,6 +39,8 @@ readonly final class GetPlayersWithPendingPredictions
         null|DateTimeImmutable $recomputeCandidateBefore = null,
         // The candidate's v8 repeat rows (its fit has the v8 repeat model): a repeat - its v7 row personal - without one
         bool $withSkillRepeatRows = false,
+        // The candidate's v9 repeat rows (its fit has v9's correction): a repeat - its v7 row personal - without one
+        bool $withCorrectedRepeatRows = false,
     ): array {
         $params = ['modelVersion' => TimePredictionCalculator::MODEL_VERSION];
         $candidate = '';
@@ -73,6 +75,25 @@ readonly final class GetPlayersWithPendingPredictions
                     $candidate .= " OR EXISTS (
                         SELECT 1 FROM solving_time_prediction c
                         WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :skillModelVersion
+                            AND c.source = 'reconstructed' AND c.computed_at <= :candidateFittedAt
+                    )";
+                }
+            }
+
+            if ($withCorrectedRepeatRows) {
+                $candidate .= " OR (EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :candidateModelVersion AND c.method = 'personal'
+                ) AND NOT EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :correctedModelVersion
+                ))";
+                $params['correctedModelVersion'] = CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION;
+
+                if ($recomputeCandidateBefore !== null) {
+                    $candidate .= " OR EXISTS (
+                        SELECT 1 FROM solving_time_prediction c
+                        WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :correctedModelVersion
                             AND c.source = 'reconstructed' AND c.computed_at <= :candidateFittedAt
                     )";
                 }

@@ -206,6 +206,8 @@ readonly final class PuzzleSolvingTimeRepository
         null|DateTimeImmutable $recomputeCandidateBefore = null,
         // The candidate's v8 repeat rows (its fit has the v8 repeat model): a repeat - its v7 row personal - without one
         bool $withSkillRepeatRows = false,
+        // The candidate's v9 repeat rows (its fit has v9's correction): a repeat - its v7 row personal - without one
+        bool $withCorrectedRepeatRows = false,
     ): array {
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('time')
@@ -255,6 +257,18 @@ readonly final class PuzzleSolvingTimeRepository
 
                 if ($recomputeCandidateBefore !== null) {
                     $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleSkill WHERE staleSkill.time = time AND staleSkill.predictor = :candidate AND staleSkill.modelVersion = :skillModelVersion AND staleSkill.source = :candidateReconstructed AND staleSkill.computedAt <= :candidateFittedAt)';
+                }
+            }
+
+            if ($withCorrectedRepeatRows) {
+                $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' correctedCandidateRepeat WHERE correctedCandidateRepeat.time = time AND correctedCandidateRepeat.predictor = :candidate AND correctedCandidateRepeat.modelVersion = :candidateModelVersion AND correctedCandidateRepeat.method = :correctedPersonal)'
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' correctedRecord WHERE correctedRecord.time = time AND correctedRecord.predictor = :candidate AND correctedRecord.modelVersion = :correctedModelVersion)';
+                $queryBuilder
+                    ->setParameter('correctedPersonal', TimePredictionMethod::Personal)
+                    ->setParameter('correctedModelVersion', CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION);
+
+                if ($recomputeCandidateBefore !== null) {
+                    $conditions[] = 'EXISTS (SELECT 1 FROM ' . SolvingTimePredictionRecord::class . ' staleCorrected WHERE staleCorrected.time = time AND staleCorrected.predictor = :candidate AND staleCorrected.modelVersion = :correctedModelVersion AND staleCorrected.source = :candidateReconstructed AND staleCorrected.computedAt <= :candidateFittedAt)';
                 }
             }
         }

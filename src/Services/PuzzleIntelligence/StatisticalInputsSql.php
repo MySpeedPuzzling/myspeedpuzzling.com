@@ -99,7 +99,8 @@ final class StatisticalInputsSql
         ce.log_sum AS candidate_log_sum,
         ce.log_square_sum AS candidate_log_square_sum,
         ce.noise_sum AS candidate_noise_sum,
-        CASE WHEN " . self::NOT_SECRET . " THEN cpp.brand_prior_log END AS candidate_prior_log
+        CASE WHEN " . self::NOT_SECRET . " THEN cpp.brand_prior_log END AS candidate_prior_log,
+        CASE WHEN " . self::NOT_SECRET . " THEN p.manufacturer_id END AS repeat_brand_id
     ";
 
     /** The player's part of CANDIDATE_COLUMNS - no reference to the puzzle: once on a bulk statement's player row */
@@ -143,6 +144,48 @@ final class StatisticalInputsSql
 
     /** The keys of candidatePlayerColumns() */
     public const array CANDIDATE_PLAYER_KEYS = ['candidate_first_tries', 'candidate_taste_state', 'candidate_pace_rows'];
+
+    /** The keys of repeatVolumeColumns() - with candidatePlayerColumns(withRepeatVolumes: true) also on the player row */
+    public const array REPEAT_VOLUME_KEYS = ['repeat_solo_solves', 'repeat_group_solves'];
+
+    /**
+     * v9's player inputs (RepeatCorrectionInputs, README "Candidate v9"): the player's solo solves (solo, not suspicious,
+     * not unboxed, with seconds - the personal prediction's rule) and the pair / team results they were a member of (the
+     * one who added it or one of its puzzlers - custom_pst_team_puzzlers_gin; not suspicious, with seconds) - only on a
+     * statement whose reader shows v9 or stores its row, never on the others. Expects :playerId; $excludeTime =
+     * :excludeTimeId is not counted, $before = only solves before (:solvedAt, :trackedAt) - the add's / the recap's
+     * moment. The same rows RepeatHistory counts for the daily fit (strictly before the solve).
+     */
+    public static function repeatVolumeColumns(bool $excludeTime = false, bool $before = false): string
+    {
+        $exclude = $excludeTime ? 'AND vol.id != :excludeTimeId' : '';
+        $soloBefore = $before ? 'AND (COALESCE(vol.finished_at, vol.tracked_at), vol.tracked_at) < (CAST(:solvedAt AS timestamp), CAST(:trackedAt AS timestamp))' : '';
+        $groupBefore = $before ? 'AND COALESCE(vol.finished_at, vol.tracked_at) < CAST(:solvedAt AS timestamp)' : '';
+
+        return "
+            (
+                SELECT count(*)
+                FROM puzzle_solving_time vol
+                WHERE vol.player_id = :playerId
+                    AND vol.puzzling_type = 'solo'
+                    AND vol.suspicious = false
+                    AND vol.unboxed = false
+                    AND vol.seconds_to_solve IS NOT NULL
+                    {$exclude}
+                    {$soloBefore}
+            ) AS repeat_solo_solves,
+            (
+                SELECT count(*)
+                FROM puzzle_solving_time vol
+                WHERE vol.puzzling_type <> 'solo'
+                    AND vol.suspicious = false
+                    AND vol.seconds_to_solve IS NOT NULL
+                    AND (vol.player_id = :playerId OR (vol.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID))))
+                    {$exclude}
+                    {$groupBefore}
+            ) AS repeat_group_solves
+        ";
+    }
 
     public const string CANDIDATE_JOINS = '
         LEFT JOIN candidate_puzzle_evidence ce ON ce.puzzle_id = p.id
@@ -193,9 +236,10 @@ final class StatisticalInputsSql
      * puzzle, so a bulk statement carries them once (on its player row) and copies them onto each puzzle's row before
      * the hydration (withPlayerColumns()). Expects :playerId.
      */
-    public static function candidatePlayerColumns(): string
+    public static function candidatePlayerColumns(bool $withRepeatVolumes = false): string
     {
-        return self::CANDIDATE_FIRST_TRIES_COLUMN . ',' . self::CANDIDATE_TASTE_STATE_COLUMN . ',' . self::candidatePaceRowsColumn();
+        return self::CANDIDATE_FIRST_TRIES_COLUMN . ',' . self::CANDIDATE_TASTE_STATE_COLUMN . ',' . self::candidatePaceRowsColumn()
+            . ($withRepeatVolumes ? ',' . self::repeatVolumeColumns() : '');
     }
 
     /**
@@ -209,6 +253,12 @@ final class StatisticalInputsSql
     {
         foreach (self::CANDIDATE_PLAYER_KEYS as $key) {
             $row[$key] = $player[$key] ?? null;
+        }
+
+        foreach (self::REPEAT_VOLUME_KEYS as $key) {
+            if (array_key_exists($key, $player)) {
+                $row[$key] = $player[$key];
+            }
         }
 
         return $row;

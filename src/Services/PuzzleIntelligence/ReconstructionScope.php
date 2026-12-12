@@ -30,6 +30,8 @@ readonly final class ReconstructionScope
         public ShownPredictionModel $shown,
         // The candidate's fit carries the v8 repeat model: v8 repeat rows are written next to v7's
         public bool $skillRepeats = false,
+        // ... and v9's correction (RepeatCorrectionModel): v9 repeat rows are written next to v8's
+        public bool $correctedRepeats = false,
     ) {
     }
 
@@ -73,6 +75,11 @@ readonly final class ReconstructionScope
         // A repeat's v8 row next to its v7 one (v8's first try is v7's - no row of its own)
         if ($this->withCandidate() && $sideBySide->skillRepeat !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REPEAT_SKILL_VERSION, $sideBySide->skillRepeat, $now);
+        }
+
+        // ... and its v9 row next to it
+        if ($this->withCandidate() && $sideBySide->correctedRepeat !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION, $sideBySide->correctedRepeat, $now);
         }
 
         return $records;

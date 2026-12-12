@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
  * env PREDICTION_SHOWN_MODEL, docs/features/feature_flags.md): `v3` = the statistical model (TimePredictionCalculator,
  * the default), `v7` = the candidate model (CandidatePredictionCalculator, model version 7), `v8` = the candidate whose
  * repeats account for the skill change and the forgetting since the last attempt (README "Candidate v8") - its first
- * tries are v7's, so they are stored and labelled as v7's; only its repeats are version 8 - on the puzzle page, the
+ * tries are v7's, so they are stored and labelled as v7's; only its repeats are version 8 -, `v9` = v8 whose repeats are
+ * corrected by explicit terms (README "Candidate v9": earlier attempts, days since, the player's solo and pair / team
+ * volume, the window bucket, the brand; repeats version 9, first tries v7's) - on the puzzle page, the
  * bulk readers (collections, the Picker and its SQL twin, API v1), the add-time recap, the live and reconstructed shown
  * columns of puzzle_solving_time, the calibration report and the personal estimates. Both models keep being computed
  * side by side (solving_time_prediction), so switching back is instant: nothing is migrated.
@@ -29,6 +31,7 @@ enum ShownPredictionModel: string
     case V3 = 'v3';
     case V7 = 'v7';
     case V8 = 'v8';
+    case V9 = 'v9';
 
     /**
      * The candidate model version V7 shows (CandidatePredictionCalculator::MODEL_VERSION - pinned equal by
@@ -44,10 +47,17 @@ enum ShownPredictionModel: string
     public const int REPEAT_SKILL_VERSION = 8;
 
     /**
+     * The version of a repeat V9 shows (CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION, pinned equal by
+     * ShownModelV9Test): v8's repeat corrected by explicit terms (README "Candidate v9") - its first tries stay
+     * CANDIDATE_VERSION.
+     */
+    public const int CORRECTED_REPEAT_VERSION = 9;
+
+    /**
      * Every version a shown candidate prediction can carry: a reader that must tell a candidate's shown prediction from
      * the statistical model's (the repeats' residuals, the time verification's scan) asks for all of them.
      */
-    public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION];
+    public const array CANDIDATE_VERSIONS = [self::CANDIDATE_VERSION, self::REPEAT_SKILL_VERSION, self::CORRECTED_REPEAT_VERSION];
 
     public static function fromSetting(null|string $setting): self
     {
@@ -57,13 +67,15 @@ enum ShownPredictionModel: string
     /**
      * The model that actually makes the shown predictions: the candidate (V7 / V8) only while it is the shown one AND
      * fitted - before its first fit the statistical model stands in (and its rows say so by their version); V8 only once
-     * the candidate's fit carries its repeat model - before that (the deploy, until the first fit with it) V7 stands in.
+     * the candidate's fit carries its repeat model - before that (the deploy, until the first fit with it) V7 stands in;
+     * V9 only once it also carries v9's correction (RepeatCorrectionModel) - V8 (or V7) before.
      */
-    public function effective(bool $candidateFitted, bool $skillRepeatsFitted = true): self
+    public function effective(bool $candidateFitted, bool $skillRepeatsFitted = true, bool $correctedRepeatsFitted = true): self
     {
         return match (true) {
             $this->isCandidate() === false || $candidateFitted === false => self::V3,
-            $this === self::V8 && $skillRepeatsFitted === false => self::V7,
+            $this->repeatsAccountForSkill() && $skillRepeatsFitted === false => self::V7,
+            $this === self::V9 && $correctedRepeatsFitted === false => self::V8,
             default => $this,
         };
     }
@@ -79,7 +91,15 @@ enum ShownPredictionModel: string
      */
     public function repeatsAccountForSkill(): bool
     {
-        return $this === self::V8;
+        return $this === self::V8 || $this === self::V9;
+    }
+
+    /**
+     * Whether its repeats are v9's (v8's corrected by explicit terms, RepeatCorrectionModel).
+     */
+    public function repeatsAreCorrected(): bool
+    {
+        return $this === self::V9;
     }
 
     /**
@@ -91,17 +111,35 @@ enum ShownPredictionModel: string
             self::V3 => TimePredictionCalculator::MODEL_VERSION,
             self::V7 => self::CANDIDATE_VERSION,
             self::V8 => $repeat ? self::REPEAT_SKILL_VERSION : self::CANDIDATE_VERSION,
+            self::V9 => $repeat ? self::CORRECTED_REPEAT_VERSION : self::CANDIDATE_VERSION,
         };
     }
 
     /**
      * SQL: the side-by-side rows (of this model's predictor) whose predictions this model shows - v8: its own repeat rows
      * (version 8) and v7's first-try rows, and v7's repeat row where the time has no predictable v8 one (v8 shows v7's
-     * then - PredictionsSideBySide::shown(), a fit without the v8 repeat model); the others: their one version.
+     * then - PredictionsSideBySide::shown(), a fit without the v8 repeat model); v9: its own repeat rows (version 9), v8's
+     * where the time has no predictable v9 one, v7's (first tries, and repeats with neither); the others: their one version.
      */
     public function shownRowsSql(string $rowAlias): string
     {
+        $predictable = static fn (string $alias, int $version): string => sprintf(
+            'EXISTS (SELECT 1 FROM solving_time_prediction %1$s WHERE %1$s.time_id = %2$s.time_id AND %1$s.predictor = %2$s.predictor AND %1$s.model_version = %3$d AND %1$s.predictable = true)',
+            $alias,
+            $rowAlias,
+            $version,
+        );
+
         return match ($this) {
+            self::V9 => sprintf(
+                "(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND NOT %5\$s) OR (%1\$s.model_version = %4\$d AND (%1\$s.method IS DISTINCT FROM 'personal' OR (NOT %5\$s AND NOT %6\$s))))",
+                $rowAlias,
+                self::CORRECTED_REPEAT_VERSION,
+                self::REPEAT_SKILL_VERSION,
+                self::CANDIDATE_VERSION,
+                $predictable('corrected_row', self::CORRECTED_REPEAT_VERSION),
+                $predictable('skill_row', self::REPEAT_SKILL_VERSION),
+            ),
             self::V8 => sprintf(
                 "(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND (%1\$s.method IS DISTINCT FROM 'personal' OR NOT EXISTS (SELECT 1 FROM solving_time_prediction skill_row WHERE skill_row.time_id = %1\$s.time_id AND skill_row.predictor = %1\$s.predictor AND skill_row.model_version = %2\$d AND skill_row.predictable = true))))",
                 $rowAlias,

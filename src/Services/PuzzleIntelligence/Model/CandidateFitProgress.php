@@ -36,6 +36,8 @@ final class CandidateFitProgress
     /** @var list<array{0: StatisticalPredictionInputs, 1: int, 2: array{0: string, 1: string, 2: float, 3: float, 4: null|float, 5: int}}> the window's repeats' first-try views (v8, RepeatSkillModel): [inputs, the RepeatHistory row, [player, puzzle, solved, tracked, brand prior, pieces]] */
     public array $repeatViews = [];
     public null|RepeatHistory $repeats = null;
+    /** @var null|\Closure(array<int, float>): void v8's log shift of each window repeat it moved (RepeatHistory row => shift) - the evaluation's repeats ablation refits only v9's correction on them */
+    public null|\Closure $repeatShiftsSink = null;
     /** @var array<string, PictureFactors> puzzle => its current picture's factors and kind - the taste factor (finish()) */
     public array $pictures = [];
     /** @var null|\Closure(string, float, float, TasteState): void every player's taste state after each of their window's first tries, in time order (CandidateModelRecalculator stores them) */

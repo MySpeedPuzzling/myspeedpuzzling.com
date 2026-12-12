@@ -82,6 +82,8 @@ jobs:
           run: npm install
       -   if: steps.webpack-cache.outputs.cache-hit != 'true'
           run: npm run dev
+      # EXPERIMENT arm A: cache files written after the workers start (cold var/cache) are cached by opcache
+      -   run: echo 'opcache.file_update_protection=0' > "$PHP_INI_DIR/conf.d/zz-tests.ini"
       # Each worker gets its own clone of the test database - see tests/bootstrap.php
       -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/3 --shard-test-distribution=round-robin --log-junit var/junit-${{ matrix.shard }}.xml
           env:

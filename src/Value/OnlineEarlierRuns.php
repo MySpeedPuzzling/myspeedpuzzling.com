@@ -16,9 +16,11 @@ namespace SpeedPuzzling\Web\Value;
  *   the current start belong to an earlier run;
  * - without a current start (after a Reset, nothing started yet) every run moment is an earlier run's.
  *
- * Everything up to the last such moment is the earlier runs' - the set-up done for them (consent, ready) included. Set-up
- * done after it (a phone readied again after the Reset) is the current run's. The set-up itself still counts as
- * before: a Reset keeps it (the entry's ready state is read elsewhere).
+ * Everything up to the last moment of a run that started (`start.seen`, a tap, a candidate, the pieces) is the earlier
+ * runs' - the set-up done for them (consent, ready) included. A countdown called off before GO marks only its own
+ * `countdown.seen`: the set-up before it is still this run's. Set-up done after the last earlier moment (a phone readied
+ * again after the Reset) is the current run's. A Reset keeps the set-up either way (the entry's ready state is read
+ * elsewhere).
  */
 final class OnlineEarlierRuns
 {
@@ -45,12 +47,31 @@ final class OnlineEarlierRuns
         $until = null;
 
         foreach ($events as $event) {
+            // A countdown that never reached GO holds no run - it moves no boundary (isEarlier() marks it alone)
+            if ($event['type'] === OnlineEventType::CountdownSeen->value) {
+                continue;
+            }
+
             if (self::isEarlierRunMoment($event, $startedAtMs) && ($until === null || $event['client_ms'] > $until)) {
                 $until = $event['client_ms'];
             }
         }
 
         return $until;
+    }
+
+    /**
+     * Whether one event is an earlier run's: up to untilMs(), or a countdown of another start (one called off)
+     *
+     * @param array{type: string, client_ms: int, payload: array<string, mixed>, ...} $event
+     */
+    public static function isEarlier(array $event, null|int $startedAtMs, null|int $untilMs): bool
+    {
+        if ($untilMs !== null && $event['client_ms'] <= $untilMs) {
+            return true;
+        }
+
+        return $event['type'] === OnlineEventType::CountdownSeen->value && self::isEarlierRunMoment($event, $startedAtMs);
     }
 
     /**

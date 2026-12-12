@@ -162,7 +162,7 @@ readonly final class OnlineReview
                 'deviceId' => $event['device_id'],
                 // Always a JSON object, an empty one too
                 'data' => $event['payload'] === [] ? new \stdClass() : $event['payload'],
-                'earlierRun' => $earlierRunsUntilMs !== null && $event['client_ms'] <= $earlierRunsUntilMs,
+                'earlierRun' => OnlineEarlierRuns::isEarlier($event, $clock->startedAtMs, $earlierRunsUntilMs),
             ], array_values(array_filter($events, static fn (array $event): bool => !isset($hidden['events'][strtolower($event['id'])])))),
             'media' => array_map(
                 fn (OnlineEntryMedia $item): array => [

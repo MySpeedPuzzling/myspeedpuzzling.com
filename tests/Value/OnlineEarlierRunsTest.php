@@ -51,15 +51,22 @@ final class OnlineEarlierRunsTest extends TestCase
         self::assertNull(OnlineEarlierRuns::untilMs([self::event('device.ready', self::OLD_START)], null));
     }
 
-    public function testACountdownCalledOffIsAnEarlierStartAndAnOldPhoneIsPlacedByItsMoment(): void
+    public function testACountdownCalledOffMarksOnlyItselfAndAnOldPhoneIsPlacedByItsMoment(): void
     {
-        self::assertSame(self::START - 60_000, OnlineEarlierRuns::untilMs([
-            self::event('countdown.seen', self::START - 60_000, ['startedAtMs' => self::START - 55_000]),
-            self::event('countdown.seen', self::START - 8_000, ['startedAtMs' => self::START]),
-        ], self::START));
+        $ready = self::event('device.ready', self::START - 120_000);
+        $calledOff = self::event('countdown.seen', self::START - 60_000, ['startedAtMs' => self::START - 55_000]);
+        $countdown = self::event('countdown.seen', self::START - 8_000, ['startedAtMs' => self::START]);
+        $events = [$ready, $calledOff, $countdown];
 
-        // No startedAtMs sent: a countdown within 10 s of GO is this run's, an older one is not
-        self::assertNull(OnlineEarlierRuns::untilMs([self::event('countdown.seen', self::START - 8_000)], self::START));
+        // No run started before this one: the set-up before the called-off countdown is still this run's
+        self::assertNull(OnlineEarlierRuns::untilMs($events, self::START));
+        self::assertFalse(OnlineEarlierRuns::isEarlier($ready, self::START, null));
+        self::assertTrue(OnlineEarlierRuns::isEarlier($calledOff, self::START, null));
+        self::assertFalse(OnlineEarlierRuns::isEarlier($countdown, self::START, null));
+
+        // No startedAtMs sent: a countdown within 10 s of GO is this run's, an older one is not; an old GO is a run
+        self::assertFalse(OnlineEarlierRuns::isEarlier(self::event('countdown.seen', self::START - 8_000), self::START, null));
+        self::assertTrue(OnlineEarlierRuns::isEarlier(self::event('countdown.seen', self::START - 40_000), self::START, null));
         self::assertSame(self::START - 40_000, OnlineEarlierRuns::untilMs([self::event('start.seen', self::START - 40_000)], self::START));
     }
 

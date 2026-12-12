@@ -4,7 +4,7 @@
 {% set returnTitle = app.request.query.get('return_title') ?? fallbackTitle|default(null) %}
 {% if returnUrl %}
     <div class="mb-2">
-        <a href="{{ returnUrl }}" class="btn btn-outline-secondary py-1 px-2" data-return-back style="font-size: 0.75rem;">
+        <a href="{{ returnUrl }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
             <i class="ci-arrow-left me-1"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ returnTitle }}
         </a>
     </div>

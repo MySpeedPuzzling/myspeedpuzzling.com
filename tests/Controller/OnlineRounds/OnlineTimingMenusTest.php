@@ -164,7 +164,8 @@ final class OnlineTimingMenusTest extends WebTestCase
             $crawler = $browser->request('GET', $page);
             self::assertResponseIsSuccessful($page);
             $parent = $crawler->filter('.breadcrumb a')->last();
-            $back = $crawler->filter('a[data-return-back]');
+            // The shared "Back to …" button (_return_back_button.html.twig) - the one starting with its arrow
+            $back = $crawler->filter('a.btn-outline-secondary')->reduce(static fn (Crawler $link): bool => $link->filter('i.ci-arrow-left')->count() === 1);
 
             self::assertCount(1, $back, $page);
             self::assertSame($parent->attr('href'), $back->attr('href'), $page);

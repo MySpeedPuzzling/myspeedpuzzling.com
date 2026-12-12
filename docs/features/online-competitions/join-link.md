@@ -598,8 +598,9 @@ Found while screenshotting the organiser's guide.
 - **The review keeps earlier runs apart** (`OnlineEarlierRuns`). A Reset stores no moment, and the evidence stays (it is
   evidence), so the boundary comes from the events: `countdown.seen` / `start.seen` of another start, and run moments
   (taps, undo, keep puzzling, candidates, time's-up pieces) before the current start. Everything up to the last such
-  moment is marked `earlierRun` on the detail's `events` and `media`. Set-up done after it (a phone readied again after
-  the Reset) is this run's. The timeline shows the earlier ones first in a closed group "Before a Reset or a called-off
+  moment is marked `earlierRun` on the detail's `events` and `media`; a countdown called off before GO marks only its own
+  `countdown.seen` (the set-up before it stays this run's). Set-up done after it (a phone readied again after the
+  Reset) is this run's. The timeline shows the earlier ones first in a closed group "Before a Reset or a called-off
   start: N moments", with clock times; the unfinished panel's reported pieces and end photo ignore them. Taps before the
   start were already listed as `before_start` and never count. Tests: `OnlineEarlierRunsTest`,
   `OnlineReviewControllerTest::testTheMomentsOfARunBeforeAResetAreMarkedApart`, review harness.

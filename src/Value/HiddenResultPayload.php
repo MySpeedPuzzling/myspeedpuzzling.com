@@ -153,7 +153,7 @@ readonly final class HiddenResultPayload
             return null;
         }
 
-        return isset($parts[3]) && $parts[3] !== ''
+        return isset($parts[3])
             ? (int) $parts[1] * 3600 + (int) $parts[2] * 60 + (int) $parts[3]
             : (int) $parts[1] * 60 + (int) $parts[2];
     }

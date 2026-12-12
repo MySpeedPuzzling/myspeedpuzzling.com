@@ -1014,7 +1014,7 @@ final class PuzzleTimes
      * The viewer's waiting results of this puzzle (docs/features/hidden-results.md §17): one statement, only for a viewer
      * whose profile row has one somewhere (null otherwise - no statement), and where each finished time would stand.
      *
-     * @param array{solo: array<PuzzleSolver>, duo: array<PuzzleSolversGroup>, group: array<PuzzleSolversGroup>} $rawByType
+     * @param array{solo: array<PuzzleSolver|PuzzleSolversGroup>, duo: array<PuzzleSolversGroup>, group: array<PuzzleSolversGroup>} $rawByType
      */
     private function populateMyHiddenAttempts(null|string $loggedPlayerId, array $rawByType): void
     {

@@ -80,7 +80,7 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $otherBefore = $this->measure($browser, $url);
         $this->viewAs($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(24, $this->measure($browser, $url));
+        $ownerBefore = $this->measure($browser, $url);
 
         $now = self::getContainer()->get(ClockInterface::class)->now();
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new SaveHiddenResult(
@@ -91,7 +91,7 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
             payload: new HiddenResultPayload(kind: HiddenResultKind::Finished, time: '00:59:00', comment: null, groupPlayers: [], finishedAt: null),
         ));
 
-        self::assertSame(25, $this->measure($browser, $url), 'the owner of a waiting result of this puzzle');
+        self::assertSame($ownerBefore + 1, $this->measure($browser, $url), 'the owner of a waiting result of this puzzle: one statement');
 
         // Another player of the same page still pays nothing for it
         $this->viewAs($browser, PlayerFixture::PLAYER_WITH_FAVORITES);

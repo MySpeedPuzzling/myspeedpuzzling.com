@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
-use SpeedPuzzling\Web\Exceptions\UnfinishedResultRoundNotIdentified;
 use SpeedPuzzling\Web\Exceptions\UnfinishedTotalTimeWithinLimit;
 use SpeedPuzzling\Web\FormData\EditHiddenResultFormData;
 use SpeedPuzzling\Web\FormType\EditHiddenResultFormType;
@@ -90,7 +89,6 @@ final class EditHiddenResultController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            assert($data instanceof EditHiddenResultFormData);
 
             try {
                 $this->messageBus->dispatch(new EditHiddenResult(
@@ -148,8 +146,7 @@ final class EditHiddenResultController extends AbstractController
             $refusal instanceof CompetitionRoundNotFound,
             $refusal instanceof InvalidPiecesPlaced,
             $refusal instanceof UnfinishedTotalTimeWithinLimit,
-            $refusal instanceof UnfinishedResultNeedsTimeLimit,
-            $refusal instanceof UnfinishedResultRoundNotIdentified => [null, $this->translator->trans('hidden_results.edit.error.refused')],
+            $refusal instanceof UnfinishedResultNeedsTimeLimit => [null, $this->translator->trans('hidden_results.edit.error.refused')],
             // Anything else is no refusal but a failure - not dressed up as one
             default => throw $refusal,
         };

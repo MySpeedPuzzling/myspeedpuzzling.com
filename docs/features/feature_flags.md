@@ -343,7 +343,8 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
     single-puzzle reader one statement more, the bulk reader its candidate statement over the solved puzzles asked for)
   - `v9` only: `GetCandidatePrediction::correctedRepeatOf()` on v8's in each reader above - its inputs
     (`StatisticalInputsSql::repeatVolumeColumns()`, two counts) ride statements that already run: the one-puzzle
-    candidate statement, the bulk reader's ratio statement, the estimates statement's player row; none at `v8`
+    candidate statement, the bulk reader's ratio statement, the estimates statement's player row; none at `v8` (the add of a
+    repeat: one small statement in v9's own savepoint, once the fit carries the correction)
   - `src/Services/PuzzleIntelligence/SolvingTimePredictor.php` — the live shown prediction of an added time (and its
     candidate row, whatever `PREDICTION_CANDIDATE_ROWS` says)
   - `src/MessageHandler/BackfillSolvingTimePredictionsHandler.php`, `src/ConsoleCommands/BackfillSolvingTimePredictionsConsoleCommand.php`

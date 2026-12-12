@@ -35,6 +35,11 @@ jobs:
               key: test-run-history-${{ github.run_id }}
               restore-keys: |
                   test-run-history-
+      -   uses: actions/checkout@v7
+          with:
+              sparse-checkout: .github/scripts
+      # TEMPORARY (validation before the first main run saved a history): seed from a measured run
+      -   run: test -f history/test-run-history || (mkdir -p history && cp .github/scripts/seed-test-run-history.json history/test-run-history)
       -   run: test -f history/test-run-history || (mkdir -p history && echo '{"version":2,"defects":[],"times":[]}' > history/test-run-history)
       -   uses: actions/upload-artifact@v7
           with:

@@ -16,6 +16,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\TransactionCompleted;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\PuzzleCondition;
 
 #[Entity]
 class SoldSwappedItem implements EntityWithEvents
@@ -51,6 +52,16 @@ class SoldSwappedItem implements EntityWithEvents
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $soldAt,
+        // Copied from the listing when it became this sale (AI-92, docs/features/marketplace/13-sold-and-listing-photos.md
+        // "What the sale keeps of the listing"): when it was listed (the listing's addedAt) and its condition - the listing itself is deleted. null
+        // on sales recorded before 2026-12-12. `price` above already is the listing's price at that moment (there is
+        // no separate final price)
+        #[Immutable]
+        #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        public null|DateTimeImmutable $listedAt = null,
+        #[Immutable]
+        #[Column(type: Types::STRING, nullable: true, enumType: PuzzleCondition::class)]
+        public null|PuzzleCondition $condition = null,
     ) {
         if ($this->seller !== null) {
             $this->recordThat(new TransactionCompleted(

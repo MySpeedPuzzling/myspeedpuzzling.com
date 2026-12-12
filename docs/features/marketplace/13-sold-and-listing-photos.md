@@ -22,6 +22,22 @@ defaults: one copy less, or the last copy removed into "Previously owned", "sold
 Every handler that sells or deletes a listing calls `ListingRequestCloser::listingsGoing()` and
 `ListingPhotosGoing::listingsGoing()` before the delete (`ListingPhotosGoingCoverageTest`).
 
+### What the sale keeps of the listing (AI-92, 2026-12-12)
+
+The listing row is deleted; the `sold_swapped_item` row is the only trace. It is created in one place,
+`MarkPuzzleAsSoldOrSwappedHandler::recordSale()` - reached from the sold dialog and "Mark as sold to {name}"
+(`MarkPuzzleAsSoldOrSwapped`) and from the bulk action (`MarkPuzzlesAsSoldOrSwapped`). Besides the seller, buyer,
+listing type and `sold_at` it copies from the listing:
+
+- `price` - the listing's price at that moment (as before; there is **no separate final price** - the dialog does not
+  ask for one, so asking vs. final price cannot be told apart);
+- `listed_at` - the listing's `added_at` (time on the market = `sold_at - listed_at`);
+- `condition` - the listing's condition.
+
+Both new columns are nullable: sales recorded before 2026-12-12 stay null (their listings are gone, nothing to
+backfill). Nothing shows them to players; they feed the AI export `market` (internal-api.md "AI exports"). Tests:
+`MarkPuzzleAsSoldOrSwappedHandlerTest`, `SelectedListPuzzlesHandlersTest`, `AiExportsInternalApiTest`.
+
 ## Photos on a listing
 
 Free for every seller. The add / edit listing form of a puzzle the seller owns lists their own photos of it ("Show on

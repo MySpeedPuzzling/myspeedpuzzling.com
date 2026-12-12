@@ -365,7 +365,9 @@ SQL,
     /**
      * The marketplace: `kind` = `listing` (sell_swap_list_item - what is offered now; a listing is deleted when it is
      * sold or withdrawn, so there is no history of listings) or `sale` (sold_swapped_item - a completed sale/swap, its
-     * own id, no link back to the listing it was). Every record carries every key, null where it does not apply.
+     * own id, no link back to the listing it was; since 2026-12-12 it keeps the listing's `listedAt` and `condition`, and
+     * its `price` is the listing's price at the moment of the sale - there is no separate final price). Every record
+     * carries every key, null where it does not apply.
      * A side that is not a registered player (a typed name, an anonymised account) is null - the name never leaves; a
      * sale with neither side a player is left out. `buyerId` of a listing = the player it is reserved for (only while
      * that player exists). `currency` = the seller's ISO currency setting now (not when listed or sold), null for a
@@ -445,6 +447,8 @@ SELECT
     s.listing_type,
     s.price,
     {$currency} AS currency,
+    s.condition,
+    to_char(s.listed_at, '{$iso}') AS listed_at,
     to_char(s.sold_at, '{$iso}') AS completed_at
 FROM sold_swapped_item s
 JOIN puzzle p ON p.id = s.puzzle_id
@@ -459,7 +463,7 @@ SQL,
             )->fetchAllAssociative();
 
             foreach ($rows as $row) {
-                /** @var array{id: string, puzzle_id: string, seller_id: null|string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, completed_at: string} $row */
+                /** @var array{id: string, puzzle_id: string, seller_id: null|string, buyer_id: null|string, listing_type: string, price: null|float|string, currency: null|string, condition: null|string, listed_at: null|string, completed_at: string} $row */
                 $after = $row['id'];
 
                 yield [
@@ -471,9 +475,9 @@ SQL,
                     'listingType' => $row['listing_type'],
                     'price' => $row['price'] !== null ? (float) $row['price'] : null,
                     'currency' => $row['currency'],
-                    // A sale keeps no condition
-                    'condition' => null,
-                    'listedAt' => null,
+                    // Copied from the listing when it was sold (AI-92); null on sales recorded before 2026-12-12
+                    'condition' => $row['condition'],
+                    'listedAt' => $row['listed_at'],
                     'completedAt' => $row['completed_at'],
                     'status' => 'completed',
                 ];

@@ -19,7 +19,7 @@ readonly final class ComparisonLineUp
 
     /**
      * "1" while the player keeps the launcher pill aside as a small tab on the screen's edge - set and cleared by
-     * comparison_launcher_controller.js, read by comparison_entry/_launcher.html.twig so a page loads that way at once
+     * comparison_launcher_controller.js and again by the server (ComparisonLauncherAsideController), read by comparison_entry/_launcher.html.twig so a page loads that way at once
      */
     public const string LAUNCHER_ASIDE_COOKIE = 'msp_compare_aside';
 

@@ -250,6 +250,45 @@ final class ComparisonLauncherTest extends WebTestCase
         return $this->queryCount($browser);
     }
 
+    /**
+     * The server sets the cookie again (Safari caps a script's cookie at 7 days): a year for "aside", cleared for "back";
+     * POST only, signed in only
+     */
+    public function testTheServerRemembersPutAsideForAYear(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertSame('/compare/launcher-aside', $crawler->filter('.comparison-launcher')->attr('data-comparison-launcher-remember-url-value'));
+
+        $browser->request('POST', '/compare/launcher-aside', ['aside' => '1']);
+        self::assertResponseStatusCodeSame(204);
+        $cookie = $browser->getResponse()->headers->getCookies()[0] ?? null;
+        self::assertNotNull($cookie);
+        self::assertSame(ComparisonLineUp::LAUNCHER_ASIDE_COOKIE, $cookie->getName());
+        self::assertSame('1', $cookie->getValue());
+        self::assertSame('/', $cookie->getPath());
+        self::assertFalse($cookie->isHttpOnly(), 'The script overwrites the same cookie.');
+        self::assertGreaterThan(300 * 86400, $cookie->getExpiresTime() - self::getContainer()->get(\Psr\Clock\ClockInterface::class)->now()->getTimestamp());
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertStringContainsString('is-aside', (string) $crawler->filter('.comparison-launcher')->attr('class'));
+
+        $browser->request('POST', '/compare/launcher-aside', ['aside' => '0']);
+        self::assertResponseStatusCodeSame(204);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertStringNotContainsString('is-aside', (string) $crawler->filter('.comparison-launcher')->attr('class'));
+
+        $browser->request('GET', '/compare/launcher-aside');
+        self::assertResponseStatusCodeSame(405);
+
+        $browser->getCookieJar()->clear();
+        $browser->request('POST', '/compare/launcher-aside', ['aside' => '1']);
+        self::assertNotSame(204, $browser->getResponse()->getStatusCode());
+        self::assertSame([], $browser->getResponse()->headers->getCookies());
+    }
+
     private function page(null|string $viewer, string $url, null|KernelBrowser $browser = null): Crawler
     {
         $browser ??= self::createClient();

@@ -24,6 +24,13 @@ registerHooks({
     },
 });
 
+// The comparison launcher as _launcher.html.twig renders it (shortened): the pill's link, its chevron and the edge tab
+const launcherMarkup = (label) => `<div class="comparison-launcher" data-controller="comparison-launcher" data-comparison-launcher-cookie-value="msp_compare_aside" data-nosnippet>`
+    + `<a class="comparison-launcher-link" id="launcher" href="/en/compare" aria-label="${label}"><span class="comparison-launcher-text">${label}</span></a>`
+    + `<button type="button" class="comparison-launcher-aside" data-action="comparison-launcher#putAside" aria-label="Put aside"><i class="bi bi-chevron-right"></i></button>`
+    + `<button type="button" class="comparison-launcher-tab" data-action="comparison-launcher#bringBack" aria-label="Show"><i class="bi bi-chevron-left"></i></button>`
+    + `</div>`;
+
 // A class B page: the refresh meta, <main> with what the scenarios look at
 // `notices`: the account notices' region (the e-mail banner), `flash`: a flash message, `launcher`: the comparison launcher
 // outside <main> (the apps' layout)
@@ -49,7 +56,7 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + `<ul id="rows">${Array.from({ length: rows }, (_, i) => `<li>row ${i + 1} ${version}</li>`).join('')}</ul>`
     + extraMain
     + `</main>`
-    + (launcher !== null ? `<div class="comparison-launcher-spacer" aria-hidden="true"></div><a class="comparison-launcher" id="launcher" href="/en/compare">${launcher}</a>` : '')
+    + (launcher !== null ? `<div class="comparison-launcher-spacer" aria-hidden="true"></div>${launcherMarkup(launcher)}` : '')
     + `</body></html>`;
 
 // The e-mail banner of an unverified address (_email_unverified_banner.html.twig, shortened)
@@ -377,6 +384,8 @@ const back = async () => {
     await settle(250);
 };
 const $ = (selector) => w.document.querySelector(selector);
+// The launcher element a scenario marked before the refresh
+let launcherBefore = null;
 const state = () => ({
     text: text(),
     rows: w.document.querySelectorAll('#rows li').length,
@@ -397,6 +406,9 @@ const state = () => ({
     launcher: text('launcher'),
     launcherClass: w.document.body.classList.contains('has-comparison-launcher'),
     spacers: w.document.querySelectorAll('body > .comparison-launcher-spacer').length,
+    launcherAway: $('.comparison-launcher')?.classList.contains('is-away') ?? null,
+    // The very element that was there before the refresh (null when the scenario did not mark one)
+    launcherKept: launcherBefore !== null ? $('.comparison-launcher') === launcherBefore : null,
 });
 
 const out = { installed, log, requests, rendered, componentRequests, noticeRequests, quietDuringRender, quietPageWide };
@@ -738,6 +750,11 @@ switch (input.scenario) {
         }
         if (input.typed) {
             $('#note-q').value = 'typed';
+        }
+        // The launcher slipped away while the page was scrolled (comparison_launcher_controller.js)
+        if (input.launcherAway) {
+            launcherBefore = $('.comparison-launcher');
+            launcherBefore.classList.add('is-away');
         }
         // An open menu (Popper's inline style the morph would take away)
         if (input.menu) {

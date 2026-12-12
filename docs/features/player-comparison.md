@@ -306,17 +306,25 @@ more in the way of things … further down, an option to move or hide it, or jus
 - **Smaller**: on phones (< 576 px) 44 px high (was 52), 12 px from the edges (was 16), avatars + count only - the
   label "Compare" from 576 px up (48 px, 16 px). The link's `aria-label` still names it in full.
 - **Slips away while reading**: scrolling down slides the pill under the screen's edge, scrolling up brings it back;
-  always out near the top and the end of a page (the end keeps room for it) and never hidden while it has focus. The
+  always out near the top and the end of a page (the end keeps room for it) and never hidden while a keyboard user is
+  on it (`:focus-visible`; a tap that leaves focus in it does not pin it). The
   same on the web, iOS and Android - Material's FAB hides on scroll, iOS minimizes its bars on scroll.
 - **Put aside**: a chevron at the pill's end ("Move the Compare button aside") turns it into a small tab on the right
-  edge (chevron + count, 40 px); the tab ("Show the Compare button, N in your line-up") brings it back. No long press -
+  edge (chevron + count, 40 px); the tab ("Show the Compare button, N in your line-up") brings it back. Both look small
+  but take a finger: an invisible `::after` hit area of at least 48 × 48 px (Android's 48 dp, more than iOS's 44 pt),
+  the chevron's growing right and up/down, never over the link. Focus moves on to the part that replaced the pressed
+  button only after Enter/Space (a click with `detail === 0`); a tap leaves focus alone. No long press -
   that is the apps' link menu. Remembered in the cookie `ComparisonLineUp::LAUNCHER_ASIDE_COOKIE` (`msp_compare_aside`,
-  1 year, set by the controller, cleared on "show"): the server renders the tab at once, so no page shows the pill
+  1 year, cleared on "show"): the controller writes it at once (the next page is right, also offline) and then posts
+  `comparison_launcher_aside` (POST `/compare/launcher-aside`, signed in, 204), which sets the same cookie from the
+  server - Safari's tracking prevention, in WKWebView too, caps a script-written cookie at 7 days, a server-set one
+  keeps its year. Not HttpOnly, as the script overwrites it. The server renders the tab at once, so no page shows the pill
   first and folds it after the load (a blip), and the apps' tabs share it. Right after "Add to comparison" the pill is
   out in full again (with its pop-in); the next page is aside again. Not a database setting: a per-device choice like
   the share card format (`ResultShareFormat::COOKIE`).
 - The apps' page refresh (`native_page_refresh.js`) compares the launcher without `is-away` (and `is-new`), so a
   page refreshed in the background keeps it where the scroll left it; a state changed in another tab arrives with the
   refreshed page (same cookie).
-- Tests: `ComparisonLauncherTest` (aside from the cookie until something is added, the Android class, the buttons'
-  names).
+- Tests: `ComparisonLauncherTest` (aside from the cookie until something is added, the server-set cookie of a year
+  and its clearing, POST + signed in only, the Android class, the buttons' names); `NativePageRefreshScriptTest`
+  (a launcher that slipped away is kept, still away, when the fresh page has the same one; a changed one replaces it).

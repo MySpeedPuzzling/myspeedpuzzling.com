@@ -30,6 +30,7 @@
 <div class="comparison-launcher{{ just_added ? ' is-new' }}{{ aside ? ' is-aside' }}{{ is_android() ? ' is-android-app' }}"
      data-controller="comparison-launcher"
      data-comparison-launcher-cookie-value="{{ aside_cookie }}"
+     data-comparison-launcher-remember-url-value="{{ path('comparison_launcher_aside') }}"
      data-nosnippet>
     <a class="comparison-launcher-link" href="{{ path('comparison', kind is not null ? {kind: kind.value} : {}) }}"
        aria-label="{{ 'comparison_entry.launcher_label'|trans({'%count%': count}) }}"

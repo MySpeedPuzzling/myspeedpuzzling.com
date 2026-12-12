@@ -136,6 +136,10 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     }
 }
 
+// Both buttons look small but take a finger like any other: an invisible hit area of at least 48 x 48 px (Android's
+// 48 dp, more than iOS's 44 pt) - for the chevron it grows to the right and up/down, never over the link to its left
+$comparison-launcher-hit: 48px;
+
 .comparison-launcher-aside {
     position: relative;
     width: 34px;
@@ -149,13 +153,35 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
         bottom: 25%;
         border-left: 1px solid #e3e6ec;
     }
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        width: $comparison-launcher-hit;
+        height: max(100%, #{$comparison-launcher-hit});
+        transform: translateY(-50%);
+    }
 }
 
 .comparison-launcher-tab {
+    position: relative;
     display: none;
     gap: .25rem;
     padding: 0 .625rem 0 .5rem;
     border-radius: 999px 0 0 999px;
+
+    // Drawn 40 px high on the screen's edge; the hit area is 48 px high and at least 48 px wide, growing to the left
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: 0;
+        width: max(100%, #{$comparison-launcher-hit});
+        height: $comparison-launcher-hit;
+        transform: translateY(-50%);
+    }
 }
 
 // One state shows its parts; the others are not displayed at all - out of the tab order and away from screen readers

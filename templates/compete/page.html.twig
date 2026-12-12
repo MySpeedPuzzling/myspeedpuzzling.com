@@ -82,6 +82,7 @@
                 </span>
                 {%~ if video is not null %}
                 <span class="compete-video-status" data-compete-field="videoStatus" aria-live="off"></span>
+                <button type="button" class="btn btn-sm btn-link compete-video-retry" data-compete-show="videoRetry" data-action="compete#retryVideo" hidden>{{ 'compete.video.try_again'|trans }}</button>
                 {%~ endif %}
             </div>
         </header>

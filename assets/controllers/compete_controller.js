@@ -474,6 +474,10 @@ export default class extends Controller {
         this.videoPage?.toggleStrip();
     }
 
+    retryVideo() {
+        this.videoPage?.retryVideo();
+    }
+
     useAsSecondScreen() {
         this.touched = true;
         this.voiceUnlock();

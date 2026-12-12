@@ -1210,8 +1210,16 @@ html:has(.compete) body {
     }
 }
 
-.compete:is([data-video='weak'], [data-video='retrying']) .compete-video-status {
+.compete:is([data-video='weak'], [data-video='retrying'], [data-video='unreachable']) .compete-video-status {
     color: var(--compete-warn);
+}
+
+// "Try again" next to "can't reach the server" - small, in the bar, never in the way of the round's buttons
+.compete-video-retry {
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+    color: var(--compete-warn);
+    vertical-align: baseline;
 }
 
 // The host speaking: a pill on the camera preview, so nothing moves under a finger reaching for Finished

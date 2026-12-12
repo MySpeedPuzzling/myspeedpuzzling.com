@@ -170,3 +170,14 @@ and in the sandbox compose `LIVEKIT_API_URL=http://msp-sandbox-livekit:7880`,
 1. OK for stage A (sandbox) - two DNS records + UDP 7883 + the sandbox compose.
 2. OK for stage B (production) - after A worked on real phones, or together with A.
 3. Optional: TURN/UDP 3478 and ICE/TCP 7881 stay out (one Robot rule each) unless the real-device pass shows a gap.
+
+## Media path (2026-12-12)
+
+Both servers took the signalling connection, but no session ever got media ("Connecting…" forever; the sandbox logged
+every join as "removing participant without connection"). The LiveKit container sits on several Docker networks
+(`traefik` for signalling, `internal`, production also `monitoring`); LiveKit opened its muxed UDP port on every
+address and answered ICE from the traefik one, while Docker forwards the published port to the gateway network's
+address (production's was `monitoring`). Fixed on lily (journal 2026-12-12): `rtc.ips.excludes` the shared networks,
+so the media socket binds only `internal`, and `gw_priority: 100` on `internal` for the livekit service, so the
+published ports land there. Proven with `lk perf load-test` against both (1/1 tracks, 0 % loss). The pages now say
+"Can't reach the video server" after failed joins in a row instead of "Connecting…" (`assets/online/video_reach.js`).

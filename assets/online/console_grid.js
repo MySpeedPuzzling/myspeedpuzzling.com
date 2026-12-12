@@ -131,6 +131,7 @@ export function dimensionsFor(layer) {
 /**
  * What a tile shows about its video:
  * - `connecting`: the console is not in the hall (yet, or again);
+ * - `unreachable`: it is not, and the video server could not be reached for a while (console_room.js);
  * - `in_studio`: the participant's camera device is not in the hall because it is in the studio (an invitation they
  *   joined - the phone moved there);
  * - `not_joined`: the participant's camera device is not in the hall;
@@ -139,13 +140,13 @@ export function dimensionsFor(layer) {
  * - `loading`: received, the first frame not there yet;
  * - `playing`.
  *
- * @param {{connected?: boolean, entry?: object|null, playing?: boolean, inStudio?: boolean}} state `entry`: the
+ * @param {{connected?: boolean, entry?: object|null, playing?: boolean, inStudio?: boolean, unreachable?: boolean}} state `entry`: the
  *        participant's camera device in the room (livekit_session.js participantsOf()), its `camera` a publication or
  *        null; `inStudio`: their invitation to the studio is joined
  */
-export function tileVideoState({ connected = false, entry = null, playing = false, inStudio = false } = {}) {
+export function tileVideoState({ connected = false, entry = null, playing = false, inStudio = false, unreachable = false } = {}) {
     if (connected !== true) {
-        return 'connecting';
+        return unreachable === true ? 'unreachable' : 'connecting';
     }
 
     if (!entry) {

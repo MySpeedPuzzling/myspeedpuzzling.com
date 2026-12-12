@@ -3,7 +3,8 @@
  * the studio) share (docs/features/online-competitions/contracts/phase-1b.md stream VM):
  *
  * - RoomLink: a moderator's connection to one room of the round - the token of `online_video_token`, livekit_session.js
- *   joinRoom(), tried again with a growing wait when it fails or drops; never again by itself when the same moderator's
+ *   joinRoom(), tried again with a growing wait when it fails or drops - after UNREACHABLE_AFTER failures in a row it
+ *   says `unreachable` (video_reach.js) and keeps trying; never again by itself when the same moderator's
  *   video opened in another tab took over (LiveKit's DUPLICATE_IDENTITY) or when the server says there is no video
  *   (`video_unavailable`), signed out, or forbidden.
  * - StudioInvites: the round's invitations to the studio (console_invites.js), read from the studio's JSON
@@ -15,6 +16,7 @@
 import { joinRoom } from './livekit_session.js';
 import { officialResultsRequest } from '../official_results_api.js';
 import { mergeInvites, studioPollDelay } from './console_invites.js';
+import { isUnreachable } from './video_reach.js';
 
 // LiveKit's DisconnectReason values that change what happens next
 export const CLIENT_INITIATED = 1;
@@ -36,7 +38,7 @@ export class RoomLink {
      * @param {function(object): void} options.onSession   a session is there (joined)
      * @param {function(): void} options.onLost  the session is gone (before the next try)
      * @param {function(string): void} options.onStatus     connecting | connected | reconnecting | failed |
-     *        duplicate | unavailable | sign_in | forbidden
+     *        unreachable | duplicate | unavailable | sign_in | forbidden
      * @param {function(object): Promise<object>} [options.join]  joinRoom - replaced in tests
      */
     constructor({ tokenUrl, room, csrfToken, joinOptions = {}, onSession, onLost, onStatus, join = joinRoom }) {
@@ -54,6 +56,8 @@ export class RoomLink {
         this.connecting = false;
         this.closed = false;
         this.failures = 0;
+        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        this.joinFailures = 0;
         this.timer = null;
         this.offs = [];
         this.disconnecting = false;
@@ -73,6 +77,14 @@ export class RoomLink {
         this.connect();
     }
 
+    /**
+     * "Try again" while the video server cannot be reached: at once, and still `unreachable` if this one fails too
+     */
+    retryNow() {
+        window.clearTimeout(this.timer);
+        this.connect();
+    }
+
     async connect() {
         if (this.closed || this.connecting || this.session !== null) {
             return;
@@ -80,7 +92,7 @@ export class RoomLink {
 
         this.connecting = true;
         window.clearTimeout(this.timer);
-        this.setStatus(this.failures === 0 ? 'connecting' : 'reconnecting');
+        this.setStatus(this.connectingStatus());
 
         const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room }, csrfToken: this.csrfToken });
 
@@ -113,6 +125,7 @@ export class RoomLink {
             session = await this.join({ url: answer.data.url, token: answer.data.token, ...this.joinOptions });
         } catch (e) {
             this.connecting = false;
+            this.joinFailures += 1;
             this.retry();
 
             return;
@@ -128,15 +141,24 @@ export class RoomLink {
 
         this.session = session;
         this.failures = 0;
+        this.joinFailures = 0;
         this.offs.push(session.onConnectionState(({ state, reason }) => this.connectionChanged(state, reason)));
         this.setStatus('connected');
         this.onSession?.(session);
     }
 
+    connectingStatus() {
+        if (isUnreachable(this.joinFailures)) {
+            return 'unreachable';
+        }
+
+        return this.failures === 0 ? 'connecting' : 'reconnecting';
+    }
+
     retry() {
         const wait = RECONNECT_MS[Math.min(this.failures, RECONNECT_MS.length - 1)];
         this.failures += 1;
-        this.setStatus('failed');
+        this.setStatus(isUnreachable(this.joinFailures) ? 'unreachable' : 'failed');
         window.clearTimeout(this.timer);
         this.timer = window.setTimeout(() => this.connect(), wait);
     }

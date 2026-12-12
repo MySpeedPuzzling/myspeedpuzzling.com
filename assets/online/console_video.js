@@ -100,6 +100,7 @@ export class ConsoleVideo {
         this.panel = {
             connection: part('connection'),
             reconnect: part('reconnect'),
+            retry: part('retry'),
             micEnable: part('micEnable'),
             hold: part('hold'),
             latch: part('latch'),
@@ -138,6 +139,7 @@ export class ConsoleVideo {
 
         this.listen(this.element, 'click', (event) => this.clicked(event));
         this.listen(this.panel.reconnect, 'click', () => this.link.reconnectNow());
+        this.listen(this.panel.retry, 'click', () => this.link.retryNow());
         this.listen(document, 'keydown', (event) => this.keyDown(event));
         this.listen(document, 'keyup', (event) => this.keyUp(event));
         this.listen(document, 'visibilitychange', () => {
@@ -409,7 +411,7 @@ export class ConsoleVideo {
         // say nothing
         const state = this.videoGone()
             ? 'off'
-            : tileVideoState({ connected, entry, playing: c.playing && c.track !== null, inStudio: this.inStudio(c.participantId) });
+            : tileVideoState({ connected, entry, playing: c.playing && c.track !== null, inStudio: this.inStudio(c.participantId), unreachable: this.connection === 'unreachable' });
 
         if (c.state !== state) {
             c.state = state;
@@ -672,7 +674,7 @@ export class ConsoleVideo {
             }
         }
 
-        const state = tileVideoState({ connected, entry, playing: spot.playing && spot.track !== null, inStudio: this.inStudio(id) });
+        const state = tileVideoState({ connected, entry, playing: spot.playing && spot.track !== null, inStudio: this.inStudio(id), unreachable: this.connection === 'unreachable' });
         spot.section.dataset.video = state;
         spot.badge.textContent = this.t(`video_tile_${state}`);
         spot.badge.className = `online-tile-video-state online-tile-video-state--${state}`;
@@ -1039,6 +1041,7 @@ export class ConsoleVideo {
             connecting: 'text-bg-secondary',
             reconnecting: 'text-bg-warning',
             failed: 'text-bg-danger',
+            unreachable: 'text-bg-danger',
             duplicate: 'text-bg-danger',
             unavailable: 'text-bg-secondary',
             sign_in: 'text-bg-danger',
@@ -1050,6 +1053,10 @@ export class ConsoleVideo {
 
         if (this.panel.reconnect) {
             this.panel.reconnect.hidden = this.connection !== 'duplicate';
+        }
+
+        if (this.panel.retry) {
+            this.panel.retry.hidden = this.connection !== 'unreachable';
         }
     }
 

@@ -4,6 +4,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { deriveView, nextStateCheckAt, newer } from '../online/round_state.js';
 import { fill } from '../online/compete_flow.js';
 import { joinRoom } from '../online/livekit_session.js';
+import { isUnreachable } from '../online/video_reach.js';
 import {
     attemptsAfterLoss,
     clockLine,
@@ -69,6 +70,8 @@ export default class extends Controller {
         this.sessionOffs = [];
         this.joining = false;
         this.attempts = 0;
+        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        this.joinFailures = 0;
         this.retryAt = null;
         this.retryTimer = null;
         this.connectedAt = null;
@@ -142,6 +145,7 @@ export default class extends Controller {
         } catch (e) {
             console.warn('The studio could not be joined - trying again after a wait', e);
             this.dropSession();
+            this.joinFailures += 1;
 
             if (!this.closed) {
                 this.refused(tokenRefusal({ status: 0 }, this.attempts));
@@ -192,6 +196,7 @@ export default class extends Controller {
         room?.on?.(AUDIO_PLAYBACK_EVENT, this.onAudioPlayback);
         this.sessionOffs.push(() => room?.off?.(AUDIO_PLAYBACK_EVENT, this.onAudioPlayback));
         this.canPlaybackAudio = room?.canPlaybackAudio !== false;
+        this.joinFailures = 0;
         this.setState(CONNECTED);
     }
 
@@ -481,7 +486,7 @@ export default class extends Controller {
             return;
         }
 
-        const key = curtainFor({ state: this.state, live, screen: this.roundView().screen, reconnecting: this.reconnecting });
+        const key = curtainFor({ state: this.state, live, screen: this.roundView().screen, reconnecting: this.reconnecting, unreachable: isUnreachable(this.joinFailures) });
         this.curtainTarget.hidden = key === null;
         this.element.dataset.curtain = key ?? '';
 
@@ -493,11 +498,11 @@ export default class extends Controller {
         this.setText(this.curtainTextTarget, this.texts[`${key}_text`] ?? '');
 
         if (this.hasRetryButtonTarget) {
-            this.retryButtonTarget.hidden = !['lost', 'full', 'unavailable'].includes(key);
+            this.retryButtonTarget.hidden = !['lost', 'full', 'unavailable', 'unreachable'].includes(key);
         }
 
         if (this.hasYoutubeTarget) {
-            this.youtubeTarget.hidden = !['full', 'lost'].includes(key);
+            this.youtubeTarget.hidden = !['full', 'lost', 'unreachable'].includes(key);
         }
 
         this.renderRetryNote();

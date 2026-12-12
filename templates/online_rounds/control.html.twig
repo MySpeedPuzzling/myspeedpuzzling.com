@@ -43,6 +43,7 @@
          data-online-control-csrf-token-value="{{ csrf_token(csrf_token_id) }}"
          data-online-control-timezone-value="{{ timezone }}"
          data-online-control-locale-value="{{ app.request.locale }}"
+         data-online-control-camera-value="{{ online_round.cameraMode.value == 'none' ? 'false' : 'true' }}"
          data-online-control-texts-value="{{ include('online_rounds/control_texts.html.twig')|e('html_attr') }}"{% if video_console ?? false %} data-online-control-video-value="{{ include('online_rounds/control_video_config.html.twig')|e('html_attr') }}"{% endif %}>
         <script type="application/json" data-online-control-target="initialState">{{ state|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 

@@ -481,3 +481,51 @@ joined, then could not find how to start the clock: the stopwatch page was five 
 Same day, not online-specific: the web header's account menu (`.navbar-avatar-toggle + .dropdown-menu`) now scrolls inside itself when it is
 taller than the screen - it hangs from the sticky header, so its last item, Log out, could not be reached on phones and
 small laptops.
+
+## As built: round ends, keep puzzling, simple-timer review (2026-12-12)
+
+Found while writing the organiser's guide.
+
+- **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`, `OnlineAccessContext::$heldForEnd`).
+  Before this fix, "End now" on round 1 of a multi-round event (or round 1's time limit running out) sent a puzzler who
+  was still solving straight to round 2. The page's round rule is "live, else the next round not run yet, else the most
+  recent", so once round 1 ended, round 2 (waiting) became the page's round at the next state fetch: right away for the
+  time limit (the state check 1 s after `endsAtMs`), within a heartbeat for End now (the heartbeat's cached view names
+  the new round). The puzzler then saw "You are not entered in this round" and was never asked their pieces, and the
+  organiser had to confirm them as unfinished by hand.
+  - **When it holds.** No round is live, another round ended less than `END_HOLD_SECONDS` (15 min) ago, and the
+    participant's end there is open: entered (the team's captain row in a pair/team round), phone ready (`readyAt`), the
+    round started, no counting Finished tap in the run (taps − undone − continued), no reported pieces, review still
+    pending, no official result.
+  - **What the page gets.** That round stays the page's round, and the state carries `round.heldForEnd: true` (only
+    then, so every other state keeps its keys). The page asks the state again every 5 s (`HELD_POLL_MS`), and the
+    heartbeat's cached view of a held link lives 5 s (`OnlineAccessLight::HELD_FOR_END_TTL_SECONDS`).
+  - **What releases it.** The pieces answer, a result the organiser enters, a Reset, the 15 minutes passing, or any
+    round's countdown or run. A live round always wins: the next start is never missed.
+  - **Cost.** A statement or three, only in that window.
+  - Tests: `OnlineRoundEndHoldTest`, harness scenario "a round held on its open end".
+- **"Keep puzzling" is told to the server** (`finish.button.continued`, `{eventId}` of the tap). The tap stays as
+  evidence; the review lists the event as "Not complete - kept puzzling", and its suggestion is unchanged.
+  - **Before.** With automatic results the first tap was confirmed 30 s after it, and the puzzler's second tap was
+    ignored (the confirmation guard saw the entry as confirmed).
+  - **Now** (`OnlineAutoConfirmation`). A continued tap is never confirmed. An automatic confirmation of a tap that was
+    later continued gives way to the next counting tap (always a later, slower time - nothing to gain) or, without one,
+    to the pieces reported at time-up.
+  - **Never over a person.** This happens only while the official result is exactly what the automatic confirmation
+    wrote (it is the `from` of the write, so an organiser's edit meanwhile is a conflict and is left alone) and no
+    person confirmed.
+  - **Older pages and second devices.** A page that sends no continued event keeps the first tap, as before.
+  - Rounds with review confirmation: unchanged, the organiser picks the tap.
+  - Tests: `AutoConfirmOnlineFinishHandlerTest` (keep-puzzling cases).
+- **Simple-timer rounds show no camera-only UI to the organiser.** `camera` Stimulus value from
+  `online_round.cameraMode` on `online-control` and `online-review`:
+  - the control room drops the "camera off" count, the camera chip and the "No photo yet" photo box of every tile;
+  - the review hides the evidence pane (frames + photo, "No frames were recorded…") and keeps the moment and Confirm.
+- **Get ready "Do a test run"** now says that the test tap becomes a real result and gives the clean-up order:
+  - first, on the results desk, set the test result to "No result";
+  - then Reset the stopwatch;
+  - then remove the test entry.
+
+  Reset keeps refusing while the round has results (`RoundStopwatchRefusal::ResultsConfirmed`). It does not clear them
+  itself, because one click on a real round would wipe every automatic result. The refusal already says where to clear
+  them.

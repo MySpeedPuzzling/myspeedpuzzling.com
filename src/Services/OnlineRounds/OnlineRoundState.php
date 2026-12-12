@@ -31,6 +31,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   (`status`, `startedAtMs`, `stoppedAtMs`, `endsAtMs`, `minutesLimit`, `stateHash`), its `settings` the online timing
  *   settings the phone uses and `settingsHash` their hash (OnlineParticipantSettings) - a heartbeat answer naming
  *   another one sends the phone to fetch the state again, like another `stateHash`.
+ * - `heldForEnd` (only then present, `true`): the round ended while this participant was still puzzling and their end is
+ *   not answered - the page stays on it although another round is next (OnlineAccess::roundWithOpenEnd()) and asks the
+ *   state again every few seconds, so it moves on as soon as the end is answered or the next round's countdown begins.
  * - `piecesTotal` is the piece count of the round's one puzzle - null with several puzzles, or while it is kept secret
  *   entirely until the round starts.
  * - `puzzle` (join-link.md §3.5, the puzzle at GO) is the round's one puzzle `{name, brand, pieces, imageUrl}` only once
@@ -67,6 +70,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     stateHash: string,
  *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool},
  *     settingsHash: string,
+ *     heldForEnd?: true,
  * }
  * @phpstan-type OnlineStateEntry array{
  *     confirmedMomentMs: null|int,
@@ -150,7 +154,7 @@ readonly final class OnlineRoundState
         $asOf = new DateTimeImmutable('@' . intdiv($context->asOfMs, 1000));
         $puzzle = $this->onlineRoundPuzzle->forRound($round->id->toString(), $asOf);
 
-        return [
+        $data = [
             'id' => $round->id->toString(),
             'name' => $round->name,
             'minutesLimit' => $clock->minutesLimit,
@@ -165,6 +169,13 @@ readonly final class OnlineRoundState
             'settings' => $settings->toArray(),
             'settingsHash' => $settings->hash(),
         ];
+
+        // Only on a page held on the round's open end - every other state keeps its keys
+        if ($context->heldForEnd) {
+            $data['heldForEnd'] = true;
+        }
+
+        return $data;
     }
 
     /**

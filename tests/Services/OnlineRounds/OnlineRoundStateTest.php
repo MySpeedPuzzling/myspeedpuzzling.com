@@ -318,6 +318,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(CompetitionParticipantRoundRepository::class),
             $container->get(OnlineRoundRepository::class),
             $container->get(OnlineEntryRepository::class),
+            $container->get(OnlineEntryEventRepository::class),
             $this->clock,
         );
     }

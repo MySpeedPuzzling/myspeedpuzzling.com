@@ -46,6 +46,8 @@ export default class extends Controller {
         locale: String,
         texts: Object,
         video: Object,
+        // false for a simple-timer round (`camera_mode` none): no photos, no camera marks, no "camera off" count
+        camera: { type: Boolean, default: true },
     };
 
     connect() {
@@ -579,7 +581,7 @@ export default class extends Controller {
             this.t('count_seen', { count: counts.seen }),
             this.t('count_ready', { count: counts.ready }),
             this.t('count_online', { count: counts.online }),
-            this.t('count_camera_off', { count: counts.cameraOff }),
+            ...(this.cameraValue ? [this.t('count_camera_off', { count: counts.cameraOff })] : []),
             this.t('count_finished', { count: counts.finished }),
             this.t('count_reported', { count: counts.reported }),
         ];
@@ -614,6 +616,8 @@ export default class extends Controller {
         placeholder.className = 'online-tile-no-photo';
         placeholder.textContent = this.t('tile_no_photo');
         photo.append(image, placeholder);
+        // The simple timer takes no photos - no "No photo yet" box on every tile
+        photo.hidden = !this.cameraValue;
 
         const body = document.createElement('div');
         body.className = 'online-tile-body';
@@ -658,7 +662,7 @@ export default class extends Controller {
             chips.push(['bad', `${this.t('tile_offline')} · ${this.t('tile_last_seen', { time: this.ago(view.lastSeenAgoMs) })}`]);
         }
 
-        if (view.camera !== 'unknown') {
+        if (this.cameraValue && view.camera !== 'unknown') {
             chips.push(view.camera === 'ok' ? ['ok', this.t('tile_camera_ok')] : ['bad', this.t('tile_camera_off')]);
         }
 

@@ -10,10 +10,15 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Results\OnlineRoundWithOpenEnd;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
+use SpeedPuzzling\Web\Value\OnlineEventType;
+use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
@@ -25,16 +30,25 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * 1. a countdown or a running clock (the earliest start first - a running round before a scheduled one);
  * 2. else the next round not run yet, by schedule (`startsAt`) - a round whose organiser is late to start still counts;
  * 3. else the most recent one (all have ended).
+ * One exception to 2.: a round that ended while this participant was still puzzling holds their page until they answered
+ * its end (`heldForEnd`, roundWithOpenEnd()) - the time's up screen and the pieces question of THAT round, before the
+ * page moves on to the next round (organiser guide feedback 2026-12-12: "End now" on round 1 sent a puzzler still solving
+ * straight to round 2's "You are not entered in this round", their end never asked).
  * The participant may not be entered in it (`entry` null). In a pair/team round `entry` is the team's captain's row
  * (OnlineEntryHolder) - every member's link opens the team's one online entry.
  */
 readonly final class OnlineAccess
 {
+    // How long a round's open end may hold a participant's page after the round ended (roundWithOpenEnd()) - long enough
+    // to answer the pieces question, short enough that a page left alone shows the next round well before its start
+    public const int END_HOLD_SECONDS = 15 * 60;
+
     public function __construct(
         private CompetitionParticipantRepository $competitionParticipantRepository,
         private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
+        private OnlineEntryEventRepository $onlineEntryEventRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -54,11 +68,14 @@ readonly final class OnlineAccess
         }
 
         $competition = $participant->competition;
-        $onlineRound = self::currentOnlineRound($this->onlineRoundRepository->ofCompetition($competition->id->toString()), $now);
+        $onlineRounds = $this->onlineRoundRepository->ofCompetition($competition->id->toString());
+        $onlineRound = self::currentOnlineRound($onlineRounds, $now);
+        $held = $this->roundWithOpenEnd($participant->id->toString(), $onlineRounds, $onlineRound, $now);
+        $onlineRound = $held !== null ? $held->onlineRound : $onlineRound;
         $round = $onlineRound?->round;
-        $memberRound = $round === null
-            ? null
-            : $this->competitionParticipantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString());
+        $memberRound = $held !== null
+            ? $held->memberRound
+            : ($round === null ? null : $this->competitionParticipantRoundRepository->findOfParticipantInRound($participant->id->toString(), $round->id->toString()));
         $team = $memberRound === null ? null : OnlineEntryHolder::teamOf($memberRound);
         // Whether the captain's row holds the team's evidence is read only for a captain who is no longer one of the team
         // (rare): a solo round and a team with a valid captain cost no statement more
@@ -85,7 +102,100 @@ readonly final class OnlineAccess
             asOfMs: RoundClock::milliseconds($now),
             team: $team,
             awaitsCaptain: $awaitsCaptain,
+            heldForEnd: $held !== null,
         );
+    }
+
+    /**
+     * The round whose end this participant still owes an answer to - null almost always. Only asked when the round picked
+     * by the clocks is not live (a countdown or a running round always wins: the next start must never be missed) and
+     * a round other than it ended less than END_HOLD_SECONDS ago (the most recent end first; overlapping rounds, such as
+     * divisions, are each checked). It holds the page while the participant's end there is open: they are entered (the team's online entry in a pair/team round), their phone was ready
+     * (`readyAt`), the round ran (a start), no Finished tap of the run counts (a tap not taken back, not followed by
+     * "Keep puzzling" - `finish.button.continued`), no pieces were reported, nothing was confirmed and the entry holds no
+     * official result. Whatever closes it - the pieces answer, a result entered by the organiser, the next round's
+     * countdown, a Reset, the END_HOLD_SECONDS passing - lets the page move on. Costs a statement only in that narrow
+     * window (the entry, its events), never during a round.
+     *
+     * @param list<OnlineRound> $onlineRounds
+     */
+    private function roundWithOpenEnd(string $participantId, array $onlineRounds, null|OnlineRound $picked, DateTimeImmutable $now): null|OnlineRoundWithOpenEnd
+    {
+        if ($picked === null || RoundClock::fromRound($picked->round, $now)->isLive()) {
+            return null;
+        }
+
+        $nowMs = RoundClock::milliseconds($now);
+        $ended = [];
+
+        foreach ($onlineRounds as $onlineRound) {
+            $clock = RoundClock::fromRound($onlineRound->round, $now);
+            $endMs = $clock->hasEnded() ? self::endMs($clock) : null;
+
+            // The round picked is never held on (no round after it - the page shows it anyway)
+            if ($endMs !== null && $endMs >= $nowMs - self::END_HOLD_SECONDS * 1000 && $onlineRound !== $picked) {
+                $ended[] = [$endMs, $onlineRound];
+            }
+        }
+
+        // The most recent end first - rounds that overlap (divisions) each get their turn; usually there is one
+        usort($ended, static fn (array $a, array $b): int => $b[0] <=> $a[0]);
+
+        foreach ($ended as [, $onlineRound]) {
+            $held = $this->openEndIn($participantId, $onlineRound, $now);
+
+            if ($held !== null) {
+                return $held;
+            }
+        }
+
+        return null;
+    }
+
+    private function openEndIn(string $participantId, OnlineRound $ended, DateTimeImmutable $now): null|OnlineRoundWithOpenEnd
+    {
+        $clock = RoundClock::fromRound($ended->round, $now);
+        $memberRound = $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $ended->round->id->toString());
+
+        if ($memberRound === null || $clock->startedAtMs === null) {
+            return null;
+        }
+
+        $team = OnlineEntryHolder::teamOf($memberRound);
+        $row = OnlineEntryHolder::rowOf($memberRound);
+        $resultHolder = $memberRound->round->category === RoundCategory::Solo ? $memberRound : $team;
+
+        if ($row === null || $resultHolder === null || $resultHolder->officialResult()->isNone() === false) {
+            return null;
+        }
+
+        $onlineEntry = $this->onlineEntryRepository->ofEntry($row->id->toString());
+
+        if (
+            $onlineEntry === null
+            || $onlineEntry->readyAt === null
+            || $onlineEntry->reportedPieces !== null
+            || $onlineEntry->reviewStatus !== OnlineReviewStatus::Pending
+        ) {
+            return null;
+        }
+
+        $counts = $this->onlineEntryEventRepository->typeCounts($onlineEntry->id->toString(), $clock->startedAtMs);
+        $finishes = ($counts[OnlineEventType::FinishButton->value] ?? 0)
+            - ($counts[OnlineEventType::FinishButtonUndone->value] ?? 0)
+            - ($counts[OnlineEventType::FinishButtonContinued->value] ?? 0);
+
+        return $finishes > 0 ? null : new OnlineRoundWithOpenEnd($ended, $memberRound);
+    }
+
+    /**
+     * When the round ended: the organiser's stop or the time limit, whichever came first
+     */
+    private static function endMs(RoundClock $clock): null|int
+    {
+        $ends = array_filter([$clock->stoppedAtMs, $clock->endsAtMs], static fn (null|int $ms): bool => $ms !== null);
+
+        return $ends === [] ? null : min($ends);
     }
 
     /**

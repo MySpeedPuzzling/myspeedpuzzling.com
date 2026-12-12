@@ -20,6 +20,10 @@ enum OnlineEventType: string
     case FinishCandidate = 'finish.candidate';
     case FinishButton = 'finish.button';
     case FinishButtonUndone = 'finish.button.undone';
+    // "Not complete? Keep puzzling" after the undo window (`{eventId}` = the tap): the tap stays as evidence, but the
+    // participant said it was not their finish - an automatic confirmation of it gives way to their next tap or to the
+    // pieces they report at time-up (OnlineAutoConfirmation)
+    case FinishButtonContinued = 'finish.button.continued';
     case CameraLost = 'camera.lost';
     case CameraBack = 'camera.back';
     case PageHidden = 'page.hidden';

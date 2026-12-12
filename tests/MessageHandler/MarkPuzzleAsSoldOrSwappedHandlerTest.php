@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
+use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Repository\SoldSwappedItemRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -36,6 +37,10 @@ final class MarkPuzzleAsSoldOrSwappedHandlerTest extends KernelTestCase
     public function testMarkingAsSoldCreatesHistoryAndDeletesListing(): void
     {
         // SELLSWAP_02 belongs to PLAYER_WITH_STRIPE, puzzle 500_02
+        $listing = self::getContainer()->get(SellSwapListItemRepository::class)->get(SellSwapListItemFixture::SELLSWAP_02);
+        $listedAt = $listing->addedAt;
+        $condition = $listing->condition;
+        $price = $listing->price;
         $countBefore = $this->getSellSwapListItems->countByPlayerId(PlayerFixture::PLAYER_WITH_STRIPE);
 
         $this->messageBus->dispatch(
@@ -58,6 +63,11 @@ final class MarkPuzzleAsSoldOrSwappedHandlerTest extends KernelTestCase
         self::assertSame(PuzzleFixture::PUZZLE_500_02, $lastSold->puzzle->id->toString());
         self::assertNull($lastSold->buyerPlayer);
         self::assertNull($lastSold->buyerName);
+
+        // The listing's facts live on in the sale (AI-92): when it was listed, its condition, its price at the moment
+        self::assertEquals($listedAt, $lastSold->listedAt);
+        self::assertSame($condition, $lastSold->condition);
+        self::assertSame($price, $lastSold->price);
     }
 
     public function testMarkingAsSoldWithRegisteredBuyerByCode(): void

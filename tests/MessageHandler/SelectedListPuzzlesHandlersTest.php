@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\MarkPuzzlesAsSoldOrSwapped;
 use SpeedPuzzling\Web\Message\RemovePuzzleListingReservations;
@@ -54,6 +55,13 @@ final class SelectedListPuzzlesHandlersTest extends KernelTestCase
 
     public function testSoldListingsLeaveTheListCollectionsAndWishlistLikeOneByOne(): void
     {
+        $listings = $this->connection->fetchAllAssociativeIndexed(
+            'SELECT puzzle_id, added_at, condition, price FROM sell_swap_list_item WHERE player_id = :player AND puzzle_id IN (:puzzles)',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzles' => [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_1000_03]],
+            ['puzzles' => ArrayParameterType::STRING],
+        );
+        self::assertCount(2, $listings);
+
         $outcome = $this->dispatch(new MarkPuzzlesAsSoldOrSwapped(
             PlayerFixture::PLAYER_WITH_STRIPE,
             [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_1000_03, self::UNKNOWN_PUZZLE],
@@ -72,6 +80,18 @@ final class SelectedListPuzzlesHandlersTest extends KernelTestCase
         }
 
         self::assertSame(0, $this->rows('wish_list_item', PuzzleFixture::PUZZLE_500_01));
+
+        // Each sale keeps its listing's date, condition and price (AI-92)
+        foreach ($listings as $puzzleId => $listing) {
+            $sale = $this->connection->fetchAssociative(
+                'SELECT listed_at, condition, price FROM sold_swapped_item WHERE seller_id = :player AND puzzle_id = :puzzle AND buyer_player_id IS NULL AND buyer_name IS NULL',
+                ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => $puzzleId],
+            );
+            self::assertIsArray($sale);
+            self::assertSame($listing['added_at'], $sale['listed_at'], (string) $puzzleId);
+            self::assertSame($listing['condition'], $sale['condition'], (string) $puzzleId);
+            self::assertEquals($listing['price'], $sale['price'], (string) $puzzleId);
+        }
     }
 
     public function testReserveLeavesReservedListingsAsTheyAre(): void

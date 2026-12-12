@@ -5625,12 +5625,13 @@ components:
         sellerId: { type: [string, "null"], format: uuid }
         buyerId: { type: [string, "null"], format: uuid, description: "A sale's buyer; a listing's reserved-for player." }
         listingType: { type: string, enum: [sell, swap, both, free] }
-        price: { type: [number, "null"] }
+        price: { type: [number, "null"], description: "A listing's price; a sale's = its listing's price at the moment of the sale (no separate final price)." }
         currency: { type: [string, "null"], description: "The seller's ISO currency setting now; null for a custom currency." }
         condition:
           type: [string, "null"]
           enum: [new, like_new, normal, not_so_good, missing_pieces, null]
-        listedAt: { type: [string, "null"], format: date-time }
+          description: A sale's = its listing's condition; null on sales recorded before 2026-12-12.
+        listedAt: { type: [string, "null"], format: date-time, description: "When the listing was added (a sale's = its listing's); null on sales recorded before 2026-12-12." }
         completedAt: { type: [string, "null"], format: date-time }
         status: { type: string, enum: [published, unpublished, reserved, completed] }
     AiCatalogueRecord:

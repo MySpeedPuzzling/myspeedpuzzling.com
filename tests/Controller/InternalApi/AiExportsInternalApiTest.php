@@ -279,12 +279,20 @@ final class AiExportsInternalApiTest extends WebTestCase
         self::assertSame('sale', $toExternal['kind']);
         self::assertSame(PlayerFixture::PLAYER_PRIVATE, $toExternal['sellerId']);
         self::assertNull($toExternal['buyerId']);
+        // A sale recorded before 2026-12-12 has neither the listing's date nor its condition
         self::assertNull($toExternal['listedAt']);
+        self::assertNull($toExternal['condition']);
         self::assertSame('completed', $toExternal['status']);
 
+        // A newer sale keeps its listing's date and condition (AI-92); `price` is the listing's price when it sold
         $sale = $byId[SoldSwappedItemFixture::SOLD_01] ?? null;
         self::assertNotNull($sale);
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $sale['buyerId']);
+        self::assertSame('like_new', $sale['condition']);
+        self::assertIsString($sale['listedAt']);
+        self::assertIsString($sale['completedAt']);
+        self::assertLessThan($sale['completedAt'], $sale['listedAt']);
+        self::assertEquals(25, $sale['price']);
 
         // A custom currency is the seller's own text - never exported; an ISO code is
         $database->executeStatement(

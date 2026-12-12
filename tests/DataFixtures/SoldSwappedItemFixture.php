@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\SoldSwappedItem;
 use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\PuzzleCondition;
 
 final class SoldSwappedItemFixture extends Fixture implements DependentFixtureInterface
 {
@@ -45,6 +46,9 @@ final class SoldSwappedItemFixture extends Fixture implements DependentFixtureIn
             listingType: ListingType::Sell,
             price: 25.00,
             soldAt: $this->clock->now()->modify('-30 days'),
+            // Copied from its listing (AI-92); the other fixture sales stand for sales recorded before, without them
+            listedAt: $this->clock->now()->modify('-45 days'),
+            condition: PuzzleCondition::LikeNew,
         );
         $manager->persist($sold01);
         $this->addReference(self::SOLD_01, $sold01);

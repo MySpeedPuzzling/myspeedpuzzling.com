@@ -1184,7 +1184,7 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
 | `wishes` | wishlist item | `playerId`, `puzzleId`, `addedAt` |
 | `lends` | lending hand-over (`lent_puzzle_transfer`) | `id`, `puzzleId`, `fromPlayerId`, `toPlayerId` (null = not a registered player), `at`, `type` (`initial_lend` / `pass` / `return`) |
 | `searches` | text typed into a search (`search_query_log`, last 90 days) | `at`, `query` (normalised, trimmed, ≤ 200 characters), `locale`, `surface` (`site_search` / `puzzle_search`), `resultCount` (site search: every group's total; puzzle search: matching puzzles; null = unknown), `signedIn`, `platform` (`web` / `ios` / `android`) |
-| `market` | listing (`sell_swap_list_item`) and completed sale/swap (`sold_swapped_item`) | `kind` (`listing` / `sale`), `id`, `puzzleId`, `sellerId`, `buyerId` (registered players only, else null), `listingType` (`sell` / `swap` / `both` / `free`), `price` (number or null), `currency` (ISO code or null), `condition` (`new` / `like_new` / `normal` / `not_so_good` / `missing_pieces`; null for a sale), `listedAt` (null for a sale), `completedAt` (null for a listing), `status` (`published` / `unpublished` / `reserved` / `completed`) |
+| `market` | listing (`sell_swap_list_item`) and completed sale/swap (`sold_swapped_item`) | `kind` (`listing` / `sale`), `id`, `puzzleId`, `sellerId`, `buyerId` (registered players only, else null), `listingType` (`sell` / `swap` / `both` / `free`), `price` (number or null), `currency` (ISO code or null), `condition` (`new` / `like_new` / `normal` / `not_so_good` / `missing_pieces`; a sale's = its listing's, null on sales before 2026-12-12), `listedAt` (a sale's = when its listing was added, null on sales before 2026-12-12), `completedAt` (null for a listing), `status` (`published` / `unpublished` / `reserved` / `completed`) |
 | `catalogue` | puzzle (`puzzle` + `tag_puzzle`, `puzzle_artist`, `puzzle_difficulty`) | `id`, `piecesCount`, `brandId` (manufacturer, null = none), `approved`, `addedAt` (null on old rows), `hasEan`, `tagIds` (competition tags), `artistIds` (in order), `difficultyScore`, `difficultyTier`, `difficultyConfidence` (`insufficient` / `low` / `medium` / `high`; all three null = not computed) |
 | `decisions` | moderation decision (`suspicious_time_decision` + `suspicious_time_case`, `puzzle_change_request`, `puzzle_merge_request`) | `kind` (`time_verification` / `change_request` / `merge_request`), `id`, `subjectId`, `puzzleId`, `puzzleIds`, `createdAt`, `decidedAt`, `outcome`, `fields`, `source` - see below |
 | `notifications` | notification (`notification`) | `id`, `playerId` (recipient), `type` (`NotificationType`, e.g. `SubscribedPlayerAddedTime`), `createdAt` (`notified_at`), `readAt` (null = unread) |
@@ -1208,7 +1208,10 @@ What each export decides:
   stores them.
 - **`market`:** one stream, `kind` tells the two apart; every record carries every key (null where it does not apply).
   A listing is deleted when it is sold or withdrawn, and the sale gets its own id with no link back - so `listing`
-  records are what is offered **now**, and there is no history of withdrawn listings. A listing's `buyerId` = the
+  records are what is offered **now**, and there is no history of withdrawn listings. Since 2026-12-12 (AI-92) a sale
+  keeps its listing's `listedAt` and `condition` (time on the market = `completedAt - listedAt`; null on older sales -
+  nothing to backfill). A sale's `price` is the listing's price at the moment of the sale: there is no separate final
+  price, so there is no `askingPrice` field ([13-sold-and-listing-photos.md](./marketplace/13-sold-and-listing-photos.md)). A listing's `buyerId` = the
   player it is reserved for (while that player exists). A side typed by hand or anonymised by account deletion is
   `null` (its name never leaves); a sale with neither side a player is left out. `currency` is the seller's ISO
   currency setting **now** (not when listed or sold); a custom currency (the seller's own text) is `null`. Never the

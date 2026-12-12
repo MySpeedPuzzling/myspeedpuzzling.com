@@ -8,11 +8,15 @@
 // @hotwired/turbo - `renderStreamMessage` puts replace / update / remove streams in place on the next frame, like
 // Turbo; `visit` is recorded.
 //
+// Time is virtual (tests/harness-clock.mjs): setTimeout, requestAnimationFrame and Date.now run on a clock that moves
+// only while a scenario waits (`settle`) - the controller's own guards and timers run untouched, in milliseconds.
+//
 // By hand: echo '["answered"]' | node tests/import-answers-harness.mjs
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -39,6 +43,8 @@ registerHooks({
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/import/1/puzzles/probably?part=differs', pretendToBeVisual: true });
 const { window } = dom;
+const clock = createVirtualClock();
+installVirtualClock(clock, [window]);
 
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'HTMLInputElement', 'HTMLImageElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FormData', 'URLSearchParams', 'URL']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -128,7 +134,7 @@ application.register('data-import-answers', AnswersController);
 const { default: TimesFrameController } = await import('../assets/controllers/data_import_times_frame_controller.js');
 application.register('data-import-times-frame', TimesFrameController);
 
-const settle = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
+const settle = (ms = 200) => clock.advance(ms);
 
 const card = (id) => `
     <div class="card" id="${id}" data-import-answers-scope>
@@ -655,6 +661,9 @@ const results = [];
 for (const name of JSON.parse(input)) {
     try {
         results.push(await scenarios[name]());
+        if (clock.errors.length > 0) {
+            throw clock.errors.splice(0)[0];
+        }
     } catch (crash) {
         results.push({ crashed: String(crash?.stack ?? crash) });
     }

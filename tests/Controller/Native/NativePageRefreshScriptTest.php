@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\Process;
+use SpeedPuzzling\Web\Tests\ScriptHarnessProcess;
 
 /**
  * Stage B of the apps' page cache (assets/native_page_refresh.js, docs/features/mobile-apps/native-chrome.md "Page cache,
@@ -14,11 +13,18 @@ use Symfony\Component\Process\Process;
  * (tests/native-page-refresh-harness.mjs): Back shows the copy of a class B page at once, then one GET of the same URL is
  * morphed into its <main> without a visit - what the player opened stays open, Live Components re-render themselves,
  * typed text is kept - and anything unexpected falls back to Turbo's own same-URL replace visit.
- * NativePageCacheScriptTest pins the Turbo version the module was written for.
+ * NativePageCacheScriptTest pins the Turbo version the module was written for. One node process for the class, each
+ * scenario in a fresh window with fresh modules on a virtual clock (ScriptHarnessProcess).
  */
 final class NativePageRefreshScriptTest extends TestCase
 {
+    private const string HARNESS = __DIR__ . '/../../native-page-refresh-harness.mjs';
     private const string BANNER = '<div class="container mt-3"><div class="alert alert-warning" role="status" data-email-unverified>Please confirm your e-mail address</div></div>';
+
+    public static function tearDownAfterClass(): void
+    {
+        ScriptHarnessProcess::stop(self::HARNESS);
+    }
 
     public function testBackShowsTheCopyThenMorphsTheFreshPageIn(): void
     {
@@ -688,17 +694,10 @@ final class NativePageRefreshScriptTest extends TestCase
      */
     private function harness(array $input): array
     {
-        $node = new ExecutableFinder()->find('node');
-
-        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-
-        $process = new Process([$node, __DIR__ . '/../../native-page-refresh-harness.mjs']);
-        $process->setInput(json_encode($input, JSON_THROW_ON_ERROR));
-        $process->mustRun();
+        $result = ScriptHarnessProcess::run(self::HARNESS, $input);
+        self::assertIsArray($result);
 
         /** @var array<string, mixed> $result */
-        $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-
         return $result;
     }
 }

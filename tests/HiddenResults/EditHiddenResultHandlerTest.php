@@ -85,6 +85,18 @@ final class EditHiddenResultHandlerTest extends KernelTestCase
         self::assertSame('01:10:00', $this->jsonOf($id)['time']);
     }
 
+    public function testARowShownWhileThePageWasOpenIsGoneNeverEditedInAStaleCopy(): void
+    {
+        $id = $this->saveHidden();
+
+        // The edit page loaded the row (the identity map holds it); the release commits elsewhere meanwhile
+        self::getContainer()->get(\SpeedPuzzling\Web\Repository\HiddenResultRepository::class)->getTrackedBy($id, PlayerFixture::PLAYER_REGULAR);
+        $this->db()->executeStatement('DELETE FROM hidden_result WHERE id = :id', ['id' => $id]);
+
+        self::assertInstanceOf(HiddenResultNotFound::class, $this->refusalOf(fn () => $this->edit($id, time: '0:59:00')));
+        self::assertNull($this->hiddenRow($id));
+    }
+
     public function testATimeTooFastForThePiecesIsRefused(): void
     {
         $id = $this->saveHidden();

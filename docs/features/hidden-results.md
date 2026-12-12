@@ -637,7 +637,9 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   "To change who puzzled or the photos, delete it and add it again." The form asks a finished time / the pieces placed
   itself (as the add form); the rest is the handler's.
 - **Message:** `EditHiddenResult` (`SerializedByLock` on `SaveHiddenResult::lockKeyOf()` - an edit never races the
-  release) → `EditHiddenResultHandler`: the new payload by `HiddenResultPayload::withValues()`, rebuilt into the add
+  release; `RequiresFreshEntityManagerState` too, as `ChangeHiddenResultRelease` now: the page loaded the row before the
+  lock, so a release that committed meanwhile is read as gone (404), never edited in a stale copy - review of #790,
+  `testARowShownWhileThePageWasOpenIsGoneNeverEditedInAStaleCopy`) → `EditHiddenResultHandler`: the new payload by `HiddenResultPayload::withValues()`, rebuilt into the add
   message the release would send (`ReleaseHiddenResultHandler::addMessage()`) and checked by
   **`ApiHiddenResultCheck::assertSavable()`** - the public save's refusals (puzzle, people, the unfinished rules,
   `FirstTryAssessor`, PPM < 100), relax skipped (day + comment only) - then a waiting first try of the same puzzle among

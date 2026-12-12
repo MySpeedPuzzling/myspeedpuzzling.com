@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 
 /**
  * Everything a hidden result is released with (docs/features/hidden-results.md §2, §15): the explicit fields of the add
@@ -55,6 +57,37 @@ readonly final class HiddenResultPayload
         public null|bool $photosPublic = null,
         public array $customValues = [],
     ) {
+    }
+
+    /**
+     * The payload of an add message built exactly as a public save would send it (API v1, docs/features/hidden-results.md
+     * §4): every field it carries, so the release dispatches the same message again. The photo, the stopwatch and the
+     * ids are not part of it (the API sends none of them; HiddenResultPayloadParityTest lists them as given at the
+     * release).
+     */
+    public static function fromAddMessage(AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime $message): self
+    {
+        $unfinished = $message instanceof AddUnfinishedPuzzleSolvingTime;
+
+        return new self(
+            kind: $unfinished ? HiddenResultKind::Unfinished : HiddenResultKind::Finished,
+            time: $unfinished ? $message->totalTime : $message->time,
+            comment: $message->comment,
+            groupPlayers: array_values($message->groupPlayers),
+            finishedAt: $message->finishedAt,
+            firstAttempt: $message->firstAttempt,
+            unboxed: $message->unboxed,
+            teamName: $message->teamName,
+            competitionId: $message->competitionId,
+            seriesId: $message->seriesId,
+            roundId: $message->roundId,
+            firstTryResolution: $message->firstTryResolution,
+            createdVia: $message->createdVia ?? SolvingTimeSource::Form,
+            duplicateConfirmed: $unfinished === false && $message->duplicateConfirmed,
+            paceConfirmedExpectedSeconds: $unfinished ? null : $message->paceConfirmedExpectedSeconds,
+            piecesPlaced: $unfinished ? $message->piecesPlaced : null,
+            timeLimitMinutes: $unfinished ? $message->timeLimitMinutes : null,
+        );
     }
 
     /**

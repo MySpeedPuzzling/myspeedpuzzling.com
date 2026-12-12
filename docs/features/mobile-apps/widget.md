@@ -150,7 +150,7 @@ signed-in page hands the shell a token through the new bridge component `widget`
 element at the end of `base.html.twig`, only for a shell advertising `widget`; a guest page sends none and the shell
 forgets its token and the numbers at once - also on another account). A Turbo preview or a page restored from the
 apps' page cache sends nothing (`html[data-turbo-preview]`, `body[data-msp-snapshot]`): a copy is no proof of who is
-signed in now.
+signed in now; every page loaded from the server reports, so nothing is lost.
 - `NativeWidgetToken`: `mspw1.<b64url user id>.<expires>.<signature>`, a bearer credential: Symfony's
   `SignatureHasher` over the account's `email` + `rememberMeSignatureSecret` with its own secret (kernel secret +
   purpose) - no table. A new password or a new e-mail always ends every widget token of the account. A sign-out ends

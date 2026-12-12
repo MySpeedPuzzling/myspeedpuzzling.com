@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The Android app's personal home-screen widget (docs/features/mobile-apps/widget.md "Personal widget"): only the
- * widget token opens `me_v1.json`, a new password or a sign-out ends it, the answer is never cached, and the followed
+ * widget token opens `me_v1.json`, a new password, a new e-mail, a bumped sign-out generation or the expiry ends it, the answer is never cached, and the followed
  * puzzlers' results keep the site's read-side rules as the player's own pages do (blocklist, private profiles and
  * their allow list, suspicious times).
  */
@@ -93,7 +93,8 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $this->me($browser, $token);
 
         $connection = self::getContainer()->get(Connection::class);
-        // Signing out anywhere bumps the remember-me generation (RevokeRememberMeOnSignOutSubscriber)
+        // A sign-out bumps the remember-me generation - best effort (RevokeRememberMeOnSignOutSubscriber: not for a
+        // cross-site /logout, and the bump gives up after a 3 s lock timeout); when it does, the token is refused
         $connection->executeStatement('UPDATE user_account SET remember_me_generation = remember_me_generation + 1 WHERE user_id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID]);
         $browser->request('GET', self::URL, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
         self::assertResponseStatusCodeSame(401);

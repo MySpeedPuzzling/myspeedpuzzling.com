@@ -18,7 +18,8 @@ export default class extends BridgeComponent {
         super.connect();
 
         // A copy, not the server's answer: a Turbo preview, or a page restored from the apps' page cache (Back) - its
-        // token may be a day old and its viewer is not proven; the fresh page (or the refresh morph) reports instead
+        // token may be a day old and its viewer is not proven. Nothing is lost: every page loaded from the server
+        // reports (a background refresh's morph does not connect this again, so a restored copy simply stays silent)
         if (document.documentElement.hasAttribute('data-turbo-preview') || document.body?.hasAttribute('data-msp-snapshot')) {
             return;
         }

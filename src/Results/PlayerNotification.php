@@ -429,6 +429,15 @@ readonly final class PlayerNotification
         return $this->soldSwappedItemId !== null;
     }
 
+    /**
+     * "Your hidden result couldn't be shown" (docs/features/hidden-results.md) - the HiddenResultShown one rides on the
+     * puzzle-solving branch (its target is the released result)
+     */
+    public function isHiddenResultNeedsAttentionNotification(): bool
+    {
+        return $this->notificationType === NotificationType::HiddenResultNeedsAttention;
+    }
+
     public function isModeratorRoleNotification(): bool
     {
         return $this->notificationType === NotificationType::ModeratorRoleGranted

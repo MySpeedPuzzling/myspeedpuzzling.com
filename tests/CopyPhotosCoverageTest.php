@@ -71,6 +71,9 @@ final class CopyPhotosCoverageTest extends TestCase
         'Services/ListingPhotos/ListingPhotosGoing.php' => 'Deletes public listing copies (listing gone, or the private CopyPhoto they came from deleted - "deleting a photo must go off everywhere") - deletes, never shows.',
         'MessageHandler/PublishListingPhotosHandler.php' => 'D3: the seller ticks their own photo (getOwnedBy, somebody else\'s is "not found") - its object is COPIED to a public key under players/<id>/; the private key itself is never shown or published.',
 
+        // Not a copy's photos - the same private/<feature>/<player>/ convention (STORAGE_PREFIX, directoryOf()) for hidden results
+        'Value/HiddenResultLimits.php' => 'Hidden results (docs/features/hidden-results.md): the prefix private/hidden-results/ and its keys - never a copy photo; nothing is read or shown.',
+        'Services/HiddenResults/HiddenResultPhotoStorage.php' => 'Hidden results: copies the tracker\'s own photos under HiddenResultLimits::directoryOf(tracker) and reads them back for the release - never a copy photo, never a URL.',
         'Services/Sentry/GenericObjectSerializer.php' => 'Keeps the owner\'s captions out of what is sent to Sentry: names the classes whose caption it withholds - reads nothing.',
     ];
 

@@ -101,6 +101,7 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     birth_year?: null|int|string,
  *     default_collection_id?: null|string,
  *     show_new_result_photos?: bool,
+ *     has_hidden_results?: bool,
  *     artist_pages?: null|string,
  *     has_profile_galleries?: bool,
  *  }
@@ -278,6 +279,9 @@ readonly final class PlayerProfile
          * others" switch of a new result's photos (docs/features/result-photos.md)
          */
         public bool $showNewResultPhotos = false,
+        // The signed-in player's own profile only: a hidden result of theirs - or one they are in - waits to be shown
+        // (docs/features/hidden-results.md)
+        public bool $hasHiddenResults = false,
         // "Partner finder e-mails" (player.partner_finder_emails, docs/features/partner-finder.md D6)
         public bool $partnerFinderEmails = true,
         // "Borrow request e-mails" (player.borrow_request_emails, docs/features/wishlist-availability.md)
@@ -538,6 +542,7 @@ readonly final class PlayerProfile
             birthYear: isset($row['birth_year']) ? (int) $row['birth_year'] : null,
             defaultCollectionId: $row['default_collection_id'] ?? null,
             showNewResultPhotos: (bool) ($row['show_new_result_photos'] ?? false),
+            hasHiddenResults: (bool) ($row['has_hidden_results'] ?? false),
             artistPages: MaintainedArtistPage::listFromJson($row['artist_pages'] ?? null),
             hasProfileGalleries: ($row['has_profile_galleries'] ?? false) === true,
         );

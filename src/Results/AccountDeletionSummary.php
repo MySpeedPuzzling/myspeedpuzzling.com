@@ -15,11 +15,13 @@ readonly final class AccountDeletionSummary
         public int $totalPieces,
         public int $totalSeconds,
         public int $collectionPuzzlesCount,
+        // Results the player hid for now (docs/features/hidden-results.md) - never shown, gone with the account
+        public int $hiddenResultsCount = 0,
     ) {
     }
 
     public function isEmpty(): bool
     {
-        return $this->solvingTimesCount === 0 && $this->collectionPuzzlesCount === 0;
+        return $this->solvingTimesCount === 0 && $this->collectionPuzzlesCount === 0 && $this->hiddenResultsCount === 0;
     }
 }

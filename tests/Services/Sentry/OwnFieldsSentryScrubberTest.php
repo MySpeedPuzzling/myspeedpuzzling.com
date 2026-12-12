@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Sentry;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use Sentry\Event;
 use Sentry\ExceptionDataBag;
 use Sentry\Frame;
@@ -14,6 +15,8 @@ use Sentry\Serializer\RepresentationSerializer;
 use Sentry\Stacktrace;
 use Sentry\StacktraceBuilder;
 use Sentry\State\HubInterface;
+use SpeedPuzzling\Web\Entity\HiddenResult;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
 use SpeedPuzzling\Web\Message\SetCollectionItemsCustomValue;
 use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
@@ -21,6 +24,9 @@ use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
 use SpeedPuzzling\Web\Services\Sentry\OwnFieldsSentryScrubber;
 use SpeedPuzzling\Web\Value\CustomValues;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -217,6 +223,29 @@ final class OwnFieldsSentryScrubberTest extends KernelTestCase
             }
         };
         $this->assertCarriesNothing((string) json_encode([$ofResult, $ofItem, $ofSelected, $serializer($holder)]));
+    }
+
+    public function testAHiddenResultIsPrintedWithoutTheValuesItKeeps(): void
+    {
+        $serializer = new GenericObjectSerializer();
+        $payload = new HiddenResultPayload(
+            kind: HiddenResultKind::Finished,
+            time: '01:00:00',
+            comment: null,
+            groupPlayers: [],
+            finishedAt: null,
+            customValues: [self::FIELD_ID => self::SECRET],
+        );
+
+        $message = $serializer(new SaveHiddenResult(Uuid::uuid7(), 'player-id', 'puzzle-id', HiddenUntil::ofRound('round-id', new \DateTimeImmutable('2026-10-20 10:00:00'), new \DateTimeImmutable('2026-10-14 12:00:00')), $payload));
+
+        // The entity keeps the payload as stored JSON
+        $entity = new \ReflectionClass(HiddenResult::class)->newInstanceWithoutConstructor();
+        new \ReflectionProperty(HiddenResult::class, 'payload')->setValue($entity, $payload->toArray());
+        $ofEntity = $serializer($entity);
+        self::assertSame('[REDACTED]', $ofEntity['payload']);
+
+        $this->assertCarriesNothing((string) json_encode([$message, $ofEntity]));
     }
 
     /**

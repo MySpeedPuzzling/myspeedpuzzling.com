@@ -27,6 +27,17 @@ readonly final class SolvingTimeGraveyardRepository
         $this->entityManager->persist($grave);
     }
 
+    /**
+     * A result with this id was deleted (and its grave not pruned yet) - a hidden result's release asks before it adds
+     * the result under an id that was already used (docs/features/hidden-results.md §15).
+     */
+    public function holds(string $solvingTimeId): bool
+    {
+        return $this->entityManager->getRepository(SolvingTimeGrave::class)->findOneBy([
+            'solvingTimeId' => Uuid::fromString($solvingTimeId),
+        ]) !== null;
+    }
+
     public function addTombstone(SolvingTimeTombstone $tombstone): void
     {
         $this->entityManager->persist($tombstone);

@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\LentPuzzle;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleMergeAudit;
@@ -462,6 +463,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
             'puzzleQaDuplicateTips' => [],
             'soldSwappedItems' => [],
             'previouslyOwnedPuzzles' => [],
+            'hiddenResults' => [],
             'competitionRoundPuzzles' => ['moved' => [], 'droppedAsDuplicate' => [], 'unboxedSet' => []],
             'conversations' => [],
             'stopwatches' => [],
@@ -654,6 +656,13 @@ readonly final class ApprovePuzzleMergeRequestHandler
             foreach ($previouslyOwnedPuzzles as $previouslyOwned) {
                 $previouslyOwned->puzzleMergedInto($survivorPuzzle);
                 $inventory['previouslyOwnedPuzzles'][] = $previouslyOwned->id->toString();
+            }
+
+            // Hidden results waiting to be shown (docs/features/hidden-results.md) - a blocking foreign key, no unique key:
+            // they move and are released onto the survivor
+            foreach ($this->entityManager->getRepository(HiddenResult::class)->findBy(['puzzle' => $puzzleToMerge]) as $hiddenResult) {
+                $hiddenResult->puzzleMergedInto($survivorPuzzle);
+                $inventory['hiddenResults'][] = $hiddenResult->id->toString();
             }
 
             // Competition rounds reference the puzzle with a blocking foreign key: leaving

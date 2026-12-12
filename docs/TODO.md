@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Hidden results P1 (`docs/features/hidden-results.md` §15, 2026-12-11)
+
+- [ ] lily cron after deploy: `9-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (the safety net; the delayed message is the precision path)
+- [ ] Browser walk of the add form on web, iOS and Android user agents: switch on/off, both modes (a round list, a set time + zone), a photo + photos 2-5, a pair, a refused submit (422 keeps everything), then Show now / Change time / Delete on the profile
+- [ ] P2 API v1 (§4), P3 secret puzzles (§8), P4 "My attempts" row (§12)
+- [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
+- [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
+
 ## Filtering by own fields (`docs/features/own-field-filters.md`, 2026-12-11)
 
 - [ ] Walk My data, the own profile's filters menu and the statistics "My fields" card in the iOS and Android apps (chips in a dropdown on the profile; a native sheet may fit the apps better)

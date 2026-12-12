@@ -37,6 +37,8 @@ use SpeedPuzzling\Web\Message\AddImportRows;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddTableRow;
@@ -613,6 +615,8 @@ final class SerializedByLockMessagesTest extends TestCase
         SetUpLeagueWizardPuzzles::class => 'the league wizard sets the puzzles of a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound',
         ApplyEventResultsTab::class => 'an organizer\'s results sheet tab: creates the event and its round, keeps the round\'s limit and start as the sheet says, writes solving times - never a participant, entry or official result; serialized per tab (docs/features/event-results-import)',
         ClaimEventResultSlot::class => 'only reads the round of an imported event result (one spot per person per round) - never a participant, entry, team or official result; serialized per result with its release and removal (docs/features/event-results-import/README.md "Claiming a spot")',
+        SaveHiddenResult::class => 'a player\'s own hidden result (docs/features/hidden-results.md): reads a round (HiddenReleaseMoment) only for its start, to hide the result until then - never an entry, a participant or an official result; the release links the time through AddPuzzleSolvingTime',
+        ChangeHiddenResultRelease::class => 'a new moment for a player\'s own hidden result: reads a round (HiddenReleaseMoment) only for its start - never an entry, a participant or an official result',
         AddPuzzleSolvingTime::class => 'a player\'s own time - reads the round to link the time, never writes entries or official results',
         AddUnfinishedPuzzleSolvingTime::class => 'a player\'s own unfinished result - reads the round for its limit and to link it, never writes entries or official results',
         AddPuzzleToCompetitionRound::class => 'adds a puzzle to a round - entries and results are not touched',

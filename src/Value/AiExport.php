@@ -14,4 +14,6 @@ enum AiExport: string
     case Shelf = 'shelf';
     case Wishes = 'wishes';
     case Lends = 'lends';
+    /** What people typed into the site and puzzle search (docs/features/search-query-log.md) - no player behind it */
+    case Searches = 'searches';
 }

@@ -1151,7 +1151,7 @@ only through the internal API; D3: nothing derived from players' data in git). O
 scoped [AI token](#the-ai-token-internal_api_ai_token).
 
 ```
-GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends     (anything else: 404)
+GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends | searches     (anything else: 404)
 ```
 
 - `200`, `Content-Type: application/x-ndjson`, `Cache-Control: no-store`: one JSON object per line, camelCase keys, ids
@@ -1178,6 +1178,7 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends  
 | `shelf` | player and puzzle they own | `playerId`, `puzzleId`, `addedAt` (the earliest of its collection items) |
 | `wishes` | wishlist item | `playerId`, `puzzleId`, `addedAt` |
 | `lends` | lending hand-over (`lent_puzzle_transfer`) | `id`, `puzzleId`, `fromPlayerId`, `toPlayerId` (null = not a registered player), `at`, `type` (`initial_lend` / `pass` / `return`) |
+| `searches` | text typed into a search (`search_query_log`, last 90 days) | `at`, `query` (normalised, trimmed, ≤ 200 characters), `locale`, `surface` (`site_search` / `puzzle_search`), `resultCount` (site search: every group's total; puzzle search: matching puzzles; null = unknown), `signedIn`, `platform` (`web` / `ios` / `android`) |
 
 What each export decides:
 
@@ -1192,12 +1193,16 @@ What each export decides:
 - **`lends`:** the full history (the transfers stay after a lending ended). A side typed by hand (a borrower without an
   account) is `null`; a hand-over with neither side a player, or without a known puzzle, is left out. The owner is not
   exported (the first `initial_lend`'s `fromPlayerId` is the lender).
+- **`searches`:** [search-query-log.md](./search-query-log.md) - decision D10 of the ai repository (AI-12 / P4). No id
+  of any kind (the row id stays inside as the keyset cursor), no player, session, IP or user agent: the log never
+  stores them.
 
 **Privacy (all exports, guarded by `AiExportsInternalApiTest`, a canary on the exact field set):**
 
 - Never exported: e-mails, names (players', guests', the hand-typed lending names), free text (comments, lending
   notes, chat), custom field values, photos or storage paths, the year of birth - every value is an id, a UTC
-  timestamp, a number, a flag or one of the codes above.
+  timestamp, a number, a flag or one of the codes above. **The one deliberate exception:** `searches.query`, the
+  text typed into a search box - tied to no player (it can still be anything a person typed, a name included).
 - **Secret puzzles** (`hide_until` or `hide_image_until` still ahead) are in no export, with every row about them.
 - **Deleted accounts** never appear: `DeletePlayerHandler` removes their rows and turns them into guests in pairs/teams.
 - Unapproved puzzles (`puzzle.approved = false`, added by a player and not yet reviewed) are included - only their id

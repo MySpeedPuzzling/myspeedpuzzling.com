@@ -3612,17 +3612,18 @@ paths:
         `INTERNAL_API_TOKEN` or the scoped `INTERNAL_API_AI_TOKEN` (`/internal-api/ai/*` only; with
         `INTERNAL_API_AI_NETWORK_CIDR` set, only from a TCP peer inside it). camelCase keys, ids as UUID strings,
         timestamps ISO-8601 UTC (`…Z`). Never: e-mails, names, free text, custom field values, photos, secret puzzles
-        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results, guests.
+        (`hide_until` / `hide_image_until` ahead), suspicious or unfinished results, guests. The one deliberate free
+        text: `searches` carries what was typed into the site and puzzle search, tied to no player.
         A failure after the first byte ends the stream with the line `#export-failed` (not JSON): treat the export
         as failed and read it again. Record shapes: `AiSolveRecord`, `AiShelfRecord`, `AiWishRecord`,
-        `AiLendRecord` (docs/features/internal-api.md "AI exports").
+        `AiLendRecord`, `AiSearchRecord` (docs/features/internal-api.md "AI exports").
       parameters:
         - name: name
           in: path
           required: true
           schema:
             type: string
-            enum: [solves, shelf, wishes, lends]
+            enum: [solves, shelf, wishes, lends, searches]
       responses:
         "200":
           description: One JSON record per line
@@ -3634,6 +3635,7 @@ paths:
                   - $ref: "#/components/schemas/AiShelfRecord"
                   - $ref: "#/components/schemas/AiWishRecord"
                   - $ref: "#/components/schemas/AiLendRecord"
+                  - $ref: "#/components/schemas/AiSearchRecord"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -5591,6 +5593,20 @@ components:
         toPlayerId: { type: [string, "null"], format: uuid }
         at: { type: string, format: date-time }
         type: { type: string, enum: [initial_lend, pass, return] }
+    AiSearchRecord:
+      type: object
+      description: |
+        One text typed into the site search or the puzzle search in the last 90 days (docs/features/search-query-log.md) -
+        no player, session, IP or user agent behind it.
+      required: [at, query, locale, surface, resultCount, signedIn, platform]
+      properties:
+        at: { type: string, format: date-time }
+        query: { type: string, maxLength: 200, description: As the search normalised it, trimmed }
+        locale: { type: string, enum: [en, cs, de, es, fr, ja] }
+        surface: { type: string, enum: [site_search, puzzle_search] }
+        resultCount: { type: [integer, "null"], description: "site_search: every result group's total; puzzle_search: matching puzzles" }
+        signedIn: { type: boolean }
+        platform: { type: string, enum: [web, ios, android] }
     LeagueRefusal:
       type: object
       required:

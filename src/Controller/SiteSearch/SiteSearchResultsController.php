@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\SiteSearch;
 
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchResults;
+use SpeedPuzzling\Web\Services\SearchQueryRecorder;
 use SpeedPuzzling\Web\Services\SiteSearch;
 use SpeedPuzzling\Web\Services\SiteSearchFavorites;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +25,7 @@ final class SiteSearchResultsController extends AbstractController
     public function __construct(
         readonly private SiteSearch $siteSearch,
         readonly private SiteSearchFavorites $favorites,
+        readonly private SearchQueryRecorder $searchQueryRecorder,
     ) {
     }
 
@@ -37,9 +39,14 @@ final class SiteSearchResultsController extends AbstractController
     {
         $query = SiteSearch::normalize((string) $request->query->get('q', ''));
 
-        $response = $query === ''
-            ? $this->render('site_search/_suggestions.html.twig', ['favorites' => $this->favorites->forViewer()])
-            : $this->render('site_search/_answer.html.twig', ['results' => $this->siteSearch->search($query, $request->getLocale(), SiteSearchResults::type($request->query->get('type')))]);
+        if ($query === '') {
+            $response = $this->render('site_search/_suggestions.html.twig', ['favorites' => $this->favorites->forViewer()]);
+        } else {
+            $results = $this->siteSearch->search($query, $request->getLocale(), SiteSearchResults::type($request->query->get('type')));
+            // The text typed (docs/features/search-query-log.md) - also the apps' native search screen, whose field asks here
+            $this->searchQueryRecorder->siteSearch($results, (string) $request->query->get('type'));
+            $response = $this->render('site_search/_answer.html.twig', ['results' => $results]);
+        }
 
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');

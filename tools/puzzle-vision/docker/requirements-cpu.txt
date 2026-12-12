@@ -1,0 +1,8 @@
+# The lily (CPU) model stack - the same versions as the Macs' `ml` extra in pyproject.toml (torch from the CPU index,
+# installed first by the Dockerfile), plus pillow-heif: Linux has no `sips` for HEIC pictures.
+transformers==5.20.1
+tokenizers==0.23.3
+safetensors==0.8.0
+sentencepiece==0.2.2
+huggingface-hub==2.2.0
+pillow-heif==1.9.0

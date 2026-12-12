@@ -175,6 +175,8 @@ class FakeServer:
             return self.record_model(body)
         if self.phase5 and path == "/internal-api/puzzle-difficulty-estimates/model" and request.method == "GET":
             return self.current_model(q)
+        if self.phase5 and path == "/internal-api/puzzle-difficulty-estimates/missing" and request.method == "GET":
+            return self.missing_estimates(q)
         return httpx.Response(404, json={"error": "No route"})
 
     def list_images(self, q: dict[str, str]) -> httpx.Response:
@@ -388,7 +390,7 @@ class FakeServer:
         if not isinstance(it, dict):
             return {"item": "must be a JSON object."}
         known = {"puzzleId", "model", "modelVersion", "logDifficulty", "logP10", "logP90", "outOfFold", "trainingSize", "imageFingerprint", "computedAt",
-                 "logP25", "logP75", "pixelsPerPiece", "cropTrust", "pictureFactors", "pictureFactorsVersion"}
+                 "logP25", "logP75", "pixelsPerPiece", "cropTrust", "pictureFactors", "pictureFactorsVersion", "onlyIfMissing"}
         errors = {k: "is not a field of this endpoint" for k in it if k not in known}
         # the optional 1.2.0 fields (PuzzleDifficultyEstimateInput): both quartiles or neither, inside the 80 % interval
         if ("logP25" in it) != ("logP75" in it):
@@ -430,7 +432,7 @@ class FakeServer:
         items = b.get("items") if isinstance(b, dict) else None
         if not isinstance(items, list) or not 1 <= len(items) <= 500 or set(b) - {"items"}:
             return httpx.Response(422, json={"error": "1-500 items", "errors": {"items": "must be a list of 1 to 500 estimates."}})
-        counts = {"stored": 0, "stale_fingerprint": 0, "hidden": 0, "unknown_puzzle": 0, "invalid": 0}
+        counts = {"stored": 0, "stale_fingerprint": 0, "hidden": 0, "unknown_puzzle": 0, "already_estimated": 0, "invalid": 0}
         out = []
         for i, it in enumerate(items):
             errors = self._estimate_errors(it)
@@ -443,8 +445,10 @@ class FakeServer:
                 r = {"status": "hidden"}
             elif it["imageFingerprint"] != self.puzzles[p]["imageFingerprint"]:
                 r = {"status": "stale_fingerprint", "currentFingerprint": self.puzzles[p]["imageFingerprint"]}
+            elif it.get("onlyIfMissing") is True and self.estimates.get(p, {}).get("imageFingerprint") == it["imageFingerprint"]:
+                r = {"status": "already_estimated"}
             else:
-                self.estimates[p] = dict(it)
+                self.estimates[p] = {k: v for k, v in it.items() if k != "onlyIfMissing"}
                 r = {"status": "stored"}
             counts[r["status"]] += 1
             out.append({"index": i, **({"puzzleId": p} if isinstance(p, str) else {}), **r})
@@ -468,6 +472,28 @@ class FakeServer:
                   "receivedAt": "2026-10-19T03:00:00+00:00", "evaluation": php(b["evaluation"])}
         self.models.append(record)
         return httpx.Response(201, json=record)
+
+    def missing_estimates(self, q: dict[str, str]) -> httpx.Response:
+        """ListPuzzlesMissingDifficultyEstimateController: no estimate of the current picture, label + analyses inline."""
+        unknown = sorted(set(q) - {"limit", "after", "analyses"})
+        if unknown:
+            return httpx.Response(400, json={"error": "Invalid input", "errors": {k: "unknown" for k in unknown}})
+        limit = int(q.get("limit", 200))
+        wanted = [a for a in (q.get("analyses") or "").split(",") if a]
+        ids = [p for p in sorted(self.puzzles) if p not in self.hidden and (not q.get("after") or p > q["after"])
+               and self.estimates.get(p, {}).get("imageFingerprint") != self.puzzles[p]["imageFingerprint"]]
+        page = ids[:limit]
+        out = []
+        for p in page:
+            z = self.puzzles[p]
+            label = self.labels.get(p)
+            analyses = {a: self._row(r) for (a, pp), r in sorted(self.analyses.items())
+                        if pp == p and a in wanted and r["imageFingerprint"] == z["imageFingerprint"]}
+            out.append({"puzzleId": p, "imageFingerprint": z["imageFingerprint"], "piecesCount": z["piecesCount"],
+                        "manufacturerId": (z.get("manufacturer") or {}).get("id"), "addedAt": "2026-12-01T00:00:00+00:00",
+                        "label": None if label is None else label | {"imageFingerprint": z["imageFingerprint"]},
+                        "analyses": analyses})
+        return httpx.Response(200, json={"puzzles": out, "nextCursor": page[-1] if len(page) == limit else None})
 
     def current_model(self, q: dict[str, str]) -> httpx.Response:
         rows = [m for m in self.models if not q.get("model") or m["model"] == q["model"]]

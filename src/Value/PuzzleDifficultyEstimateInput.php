@@ -19,7 +19,9 @@ use SpeedPuzzling\Web\Exceptions\InvalidPuzzleDifficultyEstimate;
  * MAX_PIXELS_PER_PIECE; `cropTrust` 0-1; `pictureFactors` exactly PICTURE_FACTORS numbers within ±MAX_PICTURE_FACTOR
  * with `pictureFactorsVersion` (a string of at most 50 characters - the one without the other is a mistake). Every
  * mistake is collected (InvalidPuzzleDifficultyEstimate - the item's `invalid` outcome); a field the endpoint does not
- * know is a mistake too - a typo would be dropped unseen.
+ * know is a mistake too - a typo would be dropped unseen. `onlyIfMissing` (optional, true/false): store it only when the
+ * puzzle has no estimate of this picture yet - an existing one is kept whole (`already_estimated`); the image pipeline's
+ * quick estimates on lily send it (forced for its scoped token), so they never replace the nightly model's.
  */
 final readonly class PuzzleDifficultyEstimateInput
 {
@@ -72,6 +74,7 @@ final readonly class PuzzleDifficultyEstimateInput
         'cropTrust',
         'pictureFactors',
         'pictureFactorsVersion',
+        'onlyIfMissing',
     ];
 
     public function __construct(
@@ -92,7 +95,34 @@ final readonly class PuzzleDifficultyEstimateInput
         /** @var null|list<float> */
         public null|array $pictureFactors = null,
         public null|string $pictureFactorsVersion = null,
+        public bool $onlyIfMissing = false,
     ) {
+    }
+
+    /**
+     * The same estimate, stored only when the puzzle has none of this picture yet
+     */
+    public function withOnlyIfMissing(): self
+    {
+        return new self(
+            puzzleId: $this->puzzleId,
+            model: $this->model,
+            modelVersion: $this->modelVersion,
+            logDifficulty: $this->logDifficulty,
+            logP10: $this->logP10,
+            logP90: $this->logP90,
+            outOfFold: $this->outOfFold,
+            trainingSize: $this->trainingSize,
+            imageFingerprint: $this->imageFingerprint,
+            computedAt: $this->computedAt,
+            logP25: $this->logP25,
+            logP75: $this->logP75,
+            pixelsPerPiece: $this->pixelsPerPiece,
+            cropTrust: $this->cropTrust,
+            pictureFactors: $this->pictureFactors,
+            pictureFactorsVersion: $this->pictureFactorsVersion,
+            onlyIfMissing: true,
+        );
     }
 
     /**
@@ -152,6 +182,12 @@ final readonly class PuzzleDifficultyEstimateInput
 
         $cropTrust = self::optionalNumber($item, 'cropTrust', 0.0, 1.0, $errors);
         [$pictureFactors, $pictureFactorsVersion] = self::pictureFactors($item, $errors);
+        $onlyIfMissing = $item['onlyIfMissing'] ?? false;
+
+        if (is_bool($onlyIfMissing) === false) {
+            $errors['onlyIfMissing'] = 'must be true or false.';
+            $onlyIfMissing = false;
+        }
 
         if (
             $errors !== []
@@ -185,6 +221,7 @@ final readonly class PuzzleDifficultyEstimateInput
             cropTrust: $cropTrust,
             pictureFactors: $pictureFactors,
             pictureFactorsVersion: $pictureFactorsVersion,
+            onlyIfMissing: $onlyIfMissing,
         );
     }
 

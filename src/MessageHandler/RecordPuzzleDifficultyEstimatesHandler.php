@@ -19,7 +19,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * checked before anything of it changes - a secret puzzle or picture (`hide_until` / `hide_image_until` ahead) never
  * gets an estimate, and an estimate counts only for the picture the puzzle has now (PuzzleImageFingerprint). Stored =
  * created, or replacing the stored one whole (the current value only - a push of the same item again changes nothing
- * but `receivedAt`). The same puzzle twice in one batch: the later item wins.
+ * but `receivedAt`). The same puzzle twice in one batch: the later item wins. An item sent `onlyIfMissing` never
+ * replaces a stored estimate of the same picture (`already_estimated`) - one of an older picture it does replace (the
+ * app reads only the current picture's). Decided under the message's lock, so it never races the nightly push.
  */
 #[AsMessageHandler]
 readonly final class RecordPuzzleDifficultyEstimatesHandler
@@ -70,6 +72,12 @@ readonly final class RecordPuzzleDifficultyEstimatesHandler
             }
 
             $estimate = $stored[$input->puzzleId] ?? null;
+
+            if ($input->onlyIfMissing && $estimate !== null && $estimate->imageFingerprint === $input->imageFingerprint) {
+                $outcomes[$index] = PuzzleDifficultyEstimateOutcome::alreadyEstimated();
+
+                continue;
+            }
 
             if ($estimate !== null) {
                 $estimate->replace(

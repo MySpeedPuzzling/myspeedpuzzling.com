@@ -1715,10 +1715,15 @@ def _estimate(pid: str, puzzle: Puzzle, model: str, value: float, bounds: np.nda
 
 def estimates_for(fitted: Fitted, corpus: Corpus, domain: list[str], build_x: Callable[[list[str]], Design], at: str,
                   vectors: Callable[[list[str]], np.ndarray], model_version: str = MODEL_VERSION,
-                  factors: dict[str, list[float]] | None = None) -> tuple[list[DifficultyEstimate], int]:
+                  factors: dict[str, list[float]] | None = None, seen: set[str] | None = None,
+                  training_size: int | None = None) -> tuple[list[DifficultyEstimate], int]:
     """Estimates of the puzzles in `domain`: out-of-fold for its training rows, the full model for the rest (a labelled
-    puzzle with 1-2 indices was not trained on either → out of fold too). Returns (estimates, non-finite skipped)."""
+    puzzle with 1-2 indices was not trained on either → out of fold too). Returns (estimates, non-finite skipped).
+    `seen` (the quick estimates, quick_fallback.py): puzzles whose label the full model was trained on under another
+    picture - their full-model estimate is not out of fold. `training_size`: the full model's, when `fitted` holds only
+    part of its training rows."""
     factors = factors or {}
+    seen = seen or set()
     out: list[DifficultyEstimate | None] = []
     in_domain = set(domain)
 
@@ -1739,7 +1744,8 @@ def estimates_for(fitted: Fitted, corpus: Corpus, domain: list[str], build_x: Ca
         offset = fitted.offsets([corpus.puzzles[p].brand_size for p in chunk]) if fitted.offsets is not None else None
         pred, ob = with_offset(base, base_b, offset)
         for i, pid in enumerate(chunk):
-            out.append(make(pid, pred[i], ob[i], corpus.puzzles[pid].label is not None, len(fitted.train_ids)))
+            oof = corpus.puzzles[pid].label is not None and pid not in seen
+            out.append(make(pid, pred[i], ob[i], oof, training_size or len(fitted.train_ids)))
     kept = [e for e in out if e is not None]
     return kept, len(out) - len(kept)
 
@@ -1775,16 +1781,30 @@ def blocked_lines(report_dir: Path | None) -> list[str]:
 
 
 # the run ------------------------------------------------------------------------------------------------------------
-def _run_model(api: Any, name: str, corpus: Corpus, train_ids: list[str], domain: list[str],
-               build_x: Callable[[list[str]], Design], vectors: Callable[[list[str]], np.ndarray], features: str,
-               at: str, force_model: bool, dry_run: bool, previous_report: dict[str, Any], report_dir: Path | None,
-               model_version: str, factors: dict[str, list[float]]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Fit, validate, guard, record, push one model. Returns (summary, report entry)."""
+@dataclass
+class Guarded:
+    """One model fitted, validated and put through both push guards - nothing recorded or pushed yet. `reasons` empty =
+    the guards would let it be recorded and pushed."""
+
+    fitted: Fitted
+    evaluation: dict[str, Any]
+    held: Holdout | None
+    paired: dict[str, Any]
+    previous: dict[str, Any] | None
+    previous_holdout: float | None
+    compared: bool
+    skipped: str | None
+    reasons: list[str]
+
+
+def fit_and_guard(api: Any, name: str, corpus: Corpus, train_ids: list[str], build_x: Callable[[list[str]], Design],
+                  vectors: Callable[[list[str]], np.ndarray], report_dir: Path | None) -> Guarded:
+    """train → validate → the paired guard (the holdout model kept in `report_dir`) → the guard against the model's
+    current record. Shared by the nightly run and the quick estimates' fit (quick_fallback.py)."""
     fitted, X, V = train(name, corpus, train_ids, build_x, vectors)
     evaluation, held = validate(fitted, X, V, corpus)
     paired = paired_guard(load_holdout(report_dir, name), fitted, held, X, corpus)
     del X, V
-    estimates, non_finite = estimates_for(fitted, corpus, domain, build_x, at, vectors, model_version, factors)
     holdout = float(evaluation["holdoutSpearman"])
     previous = api.current_difficulty_model(name)
     prev_hs = float(previous["holdoutSpearman"]) if previous and previous.get("holdoutSpearman") is not None else None
@@ -1794,6 +1814,19 @@ def _run_model(api: Any, name: str, corpus: Corpus, train_ids: list[str], domain
         reasons.append(f"holdout Spearman {holdout:.3f} is more than {GUARD_DROP} below the current record's {prev_hs:.3f}")
     if paired.get("regression"):
         reasons.append(paired["regression"])
+    return Guarded(fitted, evaluation, held, paired, previous, prev_hs, compare, skipped, reasons)
+
+
+def _run_model(api: Any, name: str, corpus: Corpus, train_ids: list[str], domain: list[str],
+               build_x: Callable[[list[str]], Design], vectors: Callable[[list[str]], np.ndarray], features: str,
+               at: str, force_model: bool, dry_run: bool, previous_report: dict[str, Any], report_dir: Path | None,
+               model_version: str, factors: dict[str, list[float]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Fit, validate, guard, record, push one model. Returns (summary, report entry)."""
+    g = fit_and_guard(api, name, corpus, train_ids, build_x, vectors, report_dir)
+    fitted, evaluation, held, paired = g.fitted, g.evaluation, g.held, g.paired
+    previous, prev_hs, compare, skipped, reasons = g.previous, g.previous_holdout, g.compared, g.skipped, g.reasons
+    estimates, non_finite = estimates_for(fitted, corpus, domain, build_x, at, vectors, model_version, factors)
+    holdout = float(evaluation["holdoutSpearman"])
     regressed = bool(reasons)
     alpha = chosen_alpha(fitted.full)
     kernel = fitted.full.kernel

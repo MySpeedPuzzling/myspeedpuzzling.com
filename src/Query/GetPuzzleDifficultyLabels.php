@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleDifficultyLabel;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 
@@ -39,17 +41,56 @@ readonly final class GetPuzzleDifficultyLabels
     public function page(int $limit, null|string $after): array
     {
         $limit = max(1, min($limit, self::MAX_PAGE_LIMIT));
-        $fingerprint = PuzzleImageFingerprint::sql('p.image');
-        $parameters = [
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            'limit' => $limit,
-        ];
-        $afterCondition = '';
+        $parameters = ['limit' => $limit];
+        $condition = '';
 
         if ($after !== null) {
-            $afterCondition = 'AND pd.puzzle_id > :after';
+            $condition = 'AND pd.puzzle_id > :after';
             $parameters['after'] = strtolower($after);
         }
+
+        $items = $this->load($condition . ' ORDER BY pd.puzzle_id LIMIT :limit', $parameters, []);
+
+        return [
+            'items' => $items,
+            'nextCursor' => count($items) === $limit ? $items[$limit - 1]->puzzleId : null,
+        ];
+    }
+
+    /**
+     * The labels of these puzzles (the same rule as the pages), keyed by puzzle id - a puzzle without one is absent.
+     *
+     * @param list<string> $puzzleIds
+     *
+     * @return array<string, PuzzleDifficultyLabel>
+     */
+    public function forPuzzles(array $puzzleIds): array
+    {
+        $puzzleIds = array_values(array_unique(array_map(strtolower(...), array_filter($puzzleIds, Uuid::isValid(...)))));
+
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        $labels = [];
+
+        foreach ($this->load('AND pd.puzzle_id IN (:puzzleIds)', ['puzzleIds' => $puzzleIds], ['puzzleIds' => ArrayParameterType::STRING]) as $label) {
+            $labels[$label->puzzleId] = $label;
+        }
+
+        return $labels;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     * @param array<string, ArrayParameterType> $types
+     *
+     * @return list<PuzzleDifficultyLabel>
+     */
+    private function load(string $tail, array $parameters, array $types): array
+    {
+        $fingerprint = PuzzleImageFingerprint::sql('p.image');
+        $parameters['now'] = $this->clock->now()->format('Y-m-d H:i:s');
 
         $rows = $this->database->executeQuery(
             <<<SQL
@@ -68,18 +109,12 @@ WHERE pd.sample_size >= 1
     AND pd.sum_log_indices IS NOT NULL
     AND (p.hide_until IS NULL OR p.hide_until <= :now)
     AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now)
-    {$afterCondition}
-ORDER BY pd.puzzle_id
-LIMIT :limit
+    {$tail}
 SQL,
             $parameters,
+            $types,
         )->fetchAllAssociative();
 
-        $items = array_map(PuzzleDifficultyLabel::fromDatabaseRow(...), $rows);
-
-        return [
-            'items' => $items,
-            'nextCursor' => count($items) === $limit ? $items[$limit - 1]->puzzleId : null,
-        ];
+        return array_values(array_map(PuzzleDifficultyLabel::fromDatabaseRow(...), $rows));
     }
 }

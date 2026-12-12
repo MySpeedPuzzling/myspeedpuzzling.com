@@ -1053,6 +1053,7 @@ No reviewer needed.
 | `PUT` | `/internal-api/puzzle-difficulty-estimates` | Store up to 500 estimates → `200` with an outcome per item |
 | `POST` | `/internal-api/puzzle-difficulty-estimates/model` | Record a run of the model with its evaluation → `201` with the record |
 | `GET` | `/internal-api/puzzle-difficulty-estimates/model` | The current model record (`?model=` one model name) → `{"current": … \| null}` |
+| `GET` | `/internal-api/puzzle-difficulty-estimates/missing` | Puzzles without an estimate of their current picture, with label + analyses (lily's quick estimates) |
 
 - **Labels** `?limit=1..5000 (1000)&after=<puzzleId>`, in puzzle id order (`GetPuzzleDifficultyLabels`, keyset over
   `puzzle_difficulty`'s primary key): every puzzle with **at least one as-of difficulty index** - each index is a
@@ -1089,6 +1090,9 @@ No reviewer needed.
   puzzle has none), `hidden` (a secret puzzle or picture - it never gets an estimate), `unknown_puzzle` or `invalid`
   (`errors` by field, unknown fields too). **Idempotent**: the same batch again stores the same values. The same
   puzzle twice in one batch: the later item wins. The audit log gets the counts, never the values.
+  **`onlyIfMissing: true`** on an item (optional, since 2026-12): stored only when the puzzle has no estimate of this
+  picture yet - one of the same fingerprint is kept whole, outcome **`already_estimated`** (one of an older picture is
+  replaced as usual). lily's quick estimates send it; for the image pipeline's scoped token it is forced (below).
   **Optional since `difficulty_prior` 1.2.0** (absent or null = not known; stored in nullable columns, a push without
   them leaves them null - the row is replaced whole; nothing shown reads them yet): `logP25` + `logP75` the
   pipeline's own 50 % interval (both or neither, `logP10 ≤ logP25 ≤ logDifficulty ≤ logP75 ≤ logP90`);
@@ -1098,6 +1102,20 @@ No reviewer needed.
   variance over the catalogue) with `pictureFactorsVersion` (≤ 50 characters, the basis version; one without the other
   is invalid). Read back by `GetPuzzleDifficultyEstimates` / `PuzzleDifficultyEstimateResult`; `ImagePriorInput`
   carries the quartiles, pixels per piece and crop trust (its `variance()` still reads the 80 % interval only).
+- **Missing** `GET …/missing?limit=1..500 (200)&after=<puzzleId>&analyses=embed_siglip2_full,artwork`
+  (`GetPuzzlesMissingDifficultyEstimate`): puzzles with a shown picture and no estimate row of its fingerprint (none,
+  or one of an older picture), in id order, secret ones never. Each: `puzzleId`, `imageFingerprint`, `piecesCount`,
+  `manufacturerId`, `addedAt`, `label` (the labels' item shape, null without one) and `analyses` (the current picture's
+  stored analyses of the analyzers named, the bulk read's item shape - an object, also when empty). `nextCursor` as
+  above; unknown parameters / analyzers `400`. Usually a few hundred at most (the nightly derive estimates every
+  puzzle with a picture vector), so lily's quick estimates read it every 10 minutes
+  ([`insights/image-pipeline.md`](./insights/image-pipeline.md) §7a).
+- **The image pipeline's scoped token** `INTERNAL_API_VISION_TOKEN` (+ optional `INTERNAL_API_VISION_NETWORK_CIDR`,
+  matched on `REMOTE_ADDR` like the AI token's): valid only on `InternalApiAuthenticator::VISION_ROUTES` (by the routed
+  controller and method: the work list, claims + release, the batch analysis store, the bulk analysis read, the labels,
+  the model record `GET`, the missing list, the estimate `PUT`) - anything else, an unrouted path included, `401`.
+  Claims and stores only `VISION_ANALYZERS` (`embed_siglip2_full`; another analyzer = `400` on a claim, that item's
+  `invalid` on a store); every estimate it pushes is only-if-missing whatever it sends. lily.srv `apps/msp-vision`.
 - **Model record** `POST` `{model, modelVersion, trainingSize, holdoutSpearman, evaluation, createdAt?}` → `201`
   with the record (`id`, …, `receivedAt`); invalid fields `422` with `errors`. Append-only
   (`puzzle_difficulty_estimate_model`): **the current record = the latest received** (`GET`, `?model=<name>` for one

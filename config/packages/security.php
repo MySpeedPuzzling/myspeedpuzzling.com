@@ -57,6 +57,10 @@ return App::config([
                         InternalApiAuthenticator::AI_USER_IDENTIFIER => [
                             'roles' => [InternalApiAuthenticator::ROLE],
                         ],
+                        // INTERNAL_API_VISION_TOKEN - the authenticator lets it in on VISION_ROUTES only
+                        InternalApiAuthenticator::VISION_USER_IDENTIFIER => [
+                            'roles' => [InternalApiAuthenticator::ROLE],
+                        ],
                     ],
                 ],
             ],

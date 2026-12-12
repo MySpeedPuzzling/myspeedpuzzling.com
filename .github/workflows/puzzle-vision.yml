@@ -1,0 +1,80 @@
+# The image pipeline (tools/puzzle-vision/, docs/features/insights/image-pipeline.md): its tests (the light set - the
+# Mac model stack is skipped), then the lily image to GHCR - ghcr.io/myspeedpuzzling/puzzle-vision:main and
+# :sha-<commit> (profile `lily`: SigLIP 2 on the CPU + `derive --quick-fallback`). Only when the tool changes (or by
+# hand); the website image and its deploy (test.yml) are untouched. lily.srv apps/msp-vision runs it: a new version
+# goes live with `/srv/msp-vision/deploy.sh sha-<commit>` on the box.
+name: puzzle-vision
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - 'tools/puzzle-vision/**'
+            - '.github/workflows/puzzle-vision.yml'
+    pull_request:
+        paths:
+            - 'tools/puzzle-vision/**'
+            - '.github/workflows/puzzle-vision.yml'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: puzzle-vision-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    tests:
+        name: tests
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: tools/puzzle-vision
+        steps:
+            -   uses: actions/checkout@v7
+            -   uses: astral-sh/setup-uv@v6
+            -   name: Tests (light set)
+                run: uv run --locked pytest -q
+
+    image:
+        name: image
+        needs: tests
+        if: github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: Docker meta
+                id: meta
+                uses: docker/metadata-action@v6
+                with:
+                    images: ghcr.io/myspeedpuzzling/puzzle-vision
+                    tags: |
+                        type=sha
+                        type=raw,value=main
+
+            -   name: Set up Docker Buildx
+                uses: docker/setup-buildx-action@v4
+                with:
+                    cleanup: false
+
+            -   name: Login to GHCR
+                uses: docker/login-action@v4
+                with:
+                    registry: ghcr.io
+                    username: ${{ github.repository_owner }}
+                    password: ${{ secrets.GITHUB_TOKEN }}
+
+            -   name: Build and push
+                uses: docker/build-push-action@v7
+                with:
+                    context: tools/puzzle-vision
+                    push: true
+                    tags: ${{ steps.meta.outputs.tags }}
+                    labels: ${{ steps.meta.outputs.labels }}
+                    cache-from: type=registry,ref=ghcr.io/myspeedpuzzling/puzzle-vision:buildcache
+                    cache-to: type=registry,ref=ghcr.io/myspeedpuzzling/puzzle-vision:buildcache,mode=max

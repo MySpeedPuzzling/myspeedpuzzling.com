@@ -8,7 +8,19 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\HiddenResult;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
+use SpeedPuzzling\Web\Exceptions\HiddenResultAlreadySaved;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
+use SpeedPuzzling\Web\MessageHandler\ReleaseHiddenResultHandler;
+use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\HiddenResults\ApiHiddenResultCheck;
+use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\HiddenResultPayload;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadySaved;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
@@ -47,6 +59,9 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
         private RequestStack $requestStack,
         private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         private SolvingTimeEventLinkResolver $eventLinkResolver,
+        private ApiHiddenResultCheck $hiddenResultCheck,
+        private HiddenResultRepository $hiddenResultRepository,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -82,8 +97,7 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
                 ?? throw new UnprocessableEntityHttpException('finished_at must be a date (2026-02-02) or a date-time (2026-02-02T21:30:00-06:00).');
         }
 
-        try {
-            $this->messageBus->dispatch($data->piecesPlaced !== null
+        $addMessage = $data->piecesPlaced !== null
                 // An unfinished competition result: its own message, the time (when sent) is the total
                 // (docs/features/competitions-management/unfinished-results-plan.md, step 4)
                 ? new AddUnfinishedPuzzleSolvingTime(
@@ -120,7 +134,21 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
                     roundId: $data->roundId,
                     createdVia: SolvingTimeSource::Api,
                     seriesId: $eventLink?->seriesId(),
-                ),);
+                );
+
+        // "Don't show this result yet" (docs/features/hidden-results.md §4): the same add message, kept as a waiting row
+        if ($data->hiddenUntil !== null || $data->hiddenUntilRoundId !== null) {
+            return $this->createHidden($data, $addMessage, $timeId, $user->getPlayer());
+        }
+
+        // An Idempotency-Key of a result still waiting to be shown, sent without hidden_until: another result - never
+        // the hidden one published (the add would save it under the waiting row's id)
+        if ($this->idempotencyKey() !== '' && $this->hiddenResultRepository->find($timeId->toString()) !== null) {
+            throw new IdempotencyKeyReused(new SolvingTimeIdReused());
+        }
+
+        try {
+            $this->messageBus->dispatch($addMessage);
         } catch (HandlerFailedException $exception) {
             // The handler decides the first-try rules (docs/features/first-try-integrity.md)
             if ($exception->getPrevious() instanceof FirstTryAlreadyTaken) {
@@ -176,13 +204,157 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
      */
     private function timeId(string $playerId): UuidInterface
     {
-        $idempotencyKey = trim($this->requestStack->getCurrentRequest()?->headers->get('Idempotency-Key') ?? '');
+        $idempotencyKey = $this->idempotencyKey();
 
         if ($idempotencyKey === '') {
             return Uuid::uuid7();
         }
 
         return Uuid::uuid5(self::IDEMPOTENCY_NAMESPACE, $playerId . '|' . $idempotencyKey);
+    }
+
+    private function idempotencyKey(): string
+    {
+        return trim($this->requestStack->getCurrentRequest()?->headers->get('Idempotency-Key') ?? '');
+    }
+
+    /**
+     * The result saved as a waiting row instead (docs/features/hidden-results.md §4): every refusal of the public save
+     * first (ApiHiddenResultCheck - the same answers), then SaveHiddenResult with the add message's own fields. The
+     * 201 is built from the stored row, so a retry is answered byte for byte the same.
+     */
+    private function createHidden(
+        CreateSolvingTimeInput $data,
+        AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime $addMessage,
+        UuidInterface $timeId,
+        Player $player,
+    ): SolvingTimeResponse {
+        $field = $data->hiddenUntilRoundId !== null ? 'hidden_until_round_id' : 'hidden_until';
+        $playerId = $player->id->toString();
+
+        // A retry (Idempotency-Key) is answered first, as the add handlers find the id first - its checks would now see
+        // the saved one (a first try held by the very result it became)
+        if ($this->idempotencyKey() !== '') {
+            if ($this->hiddenResultRepository->find($timeId->toString())?->isTrackedBy($playerId) === true) {
+                return $this->answerHiddenResend(new HiddenResultAlreadySaved($timeId->toString()), $addMessage, $playerId);
+            }
+
+            if ($this->puzzleSolvingTimeRepository->findById($timeId)?->isTrackedBy($player) === true) {
+                return $this->answerHiddenResend(new HiddenResultAlreadySaved($timeId->toString(), alreadyReleased: true), $addMessage, $playerId);
+            }
+        }
+
+        // Switched off: refused, never saved shown instead - the client decides
+        if ($this->hiddenResultCheck->isEnabled() === false) {
+            throw HiddenResultViolation::switchedOff($field);
+        }
+
+        try {
+            $hiddenUntil = $this->hiddenResultCheck->moment($data->hiddenUntil, $data->hiddenUntilRoundId, $playerId, $player->timezone);
+            $this->hiddenResultCheck->assertSavable($addMessage, $playerId);
+
+            $this->messageBus->dispatch(new SaveHiddenResult(
+                hiddenResultId: $timeId,
+                playerId: $playerId,
+                puzzleId: $addMessage->puzzleId,
+                hiddenUntil: $hiddenUntil,
+                payload: HiddenResultPayload::fromAddMessage($addMessage),
+            ));
+        } catch (HandlerFailedException $exception) {
+            $refusal = $exception->getPrevious();
+
+            if ($refusal instanceof HiddenResultAlreadySaved) {
+                return $this->answerHiddenResend($refusal, $addMessage, $playerId);
+            }
+
+            throw HiddenResultViolation::from($refusal, $field) ?? $exception;
+        } catch (FirstTryAlreadyTaken $refusal) {
+            throw FirstTryConflictResponse::from($refusal, $playerId);
+        } catch (\Exception $refusal) {
+            // HTTP exceptions (404 puzzle / player / round, 409 secret puzzle) answer as themselves, like the add's
+            throw HiddenResultViolation::from($refusal, $field) ?? UnfinishedResultViolation::from($refusal) ?? $refusal;
+        }
+
+        return $this->hiddenAnswer($this->hiddenResultRepository->getTrackedBy($timeId->toString(), $playerId));
+    }
+
+    /**
+     * The same create again (Idempotency-Key): its waiting row, or - shown meanwhile - the result, when it is the same
+     * result (puzzle, time, day, pieces); a key used for another one is refused as for a shown result.
+     */
+    private function answerHiddenResend(
+        HiddenResultAlreadySaved $resend,
+        AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime $addMessage,
+        string $playerId,
+    ): SolvingTimeResponse {
+        $seconds = SolvingTime::fromUserInput($addMessage instanceof AddUnfinishedPuzzleSolvingTime ? $addMessage->totalTime : $addMessage->time)->seconds;
+        $piecesPlaced = $addMessage instanceof AddUnfinishedPuzzleSolvingTime ? $addMessage->piecesPlaced : null;
+
+        if ($resend->alreadyReleased) {
+            $solvingTime = $this->puzzleSolvingTimeRepository->get($resend->hiddenResultId);
+            // The comparison the add handlers make for a resend
+            $sameEntry = $solvingTime->piecesPlaced === $piecesPlaced && $solvingTime->isSameEntryAs(
+                $addMessage->puzzleId,
+                $piecesPlaced === null ? $seconds : null,
+                $addMessage->finishedAt,
+                $this->clock->now(),
+            );
+
+            if ($sameEntry === false) {
+                throw new IdempotencyKeyReused(new SolvingTimeIdReused());
+            }
+
+            return $this->answerResend(new SolvingTimeAlreadySaved($resend->hiddenResultId, $solvingTime->puzzle->id->toString()), $playerId);
+        }
+
+        $hiddenResult = $this->hiddenResultRepository->getTrackedBy($resend->hiddenResultId, $playerId);
+        $payload = $hiddenResult->payload();
+
+        if (
+            $hiddenResult->puzzle->id->toString() !== strtolower($addMessage->puzzleId)
+            || SolvingTime::fromUserInput($payload->time)->seconds !== $seconds
+            || $payload->piecesPlaced !== $piecesPlaced
+            || $payload->finishedAt?->format('Y-m-d') !== $addMessage->finishedAt?->format('Y-m-d')
+        ) {
+            throw new IdempotencyKeyReused(new SolvingTimeIdReused());
+        }
+
+        return $this->hiddenAnswer($hiddenResult);
+    }
+
+    /**
+     * The 201 of a hidden result, from its row: what it will be saved with at its moment. No prediction (nothing is
+     * saved yet), the event link as sent (a series pick's edition is found when it is shown), no time limit or finish
+     * estimate of an unfinished result (its round's limit is read then).
+     */
+    private function hiddenAnswer(HiddenResult $hiddenResult): HiddenSolvingTimeResponse
+    {
+        $payload = $hiddenResult->payload();
+        $unfinished = $payload->kind === HiddenResultKind::Unfinished;
+        $seconds = SolvingTime::fromUserInput($payload->time)->seconds;
+
+        $result = new SolvingTimeResponse(
+            timeId: $hiddenResult->id->toString(),
+            puzzleId: $hiddenResult->puzzle->id->toString(),
+            timeSeconds: $unfinished ? null : $seconds,
+            finishedAt: $payload->finishedAt?->format('c'),
+            firstAttempt: $payload->firstAttempt,
+            unboxed: $payload->unboxed,
+            comment: $payload->comment,
+            roundId: $payload->roundId,
+            competitionId: $payload->competitionId,
+            seriesId: $payload->seriesId,
+            prediction: null,
+            datePrecision: DatePrecision::Day->value,
+            piecesPlaced: $payload->piecesPlaced,
+            finishedLaterSeconds: $unfinished ? $seconds : null,
+        );
+
+        return new HiddenSolvingTimeResponse(
+            $result,
+            hiddenUntil: HiddenUntil::utcSeconds(ReleaseHiddenResultHandler::effectiveReleaseAt($hiddenResult))->format('c'),
+            hiddenUntilRoundId: $hiddenResult->releaseRound?->id->toString(),
+        );
     }
 
     private function answerResend(SolvingTimeAlreadySaved $resend, string $playerId): SolvingTimeResponse

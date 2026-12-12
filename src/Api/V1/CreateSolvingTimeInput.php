@@ -49,7 +49,18 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                     . 'the most specific one links the time explicitly, and when several are sent they must agree (competition_id = the round\'s competition, '
                     . 'series_id = the series of that competition) - else 422. An unknown, malformed or not publicly visible id is a 404 and nothing is saved. '
                     . 'The response carries the link as saved: round_id, competition_id (the event or the edition found) and series_id '
-                    . '(the series picked, else the series of the linked edition).',
+                    . '(the series picked, else the series of the linked edition). '
+                    . 'Hiding the result until a moment (optional, since 2026-12, docs/features/hidden-results.md): hidden_until - an ISO 8601 date-time WITH its offset '
+                    . '(2026-12-14T10:00:00+01:00 or ...Z; without an offset it is a 422, the API never guesses a zone), at least 1 minute and at most 90 days ahead; '
+                    . 'or hidden_until_round_id - an upcoming competition round with a start (an event you can see or organise, within 90 days): shown when the round starts, '
+                    . 'following the round when the organiser moves it. Both at once is a 422. Without them the result is saved and shown at once, exactly as before. '
+                    . 'With one, the result is not a result yet: only you see it (GET /api/v1/me/hidden-results) - it is not in /me/results, not in the lookup, and '
+                    . 'deleting it writes no tombstone. At the moment it is saved like any new result, with time_id as its id. Every check of a shown result runs first '
+                    . '(first attempt, unfinished rules, ids, a time too fast) with the same answers, so nothing is refused days later; at most 20 results wait at a time, '
+                    . 'one first attempt per puzzle. The 201 carries hidden_until (the moment, UTC) and hidden_until_round_id (the round, else null) - both left out of every other answer; '
+                    . 'prediction is null and the event link is as sent (a series edition is found when it is shown). Idempotency-Key works the same; a key used for a hidden '
+                    . 'result and sent again without hidden_until (or the other way round) is a different result: 422 idempotency_key_reused. '
+                    . 'While hidden results are switched off, either field is a 422 and nothing is saved.',
                 parameters: [
                     new Parameter(
                         name: 'Idempotency-Key',
@@ -63,6 +74,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                 responses: [
                     '422' => new OpenApiResponse(description: 'Invalid input (application/problem+json with "violations"), a first attempt already recorded '
                         . '(firstAttempt=true), or an Idempotency-Key already used for a different result (type "/errors/idempotency_key_reused"). '
+                        . 'A refused hidden_until / hidden_until_round_id (no offset, too soon, too late, not a pickable round, both sent, 20 waiting, switched off) is a violation on that field. '
                         . 'Event ids that disagree are a violation on competition_id or series_id.'),
                     '404' => new OpenApiResponse(description: 'round_id, competition_id or series_id is unknown, malformed or not publicly visible - nothing is saved.'),
                 ],
@@ -109,6 +121,22 @@ final class CreateSolvingTimeInput
 
     /** @var array<string> */
     public array $groupPlayers = [];
+
+    // Don't show this result yet (docs/features/hidden-results.md §4): shown at this instant - ISO 8601 with an offset
+    public null|string $hiddenUntil = null;
+
+    // ...or when this competition round starts
+    public null|string $hiddenUntilRoundId = null;
+
+    #[Assert\Callback]
+    public function validateHiddenUntil(ExecutionContextInterface $context): void
+    {
+        if ($this->hiddenUntil !== null && $this->hiddenUntilRoundId !== null) {
+            $context->buildViolation('Send hidden_until or hidden_until_round_id, not both.')
+                ->atPath('hidden_until_round_id')
+                ->addViolation();
+        }
+    }
 
     #[Assert\Callback]
     public function validateTime(ExecutionContextInterface $context): void

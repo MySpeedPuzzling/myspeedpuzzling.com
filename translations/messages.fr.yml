@@ -20411,6 +20411,7 @@ hidden_results:
             could_not_check: "Nous n'avons pas pu vérifier quand l'afficher. Rien n'a été enregistré - réessaie s'il te plaît."
             switched_off: "Masquer un résultat n'est pas possible pour le moment, donc rien n'a été enregistré. Enregistre à nouveau pour montrer ce résultat à tout le monde maintenant."
     flash:
+        edited: "Enregistré. Il reste masqué jusqu'à son moment."
         saved: "Enregistré. Masqué jusqu'au %moment% - d'ici là, toi seul le vois."
         saved_round: "Enregistré. Masqué jusqu'au début de %round% - d'ici là, toi seul le vois."
         saved_reveal: "Enregistré. Masqué jusqu'à la révélation du puzzle (%moment%) - d'ici là, toi seul le vois."
@@ -20425,6 +20426,7 @@ hidden_results:
         deleted: "Le résultat masqué a été supprimé."
         invalid: "Un problème est survenu - réessaie s'il te plaît."
     block:
+        edit: "Modifier"
         title: "Masqués pour l'instant"
         intro: "Toi seul les vois. Chacun est ajouté comme un résultat normal à son moment."
         added_by: "Ajouté par %player%"
@@ -20441,6 +20443,20 @@ hidden_results:
         delete: "Supprimer"
         delete_confirm: "Supprimer ce résultat masqué ? Il ne sera jamais affiché."
         not_first_try: "L'afficher comme n'étant pas un premier essai"
+    edit:
+        title: "Modifier le résultat masqué"
+        save: "Enregistrer"
+        keeps: "Pour changer qui a assemblé le puzzle ou les photos, supprime-le et ajoute-le à nouveau."
+        error:
+            first_try_taken: "Ce puzzle a déjà un premier essai : décoche « premier essai » pour enregistrer."
+            secret_puzzle: "Ce puzzle est secret pour l'instant : tu pourras le modifier après sa révélation."
+            refused: "Ces valeurs ne peuvent pas être enregistrées pour ce résultat. Supprime-le et ajoute-le à nouveau."
+    attempts:
+        would_be: "Serait #%rank% sur %total%"
+        behind_own_best: "Ton meilleur temps reste plus rapide"
+        pieces_placed: "%placed% / %total% pièces"
+        team_of: "Équipe de %count%"
+        show_or_delete: "Afficher maintenant ou supprimer"
     change:
         title: "Quand afficher ce résultat"
         save: "Enregistrer"

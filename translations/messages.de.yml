@@ -20415,6 +20415,7 @@ hidden_results:
             could_not_check: "Wir konnten nicht prüfen, wann es gezeigt wird. Nichts wurde gespeichert - bitte versuche es erneut."
             switched_off: "Ein Ergebnis zu verbergen ist gerade nicht möglich, deshalb wurde nichts gespeichert. Speichere erneut, um dieses Ergebnis jetzt allen zu zeigen."
     flash:
+        edited: "Gespeichert. Es bleibt bis zu seinem Zeitpunkt verborgen."
         saved: "Gespeichert. Verborgen bis %moment% - bis dahin siehst nur du es."
         saved_round: "Gespeichert. Verborgen bis %round% beginnt - bis dahin siehst nur du es."
         saved_reveal: "Gespeichert. Verborgen bis zur Enthüllung des Puzzles (%moment%) - bis dahin siehst nur du es."
@@ -20429,6 +20430,7 @@ hidden_results:
         deleted: "Das verborgene Ergebnis wurde gelöscht."
         invalid: "Etwas ist schiefgelaufen - bitte versuche es erneut."
     block:
+        edit: "Bearbeiten"
         title: "Vorerst verborgen"
         intro: "Nur du siehst sie. Jedes wird zu seinem Zeitpunkt als normales Ergebnis hinzugefügt."
         added_by: "Hinzugefügt von %player%"
@@ -20445,6 +20447,20 @@ hidden_results:
         delete: "Löschen"
         delete_confirm: "Dieses verborgene Ergebnis löschen? Es wird nie gezeigt."
         not_first_try: "Nicht als ersten Versuch zeigen"
+    edit:
+        title: "Verborgenes Ergebnis bearbeiten"
+        save: "Speichern"
+        keeps: "Um zu ändern, wer gepuzzelt hat, oder die Fotos, lösche es und füge es neu hinzu."
+        error:
+            first_try_taken: "Dieses Puzzle hat schon einen ersten Versuch - entferne den Haken bei „erster Versuch“, um zu speichern."
+            secret_puzzle: "Dieses Puzzle ist vorerst geheim - du kannst es nach der Enthüllung ändern."
+            refused: "Diese Werte können für dieses Ergebnis nicht gespeichert werden. Lösche es und füge es neu hinzu."
+    attempts:
+        would_be: "Wäre #%rank% von %total%"
+        behind_own_best: "Deine Bestzeit bleibt schneller"
+        pieces_placed: "%placed% / %total% Teile"
+        team_of: "Team aus %count%"
+        show_or_delete: "Jetzt zeigen oder löschen"
     change:
         title: "Wann dieses Ergebnis gezeigt wird"
         save: "Speichern"

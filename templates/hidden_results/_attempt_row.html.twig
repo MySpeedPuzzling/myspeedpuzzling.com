@@ -1,0 +1,56 @@
+{#
+    A result not shown yet in "My attempts" on the puzzle page (docs/features/hidden-results.md §17) - read by
+    PuzzleTimes only for a viewer whose profile row says something waits. The tracker's row: Edit, Change time and the
+    "Hidden for now" block (Show now, Delete) - links only, no form inside the Live component. A registered co-puzzler's
+    row is read-only and carries no tracker id (a private tracker is "a private player").
+
+    Inputs: row (HiddenResultRow), standing (null | {rank, total, behindOwnBest}), pieces_count, separated (bool)
+#}
+<div class="{{ separated ? 'border-top pt-2 mt-2' }}" data-testid="my-hidden-attempt" data-hidden-result-id="{{ row.id }}">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span>
+            <i class="bi bi-eye-slash text-muted me-1" aria-hidden="true"></i>
+            {%- if row.kind.value == 'relax' -%}
+                <span><i class="bi bi-cup-hot me-1" aria-hidden="true"></i>{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
+            {%- elseif row.kind.value == 'unfinished' -%}
+                <span class="tabular-nums">{{ 'hidden_results.attempts.pieces_placed'|trans({'%placed%': row.piecesPlaced ?? '?', '%total%': pieces_count}) }}</span>
+            {%- elseif row.seconds is not null -%}
+                <span class="tabular-nums">{{ row.seconds|puzzlingTime }}</span>
+            {%- endif -%}
+            {%- if row.finishedAt is not null %} <span class="text-muted">({{ result_date(row.finishedAt, 'day') }})</span>{% endif -%}
+        </span>
+        {% if row.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif %}
+        {% if row.groupSize > 1 %}{{ include('_result_pill.html.twig', {kind: 'team', label: row.groupSize == 2 ? 'ladder.duo'|trans : 'hidden_results.attempts.team_of'|trans({'%count%': row.groupSize})}) }}{% endif %}
+        <span class="badge bg-secondary" data-testid="my-hidden-attempt-badge">
+            {%- if row.roundId is not null -%}
+                {{ 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+            {%- else -%}
+                {{ 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) }}
+            {%- endif -%}
+        </span>
+    </div>
+
+    {% if standing is not null %}
+        <div class="text-muted mt-1" data-testid="my-hidden-attempt-standing">
+            {% if standing.behindOwnBest %}
+                {{ 'hidden_results.attempts.behind_own_best'|trans }}
+            {% else %}
+                {{ 'hidden_results.attempts.would_be'|trans({'%rank%': standing.rank|plain_number, '%total%': standing.total|plain_number}) }}
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if row.needsAttention %}
+        <div class="alert alert-warning fs-sm py-1 px-2 mt-1 mb-0">{{ (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans }}</div>
+    {% endif %}
+
+    {% if row.isTracker %}
+        <div class="d-flex flex-wrap gap-3 mt-1" data-testid="my-hidden-attempt-actions">
+            <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id}) }}" class="text-decoration-none"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'hidden_results.block.edit'|trans }}</a>
+            <a href="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}" class="text-decoration-none">{{ 'hidden_results.block.change_time'|trans }}</a>
+            <a href="{{ path('my_profile', {_fragment: 'hidden-results'}) }}" class="text-decoration-none">{{ 'hidden_results.attempts.show_or_delete'|trans }}</a>
+        </div>
+    {% else %}
+        <div class="text-muted mt-1">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>
+    {% endif %}
+</div>

@@ -110,6 +110,55 @@ readonly final class HiddenResultPayload
     }
 
     /**
+     * "Edit" of a waiting result (docs/features/hidden-results.md §17): the values the tracker may change - the time
+     * (finished) or the pieces placed + total (unfinished), the day, the comment, first try, unboxed. Who puzzled, the
+     * event link, the photos and the custom values stay. An answer given for the old values goes: the pace confirmation
+     * when the time changed, "saved twice on purpose" when the time or the day changed, the first-try resolution when
+     * it is no first try any more. A relax result has no time, pieces, first try or unboxed.
+     */
+    public function withValues(
+        null|string $time,
+        null|int $piecesPlaced,
+        null|DateTimeImmutable $finishedAt,
+        null|string $comment,
+        bool $firstAttempt,
+        bool $unboxed,
+    ): self {
+        $relax = $this->kind === HiddenResultKind::Relax;
+        $unfinished = $this->kind === HiddenResultKind::Unfinished;
+        $time = $relax ? null : $time;
+        $firstAttempt = $relax === false && $firstAttempt;
+        $timeChanged = self::secondsOf($time) !== self::secondsOf($this->time);
+        $dayChanged = $finishedAt?->format('Y-m-d') !== $this->finishedAt?->format('Y-m-d');
+
+        return $this->copy([
+            'time' => $time,
+            'piecesPlaced' => $unfinished ? $piecesPlaced : null,
+            'finishedAt' => $finishedAt,
+            'comment' => $comment,
+            'firstAttempt' => $firstAttempt,
+            'unboxed' => $relax ? $this->unboxed : $unboxed,
+            'firstTryResolution' => $firstAttempt ? $this->firstTryResolution : FirstTryResolution::None,
+            'paceConfirmedExpectedSeconds' => $timeChanged ? null : $this->paceConfirmedExpectedSeconds,
+            'duplicateConfirmed' => $timeChanged || $dayChanged ? false : $this->duplicateConfirmed,
+        ]);
+    }
+
+    /**
+     * Seconds of a stored time ("1:02:03" / "02:03") - null for none or a shape it can not read
+     */
+    public static function secondsOf(null|string $time): null|int
+    {
+        if ($time === null || preg_match('/^(\d{1,4}):(\d{1,2})(?::(\d{1,2}))?$/', $time, $parts) !== 1) {
+            return null;
+        }
+
+        return isset($parts[3])
+            ? (int) $parts[1] * 3600 + (int) $parts[2] * 60 + (int) $parts[3]
+            : (int) $parts[1] * 60 + (int) $parts[2];
+    }
+
+    /**
      * Every private object the row keeps.
      *
      * @return list<string>

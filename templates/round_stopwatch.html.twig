@@ -2,7 +2,7 @@
 
 {% set hide_comparison_launcher = true %}
 
-{% block title %}{{ 'competition.stopwatch.title'|trans }} - {{ round.name }} - {{ competition.name }}{% endblock %}
+{% block title %}{{ 'competition.stopwatch.screen'|trans }} - {{ round.name }} - {{ competition.name }}{% endblock %}
 
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -68,7 +68,7 @@
             </div>
 
             <a href="{{ path('manage_round_stopwatch', {'roundId': round.id}) }}" class="btn btn-outline-secondary">
-                <i class="bi bi-gear me-1"></i>{{ 'competition.stopwatch.manage'|trans }}
+                <i class="bi bi-gear me-1"></i>{{ 'competition.stopwatch.title'|trans }}
             </a>
         {% endif %}
     </div>

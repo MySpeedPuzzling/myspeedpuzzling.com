@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
+use SpeedPuzzling\Web\Results\DraftState;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\RoundResults\RoundResultsPageBuilder;
@@ -37,16 +38,26 @@ final class EditionRoundResultsController extends AbstractController
         $competition = $this->competitionRepository->getBySeriesAndEditionSlug($seriesSlug, $editionSlug);
 
         // A draft edition, or an edition of a draft series, exists only for its team and admins
-        // (docs/features/organizations/README.md "Drafts", P5). The team gets the page builder's 404 below: round results of
-        // an event that is not public are never shown
+        // (docs/features/organizations/README.md "Drafts", P5). Its team previews the results page with the draft banner
+        // (nobody else gets past this line)
         if ($competition->isHiddenAsDraft() && $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competition->id->toString()) === false) {
             throw new DraftNotVisible();
         }
 
-        $page = $this->roundResultsPageBuilder->build($competition->id->toString(), $roundSlug, $competition->series?->name, $request->query->getString('challenge'), $request->query->getString('division'));
+        $page = $this->roundResultsPageBuilder->build($competition->id->toString(), $roundSlug, $competition->series?->name, $request->query->getString('challenge'), $request->query->getString('division'), draftPreview: $competition->isHiddenAsDraft());
 
         return $this->render('round_results.html.twig', [
             'page' => $page,
+            'draft_state' => $competition->isHiddenAsDraft()
+                ? new DraftState(
+                    kind: DraftState::KIND_COMPETITION,
+                    id: $competition->id->toString(),
+                    name: $competition->name,
+                    isDraft: $competition->isDraft,
+                    seriesId: $competition->series?->isDraft === true ? $competition->series->id->toString() : null,
+                    seriesName: $competition->series?->isDraft === true ? $competition->series->name : null,
+                )
+                : null,
             'event_url' => $this->generateUrl('edition_detail', ['seriesSlug' => $seriesSlug, 'editionSlug' => $editionSlug]),
             'round_route' => 'edition_round_results',
             'round_route_params' => ['seriesSlug' => $seriesSlug, 'editionSlug' => $editionSlug],

@@ -43,10 +43,10 @@
     {%- set online_tools = online_round_tools(round_id) -%}
     {%- if online_tools is not null -%}
         <a href="{{ path('online_round_settings', {roundId: round_id}|merge(tool_query)) }}" class="btn {{ tool_button }}" data-round-tool="online">
-            <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.menu.online_timing'|trans }}
+            <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.title'|trans }}
         </a>
         <a href="{{ path('online_links', {competitionId: online_tools.competitionId}|merge(tool_query)) }}" class="btn {{ tool_button }}" data-round-tool="online-links">
-            <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.menu.personal_links'|trans }}
+            <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.title'|trans }}
         </a>
         {#- The round's control room and its review (stream C2) -#}
         <a href="{{ path('online_control_room', {roundId: round_id}|merge(tool_query)) }}" class="btn {{ tool_button }}" data-round-tool="online-control">

@@ -48,12 +48,15 @@ readonly final class RoundResultsPageBuilder
      * @param null|string $seriesName the series of an edition - the page titles name it with the edition
      * @param null|string $challenge `?challenge=` - one challenge's ranking of a pick round (real events W4)
      * @param null|string $division `?division=` - one division's official results (shared-puzzles-and-divisions.md D5)
+     * @param bool $draftPreview the caller checked that the event is hidden as a draft and the viewer may edit it - its
+     *     team previews the page (docs/features/organizations/README.md "Drafts"); nobody else ever gets this far
      * @throws CompetitionRoundNotFound
      */
-    public function build(string $competitionId, string $roundSlug, null|string $seriesName = null, null|string $challenge = null, null|string $division = null): RoundResultsPage
+    public function build(string $competitionId, string $roundSlug, null|string $seriesName = null, null|string $challenge = null, null|string $division = null, bool $draftPreview = false): RoundResultsPage
     {
-        // Results of a competition nobody can pick in the add-time form are not public either
-        if ($this->isCompetitionPubliclyVisible->check($competitionId) === false) {
+        // Results of a competition nobody can pick in the add-time form are not public either - only a draft's own team
+        // previews them (no statement for that: the caller decided it from the loaded entity and the voter)
+        if ($draftPreview === false && $this->isCompetitionPubliclyVisible->check($competitionId) === false) {
             throw new CompetitionRoundNotFound();
         }
 
@@ -84,6 +87,7 @@ readonly final class RoundResultsPageBuilder
             rounds: $rounds,
             challenge: $challenge,
             division: $division,
+            draftPreview: $draftPreview,
         );
     }
 
@@ -102,6 +106,7 @@ readonly final class RoundResultsPageBuilder
         array $rounds,
         null|string $challenge = null,
         null|string $division = null,
+        bool $draftPreview = false,
     ): RoundResultsPage {
         $position = 0;
 
@@ -141,7 +146,8 @@ readonly final class RoundResultsPageBuilder
             nextRound: $rounds[$position + 1] ?? null,
             results: $results,
             hasStarted: $hasStarted,
-            canAddTime: $viewer !== null && $hasStarted,
+            // A draft's preview: no time can be linked to an event that is not public (the add form's picker refuses it)
+            canAddTime: $viewer !== null && $hasStarted && $draftPreview === false,
             officialResultsLink: $round->resultsLink !== null
                 ? $round->resultsLink . (str_contains($round->resultsLink, '?') ? '&' : '?') . 'utm_source=myspeedpuzzling'
                 : $event->resultsLink,

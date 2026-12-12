@@ -120,7 +120,7 @@
             <div class="alert alert-info online-rounds-prose" role="status" data-online-studio-missing="{{ video_missing }}">
                 <p class="mb-2">{{ ('online_rounds.studio.missing.' ~ video_missing)|trans }}</p>
                 <a href="{{ path('online_round_settings', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.menu.online_timing'|trans }}
+                    <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.title'|trans }}
                 </a>
                 <a href="{{ path('online_control_room', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary ms-1">
                     <i class="bi bi-broadcast-pin me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.control_room'|trans }}

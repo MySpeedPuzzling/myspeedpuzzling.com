@@ -4922,6 +4922,10 @@ fair_use_policy:
   "edit_event": "Editar evento"
   "edit": "Editar"
   "pending_approval_info": "Este evento está pendiente de aprobación del administrador y aún no es visible para otros usuarios."
+  "draft_info": "Este evento es un borrador: solo tú y tu equipo pueden verlo."
+  "draft_publish_admin_checks": "Cuando esté listo, publícalo: un administrador lo revisará antes de que sea público, normalmente en un día."
+  "draft_publish_public_at_once": "Cuando esté listo, publícalo: será público en cuanto lo publiques."
+  "draft_publish_edition": "Cuando esté listo, publícalo."
   "rejected_info": "Este evento no fue aprobado."
   "rejection_reason": "Razón"
   "save_changes": "Guardar cambios"
@@ -5176,6 +5180,7 @@ fair_use_policy:
       "layout_generated": "La distribución de mesas ha sido generada."
   "stopwatch":
     "title": "Cronómetro de ronda"
+    "screen": "Pantalla del cronómetro"
     "not_started": "No iniciado"
     "running": "En marcha"
     "stopped": "Detenido"
@@ -5183,8 +5188,6 @@ fair_use_policy:
     "start": "Iniciar cronómetro"
     "stop": "Detener cronómetro"
     "reset": "Reiniciar cronómetro"
-    "manage": "Gestionar cronómetro"
-    "view_public": "Ver página pública"
     "back_to_rounds": "Volver a rondas"
     "confirm_stop": "¿Estás seguro de que quieres detener el cronómetro?"
     "confirm_reset": "¿Estás seguro de que quieres reiniciar el cronómetro?"
@@ -10257,7 +10260,7 @@ drafts:
         page_sections: "Esto es un borrador: solo tú y tu equipo pueden verlo. Los visitantes verán estas secciones cuando lo publiques; hasta entonces puedes prepararlas aquí."
         page_sections_series: "Esta serie es un borrador: solo tú y tu equipo pueden verla. Los visitantes verán estas secciones cuando la publiques; hasta entonces puedes prepararlas aquí."
         registration: "Esto es un borrador: solo tú y tu equipo pueden verlo. Los puzzleros podrán inscribirse cuando lo publiques."
-        results_desk: "Esto es un borrador: solo tú y tu equipo pueden verlo. La página de resultados sigue oculta y se avisará a los jugadores cuando lo publiques."
+        results_desk: "Esto es un borrador: solo tú y tu equipo pueden verlo, también sus páginas de resultados. Se avisará a los jugadores de los resultados publicados cuando lo publiques."
     follow:
         unfollowed_unnamed: "Ya no lo sigues."
 organizer_tools:
@@ -11031,7 +11034,7 @@ compete:
         wake_tap: "Toca aquí una vez: así oirás la salida y la pantalla no se apagará"
         wake_tap_running: "Toca aquí una vez: así oirás el final del tiempo y la pantalla no se apagará"
         keep_open: "Mantén esta página abierta y delante de ti hasta el final."
-        organiser_start: "Gestionas este evento: inicia la ronda para todos en su página del cronómetro y luego vuelve aquí."
+        organiser_start: "Gestionas este evento: inicia la ronda para todos en su página «Cronómetro de ronda» y luego vuelve aquí."
     puzzle:
         secret: "Puzzle secreto"
         reveal_go: "Se revela al inicio"
@@ -11182,7 +11185,7 @@ online_rounds:
             expired: "La página estuvo abierta demasiado tiempo: inténtalo de nuevo."
             unavailable: "El enlace de inscripción no está disponible para este evento."
     settings:
-        title: "Cronometraje en línea"
+        title: "Ajustes del cronometraje en línea"
         unavailable:
             in_person_event: "El cronometraje en línea es para eventos en línea: este evento es presencial."
             pick_format: "El cronometraje en línea funciona en rondas con un resultado por ronda. Esta ronda deja que cada participante elija algunos de sus puzzles: cámbialo primero en los ajustes de la ronda."
@@ -11191,7 +11194,7 @@ online_rounds:
             title: "Esta ronda aún no usa cronometraje en línea"
             intro: "Con el cronometraje en línea, cada participante compite desde casa con su propio móvil: el cronómetro de la ronda pone en marcha un mismo reloj para todos y al tocar «Terminado» se registra su tiempo. Puedes elegir un cronómetro sencillo o una cámara sobre el puzzle."
             enable: "Activar el cronometraje en línea"
-            links_note: "Todos los que van al evento reciben un enlace personal: repártelos desde la página «Enlaces personales» o deja que la gente se inscriba sola con el enlace de inscripción del evento."
+            links_note: "Todos los que van al evento reciben un enlace personal: repártelos desde la página «Cronometraje en línea» del evento o deja que la gente se inscriba sola con el enlace de inscripción del evento."
         on:
             badge: "Activado"
             title: "Esta ronda usa cronometraje en línea"
@@ -11265,7 +11268,7 @@ online_rounds:
             with_link: "Con enlace personal: %with_link% de %going%."
             not_entered: "{1}1 persona que va aún no está inscrita en esta ronda. Su enlace abre la competición, pero solo compite en esta ronda cuando la inscribas.|[0,Inf[%count% personas que van aún no están inscritas en esta ronda. Sus enlaces abren la competición, pero solo compiten en esta ronda cuando las inscribas."
             enter: "Inscríbelos en la hoja de participantes"
-            later_links: "Quienes se apunten más tarde por su cuenta reciben su enlace al instante, en la página del evento («Abrir mi página de competición»). Quienes añadas en la hoja de participantes reciben el suyo cuando abras «Enlaces personales», su CSV o sus códigos QR: desde ahí se los repartes."
+            later_links: "Quienes se apunten más tarde por su cuenta reciben su enlace al instante, en la página del evento («Abrir mi página de competición»). Quienes añadas en la hoja de participantes reciben el suyo cuando abras la página «Cronometraje en línea», su CSV o sus códigos QR: desde ahí se los repartes."
         in_use:
             round_category: "El cronometraje en línea está activado en %rounds%: solo funciona en rondas individuales, así que la ronda sigue siendo individual."
             event_in_person: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que el evento sigue siendo en línea."
@@ -11277,9 +11280,9 @@ online_rounds:
             saved: "Se han guardado los ajustes del cronometraje en línea de %round%."
             expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
     links:
-        title: "Enlaces personales"
+        title: "Cronometraje en línea"
         rounds:
-            title: "Cronometraje en línea"
+            title: "Rondas"
             in_person: "Este evento es presencial: el cronometraje en línea es para eventos en línea."
             none: "El evento aún no tiene rondas."
             none_online: "Ninguna ronda usa todavía cronometraje en línea. Configúralo en una ronda y todos los que van al evento recibirán un enlace personal."
@@ -11289,7 +11292,7 @@ online_rounds:
             pick_format: "Solo un resultado por ronda"
             set_up: "Configurar"
             settings: "Ajustes"
-        list_title: "Enlaces"
+        list_title: "Enlaces personales"
         intro: "Cada participante compite a través de su propio enlace, que abre su página de competición con el cronómetro, la cámara y el botón «Terminado». Quien tenga un enlace compite como ese participante, así que envía cada enlace solo a su dueño. «Nuevo enlace» anula el anterior al instante."
         empty: "Aún no va nadie. Añade a los participantes en la hoja de participantes: sus enlaces aparecerán aquí."
         open_sheet: "Abrir la hoja de participantes"
@@ -11323,7 +11326,7 @@ online_rounds:
             team: "Equipo"
         qr_sheet:
             title: "Enlaces personales: códigos QR"
-            back: "Volver a los enlaces personales"
+            back: "Volver a Cronometraje en línea"
             print: "Imprimir"
             count: "{0}Ninguna tarjeta|{1}1 tarjeta|]1,Inf[%count% tarjetas"
             hint: "Recorta las tarjetas y dale a cada participante la suya: escanean el código con el móvil con el que compiten. Una tarjeta es tan personal como una contraseña."
@@ -11335,16 +11338,12 @@ online_rounds:
             waitlisted: "%name% está en la lista de espera: recibirá su enlace cuando consiga una plaza."
             expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
             not_used: "Ninguna ronda de este evento usa cronometraje en línea: un enlace personal no abriría nada."
-    menu:
-        online_timing: "Cronometraje en línea"
-        personal_links: "Enlaces personales"
     control:
         title: "Sala de control"
         intro: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea, a quién le funciona la cámara y quién ha terminado."
         tools:
             review: "Revisión"
             accuracy: "Precisión"
-            stopwatch: "Página del cronómetro"
         clock:
             title: "El reloj de la ronda"
             status:
@@ -16797,7 +16796,7 @@ event_wizard:
         online_timing_help: "Todos compiten desde casa con su móvil: un reloj para todos, y un toque en «Terminado» registra el tiempo."
         online_join_help: "Un enlace para compartir: la gente se inscribe sola en una ronda y recibe al instante su enlace personal."
         online_results: "Con el cronómetro sencillo, los resultados se registran automáticamente; con la cámara, los confirmas tú en la revisión."
-        online_timing_refused: "No se ha podido activar el cronometraje en línea: una ronda ha cambiado mientras tanto (su reloj ha arrancado o ahora en ella se eligen puzzles). No se ha guardado nada. Inténtalo de nuevo o actívalo en la página «Cronometraje en línea» de la ronda."
+        online_timing_refused: "No se ha podido activar el cronometraje en línea: una ronda ha cambiado mientras tanto (su reloj ha arrancado o ahora en ella se eligen puzzles). No se ha guardado nada. Inténtalo de nuevo o actívalo en la página «Ajustes del cronometraje en línea» de la ronda."
         online_timing_added: "{1}Cronometraje en línea en 1 ronda|[0,Inf[Cronometraje en línea en %count% rondas"
         online_join_on: "enlace de inscripción activado"
     structure:
@@ -17416,7 +17415,6 @@ participant_claim_link:
         print_slips: "Imprimir tarjetas de vinculación"
         download_csv: "Descargar enlaces de vinculación (CSV)"
         online_help: "Los enlaces personales de tu competición en línea también vinculan a las personas con sus perfiles."
-        personal_links: "Enlaces personales"
 participant_linking:
     sheet_suffix:
         by_themselves: "por su cuenta"

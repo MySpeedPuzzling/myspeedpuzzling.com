@@ -62,13 +62,13 @@
                 <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}
             </a>
             <a href="{{ path('online_round_settings', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="settings">
-                <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.menu.online_timing'|trans }}
+                <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.title'|trans }}
             </a>
             <a href="{{ path('online_links', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="links">
-                <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.menu.personal_links'|trans }}
+                <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.title'|trans }}
             </a>
             <a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="projector" target="_blank" rel="noopener">
-                <i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.stopwatch'|trans }}
+                <i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}
             </a>
             {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id.toString) %}{# Timer screens and stream overlays (competition toolkit D8) - only for whom the toolkit is on; byte-identical without it #}<a href="{{ path('competition_displays', {competitionId: competition.id, return: path('online_control_room', {roundId: round_id}), return_title: 'online_rounds.control.title'|trans}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="displays">
                 <i class="bi bi-tv me-1" aria-hidden="true"></i>{{ 'competition_display.list.title'|trans }}

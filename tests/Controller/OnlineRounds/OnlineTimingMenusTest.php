@@ -23,9 +23,10 @@ use Twig\Environment;
 
 /**
  * Where an organiser finds online timing (docs/features/online-competitions/, stream C1): "Online timing" in an online
- * event's ⋯ menu (events/_manage_items.html.twig, to the personal links page with its rounds) and "Online timing" +
- * "Personal links" among the round tools of a round that uses it (official_results/_round_tool_links.html.twig) - only
- * for the event's organisers (COMPETITION_EDIT), nothing for any other event or round.
+ * event's ⋯ menu (events/_manage_items.html.twig, to the event's Online timing page: its rounds + personal links) and
+ * "Online timing settings" + "Online timing" among the round tools of a round that uses it
+ * (official_results/_round_tool_links.html.twig) - only for the event's organisers (COMPETITION_EDIT), nothing for any
+ * other event or round. Each page has one name wherever it is linked (organizer guide naming pass, 2026-12-12).
  */
 final class OnlineTimingMenusTest extends WebTestCase
 {
@@ -97,6 +98,68 @@ final class OnlineTimingMenusTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('a[href^="/en/online-competitions/' . self::COMPETITION . '/links"]'));
         self::assertSame($notOffered, $this->queryCount($browser), implode("\n", $this->executedSql($browser)));
+    }
+
+    /**
+     * One name per page, wherever it is linked: the event's "Online timing" (personal links a section of it), a round's
+     * "Online timing settings", the organiser's "Round Stopwatch" and the big clock's "Stopwatch screen"
+     */
+    public function testEachPageHasOneNameWhereverItIsLinked(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $links = '/en/online-competitions/' . self::COMPETITION . '/links';
+        $settings = '/en/online-rounds/' . self::ROUND . '/settings';
+        $stopwatch = '/en/manage-round-stopwatch/' . self::ROUND;
+        $screen = '/en/round-stopwatch/' . self::ROUND;
+
+        $crawler = $browser->request('GET', $links);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Online timing');
+        self::assertSelectorTextSame('#online-links-title', 'Personal links');
+        // The start button stays the action
+        self::assertSame('Start timer', $this->labelOf($crawler, $stopwatch, 'a[data-online-round-start-timer]'));
+
+        $crawler = $browser->request('GET', $settings);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Online timing settings');
+        self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-online-tool="links"]'));
+        self::assertSame('Online timing', $this->labelOf($crawler, $links, '.breadcrumb a'));
+        self::assertSame('Round Stopwatch', $this->labelOf($crawler, $stopwatch, '[data-online-tool="stopwatch"]'));
+
+        $crawler = $browser->request('GET', $stopwatch);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Round Stopwatch');
+        self::assertSame('Stopwatch screen', $this->labelOf($crawler, $screen, '[data-stopwatch-tools] a'));
+        self::assertSame('Online timing settings', $this->labelOf($crawler, $settings, '[data-round-tool="online"]'));
+        self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-round-tool="online-links"]'));
+
+        $crawler = $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/control');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Online timing settings', $this->labelOf($crawler, $settings, '[data-online-tool="settings"]'));
+        self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-online-tool="links"]'));
+        self::assertSame('Stopwatch screen', $this->labelOf($crawler, $screen, '[data-online-tool="projector"]'));
+
+        $crawler = $browser->request('GET', $screen);
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith('Stopwatch screen', trim($crawler->filter('title')->text()));
+        self::assertSame('Round Stopwatch', $this->labelOf($crawler, $stopwatch, 'a'));
+    }
+
+    /**
+     * The text of the first link matched by $selector whose path is $path
+     */
+    private function labelOf(Crawler $crawler, string $path, string $selector): null|string
+    {
+        foreach ($crawler->filter($selector) as $node) {
+            \assert($node instanceof \DOMElement);
+
+            if (parse_url($node->getAttribute('href'), PHP_URL_PATH) === $path) {
+                return trim((string) preg_replace('/\s+/', ' ', $node->textContent));
+            }
+        }
+
+        return null;
     }
 
     public function testARoundUsingOnlineTimingGetsItsTools(): void

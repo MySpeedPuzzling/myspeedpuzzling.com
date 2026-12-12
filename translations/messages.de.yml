@@ -4921,6 +4921,10 @@ qr_code:
   "edit_event": "Veranstaltung bearbeiten"
   "edit": "Bearbeiten"
   "pending_approval_info": "Diese Veranstaltung wartet auf die Genehmigung eines Administrators und ist noch nicht für andere Benutzer sichtbar."
+  "draft_info": "Diese Veranstaltung ist ein Entwurf: Nur Sie und Ihr Team können sie sehen."
+  "draft_publish_admin_checks": "Wenn sie fertig ist, veröffentlichen Sie sie – ein Administrator prüft sie dann, bevor sie öffentlich ist, meist innerhalb eines Tages."
+  "draft_publish_public_at_once": "Wenn sie fertig ist, veröffentlichen Sie sie – sie ist sofort öffentlich, sobald Sie sie veröffentlichen."
+  "draft_publish_edition": "Wenn sie fertig ist, veröffentlichen Sie sie."
   "rejected_info": "Diese Veranstaltung wurde nicht genehmigt."
   "rejection_reason": "Grund"
   "save_changes": "Änderungen speichern"
@@ -5175,6 +5179,7 @@ qr_code:
       "layout_generated": "Tischlayout wurde generiert."
   "stopwatch":
     "title": "Runden-Stoppuhr"
+    "screen": "Stoppuhr-Bildschirm"
     "not_started": "Nicht gestartet"
     "running": "Läuft"
     "stopped": "Gestoppt"
@@ -5182,8 +5187,6 @@ qr_code:
     "start": "Stoppuhr starten"
     "stop": "Stoppuhr stoppen"
     "reset": "Stoppuhr zurücksetzen"
-    "manage": "Stoppuhr verwalten"
-    "view_public": "Öffentliche Seite anzeigen"
     "back_to_rounds": "Zurück zu Runden"
     "confirm_stop": "Sind Sie sicher, dass Sie die Stoppuhr stoppen möchten?"
     "confirm_reset": "Sind Sie sicher, dass Sie die Stoppuhr zurücksetzen möchten?"
@@ -10257,7 +10260,7 @@ drafts:
         page_sections: "Dies ist ein Entwurf – nur Sie und Ihr Team können ihn sehen. Besucher sehen diese Abschnitte, sobald Sie ihn veröffentlichen; bis dahin können Sie sie hier vorbereiten."
         page_sections_series: "Diese Serie ist ein Entwurf – nur Sie und Ihr Team können sie sehen. Besucher sehen diese Abschnitte, sobald Sie die Serie veröffentlichen; bis dahin können Sie sie hier vorbereiten."
         registration: "Dies ist ein Entwurf – nur Sie und Ihr Team können ihn sehen. Puzzler können sich anmelden, sobald Sie ihn veröffentlichen."
-        results_desk: "Dies ist ein Entwurf – nur Sie und Ihr Team können ihn sehen. Die Ergebnisseite bleibt verborgen, und die Spieler werden benachrichtigt, sobald Sie ihn veröffentlichen."
+        results_desk: "Dies ist ein Entwurf – nur Sie und Ihr Team können ihn sehen, auch seine Ergebnisseiten. Die Spieler werden über veröffentlichte Ergebnisse benachrichtigt, sobald Sie ihn veröffentlichen."
     follow:
         unfollowed_unnamed: "Sie folgen dem nicht mehr."
 organizer_tools:
@@ -11031,7 +11034,7 @@ compete:
         wake_tap: "Tippen Sie einmal hier – damit Sie den Start hören und der Bildschirm an bleibt"
         wake_tap_running: "Tippen Sie einmal hier – damit Sie hören, wenn die Zeit abgelaufen ist, und der Bildschirm an bleibt"
         keep_open: "Lassen Sie diese Seite bis zum Ende geöffnet und im Vordergrund."
-        organiser_start: "Sie verwalten diese Veranstaltung: Starten Sie die Runde für alle auf ihrer Stoppuhr-Seite und kehren Sie dann hierher zurück."
+        organiser_start: "Sie verwalten diese Veranstaltung: Starten Sie die Runde für alle auf ihrer Seite „Runden-Stoppuhr“ und kehren Sie dann hierher zurück."
     puzzle:
         secret: "Geheimes Puzzle"
         reveal_go: "Wird beim Start enthüllt"
@@ -11182,7 +11185,7 @@ online_rounds:
             expired: "Die Seite war zu lange geöffnet – bitte versuchen Sie es erneut."
             unavailable: "Der Anmeldelink ist für diese Veranstaltung nicht verfügbar."
     settings:
-        title: "Online-Zeitmessung"
+        title: "Einstellungen der Online-Zeitmessung"
         unavailable:
             in_person_event: "Die Online-Zeitmessung ist für Online-Veranstaltungen gedacht – diese Veranstaltung findet vor Ort statt."
             pick_format: "Online-Zeitmessung funktioniert für Runden mit einem Ergebnis für die Runde. In dieser Runde wählt jeder Teilnehmer einige ihrer Puzzles – ändern Sie das zuerst in den Einstellungen der Runde."
@@ -11191,7 +11194,7 @@ online_rounds:
             title: "Diese Runde nutzt noch keine Online-Zeitmessung"
             intro: "Mit der Online-Zeitmessung nehmen alle von zu Hause auf ihrem eigenen Handy teil: Die Stoppuhr der Runde startet eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst ihre Zeit. Sie wählen eine einfache Zeitmessung oder eine Kamera auf dem Puzzle."
             enable: "Online-Zeitmessung einschalten"
-            links_note: "Alle, die bei der Veranstaltung dabei sind, bekommen einen persönlichen Link – verteilen Sie die Links auf der Seite „Persönliche Links“ oder lassen Sie die Leute sich selbst über den Anmeldelink der Veranstaltung anmelden."
+            links_note: "Alle, die bei der Veranstaltung dabei sind, bekommen einen persönlichen Link – verteilen Sie die Links auf der Seite „Online-Zeitmessung“ der Veranstaltung oder lassen Sie die Leute sich selbst über den Anmeldelink der Veranstaltung anmelden."
         on:
             badge: "An"
             title: "Diese Runde nutzt die Online-Zeitmessung"
@@ -11265,7 +11268,7 @@ online_rounds:
             with_link: "Mit persönlichem Link: %with_link% von %going%."
             not_entered: "{1}1 Person der Veranstaltung ist in dieser Runde noch nicht eingetragen. Deren Link öffnet den Wettbewerb, aber an dieser Runde nimmt sie erst teil, wenn Sie sie eintragen.|[0,Inf[%count% Personen der Veranstaltung sind in dieser Runde noch nicht eingetragen. Deren Links öffnen den Wettbewerb, aber an dieser Runde nehmen sie erst teil, wenn Sie sie eintragen."
             enter: "In der Teilnehmertabelle eintragen"
-            later_links: "Wer sich später selbst anmeldet, bekommt den Link sofort – auf der Veranstaltungsseite („Meine Wettbewerbsseite öffnen“). Personen, die Sie in der Teilnehmertabelle hinzufügen, bekommen ihren Link, sobald Sie die Seite „Persönliche Links“, deren CSV-Datei oder deren QR-Codes öffnen – von dort aus verteilen Sie die Links."
+            later_links: "Wer sich später selbst anmeldet, bekommt den Link sofort – auf der Veranstaltungsseite („Meine Wettbewerbsseite öffnen“). Personen, die Sie in der Teilnehmertabelle hinzufügen, bekommen ihren Link, sobald Sie die Seite „Online-Zeitmessung“, deren CSV-Datei oder deren QR-Codes öffnen – von dort aus verteilen Sie die Links."
         in_use:
             round_category: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei Solo-Runden, daher bleibt die Runde solo."
             event_in_person: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei einer Online-Veranstaltung, daher bleibt die Veranstaltung online."
@@ -11277,9 +11280,9 @@ online_rounds:
             saved: "Die Einstellungen der Online-Zeitmessung für %round% sind gespeichert."
             expired: "Die Seite war zu lange geöffnet. Bitte versuchen Sie es erneut."
     links:
-        title: "Persönliche Links"
+        title: "Online-Zeitmessung"
         rounds:
-            title: "Online-Zeitmessung"
+            title: "Runden"
             in_person: "Diese Veranstaltung findet vor Ort statt – die Online-Zeitmessung ist für Online-Veranstaltungen gedacht."
             none: "Die Veranstaltung hat noch keine Runden."
             none_online: "Noch nutzt keine Runde die Online-Zeitmessung. Richten Sie sie für eine Runde ein, dann bekommen alle, die bei der Veranstaltung dabei sind, einen persönlichen Link."
@@ -11289,7 +11292,7 @@ online_rounds:
             pick_format: "Nur ein Ergebnis pro Runde"
             set_up: "Einrichten"
             settings: "Einstellungen"
-        list_title: "Links"
+        list_title: "Persönliche Links"
         intro: "Jeder Teilnehmer nimmt über seinen eigenen Link teil – er öffnet seine Wettbewerbsseite mit der Stoppuhr, der Kamera und dem „Fertig“-Button. Wer einen Link hat, nimmt als dieser Teilnehmer teil – senden Sie jeden Link also nur an die Person, der er gehört. „Neuer Link“ macht den alten sofort ungültig."
         empty: "Noch ist niemand dabei. Fügen Sie die Teilnehmer in der Teilnehmertabelle hinzu – ihre Links erscheinen hier."
         open_sheet: "Teilnehmertabelle öffnen"
@@ -11323,7 +11326,7 @@ online_rounds:
             team: "Team"
         qr_sheet:
             title: "Persönliche Links – QR-Codes"
-            back: "Zurück zu den persönlichen Links"
+            back: "Zurück zur Online-Zeitmessung"
             print: "Drucken"
             count: "{0}Keine Karten|{1}1 Karte|]1,Inf[%count% Karten"
             hint: "Schneiden Sie die Karten auseinander und geben Sie jedem Teilnehmer seine eigene: Er scannt den Code mit dem Handy, mit dem er teilnimmt. Eine Karte ist so persönlich wie ein Passwort."
@@ -11335,16 +11338,12 @@ online_rounds:
             waitlisted: "%name% steht auf der Warteliste – der Link folgt, sobald die Person einen Platz hat."
             expired: "Die Seite war zu lange geöffnet. Bitte versuchen Sie es erneut."
             not_used: "Keine Runde dieser Veranstaltung nutzt die Online-Zeitmessung – ein persönlicher Link würde nichts öffnen."
-    menu:
-        online_timing: "Online-Zeitmessung"
-        personal_links: "Persönliche Links"
     control:
         title: "Kontrollraum"
         intro: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist, wessen Kamera funktioniert und wer fertig ist."
         tools:
             review: "Prüfung"
             accuracy: "Genauigkeit"
-            stopwatch: "Stoppuhr-Seite"
         clock:
             title: "Uhr der Runde"
             status:
@@ -16794,7 +16793,7 @@ event_wizard:
         online_timing_help: "Alle nehmen von zu Hause mit ihrem Handy teil: eine Uhr für alle, und ein Tipp auf „Fertig“ erfasst die Zeit."
         online_join_help: "Ein Link zum Teilen – die Leute melden sich selbst für eine Runde an und bekommen sofort ihren persönlichen Link."
         online_results: "Mit der einfachen Zeitmessung werden die Ergebnisse automatisch erfasst; mit Kamera bestätigen Sie sie in der Prüfung."
-        online_timing_refused: "Die Online-Zeitmessung konnte nicht eingeschaltet werden – eine Runde hat sich inzwischen geändert (ihre Uhr ist gestartet, oder in ihr wählt man jetzt Puzzles aus). Nichts wurde gespeichert. Versuchen Sie es erneut, oder schalten Sie sie auf der Seite „Online-Zeitmessung“ der Runde ein."
+        online_timing_refused: "Die Online-Zeitmessung konnte nicht eingeschaltet werden – eine Runde hat sich inzwischen geändert (ihre Uhr ist gestartet, oder in ihr wählt man jetzt Puzzles aus). Nichts wurde gespeichert. Versuchen Sie es erneut, oder schalten Sie sie auf der Seite „Einstellungen der Online-Zeitmessung“ der Runde ein."
         online_timing_added: "{1}Online-Zeitmessung in 1 Runde|[0,Inf[Online-Zeitmessung in %count% Runden"
         online_join_on: "Anmeldelink an"
     structure:
@@ -17413,7 +17412,6 @@ participant_claim_link:
         print_slips: "Verknüpfungszettel drucken"
         download_csv: "Verknüpfungslinks herunterladen (CSV)"
         online_help: "Die persönlichen Links Ihres Online-Wettbewerbs verknüpfen die Personen ebenfalls mit ihren Profilen."
-        personal_links: "Persönliche Links"
 participant_linking:
     sheet_suffix:
         by_themselves: "selbst"

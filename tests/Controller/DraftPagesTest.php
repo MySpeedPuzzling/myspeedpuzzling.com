@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\PreferredLocale;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -98,17 +100,23 @@ final class DraftPagesTest extends WebTestCase
     }
 
     /**
-     * Round results of a draft: 404 for everybody - the team too, as for any event that is not public
+     * Round results of a draft: 404 for a guest and a player off its team; its team previews them with the draft banner
+     * (and `noindex`), never the "add my time" button - no time is linked to an event that is not public
      */
-    public function testRoundResultsOfADraftAreNobodysPage(): void
+    public function testRoundResultsOfADraftAreOnlyItsTeamsPreview(): void
     {
         $browser = self::createClient();
+        // An edition of the draft series gets a round with a results page
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) VALUES (:id, :edition, 'Quiet Pines Round', 60, " . TestClock::SQL_NOW . " - INTERVAL '1 day', 'quiet-pines-round')",
+            ['id' => Uuid::uuid7()->toString(), 'edition' => OrganizationFixture::EDITION_QUIET_PINES_1],
+        );
         $urls = [
             self::DRAFT_NIGHT . '/results/main-round',
-            self::QUIET_PINES_EDITION . '/results/main-round',
+            self::QUIET_PINES_EDITION . '/results/quiet-pines-round',
         ];
 
-        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE] as $viewer) {
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
             if ($viewer !== null) {
                 TestingLogin::asPlayer($browser, $viewer);
             }
@@ -116,6 +124,17 @@ final class DraftPagesTest extends WebTestCase
             foreach ($urls as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
+            }
+        }
+
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach ($urls as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                self::assertSelectorExists('[data-draft-banner]');
+                self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');
             }
         }
     }

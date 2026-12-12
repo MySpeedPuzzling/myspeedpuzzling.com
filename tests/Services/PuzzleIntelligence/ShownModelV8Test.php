@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence;
 
 use DateTimeImmutable;
+use Monolog\Handler\TestHandler;
 use SpeedPuzzling\Web\Query\GetPlayersWithPendingPredictions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
@@ -75,8 +76,10 @@ final class ShownModelV8Test extends ShownModelV7Test
     {
         $this->pinGlobalRatioSnapshotToTheCurrentTable();
         $sideBySide = $this->getPlayerPrediction()->sideBySide(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02);
-        $live = $this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, $sideBySide, new SolveConditions());
-        self::assertNotNull($live[1] ?? null);
+        $skillRepeatOf = $this->candidate()->forAddedTime(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, $sideBySide, new SolveConditions())[1] ?? null;
+        self::assertNotNull($skillRepeatOf);
+        $live = $skillRepeatOf();
+        self::assertNotNull($live);
 
         $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2340, new DateTimeImmutable(TestClock::FROZEN_NOW));
         /** @var PredictionReconstructor $reconstructor */
@@ -84,7 +87,7 @@ final class ShownModelV8Test extends ShownModelV7Test
         $reconstructed = $reconstructor->reconstructSideBySide(PlayerFixture::PLAYER_REGULAR, [$timeId])[$timeId] ?? null;
 
         self::assertNotNull($reconstructed?->skillRepeat?->result);
-        self::assertEquals($live[1]->result, $reconstructed->skillRepeat->result);
+        self::assertEquals($live->result, $reconstructed->skillRepeat->result);
     }
 
     /**
@@ -138,6 +141,107 @@ final class ShownModelV8Test extends ShownModelV7Test
         $this->backfill(recompute: false);
         self::assertNotContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
         self::assertEquals(0, $this->db()->fetchOne('SELECT count(*) FROM solving_time_prediction WHERE predictor = :candidate AND model_version = :version', ['candidate' => 'candidate', 'version' => CandidatePredictionCalculator::REPEAT_SKILL_VERSION]), 'No v8 row anywhere');
+    }
+
+    /**
+     * The add with v7 shown and the v8 model fitted (production after the deploy, before Jan flips): a throw inside the
+     * v8 computation costs only the v8 row - the time is saved with its v7 shown prediction and v7's row (v8 runs in a
+     * savepoint of its own, SolvingTimePredictor::skillRepeatPrediction()), and the warning says so.
+     */
+    public function testAFailingV8KeepsTheTimeAndItsV7ShownPrediction(): void
+    {
+        $this->boot('v7');
+        $logs = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($logs);
+
+        // Only v8's first-try view reads the candidate's puzzle priors in a repeat's add (v7's repeat and the statistical
+        // model do not)
+        $this->db()->executeStatement('ALTER TABLE candidate_puzzle_prior RENAME TO candidate_puzzle_prior_gone');
+
+        try {
+            $timeId = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:39:00');
+        } finally {
+            $this->db()->executeStatement('ALTER TABLE candidate_puzzle_prior_gone RENAME TO candidate_puzzle_prior');
+        }
+
+        /** @var int|string|false $seconds */
+        $seconds = $this->db()->fetchOne('SELECT seconds_to_solve FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertSame(2340, (int) $seconds);
+        $v7 = $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::MODEL_VERSION);
+        self::assertNotFalse($v7);
+        self::assertSame('personal', $v7['method']);
+        self::assertSame([ShownPredictionModel::CANDIDATE_VERSION, 'live', $v7['predicted_seconds']], $this->shownColumns($timeId));
+        self::assertFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REPEAT_SKILL_VERSION), 'Only v8 is missing - the backfill writes it');
+        self::assertTrue($logs->hasWarningThatContains('Could not compute the v8 repeat prediction of an added solving time'));
+        self::assertFalse($logs->hasWarningThatContains('Could not compute the candidate prediction of an added solving time'));
+
+        $this->backfill(recompute: false);
+        self::assertNotFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REPEAT_SKILL_VERSION));
+        self::assertSame([ShownPredictionModel::CANDIDATE_VERSION, 'live', $v7['predicted_seconds']], $this->shownColumns($timeId), 'The shown prediction stays frozen');
+    }
+
+    /**
+     * A repeat with v7's row but no v8 now (its earlier solves were flagged since - it reconstructs as a first try): the
+     * backfill closes it with a "not predictable" v8 row, so "backfill until it lists nobody" ends; the daily
+     * calibration still counts its v7 row (v8 has no predictable one), once.
+     */
+    public function testARepeatWithoutV8NowIsClosedAndTheBackfillEnds(): void
+    {
+        $timeId = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2400, new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-2 days'));
+        $this->backfill(recompute: false);
+        $v7 = $this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::MODEL_VERSION);
+        self::assertNotFalse($v7);
+        self::assertSame('personal', $v7['method']);
+        $this->db()->executeStatement('DELETE FROM solving_time_prediction WHERE time_id = :id AND predictor = :candidate AND model_version = :version', ['id' => $timeId, 'candidate' => 'candidate', 'version' => CandidatePredictionCalculator::REPEAT_SKILL_VERSION]);
+        $this->db()->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE player_id = :player AND puzzle_id = :puzzle AND id != :id', ['player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'id' => $timeId]);
+        $shown = $this->shownColumns($timeId);
+        self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+
+        $this->backfill(recompute: false);
+
+        self::assertNotContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+        self::assertSame(
+            ['predictable' => false, 'source' => 'reconstructed'],
+            $this->db()->fetchAssociative('SELECT predictable, source FROM solving_time_prediction WHERE time_id = :id AND predictor = :candidate AND model_version = :version', ['id' => $timeId, 'candidate' => 'candidate', 'version' => CandidatePredictionCalculator::REPEAT_SKILL_VERSION]),
+        );
+        self::assertSame($shown, $this->shownColumns($timeId), 'The shown prediction stays frozen');
+        // The calibration's rows of v8: this time's v7 row stands in for the v8 one it does not have
+        $counted = $this->db()->fetchFirstColumn(
+            "SELECT r.model_version FROM solving_time_prediction r WHERE r.time_id = :id AND r.predictor = 'candidate' AND r.predictable = true AND " . ShownPredictionModel::V8->shownRowsSql('r'),
+            ['id' => $timeId],
+        );
+        self::assertEquals([CandidatePredictionCalculator::MODEL_VERSION], $counted);
+
+        // The recompute takes it as the first try it is now (v7's row too) and lists nobody after it
+        $this->backfill(recompute: true);
+        self::assertNotContains(PlayerFixture::PLAYER_REGULAR, $this->pending());
+        self::assertSame($shown, $this->shownColumns($timeId));
+    }
+
+    /**
+     * Frozen (prediction-history.md "A shown prediction is frozen"): a repeat whose v7 prediction was shown - live, or
+     * reconstructed by the backfill - keeps it after the switch to v8, through the backfill and its recompute; only the
+     * v8 side row is added.
+     */
+    public function testSwitchingToV8RewritesNoStoredV7Repeat(): void
+    {
+        $this->boot('v7');
+        $live = $this->addSoloTime(PuzzleFixture::PUZZLE_500_02, '00:39:00');
+        $reconstructed = $this->persistSoloTime(PuzzleFixture::PUZZLE_500_02, 2400, new DateTimeImmutable(TestClock::FROZEN_NOW)->modify('-3 days'));
+        $this->backfill(recompute: false);
+        $stored = [$live => $this->shownColumns($live), $reconstructed => $this->shownColumns($reconstructed)];
+        self::assertSame(ShownPredictionModel::CANDIDATE_VERSION, $stored[$live][0]);
+        self::assertSame('live', $stored[$live][1]);
+        self::assertSame([ShownPredictionModel::CANDIDATE_VERSION, 'reconstructed'], array_slice($stored[$reconstructed], 0, 2));
+
+        $this->boot('v8');
+        $this->backfill(recompute: false);
+        $this->backfill(recompute: true);
+
+        foreach ($stored as $timeId => $columns) {
+            self::assertSame($columns, $this->shownColumns($timeId), 'A switch to v8 rewrites no stored shown prediction');
+            self::assertNotFalse($this->sideRow($timeId, 'candidate', CandidatePredictionCalculator::REPEAT_SKILL_VERSION));
+        }
     }
 
     private function pinGlobalRatioSnapshotToTheCurrentTable(): void

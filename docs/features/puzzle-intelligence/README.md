@@ -1568,6 +1568,15 @@ only (repeats come from the bulk reader), so it needs no mirror. Model inputs ne
 `RepeatHistory`, the reconstruction and the time verification read the statistical side row of a 7- or 8-labelled
 time (`ShownPredictionModel::candidateShownSql()`).
 
+**Two candidate rows per repeat.** Every repeat gets a `candidate` row of version 7 and one of version 8; every reader of
+`candidate` rows names its version (calibration via `shownRowsSql()`, the paired evaluation, the image-estimate
+evaluation, `GetPredictionBasis` by the time's own label, the backfill's work lists). The add computes v8 in a
+savepoint of its own (`SolvingTimePredictor::skillRepeatPrediction()`): with v7 shown a failing v8 costs only its row;
+with v8 shown the time stays pending like a failed candidate. A repeat whose v8 is null shows v7's (live and
+`PredictionsSideBySide::shown()` alike); the calibration then counts its v7 row (no predictable v8 row). A time listed
+for a missing v8 row that no longer reconstructs as a repeat gets a reconstructed "not predictable" v8 row, so the
+backfill ends.
+
 **Cost.** The daily candidate fit builds a first-try view for each of the window's repeats (97,574 on the copy, 14
 without a view) together with the first tries' samples and updates them in the evidence, adjusted-pace and size-curve
 steps; the fit itself (`repeat_skill`, Huber + NNLS + quantiles) takes 5.7 s. On the copy with `memory_limit=1G`,

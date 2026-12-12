@@ -54,9 +54,11 @@ readonly final class PredictionsSideBySide
     public function shown(ShownPredictionModel $shown): null|SolvingTimePrediction
     {
         // v8 (effective only once the candidate's fit has its repeat model - ShownPredictionModel::effective()): a repeat
-        // is its v8 prediction - none = its pass failed, pending like a failed candidate; a first try is v7's
+        // is its v8 prediction, v7's where v8 has none (the add's rule, SolvingTimePredictor - a repeat the reconstruction
+        // cannot take as one, a missing personal prediction); none of both = the candidate's pass failed, pending; a
+        // first try is v7's
         if ($shown->repeatsAccountForSkill() && $this->firstTry === false) {
-            return $this->skillRepeat?->forDisplay();
+            return ($this->skillRepeat ?? $this->candidate)?->forDisplay();
         }
 
         if ($shown->isCandidate()) {

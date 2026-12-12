@@ -161,7 +161,7 @@ class ShownModelV7Test extends KernelTestCase
     /**
      * The shown one of the candidate's live predictions [v7, a repeat's v8] (GetCandidatePrediction::forAddedTime()).
      *
-     * @param null|array{0: SolvingTimePrediction, 1: null|SolvingTimePrediction} $live
+     * @param null|array{0: SolvingTimePrediction, 1: null|\Closure(): (null|SolvingTimePrediction)} $live
      */
     protected function liveShown(null|array $live): null|TimePredictionResult
     {
@@ -169,7 +169,9 @@ class ShownModelV7Test extends KernelTestCase
             return null;
         }
 
-        return (ShownPredictionModel::fromSetting(static::MODEL)->repeatsAccountForSkill() && $live[1] !== null ? $live[1] : $live[0])->result;
+        $skillRepeat = $live[1] !== null ? ($live[1])() : null;
+
+        return (ShownPredictionModel::fromSetting(static::MODEL)->repeatsAccountForSkill() && $skillRepeat !== null ? $skillRepeat : $live[0])->result;
     }
 
     /**

@@ -96,12 +96,18 @@ enum ShownPredictionModel: string
 
     /**
      * SQL: the side-by-side rows (of this model's predictor) whose predictions this model shows - v8: its own repeat rows
-     * (version 8) and v7's first-try rows; the others: their one version.
+     * (version 8) and v7's first-try rows, and v7's repeat row where the time has no predictable v8 one (v8 shows v7's
+     * then - PredictionsSideBySide::shown(), a fit without the v8 repeat model); the others: their one version.
      */
     public function shownRowsSql(string $rowAlias): string
     {
         return match ($this) {
-            self::V8 => sprintf("(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND %1\$s.method IS DISTINCT FROM 'personal'))", $rowAlias, self::REPEAT_SKILL_VERSION, self::CANDIDATE_VERSION),
+            self::V8 => sprintf(
+                "(%1\$s.model_version = %2\$d OR (%1\$s.model_version = %3\$d AND (%1\$s.method IS DISTINCT FROM 'personal' OR NOT EXISTS (SELECT 1 FROM solving_time_prediction skill_row WHERE skill_row.time_id = %1\$s.time_id AND skill_row.predictor = %1\$s.predictor AND skill_row.model_version = %2\$d AND skill_row.predictable = true))))",
+                $rowAlias,
+                self::REPEAT_SKILL_VERSION,
+                self::CANDIDATE_VERSION,
+            ),
             default => sprintf('%s.model_version = %d', $rowAlias, $this->versionOf(false)),
         };
     }

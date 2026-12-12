@@ -5,59 +5,71 @@ paths:
   - ".github/workflows/test.yml"
 ---
 
-# Writing tests that keep CI fast
+# Useful tests that stay fast
 
-CI must stay under 5 minutes from push to green. The suite has ~24k tests across 4 ParaTest shards, and every test
-you add is paid on every push. Measured on the runners (2026-12-12, `docs/ci-pipeline.md` "Test suite speed"):
+The suite exists to catch real regressions, so broad tests are welcome: walks over every page, every locale, every
+style or every combination often find what a single case misses. CI should still go from push to green in under 5
+minutes, and every test is paid on every push. So write the useful test, then make it cheap. Measured on the runners
+(2026-12-12, `docs/ci-pipeline.md` "Test suite speed"):
 
-| kind | cost per test | share of CI time |
+| kind | cost per case | share of CI time |
 |---|---|---|
 | plain unit test (`TestCase`) | ~0.02 s | 3 % |
 | `KernelTestCase` (container, DB) | ~0.1 s | 23 % |
 | `WebTestCase` request (full page) | ~0.2 s per page, more for listings | 57 % |
 | node/jsdom script test | ~1-3 s per node process | 17 % |
 
-Assertions, DomCrawler parsing and CSS selectors cost almost nothing. 1.9 M assertions per run took seconds. What
-costs is **rendering pages, starting processes and waiting**.
+Assertions, DomCrawler parsing and CSS selectors cost almost nothing (1.9 M assertions per run took seconds). Time
+goes into **rendering pages, booting kernels, starting processes and waiting**. Assert as much as is useful; cut the
+renders, boots, processes and waits instead.
 
-## Test at the lowest level that can see the behaviour
+## Pick the level that sees the behaviour
 
-- **Logic goes to the service or value object, not through HTTP.** A table of rules, a calculation or a regex list
-  (path configuration, formatting, plural choice) is tested by calling the class, all cases in one test. Do not
-  request a page 40 times to read one value out of each response.
-- **A page gets a few functional tests.** It renders for a guest and for a member, the form saves and redirects, and
-  the access rule holds. Each one renders the page once. Details inside the page (one label, one badge) belong to the
-  Twig component's or the query's own test.
-- **Privacy and visibility canaries stay** (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, ...).
-  They protect real guarantees across surfaces. Add a new surface to them as one more case, never as a new class that
-  renders every surface again.
+- A rule table, a calculation or a list of patterns (path configuration, formatting, plural choice) is checked by
+  calling its class: all cases at the cost of one test. Use a page only when the page is what might break (routing,
+  the template, the response).
+- A page or flow gets a few functional tests (guest, member, the form saves and redirects, the access rule). A detail
+  inside it can be asserted on a render that a test already does.
+- Privacy and visibility canaries (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, ...) stay
+  and grow: a new surface is one more case in them.
 
-## No page walks and no Cartesian products
+## Make broad tests cheap
 
-- **Never loop over many pages or all 6 locales inside one test method.** ParaTest gives a whole class to one worker,
-  and one method can't be split, so a 400-request walk sets the floor of its shard (`NativeTitlesTest` took 171 s).
-  If every locale must be checked, use a data provider so the cases spread out, or check the translations directly
-  (catalogue, `TranslatorInterface`) instead of rendering pages.
-- **Cover each axis where it matters, not every combination.** If contrast depends on the style and text width on
-  the locale, check each locale once and each style once. Don't check every locale in every style.
-  `PuzzledCardRendererTest` went from 157 s to ~70 s this way without losing a guarantee.
-- **Build expensive fixtures once per class** (static memo or `setUpBeforeClass`): generated images, big files,
-  parsed documents. They must not be rebuilt for every data set.
-- **Volume tests** ("2,000 rows with flat memory", "the largest file") are fine, but one case each. Don't add data
-  sets to them.
+- **One render, many assertions.** When several properties of the same page or image matter, render it once and
+  check all of them, rather than once per property.
+- **Page walks keep one kernel.** Every test client keeps its kernel between requests (`tests/KeptKernelBrowser.php`,
+  as a FrankenPHP worker does: services reset between requests, no container rebuild + full GC per request).
+  `NativeTitlesTest`'s ~400-request walk went from 47 s to 23 s in CI. A test that changes the environment between
+  requests boots the kernel again (`OverridesFeatureFlagEnv` does it for you). A test that fails only because the
+  kernel was kept has found a service that leaks one request's state into the next, in production too: fix the
+  service (`ResetInterface`), not the test.
+- **Combinations: cover each axis where it actually varies.** Before a full product, ask what each dimension
+  changes. If contrast depends on the style and text width on the locale and tier, a matrix that covers every locale,
+  every tier and every style, with each one at its hardest case, keeps every guarantee at a fraction of the renders
+  (`PuzzledCardRendererTest`, 157 s → ~70 s in CI). A full product is right when the dimensions really interact, or
+  when each case is cheap (unit level).
+- **Build expensive fixtures once per class** (a static memo or `setUpBeforeClass`): generated images, big files,
+  parsed documents, seeded data that the tests only read.
+- **Volume tests** ("2,000 rows with flat memory") prove their point with one big case.
+
+## Spread the time across workers
+
+ParaTest gives a whole test class to one worker, and the shards are dealt out by each class's last duration with the
+slowest classes running first. A class can never finish faster than its own duration, so one 150 s class sets the
+floor of its shard. Data sets of one class stay on that one worker. **Split a class that grows past ~60 s into
+several classes** (per locale group, per area of the walk), and the work then runs in parallel.
 
 ## Script tests (node + jsdom)
 
-- **Never wait real time.** Use a controllable clock or the module's injectable timeout. An 11-second `bodyDelayMs`
-  costs 11 seconds on every push.
-- **One node process per class, not per scenario** wherever scenarios are independent. The harness runs a list of
+- **No real waits.** Use a controllable clock or the module's injectable timeout. An 11-second `bodyDelayMs` costs
+  11 seconds on every push.
+- **One node process per class, not per scenario**, wherever scenarios are independent. The harness runs a list of
   scenarios, each in a fresh window, and every test method asserts on its own scenario's result.
 
-## Budgets
+## Check the cost
 
-- A test method over ~5 s or a class over ~30 s in CI needs a reason in its docblock. A class over ~60 s is split or
-  made cheaper. ParaTest deals classes to shards by duration and runs the slowest first, so a class can never finish
-  faster than its own duration.
-- Before you finish a test class, check how long it takes (`bin/worktree phpunit <file> --log-junit var/j.xml`). The
-  machine is shared and noisy, so compare relative numbers.
+- Time a new or changed class (`bin/worktree phpunit <file> --log-junit var/j.xml`). The machine is shared and
+  noisy, so compare before and after under the same conditions. CI's per-class times are in the `junit-*` artifacts
+  of every run.
+- A method over ~5 s or a class over ~30 s in CI says in its docblock why it needs the time.
 - Never read the real clock in tests (`SystemClockCoverageTest`).

@@ -38,6 +38,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -1254,6 +1255,34 @@ final class DraftCanaryTest extends WebTestCase
             'UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE competition_id = :id",
             ['id' => $competitionId],
         );
+    }
+
+    /**
+     * API v1's list of waiting results (hidden results P2): a result waiting for a round names the round and its event
+     * to a co-puzzler only while the event is public - its tracker keeps seeing the round they picked.
+     */
+    public function testApiV1HiddenResultsNameNoDraftEvent(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = $connection->fetchAssociative(
+            'SELECT c.id, c.name FROM competition c INNER JOIN competition_round r ON r.competition_id = c.id WHERE r.id = :id',
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+        self::assertIsArray($event);
+        self::assertIsString($event['id']);
+        self::assertIsString($event['name']);
+        $id = HiddenResultApiCanary::saveWaiting($browser, $connection, PlayerFixture::PLAYER_REGULAR, [PlayerFixture::PLAYER_WITH_FAVORITES], ['hidden_until_round_id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        self::assertStringContainsString($event['name'], HiddenResultApiCanary::listOf($browser, PlayerFixture::PLAYER_WITH_FAVORITES), 'No canary: the event is not named.');
+
+        $this->setDraft(self::COMPETITION, $event['id'], true);
+
+        $content = HiddenResultApiCanary::listOf($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertStringContainsString($id, $content);
+        self::assertStringNotContainsString($event['name'], $content);
+        self::assertStringNotContainsString($event['id'], $content);
+        self::assertStringNotContainsString(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $content);
+        self::assertStringContainsString(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, HiddenResultApiCanary::listOf($browser, PlayerFixture::PLAYER_REGULAR));
     }
 
     private function setDraft(string $table, string $id, bool $isDraft): void

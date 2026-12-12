@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\HiddenResults;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\MessageHandler\ReleaseHiddenResultHandler;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
@@ -23,6 +25,9 @@ use SpeedPuzzling\Web\Value\SolvingTimeSource;
  */
 final class HiddenResultPayloadParityTest extends TestCase
 {
+    private const string ID = '018d0099-0000-7000-8000-000000000001';
+    private const string PUZZLE = '018d0003-0000-0000-0000-000000000001';
+
     /**
      * Fields the release gives itself, never stored in the payload
      */
@@ -113,6 +118,134 @@ final class HiddenResultPayloadParityTest extends TestCase
         self::assertEquals($payload, $back);
         self::assertSame(HiddenResultPayload::VERSION, $stored['v']);
         self::assertSame(['private/hidden-results/p/i/0.jpg', 'private/hidden-results/p/i/1.jpg'], $back->storedPaths());
+    }
+
+    /**
+     * API v1 keeps the add message it would have dispatched (HiddenResultPayload::fromAddMessage()): the release must
+     * dispatch exactly that message again - every field, whatever its value, except those given at the release.
+     *
+     * @return iterable<string, array{AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime}>
+     */
+    public static function apiAddMessages(): iterable
+    {
+        $finishedAt = new DateTimeImmutable('2026-10-12T00:00:00+00:00');
+
+        yield 'finished, every field set' => [new AddPuzzleSolvingTime(
+            timeId: Uuid::fromString(self::ID),
+            userId: 'auth0|someone',
+            puzzleId: self::PUZZLE,
+            competitionId: '018d0002-0000-0000-0000-000000000001',
+            time: '41:13',
+            comment: 'Testing the event puzzle',
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['#ABC123', 'A guest'],
+            finishedAt: $finishedAt,
+            firstAttempt: true,
+            unboxed: true,
+            roundId: '018d0005-0000-0000-0000-000000000001',
+            teamName: 'The Corners',
+            firstTryResolution: FirstTryResolution::MoveHere,
+            createdVia: SolvingTimeSource::Api,
+            duplicateConfirmed: true,
+            paceConfirmedExpectedSeconds: 2400,
+            seriesId: '018d0006-0000-0000-0000-000000000001',
+        )];
+
+        yield 'finished, as the API sends it' => [new AddPuzzleSolvingTime(
+            timeId: Uuid::fromString(self::ID),
+            userId: 'auth0|someone',
+            puzzleId: self::PUZZLE,
+            competitionId: null,
+            time: '1:02:03',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+            createdVia: SolvingTimeSource::Api,
+        )];
+
+        yield 'unfinished, every field set' => [new AddUnfinishedPuzzleSolvingTime(
+            timeId: Uuid::fromString(self::ID),
+            userId: 'auth0|someone',
+            puzzleId: self::PUZZLE,
+            competitionId: '018d0002-0000-0000-0000-000000000001',
+            piecesPlaced: 479,
+            totalTime: '1:10:05',
+            comment: 'Ran out of time',
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['#ABC123'],
+            finishedAt: $finishedAt,
+            firstAttempt: true,
+            unboxed: true,
+            roundId: '018d0005-0000-0000-0000-000000000001',
+            teamName: 'The Corners',
+            firstTryResolution: FirstTryResolution::MoveHere,
+            createdVia: SolvingTimeSource::Api,
+            seriesId: '018d0006-0000-0000-0000-000000000001',
+            timeLimitMinutes: 60,
+        )];
+
+        yield 'unfinished, stopped at the limit' => [new AddUnfinishedPuzzleSolvingTime(
+            timeId: Uuid::fromString(self::ID),
+            userId: 'auth0|someone',
+            puzzleId: self::PUZZLE,
+            competitionId: null,
+            piecesPlaced: 300,
+            totalTime: null,
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+            roundId: '018d0005-0000-0000-0000-000000000001',
+            createdVia: SolvingTimeSource::Api,
+        )];
+    }
+
+    #[DataProvider('apiAddMessages')]
+    public function testTheApisAddMessageIsReleasedAsItWas(AddPuzzleSolvingTime|AddUnfinishedPuzzleSolvingTime $message): void
+    {
+        // Stored and read back, as the row keeps it for weeks
+        $stored = json_decode((string) json_encode(HiddenResultPayload::fromAddMessage($message)->toArray()), true);
+        self::assertIsArray($stored);
+
+        $released = ReleaseHiddenResultHandler::addMessage(self::ID, $message->userId, $message->puzzleId, HiddenResultPayload::fromArray($stored), null);
+
+        self::assertEquals($message, $released);
+    }
+
+    /**
+     * The form and the API keep the same payload for the same result: the form's own fields (the photo row, "Show to
+     * others", custom values) aside, a payload the API builds is one the form could have built.
+     */
+    public function testTheApiFillsTheSameFieldsTheFormFills(): void
+    {
+        $payload = HiddenResultPayload::fromAddMessage(new AddPuzzleSolvingTime(
+            timeId: Uuid::fromString(self::ID),
+            userId: 'auth0|someone',
+            puzzleId: self::PUZZLE,
+            competitionId: null,
+            time: '41:13',
+            comment: 'Same result',
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['#ABC123'],
+            finishedAt: new DateTimeImmutable('2026-10-12T00:00:00+00:00'),
+            firstAttempt: true,
+            unboxed: false,
+            createdVia: SolvingTimeSource::Api,
+        ))->toArray();
+
+        self::assertSame(HiddenResultKind::Finished->value, $payload['kind']);
+        self::assertSame(SolvingTimeSource::Api->value, $payload['created_via']);
+        self::assertNull($payload['photo_refs']);
+        self::assertNull($payload['photos_public']);
+        self::assertNull($payload['cover']);
+        self::assertSame([], $payload['photos']);
+        self::assertEquals(new \stdClass(), $payload['custom_values']);
+        self::assertSame(array_keys((new HiddenResultPayload(HiddenResultKind::Finished, null, null, [], null))->toArray()), array_keys($payload));
     }
 
     public function testAnUnknownVersionIsNeverGuessed(): void

@@ -307,7 +307,8 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   15 min, a tip any time; one unanswered question per puzzle and asker; a tip needs a solve (checked when written).
 - **One predicate** `PuzzleQaRules` (puzzle approved + not secret, not deleted, author not hidden, the shadow rule: an
   answer whose author the ASKER blocks is shown to its author only and notifies nobody) for section, list, question,
-  card and bell; private authors "Hidden Puzzler" with no id (`PrivateProfileAccess`).
+  card and bell; private authors "Hidden Puzzler" with no id (`PrivateProfileAccess`); while shown, the private
+  profile help says so (`forms.private_profile_help_qa`).
 - **Guests read anonymously** (Jan 2026-12-11, doc "As built: the guest view"): `PuzzleQaRules::sqlGuestShown()` =
   rules 1, 2, 4 (no author exception) + a live author public by own setting; tips, and questions with ≥ 1 such answer
   (answers only under such a question) - everything else left out, never masked. `PuzzleQaGuestEntry` has no author,
@@ -332,7 +333,9 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   `puzzle_qa_link_controller.js`, a page elsewhere), the ask / tip / edit form (site modal; the apps' native modal -
   `NativePathConfiguration::QA_FORM_ROUTES`, success → `/refresh_historical_location`), the feed card
   (`home_feed/cards/question.html.twig`, first page of All and Following, ≤ 2, done state in place, the apps' refresh
-  `hub_feed_question_state`). Every POST answers `PuzzleQaResponder` (stream: section + entry items + question body
+  `hub_feed_question_state`), "Your questions and tips" `puzzle_qa_mine` (`/my-questions`: "Asked to you" =
+  `GetQuestionsForYou::recentFor()`, the card's rows over 30 days; own entries `GetPuzzleQa::mine()` with Delete
+  `from=mine` → 303 back; linked from Edit profile). Every POST answers `PuzzleQaResponder` (stream: section + entry items + question body
   morphed + card done state + modal closed + toast).
 - **Bell** `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target
   `notification.target_puzzle_qa_entry_id`, one UNION branch reusing the comment columns, one `socialRowsShown()` arm);
@@ -345,8 +348,8 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   viewer whose statuses say solved), never `puzzle_statuses` alone (a relay leg or a time waiting for verification).
 - **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
   `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 7, list 10,
-  guest list 4, guest question 2, Home + 1, bell + 0), `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping,
-  PrivateProfile, Blocklist - each with a guest case - and HomeFeed), `GetPuzzleIdsForSitemapTest`,
+  guest list 4, guest question 2, `/my-questions` 6, Home + 1, bell + 0), `MyPuzzleQaTest`, `PrunePuzzleQaEntriesTest`,
+  the canaries (HtmlEscaping, PrivateProfile, Blocklist - each with a guest case - and HomeFeed), `GetPuzzleIdsForSitemapTest`,
   `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy section "Questions and tips about puzzles" LIVE
   since 2026-12-11 (Jan: before the reveal); the guest view matches it.
 

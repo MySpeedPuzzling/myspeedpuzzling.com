@@ -90,6 +90,17 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
 
         $state = $this->measure($browser, '/en/hub/feed/question/state?ids=' . $question);
         self::assertSame(3, $state, 'the apps\' card refresh');
+
+        // "Your questions and tips" - PLAYER_WITH_STRIPE has the routed question in "Asked to you" and an own tip
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO puzzle_qa_entry (id, kind, puzzle_id, player_id, language, content, created_at) VALUES (gen_uuid_v7(), 'tip', :puzzle, :p, 'en', 'Own budget tip', " . TestClock::SQL_NOW . ')',
+            ['puzzle' => self::PUZZLE, 'p' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $page = $this->measure($browser, '/en/my-questions');
+        self::assertStringContainsString('Own budget tip', (string) $browser->getResponse()->getContent(), 'no own entry - no canary');
+        self::assertStringContainsString('Budget question?', (string) $browser->getResponse()->getContent(), 'nothing asked to the player - no canary');
+        // account, profile, the own entries, "Asked to you" (the feed mutes read inside it), the layout's 2 badges
+        self::assertSame(6, $page, 'Your questions and tips');
     }
 
     /**

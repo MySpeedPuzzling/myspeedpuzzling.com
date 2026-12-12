@@ -2701,9 +2701,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringContainsString('Can you help a puzzler?', $bell);
             $home = $this->get($browser, '/en/hub');
             self::assertStringContainsString('id="feed-question-' . $question . '"', $home, 'The member has no question card on Home - it is no canary.');
+            $asked = $this->get($browser, '/en/my-questions');
+            self::assertStringContainsString('id="qa-asked-' . $question . '"', $asked, 'Her question is not in the member\'s "Asked to you" - it is no canary.');
 
             foreach (
                 [
+                'the member\'s "Asked to you"' => $asked,
                 'the member\'s bell' => $bell,
                 'the puzzle page' => $this->get($browser, '/en/puzzle/' . $puzzle),
                 'the Q&A page' => $this->get($browser, '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=tips'),

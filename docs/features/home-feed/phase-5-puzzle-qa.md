@@ -398,6 +398,7 @@ A small own-data page ([D-mine](#decisions)), linked from Features options and f
 help: the player's own questions (with their state line and answer counts), answers and tips, newest first, with Delete;
 and **"Asked to you"** - the questions routed to the player in the last 30 days (the same rows the feed card uses, past
 its 14 days), so a routed solver finds an older ask again. Two statements, 20 a page each. Private, `noindex`.
+**Built 2026-12-12** - "As built: Your questions and tips, the private help" below.
 
 ### The feed card (`templates/home_feed/cards/question.html.twig` - the one partial)
 
@@ -744,7 +745,7 @@ route, `PuzzleQaGateTest` reads them from the router; own stateless CSRF id `puz
 | Secret / unapproved puzzles | no section, no route answers, no card, no bell row, no push, never named | gate tests + `PuzzleQaGateTest` (`testASecretPuzzleIsClosedOnEverySurface`: the ask, tip, list and question routes, the puzzle page, the Home card, the bell row; **the push is not covered yet**) |
 | Drafts / unapproved events | no Q&A statement reads `competition`, `competition_series` or `organization`; none prints an event name | `DraftVisibilityCoverageTest` scans every file that reads those tables, so a later join fails it until it embeds the rule or is listed with a reason; stated in the rule file |
 | Home's feed | the card carries the question id only, never a player id | `HomeFeedCanaryTest` (a private asker masked on Home and the Following chip, absent on a content chip; a block either way and a feed mute take it away) |
-| User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip: the ask / tip / answer streams, the puzzle page, the Home card, the Q&A list, the question page, the asked / has-answers / answered / helpful bell rows; **not built: the push body and the report e-mail**) |
+| User text | auto-escape + `nl2br`; bell rows escape by hand | `HtmlEscapingCanaryTest` (a `<script>` question, answer and tip: the ask / tip / answer streams, the puzzle page, the Home card, the Q&A list, the question page, `/my-questions` (both parts), the asked / has-answers / answered / helpful bell rows; **not built: the push body and the report e-mail**) |
 | Members-only | none - free for everybody (no `_benefits.html.twig` change) | - |
 | SEO / guest page | guests get one count line, the same for every guest; no Q&A text, no avatars → the own picture stays the only preview candidate | `PuzzleDetailControllerTest` (guest markup has no Q&A text, no player name / id / code; `testThePuzzlesOwnPictureIsTheOnlyPreviewCandidate` green) |
 | Routing state never reveals | the asker sees "Sent to puzzlers…", never a number or who | `PrivateProfileCanaryTest` (a private solver routed - the asker's pages carry no count, id or name) |
@@ -768,7 +769,7 @@ same request with `FEED_QA` off, the Q&A pages exactly. Flag-off numbers are tod
 | Ask POST | - | planned ≤ 30 incl. transaction control (not pinned) |
 | Answer POST | - | planned ≤ 20 (not pinned) |
 | `RoutePuzzleQuestion` wave 2 (worker) | - | planned ≤ 5 + 2 per receiver (not pinned) |
-| `puzzle_qa_mine` | - | not built |
+| `puzzle_qa_mine` | - | **6** (account, profile, the own entries, "Asked to you" with the feed mutes read inside it, the layout's 2 badges) |
 
 **Plans on production sizes** (read-only `EXPLAIN`, before the switch-on): the routing statement on the puzzle with the
 most solvers, `sectionOf` on the busiest puzzle, the notifications branch with the heaviest reader, the badge arm. A
@@ -1136,9 +1137,10 @@ plans (`EXPLAIN`) are in `docs/TODO.md`. Production's `MESSENGER_TRANSPORT_DSN` 
   the asker and the answer's author - what the asker is shown.
 - **An old link** with a merged-away puzzle answers **302**, private and no-store (a merge is reversible).
 
-**Not built in this branch** (`docs/TODO.md`): "Your questions and tips" (`/my-questions`), the data download's
-`puzzle_qa` section (built 2026-12-11 with the guest view), the `private_profile_help` variant (the Android `questions` channel followed 2026-12-12). Not run:
-the device walk (step 5) and the sandbox routing walk.
+**Not built in this branch** (`docs/TODO.md`): everything listed here followed later - the data download's
+`puzzle_qa` section (2026-12-11 with the guest view), the Android `questions` channel (2026-12-12), "Your questions and
+tips" (`/my-questions`) and the `private_profile_help` variant (2026-12-12, "As built: Your questions and tips, the
+private help"). Not run: the device walk (step 5) and the sandbox routing walk.
 
 **Planned tests not built** (`docs/TODO.md`; the guards named in "Read-side rules and canary tests" above that rely on
 them are marked there): `PuzzleQaNotificationsTest` (the bell rows' rules on their own - covered in part by
@@ -1159,6 +1161,56 @@ the coverage lists, `PushComposerTest`; after the review: `PuzzleQaQueryBudgetTe
 a day, 10 answers in 10 minutes - in-memory limiters of production's shape), `PrunePuzzleQaEntriesTest` (tombstone,
 removal, the cascade), the secret puzzle on every surface (`PuzzleQaGateTest`), and in `PuzzleQaTest` the answer's
 15-minute window, the tombstones, the card's limits and "Add your tip" with the gate's "solved".
+
+## As built: Your questions and tips, the private help
+
+Built 2026-12-12 (D-mine, D-private-help). Where it differs from the plan above, this section wins.
+
+**"Your questions and tips"** - `puzzle_qa_mine`, `/{_locale}/my-questions` (`MyPuzzleQaController`,
+`templates/puzzle_qa/mine.html.twig`), the `/my-comments` shape: one path with the locale prefix, a full-page "Show
+more" link per part.
+- **Gate:** 404 while `puzzle_qa_visible()` is false; a guest is sent to sign in (`return` = the page); `private,
+  no-store`, `X-Robots-Tag: noindex` + `noindex, follow`. Listed in `PuzzleQaGateTest` (route + guest rule 302).
+- **"Asked to you" first** (a few rows at most - the caps allow two asks a week - and the part that waits for the
+  player), then **"What you wrote"**. Page 1 shows both; "Show more" continues one part on a page of its own
+  (`?asked=` / `?offset=`, 20 a page), a web back link to page 1 above it.
+- **"Asked to you"** = `GetQuestionsForYou::recentFor(viewerId, offset)`: **the card's statement unchanged** but 30
+  days (`RECENT_DAYS`) instead of 14 and paged - so an ask the player answered, put off with "Not now", or that is
+  settled (the asker's "This helped", 3 answers) is not listed: the page holds what still waits for them. The feed
+  mutes are read inside the statement (`feed_settings.hidden_player_ids`, the `GetOvertakenPlayers` precedent), not by
+  a statement of their own. Rows: the asker (masked = "Hidden Puzzler", no id, code, link or avatar) + muted "asks
+  about" + the puzzle, the question (3 lines), the time and the answer count; the whole row opens the question
+  (`puzzle-qa-link`: the site modal from 992 px on the web, a page elsewhere).
+- **Own entries** = `GetPuzzleQa::mine(playerId, offset)` over the same `columns()` as every Q&A read (the routing
+  state line, answer counts and Helpful counts of what the author is shown), newest first. Left out: deleted entries
+  (a delete from the page takes the row away) and every entry about a puzzle closed now (secret, unapproved). Rules 3-4
+  do not apply to one's own words (a shadowed answer is shown to its author). A row shows the kind ("Your question
+  about" / "Your answer about" / "Your tip for") + the puzzle, the player's own text, the items, the state line, then
+  **Open** (question → its page, answer → its question's page at the answer, tip → the tips pane) and **Delete** -
+  **never the question behind an own answer or its asker** (no hidden/masked rules to carry for that row).
+- **Delete** reuses `puzzle_qa_delete` (CSRF `puzzle_qa`, the kind's confirm, the apps' native destructive confirm)
+  with `from=mine` + `return`: back to the page with a 303 whatever the kind (Turbo asks every form submit for a
+  stream; the stream has no target on this page, and a deleted question's usual way is the puzzle page).
+- **Links:** Edit profile's Features options (always while Q&A is shown - "Asked to you" can hold rows without any own
+  entry, so no query decides it) and the end of the "Ask me about puzzles I solved" help (the row's help translated in
+  the template, `help_html`).
+- **Platforms:** one template; the Q&A pages' look (an edge-to-edge white block on the grey band below 460 px, a white
+  card with the soft shadow from 460 px, a reading width from 992 px). The apps push it like any page - class C (always
+  fresh: it holds Delete forms and counts that move), no path-configuration entry; Delete confirms natively
+  (`data-native-confirm-style="destructive"`). iOS / Android Back is the shells'; the web back link only on a
+  continuation page.
+- **Budget:** 6 statements (`PuzzleQaQueryBudgetTest`).
+
+**`private_profile_help` variant** - `forms.private_profile_help_qa` (6 locales): today's text plus "Your comments,
+questions, answers and tips are shown as Hidden Puzzler too." - chosen by `PlayerVisibilityFormType`'s option
+`puzzle_qa_visible` (= `PuzzleQaFeature::isVisible()`), so everybody else keeps today's text.
+
+**Tests:** `MyPuzzleQaTest` (own entries newest first and only the own; Delete of a tip and a question from the page
+with a stream Accept → 303 back; paging; "Asked to you" 30 days, past the card's 14, a private asker masked, a block
+either way takes the ask away, answered / dismissed asks left out; a secret puzzle's entries left out; guest → sign-in;
+dark = 404 and no Edit profile links; the help variant on and off), `PuzzleQaGateTest`, `PuzzleQaQueryBudgetTest`, the
+canaries (`HtmlEscapingCanaryTest` both parts, `PrivateProfileCanaryTest` the member's "Asked to you",
+`BlocklistCanaryTest` an ask that reached the blocker before the block).
 
 ## Phone web: the third toggle
 
@@ -1214,7 +1266,7 @@ link. The rows keep the signed-in layout with the avatar column taken out by one
 | `puzzle_qa_question` | an answered question a guest is shown: the page (or the modal frame if asked) with the answers, the sign-in line, no composer; **every other id** (unknown, unanswered, deleted, private, closed puzzle) keeps the sign-in redirect - it tells nothing | 2 |
 | Ask / tip forms | sign-in redirect (unchanged) | - |
 | Answer / edit / delete / Helpful | 404 (unchanged) | - |
-| `/my-questions` | not built | - |
+| `/my-questions` | sign-in redirect (`PuzzleQaGateTest`) | - |
 
 `PuzzleQaGateTest::testWhatAGuestMayOpenWhileOn` pins the guest rule of every route (a new route fails until listed).
 

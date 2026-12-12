@@ -1,0 +1,130 @@
+{% extends 'base.html.twig' %}
+{% set hide_comparison_launcher = true %}
+
+{#
+    "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and tips", D-mine - the
+    /my-comments precedent): "Asked to you" first (a few rows at most - the caps allow two asks a week - and the part that
+    waits for the player), then the player's own questions, answers and tips with Open and Delete. The Q&A pages' look
+    on every platform: an edge-to-edge white block on the grey band on a phone (web and apps), a white card with the soft
+    shadow from 460 px; the apps push it like any page (class C - always fresh) and confirm Delete natively. Own rows show
+    only the player's own words and the puzzle - never the question behind an own answer or its asker. A masked asker is
+    "Hidden Puzzler" with no id, code, link or avatar in the DOM.
+#}
+{% block title %}{{ 'puzzle_qa.mine.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block hreflang %}{% endblock %}
+
+{% block content %}
+    {%- set locale = app.request.locale|slice(0, 2) -%}
+    <div class="py-3 qa-page qa-mine">
+        {% if continued and is_web() %}
+            <a class="qa-back" href="{{ path('puzzle_qa_mine') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ 'puzzle_qa.mine.title'|trans }}</a>
+        {% endif %}
+        <h1 class="h3 mb-2">{{ 'puzzle_qa.mine.title'|trans }}</h1>
+        {% if not continued %}
+            <p class="text-muted fs-sm">{{ 'puzzle_qa.mine.intro'|trans }}</p>
+        {% endif %}
+
+        {% if show_asked %}
+            <section class="qa-mine-part" aria-labelledby="qa-mine-asked">
+                <h2 class="qa-mine-title" id="qa-mine-asked">{{ 'puzzle_qa.mine.asked_title'|trans }}</h2>
+                <p class="qa-mine-sub">{{ 'puzzle_qa.mine.asked_intro'|trans }}</p>
+                <div class="qa-card">
+                    {% if asked is empty %}
+                        <p class="qa-empty">{{ 'puzzle_qa.mine.asked_empty'|trans }}</p>
+                    {% else %}
+                        <ol class="qa-list list-unstyled mb-0">
+                            {% for question in asked %}
+                                {%- set asker = question.asker -%}
+                                {%- set masked = asker.isPrivate or asker.playerId is null -%}
+                                <li class="qa-item qa-mine-asked" id="qa-asked-{{ question.questionId }}">
+                                    <div class="qa-head">
+                                        <div class="qa-author">
+                                            {% if masked %}
+                                                <span class="qa-avatar">{{- include('_player_avatar.html.twig', {player_id: null, name: 'secret_puzzler_name'|trans, avatar: null, country_code: null, hidden: true}) -}}</span>
+                                                <span class="qa-name-line"><span class="qa-name" id="qa-asked-a-{{ question.questionId }}">{{ 'secret_puzzler_name'|trans }}</span> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
+                                            {% else %}
+                                                {%- set name = player_display_name(asker.playerName, asker.playerCode) -%}
+                                                <a class="qa-avatar" href="{{ path('player_profile', {playerId: asker.playerId}) }}" tabindex="-1" aria-hidden="true">
+                                                    {{- include('_player_avatar.html.twig', {player_id: asker.playerId, name: name, avatar: asker.playerAvatar, country_code: asker.playerCountry}) -}}
+                                                </a>
+                                                <span class="qa-name-line"><a class="qa-name" id="qa-asked-a-{{ question.questionId }}" href="{{ path('player_profile', {playerId: asker.playerId}) }}">{{ name }}</a> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <p class="qa-text qa-clamp"{% if question.language != locale %} lang="{{ question.language }}"{% endif %}>{{ question.content }}</p>
+                                    <p class="qa-items">
+                                        <time class="qa-time" datetime="{{ question.askedAt|date('c') }}" data-relative-time>{{ question.askedAt|ago }}</time>
+                                        <span class="qa-item-meta"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ question.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': question.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
+                                    </p>
+                                    <a class="stretched-link qa-row-link" href="{{ path('puzzle_qa_question', {puzzleId: question.puzzleId, questionId: question.questionId}) }}" data-controller="puzzle-qa-link" rel="nofollow" aria-labelledby="qa-asked-a-{{ question.questionId }}"><span class="visually-hidden">{{ 'puzzle_qa.open_question'|trans }}</span></a>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                        {% if asked_next is not null %}
+                            <p class="qa-list-more mb-0"><a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_mine', {asked: asked_next}) }}" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a></p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+
+        {% if show_own %}
+            <section class="qa-mine-part" aria-labelledby="qa-mine-own">
+                <h2 class="qa-mine-title" id="qa-mine-own">{{ 'puzzle_qa.mine.own_title'|trans }}</h2>
+                <div class="qa-card">
+                    {% if own is empty %}
+                        <p class="qa-empty">{{ 'puzzle_qa.mine.empty'|trans }}</p>
+                    {% else %}
+                        <ol class="qa-list list-unstyled mb-0">
+                            {% for row in own %}
+                                {%- set entry = row.entry -%}
+                                {%- set kind = entry.kind.value -%}
+                                {%- set icon = {question: 'bi-question-circle', answer: 'bi-chat-left-text', tip: 'bi-lightbulb'}[kind] -%}
+                                {%- if kind == 'question' -%}
+                                    {%- set open_url = path('puzzle_qa_question', {puzzleId: entry.puzzleId, questionId: entry.id}) -%}
+                                {%- elseif kind == 'answer' and entry.questionId is not null -%}
+                                    {%- set open_url = path('puzzle_qa_question', {puzzleId: entry.puzzleId, questionId: entry.questionId}) ~ '#qa-entry-' ~ entry.id -%}
+                                {%- else -%}
+                                    {%- set open_url = path('puzzle_qa_list', {puzzleId: entry.puzzleId, kind: 'tips'}) -%}
+                                {%- endif -%}
+                                <li class="qa-item qa-mine-own" id="qa-mine-{{ entry.id }}">
+                                    <p class="qa-mine-about"><i class="bi {{ icon }}" aria-hidden="true"></i> <span class="qa-verb">{{ ('puzzle_qa.mine.kind.' ~ kind)|trans }}</span> <a class="qa-mine-puzzle" href="{{ path('puzzle_detail', {puzzleId: entry.puzzleId}) }}">{{ row.puzzleName }}</a></p>
+                                    <p class="qa-text"{% if entry.language != locale %} lang="{{ entry.language }}"{% endif %}>{{ entry.content|nl2br }}</p>
+                                    <p class="qa-items">
+                                        <time class="qa-time" datetime="{{ entry.createdAt|date('c') }}" data-relative-time>{{ entry.createdAt|ago }}</time>
+                                        {%- if kind == 'question' %}
+                                            <span class="qa-item-meta"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ entry.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': entry.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
+                                            {%- if entry.helpedAsker %}
+                                                <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.has_helpful_answer'|trans }}</span></span>
+                                            {%- endif -%}
+                                        {%- elseif entry.helpfulCount > 0 %}
+                                            <span class="qa-item-meta"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span>{{ 'puzzle_qa.helpful_count'|trans({'%count%': entry.helpfulCount}) }}</span></span>
+                                        {%- endif -%}
+                                        {%- if entry.isEdited %} <span class="qa-edited">{{ 'puzzle_qa.edited'|trans }}</span>{% endif -%}
+                                    </p>
+                                    {%- set state = entry.routingState() -%}
+                                    {% if state is not null %}
+                                        <p class="qa-state"><i class="bi {{ state == 'nobody' ? 'bi-info-circle' : 'bi-send' }}" aria-hidden="true"></i> {{ ('puzzle_qa.state.' ~ state)|trans }}</p>
+                                    {% endif %}
+                                    <div class="qa-mine-actions">
+                                        <a class="btn btn-outline-secondary btn-sm" href="{{ open_url }}"{% if kind != 'tip' %} data-controller="puzzle-qa-link"{% endif %} rel="nofollow">{{ 'puzzle_qa.mine.open'|trans }}</a>
+                                        <form method="post" action="{{ path('puzzle_qa_delete', {entryId: entry.id}) }}" data-turbo-confirm="{{ ('puzzle_qa.delete_confirm.' ~ kind)|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_qa.delete'|trans }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('puzzle_qa') }}">
+                                            <input type="hidden" name="from" value="mine">
+                                            <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'puzzle_qa.delete'|trans }}</button>
+                                        </form>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                        {% if own_next is not null %}
+                            <p class="qa-list-more mb-0"><a class="btn btn-outline-secondary btn-sm" href="{{ path('puzzle_qa_mine', {offset: own_next}) }}" rel="nofollow">{{ 'puzzle_qa.show_more'|trans }}</a></p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaResponder;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -59,6 +60,14 @@ final class DeletePuzzleQaEntryController extends AbstractController
 
         if ($this->isCsrfTokenValid('puzzle_qa', $request->request->getString('_token'))) {
             $this->messageBus->dispatch(new DeletePuzzleQaEntry($entry->id->toString(), $viewer->playerId));
+        }
+
+        // From "Your questions and tips": back there, whatever the kind - the page has none of the stream's targets (Turbo
+        // asks for a stream on every form submit), and a question's way back to the puzzle page would leave the list
+        if ($request->request->getString('from') === 'mine') {
+            $back = ReturnUrl::tryFrom($request->request->getString('return'));
+
+            return PuzzleQaResponder::private(new RedirectResponse($back !== null ? (string) $back : $this->generateUrl('puzzle_qa_mine'), Response::HTTP_SEE_OTHER));
         }
 
         // A deleted question: back to the puzzle's section from wherever it was deleted (its own page, the modal, the

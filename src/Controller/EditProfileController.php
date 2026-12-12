@@ -161,7 +161,10 @@ final class EditProfileController extends AbstractController
 
         $editVisibilityFormData = PlayerVisibilityFormData::fromPlayerProfile($player);
 
-        $editVisibilityForm = $this->createForm(PlayerVisibilityFormType::class, $editVisibilityFormData);
+        $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
+        $editVisibilityForm = $this->createForm(PlayerVisibilityFormType::class, $editVisibilityFormData, [
+            'puzzle_qa_visible' => $puzzleQaVisible,
+        ]);
         $editVisibilityForm->handleRequest($request);
 
         if ($editVisibilityForm->isSubmitted() && $editVisibilityForm->isValid()) {
@@ -188,7 +191,6 @@ final class EditProfileController extends AbstractController
         // feed_settings ("faster" is always there)
         $reactionsShown = $this->reactionsVisibility->forViewer();
         $commentsShown = $this->commentsVisibility->forViewer();
-        $puzzleQaVisible = $this->puzzleQaFeature->isVisible();
 
         $feedSettings = $this->feedSettingsRepository->find($player->playerId);
         $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;

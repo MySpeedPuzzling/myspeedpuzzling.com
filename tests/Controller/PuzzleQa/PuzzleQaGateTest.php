@@ -47,6 +47,7 @@ final class PuzzleQaGateTest extends WebTestCase
 
         return [
             'puzzle_qa_list' => ['GET', "/en/puzzle/{$puzzle}/tips-and-questions"],
+            'puzzle_qa_mine' => ['GET', '/en/my-questions'],
             'puzzle_qa_question' => ['GET', "/en/puzzle/{$puzzle}/questions/{$entry}"],
             'puzzle_qa_ask' => ['GET', "/en/puzzle/{$puzzle}/questions/ask"],
             'puzzle_qa_tip' => ['GET', "/en/puzzle/{$puzzle}/tip"],
@@ -124,7 +125,7 @@ final class PuzzleQaGateTest extends WebTestCase
     /**
      * With the flag on, a guest reads (docs/features/home-feed/phase-5-puzzle-qa.md "As built: the guest view"): the
      * Q&A page; the question page for an answered question (an unknown one is the sign-in redirect - next test); the ask
-     * and tip forms send a guest to sign in; every write is a 404. route => expected status
+     * and tip forms and "Your questions and tips" send a guest to sign in; every write is a 404. route => expected status
      *
      * @return array<string, int>
      */
@@ -132,6 +133,7 @@ final class PuzzleQaGateTest extends WebTestCase
     {
         return [
             'puzzle_qa_list' => 200,
+            'puzzle_qa_mine' => 302,
             'puzzle_qa_question' => 302,
             'puzzle_qa_ask' => 302,
             'puzzle_qa_tip' => 302,

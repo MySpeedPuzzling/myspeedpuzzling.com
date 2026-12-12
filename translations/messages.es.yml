@@ -568,6 +568,7 @@
   "global_search_placeholder": "Buscar puzzle o jugador..."
   "private_profile": "Perfil privado"
   "private_profile_help": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto: tu nombre nunca se relaciona con tus resultados. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
+  "private_profile_help_qa": "Tus tiempos se muestran de forma anónima, como Puzzlero Oculto: tu nombre nunca se relaciona con tus resultados. Tus comentarios, preguntas, respuestas y consejos también se muestran como Puzzlero Oculto. Tu nombre sigue apareciendo donde actúas en persona: anuncios del mercado, valoraciones, mensajes, préstamos y solicitudes de funciones. Puedes elegir jugadores que podrán ver tu nombre junto con tus resultados."
   "clear_ean": "Borrar"
   "ean_nudge": "Escanea el código de barras y la próxima persona con esta caja encontrará el puzzle con un solo escaneo."
   "ean_nudge_karma": "Ganas karma por ello."
@@ -20127,6 +20128,19 @@ online_join:
         answer: "Responder"
 
 puzzle_qa:
+    mine:
+        title: "Tus preguntas y consejos"
+        intro: "Lo que preguntaste, respondiste y compartiste como consejo sobre puzzles, y las preguntas que te enviaron. Aquí puedes eliminar todo lo que escribiste."
+        asked_title: "Preguntas para ti"
+        asked_intro: "Preguntas sobre puzzles que has completado, enviadas en los últimos 30 días y que aún esperan ayuda."
+        asked_empty: "Ahora mismo no te espera ninguna pregunta."
+        own_title: "Lo que escribiste"
+        empty: "Todavía no has hecho ninguna pregunta, ni respondido ninguna, ni añadido un consejo."
+        open: "Abrir"
+        kind:
+            question: "Tu pregunta sobre"
+            answer: "Tu respuesta sobre"
+            tip: "Tu consejo para"
     title: "Consejos y preguntas"
     tips: "Consejos"
     questions: "Preguntas"

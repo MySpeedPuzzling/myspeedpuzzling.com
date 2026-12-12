@@ -609,6 +609,7 @@ forms:
     global_search_placeholder: "Search puzzle or player..."
     private_profile: "Private profile"
     private_profile_help: "Your times are shown anonymously, as a Hidden Puzzler - your name is never connected to your results. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
+    private_profile_help_qa: "Your times are shown anonymously, as a Hidden Puzzler - your name is never connected to your results. Your comments, questions, answers and tips are shown as Hidden Puzzler too. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. You can choose players who may see your name together with your results."
     add_puzzle_to_collection:
         collection: "Collection"
         collection_help: "Choose existing collection or add the new collection name."
@@ -20380,6 +20381,19 @@ online_join:
         answer: "Answer"
 
 puzzle_qa:
+    mine:
+        title: "Your questions and tips"
+        intro: "What you asked, answered and shared as tips about puzzles, and the questions sent to you. You can delete anything you wrote here."
+        asked_title: "Asked to you"
+        asked_intro: "Questions about puzzles you solved, sent to you in the last 30 days and still waiting for help."
+        asked_empty: "No questions are waiting for you right now."
+        own_title: "What you wrote"
+        empty: "You haven't asked a question, answered one or added a tip yet."
+        open: "Open"
+        kind:
+            question: "Your question about"
+            answer: "Your answer about"
+            tip: "Your tip for"
     title: "Tips and questions"
     tips: "Tips"
     questions: "Questions"

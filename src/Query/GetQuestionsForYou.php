@@ -24,6 +24,13 @@ readonly final class GetQuestionsForYou
     public const int CARD_DAYS = 14;
     public const int CARDS = 2;
     public const int RETIRED_AT = 3;
+    // "Asked to you" on "Your questions and tips" (puzzle_qa_mine): the card's rows, but RECENT_DAYS back and paged
+    public const int RECENT_DAYS = 30;
+    public const int RECENT_PAGE = 20;
+
+    // The asker muted in the feed: from the caller's :muted list, or read from the viewer's own feed_settings row
+    private const string MUTED_PARAMETER = 'NOT (:muted::jsonb @> jsonb_build_array(CAST(q.player_id AS TEXT)))';
+    private const string MUTED_SETTINGS = 'NOT EXISTS (SELECT 1 FROM feed_settings fs WHERE fs.player_id = CAST(:viewer AS UUID) AND fs.hidden_player_ids @> jsonb_build_array(LOWER(CAST(q.player_id AS TEXT))))';
 
     public function __construct(
         private Connection $database,
@@ -40,9 +47,27 @@ readonly final class GetQuestionsForYou
      */
     public function forViewer(string $viewerId, array $hiddenPlayerIds): array
     {
-        $rows = $this->database->executeQuery($this->sql('', true), [
-            ...$this->parameters($viewerId),
+        $rows = $this->database->executeQuery($this->sql('', self::MUTED_PARAMETER, 'LIMIT ' . self::CARDS), [
+            ...$this->parameters($viewerId, self::CARD_DAYS),
             'muted' => json_encode(array_map('strtolower', $hiddenPlayerIds), JSON_THROW_ON_ERROR),
+        ])->fetchAllAssociative();
+
+        return array_map(self::fromRow(...), $rows);
+    }
+
+    /**
+     * "Asked to you" on "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and
+     * tips"): the card's rows - every rule the same - over the last RECENT_DAYS instead of CARD_DAYS, newest first,
+     * RECENT_PAGE a page plus one to tell whether there is more, so a routed solver finds an older ask again. ONE
+     * statement: the feed mutes are read inside it (feed_settings), not by a statement of their own.
+     *
+     * @return list<QuestionForYou>
+     */
+    public function recentFor(string $viewerId, int $offset): array
+    {
+        $limit = 'LIMIT ' . (self::RECENT_PAGE + 1) . ' OFFSET ' . max(0, $offset);
+        $rows = $this->database->executeQuery($this->sql('', self::MUTED_SETTINGS, $limit), [
+            ...$this->parameters($viewerId, self::RECENT_DAYS),
         ])->fetchAllAssociative();
 
         return array_map(self::fromRow(...), $rows);
@@ -63,20 +88,19 @@ readonly final class GetQuestionsForYou
         }
 
         $list = implode(', ', array_map(static fn (string $id): string => "'{$id}'::uuid", array_slice($ids, 0, self::CARDS)));
-        $rows = $this->database->executeQuery($this->sql(" AND q.id IN ({$list})", false), [
-            ...$this->parameters($viewerId),
+        $rows = $this->database->executeQuery($this->sql(" AND q.id IN ({$list})", self::MUTED_PARAMETER, ''), [
+            ...$this->parameters($viewerId, self::CARD_DAYS),
             'muted' => '[]',
         ])->fetchAllAssociative();
 
         return array_map(static fn (array $row): string => is_string($row['question_id']) ? $row['question_id'] : '', $rows);
     }
 
-    private function sql(string $extra, bool $limited): string
+    private function sql(string $extra, string $notMuted, string $limit): string
     {
         $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
         $askerPrivate = $this->privateProfileAccess->sqlIsPrivate('asker');
         $answerShown = PuzzleQaRules::sqlShown('ans', 'CAST(:viewer AS UUID)', ' AND NOT EXISTS (SELECT 1 FROM user_block own_block WHERE own_block.blocker_id = CAST(:viewer AS UUID) AND own_block.blocked_id = ans.player_id)');
-        $limit = $limited ? 'LIMIT ' . self::CARDS : '';
         $retiredAt = self::RETIRED_AT;
 
         return <<<SQL
@@ -114,7 +138,7 @@ WHERE a.player_id = CAST(:viewer AS UUID)
     AND a.dismissed_at IS NULL
     AND q.deleted_at IS NULL
     AND {$open}
-    AND NOT (:muted::jsonb @> jsonb_build_array(CAST(q.player_id AS TEXT)))
+    AND {$notMuted}
     AND NOT EXISTS (
         SELECT 1 FROM user_block ub
         WHERE (ub.blocker_id = CAST(:viewer AS UUID) AND ub.blocked_id = q.player_id)
@@ -139,14 +163,14 @@ SQL;
     /**
      * @return array<string, string>
      */
-    private function parameters(string $viewerId): array
+    private function parameters(string $viewerId, int $days): array
     {
         $now = $this->clock->now();
 
         return [
             'viewer' => $viewerId,
             'now' => $now->format('Y-m-d H:i:s'),
-            'since' => $now->modify('-' . self::CARD_DAYS . ' days')->format('Y-m-d H:i:s'),
+            'since' => $now->modify('-' . $days . ' days')->format('Y-m-d H:i:s'),
         ];
     }
 

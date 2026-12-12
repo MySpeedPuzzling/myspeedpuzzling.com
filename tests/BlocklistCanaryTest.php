@@ -796,6 +796,26 @@ final class BlocklistCanaryTest extends WebTestCase
             $asked = $connection->fetchFirstColumn('SELECT player_id::text FROM puzzle_question_ask');
             self::assertNotContains(self::BLOCKER, $asked);
 
+            // "Your questions and tips": an ask that reached the blocker before the block (routing never crosses one
+            // after it) leaves their "Asked to you" - the bystander, asked the same way, still has it
+            $blockedQuestion = $connection->fetchOne("SELECT id::text FROM puzzle_qa_entry WHERE kind = 'question' AND player_id = :p", ['p' => self::BLOCKED]);
+            self::assertIsString($blockedQuestion);
+            foreach ([self::BLOCKER, self::BYSTANDER] as $receiver) {
+                $connection->executeStatement(
+                    'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . ', 1) ON CONFLICT DO NOTHING',
+                    ['q' => $blockedQuestion, 'p' => $receiver],
+                );
+            }
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', '/en/my-questions');
+            self::assertStringContainsString('Question of the blocked player', (string) $browser->getResponse()->getContent(), 'The bystander has no ask - it is no canary.');
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', '/en/my-questions');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Question of the blocked player', $content, '/en/my-questions');
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, '/en/my-questions');
+
             // A guest ("As built: the guest view"): the blocked side's answer to the blocker's question is shadowed for
             // guests too (no author exception), a bystander's answer is shown
             $browser->request('POST', '/en/puzzle/' . $puzzle . '/questions/ask', ['_token' => 'csrf-token', 'text' => 'Question of the blocker', 'language' => 'en'], server: $origin);

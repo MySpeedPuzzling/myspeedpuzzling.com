@@ -136,7 +136,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Sandbox walk of the routing loop with `FEED_QA=1` (the 8 steps in the plan's "Rollout")
 - [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - not run in the build
 - [x] Step 0 weighted by page views - superseded 2026-12-12: Q&A is live, the week check below counts the real share of questions that hit the nobody line, and the 60 / 120-day window is decided with that
-- [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the `private_profile_help` variant (D-private-help), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
+- [x] "Your questions and tips" (`/my-questions`, D-mine) - 2026-12-12, phase doc "As built: Your questions and tips, the private help"
+- [x] The `private_profile_help` variant (D-private-help) - 2026-12-12, same section
+- [ ] Not built in v1 of the build: the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
 - [x] Android channel `questions` in `PushNotifications.kt` (2026-12-12, default importance like comments; next app build) - `AndroidPushChannelsTest` pins a channel for every push category
 - [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
 - [x] Routing cost: production `EXPLAIN ANALYZE` 2026-12-12 (read-only, empty ask log) on the two most-solved puzzles (6,207 / 6,125 results, 2,115 solvers, 1,474 active): **134-153 ms**, all buffers hit - no pre-limit needed (phase doc "Statement budget")

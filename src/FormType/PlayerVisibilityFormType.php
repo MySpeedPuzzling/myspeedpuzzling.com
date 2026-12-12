@@ -23,7 +23,9 @@ final class PlayerVisibilityFormType extends AbstractType
         $builder->add('isPrivate', CheckboxType::class, [
             'label' => 'forms.private_profile',
             'required' => false,
-            'help' => 'forms.private_profile_help',
+            // Where puzzle Q&A is shown (FEED_QA), the help also names comments, questions, answers and tips
+            // (docs/features/home-feed/phase-5-puzzle-qa.md "Private players", D-private-help); nothing else changes
+            'help' => $options['puzzle_qa_visible'] === true ? 'forms.private_profile_help_qa' : 'forms.private_profile_help',
         ]);
     }
 
@@ -31,6 +33,8 @@ final class PlayerVisibilityFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => PlayerVisibilityFormData::class,
+            'puzzle_qa_visible' => false,
         ]);
+        $resolver->setAllowedTypes('puzzle_qa_visible', 'bool');
     }
 }

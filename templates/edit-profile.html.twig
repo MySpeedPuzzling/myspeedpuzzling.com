@@ -52,6 +52,11 @@
                 {% if has_own_comments|default(false) %}
                     <p class="fs-sm mb-0"><a class="text-decoration-underline" href="{{ path('result_comments_mine') }}" data-testid="edit-profile-my-comments"><i class="bi bi-chat me-1" aria-hidden="true"></i>{{ 'result_comments.mine.title'|trans }}</a></p>
                 {% endif %}
+                {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and tips"): always while Q&A is shown -
+                   "Asked to you" can hold rows without any own entry, so no query decides it #}
+                {% if puzzle_qa_visible() %}
+                    <p class="fs-sm mb-0"><a class="text-decoration-underline" href="{{ path('puzzle_qa_mine') }}" data-testid="edit-profile-my-questions"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>{{ 'puzzle_qa.mine.title'|trans }}</a></p>
+                {% endif %}
 
                 <p class="mt-3 mb-0">
                     <input type="submit" name="submit" value="{{ 'forms.save'|trans }}" class="btn btn-primary" />
@@ -93,7 +98,13 @@
                 {{ form_row(messaging_settings_form.notifyFaster) }}
                 {% if messaging_settings_form.askMeQuestions is defined %}
                     {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md): being asked = Customize feed's "Questions for you" #}
-                    {{ form_row(messaging_settings_form.askMeQuestions) }}
+                    {#- Its help ends with a link to "Your questions and tips" (translated here, so the theme prints it as is) -#}
+                    {{ form_row(messaging_settings_form.askMeQuestions, {
+                        label: 'edit_profile.ask_me_questions'|trans,
+                        help: ('edit_profile.ask_me_questions_help'|trans|e) ~ ' <a class="text-decoration-underline" href="' ~ path('puzzle_qa_mine') ~ '" data-testid="edit-profile-my-questions-help">' ~ ('puzzle_qa.mine.title'|trans|e) ~ '</a>',
+                        help_html: true,
+                        translation_domain: false,
+                    }) }}
                     {{ form_row(messaging_settings_form.notifyQuestionAnswers) }}
                 {% endif %}
                 {% if messaging_settings_form.contentDigestFrequency is defined %}

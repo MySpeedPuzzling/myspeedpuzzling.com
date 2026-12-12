@@ -576,6 +576,7 @@ puzzle_result:
   "global_search_placeholder": "Hledat puzzle nebo hráče..."
   "private_profile": "Skrytý profil"
   "private_profile_help": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler - vaše jméno nebude nikdy spojeno s vašimi výsledky. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
+  "private_profile_help_qa": "Vaše časy se zobrazují anonymně, jako Utajený Puzzler - vaše jméno nebude nikdy spojeno s vašimi výsledky. Jako Utajený Puzzler se zobrazují i vaše komentáře, otázky, odpovědi a tipy. Jméno je dál vidět tam, kde vystupujete osobně: nabídky na marketplace, hodnocení, zprávy, půjčování a návrhy funkcí. Můžete si vybrat hráče, kteří vaše jméno a výsledky uvidí."
   "add": "Přidat"
   "back": "Zpět"
   "clear": "Vymazat"
@@ -20122,6 +20123,19 @@ online_join:
         answer: "Odpovědět"
 
 puzzle_qa:
+    mine:
+        title: "Tvoje otázky a tipy"
+        intro: "Na co ses ptal(a), na co jsi odpověděl(a) a jaké tipy jsi k puzzle přidal(a), i otázky poslané tobě. Cokoli, co jsi napsal(a), tady můžeš smazat."
+        asked_title: "Otázky pro tebe"
+        asked_intro: "Otázky k puzzle, která jsi složil(a), poslané ti za posledních 30 dní, které pořád čekají na pomoc."
+        asked_empty: "Teď na tebe nečeká žádná otázka."
+        own_title: "Co jsi napsal(a)"
+        empty: "Zatím ses na nic nezeptal(a), nic jsi neodpověděl(a) ani nepřidal(a) tip."
+        open: "Otevřít"
+        kind:
+            question: "Tvoje otázka k"
+            answer: "Tvoje odpověď k"
+            tip: "Tvůj tip k"
     title: "Tipy a otázky"
     tips: "Tipy"
     questions: "Otázky"

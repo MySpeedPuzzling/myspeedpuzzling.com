@@ -10,6 +10,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\Insights\InsightsPuzzleRef;
 use SpeedPuzzling\Web\Results\Insights\PaceHistoryRow;
 use SpeedPuzzling\Web\Results\Insights\PacePoint;
+use SpeedPuzzling\Web\Results\Insights\QualifyingFirstTry;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerBaselineCalculator;
 
 /**
  * The player's own pace history with the solve and puzzle behind every row (improvement curve, forecast) - one
@@ -20,6 +22,7 @@ readonly final class GetInsightsPaceHistory
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
+        private PlayerBaselineCalculator $baselineCalculator,
     ) {
     }
 
@@ -96,6 +99,35 @@ SQL;
             date: new DateTimeImmutable($row['valid_from']),
             firstTries: (int) $row['qualifying_count'],
             paceSeconds: (int) $row['baseline_seconds'],
+        ), $rows);
+    }
+
+    /**
+     * The player's qualifying first attempts (the pace history's own rule, PlayerBaselineCalculator) with their puzzle's
+     * difficulty score, per piece count in solve order - the improvement curve's "on an average puzzle" line. One
+     * statement, player first (custom_pst_player_puzzle_type).
+     *
+     * @return list<QualifyingFirstTry> by piece count, then in solve order (solve moment, logging moment, id)
+     */
+    public function qualifyingFirstTries(string $playerId): array
+    {
+        [$firstAttempts, $parameters, $types] = $this->baselineCalculator->qualifyingFirstAttemptsQuery([$playerId]);
+
+        /** @var list<array{pieces_count: int|string, seconds_to_solve: int|string, solve_date: string, difficulty_score: null|float|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            "SELECT first_attempts.pieces_count, first_attempts.seconds_to_solve, first_attempts.solve_date, pd.difficulty_score
+            FROM ({$firstAttempts}) first_attempts
+            LEFT JOIN puzzle_difficulty pd ON pd.puzzle_id = first_attempts.puzzle_id
+            ORDER BY first_attempts.pieces_count, first_attempts.solve_date, first_attempts.tracked_at, first_attempts.id",
+            $parameters,
+            $types,
+        );
+
+        return array_map(static fn (array $row): QualifyingFirstTry => new QualifyingFirstTry(
+            piecesCount: (int) $row['pieces_count'],
+            solvedAt: new DateTimeImmutable($row['solve_date']),
+            seconds: (int) $row['seconds_to_solve'],
+            difficultyScore: $row['difficulty_score'] !== null ? (float) $row['difficulty_score'] : null,
         ), $rows);
     }
 }

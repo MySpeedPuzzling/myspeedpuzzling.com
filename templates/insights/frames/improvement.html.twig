@@ -1,7 +1,7 @@
 {#
     Lazy frame (InsightsImprovementFrameController): section 15 "Am I getting better, and when did it happen?" - the
     pace curve per piece count from the pace history (ImprovementCurve: biggest jumps with their puzzle, plateau, the
-    typical newcomer's curve at 500 pieces) and the MSP rating over time (RatingOverTime, player_rating_snapshot).
+    pace on a puzzle of average difficulty, the typical newcomer's curve at 500 pieces) and the MSP rating over time (RatingOverTime, player_rating_snapshot).
     Members; free players get the lock with counts.
 
     Variables: context (InsightsFrameContext), frame (InsightsImprovementFrame), main (null|ImprovementCurveSize),
@@ -31,6 +31,13 @@
                 '%count%': main.firstTries,
                 '%change%': (change < 0 ? 'insights.improvement.change.faster' : (change > 0 ? 'insights.improvement.change.slower' : 'insights.improvement.change.same'))|trans({'%percent%': change|abs}),
             })|raw -}}
+            {%- if main.averagePuzzleChange is not null and main.averagePuzzlePoints is not empty -%}
+                {%- set average_change = (main.averagePuzzleChange * 100)|round %} {{ 'insights.improvement.takeaway.average_puzzle'|trans({
+                    '%first%': '<b>' ~ (main.averagePuzzlePoints|first).paceSeconds|puzzlingTime ~ '</b>',
+                    '%now%': '<b>' ~ (main.averagePuzzlePoints|last).paceSeconds|puzzlingTime ~ '</b>',
+                    '%change%': (average_change < 0 ? 'insights.improvement.change.faster' : (average_change > 0 ? 'insights.improvement.change.slower' : 'insights.improvement.change.same'))|trans({'%percent%': average_change|abs}),
+                })|raw }}
+            {%- endif -%}
             {%- if main.typicalChange is not null %} {{ 'insights.improvement.takeaway.typical'|trans({'%percent%': (-main.typicalChange * 100)|round}) }}{% endif -%}
             {%- if main.plateau is not null %} {{ 'insights.improvement.takeaway.plateau'|trans({'%date%': main.plateau.since|events_date('yMMMd'), '%count%': main.plateau.firstTries}) }}{% endif -%}
         </p>
@@ -42,9 +49,17 @@
                         {{ render_chart(curve_chart, {role: 'img', 'aria-label': 'insights.improvement.chart_label'|trans({'%pieces%': main.piecesCount})}) }}
                     </div>
                     <div class="ins-legend" aria-hidden="true">
-                        <span><i class="ins-legend__line ins-legend--you"></i>{{ 'insights.improvement.legend.you'|trans({'%pieces%': main.piecesCount}) }}</span>
+                        {% if main.averagePuzzlePoints is not empty %}
+                            <span><i class="ins-legend__line ins-legend--you"></i>{{ 'insights.improvement.legend.average_puzzle'|trans }}</span>
+                            <span><i class="ins-legend__line ins-legend--you-soft"></i>{{ 'insights.improvement.legend.you'|trans({'%pieces%': main.piecesCount}) }}</span>
+                        {% else %}
+                            <span><i class="ins-legend__line ins-legend--you"></i>{{ 'insights.improvement.legend.you'|trans({'%pieces%': main.piecesCount}) }}</span>
+                        {% endif %}
                         {% if main.typicalCurve|length >= 2 %}<span><i class="ins-legend__line ins-legend--ref"></i>{{ 'insights.improvement.legend.typical'|trans }}</span>{% endif %}
                     </div>
+                    {% if main.averagePuzzlePoints is not empty %}
+                        <p class="ins-note" data-testid="insights-improvement-average-note">{{ (main.typicalFromAveragePuzzle ? 'insights.improvement.note_average_typical' : 'insights.improvement.note_average')|trans }}</p>
+                    {% endif %}
                 {% endif %}
 
                 {% if others is not empty %}

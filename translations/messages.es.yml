@@ -12176,7 +12176,7 @@ insights:
         drill:
             title: "{1}%segment%: 1 resultado, el más rápido frente a tu ritmo habitual primero|[0,Inf[%segment%: %count% resultados, los más rápidos frente a tu ritmo habitual primero"
             more: "{1}y 1 más|[0,Inf[y %count% más"
-        note: "Cada fila compara esos resultados con tu ritmo habitual de aquel momento, sin la dificultad del puzzle ni tu progreso. La barra es el rango probable: una barra corta significa que estamos seguros, una larga, aún no. Las filas con menos de 5 resultados no aparecen, y una fila solo se convierte en punto fuerte o débil cuando todo su rango queda más allá de ±1,5 % y se basa en 10 resultados."
+        note: "0 es tu propio ritmo habitual, no el de otros puzzleros. Cada tiempo se compara primero con la mediana de tiempos en solitario del puzzle (eso quita la dificultad), luego con el centro de tus propios primeros intentos de unos 2 meses y medio antes y después, así también se quita tu progreso; una repetición se compara con lo que sueles ganar al repetir. La barra es el rango probable: una barra corta significa que estamos seguros, una larga, aún no. Las filas con menos de 5 resultados no aparecen, y una fila solo se convierte en punto fuerte o débil cuando todo su rango queda más allá de ±1,5 % y se basa en 10 resultados."
     skill_group:
         brand: "Marca"
         pieces: "Número de piezas"
@@ -12307,6 +12307,7 @@ insights:
             title: "¿Te frena una pausa?"
             text: "{0}Tu ritmo tras las pausas, cada día de la semana y según el momento del día.|{1}Tu ritmo tras las pausas, cada día de la semana y según el momento del día - 1 de tus resultados llegó tras una pausa de dos semanas o más.|]1,Inf[Tu ritmo tras las pausas, cada día de la semana y según el momento del día - %count% de tus resultados llegaron tras una pausa de dos semanas o más."
         note_logged: "El momento del día es cuando registraste un resultado el mismo día en que lo armaste."
+        note_baseline: "0 % es tu propio ritmo habitual, no el de otros puzzleros: la misma comparación que en puntos fuertes y débiles. + significa más rápido que lo habitual, − más lento."
         note_no_zone: "Configura tu zona horaria para ver tu ritmo según el momento del día."
         set_zone: "Configurar la zona horaria"
     break:
@@ -12577,6 +12578,7 @@ insights:
             curve: "Tu ritmo en %pieces% piezas pasó de %first% a %now% en %count% primeros intentos: %change%."
             typical: "El puzzlero típico es un %percent% % más rápido tras los mismos primeros intentos."
             plateau: "Se mantiene dentro de un 2 % desde el %date% (%count% primeros intentos)."
+            average_puzzle: "En un puzzle de dificultad media pasó de %first% a %now%: %change%."
         change:
             faster: "un %percent% % más rápido"
             slower: "un %percent% % más lento"
@@ -12585,6 +12587,9 @@ insights:
         legend:
             you: "Tu ritmo (%pieces% piezas)"
             typical: "Puzzlero típico desde el mismo punto de partida"
+            average_puzzle: "Tu ritmo en un puzzle de dificultad media"
+        note_average: "Tu ritmo es el centro de tus primeros intentos con este número de piezas, así que una racha de puzzles fáciles o difíciles lo mueve. La línea continua quita la dificultad de cada puzzle: es tu ritmo en un puzzle de dificultad media (los puzzles aún sin dificultad no cuentan en ella)."
+        note_average_typical: "Tu ritmo es el centro de tus primeros intentos con este número de piezas, así que una racha de puzzles fáciles o difíciles lo mueve. La línea continua quita la dificultad de cada puzzle: es tu ritmo en un puzzle de dificultad media (los puzzles aún sin dificultad no cuentan en ella). El puzzlero típico empieza donde empieza la línea continua."
         other_sizes: "Otros números de piezas"
         size_meta: "{0}%first% → %now%|{1}%first% → %now% · 1 primer intento|]1,Inf[%first% → %now% · %count% primeros intentos"
         jumps:

@@ -63,6 +63,47 @@ final class InsightsRowsPreparerTest extends TestCase
         self::assertContains(InsightsSituation::SecondOfTheDay, $rows[2]->situations());
     }
 
+    public function testARepeatIsComparedWithYourOwnUsualRepeatGain(): void
+    {
+        // Everybody gains 10 % on a second attempt; this player gains nothing on six boxed repeats
+        $factors = LearningFactors::fromGlobalRatios([500 => [1 => ['ratio' => 0.9, 'sample_size' => 100]]]);
+        $results = [];
+
+        for ($i = 0; $i < 6; $i++) {
+            $results[] = InsightsTestResults::result(['seconds' => 3000, 'days_ago' => 70 - $i]);
+        }
+
+        for ($i = 0; $i < 6; $i++) {
+            $results[] = InsightsTestResults::result(['seconds' => 3000, 'days_ago' => 50 - $i, 'firstAttempt' => false, 'attempt' => 2]);
+        }
+
+        // An unboxed repeat is another discipline: it takes the correction, it does not set it
+        $results[] = InsightsTestResults::result(['seconds' => 1500, 'days_ago' => 40, 'firstAttempt' => false, 'attempt' => 2, 'unboxed' => true]);
+
+        $rows = (new InsightsRowsPreparer())->prepare($results, $factors, null);
+
+        // Against the community a repeat is 1 ÷ 0.9 = 11 % slower; the own gain (shrunk by 6 / 14) takes most of it out
+        $own = exp(log(1 / 0.9) * 6 / 14);
+        self::assertEqualsWithDelta(1.0, $rows[0]->residual, 1e-12, 'a first try keeps its residual');
+        self::assertEqualsWithDelta(1 / 0.9 / $own, $rows[6]->residual, 1e-9);
+        self::assertEqualsWithDelta(0.5 / 0.9 / $own, $rows[12]->residual, 1e-9);
+    }
+
+    public function testFewRepeatsKeepTheCommunityYardstick(): void
+    {
+        $factors = LearningFactors::fromGlobalRatios([500 => [1 => ['ratio' => 0.9, 'sample_size' => 100]]]);
+        $results = [InsightsTestResults::result(['seconds' => 3000, 'days_ago' => 60])];
+
+        // Four repeats: below ShrunkEffect's 5, no own gain
+        for ($i = 0; $i < 4; $i++) {
+            $results[] = InsightsTestResults::result(['seconds' => 3000, 'days_ago' => 50 - $i, 'firstAttempt' => false, 'attempt' => 2]);
+        }
+
+        $rows = (new InsightsRowsPreparer())->prepare($results, $factors, null);
+
+        self::assertEqualsWithDelta(1 / 0.9, $rows[1]->residual, 1e-12);
+    }
+
     public function testSolveDaysBreaksAndTheTimeYouLogged(): void
     {
         $sameDay = InsightsTestResults::result(['days_ago' => 5]);

@@ -79,12 +79,18 @@ readonly final class SkillMapBuilder
         $bySituation = [];
 
         foreach (InsightsSituation::cases() as $situation) {
-            $bySituation[$situation->value] = [];
+            if ($situation !== InsightsSituation::Repeats) {
+                $bySituation[$situation->value] = [];
+            }
         }
 
         foreach ($rated as $row) {
             foreach ($row->situations() as $situation) {
-                $bySituation[$situation->value][] = $row;
+                // A repeat's residual is against your own repeat gain (InsightsRowsPreparer::ownRepeatGains()), so a
+                // "Repeats" row would be "about usual" by construction - the learning curve answers that question
+                if (isset($bySituation[$situation->value])) {
+                    $bySituation[$situation->value][] = $row;
+                }
             }
         }
 

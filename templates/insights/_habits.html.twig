@@ -63,6 +63,7 @@
                         <p class="ins-listh mt-3">{{ 'insights.habits.time_of_day'|trans }}</p>
                         {{ include('insights/_pace_bars.html.twig', {buckets: habits.timesOfDay, prefix: 'insights.time_of_day.', range: break_range, testid: 'insights-time-of-day'}) }}
                     {% endif %}
+                    <p class="ins-note" data-testid="insights-habits-baseline">{{ 'insights.habits.note_baseline'|trans }}</p>
                 {% endif %}
             </div>
         </div>

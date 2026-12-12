@@ -24,7 +24,7 @@ use SpeedPuzzling\Web\Value\InsightsLazyPart;
  *
  * Statements on a cache miss, whatever the player's size (pinned by InsightsFramesBudgetTest): the cache key 1, plus
  * rating ≤ 8 (free) / ≤ 10 (member: + forecast), shelf picks 1 (free) / ≤ 6 (member), re-solve radar ≤ 4, pairs &
- * teams ≤ 4, improvement 1 (free) / 2 (member: + rating over time); the top row = rating + shelf under one key. Parts
+ * teams ≤ 4, improvement 1 (free) / 3 (member: + the first tries of the "on an average puzzle" line + rating over time); the top row = rating + shelf under one key. Parts
  * resting on predictions (shelf, re-solve, top) cost nothing with predictions off. A hit costs only the key.
  *
  * A free player's part is built for the counts of its lock only (the template never renders more); the forecast and
@@ -160,7 +160,7 @@ readonly final class InsightsFrames
             self::part(InsightsLazyPart::Improvement),
             ['filters' => self::filters(InsightsLazyPart::Improvement, $criteria), 'member' => $isMember, 'day' => $now->format('Y-m-d')],
             function () use ($playerId, $criteria, $isMember, $now): InsightsImprovementFrame {
-                $curve = $this->improvementCurve->build($playerId);
+                $curve = $this->improvementCurve->build($playerId, withAveragePuzzle: $isMember);
 
                 return new InsightsImprovementFrame(
                     new ImprovementCurveResult(array_values(array_filter(

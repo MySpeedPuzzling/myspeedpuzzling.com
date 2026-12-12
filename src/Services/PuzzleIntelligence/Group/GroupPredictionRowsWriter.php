@@ -112,7 +112,8 @@ readonly final class GroupPredictionRowsWriter
         foreach ($batch as [$i, $live]) {
             $source = $live ? TimePredictionSource::Live : TimePredictionSource::Reconstructed;
 
-            foreach ([PredictorKind::Group, PredictorKind::GroupBaseline] as $predictor) {
+            // The reference is the same for every version: v3 writes no copy of v2's `group_baseline` rows
+            foreach ($modelVersion >= 3 ? [PredictorKind::Group] : [PredictorKind::Group, PredictorKind::GroupBaseline] as $predictor) {
                 $values = self::row($set, $replay, $i, $predictor, $source, $computedAt, $modelVersion);
                 $predictionTuples[] = '(' . implode(', ', array_fill(0, count($values), '?')) . ')';
                 array_push($predictionParams, ...$values);

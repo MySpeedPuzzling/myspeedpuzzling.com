@@ -22,14 +22,18 @@ use SpeedPuzzling\Web\Value\GroupModelParameters;
  * fit, so every variant (v1, v2, v2 without a part) is measured on exactly the same results. Only "rough" / "firm"
  * (v2's flag) depends on the variant.
  *
- * Variants: `v1`, `v2` (every v2 part on), `shipped` (v2 without GroupPredictionModel::KILLED_PARTS), each optionally
- * followed by `-<part>` for every part switched off (`v2-puzzle-sizes`).
+ * Variants: `v1`, `v2` (every v2 part on), `shipped` (v2 without GroupPredictionModel::KILLED_PARTS), `v3` (the shipped
+ * v2 corrected by model v3's terms, without GroupPredictionModel::V3_KILLED_PARTS - README "Model v3"), each optionally
+ * followed by `-<part>` for every part switched off (`v2-puzzle-sizes`, `v3-corr_team`).
  */
 final class GroupPredictionEvaluator
 {
     public const int RELIABILITY_MINIMUM_RESULTS = 8;
 
     public const string SHIPPED = 'shipped';
+
+    /** The slices over first tries and repeats together, in the order they are printed after "all" */
+    public const array OVERALL_DIMENSIONS = ['size', 'unknown members', 'guest'];
 
     /** The slices' dimensions in the order they are printed */
     private const array DIMENSIONS = ['size', 'experience', 'unknown members', 'knowers', 'difficulty', 'event', 'own earlier time', 'rough'];
@@ -57,18 +61,22 @@ final class GroupPredictionEvaluator
             'v1' => ['version' => 1, 'off' => array_values(array_unique([...$parts, ...$extraOff]))],
             'v2' => ['version' => 2, 'off' => array_values(array_unique([...$parts, ...$extraOff]))],
             self::SHIPPED => ['version' => GroupPredictionModel::MODEL_VERSION, 'off' => array_values(array_unique([...GroupPredictionModel::KILLED_PARTS, ...$parts, ...$extraOff]))],
-            default => throw new InvalidArgumentException(sprintf('Unknown variant %s - v1, v2 or %s, then -<part>…', $spec, self::SHIPPED)),
+            'v3' => ['version' => 3, 'off' => array_values(array_unique([...GroupPredictionModel::KILLED_PARTS, ...GroupPredictionModel::V3_KILLED_PARTS, ...$parts, ...$extraOff]))],
+            default => throw new InvalidArgumentException(sprintf('Unknown variant %s - v1, v2, %s or v3, then -<part>…', $spec, self::SHIPPED)),
         };
     }
 
     /**
      * @param list<string> $off
      * @param null|array<string, array{0: int, 1: int, 2: int, 3: int, 4: int}> $live time id => stored live prediction (seconds: centre, 50 % low, 50 % high, 80 % low, 80 % high)
+     * @param null|GroupModelParameters $v2Base a version 3 variant: the v2 fit of the same cut and v2 parts to correct (v2 is not fitted again - the same base)
      * @return array{parameters: GroupModelParameters, groups: array<string, array<string, null|int|float>>, reliability: array<string, array<string, null|int|float>>, live: array<string, array<string, null|int|float>>}
      */
-    public function evaluate(GroupResultSet $set, float $cut, null|float $until, float $tau, array $off = [], int $modelVersion = GroupPredictionModel::MODEL_VERSION, null|array $live = null, bool $reliability = true): array
+    public function evaluate(GroupResultSet $set, float $cut, null|float $until, float $tau, array $off = [], int $modelVersion = GroupPredictionModel::MODEL_VERSION, null|array $live = null, bool $reliability = true, null|GroupModelParameters $v2Base = null): array
     {
-        $parameters = $this->model->fit($set, $cut, $tau, $off, $modelVersion);
+        $parameters = $modelVersion >= 3 && $v2Base !== null
+            ? $this->model->correctFrom($set, $cut, $v2Base, $off)
+            : $this->model->fit($set, $cut, $tau, $off, $modelVersion);
         $replay = $this->model->replay($set, $parameters);
         $ownEarlier = self::ownEarlier($set);
 
@@ -149,6 +157,9 @@ final class GroupPredictionEvaluator
         $prefix = $set->first[$i] ? 'first' : 'repeats';
         $slices = [
             'all',
+            'size ' . min(4, $set->members[$i]) . ($set->members[$i] >= 4 ? '+' : ''),
+            'unknown members ' . ($set->unknown[$i] >= 2 ? '2+' : (string) $set->unknown[$i]),
+            'guest ' . ($set->guests($i) > 0 ? 'yes' : 'no'),
             $set->first[$i] ? 'first tries' : 'repeats',
             $prefix . ': size ' . GroupPredictionModel::sizeLabel($set->members[$i]),
             $prefix . ': experience ' . GroupPredictionModel::experienceBucket($replay->experience[$i]),
@@ -182,6 +193,14 @@ final class GroupPredictionEvaluator
 
             if ($group === 'first tries' || $group === 'repeats') {
                 return [$group === 'first tries' ? 1 : 3, 0, $group];
+            }
+
+            if (!str_contains($group, ': ')) {
+                foreach (self::OVERALL_DIMENSIONS as $position => $name) {
+                    if (str_starts_with($group, $name . ' ')) {
+                        return [0, 1 + $position, $group];
+                    }
+                }
             }
 
             [$prefix, $slice] = explode(': ', $group, 2);

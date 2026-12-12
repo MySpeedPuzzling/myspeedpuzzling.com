@@ -27,6 +27,11 @@ namespace SpeedPuzzling\Web\Value;
  *   "kind|band" (low / mid / high); meanAbsoluteZ: the mean |scaled residual| per kind (and band) - the expected error
  *   of a prediction = it × its scale (the "rough" flag)
  * A fit of version 1 has every v2 part off whatever its `off` says (isOn()).
+ *
+ * Model v3 (docs/features/pair-team-predictions/README.md "Model v3"): v2's parameters (the same base, refitted the same
+ * way) plus `correction` (GroupCorrection - explicit terms on v2's residuals, null = v3 is v2) and, with the part
+ * corr_windows, the window's scale factors and quantiles re-fitted around the corrected centre. A fit of version 1 or 2
+ * has every v3 part off and no correction.
  */
 readonly final class GroupModelParameters
 {
@@ -53,7 +58,27 @@ readonly final class GroupModelParameters
     /** The parts version 2 added - always off in a version 1 fit */
     public const array V2_PARTS = [self::PART_SIZES, self::PART_KNOWERS, self::PART_PUZZLE, self::PART_WINDOW_LEVELS, self::PART_CALIBRATION];
 
-    public const array PARTS = [self::PART_SYNERGY, self::PART_DRIFT, self::PART_MEMBER, self::PART_DECAY, self::PART_OFFSETS, self::PART_OWN_REPEAT, self::PART_EVENT, ...self::V2_PARTS];
+    /** Model v3 (GroupCorrection, README "Model v3"): the correction's term groups ... */
+    public const string PART_CORRECTION_PUZZLE = 'corr_puzzle';
+    public const string PART_CORRECTION_VOLUME = 'corr_volume';
+    public const string PART_CORRECTION_SITUATION = 'corr_situation';
+    public const string PART_CORRECTION_TEAM = 'corr_team';
+    public const string PART_CORRECTION_GUESTS = 'corr_guests';
+    public const string PART_CORRECTION_HISTORY = 'corr_history';
+    public const string PART_CORRECTION_INTERACTIONS = 'corr_interactions';
+    public const string PART_CORRECTION_UNRATED = 'corr_unrated';
+    /** ... the shrunk offset per brand × size class ... */
+    public const string PART_CORRECTION_BRAND = 'corr_brand';
+    /** ... and the windows re-fitted around the corrected centre (off = v2's scale and quantiles around it) */
+    public const string PART_CORRECTION_WINDOWS = 'corr_windows';
+
+    /** v3's terms (GroupCorrection::TERMS' parts) */
+    public const array V3_TERM_PARTS = [self::PART_CORRECTION_PUZZLE, self::PART_CORRECTION_VOLUME, self::PART_CORRECTION_SITUATION, self::PART_CORRECTION_TEAM, self::PART_CORRECTION_GUESTS, self::PART_CORRECTION_HISTORY, self::PART_CORRECTION_INTERACTIONS, self::PART_CORRECTION_UNRATED];
+
+    /** The parts version 3 added - always off in a version 1 or 2 fit */
+    public const array V3_PARTS = [...self::V3_TERM_PARTS, self::PART_CORRECTION_BRAND, self::PART_CORRECTION_WINDOWS];
+
+    public const array PARTS = [self::PART_SYNERGY, self::PART_DRIFT, self::PART_MEMBER, self::PART_DECAY, self::PART_OFFSETS, self::PART_OWN_REPEAT, self::PART_EVENT, ...self::V2_PARTS, ...self::V3_PARTS];
 
     /**
      * @param list<string> $off
@@ -94,12 +119,17 @@ readonly final class GroupModelParameters
         public array $calibration = [],
         public array $meanAbsoluteZ = [],
         public array $scaleBands = [],
+        public null|GroupCorrection $correction = null,
     ) {
     }
 
     public function isOn(string $part): bool
     {
         if ($this->modelVersion < 2 && in_array($part, self::V2_PARTS, true)) {
+            return false;
+        }
+
+        if ($this->modelVersion < 3 && in_array($part, self::V3_PARTS, true)) {
             return false;
         }
 
@@ -134,6 +164,7 @@ readonly final class GroupModelParameters
             'calibration' => $this->calibration,
             'mean_absolute_z' => $this->meanAbsoluteZ,
             'scale_bands' => $this->scaleBands,
+            'correction' => $this->correction?->toArray(),
         ];
     }
 
@@ -167,6 +198,7 @@ readonly final class GroupModelParameters
             calibration: self::floats($data['calibration'] ?? []),
             meanAbsoluteZ: self::floats($data['mean_absolute_z'] ?? []),
             scaleBands: array_values(self::floats($data['scale_bands'] ?? [])),
+            correction: self::int($data['model_version'] ?? 0) >= 3 ? GroupCorrection::fromArray($data['correction'] ?? null) : null,
         );
     }
 

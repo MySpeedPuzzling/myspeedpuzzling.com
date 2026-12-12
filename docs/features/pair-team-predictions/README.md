@@ -66,6 +66,58 @@ bucket within ±2 %), new line-ups unbiased (-1 % … +0.4 %), the as-of discipl
   shipping).
 - the evaluator stays read-only and in memory; run it on the dev copy, never on the fixture test database.
 
+## Model v3 - v2 corrected by explicit terms (side by side, never shown, 2026-12-13)
+
+**Why.** A residual lab on production's stored v2 predictions (2026-12-12; 68k rows, trained before 2026-09-15, tested
+on 6,556 results from 2026-10-15) put v2's typical miss (e^MAE − 1) at 13.1 % (first tries 14.3 %, repeats 11.9 %,
+with a guest 15.9 %, teams 4+ 16.9 %), windows calibrated (50 / 79). A LightGBM on everything known as of the result
+reached 12.5 % (−5.1 %); explicit terms with interactions and a brand × size offset 12.9 % (−1.9 %). v3 is those
+explicit terms - the pattern of the solo candidate's v9 (`RepeatCorrectionModel`).
+
+**The model.** ln t̂₃ = ln t̂₂ + a + Σ βⱼ xⱼ + the shrunk offset of the puzzle's brand × size class (2, 3, 4+)
+(`Value\GroupCorrection`, inputs `GroupCorrectionInputs`), every input as of the result (only data strictly before it by
+`(COALESCE(finished_at, tracked_at), tracked_at)`):
+
+| Part (switch) | Terms |
+|---|---|
+| `corr_puzzle` | the picture estimate (0 without one), ln D v2 used, ln pieces |
+| `corr_volume` | ln(1 + the fewest solo results of a registered member before), ln(1 + the most), members with none |
+| `corr_situation` | at an event; a repeat (the lab's "no index" flag was exactly this: stored rows carry `k` only for first tries) |
+| `corr_team` | the pair's/team's earlier v2 residuals, faded (half-life 180 d), Σ w r ÷ (Σ w + 2) - overlaps v2's synergy `s` |
+| `corr_guests` | guests in the pair/team (members without an account - not "unknown", which also counts players without a pace) |
+| `corr_history` | min(earlier results together, 20) ÷ 20; more than 180 days since the previous one |
+| `corr_interactions` | ln D × [4+], ln D × [3], picture × [4+], guests × first try, ln pieces × [4+], first try × [4+], event × [4+] |
+| `corr_unrated` | the puzzle had no difficulty index before (k = 0) - not in the lab's design |
+| `corr_brand` | the shrunk offset per brand × size class (κ from 3 … 1000 on the window's newest quarter; the lab used 50) |
+| `corr_windows` | windows re-fitted around the corrected centre (v2's raking + quantiles); off = v2's scale and quantiles moved with the centre |
+
+The lab's `unboxed` term is left out: unboxed results are not predictable (`NOT_PREDICTABLE_UNBOXED`), so it is 0 on
+every predicted row.
+
+**Fit.** In the daily group job (`GroupModelRecalculator`, VERSIONS `[1, 2, 3]`): on top of the run's v2 fit
+(`GroupPredictionModel::correctFrom()` - v2 is not fitted twice), the v2 replay without windows gives v2's sequential
+centres; `correctionInputs()` walks them in solve order (the team residual from v2's own residuals before each result);
+`GroupCorrectionFitter` fits the terms by Huber (δ 0.15, residuals clipped at ±1, IRLS with early stop) backfitted 3 times
+with the brand × size offsets (≥ 20 results each). Stored in the v3 fit's JSON (`group_prediction_fit` row 3,
+`correction`) - no migration. `replay()` applies it after `predictRow()`: v3 has a centre exactly where v2 has one.
+
+**Inputs.** `GetGroupPredictionResults` gained the puzzle's brand and, per result, the registered members' solo results
+strictly before it (fewest, most, how many had none) - one window count over each member's solo and pair/team results,
+a pair/team result first on the same tuple. `GroupResultSet::$brand` / `$soloMin` / `$soloMax` / `$soloNone` are
+optional: a set without them replays v2 bit for bit (`GroupCorrectionTest`).
+
+**Never shown.** `MODEL_VERSION` stays 2: `predictRow()`, the forward path (`GroupLineUpEstimateSource`,
+`GroupForwardInputs` - every fit reader pins `MODEL_VERSION`), the frozen `group_shown` rows and Insights read v2 only.
+v3 exists only as the daily job's `group` rows of model_version 3 (no `group_baseline` copy - the reference is the same
+for every version). No request-time cost.
+
+**Evaluation and verdict:** [`evaluation.md`](./evaluation.md) "Model v3". `evaluate-group-predictions` variants `v3`,
+`v3-<part>`, `--v3-ablation` (shipped v2, v3, v3 without each part - one v2 fit per cut shared), `--compare` (the
+typical miss per slice side by side). `V3_KILLED_PARTS` = the parts the ablation killed.
+
+**Flip rule (proposed, not decided):** v3 beats v2 on both cuts (2026-09-01, 2026-10-01), no slice worse beyond noise,
+50 % / 80 % hits within ±2 points of v2's. Then live v3 rows for two weeks before anything shown changes.
+
 ## Architecture (planned)
 
 1. **Model v2** (`GroupPredictionModel::MODEL_VERSION` 2, pure, `replay()` and a shared forward calculator).

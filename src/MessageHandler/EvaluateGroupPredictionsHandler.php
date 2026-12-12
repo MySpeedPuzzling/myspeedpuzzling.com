@@ -8,6 +8,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EvaluateGroupPredictions;
 use SpeedPuzzling\Web\Query\GetGroupLivePredictions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionEvaluator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
+use SpeedPuzzling\Web\Value\GroupModelParameters;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupResultSetLoader;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvider;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -42,8 +44,21 @@ readonly final class EvaluateGroupPredictionsHandler
         $splits = [];
 
         foreach ($message->fitBefore as $cut) {
+            // Model v3's variants correct one v2 fit of the cut (the same base for every one of them - fitted once)
+            $v2Base = null;
+
             foreach ($message->variants as $spec) {
                 $variant = GroupPredictionEvaluator::variant($spec, $message->off);
+                $v2Off = array_values(array_unique(array_diff($variant['off'], GroupModelParameters::V3_PARTS)));
+                $shippedOff = array_values(array_unique(array_diff([...GroupPredictionModel::KILLED_PARTS, ...$message->off], GroupModelParameters::V3_PARTS)));
+                sort($v2Off);
+                sort($shippedOff);
+                $sharesBase = $variant['version'] >= 3 && $v2Off === $shippedOff;
+
+                if ($sharesBase && $v2Base === null) {
+                    $v2Base = (new GroupPredictionModel())->fit($set, (float) $cut->getTimestamp(), $tau, $v2Off, 2);
+                }
+
                 $result = $evaluator->evaluate(
                     $set,
                     (float) $cut->getTimestamp(),
@@ -53,6 +68,7 @@ readonly final class EvaluateGroupPredictionsHandler
                     $variant['version'],
                     $live,
                     reliability: $single,
+                    v2Base: $sharesBase ? $v2Base : null,
                 );
                 $splits[$cut->format('Y-m-d')][$spec] = ['parameters' => $result['parameters']->toArray()] + $result;
                 unset($result);

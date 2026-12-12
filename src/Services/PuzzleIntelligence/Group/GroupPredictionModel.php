@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\Group;
 
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\GroupCoordination;
+use SpeedPuzzling\Web\Value\GroupCorrection;
+use SpeedPuzzling\Web\Value\GroupCorrectionInputs;
 use SpeedPuzzling\Web\Value\GroupModelParameters;
 
 /**
@@ -42,12 +44,17 @@ use SpeedPuzzling\Web\Value\GroupModelParameters;
  *   out-of-period factor per slice level (50 % and 80 % apart) from a fit 91 days before the cut replayed on those 91
  *   days - and the "rough" flag: the prediction's expected error (mean |scaled residual| of its kind × its scale) above
  *   ROUGH_ERROR.
+ *
+ * Version 3 (docs/features/pair-team-predictions/README.md "Model v3") - never shown, side by side only: v2 (the same
+ * base, fitted the same way) × e^(correction), GroupCorrection's explicit terms fitted on v2's sequential residuals
+ * (correct(), GroupCorrectionFitter), applied in replay() after predictRow() - predictRow() itself, the forward path and
+ * the frozen shown predictions stay v2 (MODEL_VERSION). Each part switchable (GroupModelParameters::V3_PARTS).
  */
 final class GroupPredictionModel
 {
     public const int MODEL_VERSION = 2;
     /** The versions the daily job fits and writes side by side (v1 until a later step switches) */
-    public const array VERSIONS = [1, 2];
+    public const array VERSIONS = [1, 2, 3];
     /**
      * The fingerprint's own format, never the model version: both versions share group_prediction_input (one row per
      * time) and v1's stored fingerprints (made with version 1 in the hash) must stay valid - a changed one rewrites the
@@ -56,6 +63,8 @@ final class GroupPredictionModel
     public const int FINGERPRINT_FORMAT = 1;
     /** Model v2's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md) - off in the daily v2 fit */
     public const array KILLED_PARTS = [GroupModelParameters::PART_KNOWERS, GroupModelParameters::PART_PUZZLE, GroupModelParameters::PART_CALIBRATION];
+    /** Model v3's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md "Model v3") - off in the daily v3 fit */
+    public const array V3_KILLED_PARTS = [];
     /** H1: sizes from this on share a coordination bucket ("6+") */
     public const int LARGEST_SIZE = 6;
     /** H3 */
@@ -404,7 +413,7 @@ final class GroupPredictionModel
 
         $fitRows = count(array_filter($inFit));
 
-        return self::with($parameters, summary: [
+        $parameters = self::with($parameters, summary: [
             'fit_rows' => $fitRows,
             'fit_first_tries' => count(array_filter($inFit, static fn (bool $fitted, int $i): bool => $fitted && $set->first[$i], ARRAY_FILTER_USE_BOTH)),
             'validation_rows' => count($validation),
@@ -420,6 +429,134 @@ final class GroupPredictionModel
             'calibration_rows' => $calibrationRows,
             'calibration_levels' => count($parameters->calibration),
         ] : []));
+
+        return $modelVersion >= 3 ? $this->correct($set, $cut, $parameters) : $parameters;
+    }
+
+    /**
+     * Model v3 on top of a v2 fit already made with the same cut (the daily job's - the base is the same either way):
+     * relabelled version 3 with v3's parts switched by $off, then corrected.
+     *
+     * @param list<string> $off
+     */
+    public function correctFrom(GroupResultSet $set, float $cut, GroupModelParameters $v2, array $off): GroupModelParameters
+    {
+        return $this->correct($set, $cut, self::relabel($v2, 3, $off, null));
+    }
+
+    /**
+     * v3's correction (GroupCorrection) fitted on the replay of the parameters without one (v2's centres as of each
+     * result, nothing of the result itself) over the results solved before the cut; with corr_windows the windows
+     * re-fitted around the corrected centre (else v2's scale and quantiles stay).
+     */
+    private function correct(GroupResultSet $set, float $cut, GroupModelParameters $parameters): GroupModelParameters
+    {
+        $parameters = self::relabel($parameters, $parameters->modelVersion, $parameters->off, null);
+        $terms = array_keys(array_filter(GroupCorrection::TERMS, static fn (string $part): bool => $parameters->isOn($part)));
+        $withOffsets = $parameters->isOn(GroupModelParameters::PART_CORRECTION_BRAND);
+
+        if ($terms === [] && !$withOffsets) {
+            return $parameters;
+        }
+
+        $replay = $this->replay($set, $parameters, withWindows: false);
+        $design = [];
+        $residuals = [];
+        $groups = [];
+        $solved = [];
+
+        foreach ($this->correctionInputs($set, $replay) as $i => $inputs) {
+            if ($set->solved[$i] >= $cut) {
+                continue;
+            }
+
+            $values = GroupCorrection::terms($inputs);
+            $row = [1.0];
+
+            foreach ($terms as $term) {
+                $row[] = $values[$term];
+            }
+
+            $design[] = $row;
+            $residuals[] = log($set->seconds[$i]) - (float) $replay->centre[$i];
+            $groups[] = $withOffsets ? GroupCorrection::offsetKey($inputs) : null;
+            $solved[] = $set->solved[$i];
+        }
+
+        unset($replay);
+        $correction = (new GroupCorrectionFitter())->fit($terms, $design, $residuals, $groups, $solved, $withOffsets);
+        unset($design, $residuals, $groups, $solved);
+
+        if ($correction === null) {
+            return $parameters;
+        }
+
+        $parameters = self::relabel($parameters, $parameters->modelVersion, $parameters->off, $correction);
+
+        if ($parameters->isOn(GroupModelParameters::PART_CORRECTION_WINDOWS)) {
+            $inFit = [];
+
+            for ($i = 0, $count = $set->count(); $i < $count; $i++) {
+                $inFit[$i] = $set->isPredictable($i) && $set->solved[$i] < $cut;
+            }
+
+            $parameters = $this->fitWindows($set, $this->replay($set, $parameters, withWindows: false), $inFit, $parameters);
+        }
+
+        return self::with($parameters, summary: [...$parameters->summary, ...$correction->summary, 'correction' => implode(' ', array_map(
+            static fn (string $term, float $value): string => sprintf('%s=%.4f', $term, $value),
+            array_keys($correction->coefficients),
+            $correction->coefficients,
+        ))]);
+    }
+
+    /**
+     * Model v3's inputs of every predicted result of a replay (GroupCorrectionInputs), in the order of the solves - each
+     * as of its result: the set's own as-of columns and the pair's/team's earlier residuals against the replay's
+     * centres (v2's - read before any correction moves them), faded and shrunk. Rows without a centre are skipped.
+     *
+     * @return \Generator<int, GroupCorrectionInputs>
+     */
+    public function correctionInputs(GroupResultSet $set, GroupReplay $replay): \Generator
+    {
+        $centres = $replay->centre;
+        $halfLife = GroupCorrection::TEAM_HALF_LIFE_DAYS * self::DAY;
+        /** @var array<int, array{0: float, 1: float, 2: float}> $teams faded weight, faded residual sum, last solve */
+        $teams = [];
+
+        for ($i = 0, $count = $set->count(); $i < $count; $i++) {
+            $centre = $centres[$i];
+
+            if ($centre === null) {
+                continue;
+            }
+
+            $team = $set->team[$i];
+            [$weights, $sum, $last] = $teams[$team] ?? [0.0, 0.0, null];
+            $fade = $last !== null ? 2.0 ** (-max(0.0, $set->solved[$i] - $last) / $halfLife) : 1.0;
+            $weights *= $fade;
+            $sum *= $fade;
+
+            yield $i => new GroupCorrectionInputs(
+                members: $set->members[$i],
+                guests: $set->guests($i),
+                first: $set->first[$i],
+                competition: $set->competition[$i],
+                k: $set->k[$i],
+                imageLog: $set->imageLog[$i],
+                logDifficulty: (float) $replay->logDifficulty[$i],
+                pieces: $set->pieces[$i],
+                soloMin: $set->soloMin[$i] ?? 0,
+                soloMax: $set->soloMax[$i] ?? 0,
+                soloNone: $set->soloNone[$i] ?? 0,
+                teamResidual: $sum / ($weights + GroupCorrection::TEAM_PSEUDO_WEIGHT),
+                experience: $replay->experience[$i],
+                daysSinceTeam: $last !== null ? max(0.0, $set->solved[$i] - $last) / self::DAY : null,
+                brandId: $set->brandIdOf($i),
+            );
+
+            $teams[$team] = [$weights + 1.0, $sum + log($set->seconds[$i]) - $centre, $set->solved[$i]];
+        }
     }
 
     /**
@@ -518,6 +655,21 @@ final class GroupPredictionModel
 
             // The state after it: synergy()'s update, with the result's own residual
             self::addResult($teams, $members, $team, $players, $set->unknown[$i] === 0, log($set->seconds[$i]) - $prediction->base, $set->solved[$i], $parameters);
+        }
+
+        // Model v3: v2's centre (and its window) moved by the correction - as of each result, on v2's own residuals
+        $correction = $parameters->correction;
+
+        if ($correction !== null) {
+            foreach ($this->correctionInputs($set, $replay) as $i => $inputs) {
+                $shift = $correction->shift($inputs);
+                $replay->centre[$i] = (float) $replay->centre[$i] + $shift;
+                $window = $replay->window[$i];
+
+                if ($window !== null) {
+                    $replay->window[$i] = [$window[0] + $shift, $window[1] + $shift, $window[2] + $shift, $window[3] + $shift];
+                }
+            }
         }
 
         return $replay;
@@ -1573,6 +1725,41 @@ final class GroupPredictionModel
             calibration: $calibration ?? $parameters->calibration,
             meanAbsoluteZ: $meanAbsoluteZ ?? $parameters->meanAbsoluteZ,
             scaleBands: $scaleBands ?? $parameters->scaleBands,
+            correction: $parameters->correction,
+        );
+    }
+
+    /**
+     * The same parameters as another version, with other parts off and another correction (null = none).
+     *
+     * @param list<string> $off
+     */
+    private static function relabel(GroupModelParameters $parameters, int $modelVersion, array $off, null|GroupCorrection $correction): GroupModelParameters
+    {
+        return new GroupModelParameters(
+            $modelVersion,
+            $parameters->tau,
+            $off,
+            $parameters->coordination,
+            $parameters->kappaKnown,
+            $parameters->kappaUnknown,
+            $parameters->halfLifeDays,
+            $parameters->memberKappa,
+            $parameters->experienceOffsets,
+            $parameters->sourceOffsets,
+            $parameters->eventOffsets,
+            $parameters->repeatLogRatio,
+            $parameters->scaleFactors,
+            $parameters->quantiles,
+            $parameters->baselineCoordination,
+            $parameters->baselineQuantiles,
+            $parameters->summary,
+            $parameters->puzzleKappa,
+            $parameters->coordinationCurve,
+            $parameters->calibration,
+            $parameters->meanAbsoluteZ,
+            $parameters->scaleBands,
+            $correction,
         );
     }
 }

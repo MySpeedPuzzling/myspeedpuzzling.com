@@ -70,7 +70,8 @@ final class GroupPredictionRowsTest extends KernelTestCase
             FROM solving_time_prediction r JOIN puzzle_solving_time pst ON pst.id = r.time_id
             WHERE r.predictor IN ('group', 'group_baseline') ORDER BY r.time_id, r.predictor, r.model_version
         ");
-        self::assertCount(2 * $versions * $groupResults, $rows, 'Both predictors of every pair/team result, in every version');
+        self::assertCount((2 * $versions - 1) * $groupResults, $rows, 'Both predictors of every pair/team result in every version - v3 without a copy of the reference');
+        self::assertNotContains('3 group_baseline', array_map(static fn (array $row): string => $row['model_version'] . ' ' . $row['predictor'], $rows));
         $pairs = array_map(static fn (array $row): string => $row['time_id'] . ' ' . $row['predictor'], $rows);
         self::assertContains(PuzzleSolvingTimeFixture::TIME_12 . ' group', $pairs);
         self::assertContains(PuzzleSolvingTimeFixture::TIME_12 . ' group_baseline', $pairs);
@@ -112,7 +113,7 @@ final class GroupPredictionRowsTest extends KernelTestCase
 
         self::assertSame(count(GroupPredictionModel::VERSIONS), $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);
         self::assertSame(['live'], $this->sources(PuzzleSolvingTimeFixture::TIME_12));
-        self::assertSame(2 * count(GroupPredictionModel::VERSIONS), $this->number("SELECT COUNT(*) FROM solving_time_prediction WHERE time_id = :id AND predictor IN ('group', 'group_baseline')", ['id' => PuzzleSolvingTimeFixture::TIME_12]));
+        self::assertSame(2 * count(GroupPredictionModel::VERSIONS) - 1, $this->number("SELECT COUNT(*) FROM solving_time_prediction WHERE time_id = :id AND predictor IN ('group', 'group_baseline')", ['id' => PuzzleSolvingTimeFixture::TIME_12]), 'v3 writes no reference row');
 
         // A live row stays live: the next days do not rewrite it
         self::assertSame(0, $this->runJob(new FitGroupPredictionModel(writeRows: true))['times_written']);

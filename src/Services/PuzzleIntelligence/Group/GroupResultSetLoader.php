@@ -53,6 +53,7 @@ readonly final class GroupResultSetLoader
         $teams = [];
         $puzzles = [];
         $players = [];
+        $brands = [];
 
         foreach ($this->getGroupPredictionResults->rows($now) as $row) {
             /** @var list<null|string> $members */
@@ -102,11 +103,17 @@ readonly final class GroupResultSetLoader
                 default => 0,
             };
             $set->fingerprint[] = GroupPredictionModel::fingerprint($row['team_id'], $row['puzzle_id'], $pieces, $solved, $first, $unboxed, $secret);
+            // Model v3's inputs
+            $set->brand[] = $row['brand_id'] !== null ? $brands[$row['brand_id']] ??= count($brands) : -1;
+            $set->soloMin[] = (int) ($row['solo_min'] ?? 0);
+            $set->soloMax[] = (int) ($row['solo_max'] ?? 0);
+            $set->soloNone[] = (int) ($row['solo_none'] ?? 0);
         }
 
         $set->teamIds = array_map(strval(...), array_keys($teams));
         $set->playerIds = array_map(strval(...), array_keys($players));
         $set->puzzleIds = array_map(strval(...), array_keys($puzzles));
+        $set->brandIds = array_map(strval(...), array_keys($brands));
 
         return [$set, $timeline, $difficulty];
     }

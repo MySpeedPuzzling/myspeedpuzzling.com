@@ -394,7 +394,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   (`puzzle_qa_list`), the question page, asking / answering / tips / Helpful, routing a question to the players who
   solved the puzzle, the feed's question card and its Customize kind "Questions for you", the three notification types
   (`PuzzleQuestionAsked`, `PuzzleQuestionAnswered`, `PuzzleAnswerHelpful`) and the `questions` push category, the two
-  switches in Edit profile, the `puzzle_qa_entry` report type (docs/features/home-feed/phase-5-puzzle-qa.md)
+  switches in Edit profile, the `puzzle_qa_entry` report type, "Your questions and tips" (`puzzle_qa_mine`, `/my-questions`,
+  linked from Edit profile) and the `private_profile_help` variant naming comments, questions, answers and tips
+  (docs/features/home-feed/phase-5-puzzle-qa.md)
 - **Flag:** env var `FEED_QA` → parameter `feedQa` (`config/services.php`, default `0` as an `env(...)` parameter -
   **no `.env` line**), bound as `$feedQa` → `PuzzleQaFeature` (`src/Services/PuzzleQa/`): `isVisible()` (the session:
   `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a routed receiver, a notification's reader - no

@@ -725,3 +725,64 @@ $qa-avatar: 28px;
 .hf-question-done .bi {
     color: $primary;
 }
+
+// "Your questions and tips" (templates/puzzle_qa/mine.html.twig): two parts, each a heading on the page and its rows in
+// the Q&A card; own rows have no avatar column (they are all the player's own), so their text starts at the edge
+.qa-mine-part + .qa-mine-part {
+    margin-top: 1.5rem;
+}
+
+.qa-mine-title {
+    margin: 1rem 0 .25rem;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+}
+
+.qa-mine-sub {
+    margin: 0 0 .5rem;
+    color: $gray-700;
+    font-size: .8125rem;
+}
+
+.qa-mine-puzzle {
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+    overflow-wrap: anywhere;
+}
+
+a.qa-mine-puzzle {
+    position: relative;
+    z-index: 1;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+    }
+}
+
+.qa-mine-about {
+    margin: 0;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+
+    > .bi {
+        margin-right: .125rem;
+        color: $primary;
+    }
+}
+
+.qa-mine-own {
+    .qa-text,
+    .qa-items,
+    .qa-state {
+        padding-left: 0;
+    }
+}
+
+.qa-mine-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .625rem;
+}

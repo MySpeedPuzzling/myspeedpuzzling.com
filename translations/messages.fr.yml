@@ -602,6 +602,7 @@
   "global_search_placeholder": "Rechercher puzzle ou joueur..."
   "private_profile": "Profil privé"
   "private_profile_help": "Vos temps sont affichés anonymement, en tant que Puzzleur masqué : votre nom n'est jamais associé à vos résultats. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs autorisés à voir votre nom avec vos résultats."
+  "private_profile_help_qa": "Vos temps sont affichés anonymement, en tant que Puzzleur masqué : votre nom n'est jamais associé à vos résultats. Vos commentaires, questions, réponses et astuces apparaissent aussi en tant que Puzzleur masqué. Votre nom apparaît toujours là où vous agissez en personne : annonces du marché, évaluations, messages, prêts et demandes de fonctionnalités. Vous pouvez choisir des joueurs autorisés à voir votre nom avec vos résultats."
 "comparison":
   "meta":
     "title": "Comparer"
@@ -20179,6 +20180,19 @@ online_join:
         answer: "Répondre"
 
 puzzle_qa:
+    mine:
+        title: "Tes questions et astuces"
+        intro: "Ce que tu as demandé, répondu et partagé comme astuce sur les puzzles, et les questions qui t'ont été envoyées. Tu peux supprimer ici tout ce que tu as écrit."
+        asked_title: "Questions pour toi"
+        asked_intro: "Des questions sur des puzzles que tu as terminés, envoyées ces 30 derniers jours, y compris celles que tu as remises à plus tard. Tes réponses sont dans « Ce que tu as écrit »."
+        asked_empty: "Aucune question pour toi ces 30 derniers jours."
+        own_title: "Ce que tu as écrit"
+        empty: "Tu n'as encore posé aucune question, répondu à aucune ni ajouté d'astuce."
+        open: "Ouvrir"
+        kind:
+            question: "Ta question sur"
+            answer: "Ta réponse sur"
+            tip: "Ton astuce pour"
     title: "Astuces et questions"
     tips: "Astuces"
     questions: "Questions"

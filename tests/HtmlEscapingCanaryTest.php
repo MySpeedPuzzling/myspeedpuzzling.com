@@ -193,6 +193,13 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the Home question card');
             self::assertStringContainsString('Puzzle ' . self::ESCAPED, (string) $browser->getResponse()->getContent(), 'The card does not name its puzzle - no canary.');
 
+            // "Your questions and tips": the routed solver's "Asked to you" names the asker and the puzzle and quotes the
+            // question
+            $crawler = $browser->request('GET', '/en/my-questions');
+            self::assertCount(1, $crawler->filter('#qa-asked-' . $questionId), 'Nothing asked on /my-questions - no canary.');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), '"Asked to you"');
+            self::assertStringContainsString('Puzzle ' . self::ESCAPED, (string) $browser->getResponse()->getContent(), '"Asked to you" does not name its puzzle - no canary.');
+
             // The Q&A list page, both panes
             foreach (['questions', 'tips'] as $pane) {
                 $browser->request('GET', '/en/puzzle/' . $puzzleId . '/tips-and-questions?kind=' . $pane);
@@ -233,6 +240,11 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringContainsString('answered your question about', $content, 'No "answered" row - no canary.');
             $this->assertEscaped($content, 'the "answered" bell row');
+
+            // The asker's own question and tip on "Your questions and tips", with the puzzle's name
+            $crawler = $browser->request('GET', '/en/my-questions');
+            self::assertCount(2, $crawler->filter('.qa-mine-own'), 'No own entries on /my-questions - no canary.');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'own entries on "Your questions and tips"');
 
             // The asker marks the answer "This helped": the answerer's "helpful" row, and the routed solver's "asked" row
             // turns into its "has answers" variant - both name the asker and the puzzle

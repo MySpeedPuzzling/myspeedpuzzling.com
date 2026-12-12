@@ -24,6 +24,13 @@ readonly final class GetQuestionsForYou
     public const int CARD_DAYS = 14;
     public const int CARDS = 2;
     public const int RETIRED_AT = 3;
+    // "Asked to you" on "Your questions and tips" (puzzle_qa_mine): RECENT_DAYS back, paged (recentFor())
+    public const int RECENT_DAYS = 30;
+    public const int RECENT_PAGE = 20;
+
+    // The asker muted in the feed: from the caller's :muted list, or read from the viewer's own feed_settings row
+    private const string MUTED_PARAMETER = 'NOT (:muted::jsonb @> jsonb_build_array(CAST(q.player_id AS TEXT)))';
+    private const string MUTED_SETTINGS = 'NOT EXISTS (SELECT 1 FROM feed_settings fs WHERE fs.player_id = CAST(:viewer AS UUID) AND fs.hidden_player_ids @> jsonb_build_array(LOWER(CAST(q.player_id AS TEXT))))';
 
     public function __construct(
         private Connection $database,
@@ -40,9 +47,30 @@ readonly final class GetQuestionsForYou
      */
     public function forViewer(string $viewerId, array $hiddenPlayerIds): array
     {
-        $rows = $this->database->executeQuery($this->sql('', true), [
-            ...$this->parameters($viewerId),
+        $rows = $this->database->executeQuery($this->sql('', self::MUTED_PARAMETER, 'LIMIT ' . self::CARDS), [
+            ...$this->parameters($viewerId, self::CARD_DAYS),
             'muted' => json_encode(array_map('strtolower', $hiddenPlayerIds), JSON_THROW_ON_ERROR),
+        ])->fetchAllAssociative();
+
+        return array_map(self::fromRow(...), $rows);
+    }
+
+    /**
+     * "Asked to you" on "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and
+     * tips"): the asks of the last RECENT_DAYS (not CARD_DAYS), newest first, RECENT_PAGE a page plus one to tell whether
+     * there is more, so a routed solver finds an older ask again. The card's safety rules all hold (the question live, the
+     * puzzle open, no block either way, the feed mutes, the asker masked) and so does "not answered by the player" (their
+     * answers are on the same page); its "still needs help" rules do not - an ask put off with "Not now" means later, not
+     * never, and a question settled by others (the asker's "This helped", RETIRED_AT answers) stays readable, its
+     * "This helped" told by `helpedAsker`. ONE statement: the feed mutes are read inside it (feed_settings).
+     *
+     * @return list<QuestionForYou>
+     */
+    public function recentFor(string $viewerId, int $offset): array
+    {
+        $limit = 'LIMIT ' . (self::RECENT_PAGE + 1) . ' OFFSET ' . max(0, $offset);
+        $rows = $this->database->executeQuery($this->sql('', self::MUTED_SETTINGS, $limit, stillNeedsHelp: false), [
+            ...$this->parameters($viewerId, self::RECENT_DAYS),
         ])->fetchAllAssociative();
 
         return array_map(self::fromRow(...), $rows);
@@ -63,21 +91,41 @@ readonly final class GetQuestionsForYou
         }
 
         $list = implode(', ', array_map(static fn (string $id): string => "'{$id}'::uuid", array_slice($ids, 0, self::CARDS)));
-        $rows = $this->database->executeQuery($this->sql(" AND q.id IN ({$list})", false), [
-            ...$this->parameters($viewerId),
+        $rows = $this->database->executeQuery($this->sql(" AND q.id IN ({$list})", self::MUTED_PARAMETER, ''), [
+            ...$this->parameters($viewerId, self::CARD_DAYS),
             'muted' => '[]',
         ])->fetchAllAssociative();
 
         return array_map(static fn (array $row): string => is_string($row['question_id']) ? $row['question_id'] : '', $rows);
     }
 
-    private function sql(string $extra, bool $limited): string
+    /**
+     * @param bool $stillNeedsHelp the card's rules (Home, the apps' refresh): not put off with "Not now", not settled by
+     *                             the asker's "This helped" nor by RETIRED_AT answers. "Asked to you" lists those too.
+     */
+    private function sql(string $extra, string $notMuted, string $limit, bool $stillNeedsHelp = true): string
     {
         $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
         $askerPrivate = $this->privateProfileAccess->sqlIsPrivate('asker');
         $answerShown = PuzzleQaRules::sqlShown('ans', 'CAST(:viewer AS UUID)', ' AND NOT EXISTS (SELECT 1 FROM user_block own_block WHERE own_block.blocker_id = CAST(:viewer AS UUID) AND own_block.blocked_id = ans.player_id)');
-        $limit = $limited ? 'LIMIT ' . self::CARDS : '';
         $retiredAt = self::RETIRED_AT;
+        $needsHelp = $stillNeedsHelp ? <<<SQL
+    AND a.dismissed_at IS NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM puzzle_qa_entry ans
+            INNER JOIN puzzle_qa_helpful h ON h.entry_id = ans.id AND h.player_id = q.player_id
+        WHERE ans.question_id = q.id AND ans.deleted_at IS NULL
+    )
+    AND (SELECT COUNT(ans.id) FROM puzzle_qa_entry ans WHERE ans.question_id = q.id AND {$answerShown}) < {$retiredAt}
+SQL : '';
+        // The asker marked an answer the viewer is shown "This helped" - only "Asked to you" can list such a question
+        $helpedAsker = $stillNeedsHelp ? 'false' : <<<SQL
+EXISTS (
+        SELECT 1 FROM puzzle_qa_entry ans
+            INNER JOIN puzzle_qa_helpful h ON h.entry_id = ans.id AND h.player_id = q.player_id
+        WHERE ans.question_id = q.id AND {$answerShown}
+    )
+SQL;
 
         return <<<SQL
 SELECT
@@ -95,6 +143,7 @@ SELECT
     CASE WHEN {$askerPrivate} THEN NULL ELSE asker.avatar END AS asker_avatar,
     CASE WHEN {$askerPrivate} THEN NULL ELSE asker.country END AS asker_country,
     (SELECT COUNT(ans.id) FROM puzzle_qa_entry ans WHERE ans.question_id = q.id AND {$answerShown}) AS answer_count,
+    {$helpedAsker} AS helped_asker,
     (
         SELECT MIN(mine.seconds_to_solve)
         FROM puzzle_solving_time mine
@@ -111,10 +160,9 @@ FROM puzzle_question_ask a
     INNER JOIN player asker ON asker.id = q.player_id
 WHERE a.player_id = CAST(:viewer AS UUID)
     AND a.asked_at >= :since
-    AND a.dismissed_at IS NULL
     AND q.deleted_at IS NULL
     AND {$open}
-    AND NOT (:muted::jsonb @> jsonb_build_array(CAST(q.player_id AS TEXT)))
+    AND {$notMuted}
     AND NOT EXISTS (
         SELECT 1 FROM user_block ub
         WHERE (ub.blocker_id = CAST(:viewer AS UUID) AND ub.blocked_id = q.player_id)
@@ -124,12 +172,7 @@ WHERE a.player_id = CAST(:viewer AS UUID)
         SELECT 1 FROM puzzle_qa_entry mine
         WHERE mine.question_id = q.id AND mine.player_id = CAST(:viewer AS UUID) AND mine.deleted_at IS NULL
     )
-    AND NOT EXISTS (
-        SELECT 1 FROM puzzle_qa_entry ans
-            INNER JOIN puzzle_qa_helpful h ON h.entry_id = ans.id AND h.player_id = q.player_id
-        WHERE ans.question_id = q.id AND ans.deleted_at IS NULL
-    )
-    AND (SELECT COUNT(ans.id) FROM puzzle_qa_entry ans WHERE ans.question_id = q.id AND {$answerShown}) < {$retiredAt}
+{$needsHelp}
     {$extra}
 ORDER BY a.asked_at DESC, q.id DESC
 {$limit}
@@ -139,14 +182,14 @@ SQL;
     /**
      * @return array<string, string>
      */
-    private function parameters(string $viewerId): array
+    private function parameters(string $viewerId, int $days): array
     {
         $now = $this->clock->now();
 
         return [
             'viewer' => $viewerId,
             'now' => $now->format('Y-m-d H:i:s'),
-            'since' => $now->modify('-' . self::CARD_DAYS . ' days')->format('Y-m-d H:i:s'),
+            'since' => $now->modify('-' . $days . ' days')->format('Y-m-d H:i:s'),
         ];
     }
 
@@ -172,6 +215,7 @@ SQL;
             answerCount: is_numeric($row['answer_count']) ? (int) $row['answer_count'] : 0,
             viewerSeconds: is_numeric($row['viewer_seconds']) ? (int) $row['viewer_seconds'] : null,
             askedAt: new DateTimeImmutable($row['asked_at']),
+            helpedAsker: (bool) $row['helped_asker'],
         );
     }
 }

@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaEntryView;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaGuestEntry;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaGuestQuestion;
+use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaOwnEntry;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaQuestionPage;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaSection;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -27,6 +28,8 @@ use SpeedPuzzling\Web\Value\PuzzleQaKind;
 readonly final class GetPuzzleQa
 {
     public const int LIST_PAGE = 20;
+    // "Your questions and tips": the player's own entries a page
+    public const int MINE_PAGE = 20;
     // Unanswered questions older than this leave the section (the list keeps them)
     public const int SECTION_UNANSWERED_DAYS = 30;
 
@@ -212,6 +215,45 @@ SQL, [
         ])->fetchAllAssociative();
 
         return array_map(PuzzleQaEntryView::fromRow(...), $rows);
+    }
+
+    /**
+     * "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and tips"): the player's own
+     * questions, answers and tips, newest first, MINE_PAGE a page plus one to tell whether there is more - ONE statement.
+     * Deleted entries are left out (a delete from the page takes the row away), and so is every entry about a puzzle that
+     * is closed now (secret, unapproved - rule 1). Rules 3 and 4 do not apply to one's own words (an author always sees
+     * them, a shadowed answer too); the counts inside are counts of what the player is shown.
+     *
+     * @return list<PuzzleQaOwnEntry>
+     */
+    public function mine(string $playerId, int $offset): array
+    {
+        $columns = $this->columns('e', 'a');
+        $open = PuzzleQaRules::sqlPuzzleOpen('puzzle');
+
+        $rows = $this->database->executeQuery(<<<SQL
+SELECT {$columns},
+    puzzle.name AS puzzle_name,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image
+FROM puzzle_qa_entry e
+    INNER JOIN puzzle ON puzzle.id = e.puzzle_id
+    LEFT JOIN player a ON a.id = e.player_id
+WHERE e.player_id = CAST(:viewer AS UUID)
+    AND e.deleted_at IS NULL
+    AND {$open}
+ORDER BY e.created_at DESC, e.id DESC
+LIMIT :limit OFFSET :offset
+SQL, [
+            ...$this->parameters($playerId),
+            'limit' => self::MINE_PAGE + 1,
+            'offset' => max(0, $offset),
+        ])->fetchAllAssociative();
+
+        return array_map(static fn (array $row): PuzzleQaOwnEntry => new PuzzleQaOwnEntry(
+            entry: PuzzleQaEntryView::fromRow($row),
+            puzzleName: self::string($row['puzzle_name']),
+            puzzleImage: is_string($row['puzzle_image']) ? $row['puzzle_image'] : null,
+        ), $rows);
     }
 
     /**

@@ -551,6 +551,7 @@
   "global_search_placeholder": "Puzzle oder Spieler suchen..."
   "private_profile": "Privates Profil"
   "private_profile_help": "Ihre Zeiten werden anonym angezeigt, als Versteckter Puzzler - Ihr Name wird nie mit Ihren Ergebnissen verbunden. Ihr Name erscheint weiterhin dort, wo Sie persönlich auftreten: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Sie können Spieler auswählen, die Ihren Namen zusammen mit Ihren Ergebnissen sehen dürfen."
+  "private_profile_help_qa": "Ihre Zeiten werden anonym angezeigt, als Versteckter Puzzler - Ihr Name wird nie mit Ihren Ergebnissen verbunden. Auch Ihre Kommentare, Fragen, Antworten und Tipps erscheinen als Versteckter Puzzler. Ihr Name erscheint weiterhin dort, wo Sie persönlich auftreten: Marktplatz-Angebote, Bewertungen, Nachrichten, Ausleihen und Funktionswünsche. Sie können Spieler auswählen, die Ihren Namen zusammen mit Ihren Ergebnissen sehen dürfen."
   "add_puzzle_to_collection":
     "choose_collection": "- Sammlung wählen -"
     "collection": "Sammlung"
@@ -20183,6 +20184,19 @@ online_join:
         answer: "Antworten"
 
 puzzle_qa:
+    mine:
+        title: "Deine Fragen und Tipps"
+        intro: "Was du zu Puzzles gefragt, beantwortet und als Tipp geteilt hast, und die Fragen, die an dich gingen. Alles, was du geschrieben hast, kannst du hier löschen."
+        asked_title: "Fragen an dich"
+        asked_intro: "Fragen zu Puzzles, die du gelöst hast, in den letzten 30 Tagen an dich geschickt - auch die, die du verschoben hast. Deine Antworten stehen unter „Was du geschrieben hast“."
+        asked_empty: "Aus den letzten 30 Tagen gibt es keine Fragen an dich."
+        own_title: "Was du geschrieben hast"
+        empty: "Du hast noch keine Frage gestellt, keine beantwortet und keinen Tipp hinzugefügt."
+        open: "Öffnen"
+        kind:
+            question: "Deine Frage zu"
+            answer: "Deine Antwort zu"
+            tip: "Dein Tipp zu"
     title: "Tipps und Fragen"
     tips: "Tipps"
     questions: "Fragen"

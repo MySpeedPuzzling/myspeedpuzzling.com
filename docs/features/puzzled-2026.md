@@ -79,7 +79,11 @@ distribution it is ranked in use the same expression.
   fact, out of the `zen` habit.
 - **Times:** hours = the player's known times only ("about"). Speed = the fastest **solo 500-piece** own tracked time
   of the year (no relay, no imported result), compared only with the player's own best before the year - "a new
-  personal best" or "still waiting to be beaten". Never anybody else's time.
+  personal best" or "still waiting to be beaten". A player whose 500-piece times all fall in the year (joined this
+  year) is compared with their best time of the year before the fastest one (solve moment, logging moment, id); "your
+  first 500-piece time" only when the fastest is truly the first own 500-piece time (since `RecapFacts::VERSION` 6 -
+  before it everybody who joined during the year read "your first 500-piece time", 2026-12-12). Never anybody else's
+  time.
 - **Date precision:** a result known only to its month or year never shows a day and is never the first or last puzzle;
   one known only to its year has no month. Weekday facts use exact days only; events and speed carry their precision.
 - **Active days and the streak** are the profile calendar's (`GetPlayerActivityCalendar::activeDaysInYear()`,
@@ -105,7 +109,7 @@ fact without data is left out, never stored empty.
 | `events` | `{competitionId, date, precision, solves}` - editions and one-time events with a result |
 | `colours` | `{puzzles, families, chips}` - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, up to 1,200 (taken evenly), each `{puzzleId, hex?}` - `hex` = the dominant colour of its `colors` analysis' palette (`MosaicOrder::dominant()`), missing when not analysed; `families`: each family's share of the analysed solves; `chips`: the 3 families that are the largest real colour (not grey, black or white) of the most solves (since `RecapFacts::VERSION` 4; before it a `stripes` list per solve) |
 | `themes` | up to 6 `{tag, puzzles}` (`puzzle_tag`, never uncertain) |
-| `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
+| `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` - `previousBest`: the best before the year, else the best of the year before the fastest (`RecapFacts::VERSION` 6), null only for a first-ever 500-piece time |
 | `streak` | `{days, from, to}` - left out when the player opted out of streaks |
 | `habits` | the eight habit ratios (5+ solves only; until `RecapFacts::VERSION` 5 also `perfectionist`) |
 | `habitCounts` | per habit `{count, of}` - the numbers behind each ratio as the player knows them (5+ solves only; `YearRecapPersonResults::sqlHabitCounts()`, the same expressions as the ratios): solves showing the habit / solves it is a share of (weekender: the solves that know their day, zen: the non-imported ones, else every solve); explorer: brands / solves, steady: active months / 12 |

@@ -565,9 +565,12 @@ SQL;
     }
 
     /**
-     * The fastest solo 500-piece time of the year and the player's own best before the year - own tracked times only:
+     * The fastest solo 500-piece time of the year and the player's own best before it - own tracked times only:
      * never a suspicious one, a relay team's result (no time of its own) or an imported event result (its time is the
-     * organiser's sheet's, D4 of the event results import).
+     * organiser's sheet's, D4 of the event results import). "Before it" = the best before the year; a player whose
+     * 500-piece times all fall in the year (joined this year) gets the best of the times before the fastest one (by
+     * solve moment, logging moment, id - GetInsightsSoloResults' order). Only a fastest time with no own 500-piece time
+     * before it at all leaves previousBest null: "your first 500-piece time" must be true.
      *
      * @param array{playerId: string, yearStart: string, yearEnd: string, now: string} $parameters
      * @return null|array{pieces: int, puzzleId: string, seconds: int, date: string, precision: string, previousBest: null|int, isNewBest: bool}
@@ -579,7 +582,7 @@ SQL;
 
         $query = <<<SQL
 WITH timed AS (
-    SELECT pst.id, pst.puzzle_id, pst.seconds_to_solve, COALESCE(pst.finished_at, pst.tracked_at) AS solved_on, pst.finished_at_precision
+    SELECT pst.id, pst.puzzle_id, pst.seconds_to_solve, COALESCE(pst.finished_at, pst.tracked_at) AS solved_on, pst.tracked_at, pst.finished_at_precision
     FROM puzzle_solving_time pst
     INNER JOIN puzzle p ON p.id = pst.puzzle_id
     WHERE pst.player_id = :playerId
@@ -598,9 +601,16 @@ SELECT
     best.seconds_to_solve,
     best.solved_on,
     best.finished_at_precision,
-    (SELECT MIN(earlier.seconds_to_solve) FROM timed earlier WHERE earlier.solved_on < :yearStart) AS previous_best
+    COALESCE(
+        (SELECT MIN(earlier.seconds_to_solve) FROM timed earlier WHERE earlier.solved_on < :yearStart),
+        (
+            SELECT MIN(earlier.seconds_to_solve)
+            FROM timed earlier
+            WHERE (earlier.solved_on, earlier.tracked_at, earlier.id) < (best.solved_on, best.tracked_at, best.id)
+        )
+    ) AS previous_best
 FROM (
-    SELECT timed.puzzle_id, timed.seconds_to_solve, timed.solved_on, timed.finished_at_precision
+    SELECT timed.id, timed.puzzle_id, timed.seconds_to_solve, timed.solved_on, timed.tracked_at, timed.finished_at_precision
     FROM timed
     WHERE timed.solved_on >= :yearStart
     ORDER BY timed.seconds_to_solve, timed.solved_on, timed.id
@@ -623,7 +633,7 @@ SQL;
             // A time known only to its month or year never shows a day
             'precision' => DatePrecision::ofStored($row['finished_at_precision'])->value,
             'previousBest' => $row['previous_best'],
-            // The first 500 ever is a personal best too
+            // The first 500 ever is a personal best too (previousBest null only then)
             'isNewBest' => $row['previous_best'] === null || $row['seconds_to_solve'] < $row['previous_best'],
         ];
     }

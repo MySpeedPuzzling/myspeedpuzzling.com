@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,6 +46,60 @@ final class HiddenResultProfileActionsTest extends WebTestCase
         self::assertResponseRedirects('/en/my-profile#hidden-results', 303);
         self::assertNull($this->hiddenRow($id));
         self::assertNull($this->resultRow($id));
+    }
+
+    public function testShowNowAndDeleteAskFirstOnTheProfileToo(): void
+    {
+        $id = $this->saveHidden();
+
+        $crawler = $this->browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('[data-hidden-result-id="' . $id . '"]');
+
+        self::assertStringContainsString('everybody now', (string) $row->filter('form[action="/en/hidden-results/' . $id . '/show-now"]')->attr('data-turbo-confirm'));
+        $delete = $row->filter('form[action="/en/hidden-results/' . $id . '/delete"]');
+        self::assertStringContainsString('never be shown', (string) $delete->attr('data-turbo-confirm'));
+        self::assertSame('destructive', $delete->attr('data-native-confirm-style'));
+    }
+
+    public function testFromThePuzzlePageEveryActionGoesBackThere(): void
+    {
+        $back = '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_02;
+        $query = '?return=' . rawurlencode($back);
+
+        $shown = $this->saveHidden($this->inDays(3), payloadOverrides: ['firstAttempt' => false]);
+        $this->post('/en/hidden-results/' . $shown . '/show-now' . $query);
+        self::assertResponseRedirects($back, 303);
+        self::assertNotNull($this->resultRow($shown));
+
+        $deleted = $this->saveHidden(payloadOverrides: ['firstAttempt' => false]);
+        $this->post('/en/hidden-results/' . $deleted . '/delete' . $query);
+        self::assertResponseRedirects($back, 303);
+        self::assertNull($this->hiddenRow($deleted));
+
+        // A refused token goes back there too, with nothing done
+        $kept = $this->saveHidden(payloadOverrides: ['firstAttempt' => false]);
+        $this->browser->request('POST', '/en/hidden-results/' . $kept . '/delete' . $query, ['_token' => 'wrong'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects($back, 303);
+        self::assertNotNull($this->hiddenRow($kept));
+
+        // Change time keeps the way back in its form and its back link, then goes there
+        $crawler = $this->browser->request('GET', '/en/hidden-results/' . $kept . '/change-time' . $query);
+        self::assertResponseIsSuccessful();
+        self::assertSame('/en/hidden-results/' . $kept . '/change-time?return=' . $back, $crawler->filter('form[action*="/change-time"]')->attr('action'));
+        self::assertCount(1, $crawler->filter('a[href="' . $back . '"]'));
+        $this->post('/en/hidden-results/' . $kept . '/change-time' . $query, ['hidden_until' => ['on' => '1', 'mode' => 'time', 'at' => '2026-10-20T18:30', 'timezone' => 'UTC']]);
+        self::assertResponseRedirects($back, 303);
+    }
+
+    public function testAReturnToAnotherSiteIsIgnored(): void
+    {
+        $id = $this->saveHidden();
+
+        $this->post('/en/hidden-results/' . $id . '/delete?return=' . rawurlencode('https://evil.example/phish'));
+
+        self::assertResponseRedirects('/en/my-profile#hidden-results', 303);
+        self::assertNull($this->hiddenRow($id));
     }
 
     public function testSomebodyElsesRowIsNotFound(): void

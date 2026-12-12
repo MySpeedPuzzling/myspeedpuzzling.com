@@ -95,7 +95,7 @@
 
         <div class="lb-mine fs-sm" data-nosnippet>
             {% for hidden_row in this.myHiddenAttempts %}
-                {{ include('hidden_results/_attempt_row.html.twig', {row: hidden_row, standing: this.hiddenAttemptStandings[hidden_row.id] ?? null, pieces_count: this.piecesCount, separated: not loop.first}) }}
+                {{ include('hidden_results/_attempt_row.html.twig', {row: hidden_row, standing: this.hiddenAttemptStandings[hidden_row.id] ?? null, pieces_count: this.piecesCount, separated: not loop.first, return_url: path('puzzle_detail', {puzzleId: this.puzzleId})}) }}
             {% endfor %}
 
             {% if attemptsCount > 0 %}

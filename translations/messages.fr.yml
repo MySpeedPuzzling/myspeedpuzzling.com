@@ -20463,6 +20463,7 @@ hidden_results:
         change_time: "Changer le moment"
         delete: "Supprimer"
         delete_confirm: "Supprimer ce résultat masqué ? Il ne sera jamais affiché."
+        show_now_confirm: "Afficher ce résultat à tout le monde maintenant ? Il ne pourra plus être masqué."
         not_first_try: "L'afficher comme n'étant pas un premier essai"
     edit:
         title: "Modifier le résultat masqué"
@@ -20477,7 +20478,6 @@ hidden_results:
         behind_own_best: "Ton meilleur temps reste plus rapide"
         pieces_placed: "%placed% / %total% pièces"
         team_of: "Équipe de %count%"
-        show_or_delete: "Afficher maintenant ou supprimer"
     change:
         title: "Quand afficher ce résultat"
         save: "Enregistrer"

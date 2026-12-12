@@ -20470,6 +20470,7 @@ hidden_results:
         change_time: "Cambiar momento"
         delete: "Borrar"
         delete_confirm: "¿Borrar este resultado oculto? No se mostrará nunca."
+        show_now_confirm: "¿Mostrar este resultado a todos ahora? Ya no se podrá volver a ocultar."
         not_first_try: "Mostrar como no primer intento"
     edit:
         title: "Editar resultado oculto"
@@ -20484,7 +20485,6 @@ hidden_results:
         behind_own_best: "Tu mejor tiempo sigue siendo más rápido"
         pieces_placed: "%placed% / %total% piezas"
         team_of: "Equipo de %count%"
-        show_or_delete: "Mostrar ahora o borrar"
     change:
         title: "Cuándo mostrar este resultado"
         save: "Guardar"

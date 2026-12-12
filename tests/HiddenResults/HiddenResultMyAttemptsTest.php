@@ -40,10 +40,21 @@ final class HiddenResultMyAttemptsTest extends WebTestCase
         self::assertStringContainsString('00:20:00', $row->text());
         self::assertStringContainsString('Hidden until', $row->filter('[data-testid="my-hidden-attempt-badge"]')->text());
         self::assertMatchesRegularExpression('/^Would be #1 of \d+$/', trim($row->filter('[data-testid="my-hidden-attempt-standing"]')->text()));
+        // Every action comes back to the puzzle page; Show now and Delete ask first (the native shells too)
+        $back = '?return=/en/puzzle/' . self::PUZZLE;
         $links = $row->filter('[data-testid="my-hidden-attempt-actions"] a')->extract(['href']);
-        self::assertContains('/en/hidden-results/' . $id . '/edit', $links);
-        self::assertContains('/en/hidden-results/' . $id . '/change-time', $links);
-        self::assertStringNotContainsString('<form', (string) $row->html(), 'Links only inside the Live component.');
+        self::assertContains('/en/hidden-results/' . $id . '/edit' . $back, $links);
+        self::assertContains('/en/hidden-results/' . $id . '/change-time' . $back, $links);
+
+        $showNow = $row->filter('form[action="/en/hidden-results/' . $id . '/show-now' . $back . '"]');
+        self::assertCount(1, $showNow);
+        self::assertSame('post', $showNow->attr('method'));
+        self::assertStringContainsString('everybody now', (string) $showNow->attr('data-turbo-confirm'));
+
+        $delete = $row->filter('form[action="/en/hidden-results/' . $id . '/delete' . $back . '"]');
+        self::assertCount(1, $delete);
+        self::assertStringContainsString('never be shown', (string) $delete->attr('data-turbo-confirm'));
+        self::assertSame('destructive', $delete->attr('data-native-confirm-style'));
     }
 
     public function testASlowerTimeThanTheOwnBestSaysSo(): void

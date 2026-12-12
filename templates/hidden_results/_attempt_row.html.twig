@@ -1,10 +1,11 @@
 {#
     A result not shown yet in "My attempts" on the puzzle page (docs/features/hidden-results.md §17) - read by
-    PuzzleTimes only for a viewer whose profile row says something waits. The tracker's row: Edit, Change time and the
-    "Hidden for now" block (Show now, Delete) - links only, no form inside the Live component. A registered co-puzzler's
+    PuzzleTimes only for a viewer whose profile row says something waits. The tracker's row: Edit, Change time, Show now
+    and Delete - every one comes back to the puzzle page (`?return=`); Show now and Delete ask first. A registered co-puzzler's
     row is read-only and carries no tracker id (a private tracker is "a private player").
 
-    Inputs: row (HiddenResultRow), standing (null | {rank, total, behindOwnBest}), pieces_count, separated (bool)
+    Inputs: row (HiddenResultRow), standing (null | {rank, total, behindOwnBest}), pieces_count, separated (bool),
+    return_url (the puzzle page - never app.request.uri, which is the Live component's URL on a re-render)
 #}
 <div class="{{ separated ? 'border-top pt-2 mt-2' }}" data-testid="my-hidden-attempt" data-hidden-result-id="{{ row.id }}">
     <div class="d-flex flex-wrap align-items-center gap-2">
@@ -46,9 +47,17 @@
 
     {% if row.isTracker %}
         <div class="d-flex flex-wrap gap-3 mt-1" data-testid="my-hidden-attempt-actions">
-            <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id}) }}" class="text-decoration-none"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'hidden_results.block.edit'|trans }}</a>
-            <a href="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}" class="text-decoration-none">{{ 'hidden_results.block.change_time'|trans }}</a>
-            <a href="{{ path('my_profile', {_fragment: 'hidden-results'}) }}" class="text-decoration-none">{{ 'hidden_results.attempts.show_or_delete'|trans }}</a>
+            <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}) }}" class="text-decoration-none"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'hidden_results.block.edit'|trans }}</a>
+            <a href="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" class="text-decoration-none">{{ 'hidden_results.block.change_time'|trans }}</a>
+            {# Plain POST forms (Turbo Drive, no live action): 303 back to this page; each asks first #}
+            <form method="post" action="{{ path('hidden_result_show_now', {hiddenResultId: row.id, return: return_url}) }}" class="d-inline" data-turbo-confirm="{{ 'hidden_results.block.show_now_confirm'|trans }}" data-native-confirm-button="{{ 'hidden_results.block.show_now'|trans }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
+                <button type="submit" class="btn btn-link p-0 text-decoration-none align-baseline">{{ 'hidden_results.block.show_now'|trans }}</button>
+            </form>
+            <form method="post" action="{{ path('hidden_result_delete', {hiddenResultId: row.id, return: return_url}) }}" class="d-inline" data-turbo-confirm="{{ 'hidden_results.block.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'hidden_results.block.delete'|trans }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
+                <button type="submit" class="btn btn-link p-0 text-decoration-none align-baseline text-danger">{{ 'hidden_results.block.delete'|trans }}</button>
+            </form>
         </div>
     {% else %}
         <div class="text-muted mt-1">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>

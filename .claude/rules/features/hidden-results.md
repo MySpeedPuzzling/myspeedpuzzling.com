@@ -39,7 +39,7 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
   can not be read → waits (never shown without it); only copies handed over are deleted.
 - **Owner:** "Hidden for now" on the own profile (`#hidden-results`, loaded only when `PlayerProfile::$hasHiddenResults`),
   badge "Hidden until …" (`hidden_until_moment()`), Show now / Change time / Delete (tracker only, POST + stateless
-  CSRF `hidden_results`, 303 back; others 404); registered co-puzzlers read-only (a puzzle kept secret from them = no
+  CSRF `hidden_results`, 303 back to `?return=` or the block; others 404; Show now + Delete confirm); registered co-puzzlers read-only (a puzzle kept secret from them = no
   name, brand or picture). Own stats count from the release.
 - **Words:** "Don't show this result yet", "Hidden until …" - never "delayed", never "suspicious". All 6 locales
   (`hidden_results.*`).
@@ -72,7 +72,9 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
   tab, outside the attempts count), read only when `PlayerProfile::$hasHiddenResults`, then one statement
   `GetHiddenResults::ofPuzzleFor()` (puzzle_id index; no row while the puzzle is secret - `PuzzleSecrecy`, also for its organisers: P3 rows wait in the block);
   "Would be #N of M" / "Your best time stays faster" from the leaderboard rows already loaded (before the viewer's
-  filters, no statement); tracker = links (Edit, Change time, the block), co-puzzler read-only. **Edit** = page
+  filters, no statement); tracker = Edit, Change time, Show now, Delete - all back to the puzzle page (`?return=`,
+  `HiddenResultReturn`, `ReturnUrl`-validated, else the block), co-puzzler read-only. **Delete and Show now always ask
+  first** (`data-turbo-confirm`, Delete with `data-native-confirm-style="destructive"`), row and block alike. **Edit** = page
   `hidden_result_edit` (own small form, tracker only, others 404) → `EditHiddenResult` (locked like the save) →
   `ApiHiddenResultCheck::assertSavable()` on the rebuilt add message + a waiting first try among the other rows →
   `HiddenResult::changeValues()` (a secret puzzle: `assertPuzzleUsableBy` like the save); stale pace / duplicate / first-try answers dropped, moment + status kept; 422 on a

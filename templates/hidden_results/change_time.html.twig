@@ -5,7 +5,7 @@
 
 {% block content %}
     <p class="mt-3">
-        <a href="{{ path('my_profile', {_fragment: 'hidden-results'}) }}" class="text-decoration-none">
+        <a href="{{ back_url }}" class="text-decoration-none">
             <i class="bi bi-arrow-left"></i> {{ 'forms.back'|trans }}
         </a>
     </p>
@@ -13,7 +13,7 @@
     <h1 class="h3">{{ 'hidden_results.change.title'|trans }}</h1>
     <p class="text-muted">{{ row.puzzleName }} · {{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</p>
 
-    <form method="post" action="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}" class="card card-body shadow mb-3" style="max-width: 40rem;">
+    <form method="post" action="{{ path('hidden_result_change_time', {hiddenResultId: row.id, return: return_url}) }}" class="card card-body shadow mb-3" style="max-width: 40rem;">
         <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
         {{ include('hidden_results/_add_form_field.html.twig', {standalone: true}) }}
         <div class="mt-3">

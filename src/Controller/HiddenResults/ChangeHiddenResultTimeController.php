@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Results\HiddenUntilFormState;
 use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenUntilLabel;
+use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReturn;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +36,7 @@ final class ChangeHiddenResultTimeController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private HiddenResultReturn $hiddenResultReturn,
     ) {
     }
 
@@ -73,7 +75,7 @@ final class ChangeHiddenResultTimeController extends AbstractController
                         $this->messageBus->dispatch(new ChangeHiddenResultRelease($row->id, $profile->playerId, $moment->hiddenUntil));
                         $this->addFlash('success', $this->translator->trans('hidden_results.flash.changed'));
 
-                        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+                        return $this->hiddenResultReturn->redirect($request);
                     } catch (HandlerFailedException $exception) {
                         $refusal = $exception->getPrevious();
 
@@ -105,6 +107,8 @@ final class ChangeHiddenResultTimeController extends AbstractController
         return $this->render('hidden_results/change_time.html.twig', [
             'row' => $row,
             'hidden_until' => $state,
+            'back_url' => $this->hiddenResultReturn->back($request),
+            'return_url' => $this->hiddenResultReturn->of($request),
         ], new Response(status: $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

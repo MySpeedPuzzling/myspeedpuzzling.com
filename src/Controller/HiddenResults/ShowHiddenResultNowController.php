@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\HiddenResults;
 
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
+use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReturn;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HiddenResultReleaseOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ final class ShowHiddenResultNowController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private HiddenResultReturn $hiddenResultReturn,
     ) {
     }
 
@@ -49,7 +51,7 @@ final class ShowHiddenResultNowController extends AbstractController
         if ($this->isCsrfTokenValid('hidden_results', $request->request->getString('_token')) === false) {
             $this->addFlash('danger', $this->translator->trans('hidden_results.flash.invalid'));
 
-            return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+            return $this->hiddenResultReturn->redirect($request);
         }
 
         $outcome = $this->messageBus->dispatch(new ReleaseHiddenResult($hiddenResultId, evenIfNotDue: true))
@@ -63,6 +65,6 @@ final class ShowHiddenResultNowController extends AbstractController
             default => $this->addFlash('warning', $this->translator->trans('hidden_results.flash.still_waiting')),
         };
 
-        return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results'], Response::HTTP_SEE_OTHER);
+        return $this->hiddenResultReturn->redirect($request);
     }
 }

@@ -20431,6 +20431,7 @@ hidden_results:
         change_time: "時刻を変更"
         delete: "削除"
         delete_confirm: "この非表示の記録を削除しますか？表示されることはありません。"
+        show_now_confirm: "この記録を今すぐ全員に表示しますか？もう一度非表示にすることはできません。"
         not_first_try: "初挑戦ではない記録として表示"
     edit:
         title: "非表示の記録を編集"
@@ -20445,7 +20446,6 @@ hidden_results:
         behind_own_best: "自己ベストのほうが速いままです"
         pieces_placed: "%placed% / %total% ピース"
         team_of: "%count% 人のチーム"
-        show_or_delete: "今すぐ表示または削除"
     change:
         title: "この記録を表示する時刻"
         save: "保存"

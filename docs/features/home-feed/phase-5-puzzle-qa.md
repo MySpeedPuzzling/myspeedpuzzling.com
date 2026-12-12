@@ -777,6 +777,13 @@ all rows before `LIMIT 5`); a set-based "active in 60 days" CTE was slower there
 the solver set (for example the 300 most recent solvers plus the people the asker follows) before the per-candidate
 checks - measure first (`docs/TODO.md`).
 
+**Measured on production 2026-12-12** (read-only `EXPLAIN ANALYZE` inside `BEGIN READ ONLY`, Q&A live, the ask log still
+empty): the routing statement with the `q` row replaced by a literal question on the two most-solved puzzles (6,207 and
+6,125 results; 2,115 distinct solvers, 1,474 of them active in 60 days) runs **134-153 ms**, every buffer a hit, 3-7 ms
+planning. The largest part is the per-candidate "active" check (~80 ms); the caps and fatigue subqueries are index
+lookups on an empty log and grow with it only by the per-player caps (≤ 2 rows a week each). **No pre-limit** - re-run
+it in the week check if the ask POST shows up in Tempo.
+
 ## Caching
 
 - Signed-in reads and every POST: live, `private, no-store`.

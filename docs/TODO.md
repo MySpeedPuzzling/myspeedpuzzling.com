@@ -114,14 +114,15 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Jan 2026-12-11: guests read tips and answered questions without names (D-guests reversed) - built, phase doc "As built: the guest view"
 - [x] The privacy policy section "Questions and tips about puzzles" - live since 2026-12-11 (6 locales, no `/my-questions` named)
 - [x] The data download's `puzzle_qa` + `puzzle_qa_helpful` sections (the policy's "part of your data download") - 2026-12-11, docs/features/data-export.md
-- [ ] Jan: noindex stays on the guest Q&A page and question page (the puzzle page is the indexable place, the policy's "can index" holds) - lift it, with a canonical, if the long tail is wanted ("As built: the guest view")
+- [x] Decided 2026-12-12 (Claude, Jan delegated "do it for me"): noindex **stays** on the guest Q&A page and question page - the puzzle page already shows guests the tips and answered questions, so separate indexed pages would only duplicate it; revisit if one puzzle ever has more Q&A than its section shows ("As built: the guest view")
 - [ ] Sandbox walk of the routing loop with `FEED_QA=1` (the 8 steps in the plan's "Rollout")
 - [ ] Device walk: the native-modal ask / tip forms with the keyboard, swipe down / Back with the draft restored, the pushed question page, Android Back closing ⋯ first, the feed card's done state (step 5) - not run in the build
-- [ ] Step 0 weighted by puzzle page views (Tempo / Loki) - the build measured the unweighted distribution only (As built); decide the 60 / 120-day window and wave 2 at 24 / 12 h with it
+- [x] Step 0 weighted by page views - superseded 2026-12-12: Q&A is live, the week check below counts the real share of questions that hit the nobody line, and the 60 / 120-day window is decided with that
 - [ ] Not built in v1 of the build: "Your questions and tips" (`/my-questions`, D-mine), the `private_profile_help` variant (D-private-help), the Android `questions` push channel (batched app build), the desktop "Ask" in the modal for the question page's composer on iOS Safari (phone web uses the page)
 - [ ] Planned tests not built (phase doc "As built"): `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`, `PuzzleQaPluralsTest`, the `NativePathConfiguration` / push category cases, the push body and report e-mail in `HtmlEscapingCanaryTest`, the secret-puzzle push
-- [ ] Routing cost: `EXPLAIN` on production for the most-solved puzzle before the switch-on (dev: ~230 ms warm, 1.5-3.7 s cold, in the ask POST); if similar, pre-limit the solver set (phase doc "Statement budget"). The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
-- [ ] Watch after a week: questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
+- [x] Routing cost: production `EXPLAIN ANALYZE` 2026-12-12 (read-only, empty ask log) on the two most-solved puzzles (6,207 / 6,125 results, 2,115 solvers, 1,474 active): **134-153 ms**, all buffers hit - no pre-limit needed (phase doc "Statement budget")
+- [ ] The Q&A list costs 9 statements (plan ≤ 7): fold the open check into the header statement
+- [ ] Watch after a week (from 2026-12-18): questions a day, answered within 24 h, asks per receiver, fatigue skips, "Stop asking me" switch-offs, reports per entry, tips a day, askers who never opened an answered question (an opt-out e-mail is the first follow-up)
 - [ ] `FeedSettings::reset()` still turns "Someone was faster than you" back on (pre-existing, ungated - D-reset)
 - [ ] Replies under answers (D-follow-ups), photos in questions (D-question-photos), community moderators removing Q&A (D-moderators) - later, with the numbers
 
@@ -133,8 +134,10 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Jan 2026-12-10, D-optout-reach + D-pairs: an opt-out only hides comments / applause from the player and stops their
   notifications - their results stay open to others (phase doc "Follow-ups after the merge"); Hidden Puzzler masking
   and admin-only removal kept as built (moderators deferred)
-- [ ] Jan: the remaining questions of PR #716 (D-private-results - the allow list may comment on a private player's
-  result, the brief said nobody may -, D-retention: deleted text kept 30 days - stated in the live privacy policy)
+- [x] The remaining questions of PR #716, decided 2026-12-12 (Claude, Jan delegated): D-private-results **kept as built** -
+  the allow list may comment, matching Jan's approved proposal ("private profiles only for their allowed people"; the
+  computed brief's "nobody" had no user authority); D-retention **kept** - deleted text 30 days for admins, already in the
+  live privacy policy
 - [x] Privacy policy lines for comments (D-legal): live 2026-12-10 in `privacy_policy.content_v2`, 6 locales, a section
   "Comments on results" (phase doc "Follow-ups after the merge")
 - [x] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily at 03:37 (lily f602683, installed 2026-12-10)
@@ -149,8 +152,8 @@ that would otherwise be forgotten. Newest section on top.
   scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
   cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
   relabel (D-caption) and the `private_profile_help` change
-- [ ] Docs: the mobile-apps UGC [1.2] checklist (comments: report, block, owner delete, admin remove) - before the
-  switch-on (notifications, content reports, blocklist, export and push docs updated in the PR)
+- [x] Docs: the mobile-apps UGC [1.2] checklist - comments and puzzle Q&A added 2026-12-12 (README, App Review notes,
+  `store/privacy-answers.md`)
 - [x] Tests the plan listed and the build left out (phase doc "Deviations"): `GetResultCommentsTest`, the
   `GetReactableResult` vs `GetPuzzleResultDetail` comparison (`GetReactableResultAgreementTest` - it found brandless
   puzzles, fixed), the moderation dashboard with a reported comment, `EditFeaturesOptionsHandlerTest` null = keep for

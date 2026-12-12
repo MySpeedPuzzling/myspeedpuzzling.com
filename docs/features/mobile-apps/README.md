@@ -132,7 +132,12 @@ Guideline numbers in brackets.
 **User-generated content** [1.2]
 - [x] done - Terms with zero tolerance accepted at sign-up; Report on profiles, result comments, listings and chats;
   Block on profiles and chats; message requests; every report e-mailed and queued ([../content-reports.md](../content-reports.md)).
-- [ ] open - an admin action that clears an avatar / bio / result comment (today SQL); Report on ratings.
+- [x] done 2026-12-12 - **result comments** (home feed phase 4, live 2026-12-11): Report and Block from a comment's ⋯
+  menu, the author deletes their own, an admin removes any (`docs/features/home-feed/phase-4-comments.md`); **puzzle
+  Q&A** (phase 5, live 2026-12-11): Report and Block from the ⋯ menu of a question, answer or tip, the author deletes
+  their own, an admin removes any, Q&A text never reaches a guest with a name (`phase-5-puzzle-qa.md`). Both are in the
+  App Review notes' 1.2 part (3,931 characters, room for the password line) and in `store/privacy-answers.md`.
+- [ ] open - an admin action that clears an avatar / bio (today SQL); Report on ratings.
 
 **Review information** [2.1, 2.3.1]
 - [x] done - `ios/fastlane/metadata/review_information/notes.txt` (2026-12-07): native parts, demo accounts, paywall,

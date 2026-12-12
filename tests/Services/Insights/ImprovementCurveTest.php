@@ -126,7 +126,7 @@ final class ImprovementCurveTest extends KernelTestCase
 
         $size = ImprovementCurve::fromRows($rows, $firstTries, $median)->sizes[0];
 
-        self::assertSame(17, count($size->averagePuzzlePoints), 'every first try from the 5th, fewer than the cap');
+        self::assertCount(17, $size->averagePuzzlePoints, 'every first try from the 5th, fewer than the cap');
         self::assertSame(5, $size->averagePuzzlePoints[0]->firstTries);
         self::assertSame(21, $size->averagePuzzlePoints[16]->firstTries);
         foreach ($size->averagePuzzlePoints as $point) {

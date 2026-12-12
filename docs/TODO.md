@@ -1941,8 +1941,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       to its date. Shipped #805 (2026-12-12). Allison's mail #638 went out before it shipped and does not mention it
       (F303 cancelled) - tell her in a later mail if wanted.
 - [x] Online events with a country show its flag next to "Online" (events page, organization/series pages, event search)
-      - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built on branch
-      online-event-country-flag (PR pending merge).
+      - CJPA's Canada-only virtual events. Promised to Amanda (MSP #644, follow-up F305). Built in #829
+      (2026-12-12).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

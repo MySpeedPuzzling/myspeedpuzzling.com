@@ -333,11 +333,12 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   `puzzle_qa_link_controller.js`, a page elsewhere), the ask / tip / edit form (site modal; the apps' native modal -
   `NativePathConfiguration::QA_FORM_ROUTES`, success → `/refresh_historical_location`), the feed card
   (`home_feed/cards/question.html.twig`, first page of All and Following, ≤ 2, done state in place, the apps' refresh
-  `hub_feed_question_state`), "Your questions and tips" `puzzle_qa_mine` (`/my-questions`: "Asked to you" =
+  `hub_feed_question_state`; a fresh Home renders the done line for `GetQuestionsForYou::DONE_HOURS` (12 h) after the
+  viewer's answer, ≤ 2 besides the open ones - the apps' Back after answering loads Home fresh), "Your questions and tips" `puzzle_qa_mine` (`/my-questions`: "Asked to you" =
   `GetQuestionsForYou::recentFor()`, 30 days, the card's safety rules but also "Not now" and settled asks; own entries `GetPuzzleQa::mine()` with Delete
   `from=mine` → 303 back; linked from Edit profile and Customize feed). Every POST answers `PuzzleQaResponder` (stream: section + entry items + question body
   morphed + card done state + modal closed + toast).
-- **Bell** `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target
+- **Bell** (the whole text opens the question - `stretched-link`, `_top`, like a comment row) `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target
   `notification.target_puzzle_qa_entry_id`, one UNION branch reusing the comment columns, one `socialRowsShown()` arm);
   the asker named in "asked" only when public by own setting; push category `questions` (tab `home`; Android channel `questions`, default importance like
   `comments`), helpful in-app only. Merge moves every entry (bulk, questions + tips in the audit; a player's older second live tip is dropped as

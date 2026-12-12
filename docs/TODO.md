@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
+
+- [ ] Device re-check after merge (iOS): the pushed result detail's composer + in-place edit, the pushed question's answer composer and the ask / tip sheet keep field + button above the accessory bar; the spacer never shows and goes with the keyboard; the web modal behaves as before
+- [ ] Device re-check after merge (both): answer from Home's question card on the pushed page, Back → "You answered …" in the card's place; the bell's Q&A row opens the question from anywhere in its text; the keyboard stays up after posting a comment (iOS)
+- [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
+- [ ] iOS: the result detail's web modal scrolls its ✕ off the top while typing (visual viewport panning under a fixed modal) - size web modals to the visual viewport + pan back (the chat's R4-1 approach) if it bothers players
+- [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
+
 ## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)
 
 - [ ] After a week live: count `group_shown` rows per day vs pair/team adds solved today/yesterday (expect most; the

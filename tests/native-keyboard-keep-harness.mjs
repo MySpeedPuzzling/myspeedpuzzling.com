@@ -1,0 +1,195 @@
+// The iOS app's composers above the keyboard (assets/controllers/native_keyboard_fields_controller.js with
+// assets/native_keyboard_keep.js, the real Stimulus in jsdom) for tests/NativeKeyboardKeepScriptTest.php -
+// docs/features/mobile-apps/keyboard.md "Composers under the accessory bar". jsdom has no layout: a fake visual
+// viewport (the keyboard = a shorter one) and boxes computed from where each element sits on the page minus the
+// window's scroll. Also the comment composer's Post tap keeping the field focused, and Turbo's stream morph keeping that
+// same field focused and emptied (the real Turbo 8). Input on stdin: {scenario}; prints the observed facts as JSON.
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const input = JSON.parse(readFileSync(0, 'utf8'));
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
+
+// The page: a result's comments with the composer last (result_comments/_composer.html.twig), the answer composer
+// (puzzle_qa/_composer.html.twig), a form of another kind and a web modal holding a composer
+const html = '<!doctype html><html><body><main>'
+    + '<section id="comments-t" data-controller="result-comments">'
+    + '<form class="rc-composer" id="rc-composer-t" data-result-comments-target="form"><div class="rc-input">'
+    + '<textarea id="rc-field-t" name="text" data-result-comments-target="field">typed</textarea>'
+    + '<button type="submit" class="rc-post" data-result-comments-target="submit">Post</button></div></form></section>'
+    + '<form class="qa-composer" id="qa"><textarea id="qa-field"></textarea><div class="qa-composer-foot"><button type="submit" id="qa-submit">Answer</button></div></form>'
+    + '<form class="other-form"><textarea id="other-field"></textarea><button type="submit">Save</button></form>'
+    + '<div class="modal show"><form class="rc-composer"><textarea id="modal-field"></textarea><button type="submit">Post</button></form></div>'
+    + '</main>'
+    + `<div hidden data-controller="native-keyboard-fields"${input.keep ? ' data-native-keyboard-fields-keep-value="true"' : ''}></div>`
+    + '</body></html>';
+const dom = new JSDOM(html, { url: 'https://msp.test/en/result/t', pretendToBeVisual: true });
+const { window } = dom;
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'requestAnimationFrame']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+globalThis.CSS = window.CSS?.escape ? window.CSS : { escape: (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`) };
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+
+// The iPhone's numbers (keyboard.md): a 675 px layout viewport, 362 px left above the keyboard and its accessory bar
+const LAYOUT = 675;
+Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => LAYOUT });
+const viewport = new window.EventTarget();
+viewport.height = LAYOUT;
+viewport.offsetTop = 0;
+viewport.scale = 1;
+window.visualViewport = viewport;
+
+// Where each element sits on the page (document coordinates); the box = that minus the window's scroll
+let scrollY = 0;
+const scrolls = [];
+window.scrollBy = (options) => {
+    scrolls.push(options.top);
+    scrollY += options.top;
+};
+const placed = {
+    'rc-field-t': [560, 600],
+    'rc-post': [565, 597],
+    'qa-field': [480, 560],
+    'qa-submit': [572, 610],
+    'other-field': [600, 640],
+    'modal-field': [600, 640],
+};
+window.HTMLElement.prototype.getBoundingClientRect = function () {
+    const key = this.id || this.className;
+    const [top, bottom] = placed[key] ?? [0, 0];
+
+    return { top: top - scrollY, bottom: bottom - scrollY, left: 0, right: 100, width: 100, height: bottom - top };
+};
+
+const { Application } = await import('@hotwired/stimulus');
+const { default: KeyboardFieldsController } = await import('../assets/controllers/native_keyboard_fields_controller.js');
+const { default: ResultCommentsController } = await import('../assets/controllers/result_comments_controller.js');
+const application = Application.start(window.document.documentElement);
+application.register('native-keyboard-fields', KeyboardFieldsController);
+application.register('result-comments', ResultCommentsController);
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const room = () => {
+    const block = window.document.querySelector('[data-native-keyboard-room]');
+
+    return block === null ? null : parseInt(block.style.height, 10);
+};
+const keyboard = async (up) => {
+    viewport.height = up ? 362 : LAYOUT;
+    viewport.dispatchEvent(new window.Event('resize'));
+    await wait(500);
+};
+const focus = async (id) => {
+    window.document.getElementById(id).focus();
+    await wait(10);
+};
+
+await wait(20);
+const facts = { scenario: input.scenario };
+
+if (input.scenario === 'composer') {
+    await focus('rc-field-t');
+    await keyboard(true);
+    facts.scrolls = [...scrolls];
+    facts.roomWithKeyboard = room();
+    // Typing a second line: looked at again, nothing more to do
+    window.document.getElementById('rc-field-t').dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(500);
+    facts.scrollsAfterTyping = [...scrolls];
+    await keyboard(false);
+    facts.roomAfterKeyboard = room();
+} else if (input.scenario === 'answer') {
+    // The field's top already near the top of what is left: its top wins over the button
+    placed['qa-field'] = [100, 300];
+    placed['qa-submit'] = [312, 350];
+    await focus('qa-field');
+    await keyboard(true);
+    const first = [...scrolls];
+    // A long field: the button cannot come up without the field's top going away - the top wins
+    scrollY = 0;
+    scrolls.length = 0;
+    placed['qa-field'] = [40, 500];
+    placed['qa-submit'] = [512, 550];
+    window.document.getElementById('qa-field').dispatchEvent(new window.Event('input', { bubbles: true }));
+    await wait(500);
+    facts.scrolls = { first, longField: [...scrolls] };
+} else if (input.scenario === 'ignored') {
+    for (const id of ['other-field', 'modal-field']) {
+        await focus(id);
+        await keyboard(true);
+        await keyboard(false);
+    }
+    facts.scrolls = [...scrolls];
+    facts.room = room();
+} else if (input.scenario === 'cache') {
+    await focus('rc-field-t');
+    await keyboard(true);
+    facts.roomBefore = room();
+    window.document.dispatchEvent(new window.Event('turbo:before-cache'));
+    facts.roomAfter = room();
+} else if (input.scenario === 'post-tap') {
+    const field = window.document.getElementById('rc-field-t');
+    const post = window.document.querySelector('.rc-post');
+    const tap = () => {
+        const event = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        post.dispatchEvent(event);
+
+        return event.defaultPrevented;
+    };
+    field.focus();
+    facts.focusedTapKeepsFocus = tap();
+    field.blur();
+    facts.unfocusedTapUntouched = tap() === false;
+} else if (input.scenario === 'morph') {
+    // The answer of a posted comment (result_comments/_answer.stream.html.twig): the thread morphed in place, the
+    // composer emptied - the focused field must stay the same, focused node
+    for (const key of Object.getOwnPropertyNames(window)) {
+        if (!(key in globalThis)) {
+            try {
+                globalThis[key] = window[key];
+            } catch {
+                // read-only in node
+            }
+        }
+    }
+    for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException']) {
+        globalThis[key] = window[key];
+    }
+    for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'cancelAnimationFrame']) {
+        globalThis[key] = window[key].bind(window);
+    }
+    const Turbo = await import(pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/turbo/package.json')), 'dist/turbo.es2017-esm.js')).href);
+    const field = window.document.getElementById('rc-field-t');
+    field.focus();
+    Turbo.renderStreamMessage('<turbo-stream action="replace" method="morph" target="comments-t"><template>'
+        + '<section id="comments-t" data-controller="result-comments"><article id="comment-1">typed</article>'
+        + '<form class="rc-composer" id="rc-composer-t" data-result-comments-target="form"><div class="rc-input">'
+        + '<textarea id="rc-field-t" name="text" data-result-comments-target="field"></textarea>'
+        + '<button type="submit" class="rc-post" data-result-comments-target="submit" disabled>Post</button></div></form></section>'
+        + '</template></turbo-stream>');
+    await wait(100);
+    const after = window.document.getElementById('rc-field-t');
+    facts.commentAppended = window.document.getElementById('comment-1') !== null;
+    facts.sameField = after === field;
+    facts.stillFocused = window.document.activeElement === after;
+    facts.emptied = after.value === '';
+}
+
+process.stdout.write(JSON.stringify(facts));
+process.exit(0);

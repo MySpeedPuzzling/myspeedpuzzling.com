@@ -4,4 +4,8 @@
          wide at 320 dp (a small phone, or a 360 dp phone with Display size "Large"), where "Communauté" and "コミュニティ"
          need ~66-68 dp at 11 sp and were cut ("Communa…", F23); 11 sp from 340 dp up (values-w340dp) -->
     <dimen name="msp_tab_label_size">10sp</dimen>
+    <!-- The top bar's unread badge (ToolbarBadge, NavBadges.kt): moved in from the 48 dp action's corner to the 24 dp
+         icon's, as Material's toolbar helper does (mtrl_badge_toolbar_action_menu_item_*_offset, private there) - else
+         the last action's badge was cut by the screen's edge -->
+    <dimen name="msp_badge_toolbar_offset">12dp</dimen>
 </resources>

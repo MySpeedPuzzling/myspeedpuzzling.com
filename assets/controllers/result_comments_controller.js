@@ -41,6 +41,25 @@ export default class extends Controller {
         token: String,
     };
 
+    initialize() {
+        // A tap on Post keeps the field focused (the spec: focus stays in the composer after posting). Without it the
+        // tap moved the focus off the field, and on a phone the keyboard closed under the posted comment (device walk
+        // 2026-12-12); the stream's morph keeps the same field, emptied. The click still posts
+        this.keepFieldFocus = (event) => {
+            if (this.hasFieldTarget && document.activeElement === this.fieldTarget) {
+                event.preventDefault();
+            }
+        };
+    }
+
+    submitTargetConnected(button) {
+        button.addEventListener('mousedown', this.keepFieldFocus);
+    }
+
+    submitTargetDisconnected(button) {
+        button.removeEventListener('mousedown', this.keepFieldFocus);
+    }
+
     disconnect() {
         this.stopWatching();
     }

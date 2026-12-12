@@ -439,8 +439,9 @@ A question routed to you, the beat card's shape (`GetBeatYourTime` → `HomeFeed
   - web: the answer is posted in the modal / on the page over or after Home; the POST's stream **replaces**
     `#feed-question-<id>` with its done state - one quiet line in the card's place, "You answered Kate ✓" (masked: "You
     answered ✓"), at the card's height or less **only when the card is below the viewport** (a small controller checks
-    `getBoundingClientRect()` and, when the card is above, corrects `scrollTop` by the height difference). The card is
-    gone at the next full load.
+    `getBoundingClientRect()` and, when the card is above, corrects `scrollTop` by the height difference). A full load
+    within 12 hours of the answer shows the same done line in the card's place (below, "As built: the done state on a
+    fresh Home"); after that the card is gone.
   - apps: `#home-feed` is the held block of a class B route (`data-live-ignore` - neither a stream on another page nor
     the morph touches it). The card carries the phase 4 refresh pattern: a small controller asks
     `hub_feed_question_state?ids=` on `msp:shown-again` / `msp:page-refreshed` (and a Turbo restoration visit,
@@ -1054,7 +1055,7 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-list-switch (review) | The Q&A page's two lists | **One list at a time** with a switch (`?kind=`), per platform look | No anchor jump past a long tips list; each pane is its own URL |
 | D-card-chips (review) | The card only on All | **All and Following** first pages; the bell + push are the delivery | Home opens on the remembered chip; content chips stay pure |
 | D-card-retire (review) | Asking after the asker is satisfied | The card is retired and the bell text changes to "has answers" once the asker marked an answer or there are 3 answers | Solvers' goodwill is the scarcest resource |
-| D-card-in-place (reviewers) | Answered card: vanish or done state | **Done state in place** ("You answered Kate ✓"), with a scroll correction when above the viewport; removed at the next full load | No jump (WebKit has no `overflow-anchor`), and a small sense of having helped |
+| D-card-in-place (reviewers) | Answered card: vanish or done state | **Done state in place** ("You answered Kate ✓"), with a scroll correction when above the viewport; a fresh Home keeps the done line for 12 hours after the answer (2026-12-12, "As built: the done state on a fresh Home"), then it is gone | No jump (WebKit has no `overflow-anchor`), and a small sense of having helped |
 | D-public-line (review) | Telling writers their text is public | Every composer: "Shown on the puzzle page to signed-in puzzlers."; private writers also get the Hidden Puzzler line | Writers know who reads before posting; with guests in v1 reading no text, nobody is indexed |
 | D-language (two reviews) | Language model | `language` on every kind; picked in the ask and tip forms (six UI languages + the asker's country language), answers take the question's; routing matches locale or country language; tips and questions ranked by the viewer's language; code (AA ink) + `lang` on every kind | The page locale alone is a weak signal (Polish and Dutch players on the English UI); one consistent rule for all three kinds |
 | D-fatigue (review) | Fatigue signal | 3 unanswered asks in a row → skipped 30 days; no read condition | The bell dropdown marks everything read, so `read_at` never fires |
@@ -1222,6 +1223,32 @@ item, 3 answers) still listed while the card retires them; a secret puzzle's ent
 dark = 404 and no links in Edit profile or Customize feed; the help variant on and off), `PuzzleQaGateTest`, `PuzzleQaQueryBudgetTest`, the
 canaries (`HtmlEscapingCanaryTest` both parts, `PrivateProfileCanaryTest` the member's "Asked to you",
 `BlocklistCanaryTest` an ask that reached the blocker before the block).
+
+## As built: the done state on a fresh Home (2026-12-12)
+
+**Found by the device walk** (iOS + Android, debug builds): a routed player taps the question card on Home, answers on the
+pushed question page, goes Back - and Home shows no "You answered …", the card is simply gone. **Root cause**: the answer
+is a form submit, and `native_page_cache.js` drops every kept page on any form submit (`turbo:submit-start` →
+`dropEverywhere()`), so Back loads Home fresh - no kept card for `feed_question_state_controller.js` to swap - and the
+fresh Home's `GetQuestionsForYou` left out every question the viewer had answered. The web has the same gap whenever Home
+is loaded again after answering on the question page (a phone's full page, not the desktop modal's stream).
+
+**Decision**: the done state was meant to tell the player their answer landed; a card that silently vanishes reads as
+"lost". So a **fresh render shows the done line** for a question the viewer answered in the last
+`GetQuestionsForYou::DONE_HOURS` = **12 hours** - the rest of the visit and the evening, never a second day's feed (Jan's
+density rule). Shown whatever happened to the question since (the viewer's answer may be its third, or the one that
+helped - the open card would have retired); still left out when the ask is dismissed ("Not now"), the question deleted,
+the puzzle closed, a block either way or the asker muted in the feed (the done line names the asker). A deleted answer
+brings the open card back (the question needs the viewer again).
+
+**Built**: the same one statement (no statement more - `PuzzleQaQueryBudgetTest` "Home + 1" unchanged): the open branch
+OR "a live answer of the viewer since `done_since`", `answered_by_viewer` selected, and a window
+(`ROW_NUMBER() OVER (PARTITION BY answered …)`) keeps at most `CARDS` open and `CARDS` done ones - a done line never takes
+an open card's place. `QuestionForYou::$answeredByViewer` → `cards/question.html.twig` renders `_question_done.html.twig`
+(the same id `feed-question-<id>`, the asker's name or the masked line, no refresh controller). `stillOpen()` (the apps'
+card refresh) keeps the open branch only. Tests: `PuzzleQaTest::testTheRoutedSolverGetsTheCardOnHomeUntilAnswered` (the
+next load shows the done line), `testTheDoneLineOnAFreshHome` (12-hour edge, helped, deleted answer, the open cards kept,
+"Not now" and a block). **Device re-check after merge**: answer from the card on the pushed page, Back → the done line.
 
 ## Phone web: the third toggle
 

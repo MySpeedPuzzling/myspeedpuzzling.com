@@ -376,7 +376,9 @@ its own context header. So **the result detail is the only surface** in both she
   its header; replies in a nested list. The 💬 entry's label: "Comments, 3".
 - The composer has a visible label (visually hidden "Comment" + the placeholder), `aria-describedby` for the counter
   and errors; errors are `role="alert"`; a posted comment is announced through a visually hidden `role="status"` region
-  ("Comment posted" - never a visible toast) and focus stays in the composer.
+  ("Comment posted" - never a visible toast) and focus stays in the composer (as built 2026-12-12: the Post button's
+  `mousedown` is cancelled while the field has the focus, and the stream's morph keeps that same field - on a phone the
+  keyboard used to close; mobile-apps/keyboard.md "Focus after posting a comment").
 - Hit areas ≥ 44×44 pt / 48×48 dp in both directions for 💬, Reply, ⋯ and Post - grown by padding and negative margins
   (`$rx-target`), never by visible height.
 - Every new string is measured at 320 px in all 6 locales in step 4: the composer with Post, the "Replying to %name% ✕"

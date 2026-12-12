@@ -185,8 +185,8 @@
   display: none;
 }
 
-// A Live Component's date box keyed by its values (templates: `.date-picker-keyed` around the data-live-ignore box) -
-// no box of its own in the layout
+// A Live Component's date box keyed by its values (templates: `.date-picker-keyed` around the data-live-ignore box) - a
+// plain block, never `display: contents` (after a <legend> it is what Bootstrap's `legend + * { clear: left }` clears)
 .date-picker-keyed {
-  display: contents;
+  display: block;
 }

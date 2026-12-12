@@ -62,7 +62,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   - Polling: the page polls the state every 5 s; the heartbeat's light cache for a held link lives 5 s.
   - Without this, round 2 (waiting) swallowed round 1's end ("You are not entered in this round").
 - Simple-timer rounds (`camera_mode` none): the control room and the review get `camera=false` and show no camera
-  chips, photo boxes or frame panes.
+  chips, photo boxes or frame panes; the control room's and the personal links' intros say nothing of a camera
+  (`*.intro_simple`; the links page while no round of the event films).
+- **End now / any clock change reaches phones by the push** on `/round-stopwatch/{roundId}`; a page without a live
+  stream beats every 5 s while the round counts down or runs (`heartbeatEveryMs()`), else 15 s. **The review marks
+  earlier runs** (`OnlineEarlierRuns` → `earlierRun` on events/media, shown apart) - join-link.md "As built: End now on
+  every phone at once…". "Back to …" on online timing pages = the breadcrumb's parent; every start button is green.
 - **Pairs and teams** (§3.3): a team competes on one phone - the **captain row** (`competition_team.online_captain_round_id`,
   `ClaimOnlineTeamCaptain` on a member's first events/media POST, per round) holds the team's entry; a new captain only
   when there is none or the old one recorded nothing. The phone holder consents for the table (D8). State JSON `team`

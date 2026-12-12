@@ -201,6 +201,26 @@ export function formatElapsed(ms) {
 }
 
 /**
+ * An entry's events or photos split by run: this run's, and those of earlier runs (before a Reset or a countdown called
+ * off - the server marks them `earlierRun`, OnlineEarlierRuns). The timeline shows the earlier ones apart, never mixed
+ * into this run's moments.
+ *
+ * @template T
+ * @param {Array<T>|null|undefined} items
+ * @returns {{current: Array<T>, earlier: Array<T>}}
+ */
+export function splitByRun(items) {
+    const current = [];
+    const earlier = [];
+
+    for (const item of items ?? []) {
+        (item?.earlierRun === true ? earlier : current).push(item);
+    }
+
+    return { current, earlier };
+}
+
+/**
  * A `page.reloaded` event's line in the timeline (stream RP): "Page reloaded - gone for 00:00:02.3" (with tenths, like
  * the timeline's moments) when the phone knew how long the page was gone (`goneMs`), else "Page reloaded" - the text's
  * key and its parameters.

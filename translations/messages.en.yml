@@ -11552,6 +11552,7 @@ online_rounds:
             settings: "Settings"
         list_title: "Personal links"
         intro: "Each participant competes through their own link - it opens their competition page with the stopwatch, the camera and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
+        intro_simple: "Each participant competes through their own link - it opens their competition page with the stopwatch and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
         empty: "Nobody is going yet. Add the participants in the participants sheet - their links appear here."
         open_sheet: "Open the participants sheet"
         download_csv: "Download CSV"
@@ -11603,6 +11604,7 @@ online_rounds:
     control:
         title: "Control room"
         intro: "Start the round here and watch everybody's phone: who is ready, who is online, whose camera works and who has finished."
+        intro_simple: "Start the round here and watch everybody's phone: who is ready, who is online and who has finished."
         tools:
             review: "Review"
             accuracy: "Accuracy"
@@ -11804,6 +11806,7 @@ online_rounds:
         timeline:
             start: "Start"
             end: "End"
+            earlier_runs: "{1}Before a Reset or a called-off start: 1 moment|[0,Inf[Before a Reset or a called-off start: %count% moments"
             event:
                 consent_given: "Confirmed the photo notice"
                 device_ready: "Ready"

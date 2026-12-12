@@ -147,6 +147,54 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
+     * "Back to …" on the online timing pages goes where the breadcrumb's parent goes, by the same name
+     */
+    public function testBackGoesToTheBreadcrumbsParent(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $pages = [
+            '/en/online-competitions/' . self::COMPETITION . '/links' => '/en/edit-event/' . self::COMPETITION,
+            '/en/online-rounds/' . self::ROUND . '/settings' => '/en/online-competitions/' . self::COMPETITION . '/links',
+            '/en/online-rounds/' . self::ROUND . '/control' => null,
+            '/en/online-rounds/' . self::ROUND . '/review' => null,
+        ];
+
+        foreach ($pages as $page => $expected) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            $parent = $crawler->filter('.breadcrumb a')->last();
+            $back = $crawler->filter('a[data-return-back]');
+
+            self::assertCount(1, $back, $page);
+            self::assertSame($parent->attr('href'), $back->attr('href'), $page);
+            $backText = trim((string) preg_replace('/\s+/', ' ', $back->text()));
+            self::assertTrue(str_ends_with($backText, ' ' . trim($parent->text())), $page . ': ' . $backText);
+
+            if ($expected !== null) {
+                self::assertSame($expected, parse_url((string) $back->attr('href'), PHP_URL_PATH), $page);
+            }
+        }
+    }
+
+    /**
+     * "Start in 10 s" is one button wherever it is: green like every start, in the control room and on the Round Stopwatch
+     */
+    public function testStartInTenSecondsLooksTheSameOnBothPages(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $control = $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/control')->filter('button[data-action="online-control#startInTen"]');
+        $stopwatch = $browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND)->filter('form input[name="countdown"][value="10"]')->closest('form')?->filter('button[type="submit"]');
+
+        self::assertNotNull($stopwatch);
+        self::assertSame('btn btn-success', $control->attr('class'));
+        self::assertSame('btn btn-success', $stopwatch->attr('class'));
+        self::assertSame(trim($control->text()), trim($stopwatch->text()));
+    }
+
+    /**
      * The text of the first link matched by $selector whose path is $path
      */
     private function labelOf(Crawler $crawler, string $path, string $selector): null|string

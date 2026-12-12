@@ -56,7 +56,7 @@
             <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ round.minutesLimit }} min
             {% endif %}
         </p>
-        <p class="online-rounds-prose small">{{ 'online_rounds.control.intro'|trans }}</p>
+        <p class="online-rounds-prose small" data-online-control-intro>{{ (online_round.cameraMode.value == 'none' ? 'online_rounds.control.intro_simple' : 'online_rounds.control.intro')|trans }}</p>
 
         <div class="d-flex flex-wrap gap-2 mb-4" data-online-control-tools>
             <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-sm btn-primary" data-online-tool="review">

@@ -11306,6 +11306,7 @@ online_rounds:
             settings: "Einstellungen"
         list_title: "Persönliche Links"
         intro: "Jeder Teilnehmer nimmt über seinen eigenen Link teil – er öffnet seine Wettbewerbsseite mit der Stoppuhr, der Kamera und dem „Fertig“-Button. Wer einen Link hat, nimmt als dieser Teilnehmer teil – senden Sie jeden Link also nur an die Person, der er gehört. „Neuer Link“ macht den alten sofort ungültig."
+        intro_simple: "Jeder Teilnehmer nimmt über seinen eigenen Link teil – er öffnet seine Wettbewerbsseite mit der Stoppuhr und dem „Fertig“-Button. Wer einen Link hat, nimmt als dieser Teilnehmer teil – senden Sie jeden Link also nur an die Person, der er gehört. „Neuer Link“ macht den alten sofort ungültig."
         empty: "Noch ist niemand dabei. Fügen Sie die Teilnehmer in der Teilnehmertabelle hinzu – ihre Links erscheinen hier."
         open_sheet: "Teilnehmertabelle öffnen"
         download_csv: "CSV herunterladen"
@@ -11357,6 +11358,7 @@ online_rounds:
     control:
         title: "Kontrollraum"
         intro: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist, wessen Kamera funktioniert und wer fertig ist."
+        intro_simple: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist und wer fertig ist."
         tools:
             review: "Prüfung"
             accuracy: "Genauigkeit"
@@ -11558,6 +11560,7 @@ online_rounds:
         timeline:
             start: "Start"
             end: "Ende"
+            earlier_runs: "{1}Vor einem Zurücksetzen oder abgesagten Start: 1 Eintrag|[0,Inf[Vor einem Zurücksetzen oder abgesagten Start: %count% Einträge"
             event:
                 consent_given: "Hinweis zu den Fotos bestätigt"
                 device_ready: "Bereit"

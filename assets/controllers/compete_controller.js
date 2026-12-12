@@ -7,6 +7,8 @@ import {
     countdownDigit,
     deriveView,
     formatClock,
+    HEARTBEAT_WITHOUT_STREAM_MS,
+    heartbeatEveryMs,
     needsStateFetch,
     nextStateCheckAt,
     PUZZLE_MESSAGE,
@@ -97,7 +99,9 @@ import { chooseTranslation } from '../translation_choice.js';
  *   `shadow` and `on` before GO (the organiser can't change it after) and `off` stops the detector - a page without the
  *   detection parts offers a reload instead (compete_detection_basics.js reloadForDetection());
  * - heartbeat every 15 s: device, camera, clock quality, visibility, outbox counts; `takenOverBy` = another device -
- *   this one gives way once its own claim is older (compete_flow.js takeoverVerdict());
+ *   this one gives way once its own claim is older (compete_flow.js takeoverVerdict()); every 5 s while the round
+ *   counts down or runs and the Mercure stream is not live (round_state.js heartbeatEveryMs()) - its state hash is then
+ *   how "End now" reaches the phone (with the stream up, the push brings it at once);
  * - events through the event outbox and photos through the media outbox (stored on the phone first, sent until
  *   acknowledged) - nothing is recorded before the participant agreed to the photos, nothing at all in an organiser's
  *   preview;
@@ -119,7 +123,6 @@ import { chooseTranslation } from '../translation_choice.js';
  * One document for the whole session: no Turbo visit, no history change (iOS mutes the camera on them, README §5.5).
  */
 
-const HEARTBEAT_MS = 15000;
 const RENDER_EVERY_MS = 50;
 // Not entered / no round yet: the state is looked at this often
 const SLOW_POLL_MS = 60000;
@@ -293,7 +296,9 @@ export default class extends Controller {
         this.startStream();
         this.listen();
 
-        this.heartbeatTimer = window.setInterval(() => this.beat(), HEARTBEAT_MS);
+        this.lastBeatAt = 0;
+        // Ticks every 5 s; beats when heartbeatEveryMs() says one is due
+        this.heartbeatTimer = window.setInterval(() => this.heartbeatTick(), HEARTBEAT_WITHOUT_STREAM_MS);
         this.firstBeatTimer = window.setTimeout(() => this.beat(), 800 + Math.random() * 1200);
         this.scheduleStateCheck();
         this.ensureConsentRecorded();
@@ -993,12 +998,26 @@ export default class extends Controller {
 
     // ---- presence
 
+    /**
+     * The heartbeat timer's tick: a beat when one is due - every 15 s, every 5 s while the round counts down or runs
+     * without a live stream (heartbeatEveryMs()).
+     */
+    heartbeatTick() {
+        const every = heartbeatEveryMs(this.view, this.stream?.isLive() === true);
+
+        // A little slack: the 5-second ticks of a 15-second cadence must not skip to the 20th second
+        if (Date.now() - this.lastBeatAt >= every - 1000) {
+            this.beat();
+        }
+    }
+
     async beat() {
         if (this.closed || this.preview || this.linkDead || !this.state?.round || !this.state?.entry || this.beating) {
             return;
         }
 
         this.beating = true;
+        this.lastBeatAt = Date.now();
         markAlive(this.storage, this.participantId, this.roundId, Date.now());
 
         try {

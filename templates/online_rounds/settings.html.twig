@@ -29,7 +29,8 @@
         {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition.id})},
         {label: 'online_rounds.settings.title'|trans},
     ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_rounds', {competitionId: competition.id}), fallbackTitle: 'competition.manage_rounds'|trans}) }}
+    {# Back = the breadcrumb's parent: the same page, the same name #}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('online_links', {competitionId: competition.id}), fallbackTitle: 'online_rounds.links.title'|trans}) }}
 
     <div class="online-rounds-page pb-4" data-online-round-settings>
         <h1 class="h2">{{ 'online_rounds.settings.title'|trans }}</h1>

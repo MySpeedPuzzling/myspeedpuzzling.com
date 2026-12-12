@@ -6,7 +6,7 @@
     profile (withheld like on the participants sheet), the link to copy, its QR code (the QR sheet of just that card -
     none drawn here, the page stays light for hundreds of rows), "New link" - with the CSV and the printable QR sheet. The
     links are secrets (the page is never cached).
-    Variables: competition, event_is_online (EventIsOnline), rounds (list of {round, online, availability}),
+    Variables: competition, event_is_online (EventIsOnline), uses_camera (a round films the puzzle - the intro names the camera only then), rounds (list of {round, online, availability}),
     uses_online_timing, links (list of {row: OnlineLinkRow, url}), waitlisted_count, missing_count, csrf_token_id
 #}
 
@@ -24,7 +24,8 @@
         {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
         {label: 'online_rounds.links.title'|trans},
     ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_rounds', {competitionId: competition.id}), fallbackTitle: 'competition.manage_rounds'|trans}) }}
+    {# Back = the breadcrumb's parent: the same page, the same name #}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('edit_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
 
     <div class="online-rounds-page pb-4" data-online-links-page>
         <h1 class="h2">{{ 'online_rounds.links.title'|trans }}</h1>
@@ -78,7 +79,7 @@
         {% if uses_online_timing %}
             <section data-online-links aria-labelledby="online-links-title">
                 <h2 class="h4" id="online-links-title">{{ 'online_rounds.links.list_title'|trans }}</h2>
-                <p class="online-rounds-prose text-muted">{{ 'online_rounds.links.intro'|trans }}</p>
+                <p class="online-rounds-prose text-muted" data-online-links-intro>{{ (uses_camera ? 'online_rounds.links.intro' : 'online_rounds.links.intro_simple')|trans }}</p>
 
                 {% if links is empty %}
                     <p class="mb-2" data-online-links-empty>{{ 'online_rounds.links.empty'|trans }}</p>

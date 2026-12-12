@@ -232,6 +232,43 @@ final class OnlineReviewControllerTest extends WebTestCase
     }
 
     /**
+     * After a Reset the review's timeline keeps the earlier run apart: its "Saw GO", its tap and its photos are marked
+     * `earlierRun`, this run's moments (a phone readied again after the Reset included) are not
+     */
+    public function testTheMomentsOfARunBeforeAResetAreMarkedApart(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $startMs = $this->startOnlineRound();
+        $olivia = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $oldStartMs = $startMs - 900_000;
+        $oldGo = $this->phoneEvent($olivia, OnlineEventType::StartSeen, $oldStartMs + 200, ['lateMs' => 200, 'startedAtMs' => $oldStartMs]);
+        $oldTap = $this->finishTap($olivia, $oldStartMs + 300_000);
+        $oldPhoto = $this->evidence($olivia, OnlineMediaKind::Periodic, $oldStartMs + 60_000);
+        $readyAgain = $this->phoneEvent($olivia, OnlineEventType::DeviceReady, $startMs - 30_000);
+        $go = $this->phoneEvent($olivia, OnlineEventType::StartSeen, $startMs + 150, ['lateMs' => 150, 'startedAtMs' => $startMs]);
+        $photo = $this->evidence($olivia, OnlineMediaKind::Periodic, $startMs + 30_000);
+        $this->entityManager()->flush();
+
+        $browser->request('GET', self::ENTRY, server: ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertResponseIsSuccessful();
+        $detail = $this->json($browser);
+        self::assertIsArray($detail['events']);
+        $earlier = array_column($detail['events'], 'earlierRun', 'id');
+        self::assertTrue($earlier[$oldGo]);
+        self::assertTrue($earlier[$oldTap]);
+        self::assertFalse($earlier[$readyAgain]);
+        self::assertFalse($earlier[$go]);
+        self::assertIsArray($detail['media']);
+        $earlierMedia = array_column($detail['media'], 'earlierRun', 'id');
+        self::assertTrue($earlierMedia[$oldPhoto->id->toString()]);
+        self::assertFalse($earlierMedia[$photo->id->toString()]);
+        // The old tap never counts in this run: listed as before the start, as before
+        self::assertIsArray($detail['taps']);
+        self::assertSame([$oldTap => 'before_start'], array_column($detail['taps'], 'position', 'eventId'));
+    }
+
+    /**
      * Phase 2, detection on: the review lists the raised hands next to the taps (each with its photo and burst), the
      * suggestion is the first raise, and the reviewer confirms a raise as `detection` - its detection error then 0
      */

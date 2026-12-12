@@ -86,6 +86,13 @@ final class OnlineLinksControllerTest extends WebTestCase
         $tokens = $this->tokens($browser);
         $browser->request('GET', self::LINKS);
         self::assertSame($tokens, $this->tokens($browser));
+
+        // The intro names the camera only while a round films the puzzle
+        self::assertStringContainsString('the stopwatch, the camera and the Finished button', $crawler->filter('[data-online-links-intro]')->text());
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = :id)", ['id' => self::COMPETITION]);
+        $simple = $browser->request('GET', self::LINKS);
+        self::assertStringContainsString('the stopwatch and the Finished button', $simple->filter('[data-online-links-intro]')->text());
+        self::assertStringNotContainsString('camera', $simple->filter('[data-online-links-intro]')->text());
     }
 
     public function testTheLinkedProfileIsShownTheWayTheParticipantsSheetShowsIt(): void

@@ -201,6 +201,37 @@ final class RoundStopwatchActionsTest extends WebTestCase
     }
 
     /**
+     * The control room's "End now" (JSON) pushes the ended clock on the very topic every participant's phone follows -
+     * the phones stop at once (the heartbeat's state hash is only the fallback for a phone without a live stream)
+     */
+    public function testEndNowOfAnOnlineRoundIsPushedToEveryPhone(): void
+    {
+        $online = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+        $this->post('/en/start-round-stopwatch/' . $online);
+
+        $this->post('/en/stop-round-stopwatch/' . $online, json: true);
+
+        self::assertResponseIsSuccessful();
+        $update = $this->onlyUpdate();
+        self::assertSame(['/round-stopwatch/' . $online], $update->getTopics());
+        self::assertFalse($update->isPrivate());
+        $pushed = self::payload($update);
+        self::assertSame('stopped', $pushed['status']);
+        self::assertIsInt($pushed['stoppedAtMs']);
+        self::assertIsInt($pushed['asOfMs']);
+
+        // The phone's subscription lists exactly this topic
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/state');
+        self::assertResponseIsSuccessful();
+        $state = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($state);
+        self::assertIsArray($state['mercure']);
+        self::assertSame($update->getTopics(), $state['mercure']['topics']);
+        self::assertIsArray($state['round']);
+        self::assertSame($pushed['stoppedAtMs'], $state['round']['stoppedAtMs']);
+    }
+
+    /**
      * In person Stop is a pause and Start resumes it - unchanged, and the pages keep offering Start while stopped
      */
     public function testAStoppedInPersonRoundIsResumed(): void

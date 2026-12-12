@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
 use SpeedPuzzling\Web\Results\OnlineReviewTap;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Value\OnlineEarlierRuns;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
@@ -134,6 +135,8 @@ readonly final class OnlineReview
         $media = $onlineEntryId === null ? [] : $this->getOnlineReviewData->media($onlineEntryId);
         $hidden = self::hiddenFromReviewer($detection, $events);
         $roundData = self::round($round, $onlineRound, $clock, $piecesTotal);
+        // Before a Reset (or a countdown called off): the earlier runs' evidence, shown apart in the timeline
+        $earlierRunsUntilMs = OnlineEarlierRuns::untilMs($events, $clock->startedAtMs);
         // The completeness check of each finish photo - false: the check is off, no key of it anywhere
         $checks = false;
 
@@ -159,9 +162,13 @@ readonly final class OnlineReview
                 'deviceId' => $event['device_id'],
                 // Always a JSON object, an empty one too
                 'data' => $event['payload'] === [] ? new \stdClass() : $event['payload'],
+                'earlierRun' => $earlierRunsUntilMs !== null && $event['client_ms'] <= $earlierRunsUntilMs,
             ], array_values(array_filter($events, static fn (array $event): bool => !isset($hidden['events'][strtolower($event['id'])])))),
             'media' => array_map(
-                fn (OnlineEntryMedia $item): array => $this->media($item, $checks),
+                fn (OnlineEntryMedia $item): array => [
+                    ...$this->media($item, $checks),
+                    'earlierRun' => $earlierRunsUntilMs !== null && $item->takenMs <= $earlierRunsUntilMs,
+                ],
                 array_values(array_filter(
                     $media,
                     static fn (OnlineEntryMedia $item): bool => !($detection === OnlineDetectionMode::Shadow && $item->kind === OnlineMediaKind::Candidate)

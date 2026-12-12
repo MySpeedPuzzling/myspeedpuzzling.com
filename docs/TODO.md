@@ -1911,9 +1911,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (shown v7
       ignores both; branch repeat-skill - built as candidate v8, shown after the flip, section "Solo repeats v8" above).
       Promised to Allison (MSP #632, follow-up F300).
-- [ ] A puzzle typed as new while saving a "Don't show this result yet" result stays secret (unapproved + hide_until,
+- [x] A puzzle typed as new while saving a "Don't show this result yet" result stays secret (unapproved + hide_until,
       secret file name, only its adder sees it) until the result is shown; deleting the waiting result keeps it secret
-      to its date (branch hidden-new-puzzle-secret). Promised to Allison (MSP #638, follow-up F303).
+      to its date. Shipped #805 (2026-12-12). Allison's mail #638 went out before it shipped and does not mention it
+      (F303 cancelled) - tell her in a later mail if wanted.
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

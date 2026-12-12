@@ -29,11 +29,23 @@ readonly final class GroupResultSetLoader
 
     public function load(DateTimeImmutable $now): GroupResultSet
     {
+        return $this->loadWithLookups($now)[0];
+    }
+
+    /**
+     * load() keeping the as-of lookups it built - the pace timeline and the puzzles' difficulty timeline - for the forward
+     * path's parity check (GroupForwardParity: what the replay would feed a result added now). Null lookups = no pace
+     * history yet.
+     *
+     * @return array{0: GroupResultSet, 1: null|PaceTimeline, 2: null|GroupDifficultyTimeline}
+     */
+    public function loadWithLookups(DateTimeImmutable $now): array
+    {
         $set = new GroupResultSet();
         $scalingExponent = $this->paceHistoryReadiness->scalingExponent();
 
         if ($scalingExponent === null) {
-            return $set;
+            return [$set, null, null];
         }
 
         $timeline = $this->paceTimelineLoader->allWithRowStates($scalingExponent);
@@ -92,7 +104,11 @@ readonly final class GroupResultSetLoader
             $set->fingerprint[] = GroupPredictionModel::fingerprint($row['team_id'], $row['puzzle_id'], $pieces, $solved, $first, $unboxed, $secret);
         }
 
-        return $set;
+        $set->teamIds = array_map(strval(...), array_keys($teams));
+        $set->playerIds = array_map(strval(...), array_keys($players));
+        $set->puzzleIds = array_map(strval(...), array_keys($puzzles));
+
+        return [$set, $timeline, $difficulty];
     }
 
     /**
@@ -124,12 +140,13 @@ readonly final class GroupResultSetLoader
     /**
      * Σ 1 / (pace × e^drift) and Σ 1 / pace of the members with a pace at the piece count before the solve, and how
      * many they are. The drift is the member's own row's at that piece count (an interpolated pace has none - like the
-     * shown model's first try).
+     * shown model's first try). The forward path calls it too (GroupLineUpEstimateSource, a timeline of the members'
+     * latest rows, at now).
      *
      * @param list<null|string> $members null = a guest
      * @return array{0: float, 1: float, 2: int}
      */
-    private static function rates(PaceTimeline $timeline, array $members, int $pieces, float $solved, float $tracked): array
+    public static function rates(PaceTimeline $timeline, array $members, int $pieces, float $solved, float $tracked): array
     {
         $rate = 0.0;
         $rateWithoutDrift = 0.0;

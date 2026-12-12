@@ -391,6 +391,10 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/PuzzleIntelligence/Model/CandidatePaceOffsets.php',
             __DIR__ . '/../src/Services/PuzzleIntelligence/Prior/PriorContext.php',
             __DIR__ . '/../src/Services/PuzzleIntelligence/Prior/PriorEstimate.php',
+            // the pair/team model's one prediction (inputs, result) and its forward state - values, not services
+            __DIR__ . '/../src/Services/PuzzleIntelligence/Group/GroupRowInputs.php',
+            __DIR__ . '/../src/Services/PuzzleIntelligence/Group/GroupRowPrediction.php',
+            __DIR__ . '/../src/Services/PuzzleIntelligence/Group/GroupForwardState.php',
             // one sync of ChangedRowsSync / of the rating entries, opened per batch step - not services
             __DIR__ . '/../src/Services/PuzzleIntelligence/ChangedRowsSyncRun.php',
             __DIR__ . '/../src/Services/PuzzleIntelligence/RatingEntriesSync.php',

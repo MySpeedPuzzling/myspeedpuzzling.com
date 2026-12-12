@@ -42,6 +42,8 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetEventResultClaims.php' => 'An organizer\'s imported event result is dated by the event\'s day; the claimer\'s own candidates are found by puzzle and time, the date is only shown beside them (left as a day - listed in the doc under "What is left").',
         'Query/GetExportablePuzzleSolveSummary.php' => self::FIRST_LAST . ' The results export carries `date_precision` per result.',
         'Query/GetGroupPredictionResults.php' => self::ORDER,
+        'Query/GetLineUpEstimateInputs.php' => self::ORDER . ' The pair/team forward path: the line-up\'s latest earlier result on a puzzle, as the replay orders them.',
+        'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => self::LONG_WINDOW . ' The read-only parity check: line-ups with a result in the last days, the most active pairs of the last year.',
         'Query/GetImageEstimateEvaluationRows.php' => self::ORDER,
         'Query/GetInsightsActivity.php' => self::INSIGHTS,
         'Query/GetInsightsFingerprint.php' => self::INSIGHTS,

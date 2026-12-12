@@ -24,6 +24,7 @@ back; MSP stores and shows them and never waits on it. Its `docs/roadmap.md` hol
 | [04-servers-and-benchmarks.md](04-servers-and-benchmarks.md) | **Measured** SigLIP 2 benchmarks (Mac + lily, fp32/int8, bursts of 20/30/100), what lily can carry at half its CPU, Hetzner offers, where APIs help | - |
 | [05-pgvector.md](05-pgvector.md) | Why vectors stay in Postgres, the image, the rollout (done), local pgvector numbers, the next app PR | - |
 | [06-production-facts.md](06-production-facts.md) | The production numbers the analysis stands on (snapshot 2026-12-11) | - |
+| [07-prediction-v9.md](07-prediction-v9.md) | What the AI side can add to prediction model v9 (solo, pairs, teams): where v8 loses precision, 7 opportunities in order, who does what | - |
 | [tools/](tools/) | Benchmark scripts (`siglip_bench_lily.py` + runner, Mac scripts) and the pgvector smoke SQL | - |
 
 The three earlier pages the big one merges (kept for their UI mocks; private claude.ai artifacts): picture data https://claude.ai/artifact/2C58ALQzqsbMTHv4qmVSMa ·

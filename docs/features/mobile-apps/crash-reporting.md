@@ -111,14 +111,14 @@ again at the next touch). A drag down is never dead (the pull-to-refresh at the 
 drags resets the count; a page's first drag has nothing to compare with and is never dead, so no page gets the probe
 just for being touched. Drags while Hotwire's Back screenshot or the loading view covers the WebView count for nothing
 and are never reported (the shared WebView may still hold the previous document). The first dead drag installs a passive touch counter in the page (`window.__mspDeadScroll`:
-touchstart / touchmove / touchmove prevented / touchcancel / touchend / scroll of any element / `held` = touches that
+touchstart / touchmove / touchmove prevented / touchcancel / touchend / scroll of an element under the finger (while a touch is down or up to 1 s after it; never the document, never a script's scroll while nobody touches) / `held` = touches that
 started in a fixed layer, on a canvas or under `touch-action` without vertical panning); at 3 dead drags within
 30 s the page is asked once (`FACTS_SCRIPT`). Reported only when the page has room to scroll (taller than the window by
 100 px and not at its end), nothing is open over it (modal, offcanvas, dialog, viewer, search, the Events page's
 country sheet `html.ev-sheet-open` - every deliberate root lock of ours), no element scrolled since the counter started
 (an inner scroller is not the page) and no drag started on something that keeps it by design (`held`: a sheet, a
 chart, a drag handle). A new deliberate page lock goes into `FACTS_SCRIPT`'s list. One warning `Page does not scroll` per screen, at most
-one per app run (a lock on the tab's document would send one per page), at most 3 checks per screen. Fingerprint
+one per app run (a lock on the tab's document would send one per page), at most 3 checks per page that could not be judged (an inner scroller moved, `held`) - a check that found the page at its end, short or with something open over it does not count, and every new page of the screen starts the count afresh (round two below). Fingerprint
 `["page-does-not-scroll", <html/body computed overflow>, <where the touches went>]`; tags `scroll.path` / `.tab` /
 `.overflow` / `.touches` (`page saw touches`, `page prevented`, `cancelled`, `page saw no touch`) / `.screenshot`,
 `screen.webview`; context `dead_scroll`: `<html>`/`<body>` classes and inline styles (`url(…)` cut, 200 characters),
@@ -134,6 +134,46 @@ Not walked: signed-in pages (feed, messages, charts). The new page code itself n
 loads production's pages): it is pinned by the harness, and the release of the stale lock was checked by doing the
 same through DevTools on the really locked page, which then scrolled (11 scroll events, y 0 → 80). Tests:
 `DeadScrollTest`.
+
+**Round two (2026-12-12, build 1396 - with the fix above and the signal - still stuck; Sentry still had nothing).** The
+tester: links work, Back and switching tabs do not help, 1-3 pull-to-refreshes do; much worse in a burst of pushes
+(followed players' times, bell notifications, live updates), when even refreshes did not help; also "at random" on
+puzzles, profiles and settings pages. **Not reproduced end to end on the emulator** (debug build of this branch against
+the local stack, signed in: Home's ⋯ sheet, Customize feed, the Puzzled story's own document, pushed pages and Back, tab
+switches, a 20 s in-page burst of the badge streams with `msp:shown-again` and the ⋯ sheet opening - none left a lock;
+real FCM pushes were not delivered on the emulator image, and the Mercure hub refused the hand-signed publish, so the
+streams were replayed with `Turbo.renderStreamMessage`). What the walk did prove:
+
+- **A lock on `<body>` that nothing owns comes back with every Back and outlives tab switches.** Bootstrap's modal and
+  offcanvas lock the page with inline styles on `<body>` (ScrollBarHelper: `overflow: hidden; padding-right: …`; the
+  offcanvas adds no class). The page cache (`native_page_cache.js` `prepareSnapshot`) refused a copy only for
+  `modal-open` / `global-search-shown` and open overlays, never for the inline style: an `overflow: hidden` put on Home's
+  `<body>` with nothing open (DevTools) was still there after a push + Back (`bs: "overflow: hidden;"` on the restored
+  copy) and after tab switches (the same document); only pull-to-refresh, a new document, took it off. That is the
+  tester's pattern exactly. Such a lock is what an overlay leaves whose element went another way while open - a stream,
+  a morph or a re-render that replaced the part of the page holding it (pinned with Bootstrap's real Offcanvas and Modal
+  in the harness); which part did it on her phone is not known.
+- **Why DeadScroll stayed silent:** the same lock fired the detector at once on a fresh screen (`fired: /en/hub in home,
+  visible/auto/static / hidden/auto/static, start 2, move 31, prevented 0, cancel 0, end 1, scroll 0, held 0`), so the
+  signal works for it - but a screen gave up for good after 3 checks without a report and `newPage()` never reset that.
+  A tab's first screen (Home, Puzzles, Me) lives the whole app run, and the checks were used up by what every player does:
+  flicking at the end of a page (no room left) or inside a modal/sheet (open overlay) - after three of those the screen
+  never looked again, whatever locked later. The probe's `scroll` also counted any element's scroll, a script's included
+  (an anchor kept while a stream renders), which excused a locked page in a burst.
+
+**Fix (round two):** `assets/stale_scroll_lock.js` (web code, all three platforms) - `releaseStaleBodyLock()` takes a
+`<body>` lock no shown overlay owns (`.modal.show`, `.modal-backdrop`, `.offcanvas.show/.showing/.hiding`,
+`.offcanvas-backdrop`, the site search's `global-search-shown`) off the way Bootstrap's reset does (`data-bs-*` copies
+back, else `overflow` / `padding-right` removed, `modal-open` off). `prepareSnapshot` runs it on every copy before it is
+kept - the real hole: a copy never carries a lock, so Back cannot bring it back. As a **safety net** on the live page it
+runs on `turbo:render`, `turbo:load`, `turbo:frame-load`, after every stream (`turbo:before-stream-render` + a task),
+`msp:page-refreshed`, `msp:shown-again` and `visibilitychange` to visible - a lock left by whatever cause goes with the
+next of those (a tab switch now helps). Pinned by `StaleScrollLockScriptTest` (`tests/stale-scroll-lock-harness.mjs`:
+the copy scenario fails on the old `prepareSnapshot` - it kept `overflow: hidden; padding-right: 0px;`). DeadScroll:
+`newPage()` resets the checks, a check that found no room or an open overlay does not count (`countsAsCheck`), the
+probe counts only scrolls under the finger (`DeadScrollTest`). Still open: the exact trigger on her phone - the next
+event's `body_style` / `html_class` will name it. Settings pages opened as Android sheets are their own window: the
+detector does not watch them.
 
 ## Symbols (readable stack traces)
 

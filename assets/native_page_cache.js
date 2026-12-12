@@ -30,6 +30,8 @@
 // - The restored copy carries `data-msp-snapshot` on <body>: such a page never reports its own unread counts to the
 //   shell (native_nav_buttons_controller.js).
 
+import { releaseStaleBodyLock } from './stale_scroll_lock.js';
+
 export const MAX_AGE_MS = 10 * 60 * 1000;
 export const GENERATION_KEY = 'msp-page-cache-generation';
 export const VIEWER_KEY = 'msp-page-cache-viewer';
@@ -95,6 +97,10 @@ export function prepareSnapshot(body, refreshes = false) {
     if (body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}, ${NOT_RESTORABLE}`) !== null || hasTouchedField(body, ignored)) {
         return false;
     }
+
+    // A scroll lock nothing open owns (an overlay whose element went another way) is never kept: the copy would bring
+    // it back with every Back (stale_scroll_lock.js)
+    releaseStaleBodyLock(body);
 
     body.querySelectorAll('.dropdown-menu.show').forEach((menu) => {
         menu.classList.remove('show');

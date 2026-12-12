@@ -42,7 +42,10 @@ object DeadScroll {
     // A page is "taller than the screen" and "not at its end" by more than this many CSS pixels
     const val ROOM_PX = 100
 
-    // A page asked this many times without a report (short, an overlay open, an inner scroller) is left alone
+    // A page asked this many times without a report (an inner scroller moved, a drag on a widget that keeps it) is left
+    // alone until its next page. A check that found a page with no room left or something open over it does not count:
+    // the end of a long page and a modal are what every player meets many times on a tab's first screen, which lives
+    // the whole app run - three of them made that screen silent for good (round two, 2026-12-12)
     const val MAX_CHECKS = 3
 
     /**
@@ -99,19 +102,28 @@ object DeadScroll {
             return Step.CHECK
         }
 
-        /** The page answered: [report] true settles the screen, false waits for new dead drags (up to [MAX_CHECKS]) */
-        fun checked(report: Boolean) {
+        /**
+         * The page answered: [report] true settles the screen, false waits for new dead drags (up to [MAX_CHECKS] that
+         * [counts] - a page at its end or with an overlay open is no page the detector cannot judge)
+         */
+        fun checked(report: Boolean, counts: Boolean = true) {
             checking = false
             // The next check counts the finger afresh (the page may have scrolled before it locked)
             probed = false
+            if (!counts) checks--
             if (report || checks >= MAX_CHECKS) settled = true
         }
 
-        /** A new page in this screen (a visit, a restored copy): its drags start afresh */
+        /**
+         * A new page in this screen (a visit, a restored copy): its drags start afresh and it may be asked again - a
+         * lock the previous page could not be judged on is still told on the next one
+         */
         fun newPage() {
             dead.clear()
             checking = false
             probed = false
+            checks = 0
+            settled = false
         }
     }
 
@@ -183,6 +195,13 @@ object DeadScroll {
             // sheet, a chart or a drag handle is that widget's by design
             (facts.probe == null || (facts.probe.scroll == 0 && facts.probe.held == 0))
 
+    /**
+     * Whether a check without a report uses up one of the page's [MAX_CHECKS]: not when the page had no room left to
+     * scroll (its end, a short page) or something open over it - states every player meets many times on a long-lived
+     * screen, and no reason to stop watching it
+     */
+    fun countsAsCheck(facts: PageFacts?): Boolean = facts == null || (facts.roomToScroll && facts.overlays.isEmpty())
+
     /** Where the touches ended up, for the tag: the page never saw them, it stopped them, or it saw them and did not move */
     fun touchVerdict(probe: Probe?): String = when {
         probe == null -> "no probe"
@@ -242,19 +261,22 @@ object DeadScroll {
     }
 
     // Counts what the page sees of the finger from now on: capture listeners see every touch first, the bubble one on
-    // window whether the page's own handlers prevented the move; scroll in the capture phase = any element scrolling.
+    // window whether the page's own handlers prevented the move; scroll in the capture phase = an element scrolling under
+    // the finger (while a touch is down or up to a second after it - the fling): a list, a strip, the page's own scroll
+    // moved by a script (an anchor kept while a stream renders, a "scroll to the new posts") are not the finger's.
     // `held`: touches that started on something that keeps the drag by design - inside a fixed layer (a sheet, an
     // overlay), a canvas (charts pan and zoom) or under `touch-action` without vertical panning (drag handles, editors).
     // Passive: it never changes how the page scrolls. Installed once per document, zeroed per screen.
     const val PROBE_SCRIPT = """(function(){var p=window.__mspDeadScroll;if(p){for(var k in p)p[k]=0;return 'zeroed';}
-p=window.__mspDeadScroll={start:0,move:0,prevented:0,cancel:0,end:0,scroll:0,held:0};var o={capture:true,passive:true};
+p=window.__mspDeadScroll={start:0,move:0,prevented:0,cancel:0,end:0,scroll:0,held:0};var o={capture:true,passive:true},down=0,up=0;
 function holds(e){for(;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){if(e.tagName==='CANVAS')return true;
 var s=getComputedStyle(e);if(s.position==='fixed')return true;var t=s.touchAction;
 if(t==='none'||(t!=='auto'&&t!=='manipulation'&&t.indexOf('pan-y')<0))return true;}return false;}
-addEventListener('touchstart',function(e){p.start++;try{if(holds(e.target))p.held++;}catch(x){}},o);addEventListener('touchmove',function(){p.move++},o);
+addEventListener('touchstart',function(e){p.start++;down++;try{if(holds(e.target))p.held++;}catch(x){}},o);addEventListener('touchmove',function(){p.move++},o);
 addEventListener('touchmove',function(e){if(e.defaultPrevented)p.prevented++},{passive:true});
-addEventListener('touchcancel',function(){p.cancel++},o);addEventListener('touchend',function(){p.end++},o);
-document.addEventListener('scroll',function(){p.scroll++},o);return 'installed';})()"""
+function lift(){down=Math.max(0,down-1);up=Date.now();}
+addEventListener('touchcancel',function(){p.cancel++;lift();},o);addEventListener('touchend',function(){p.end++;lift();},o);
+document.addEventListener('scroll',function(e){if(e.target!==document&&(down>0||Date.now()-up<1000))p.scroll++},o);return 'installed';})()"""
 
     // The page's shape at the check: classes and inline styles of <html>/<body> (no url(), cut at 200 characters - the
     // event goes through ReportScrubber too), their computed overflow / touch-action / position, heights, what is open
@@ -342,7 +364,7 @@ overlays:open.join(','),probe:window.__mspDeadScroll||null});})()"""
                 val shell = facts?.let(report)
                 val worth = facts != null && shell != null && !reportedThisRun &&
                     worthReport(facts, shell.screenshotShown, shell.progressShown)
-                watch.checked(worth)
+                watch.checked(worth, counts = countsAsCheck(facts))
                 if (!worth || shell == null) {
                     if (BuildConfig.DEBUG) Log.d(TAG, "checked, not reported: ${facts?.let { "room ${it.roomToScroll}, open '${it.overlays}', ${it.probe}, covered ${shell?.screenshotShown}/${shell?.progressShown}" } ?: "no answer"}")
                     return

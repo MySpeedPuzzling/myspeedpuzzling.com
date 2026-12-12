@@ -175,7 +175,9 @@ progress: `STATUS.md` there.
   response never meets a copy), drops every WebView's copies on any form submit, Live
   Component action or viewer change (`data-msp-viewer` on the `msp-native-auth` meta; generation in localStorage + body
   stamps), not kept after a redirect / with a modal, the search, a busy component, a flatpickr second input or a changed field
-  open (TomSelect / flatpickr widgets are taken back to the plain field in the copy),
+  open (TomSelect / flatpickr widgets are taken back to the plain field in the copy; a `<body>` scroll lock no open overlay owns is
+  taken off the copy and, as a safety net, off the live page on render / stream / refresh / shown again - `stale_scroll_lock.js`,
+  `StaleScrollLockScriptTest`; crash-reporting.md "Page does not scroll" round two),
   10-minute age cap, fails closed, cleans the copy, never the live page. A restored page
   (`data-msp-snapshot`) sends the counts mirrored in localStorage, never its own (`native_nav_buttons_controller.js`).
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23, reproduces #276; an upgrade re-reads the hooks).

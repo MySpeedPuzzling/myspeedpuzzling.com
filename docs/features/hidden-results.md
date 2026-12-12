@@ -260,7 +260,7 @@ Before P3 a secret round puzzle refused every time until its reveal, organisers 
   `hiddenFromPlayerAmong()` was): hidden from the viewer = masked as in P1 ("A puzzle kept secret for now", no name,
   brand, picture - and no reveal moment, which would name the round); seen by the viewer = named, with the reveal badge.
   So the organiser-owner sees their row normally; a registered co-puzzler who may not see the puzzle sees it masked.
-- **Limit (as planned):** a puzzle typed as new on the form is created publicly at once (Step 1, waiting for approval),
+- **Limit (as planned, closed by P5 - §18):** a puzzle typed as new on the form was created publicly at once (Step 1, waiting for approval),
   which is a spoiler in itself. The help under the switch says so in all 6 locales
   (`hidden_results.form.help`: "A puzzle you add here as new is visible to everybody at once - for a secret competition
   puzzle, add it to your round first."); it also shows on the Change time page, where it is harmless.
@@ -671,3 +671,52 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   unfinished rules, relax, needs-attention kept), `HiddenResultEditPageTest` (owner form filled, co-puzzler + stranger
   404 on GET and POST, 422 for too fast / waiting first try / no time, 303 + payload + the block's Edit link).
 - **API v1:** `PATCH /me/hidden-results/{id}` still changes the moment only - TODO.
+
+## 18. A new puzzle stays secret with its result (P5, Jan 2026-12-12)
+
+Until P5 a puzzle typed as new on the add form with "Don't show this result yet" was created publicly at once (§8 "Limit"):
+in search, by EAN, in lists and on its page - a spoiler of a competition puzzle before the competition. Jan: it must
+never be revealed before its time. Decisions (as recommended): the puzzle goes public **together with the result**;
+deleting the waiting result keeps it **secret to its date**; a new **brand** stays public (known limit).
+
+**The gate is the one competitions use** (`PuzzleSecrecy`): an unapproved puzzle with `hide_until` /
+`hide_image_until` ahead is secret on the whole site - search, EAN lookups, brand lists, puzzle pages, moderators and
+approvals - and only its adder (and admins) see it (`SecretPuzzleAccess`). No new read-side rule.
+
+**As built** (each point answers a way it could leak or get stuck):
+1. **Created secret in the same transaction.** `AddPuzzle::$keepSecret` (the add form sends it when the switch is on):
+   the handler stores the picture under `PuzzleImageNamer::secretFilename()` and sets both hide dates on the new row -
+   there is no moment when it is public. Its dates at creation: `HiddenUntil::latestAllowed(now)` + 1 day - an orphan
+   (the save refused after the puzzle was made) comes out by itself after that date, never earlier. Every new puzzle
+   is created unapproved and its creation dispatches nothing (no feed, no moderator bell).
+2. **Ownership is stored, never inferred:** `hidden_result.keeps_puzzle_secret`. A competition puzzle removed from its
+   round looks the same (unapproved, hidden, no round row) - only the flag says a row may reveal it. The save
+   (`SaveHiddenResult::$keepsPuzzleSecret`) sets it and moves the puzzle's dates to the far future
+   (`CompetitionRoundPuzzle::HIDDEN_UNTIL_REVEALED`): while a row owns it, no date passes before the result - Change
+   time, a round moved later, a release that needs attention. A sentinel gives `pendingReveal()->revealsAt = null`, so
+   no delayed message is ever queued for it. **Fails closed:** a save asked to keep the puzzle secret that can not
+   (not the player's, approved, not hidden, in a round) is refused - `HiddenResultRefused::PUZZLE_NOT_SECRET`, 422.
+3. **The release reveals it first, then adds** (`ReleaseHiddenResultHandler`, after the graveyard check and after the
+   photos are read back): `RevealPuzzleOfHiddenResult` clears only the dates it set (still the far future) and
+   re-syncs any round keeping the puzzle secret meanwhile (`SecretPuzzleHides`); the row **keeps its flag until it is
+   deleted**, so a release retried after a crash still knows the puzzle is its own. Then the usual `waitsForReveal()` -
+   a round's secrecy still wins. **Any outcome but `Released` hides it again** (`KeepPuzzleOfHiddenResultSecret`: the
+   far future + the flag): a first try taken, a permanent refusal, waiting for a round, photos unreadable, an exception.
+   The graveyard path (shown once, deleted since) reveals it too.
+4. **More waiting rows of the adder on the same puzzle:** whichever is shown first reveals it - the reveal moves the
+   flag to the row being shown (`HiddenResultRepository::puzzleSecrecyKeptBy()`). The owner block never reads the
+   row's own secrecy as "waits for the puzzle's reveal" (`GetHiddenResults::forPlayer()`:
+   `puzzle_kept_by_hidden_result`), so each row shows its own moment - true.
+5. **Deleting the owning row** hands the ownership to the player's earliest other waiting row of that puzzle; with none
+   the puzzle stays secret to its date (`HiddenResult::letGoOfPuzzleSecrecy()`): the later of the row's moment and its
+   creation + 90 days, then a normal unapproved puzzle. **Account deletion** does the same before the rows cascade
+   (`DeletePlayerHandler`).
+6. **A refused save, then the corrected form** (`AddPuzzleHandler`, the puzzle's id travels in the form): the player's
+   own unapproved puzzle that no round and no waiting row keeps, unused - switch still on: corrected under a secret
+   name again, secret for latestAllowed + 1 day; switch off: corrected, public name, the hide dates cleared - the normal
+   new puzzle the form now asks for (otherwise the normal add would refuse the player's own secret puzzle).
+7. **The help** under the switch says a new puzzle stays hidden too (6 locales).
+8. **Guards:** `HiddenResultNewPuzzleSecretTest` (the form, search by name and EAN, the page for others, Show now, a
+   refused release re-hides, delete), `HiddenResultNewPuzzleSecretFlowsTest` (delayed message, sweep, a second row
+   first, heir, account deletion, both corrected resubmits). Every query listing unapproved puzzles already goes
+   through `PuzzleSecrecy` (checked 2026-12-12).

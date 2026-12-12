@@ -20675,7 +20675,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Don't show this result yet"
-        help: "Nobody sees it until the moment you choose - then it's added as a normal result. Until then only you see it, on your profile. A puzzle you add here as new is visible to everybody at once - for a secret competition puzzle, add it to your round first."
+        help: "Nobody sees it until the moment you choose - then it's added as a normal result. Until then only you see it, on your profile. A puzzle you add here as new stays hidden too - only you see it until your result is shown."
         mode_time: "At a set time"
         mode_round: "When an event starts"
         at: "Show it on"
@@ -20694,6 +20694,7 @@ hidden_results:
             nothing_chosen: "Choose when to show it - a round or a set time."
             too_many: "You already have 20 results waiting to be shown. Show or delete one first."
             first_try_waiting: "Another first try of this puzzle is already waiting to be shown."
+            puzzle_not_secret: "This new puzzle can't be kept hidden. Save the result without \"Don't show this result yet\", or try again."
             too_fast: "This time is too fast for the number of pieces - check the time first."
             could_not_check: "We couldn't check when to show it. Nothing was saved - please try again."
             switched_off: "Hiding a result isn't available right now, so nothing was saved. Save again to show this result to everybody now."

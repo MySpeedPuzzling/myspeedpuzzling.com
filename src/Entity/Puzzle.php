@@ -380,6 +380,62 @@ class Puzzle
         $this->image = $newPath;
     }
 
+    /**
+     * A new puzzle saved with "Don't show this result yet" (docs/features/hidden-results.md §18) while its hidden result
+     * waits: secret until that result is shown - no date can pass before it (the far future, as a manual reveal).
+     */
+    public function keepSecretForHiddenResult(): void
+    {
+        $sentinel = new DateTimeImmutable(CompetitionRoundPuzzle::HIDDEN_UNTIL_REVEALED);
+        $this->hideUntil = $sentinel;
+        $this->hideImageUntil = $sentinel;
+    }
+
+    /**
+     * Whether the dates are the ones keepSecretForHiddenResult() set - a round's reveal written since is not its own.
+     */
+    public function isKeptSecretForHiddenResult(): bool
+    {
+        $sentinel = new DateTimeImmutable(CompetitionRoundPuzzle::HIDDEN_UNTIL_REVEALED);
+
+        return $this->hideUntil == $sentinel && $this->hideImageUntil == $sentinel;
+    }
+
+    /**
+     * Its hidden result is shown: the puzzle comes out with it (only the dates keepSecretForHiddenResult() set - a
+     * round keeping it secret meanwhile re-syncs its own afterwards, SecretPuzzleHides).
+     */
+    public function revealWithHiddenResult(): void
+    {
+        if ($this->isKeptSecretForHiddenResult()) {
+            $this->hideUntil = null;
+            $this->hideImageUntil = null;
+        }
+    }
+
+    /**
+     * Created secret by a "Don't show this result yet" form whose save was refused, and the corrected form now saves
+     * the result normally (§18): it becomes the public new puzzle the form asks for - AddPuzzleHandler checks that no
+     * round and no waiting hidden result keeps it.
+     */
+    public function stopKeepingSecretForRefusedHiddenResult(): void
+    {
+        $this->hideUntil = null;
+        $this->hideImageUntil = null;
+    }
+
+    /**
+     * Its hidden result was deleted (§18 "secret to its date"): the far future becomes a real date - a later date
+     * never shortened, a round's reveal never touched.
+     */
+    public function keepSecretAfterHiddenResultUntil(DateTimeImmutable $until): void
+    {
+        if ($this->isKeptSecretForHiddenResult()) {
+            $this->hideUntil = $until;
+            $this->hideImageUntil = $until;
+        }
+    }
+
     public function isHiddenAt(DateTimeImmutable $now): bool
     {
         return $this->hideUntil !== null && $this->hideUntil > $now;

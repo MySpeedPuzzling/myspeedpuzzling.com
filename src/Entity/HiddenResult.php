@@ -109,6 +109,15 @@ class HiddenResult
     public DateTimeImmutable $createdAt;
 
     /**
+     * The add form created the puzzle secret with this row (docs/features/hidden-results.md §18): the row owns that
+     * secrecy - the puzzle's far-future hide dates while it waits, revealed by its release. Never inferred from the
+     * puzzle (a competition puzzle removed from its round looks the same).
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $keepsPuzzleSecret = false;
+
+    /**
      * @param list<string> $memberPlayerIds
      */
     public function __construct(
@@ -169,6 +178,39 @@ class HiddenResult
         $this->timezone = $hiddenUntil->timezone;
         $this->status = HiddenResultStatus::Waiting;
         $this->failure = null;
+    }
+
+    /**
+     * This row owns its puzzle's secrecy (the save of a puzzle the form just created secret, or handed over by a
+     * deleted row of the same puzzle) - §18.
+     */
+    public function takeOverPuzzleSecrecy(): void
+    {
+        $this->keepsPuzzleSecret = true;
+    }
+
+    /**
+     * The row goes without being shown (deleted, or its player's account deleted) while it owns its new puzzle's
+     * secrecy (§18): the puzzle stays secret to the later of the row's moment and the longest wait it could have had,
+     * then it is a normal unapproved puzzle.
+     */
+    public function letGoOfPuzzleSecrecy(): void
+    {
+        if ($this->keepsPuzzleSecret === false) {
+            return;
+        }
+
+        $moment = $this->releaseRound !== null ? $this->releaseRound->startsAt : $this->releaseAt;
+        $this->puzzle->keepSecretAfterHiddenResultUntil(max($moment, HiddenUntil::latestAllowed($this->createdAt)));
+        $this->keepsPuzzleSecret = false;
+    }
+
+    /**
+     * Another waiting row of the player on the same puzzle is shown first and takes the ownership over (§18).
+     */
+    public function giveUpPuzzleSecrecy(): void
+    {
+        $this->keepsPuzzleSecret = false;
     }
 
     /**

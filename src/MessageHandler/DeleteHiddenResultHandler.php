@@ -42,6 +42,29 @@ readonly final class DeleteHiddenResultHandler
             ]);
         }
 
+        // The row owned its new puzzle's secrecy (docs/features/hidden-results.md §18): the player's earliest other
+        // waiting row of that puzzle takes it over; with none the puzzle stays secret to its date - the later of the
+        // row's moment and the longest wait it could have had - then it is a normal unapproved puzzle
+        if ($hiddenResult->keepsPuzzleSecret) {
+            $heir = null;
+
+            foreach ($this->hiddenResultRepository->trackedBy($message->playerId) as $other) {
+                if (
+                    $other->id->equals($hiddenResult->id) === false
+                    && $other->puzzle->id->equals($hiddenResult->puzzle->id)
+                    && ($heir === null || $other->createdAt < $heir->createdAt)
+                ) {
+                    $heir = $other;
+                }
+            }
+
+            if ($heir !== null) {
+                $heir->takeOverPuzzleSecrecy();
+            } else {
+                $hiddenResult->letGoOfPuzzleSecrecy();
+            }
+        }
+
         $this->hiddenResultRepository->delete($hiddenResult);
 
         if ($paths !== []) {

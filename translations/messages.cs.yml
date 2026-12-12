@@ -20416,7 +20416,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Zatím tento výsledek nezobrazovat"
-        help: "Nikdo ho neuvidí až do chvíle, kterou zvolíš - pak se přidá jako běžný výsledek. Do té doby ho vidíš jen ty, na svém profilu. Puzzle, které tu přidáš jako nové, uvidí všichni hned - tajné soutěžní puzzle nejdřív přidej do svého kola."
+        help: "Nikdo ho neuvidí až do chvíle, kterou zvolíš - pak se přidá jako běžný výsledek. Do té doby ho vidíš jen ty, na svém profilu. Puzzle, které tu přidáš jako nové, zůstane skryté taky - do zveřejnění výsledku ho vidíš jen ty."
         mode_time: "V nastavený čas"
         mode_round: "Když začne událost"
         at: "Zobrazit"
@@ -20435,6 +20435,7 @@ hidden_results:
             nothing_chosen: "Zvol, kdy ho zobrazit - kolo, nebo nastavený čas."
             too_many: "Už máš 20 výsledků, které čekají na zobrazení. Nejdřív jeden zobraz nebo smaž."
             first_try_waiting: "Jiný první pokus u těchto puzzle už čeká na zobrazení."
+            puzzle_not_secret: "Toto nové puzzle nejde nechat skryté. Ulož výsledek bez „Zatím tento výsledek nezobrazovat“, nebo to zkus znovu."
             too_fast: "Tento čas je na počet dílků příliš rychlý - zkontroluj ho."
             could_not_check: "Nepodařilo se ověřit, kdy ho zobrazit. Nic se neuložilo - zkus to prosím znovu."
             switched_off: "Skrytí výsledku teď není k dispozici, takže se nic neuložilo. Ulož znovu a výsledek se hned zobrazí všem."

@@ -674,6 +674,8 @@ final class PuzzleAddController extends AbstractController
                                 brandCodes: BrandCodeList::fromInputs($data->puzzleBrandCodes),
                                 alternativeNames: $data->toPuzzleNames(),
                                 puzzlePhotoBrowserMetadata: $data->puzzlePhotoBrowserMetadata,
+                                // A result hidden until its moment keeps its new puzzle secret too (hidden-results.md §18)
+                                keepSecret: $hiddenUntilCheck?->hiddenUntil !== null && $mode !== PuzzleAddMode::Collection,
                             ),
                         );
                     } finally {
@@ -705,6 +707,7 @@ final class PuzzleAddController extends AbstractController
                     $officialEntry?->roundId,
                     $hiddenUntilCheck->hiddenUntil,
                     $pendingReveal,
+                    $addedPuzzleId !== null,
                 ) : match ($mode) {
                     PuzzleAddMode::SpeedPuzzling => $this->handleSpeedPuzzling(
                         $data,
@@ -1020,6 +1023,8 @@ final class PuzzleAddController extends AbstractController
         HiddenUntil $hiddenUntil,
         // A secret round puzzle the player sees - the flash says it waits for the reveal (§8)
         null|PuzzleNotRevealedYet $pendingReveal = null,
+        // This submit created the puzzle (secret): the row owns its secrecy and reveals it with the result (§18)
+        bool $keepsPuzzleSecret = false,
     ): Response {
         assert($data->puzzle !== null);
 
@@ -1066,6 +1071,7 @@ final class PuzzleAddController extends AbstractController
             coverBrowserMetadata: $data->finishedPuzzlesPhotoBrowserMetadata,
             photoRefs: $photoRefs !== null ? array_map(static fn (ResultPhotoRef $ref): string => $ref->toString(), $photoRefs) : null,
             stopwatchId: $speed ? $stopwatchId : null,
+            keepsPuzzleSecret: $keepsPuzzleSecret,
         ));
 
         $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil, $pendingReveal));

@@ -20417,7 +20417,7 @@ own_field_filter:
 hidden_results:
     form:
         switch: "Dieses Ergebnis noch nicht zeigen"
-        help: "Niemand sieht es bis zu dem Moment, den du wählst - dann wird es als normales Ergebnis hinzugefügt. Bis dahin siehst nur du es, auf deinem Profil. Ein Puzzle, das du hier neu hinzufügst, sehen sofort alle - ein geheimes Wettbewerbspuzzle füge zuerst deiner Runde hinzu."
+        help: "Niemand sieht es bis zu dem Moment, den du wählst - dann wird es als normales Ergebnis hinzugefügt. Bis dahin siehst nur du es, auf deinem Profil. Ein Puzzle, das du hier neu hinzufügst, bleibt ebenfalls verborgen - bis dein Ergebnis erscheint, siehst nur du es."
         mode_time: "Zu einer festen Zeit"
         mode_round: "Wenn ein Event beginnt"
         at: "Zeigen am"
@@ -20436,6 +20436,7 @@ hidden_results:
             nothing_chosen: "Wähle, wann es gezeigt wird - eine Runde oder eine feste Zeit."
             too_many: "Du hast bereits 20 Ergebnisse, die darauf warten, gezeigt zu werden. Zeige oder lösche zuerst eines."
             first_try_waiting: "Ein anderer erster Versuch dieses Puzzles wartet bereits darauf, gezeigt zu werden."
+            puzzle_not_secret: "Dieses neue Puzzle kann nicht verborgen bleiben. Speichere das Ergebnis ohne „Dieses Ergebnis noch nicht zeigen“ oder versuche es noch einmal."
             too_fast: "Diese Zeit ist für die Teilezahl zu schnell - prüfe zuerst die Zeit."
             could_not_check: "Wir konnten nicht prüfen, wann es gezeigt wird. Nichts wurde gespeichert - bitte versuche es erneut."
             switched_off: "Ein Ergebnis zu verbergen ist gerade nicht möglich, deshalb wurde nichts gespeichert. Speichere erneut, um dieses Ergebnis jetzt allen zu zeigen."

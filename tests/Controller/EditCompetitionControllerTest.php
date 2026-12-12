@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UploadsCompetitionLogos;
@@ -449,6 +450,36 @@ final class EditCompetitionControllerTest extends WebTestCase
         self::assertIsArray($row);
 
         return $row;
+    }
+
+    /**
+     * A draft never submitted says it is a draft and how to publish it - "pending admin approval" only once published
+     * (docs/features/organizations/README.md "Drafts")
+     */
+    public function testANeverSubmittedDraftSaysItIsADraftNotPendingApproval(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        // Not approved, a draft: publishing it sends it to the admins
+        $crawler = $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-edit-draft-state]', 'This event is a draft: only you and your team can see it.');
+        self::assertSelectorTextContains('[data-edit-draft-state]', 'an admin then checks it');
+        self::assertSelectorNotExists('[data-edit-pending-approval]');
+        self::assertStringContainsString('/en/publish-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT, (string) $crawler->filter('[data-edit-draft-state] form')->attr('action'));
+
+        // Approved already (an approved organization's), a draft: public as soon as it is published
+        $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT);
+        self::assertSelectorTextContains('[data-edit-draft-state]', 'public as soon as you publish it');
+        self::assertSelectorNotExists('[data-edit-pending-approval]');
+
+        // Published (submitted) and still waiting: now it is pending approval
+        $browser->submit($browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT)->filter('[data-edit-draft-publish]')->form());
+        self::assertResponseRedirects('/en/edit-event/' . OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT);
+        $browser->followRedirect();
+        self::assertSelectorNotExists('[data-edit-draft-state]');
+        self::assertSelectorTextContains('[data-edit-pending-approval]', 'pending admin approval');
     }
 
     /**

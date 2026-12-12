@@ -90,7 +90,7 @@
                                             </a>
                                         {% endif %}
                                     {% endif %}
-                                    <a href="{{ path('round_stopwatch', {'roundId': round.id, return: roundsReturnUrl, return_title: roundsReturnTitle}) }}" class="btn btn-sm btn-outline-primary">
+                                    <a href="{{ path('manage_round_stopwatch', {'roundId': round.id, return: roundsReturnUrl, return_title: roundsReturnTitle}) }}" class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-stopwatch me-1"></i>{{ 'competition.stopwatch.title'|trans }}
                                     </a>
                                     {# docs/features/organizations/README.md "Restructuring tools" #}

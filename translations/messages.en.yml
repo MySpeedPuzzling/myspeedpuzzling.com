@@ -5486,6 +5486,10 @@ competition:
     edit_event: "Edit Event"
     edit: "Edit"
     pending_approval_info: "This event is pending admin approval and is not yet visible to other users."
+    draft_info: "This event is a draft: only you and your team can see it."
+    draft_publish_admin_checks: "When it is ready, publish it - an admin then checks it before it is public, usually within a day."
+    draft_publish_public_at_once: "When it is ready, publish it - it is public as soon as you publish it."
+    draft_publish_edition: "When it is ready, publish it."
     rejected_info: "This event was not approved."
     rejection_reason: "Reason"
     save_changes: "Save Changes"
@@ -5740,6 +5744,7 @@ competition:
             layout_generated: "Table layout has been generated."
     stopwatch:
         title: "Round Stopwatch"
+        screen: "Stopwatch screen"
         not_started: "Not started"
         running: "Running"
         stopped: "Stopped"
@@ -5747,8 +5752,6 @@ competition:
         start: "Start Stopwatch"
         stop: "Stop Stopwatch"
         reset: "Reset Stopwatch"
-        manage: "Manage Stopwatch"
-        view_public: "View Public Page"
         back_to_rounds: "Back to Rounds"
         confirm_stop: "Are you sure you want to stop the stopwatch?"
         confirm_reset: "Are you sure you want to reset the stopwatch?"
@@ -10592,7 +10595,7 @@ drafts:
         page_sections: "This is a draft - only you and your team can see it. Visitors see these sections once you publish it; until then you can prepare them here."
         page_sections_series: "This series is a draft - only you and your team can see it. Visitors see these sections once you publish it; until then you can prepare them here."
         registration: "This is a draft - only you and your team can see it. Puzzlers can register once you publish it."
-        results_desk: "This is a draft - only you and your team can see it. The results page stays hidden and the players are told once you publish it."
+        results_desk: "This is a draft - only you and your team can see it, its results pages included. The players are told about published results once you publish it."
     follow:
         unfollowed_unnamed: "You no longer follow it."
 organizer_tools:
@@ -11277,7 +11280,7 @@ compete:
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
-        organiser_start: "You manage this event: start the round for everybody on its stopwatch page, then come back here."
+        organiser_start: "You manage this event: start the round for everybody on its Round Stopwatch page, then come back here."
     puzzle:
         secret: "Secret puzzle"
         reveal_go: "Revealed at GO"
@@ -11428,7 +11431,7 @@ online_rounds:
             expired: "The page was open too long - please try again."
             unavailable: "The join link is not available for this event."
     settings:
-        title: "Online timing"
+        title: "Online timing settings"
         unavailable:
             in_person_event: "Online timing is for online events - this event takes place in person."
             pick_format: "Online timing works for rounds with one result for the round. This round lets each entrant pick some of its puzzles - change that in the round's settings first."
@@ -11437,7 +11440,7 @@ online_rounds:
             title: "This round does not use online timing yet"
             intro: "With online timing, everybody competes from home on their own phone: the round's stopwatch starts one clock for everybody, and a Finished tap records their time. You choose a simple timer or a camera on the puzzle."
             enable: "Turn on online timing"
-            links_note: "Everybody going to the event gets a personal link - hand them out on the Personal links page, or let people join by themselves with the event's join link."
+            links_note: "Everybody going to the event gets a personal link - hand them out on the event's Online timing page, or let people join by themselves with the event's join link."
         on:
             badge: "On"
             title: "This round uses online timing"
@@ -11511,7 +11514,7 @@ online_rounds:
             with_link: "With a personal link: %with_link% of %going%."
             not_entered: "{1}1 person going is not entered in this round yet. Their link opens the competition, but they compete in this round only once you enter them.|[0,Inf[%count% people going are not entered in this round yet. Their links open the competition, but they compete in this round only once you enter them."
             enter: "Enter them in the participants sheet"
-            later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs when you open Personal links, its CSV or its QR codes - you hand those out from there."
+            later_links: "People who join later by themselves get their link at once - on the event page (\"Open my competition page\"). People you add in the participants sheet get theirs when you open the Online timing page, its CSV or its QR codes - you hand those out from there."
         in_use:
             round_category: "Online timing is on for %rounds% - its people already have their links, so the round keeps its category."
             event_in_person: "Online timing is on for %rounds% - it works only at an online event, so the event stays online."
@@ -11523,9 +11526,9 @@ online_rounds:
             saved: "The online timing settings of %round% are saved."
             expired: "The page was open for too long. Please try again."
     links:
-        title: "Personal links"
+        title: "Online timing"
         rounds:
-            title: "Online timing"
+            title: "Rounds"
             in_person: "This event takes place in person - online timing is for online events."
             none: "The event has no rounds yet."
             none_online: "No round uses online timing yet. Set it up for a round, and everybody going to the event gets a personal link."
@@ -11535,7 +11538,7 @@ online_rounds:
             pick_format: "One result per round only"
             set_up: "Set up"
             settings: "Settings"
-        list_title: "Links"
+        list_title: "Personal links"
         intro: "Each participant competes through their own link - it opens their competition page with the stopwatch, the camera and the Finished button. Whoever has a link competes as that participant, so send each link only to its owner. \"New link\" stops the old one at once."
         empty: "Nobody is going yet. Add the participants in the participants sheet - their links appear here."
         open_sheet: "Open the participants sheet"
@@ -11569,7 +11572,7 @@ online_rounds:
             team: "Team"
         qr_sheet:
             title: "Personal links - QR codes"
-            back: "Back to the personal links"
+            back: "Back to Online timing"
             print: "Print"
             count: "{0}No cards|{1}1 card|]1,Inf[%count% cards"
             hint: "Cut the cards apart and give each participant their own: they scan the code with the phone they compete on. A card is as personal as a password."
@@ -11581,16 +11584,12 @@ online_rounds:
             waitlisted: "%name% is on the waitlist - their link comes with a spot."
             expired: "The page was open for too long. Please try again."
             not_used: "No round of this event uses online timing - a personal link would open nothing."
-    menu:
-        online_timing: "Online timing"
-        personal_links: "Personal links"
     control:
         title: "Control room"
         intro: "Start the round here and watch everybody's phone: who is ready, who is online, whose camera works and who has finished."
         tools:
             review: "Review"
             accuracy: "Accuracy"
-            stopwatch: "Stopwatch page"
         clock:
             title: "The round's clock"
             status:
@@ -17040,7 +17039,7 @@ event_wizard:
         online_timing_help: "Everybody competes from home on their phone: one clock for all, and a Finished tap records the time."
         online_join_help: "One link to share - people join a round by themselves and get their personal link at once."
         online_results: "Results are recorded automatically with the simple timer; with the camera, you confirm them in the review."
-        online_timing_refused: "Online timing could not be turned on - a round changed meanwhile (its clock started, or it became a pick round). Nothing was saved. Try again, or turn it on on the round's Online timing page."
+        online_timing_refused: "Online timing could not be turned on - a round changed meanwhile (its clock started, or it became a pick round). Nothing was saved. Try again, or turn it on on the round's Online timing settings page."
         online_timing_added: "{1}Online timing on 1 round|[0,Inf[Online timing on %count% rounds"
         online_join_on: "join link on"
     structure:
@@ -17665,7 +17664,6 @@ participant_claim_link:
         print_slips: "Print claim slips"
         download_csv: "Download claim links (CSV)"
         online_help: "The personal links of your online competition link people to their profiles too."
-        personal_links: "Personal links"
 
 participant_linking:
     sheet_suffix:

@@ -27,6 +27,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   since 2026-12-09, no flag**; the old `ONLINE_ROUNDS_FOR_ORGANISERS` is retired, `feature_flags.md`). Characterisation
   tests in `tests/OnlineCompetitions/Characterisation/` pin the behaviour existing rounds had before the join link
   (subsets of keys; the heartbeat's key set exactly) - never edit them to make a change pass.
+- **One name per page** (organizer-guide naming pass, 2026-12-12 - keep it): the event's `online_links` page is
+  **"Online timing"** everywhere (`online_rounds.links.title`: ⋯ menu, round tools, control room, settings page,
+  toolkit card; sections "Rounds" + "Personal links"); a round's `online_round_settings` is **"Online timing settings"**
+  (`online_rounds.settings.title`, breadcrumb under the event's Online timing); `manage_round_stopwatch` is **"Round
+  Stopwatch"** (`competition.stopwatch.title`: title, h1, every link - "Start timer" stays the action button);
+  the big clock `round_stopwatch` is **"Stopwatch screen"** (`competition.stopwatch.screen`). Link to a page with its
+  own title key, never a separate menu key. `OnlineTimingMenusTest::testEachPageHasOneNameWhereverItIsLinked`.
 - **Personal links** (`competition_participant.online_token`, page `compete_page`, stateless `/api/compete/{token}/…`
   state/heartbeat/events/media - the heartbeat never touches Postgres, presence lives in redis-state). One round clock =
   the round stopwatch with a `scheduled` status (start in 10 s / at a moment, Mercure published after the commit,

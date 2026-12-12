@@ -4987,6 +4987,10 @@ competition:
   "edit_event": "Modifier l'événement"
   "edit": "Modifier"
   "pending_approval_info": "Cet événement est en attente d'approbation par un administrateur et n'est pas encore visible pour les autres utilisateurs."
+  "draft_info": "Cet événement est un brouillon : seuls vous et votre équipe pouvez le voir."
+  "draft_publish_admin_checks": "Quand il est prêt, publiez-le – un administrateur le vérifie alors avant qu'il soit public, généralement sous un jour."
+  "draft_publish_public_at_once": "Quand il est prêt, publiez-le – il est public dès que vous le publiez."
+  "draft_publish_edition": "Quand il est prêt, publiez-le."
   "rejected_info": "Cet événement n'a pas été approuvé."
   "rejection_reason": "Raison"
   "save_changes": "Enregistrer les modifications"
@@ -5241,6 +5245,7 @@ competition:
       "layout_generated": "La disposition des tables a été générée."
   "stopwatch":
     "title": "Chronomètre de manche"
+    "screen": "Écran du chronomètre"
     "not_started": "Non démarré"
     "running": "En cours"
     "stopped": "Arrêté"
@@ -5248,8 +5253,6 @@ competition:
     "start": "Démarrer le chronomètre"
     "stop": "Arrêter le chronomètre"
     "reset": "Réinitialiser le chronomètre"
-    "manage": "Gérer le chronomètre"
-    "view_public": "Voir la page publique"
     "back_to_rounds": "Retour aux manches"
     "confirm_stop": "Êtes-vous sûr de vouloir arrêter le chronomètre ?"
     "confirm_reset": "Êtes-vous sûr de vouloir réinitialiser le chronomètre ?"
@@ -10339,7 +10342,7 @@ drafts:
         page_sections: "Ceci est un brouillon – il n'est visible que par vous et votre équipe. Les visiteurs verront ces sections une fois qu'il sera publié ; d'ici là, vous pouvez les préparer ici."
         page_sections_series: "Cette série est un brouillon – elle n'est visible que par vous et votre équipe. Les visiteurs verront ces sections une fois la série publiée ; d'ici là, vous pouvez les préparer ici."
         registration: "Ceci est un brouillon – il n'est visible que par vous et votre équipe. Les puzzleurs pourront s'inscrire une fois qu'il sera publié."
-        results_desk: "Ceci est un brouillon – il n'est visible que par vous et votre équipe. La page des résultats reste masquée et les joueurs sont prévenus dès sa publication."
+        results_desk: "Ceci est un brouillon – il n'est visible que par vous et votre équipe, ses pages de résultats comprises. Les joueurs sont prévenus des résultats publiés dès sa publication."
     follow:
         unfollowed_unnamed: "Vous ne le suivez plus."
 organizer_tools:
@@ -11026,7 +11029,7 @@ compete:
         wake_tap: "Touchez ici une fois – pour entendre le départ et garder l'écran allumé"
         wake_tap_running: "Touchez ici une fois – pour entendre la fin du temps et garder l'écran allumé"
         keep_open: "Gardez cette page ouverte et au premier plan jusqu'à la fin."
-        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde sur sa page du chrono, puis revenez ici."
+        organiser_start: "Vous gérez cet événement : lancez la manche pour tout le monde sur sa page « Chronomètre de manche », puis revenez ici."
     puzzle:
         secret: "Puzzle secret"
         reveal_go: "Révélé au départ"
@@ -11177,7 +11180,7 @@ online_rounds:
             expired: "La page est restée ouverte trop longtemps – veuillez réessayer."
             unavailable: "Le lien d'inscription n'est pas disponible pour cet événement."
     settings:
-        title: "Chronométrage en ligne"
+        title: "Réglages du chronométrage en ligne"
         unavailable:
             in_person_event: "Le chronométrage en ligne est réservé aux événements en ligne – cet événement a lieu en personne."
             pick_format: "Le chronométrage en ligne fonctionne pour les manches avec un seul résultat par manche. Dans cette manche, chaque concurrent choisit certains de ses puzzles - modifiez d'abord cela dans les réglages de la manche."
@@ -11186,7 +11189,7 @@ online_rounds:
             title: "Cette manche n'utilise pas encore le chronométrage en ligne"
             intro: "Avec le chronométrage en ligne, chacun participe depuis chez soi sur son propre téléphone : le chronomètre de la manche lance une même horloge pour tous, et un appui sur « Terminé » enregistre son temps. Vous choisissez un chronomètre simple ou une caméra sur le puzzle."
             enable: "Activer le chronométrage en ligne"
-            links_note: "Chaque participant de l'événement reçoit un lien personnel : distribuez-les depuis la page « Liens personnels », ou laissez les gens s'inscrire eux-mêmes avec le lien d'inscription de l'événement."
+            links_note: "Chaque participant de l'événement reçoit un lien personnel : distribuez-les depuis la page « Chronométrage en ligne » de l'événement, ou laissez les gens s'inscrire eux-mêmes avec le lien d'inscription de l'événement."
         on:
             badge: "Activé"
             title: "Cette manche utilise le chronométrage en ligne"
@@ -11260,7 +11263,7 @@ online_rounds:
             with_link: "Avec un lien personnel : %with_link% sur %going%."
             not_entered: "[0,1]%count% participant n'est pas encore dans cette manche. Son lien ouvre la compétition, mais il ne participera à cette manche qu'une fois que vous l'y aurez ajouté.|]1,Inf[%count% participants ne sont pas encore dans cette manche. Leurs liens ouvrent la compétition, mais ils ne participeront à cette manche qu'une fois que vous les y aurez ajoutés."
             enter: "Les ajouter dans le tableau des participants"
-            later_links: "Les personnes qui rejoignent l'événement plus tard d'elles-mêmes reçoivent leur lien aussitôt – sur la page de l'événement (« Ouvrir ma page de compétition »). Celles que vous ajoutez dans le tableau des participants reçoivent le leur quand vous ouvrez « Liens personnels », son CSV ou ses codes QR – c'est de là que vous les leur distribuez."
+            later_links: "Les personnes qui rejoignent l'événement plus tard d'elles-mêmes reçoivent leur lien aussitôt – sur la page de l'événement (« Ouvrir ma page de compétition »). Celles que vous ajoutez dans le tableau des participants reçoivent le leur quand vous ouvrez la page « Chronométrage en ligne », son CSV ou ses codes QR – c'est de là que vous les leur distribuez."
         in_use:
             round_category: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour les manches en solo, la manche reste donc en solo."
             event_in_person: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour un événement en ligne, l'événement reste donc en ligne."
@@ -11272,9 +11275,9 @@ online_rounds:
             saved: "Les paramètres du chronométrage en ligne de %round% sont enregistrés."
             expired: "La page est restée ouverte trop longtemps. Veuillez réessayer."
     links:
-        title: "Liens personnels"
+        title: "Chronométrage en ligne"
         rounds:
-            title: "Chronométrage en ligne"
+            title: "Manches"
             in_person: "Cet événement a lieu en personne – le chronométrage en ligne est réservé aux événements en ligne."
             none: "L'événement n'a pas encore de manches."
             none_online: "Aucune manche n'utilise encore le chronométrage en ligne. Configurez-le pour une manche, et chaque participant de l'événement recevra un lien personnel."
@@ -11284,7 +11287,7 @@ online_rounds:
             pick_format: "Un seul résultat par manche uniquement"
             set_up: "Configurer"
             settings: "Paramètres"
-        list_title: "Liens"
+        list_title: "Liens personnels"
         intro: "Chaque participant concourt avec son propre lien – il ouvre sa page de compétition avec le chronomètre, la caméra et le bouton « Terminé ». Quiconque possède un lien participe en tant que ce participant : n'envoyez donc chaque lien qu'à son titulaire. « Nouveau lien » désactive immédiatement l'ancien."
         empty: "Personne ne participe encore. Ajoutez les participants dans le tableau des participants – leurs liens apparaîtront ici."
         open_sheet: "Ouvrir le tableau des participants"
@@ -11318,7 +11321,7 @@ online_rounds:
             team: "Équipe"
         qr_sheet:
             title: "Liens personnels – codes QR"
-            back: "Retour aux liens personnels"
+            back: "Retour au chronométrage en ligne"
             print: "Imprimer"
             count: "{0}Aucune carte|{1}1 carte|]1,Inf[%count% cartes"
             hint: "Découpez les cartes et donnez à chaque participant la sienne : il scanne le code avec le téléphone sur lequel il concourt. Une carte est aussi personnelle qu'un mot de passe."
@@ -11330,16 +11333,12 @@ online_rounds:
             waitlisted: "%name% est en liste d'attente – son lien viendra avec une place."
             expired: "La page est restée ouverte trop longtemps. Veuillez réessayer."
             not_used: "Aucune manche de cet événement n'utilise le chronométrage en ligne – un lien personnel n'ouvrirait rien."
-    menu:
-        online_timing: "Chronométrage en ligne"
-        personal_links: "Liens personnels"
     control:
         title: "Salle de contrôle"
         intro: "Lancez la manche ici et suivez le téléphone de chacun : qui est prêt, qui est en ligne, quelle caméra fonctionne et qui a terminé."
         tools:
             review: "Vérification"
             accuracy: "Précision"
-            stopwatch: "Page du chronomètre"
         clock:
             title: "Le chronomètre de la manche"
             status:
@@ -16790,7 +16789,7 @@ event_wizard:
         online_timing_help: "Chacun participe depuis chez soi sur son téléphone : une horloge pour tous, et un appui sur « Terminé » enregistre le temps."
         online_join_help: "Un seul lien à partager – chacun s'inscrit lui-même à une manche et reçoit aussitôt son lien personnel."
         online_results: "Avec le chronomètre simple, les résultats sont enregistrés automatiquement ; avec la caméra, vous les confirmez lors de la vérification."
-        online_timing_refused: "Le chronométrage en ligne n'a pas pu être activé – une manche a changé entre-temps (son horloge a démarré, ou on y choisit désormais ses puzzles). Rien n'a été enregistré. Réessayez, ou activez-le sur la page « Chronométrage en ligne » de la manche."
+        online_timing_refused: "Le chronométrage en ligne n'a pas pu être activé – une manche a changé entre-temps (son horloge a démarré, ou on y choisit désormais ses puzzles). Rien n'a été enregistré. Réessayez, ou activez-le sur la page « Réglages du chronométrage en ligne » de la manche."
         online_timing_added: "{1}Chronométrage en ligne sur 1 manche|[0,Inf[Chronométrage en ligne sur %count% manches"
         online_join_on: "lien d'inscription activé"
     structure:
@@ -17409,7 +17408,6 @@ participant_claim_link:
         print_slips: "Imprimer les fiches"
         download_csv: "Télécharger les liens de rattachement (CSV)"
         online_help: "Les liens personnels de votre compétition en ligne relient aussi les personnes à leur profil."
-        personal_links: "Liens personnels"
 participant_linking:
     sheet_suffix:
         by_themselves: "par lui-même"

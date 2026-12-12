@@ -4996,6 +4996,10 @@ qr_code:
   "edit_event": "Upravit událost"
   "edit": "Upravit"
   "pending_approval_info": "Tato událost čeká na schválení administrátorem a zatím není viditelná pro ostatní uživatele."
+  "draft_info": "Tato událost je koncept: vidíte ji jen vy a váš tým."
+  "draft_publish_admin_checks": "Až bude hotová, zveřejněte ji – pak ji před zveřejněním zkontroluje administrátor, obvykle do jednoho dne."
+  "draft_publish_public_at_once": "Až bude hotová, zveřejněte ji – veřejná bude hned po zveřejnění."
+  "draft_publish_edition": "Až bude hotová, zveřejněte ji."
   "rejected_info": "Tato událost nebyla schválena."
   "rejection_reason": "Důvod"
   "save_changes": "Uložit změny"
@@ -5250,6 +5254,7 @@ qr_code:
       "layout_generated": "Rozložení stolů bylo vygenerováno."
   "stopwatch":
     "title": "Stopky kola"
+    "screen": "Obrazovka stopek"
     "not_started": "Nezačalo"
     "running": "Běží"
     "stopped": "Zastaveno"
@@ -5257,8 +5262,6 @@ qr_code:
     "start": "Spustit stopky"
     "stop": "Zastavit stopky"
     "reset": "Resetovat stopky"
-    "manage": "Spravovat stopky"
-    "view_public": "Zobrazit veřejnou stránku"
     "back_to_rounds": "Zpět na kola"
     "confirm_stop": "Opravdu chcete zastavit stopky?"
     "confirm_reset": "Opravdu chcete resetovat stopky?"
@@ -10342,7 +10345,7 @@ drafts:
         page_sections: "Toto je koncept – vidíte ho jen vy a váš tým. Návštěvníci uvidí tyto sekce, až ho zveřejníte; do té doby je tu můžete připravit."
         page_sections_series: "Tato série je koncept – vidíte ji jen vy a váš tým. Návštěvníci uvidí tyto sekce, až ji zveřejníte; do té doby je tu můžete připravit."
         registration: "Toto je koncept – vidíte ho jen vy a váš tým. Puzzleři se budou moci registrovat, až ho zveřejníte."
-        results_desk: "Toto je koncept – vidíte ho jen vy a váš tým. Stránka s výsledky zůstane skrytá a hráči se o ní dozvědí, až ho zveřejníte."
+        results_desk: "Toto je koncept – vidíte ho jen vy a váš tým, včetně stránek s výsledky. Hráči se o zveřejněných výsledcích dozvědí, až ho zveřejníte."
     follow:
         unfollowed_unnamed: "Už to nesledujete."
 organizer_tools:
@@ -11029,7 +11032,7 @@ compete:
         wake_tap: "Klepněte sem jednou - uslyšíte start a obrazovka zůstane zapnutá"
         wake_tap_running: "Klepněte sem jednou - uslyšíte konec času a obrazovka zůstane zapnutá"
         keep_open: "Mějte tuto stránku až do konce otevřenou a na očích."
-        organiser_start: "Tuhle akci spravuješ: kolo pro všechny spustíš na stránce jeho stopek, pak se sem vrať."
+        organiser_start: "Tuhle akci spravuješ: kolo pro všechny spustíš na jeho stránce Stopky kola, pak se sem vrať."
     puzzle:
         secret: "Tajné puzzle"
         reveal_go: "Odhalí se při startu"
@@ -11180,7 +11183,7 @@ online_rounds:
             expired: "Stránka byla otevřená příliš dlouho - zkuste to prosím znovu."
             unavailable: "Odkaz pro přihlášení není pro tuto akci dostupný."
     settings:
-        title: "Online časomíra"
+        title: "Nastavení online časomíry"
         unavailable:
             in_person_event: "Online časomíra je pro online události - tato událost probíhá prezenčně."
             pick_format: "Online časomíra funguje pro kola s jedním výsledkem za kolo. V tomto kole si každý soutěžící vybírá některá z puzzlí - nejdřív to změňte v nastavení kola."
@@ -11189,7 +11192,7 @@ online_rounds:
             title: "Toto kolo zatím online časomíru nepoužívá"
             intro: "S online časomírou soutěží všichni z domova na svém telefonu: stopky kola spustí jeden čas pro všechny a klepnutí na Hotovo zaznamená jejich čas. Vyberete jednoduchou časomíru, nebo kameru nad puzzle."
             enable: "Zapnout online časomíru"
-            links_note: "Každý účastník události dostane osobní odkaz - rozdáte je na stránce Osobní odkazy, nebo se lidé přihlásí sami přes odkaz pro přihlášení k události."
+            links_note: "Každý účastník události dostane osobní odkaz - rozdáte je na stránce Online časomíra u události, nebo se lidé přihlásí sami přes odkaz pro přihlášení k události."
         on:
             badge: "Zapnuto"
             title: "Toto kolo používá online časomíru"
@@ -11263,7 +11266,7 @@ online_rounds:
             with_link: "S osobním odkazem: %with_link% z %going%."
             not_entered: "{1}Jeden účastník události ještě není zařazen do tohoto kola. Odkaz mu otevře soutěž, ale v tomto kole bude soutěžit, až ho zařadíte.|[2,4]%count% účastníci události ještě nejsou zařazeni do tohoto kola. Odkazy jim otevřou soutěž, ale v tomto kole budou soutěžit, až je zařadíte.|[0,Inf[%count% účastníků události ještě není zařazeno do tohoto kola. Odkazy jim otevřou soutěž, ale v tomto kole budou soutěžit, až je zařadíte."
             enter: "Zařadit je v tabulce účastníků"
-            later_links: "Kdo se na událost později přihlásí sám, dostane svůj odkaz hned - na stránce události („Otevřít mou soutěžní stránku“). Lidé, které přidáte v tabulce účastníků, ho dostanou, až otevřete stránku Osobní odkazy, její CSV nebo QR kódy - odtud je pak rozdáte."
+            later_links: "Kdo se na událost později přihlásí sám, dostane svůj odkaz hned - na stránce události („Otevřít mou soutěžní stránku“). Lidé, které přidáte v tabulce účastníků, ho dostanou, až otevřete stránku Online časomíra, její CSV nebo QR kódy - odtud je pak rozdáte."
         in_use:
             round_category: "Online časomíra je zapnutá (%rounds%) - funguje jen pro sólová kola, proto kolo zůstává sólové."
             event_in_person: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto událost zůstává online."
@@ -11275,9 +11278,9 @@ online_rounds:
             saved: "Nastavení online časomíry kola %round% je uloženo."
             expired: "Stránka byla otevřená příliš dlouho. Zkuste to prosím znovu."
     links:
-        title: "Osobní odkazy"
+        title: "Online časomíra"
         rounds:
-            title: "Online časomíra"
+            title: "Kola"
             in_person: "Tato událost probíhá prezenčně - online časomíra je pro online události."
             none: "Událost zatím nemá žádná kola."
             none_online: "Žádné kolo zatím online časomíru nepoužívá. Nastavte ji pro některé kolo a každý účastník události dostane osobní odkaz."
@@ -11287,7 +11290,7 @@ online_rounds:
             pick_format: "Jen jeden výsledek za kolo"
             set_up: "Nastavit"
             settings: "Nastavení"
-        list_title: "Odkazy"
+        list_title: "Osobní odkazy"
         intro: "Každý účastník soutěží přes svůj vlastní odkaz - ten mu otevře soutěžní stránku se stopkami, kamerou a tlačítkem Hotovo. Kdo má odkaz, soutěží jako daný účastník, proto každý odkaz pošlete jen jeho majiteli. „Nový odkaz“ ten starý okamžitě zneplatní."
         empty: "Událost zatím nemá žádné účastníky. Přidejte je v tabulce účastníků - jejich odkazy se objeví tady."
         open_sheet: "Otevřít tabulku účastníků"
@@ -11321,7 +11324,7 @@ online_rounds:
             team: "Tým"
         qr_sheet:
             title: "Osobní odkazy - QR kódy"
-            back: "Zpět na osobní odkazy"
+            back: "Zpět na Online časomíru"
             print: "Tisk"
             count: "{0}Žádné kartičky|{1}1 kartička|[2,4]%count% kartičky|[5,Inf[%count% kartiček"
             hint: "Kartičky rozstříhejte a každému účastníkovi dejte tu jeho: kód naskenuje telefonem, na kterém bude soutěžit. Kartička je osobní jako heslo."
@@ -11333,16 +11336,12 @@ online_rounds:
             waitlisted: "%name% je na čekací listině - odkaz dostane spolu s místem."
             expired: "Stránka byla otevřená příliš dlouho. Zkuste to prosím znovu."
             not_used: "Žádné kolo této události nepoužívá online časomíru - osobní odkaz by nic neotevřel."
-    menu:
-        online_timing: "Online časomíra"
-        personal_links: "Osobní odkazy"
     control:
         title: "Velín"
         intro: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online, komu funguje kamera a kdo už dokončil."
         tools:
             review: "Kontrola"
             accuracy: "Přesnost"
-            stopwatch: "Stránka stopek"
         clock:
             title: "Čas kola"
             status:
@@ -16792,7 +16791,7 @@ event_wizard:
         online_timing_help: "Všichni soutěží z domova na svém telefonu: jedny hodiny pro všechny a čas zaznamená klepnutí na Hotovo."
         online_join_help: "Jeden odkaz ke sdílení – lidé se sami přihlásí do kola a hned dostanou svůj osobní odkaz."
         online_results: "S jednoduchou časomírou se výsledky zaznamenávají automaticky; s kamerou je potvrzujete při kontrole."
-        online_timing_refused: "Online časomíru se nepodařilo zapnout – kolo se mezitím změnilo (spustily se jeho hodiny, nebo se z něj stalo kolo s výběrem puzzlí). Nic se neuložilo. Zkuste to znovu, nebo ji zapněte na stránce Online časomíra u kola."
+        online_timing_refused: "Online časomíru se nepodařilo zapnout – kolo se mezitím změnilo (spustily se jeho hodiny, nebo se z něj stalo kolo s výběrem puzzlí). Nic se neuložilo. Zkuste to znovu, nebo ji zapněte na stránce Nastavení online časomíry u kola."
         online_timing_added: "{1}Online časomíra: 1 kolo|[2,4]Online časomíra: %count% kola|[0,Inf[Online časomíra: %count% kol"
         online_join_on: "odkaz pro přihlášení zapnutý"
     structure:
@@ -17411,7 +17410,6 @@ participant_claim_link:
         print_slips: "Tisk propojovacích lístků"
         download_csv: "Stáhnout propojovací odkazy (CSV)"
         online_help: "Osobní odkazy vaší online soutěže propojují lidi s profily také."
-        personal_links: "Osobní odkazy"
 participant_linking:
     sheet_suffix:
         by_themselves: "sám/sama"

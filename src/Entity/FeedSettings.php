@@ -148,11 +148,14 @@ class FeedSettings
     public function reset(DateTimeImmutable $now): void
     {
         $this->finishesFrom = FeedFinishesFrom::Everyone;
-        // Being asked about puzzles is a notification switch too (Edit profile shows it, "Stop asking me?" sets it): a
-        // reset never turns bell rows and pushes back on (docs/features/home-feed/phase-5-puzzle-qa.md D-reset)
-        $this->kinds = array_key_exists(FeedCardKind::Questions->value, $this->kinds)
-            ? [FeedCardKind::Questions->value => $this->kinds[FeedCardKind::Questions->value]]
-            : [];
+        // Beat your time and being asked about puzzles are notification switches too (Edit profile shows them, "Stop
+        // showing these" / "Stop asking me?" set them): a reset never turns bell rows and pushes back on
+        // (docs/features/home-feed/phase-5-puzzle-qa.md D-reset). A value no longer a kind goes with the reset
+        $this->kinds = array_filter(
+            $this->kinds,
+            static fn (string $kind): bool => FeedCardKind::tryFrom($kind)?->isNotificationSwitch() === true,
+            ARRAY_FILTER_USE_KEY,
+        );
         $this->pieceBuckets = null;
         $this->changed($now);
     }

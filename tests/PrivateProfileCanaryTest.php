@@ -164,6 +164,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER_NAME, HiddenResultApiCanary::listOf($browser, self::FRIEND));
     }
 
+    /**
+     * "My attempts" on the puzzle page (hidden results P4): a co-puzzler the private tracker never allowed sees the
+     * waiting row without her name, code or id; the friend on her allow list is told who added it.
+     */
+    public function testMyAttemptsUnnameAPrivateTracker(): void
+    {
+        $browser = self::createClient();
+        $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        $id = HiddenResultApiCanary::saveWaiting($browser, self::getContainer()->get(Connection::class), self::OWNER, [self::STRANGERS['admin'], self::FRIEND]);
+        $rowOf = function (string $viewer) use ($browser, $id): string {
+            $browser->getCookieJar()->clear();
+            $browser->restart();
+            TestingLogin::asPlayer($browser, $viewer);
+            $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_02);
+            self::assertResponseIsSuccessful();
+            $row = $crawler->filter('[data-testid="my-hidden-attempt"][data-hidden-result-id="' . $id . '"]');
+            self::assertCount(1, $row, 'No canary: the co-puzzler does not see the row.');
+
+            return (string) $row->outerHtml();
+        };
+
+        $row = $rowOf(self::STRANGERS['admin']);
+        self::assertStringNotContainsString(self::OWNER_NAME, $row);
+        self::assertStringNotContainsString(self::OWNER, $row);
+        self::assertStringNotContainsStringIgnoringCase($code, $row);
+        self::assertStringContainsString('a private player', $row);
+
+        self::assertStringContainsString(self::OWNER_NAME, $rowOf(self::FRIEND));
+    }
+
     public function testTheListControlsNameHerForTheFriendOnly(): void
     {
         $browser = self::createClient();

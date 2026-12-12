@@ -45,7 +45,11 @@ export default class extends Controller {
         // A tap on Post keeps the field focused (the spec: focus stays in the composer after posting). Without it the
         // tap moved the focus off the field, and on a phone the keyboard closed under the posted comment (device walk
         // 2026-12-12); the stream's morph keeps the same field, emptied. The click still posts
+        // Not in the iOS app (keyboard controller in `keep` mode): there the posted comment pushed the composer under the
+        // keyboard's accessory bar with the keyboard still up, and nothing brought it back (device re-walks 2026-12-12) -
+        // the keyboard closes on Post there, as before, and the composer stays in view
         this.keepFieldFocus = (event) => {
+            if (document.querySelector('[data-native-keyboard-fields-keep-value="true"]') !== null) return;
             if (this.hasFieldTarget && document.activeElement === this.fieldTarget) {
                 event.preventDefault();
             }
@@ -259,7 +263,10 @@ export default class extends Controller {
         // Posted with the field still focused (keepFieldFocus): the new comment lands above the composer and pushes it
         // down - keep it in view once the stream is in (a page whose viewport shrinks with the keyboard - Android; the
         // iOS app's keyboard controller looks after it there, native_keyboard_fields_controller.js)
-        if (event.detail && event.detail.success && this.hasFieldTarget && this.hasFormTarget && document.activeElement === this.fieldTarget) {
+        // Never in the iOS app: there the layout viewport runs on under the keyboard, so `nearest` scrolled the composer
+        // down under the accessory bar, against the keyboard controller (device re-walk 2026-12-12)
+        const iosKeeps = document.querySelector('[data-native-keyboard-fields-keep-value="true"]') !== null;
+        if (!iosKeeps && event.detail && event.detail.success && this.hasFieldTarget && this.hasFormTarget && document.activeElement === this.fieldTarget) {
             [50, 300].forEach((delay) => setTimeout(() => {
                 if (this.formTarget.isConnected && document.activeElement === this.fieldTarget) {
                     this.formTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });

@@ -18,7 +18,7 @@ readonly final class ReconstructionScopeProvider
         // PREDICTION_CANDIDATE_ROWS: the candidate model's rows (v4, never shown) only while on, or asked for
         #[Autowire(param: 'predictionCandidateRows')]
         private bool $candidateRows = false,
-        // PREDICTION_SHOWN_MODEL: v7 = the shown prediction is the candidate's (its rows are then always written)
+        // PREDICTION_SHOWN_MODEL: v7 / v8 = the shown prediction is the candidate's (its rows are then always written)
         #[Autowire(param: 'predictionShownModel')]
         private string $shownModel = 'v3',
     ) {
@@ -30,17 +30,22 @@ readonly final class ReconstructionScopeProvider
     public function current(bool $candidateRequested = false): ReconstructionScope
     {
         $fittedAt = $this->parametersProvider->fittedAt();
-        $candidateShown = ShownPredictionModel::fromSetting($this->shownModel)->isCandidate();
+        $shown = ShownPredictionModel::fromSetting($this->shownModel);
+        $candidateShown = $shown->isCandidate();
         // The candidate model: its predictions once it is fitted, with the statistical model's - always while it is shown
-        $candidateFittedAt = $fittedAt !== null && ($this->candidateRows || $candidateRequested || $candidateShown)
-            ? $this->parametersProvider->candidateFittedAt()
+        // ... and whether its fit carries the v8 repeat model (RepeatSkillModel) - the same statement
+        $candidateFit = $fittedAt !== null && ($this->candidateRows || $candidateRequested || $candidateShown)
+            ? $this->parametersProvider->candidateFit()
             : null;
+        $candidateFittedAt = $candidateFit[0] ?? null;
+        $skillRepeats = $candidateFit[1] ?? false;
 
         return new ReconstructionScope(
             $fittedAt,
             $candidateFittedAt,
-            // The candidate's while it is the shown model and fitted, else the statistical model's
-            ShownPredictionModel::effective($candidateShown && $candidateFittedAt !== null),
+            // The candidate's while it is the shown model and fitted (v8: with its repeat model), else the statistical model's
+            $shown->effective($candidateFittedAt !== null, $skillRepeats),
+            $skillRepeats,
         );
     }
 }

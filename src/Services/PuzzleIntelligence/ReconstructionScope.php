@@ -28,6 +28,8 @@ readonly final class ReconstructionScope
         // The candidate's fit when its predictions are made (fitted, and its rows on, asked for or shown) - else null
         public null|DateTimeImmutable $candidateFittedAt,
         public ShownPredictionModel $shown,
+        // The candidate's fit carries the v8 repeat model: v8 repeat rows are written next to v7's
+        public bool $skillRepeats = false,
     ) {
     }
 
@@ -66,6 +68,11 @@ readonly final class ReconstructionScope
 
         if ($this->withCandidate() && $sideBySide->candidate !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::MODEL_VERSION, $sideBySide->candidate, $now, $sideBySide->firstTry ? $sideBySide->imageEstimate : null);
+        }
+
+        // A repeat's v8 row next to its v7 one (v8's first try is v7's - no row of its own)
+        if ($this->withCandidate() && $sideBySide->skillRepeat !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REPEAT_SKILL_VERSION, $sideBySide->skillRepeat, $now);
         }
 
         return $records;

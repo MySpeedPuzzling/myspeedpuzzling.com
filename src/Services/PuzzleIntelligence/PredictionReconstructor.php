@@ -250,7 +250,7 @@ final class PredictionReconstructor implements ResetInterface
         // The candidate model (v4, never shown) after every shown prediction is made, with statements of its own - a
         // failure there costs only the candidate's rows of this run, never the shown ones
         try {
-            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions);
+            return $this->withCandidatePredictions($playerId, $predictions, $targets, $priorAttemptsOfTargets, $inputsOfTargets, $imageEstimates, $puzzleFirstAttemptCandidates, $firstAttemptCandidates, $solverPaces, $qualifyingByPuzzle, $repeatResiduals, $knownConditions, $parameters);
         } catch (Throwable $e) {
             $this->logger->warning('Could not reconstruct the candidate predictions of a player - left for the next backfill', [
                 'playerId' => $playerId,
@@ -293,6 +293,7 @@ final class PredictionReconstructor implements ResetInterface
         array $qualifyingByPuzzle,
         array $repeatResiduals,
         array $knownConditions = [],
+        null|PredictionModelParameters $parameters = null,
     ): array {
         $candidate = $this->parametersProvider->candidate();
 
@@ -301,14 +302,45 @@ final class PredictionReconstructor implements ResetInterface
         }
 
         $firstTryTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => isset($inputsOfTargets[$target->id])));
-        $brandPriors = $this->candidateBrandPriors(array_values(array_unique(array_map(static fn (PredictionInputSolve $target): string => $target->puzzleId, $firstTryTargets))));
+
+        // v8's repeats (RepeatSkillModel): each repeat's first-try view as of it - the first tries' inputs and evidence
+        // of its puzzle from that puzzle's solvers (statements of their own, only with the fit's v8 repeat model)
+        $repeatViews = [];
+        $repeatCandidates = [];
+        $repeatImageEstimates = [];
+        $repeatPaces = null;
+
+        if ($candidate->repeatSkill !== null) {
+            $repeatTargets = array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => ($priorAttemptsOfTargets[$target->id] ?? []) !== []));
+            $repeatPuzzleIds = array_values(array_unique(array_map(static fn (PredictionInputSolve $target): string => $target->puzzleId, $repeatTargets)));
+
+            if ($repeatPuzzleIds !== []) {
+                $shownParameters = $parameters ?? $this->parametersProvider->current();
+                $repeatCandidates = $this->puzzleFirstAttemptCandidates($repeatPuzzleIds);
+                $repeatCensored = $this->puzzleCensoredCandidates($repeatPuzzleIds);
+                $repeatPaces = $this->solverPaces($repeatCandidates, $playerId, $repeatCensored);
+                [$repeatPriorContexts, $repeatImageEstimates] = $this->priorContexts($repeatPuzzleIds);
+
+                foreach ($repeatTargets as $target) {
+                    $inputs = $this->statisticalInputs($playerId, $target, $firstAttemptCandidates, $repeatCandidates[$target->puzzleId] ?? [], $repeatPaces, $repeatPriorContexts[$target->puzzleId] ?? null, $shownParameters, $repeatCensored[$target->puzzleId] ?? []);
+
+                    if ($inputs !== null) {
+                        $repeatViews[$target->id] = $inputs;
+                    }
+                }
+            }
+        }
+
+        $viewTargets = [...$firstTryTargets, ...array_values(array_filter($targets, static fn (PredictionInputSolve $target): bool => isset($repeatViews[$target->id])))];
+        $viewPuzzleIds = array_values(array_unique(array_map(static fn (PredictionInputSolve $target): string => $target->puzzleId, $viewTargets)));
+        $brandPriors = $this->candidateBrandPriors($viewPuzzleIds);
         $storedFirstTryIds = array_values(array_filter(
             array_map(static fn (PredictionInputSolve $target): string => $target->id, $firstTryTargets),
             static fn (string $timeId): bool => isset($knownConditions[$timeId]) === false,
         ));
         $conditions = $knownConditions + ($storedFirstTryIds !== [] ? $this->conditionsOf($storedFirstTryIds) : []);
-        $flags = $candidate->features()->flagMask() !== 0
-            ? $this->attemptFlags(array_values(array_unique(array_map(static fn (PredictionInputSolve $target): string => $target->puzzleId, $firstTryTargets))))
+        $flags = $candidate->features()->flagMask() !== 0 && $viewPuzzleIds !== []
+            ? $this->attemptFlags($viewPuzzleIds)
             : [];
         // The taste factor (v5): the player's stored states and the targets' pictures (their factors, and the look-alike
         // numbers of the k = 0 window - v6) - only with a taste model or a picture term
@@ -321,11 +353,11 @@ final class PredictionReconstructor implements ResetInterface
         // stored them (one statement, only with the adjusted pace and a first try to predict)
         $paceOffsets = new CandidatePaceOffsets();
 
-        if ($candidate->features()->on('adjusted_pace') && $firstTryTargets !== []) {
+        if ($candidate->features()->on('adjusted_pace') && $viewTargets !== []) {
             $players = [$playerId => true];
 
-            foreach ($firstTryTargets as $target) {
-                foreach (array_keys($puzzleCandidates[$target->puzzleId] ?? []) as $solverId) {
+            foreach ($viewTargets as $target) {
+                foreach (array_keys($puzzleCandidates[$target->puzzleId] ?? $repeatCandidates[$target->puzzleId] ?? []) as $solverId) {
                     $players[(string) $solverId] = true;
                 }
             }
@@ -346,13 +378,32 @@ final class PredictionReconstructor implements ResetInterface
                 $personal = $shown->statistical->result;
 
                 if ($personal !== null) {
-                    $predictions[$target->id] = $shown->withCandidate(true, $this->candidateCalculator->repeatWindow(
-                        $personal,
-                        TimePredictionCalculator::playerSpread($repeatResiduals[$target->id] ?? []),
-                        PiecesGroup::fromPiecesCount($target->piecesCount),
-                        TimePredictionCalculator::gapDays($target->solvedAt(), $prior[count($prior) - 1]->solvedAt()),
-                        $candidate,
-                    ), TimePredictionSource::Reconstructed);
+                    $spread = TimePredictionCalculator::playerSpread($repeatResiduals[$target->id] ?? []);
+                    $group = PiecesGroup::fromPiecesCount($target->piecesCount);
+                    $gapDays = TimePredictionCalculator::gapDays($target->solvedAt(), $prior[count($prior) - 1]->solvedAt());
+                    $viewInputs = $repeatViews[$target->id] ?? null;
+                    $view = $viewInputs !== null && $repeatPaces !== null
+                        ? $this->candidateCalculator->firstTryView($this->withCandidatePace(
+                            $viewInputs->withImageEstimate($repeatImageEstimates[$target->puzzleId] ?? null)->withCandidate(
+                                $this->candidateEvidence($target, $repeatCandidates[$target->puzzleId] ?? [], $repeatPaces, $flags, $candidate, $paceOffsets),
+                                $brandPriors[$target->puzzleId] ?? null,
+                                self::firstTriesBefore($qualifyingByPuzzle, $target),
+                            ),
+                            $playerId,
+                            $target,
+                            $repeatPaces,
+                            $firstAttemptCandidates[$target->piecesCount] ?? [],
+                            $candidate,
+                            $paceOffsets,
+                        ), $candidate)
+                        : null;
+
+                    $predictions[$target->id] = $shown->withCandidate(
+                        true,
+                        $this->candidateCalculator->repeatWindow($personal, $spread, $group, $gapDays, $candidate),
+                        TimePredictionSource::Reconstructed,
+                        $this->candidateCalculator->skillRepeat($personal, $view, $spread, $group, $gapDays, count($prior), $candidate),
+                    );
                 }
 
                 continue;

@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\PuzzleQa;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetPuzzleQa;
-use SpeedPuzzling\Web\Query\GetPuzzleQaWriteContext;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaEntryView;
 use SpeedPuzzling\Web\Results\PuzzleQa\PuzzleQaGuestEntry;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
@@ -34,7 +33,6 @@ final class PuzzleQaListController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private GetPuzzleQa $getPuzzleQa,
-        readonly private GetPuzzleQaWriteContext $context,
     ) {
     }
 
@@ -51,8 +49,13 @@ final class PuzzleQaListController extends AbstractController
         }
 
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
+        $language = PuzzleQaLanguage::ofLocale($request->getLocale());
 
-        if ($this->context->puzzleOpen($puzzleId) === false) {
+        // The counts answer the open check and the viewer's "solved" in the same statement (the page's statement budget,
+        // PuzzleQaQueryBudgetTest) - a closed puzzle (secret, unapproved, unknown) is a 404 before its header is read
+        $section = $this->getPuzzleQa->sectionOf(strtolower($puzzleId), $viewer?->playerId, $language, withPageChecks: true);
+
+        if ($section->puzzleOpen === false) {
             throw $this->createNotFoundException();
         }
 
@@ -61,9 +64,6 @@ final class PuzzleQaListController extends AbstractController
         } catch (PuzzleNotFound) {
             throw $this->createNotFoundException();
         }
-
-        $language = PuzzleQaLanguage::ofLocale($request->getLocale());
-        $section = $this->getPuzzleQa->sectionOf($puzzle->puzzleId, $viewer?->playerId, $language);
         $asked = $request->query->getString('kind');
         $kind = match ($asked) {
             'tips' => PuzzleQaKind::Tip,
@@ -86,7 +86,7 @@ final class PuzzleQaListController extends AbstractController
             'entries' => $entries,
             'next_offset' => $hasMore ? $offset + GetPuzzleQa::LIST_PAGE : null,
             'guest' => $viewer === null,
-            'viewer_solved' => $viewer !== null && $this->context->hasSolved($viewer->playerId, $puzzle->puzzleId),
+            'viewer_solved' => $section->viewerSolved === true,
         ]);
         // The page and its "Show more" frame share the URL (a guest's page is publicly cacheable)
         $response->setVary('Turbo-Frame', false);

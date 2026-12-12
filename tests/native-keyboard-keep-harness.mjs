@@ -123,6 +123,23 @@ if (input.scenario === 'composer') {
     window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
     await wait(500);
     facts.scrolls = [...scrolls];
+} else if (input.scenario === 'posted-late') {
+    await focus('rc-field-t');
+    await keyboard(true);
+    let scrollIntoViewCalls = 0;
+    window.HTMLElement.prototype.scrollIntoView = () => { scrollIntoViewCalls += 1; };
+    // submit-end first, the stream's comment only later (a slow answer): nothing has moved yet at submit-end
+    window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
+    await wait(700);
+    const detail = { render: async () => {
+        placed['rc-field-t'] = [620, 660];
+        placed['rc-post'] = [625, 657];
+    } };
+    window.document.dispatchEvent(new window.CustomEvent('turbo:before-stream-render', { detail }));
+    await detail.render(window.document.createElement('turbo-stream'));
+    await wait(500);
+    facts.scrolls = [...scrolls];
+    facts.scrollIntoViewCalls = scrollIntoViewCalls;
 } else if (input.scenario === 'answer') {
     // The field's top already near the top of what is left: its top wins over the button
     placed['qa-field'] = [100, 300];

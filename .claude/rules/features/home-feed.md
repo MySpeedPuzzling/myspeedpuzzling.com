@@ -305,8 +305,8 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   2026-12-11** (Jan: "try it out on public"; `0` = kill switch): every
   `puzzle_qa_*` route 404s while hidden (`PuzzleQaGateTest` reads them from the router); **while dark only admins are
   routed to**. Stateless CSRF id `puzzle_qa`. No full opt-out: "Ask me about puzzles I solved" = the feed kind
-  `questions` (Customize "Questions for you" + Edit profile, `FeedSettings::reset()` keeps it), "Answers to my
-  questions" = `feed_settings.notify_question_answers`.
+  `questions` (Customize "Questions for you" + Edit profile; Reset keeps it and `beat_your_time` -
+  `FeedCardKind::isNotificationSwitch()`), "Answers to my questions" = `feed_settings.notify_question_answers`.
 - **One table `puzzle_qa_entry`** (kind question / answer / tip, `language` on every kind, an answer carries its
   question's puzzle and language, soft delete + 30-day prune in `PruneDeletedResultCommentsHandler`), `puzzle_qa_helpful`
   (count only; the asker's mark = "This helped"), `puzzle_question_ask` (the routing log: caps, never twice, fatigue,
@@ -355,9 +355,11 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
 - **"Add your tip"** uses the tip gate's own "solved" (`GetPuzzleQaWriteContext::hasSolved()`, one statement only for a
   viewer whose statuses say solved), never `puzzle_statuses` alone (a relay leg or a time waiting for verification).
 - **Guards**: `PuzzleQaTest`, `PuzzleQaGateTest` (also a secret puzzle on every surface), `PuzzleQaRoutingTest`,
-  `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 7, list 10,
-  guest list 4, guest question 2, `/my-questions` 7, Home + 1, bell + 0), `MyPuzzleQaTest`, `PrunePuzzleQaEntriesTest`,
-  the canaries (HtmlEscaping, PrivateProfile, Blocklist - each with a guest case - and HomeFeed), `GetPuzzleIdsForSitemapTest`,
+  `PuzzleQaLimitsTest`, `PuzzleQaQueryBudgetTest` (pinned: puzzle page + 1 / + 2 for a solver, question page 7, list 8 -
+  the counts statement answers open + "solved" (`sectionOf(withPageChecks: true)`) -, guest list 3, guest question 2,
+  `/my-questions` 7, Home + 1, bell + 0), `MyPuzzleQaTest`, `PuzzleQaNotificationsTest`, `GetPuzzleQaTest`,
+  `PuzzleQaPluralsTest`, `PuzzleQaPushTest`, `PrunePuzzleQaEntriesTest`, the canaries (HtmlEscaping incl. push bodies +
+  report e-mail, PrivateProfile, Blocklist - each with a guest case - and HomeFeed), `GetPuzzleIdsForSitemapTest`,
   `PuzzleMergeForeignKeyCoverageTest`, the coverage lists. Privacy policy section "Questions and tips about puzzles" LIVE
   since 2026-12-11 (Jan: before the reveal); the guest view matches it.
 

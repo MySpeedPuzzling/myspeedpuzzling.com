@@ -228,9 +228,20 @@ disconnect. Selected by the classes the templates already carry: the web's HTML 
 (`KeyboardFocus` + Chromium do it; the walk found its composers fine). Tests: `NativeKeyboardKeepScriptTest` (jsdom, a
 fake visual viewport).
 
-**Needs a device re-check after merge** (the local dev server serves the main checkout, so a worktree cannot be walked):
-the pushed result detail's composer + edit, the pushed question's answer composer, the ask / tip sheet; that the spacer
-never shows and goes with the keyboard; the 8 px margin against the bar; that the web modal still behaves as before.
+**Device re-check 2026-12-12** (iOS 27.2 simulator, Debug build, local dev at e7b46cd06): composer, edit, answer, ask and
+tip all clear the bar (18-39 pt), no spacer left after the keyboard closes, the web modal unchanged - pass.
+
+**After Post (device re-walk 2026-12-12):** the comment arrives by a Turbo stream rendered *after* `turbo:submit-end`,
+so the check at submit-end saw nothing move and the composer ended 25 pt under the bar. The controller now also wraps
+each stream action's `render` (`turbo:before-stream-render`) and looks again once it is in; `result_comments_controller.js`
+no longer calls `scrollIntoView({block: 'nearest'})` in the iOS app (the layout viewport runs on under the keyboard,
+so it scrolled the composer down against the keep). Pinned by `NativeKeyboardKeepScriptTest::testACommentStreamedInAfterSubmitEndIsFollowedAndNothingFightsIt`.
+Android after Post: the composer sits right on the keyboard's edge (a few px of the field's border) - left as is.
+**Re-walk with that fix: still failed** (the composer 31-61 pt under the bar after Post, typing did not bring it up, cause
+not found on the device). So the **iOS app lets the keyboard close on Post** (the tap takes the focus as before #787 -
+`keepFieldFocus` is off in `keep` mode, `testTheIosAppLetsTheKeyboardCloseOnPost`); the web and Android keep the field
+focused. Keeping the keyboard up after Post on iOS stays in `docs/TODO.md` (needs a debugging session with Web Inspector
+on the simulator).
 
 ### Autofocus does not raise the keyboard (both apps) - a platform limit
 

@@ -190,6 +190,16 @@ class HiddenResult
     }
 
     /**
+     * "Edit" (docs/features/hidden-results.md §17): the tracker's new values, checked by EditHiddenResultHandler like a
+     * save. The moment, the status, the people and the photos stay - a row needing attention keeps its note until
+     * Change time, Show now or "not a first try" (the fixes that try the release again).
+     */
+    public function changeValues(HiddenResultPayload $payload): void
+    {
+        $this->payload = $payload->toArray();
+    }
+
+    /**
      * @return bool whether it was waiting until now (the owner is told only then)
      */
     public function needsAttention(HiddenResultFailure $failure): bool

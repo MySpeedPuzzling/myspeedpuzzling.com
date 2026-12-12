@@ -19217,6 +19217,7 @@ result_photos:
     drop: "Přetáhni sem fotky, nebo"
     choose: "je vyber"
     add: "Přidat fotku"
+    take_photo: "Vyfotit"
     cover: "Hlavní"
     make_cover: "Nastavit jako hlavní fotku"
     retry: "Klepni a zkus to znovu"
@@ -20415,6 +20416,7 @@ hidden_results:
             could_not_check: "Nepodařilo se ověřit, kdy ho zobrazit. Nic se neuložilo - zkus to prosím znovu."
             switched_off: "Skrytí výsledku teď není k dispozici, takže se nic neuložilo. Ulož znovu a výsledek se hned zobrazí všem."
     flash:
+        edited: "Uloženo. Zůstává skrytý až do své chvíle."
         saved: "Uloženo. Skryto do %moment% - do té doby ho vidíš jen ty."
         saved_round: "Uloženo. Skryto do začátku %round% - do té doby ho vidíš jen ty."
         saved_reveal: "Uloženo. Skryto do odhalení puzzle (%moment%) - do té doby ho vidíš jen ty."
@@ -20429,6 +20431,7 @@ hidden_results:
         deleted: "Skrytý výsledek byl smazán."
         invalid: "Něco se pokazilo - zkus to prosím znovu."
     block:
+        edit: "Upravit"
         title: "Zatím skryté"
         intro: "Vidíš je jen ty. Každý se ve svou chvíli přidá jako běžný výsledek."
         added_by: "Přidal(a) %player%"
@@ -20445,6 +20448,20 @@ hidden_results:
         delete: "Smazat"
         delete_confirm: "Smazat tento skrytý výsledek? Nikdy se nezobrazí."
         not_first_try: "Zobrazit jako ne první pokus"
+    edit:
+        title: "Upravit skrytý výsledek"
+        save: "Uložit"
+        keeps: "Pokud chceš změnit, kdo skládal, nebo fotky, smaž ho a přidej znovu."
+        error:
+            first_try_taken: "Toto puzzle už má první pokus - pro uložení zruš „první pokus“."
+            secret_puzzle: "Toto puzzle je zatím tajné - změnit ho půjde po jeho odhalení."
+            refused: "Tyto hodnoty u tohoto výsledku uložit nejde. Smaž ho a přidej znovu."
+    attempts:
+        would_be: "Bylo by to #%rank% z %total%"
+        behind_own_best: "Tvůj nejlepší čas zůstává rychlejší"
+        pieces_placed: "%placed% / %total% dílků"
+        team_of: "Tým %count% lidí"
+        show_or_delete: "Zobrazit teď nebo smazat"
     change:
         title: "Kdy tento výsledek zobrazit"
         save: "Uložit"

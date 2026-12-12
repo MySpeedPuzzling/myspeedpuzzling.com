@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * How often the stored live predictions of the shown model (solving_time_prediction: the statistical predictor's rows
  * of its current version, or with PREDICTION_SHOWN_MODEL = v7 the candidate's of version 7) put the actual time inside
- * their windows, per calibration bucket - the input of the daily calibration report. Only results the model learns from
+ * their windows (v8: its own repeat rows of version 8 and v7's first-try rows - ShownPredictionModel::shownRowsSql()), per calibration bucket - the input of the daily calibration report. Only results the model learns from
  * count (solo, not suspicious, not unboxed).
  */
 readonly final class GetPredictionCalibration
@@ -37,6 +37,7 @@ readonly final class GetPredictionCalibration
      */
     public function since(DateTimeImmutable $since): array
     {
+        $shownRows = $this->shownModel->shownRowsSql('r');
         /** @var list<array{bucket: string, n: int|string, hit50: int|string, hit80: int|string}> $rows */
         $rows = $this->database->fetchAllAssociative("
             SELECT
@@ -47,7 +48,7 @@ readonly final class GetPredictionCalibration
             FROM solving_time_prediction r
             JOIN puzzle_solving_time pst ON pst.id = r.time_id
             WHERE r.predictor = :predictor
-                AND r.model_version = :modelVersion
+                AND {$shownRows}
                 AND r.source = 'live'
                 AND r.predictable = true
                 AND r.window_bucket IS NOT NULL
@@ -59,7 +60,6 @@ readonly final class GetPredictionCalibration
             ORDER BY r.window_bucket
         ", [
             'predictor' => $this->shownModel->predictor()->value,
-            'modelVersion' => $this->shownModel->modelVersion(),
             'since' => $since->format('Y-m-d H:i:s'),
         ]);
 

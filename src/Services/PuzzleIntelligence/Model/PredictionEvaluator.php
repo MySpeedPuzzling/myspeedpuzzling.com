@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Value\PiecesGroup;
 use SpeedPuzzling\Web\Value\SizeCurve;
 use SpeedPuzzling\Web\Value\SolveConditions;
 use SpeedPuzzling\Web\Value\TasteState;
+use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\WindowBucket;
 
 /**
@@ -197,7 +198,7 @@ final readonly class PredictionEvaluator
             }
         }
 
-        $repeatGroups = ['statistical' => new EvaluationGroups(), 'candidate' => new EvaluationGroups()];
+        $repeatGroups = ['statistical' => new EvaluationGroups(), 'candidate' => new EvaluationGroups(), 'v8' => new EvaluationGroups()];
         $repeats = $context->repeats;
         $shown = $context->parameters;
 
@@ -217,11 +218,27 @@ final readonly class PredictionEvaluator
                 $repeats->gapDays[$i],
                 $candidateParameters,
             );
-            $labels = ['all repeats', 'gap ' . TimePredictionCalculator::classifyGap($repeats->gapDays[$i]), 'size ' . $repeats->group[$i]->value];
+            // v8 (RepeatSkillModel): the first-try view of the puzzle as of the solve; without the fitted model v7's repeat
+            [$player, $puzzle, $pieces, $tracked] = [$repeats->player[$i], $repeats->puzzle[$i], $repeats->pieces[$i], $repeats->tracked[$i]];
+            $view = $candidateParameters->repeatSkill !== null
+                ? $this->candidateCalculator->firstTryView(CandidateModelFitter::inputsAt($candidateEngine, $player, $puzzle, $pieces, $solved, $tracked, $context->priors, $context->imageEstimates, $candidateParameters), $candidateParameters)
+                : null;
+            $v8 = $this->candidateCalculator->skillRepeat(new TimePredictionResult($predicted, $window[1], $window[2], 0.0, true), $view, $spread, $repeats->group[$i], $repeats->gapDays[$i], $repeats->previousSolves[$i], $candidateParameters) ?? $candidate;
+            $gap = RepeatSkillModel::gapBucket($repeats->gapDays[$i]);
+            $paceChange = self::paceChangeLabel($context, $player, $pieces, $solved, $tracked, $repeats->previousSolved[$i]);
+            $labels = [
+                'all repeats',
+                'gap ' . $gap,
+                'gap ' . $gap . ' · ' . $paceChange,
+                'pace ' . $paceChange,
+                'attempt ' . RepeatSkillModel::attemptGroup($repeats->previousSolves[$i]),
+                'size ' . $repeats->group[$i]->value,
+            ];
 
             foreach ($labels as $label) {
                 $repeatGroups['statistical']->add($label, $repeats->seconds[$i], $predicted, $window[1], $window[2], $window[0], $window[3]);
                 $repeatGroups['candidate']->add($label, $repeats->seconds[$i], $candidate->predictedSeconds, $candidate->rangeLowSeconds, $candidate->rangeHighSeconds, (int) $candidate->range80LowSeconds, (int) $candidate->range80HighSeconds);
+                $repeatGroups['v8']->add($label, $repeats->seconds[$i], $v8->predictedSeconds, $v8->rangeLowSeconds, $v8->rangeHighSeconds, (int) $v8->range80LowSeconds, (int) $v8->range80HighSeconds);
             }
         }
 
@@ -233,6 +250,40 @@ final readonly class PredictionEvaluator
             'unboxed' => EvaluationGroups::sideBySide($unboxedGroups),
             'seconds' => round(microtime(true) - $startedAt, 1),
         ];
+    }
+
+    /**
+     * The player's pace change at the repeat's size since their previous solve of the puzzle (their pace-history row
+     * with its drift, as of each moment): the evaluation's slices of the repeats ("no earlier pace" = no row then).
+     */
+    private static function paceChangeLabel(EvaluationContext $context, string $player, int $pieces, float $solved, float $tracked, null|float $previousSolved): string
+    {
+        $engine = $context->engine;
+        $paceAt = static function (float $moment, float $trackedAt) use ($engine, $player, $pieces): null|float {
+            $row = $engine->timeline->directRowBefore($player, $pieces, $moment, $trackedAt);
+
+            if ($row === null || $row['baseline'] <= 0) {
+                return null;
+            }
+
+            return log($row['baseline']) + ($engine->stateAt($player . '|' . $pieces, $moment, $trackedAt)[0] ?? 0.0);
+        };
+
+        $then = $previousSolved !== null ? $paceAt($previousSolved, $previousSolved) : null;
+        $now = $paceAt($solved, $tracked);
+
+        if ($then === null || $now === null) {
+            return 'no earlier pace';
+        }
+
+        $change = $now - $then;
+
+        return match (true) {
+            $change < log(0.85) => 'faster > 15 %',
+            $change < log(0.95) => 'faster 5-15 %',
+            $change <= log(1.05) => 'same pace',
+            default => 'slower > 5 %',
+        };
     }
 
     /**

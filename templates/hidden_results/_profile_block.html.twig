@@ -62,6 +62,7 @@
                             <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'hidden_results.block.show_now'|trans }}</button>
                         </form>
                         <a href="{{ path('hidden_result_change_time', {hiddenResultId: row.id}) }}" class="btn btn-sm btn-outline-secondary">{{ 'hidden_results.block.change_time'|trans }}</a>
+                        <a href="{{ path('hidden_result_edit', {hiddenResultId: row.id}) }}" class="btn btn-sm btn-outline-secondary" data-testid="hidden-result-edit-link">{{ 'hidden_results.block.edit'|trans }}</a>
                         <form method="post" action="{{ path('hidden_result_delete', {hiddenResultId: row.id}) }}" data-turbo-confirm="{{ 'hidden_results.block.delete_confirm'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'hidden_results.block.delete'|trans }}</button>

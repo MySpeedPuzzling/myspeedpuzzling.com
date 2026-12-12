@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\CandidateModelParameters;
 use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\RepeatSkillModel;
 use SpeedPuzzling\Web\Value\PredictionModelParameters;
 use SpeedPuzzling\Web\Value\SizeCurve;
 use SpeedPuzzling\Web\Value\SolveConditions;
@@ -46,6 +47,13 @@ final readonly class CandidatePredictionCalculator
 {
     /** The model version of the candidate's rows (solving_time_prediction, prediction_model_fit) - 5 = v4 + the taste factor, 6 = v5 + the image interval, the k = 0 picture term and the unboxed window, 7 = v6 + the difficulty-adjusted pace and the player's difficulty slope */
     public const int MODEL_VERSION = 7;
+
+    /**
+     * The model version of the candidate's v8 repeats (README "Candidate v8": the skill change and the forgetting since
+     * the last attempt) - v8 = v7 with these repeats; its first tries are v7's, so it has repeat rows only (side by side
+     * with v7's) and its fit is a part of the candidate's one fit (CandidateModelParameters::$repeatSkill).
+     */
+    public const int REPEAT_SKILL_VERSION = 8;
 
     public function __construct(
         private TimePredictionCalculator $shown = new TimePredictionCalculator(),
@@ -272,6 +280,56 @@ final readonly class CandidatePredictionCalculator
             range80HighSeconds: $window[3],
             windowBucket: $keys[0],
         );
+    }
+
+    /**
+     * v8's repeat (RepeatSkillModel): the shown repeat centre pulled toward the candidate's first-try view of the puzzle
+     * for the player at the moment ($firstTry: firstTryView() - null = none, then v7's repeat), with v8's window.
+     * Null = the fit has no v8 repeat model.
+     */
+    public function skillRepeat(TimePredictionResult $shown, null|TimePredictionResult $firstTry, float $spread, PiecesGroup $group, int $gapDays, int $previousSolves, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        $model = $parameters->repeatSkill;
+
+        if ($model === null) {
+            return null;
+        }
+
+        $shift = $firstTry !== null && $firstTry->predictedSeconds > 0 && $shown->predictedSeconds > 0
+            ? $model->shift(RepeatSkillModel::difference(log($firstTry->predictedSeconds), log($shown->predictedSeconds)), $gapDays, $previousSolves)
+            : null;
+
+        if ($shift === null) {
+            return $this->repeatWindow($shown, $spread, $group, $gapDays, $parameters);
+        }
+
+        $gap = RepeatSkillModel::gapBucket($gapDays);
+        $centre = $shown->predictedSeconds * exp($shift);
+        $keys = RepeatSkillModel::keys(WindowBucket::quartile($spread, $model->consistencyEdges), $group, $gap);
+        $window = TimePredictionCalculator::window($centre, $model->sigma($spread, $gap), $model->quantilesFor($keys));
+
+        return new TimePredictionResult(
+            predictedSeconds: TimePredictionCalculator::seconds($centre),
+            rangeLowSeconds: $window[1],
+            rangeHighSeconds: $window[2],
+            difficultyForPlayer: 0.0,
+            isPersonalized: true,
+            personalSolveCount: $shown->personalSolveCount,
+            predictedAttemptNumber: $shown->predictedAttemptNumber,
+            lastTimeSeconds: $shown->lastTimeSeconds,
+            range80LowSeconds: $window[0],
+            range80HighSeconds: $window[3],
+            windowBucket: $keys[0],
+        );
+    }
+
+    /**
+     * The candidate's first-try view of a puzzle the player already solved (v8's repeat): its first try from the same
+     * inputs without the taste term (the term is fitted on first tries only - the daily fit's repeats read no taste).
+     */
+    public function firstTryView(StatisticalPredictionInputs $inputs, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        return $this->firstTry($inputs->withCandidateTaste(null, null), $parameters);
     }
 
     /**

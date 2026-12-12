@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
@@ -46,6 +47,13 @@ readonly final class GetCandidatePrediction
     ) {
     }
 
+    /**
+     * The candidate's prediction of an added time - and of a repeat also v8's, deferred (null without the fit's v8 repeat
+     * model): [v7, v8]; null = the candidate has no fit. v8 is a closure so that the caller runs its extra statement (the
+     * first-try view) in a savepoint of its own: a failing v8 costs only v8's row, never v7's (SolvingTimePredictor).
+     *
+     * @return null|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction)}
+     */
     public function forAddedTime(
         string $playerId,
         string $puzzleId,
@@ -53,7 +61,7 @@ readonly final class GetCandidatePrediction
         SolveConditions $conditions,
         null|string $excludeTimeId = null,
         null|SolveMoment $before = null,
-    ): null|SolvingTimePrediction {
+    ): null|array {
         if ($shown->firstTry === false) {
             $personal = $shown->statistical->result;
 
@@ -69,9 +77,12 @@ readonly final class GetCandidatePrediction
 
         $prediction = $this->firstTryOf($row, $parameters, $conditions);
 
-        return $prediction !== null
-            ? SolvingTimePrediction::predicted($prediction, TimePredictionSource::Live, CandidatePredictionCalculator::MODEL_VERSION)
-            : SolvingTimePrediction::notPredictable(TimePredictionSource::Live, CandidatePredictionCalculator::MODEL_VERSION);
+        return [
+            $prediction !== null
+                ? SolvingTimePrediction::predicted($prediction, TimePredictionSource::Live, CandidatePredictionCalculator::MODEL_VERSION)
+                : SolvingTimePrediction::notPredictable(TimePredictionSource::Live, CandidatePredictionCalculator::MODEL_VERSION),
+            null,
+        ];
     }
 
     /**
@@ -142,7 +153,29 @@ readonly final class GetCandidatePrediction
         return $this->calculator->repeatWindow($personal, $repeatSpread, PiecesGroup::fromPiecesCount($piecesCount), $gapDays, $parameters);
     }
 
-    private function repeat(string $playerId, string $puzzleId, TimePredictionResult $personal, null|string $excludeTimeId, null|SolveMoment $before): null|SolvingTimePrediction
+    /**
+     * v8's repeat (RepeatSkillModel) - the one calculation of every v8 repeat read live: the statistical centre, the
+     * candidate's first-try view of the puzzle from its one-puzzle row ($firstTryRow: firstTryRow(), or a bulk row with
+     * the player's columns; null = none - v7's repeat then), the player's repeat spread, the days since their last solve
+     * and their solves of the puzzle so far. Null = the fit has no v8 repeat model.
+     *
+     * @param null|array<string, mixed> $firstTryRow
+     */
+    public function skillRepeatOf(TimePredictionResult $personal, null|array $firstTryRow, float $repeatSpread, int $piecesCount, int $gapDays, int $previousSolves, CandidateModelParameters $parameters): null|TimePredictionResult
+    {
+        if ($parameters->repeatSkill === null) {
+            return null;
+        }
+
+        $view = $firstTryRow !== null ? $this->calculator->firstTryView(StatisticalInputsSql::hydrateCandidateInputs($firstTryRow, $parameters), $parameters) : null;
+
+        return $this->calculator->skillRepeat($personal, $view, $repeatSpread, PiecesGroup::fromPiecesCount($piecesCount), $gapDays, $previousSolves, $parameters);
+    }
+
+    /**
+     * @return null|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction)}
+     */
+    private function repeat(string $playerId, string $puzzleId, TimePredictionResult $personal, null|string $excludeTimeId, null|SolveMoment $before): null|array
     {
         $exclude = $excludeTimeId !== null ? 'AND pst.id != :excludeTimeId' : '';
         $beforeCondition = $before !== null
@@ -187,8 +220,21 @@ readonly final class GetCandidatePrediction
         }
 
         $gapDays = TimePredictionCalculator::gapDays($before->solvedAt ?? $this->clock->now(), new DateTimeImmutable($row['last_solved']));
-        $window = $this->repeatOf($personal, TimePredictionCalculator::playerSpread(RepeatResiduals::fromJson($row['repeats'])), (int) $row['pieces_count'], $gapDays, $parameters);
+        $spread = TimePredictionCalculator::playerSpread(RepeatResiduals::fromJson($row['repeats']));
+        $window = $this->repeatOf($personal, $spread, (int) $row['pieces_count'], $gapDays, $parameters);
+        $piecesCount = (int) $row['pieces_count'];
+        // v8: the first-try view as of now (a live add is solved today or yesterday - the stored evidence is now's)
+        $skill = $parameters->repeatSkill !== null
+            ? function () use ($personal, $playerId, $puzzleId, $spread, $piecesCount, $gapDays, $parameters): null|SolvingTimePrediction {
+                $result = $this->skillRepeatOf($personal, $this->firstTryRow($playerId, $puzzleId), $spread, $piecesCount, $gapDays, (int) $personal->personalSolveCount, $parameters);
 
-        return SolvingTimePrediction::predicted($window, TimePredictionSource::Live, CandidatePredictionCalculator::MODEL_VERSION);
+                return $result !== null ? SolvingTimePrediction::predicted($result, TimePredictionSource::Live, CandidatePredictionCalculator::REPEAT_SKILL_VERSION) : null;
+            }
+            : null;
+
+        return [
+            SolvingTimePrediction::predicted($window, TimePredictionSource::Live, CandidatePredictionCalculator::MODEL_VERSION),
+            $skill,
+        ];
     }
 }

@@ -8,10 +8,19 @@
     the form saves its one photo exactly as before.
 #}
 {% set photo_name = solved_puzzle is defined ? solved_puzzle.manufacturerName ~ ' ' ~ solved_puzzle.puzzleName : '' %}
+{#
+    "Take photo" beside "Add photo" where the picker has no camera (docs/features/result-photos.md "Camera on Android"):
+    Chrome on Android 13+ answers `accept="image/*"` with the system photo picker, which has none - the web row carries
+    the tile and the controller shows it on Android only; the Android app's picker has none either - the tile shows in a
+    shell whose camera works (`photo-camera`, PhotoCamera.kt), an older binary keeps its file picker. iOS (Safari and the
+    app) needs none: its own menu offers Take Photo.
+#}
+{% set camera_tile = is_web() or (is_android() and native_bridge_component('photo-camera')) %}
 <div class="result-photos{{ is_native_app() ? ' result-photos-app' }}"
      data-controller="result-photos"
      data-result-photos-max-value="{{ result_photos.max }}"
      data-result-photos-editing-value="{{ result_photos.editing ? 'true' : 'false' }}"
+     data-result-photos-camera-value="{{ is_native_app() and camera_tile ? 'true' : 'false' }}"
      data-result-photos-max-file-bytes-value="{{ constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_PHOTO_BYTES') }}"
      data-result-photos-upload-url-value="{{ path('photo_upload_start') }}"
      data-result-photos-upload-csrf-token-value="{{ csrf_token('photo_upload') }}"
@@ -70,9 +79,19 @@
                 {% endif %}
             </li>
         {% endfor %}
+        {% if camera_tile %}
+            {# The camera straight away (`capture`); no name - its photo joins the row like a picked one #}
+            <li class="result-photos-add-tile d-none" data-result-photos-target="cameraTile">
+                <button type="button" class="result-photos-add" data-action="result-photos#takePhoto">
+                    <i class="bi bi-camera" aria-hidden="true"></i>
+                    <span>{{ 'result_photos.take_photo'|trans }}</span>
+                </button>
+                <input type="file" class="d-none" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" data-result-photos-target="cameraInput">
+            </li>
+        {% endif %}
         <li class="result-photos-add-tile d-none" data-result-photos-target="addTile">
             <button type="button" class="result-photos-add" data-action="result-photos#choose">
-                {# A camera where the picker offers one (iOS: Take Photo); the Android app's file picker has none #}
+                {# A camera where the picker offers one (iOS: Take Photo); elsewhere the camera has its own tile #}
                 <i class="{{ is_ios() ? 'bi bi-camera' : 'ci-add' }}" aria-hidden="true"></i>
                 <span>{{ 'result_photos.add'|trans }}</span>
             </button>
@@ -115,10 +134,11 @@
 
     {#
         The picker - visible without JavaScript (one photo, as always), behind the Add tile with it.
-        `accept="image/*"` makes iOS offer Take Photo / Photo Library. Not in the Android app: there it makes Hotwire
-        1.4.1 offer a Camera that fails silently for everybody who never granted the app the CAMERA permission its
-        manifest declares (Android refuses the capture - walked on the emulator, docs/features/result-photos.md
-        "Platforms as walked"), so the Android app keeps the file picker it always had (no accept), with `multiple`.
+        `accept="image/*"` makes iOS offer Take Photo / Photo Library and Chrome on Android its photo picker (several at
+        once; the camera is the tile above). Not in the Android app: there it makes Hotwire 1.4.1 put a Camera into its
+        chooser, which fails silently in binaries without `photo-camera` (Android refuses the capture until the CAMERA
+        permission is granted - docs/features/result-photos.md "Platforms as walked") and is the tile above in newer
+        ones, so the Android app keeps the file picker it always had (no accept), with `multiple`.
     #}
     {% set photo_input_attr = {
         class: 'form-control file-drop-input result-photos-input',

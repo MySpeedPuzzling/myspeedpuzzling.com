@@ -143,7 +143,8 @@ JavaScript (or with the switch off) the form is the single photo field it was.
   by `_solving_time_form.html.twig` (add page, edit page, edit modal) whenever `ResultPhotosForm::forForm()` gives a
   state. The form's own `finishedPuzzlesPhoto` input stays the picker (`multiple`, hidden behind the Add tile;
   `accept="image/*"` + a camera icon on iOS, `accept="image/*"` on the web, **no `accept` in the Android app** - see
-  "Platforms as walked"); tiles 64 px on touch screens, 96 px + a dropzone + drag to reorder on pointer
+  "Platforms as walked"), with a **"Take photo" tile** before the Add tile on Android (Chrome and the app's newer
+  binaries - "Camera on Android" below); tiles 64 px on touch screens, 96 px + a dropzone + drag to reorder on pointer
   devices (`(pointer: fine)`); tap a tile = make it the cover, × removes, a failed tile with a retry taps to resume. Each
   photo uploads in the background like the cover always did (`assets/photo_upload.js`, field `resultPhotos` for the
   telemetry); more than 5 picked = the first ones that fit + a line saying how many were left out. Photos are shrunk
@@ -256,6 +257,52 @@ form, the time budget), against the isolated copy again:
   `testThePhotosStepStopsStartingNewPhotosOnceItsTimeIsSpent`.
 - Not re-walked this round: the Android emulator (the review changes are platform-agnostic JS; the host was overloaded)
   and Firefox (not installed - the drag from a `div` tile body is the documented way for Firefox).
+
+### Camera on Android (2026-12-12)
+
+Tester report, confirmed by Jan on his phone: "Add photo" offered no camera any more, in Chrome on Android and in the
+Android app. What the pickers do (sources read, not guessed):
+
+- **Chrome on Android** (`ui/android/.../SelectFileDialog.java`, Chromium main): an `accept` made only of `image/` (or
+  `video/`) types goes to the photo picker (`shouldUsePhotoPicker()` → `isSupportedPhotoPickerTypes()`), on Android 13+
+  the system's own media picker (`preferAndroidMediaPicker()`), which has **no camera**; `multiple` only becomes
+  `EXTRA_ALLOW_MULTIPLE`. An input without `accept` gets the old chooser with the Camera intent; `capture` on an image
+  input opens the camera at once (`captureImage()`). Before phase 1 the photo field had no `accept` (Camera + Files);
+  phase 1 (#640, 23d9dc9d4) gave the web `accept="image/*"` - so the camera went. Android below 13 gets Chrome's own
+  picker instead.
+- **The Android app** (Hotwire Native Android 1.4.1, `CameraCaptureDelegate.allowsCameraCapture()`): a Camera entry
+  only for `image/*` / `image/jpeg` (or `capture` with nothing accepted), always inside a chooser, never at once. The
+  field has never had `accept` in the app, so the app never offered a camera here (same rule in 1.2.4); with
+  `accept` its camera failed silently while the app had not been granted `CAMERA` (above).
+- **iOS** (WKWebView / Safari): `accept="image/*"` shows Photo Library / Take Photo / Choose File, `multiple` included.
+
+Fix, per platform:
+
+- **Web**: the gallery stays `accept="image/*"` + `multiple` (on Android 13+ the system photo picker - several photos
+  at once), and a **"Take photo"** tile (`bi-camera`, `result_photos.take_photo`) before the Add tile opens a second
+  input `accept="image/*" capture="environment"` without a name (the camera at once; its photo joins the row through
+  `addFiles()` like a picked one and is never sent itself). The tile is in the web markup always and shown by the
+  controller only on Android (`/Android/i` in the user agent) - iOS and computers keep one Add tile. Without the
+  script it stays hidden (the plain field, as before).
+- **Android app**: the shell's `PhotoCamera.kt` (`MspWebChromeClient` on every web screen): an image input with
+  `capture` opens the camera at once (`TakePicture` into Hotwire's file provider), any picker Hotwire would give a
+  Camera asks for the `CAMERA` permission first (as Chrome does), refused = the picker without the Camera entry (all
+  files). It advertises `photo-camera`; only then does the form show "Take photo" in the app - older binaries keep the
+  file picker without a camera (the field stays without `accept` in the app either way, so the gallery tile never
+  asks for the camera). Rules unit-tested in `FileChooserCameraTest`. Needs the next binary.
+- **iOS**: unchanged - one Add tile with the system menu (Take Photo is in it).
+
+The shell change is app-wide: every image input in the app (copy photos, event photos, admin pictures) asks for
+CAMERA the first time its picker opens, multiscan's `capture` button opens the camera at once instead of a chooser,
+and a player who refused gets the all-files picker there. Refused for good ("don't ask again"), "Take photo" opens
+that picker - pointing to the app's settings (`app-settings`) would be a follow-up.
+
+Verified: `ResultPhotosFormTest` (markup per platform), `ResultPhotosCameraScriptTest` (the real controller in jsdom
+on the form rendered for Android Chrome, the app with and without `photo-camera`, iPhone Safari, the iOS app and a
+computer: where the tile shows; a taken photo becomes a tile with its upload, the form hears no change, five photos
+hide both tiles, the commit sends it as the cover's token), `NativeContractTest` (`photo-camera` on the web and in the
+shell), the Android workflow (build, `FileChooserCameraTest`, lint). Not walked on a phone yet - the shell's glue
+(`WebPhotoCamera`, `MspWebChromeClient`, `PickerWithoutCamera`) has no test of its own (docs/TODO.md).
 
 ## As built: phase 2 (2026-12-07)
 

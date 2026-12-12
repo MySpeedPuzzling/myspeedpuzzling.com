@@ -37,6 +37,8 @@ readonly final class GetPlayersWithPendingPredictions
         // rows from before it
         bool $withCandidateRows = false,
         null|DateTimeImmutable $recomputeCandidateBefore = null,
+        // The candidate's v8 repeat rows (its fit has the v8 repeat model): a repeat - its v7 row personal - without one
+        bool $withSkillRepeatRows = false,
     ): array {
         $params = ['modelVersion' => TimePredictionCalculator::MODEL_VERSION];
         $candidate = '';
@@ -55,6 +57,25 @@ readonly final class GetPlayersWithPendingPredictions
                         AND c.source = 'reconstructed' AND c.computed_at <= :candidateFittedAt
                 )";
                 $params['candidateFittedAt'] = $recomputeCandidateBefore->format('Y-m-d H:i:s');
+            }
+
+            if ($withSkillRepeatRows) {
+                $candidate .= " OR (EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :candidateModelVersion AND c.method = 'personal'
+                ) AND NOT EXISTS (
+                    SELECT 1 FROM solving_time_prediction c
+                    WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :skillModelVersion
+                ))";
+                $params['skillModelVersion'] = CandidatePredictionCalculator::REPEAT_SKILL_VERSION;
+
+                if ($recomputeCandidateBefore !== null) {
+                    $candidate .= " OR EXISTS (
+                        SELECT 1 FROM solving_time_prediction c
+                        WHERE c.time_id = pst.id AND c.predictor = 'candidate' AND c.model_version = :skillModelVersion
+                            AND c.source = 'reconstructed' AND c.computed_at <= :candidateFittedAt
+                    )";
+                }
             }
         }
 

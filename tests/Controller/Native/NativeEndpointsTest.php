@@ -156,6 +156,53 @@ final class NativeEndpointsTest extends WebTestCase
     }
 
     /**
+     * Puzzle Q&A's forms (docs/features/home-feed/phase-5-puzzle-qa.md D-app-forms): asking, a tip and editing open as a
+     * modal at the default detent (no `modal_style`), never refreshed by a pull (the typed text) - on both platforms, in
+     * every locale; the Q&A page and the question page next to them stay pushed pages
+     */
+    public function testThePuzzleQaFormsOpenAsAModalWithoutPullToRefresh(): void
+    {
+        $browser = self::createClient();
+        $router = $browser->getContainer()->get(RouterInterface::class);
+        $puzzle = '018d0003-0000-0000-0000-000000000007';
+        $listed = [];
+
+        foreach (['ios', 'android'] as $platform) {
+            $configuration = $this->pathConfiguration($browser, $platform);
+
+            foreach ($router->getRouteCollection()->all() as $name => $route) {
+                $canonical = $route->getDefault('_canonical_route');
+                $canonical = is_string($canonical) ? $canonical : $name;
+
+                if (!in_array($canonical, NativePathConfiguration::QA_FORM_ROUTES, true)) {
+                    continue;
+                }
+
+                $listed[$canonical] = true;
+                $path = (string) preg_replace_callback('/\{([^}]+)\}/', static fn (array $match): string => $match[1] === '_locale' ? 'en' : $puzzle, $route->getPath());
+
+                foreach ([$path, $path . '?return=/en/puzzle/' . $puzzle] as $url) {
+                    $properties = $this->propertiesFor($configuration, $url);
+                    self::assertSame('modal', $properties['context'], "{$platform} {$url}");
+                    self::assertFalse($properties['pull_to_refresh_enabled'], "{$platform} {$url}");
+                    self::assertArrayNotHasKey('modal_style', $properties, "{$platform} {$url}: the default detent (the keyboard)");
+                }
+            }
+
+            foreach (['/en/puzzle/' . $puzzle . '/tips-and-questions', '/en/puzzle/' . $puzzle . '/tips-and-questions?kind=tips', '/en/puzzle/' . $puzzle . '/questions/' . $puzzle, '/en/puzzle/' . $puzzle] as $url) {
+                self::assertSame('default', $this->propertiesFor($configuration, $url)['context'], "{$platform} {$url}");
+            }
+        }
+
+        // Every listed name is a route - a renamed one would quietly become a pushed page
+        self::assertSame(NativePathConfiguration::QA_FORM_ROUTES, array_values(array_filter(NativePathConfiguration::QA_FORM_ROUTES, static fn (string $route): bool => isset($listed[$route]))));
+        // ... and among the modal pages the layout renders without the web header
+        foreach (NativePathConfiguration::QA_FORM_ROUTES as $route) {
+            self::assertContains($route, NativePathConfiguration::ALL_MODAL_ROUTES);
+        }
+    }
+
+    /**
      * The navigation drawer (Jan 2026-12-11, native-chrome.md "Navigation drawer"): Android opens the menu as a side sheet
      * from the start edge; a build without that destination falls back to the bottom sheet. Every other sheet stays a
      * bottom sheet, and iOS keeps its half-height sheet.

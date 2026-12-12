@@ -23,6 +23,13 @@ namespace SpeedPuzzling\Web\Value;
  * a switched-off part has no coefficient, so it adds nothing. The window: σ² by non-negative least squares around the
  * moved centre and the standardised errors' quantiles by v8's keys, like v8's.
  *
+ * Long gaps fade to v8 (fadeFor()): the whole correction × 1 up to FADE_FROM_DAYS since the last attempt, falling
+ * linearly to 0 at FADE_TO_DAYS - beyond that a repeat is v8's. The continuous terms extrapolate there (few repeats,
+ * days and volume terms at their largest) and v8 is already slightly slow on them: measured on the copy of production
+ * (2026-12-12, cuts 09-01 / 10-01), 2 years+ went from +0.7 % / +3.2 % against v8 to exactly v8, 1-2 years -0.2 % /
+ * -0.5 % (was 0.0 / -0.3), every repeat -1.5 % / -1.4 % (was -1.5 / -1.2); capping only the days term at a year did
+ * not help (+0.6 % / +2.9 %).
+ *
  * First tries are untouched: v9's first try is v7's (labelled 7).
  */
 readonly final class RepeatCorrectionModel
@@ -43,6 +50,10 @@ readonly final class RepeatCorrectionModel
 
     /** Recent repeats weigh more in the fit (switch v9_recency): weight = 2^(-age ÷ half-life), age before the fit's end */
     public const float RECENCY_HALF_LIFE_DAYS = 120.0;
+    /** The correction is whole up to this gap since the last attempt ... */
+    public const int FADE_FROM_DAYS = 365;
+    /** ... and gone from this gap on (fadeFor()) */
+    public const int FADE_TO_DAYS = 730;
 
     /**
      * @param array<string, float> $coefficients by term (INTERCEPT and TERMS' keys) - a missing term adds nothing
@@ -108,7 +119,16 @@ readonly final class RepeatCorrectionModel
             $shift += $this->brandOffsets[$inputs->brandId] ?? 0.0;
         }
 
-        return $shift;
+        return $shift * self::fadeFor($inputs->gapDays);
+    }
+
+    /**
+     * How much of the correction a repeat gets by the days since its last attempt: 1 up to FADE_FROM_DAYS, 0 from
+     * FADE_TO_DAYS on (v8's repeat), linear between.
+     */
+    public static function fadeFor(int $gapDays): float
+    {
+        return max(0.0, min(1.0, (self::FADE_TO_DAYS - $gapDays) / (self::FADE_TO_DAYS - self::FADE_FROM_DAYS)));
     }
 
     public function sigma(float $spread, string $gapBucket): float

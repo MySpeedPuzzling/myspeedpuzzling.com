@@ -60,13 +60,12 @@ that would otherwise be forgotten. Newest section on top.
 
 Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on production (prediction-history.md "Production run for v9"):
 
-- [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` by hand (its fit then carries `repeat_correction`);
-  note `repeat_correction_terms`, the κs, `seconds_repeat_correction` and `memory_peak_mb` against v8's 138 s / ~590 MB
-- [ ] Evaluate on a scratch copy, two cuts (`--fit-before=2026-09-01` and `2026-10-01`): `evaluate-predictions --candidate`
+- [x] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` by hand (2026-12-12: 143 s, peak 334 MB, terms as on the copy)
+- [x] Evaluate on a scratch copy, two cuts (2026-12-12: −1.5 / −1.2 %, 2 years+ worse → the long-gap fade, then −1.5 / −1.4 % with 2 years+ = v8; every part helps on both cuts, recency neutral) (`--fit-before=2026-09-01` and `2026-10-01`): `evaluate-predictions --candidate`
   ("Repeats: v9 against v8") and `--ablation=v9_bucket,v9_attempts,v9_days,v9_volume,v9_brand,v9_recency`; a part without a
   gain on both cuts goes to `CandidateFeatures::NOT_KEPT` (`v9_days` first: collinear with v8's gap term); flat vs decayed
   weights from the `v9_recency` row
-- [ ] `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v9 rows of every past repeat)
+- [ ] `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v9 rows of every past repeat) - after the fade's deploy: refit, then `--recompute-reconstructed` so the rows of the first fit are replaced
 - [ ] Decide the flip to `PREDICTION_SHOWN_MODEL=v9` (Jan) by the flip rule in README "Candidate v9" (beats v8 on both
   cuts, no gap bucket worse, windows hold)
 - [ ] Two weeks after: the paired live comparison of the `candidate` v9 and v8 rows on the repeats solved since

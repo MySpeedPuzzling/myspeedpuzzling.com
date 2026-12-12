@@ -42,13 +42,26 @@ final class RepeatCorrectionModelTest extends TestCase
     public function testTheShiftAddsEveryTermTheBucketAndTheBrand(): void
     {
         $inputs = new RepeatCorrectionInputs(3, 400, 120, 9, 'brand-a', 0.07, PiecesGroup::FiveHundred);
-        $expected = 0.012 - 0.021 * log(4) + 0.004 * log(401) - 0.006 * log(121) + 0.003 * log(10) + 0.017 - 0.031;
+        // 400 days: past FADE_FROM_DAYS, so (730 - 400) / 365 of the correction
+        $expected = (0.012 - 0.021 * log(4) + 0.004 * log(401) - 0.006 * log(121) + 0.003 * log(10) + 0.017 - 0.031) * (330 / 365);
 
         self::assertSame('x|c1|pieces_500|g1_2y', RepeatCorrectionModel::bucketKey($inputs, [0.05, 0.08, 0.12]));
         self::assertEqualsWithDelta($expected, self::model()->shift($inputs), 1e-12);
 
         $secret = new RepeatCorrectionInputs(3, 10, 120, 9, null, 0.2, PiecesGroup::Thousand);
         self::assertEqualsWithDelta(0.012 - 0.021 * log(4) + 0.004 * log(11) - 0.006 * log(121) + 0.003 * log(10), self::model()->shift($secret), 1e-12, 'No brand, a bucket without an offset');
+    }
+
+    public function testLongGapsFadeToV8(): void
+    {
+        self::assertSame(1.0, RepeatCorrectionModel::fadeFor(0));
+        self::assertSame(1.0, RepeatCorrectionModel::fadeFor(RepeatCorrectionModel::FADE_FROM_DAYS));
+        self::assertEqualsWithDelta(0.5, RepeatCorrectionModel::fadeFor(547), 0.002);
+        self::assertSame(0.0, RepeatCorrectionModel::fadeFor(RepeatCorrectionModel::FADE_TO_DAYS));
+        self::assertSame(0.0, RepeatCorrectionModel::fadeFor(3000));
+
+        $longGap = new RepeatCorrectionInputs(3, 900, 120, 9, 'brand-a', 0.07, PiecesGroup::FiveHundred);
+        self::assertSame(0.0, self::model()->shift($longGap), 'Past FADE_TO_DAYS a repeat is exactly v8\'s');
     }
 
     public function testTheCorrectedRepeatMovesV8sCentreAndHasItsOwnWindow(): void
@@ -102,7 +115,7 @@ final class RepeatCorrectionModelTest extends TestCase
         $error = 0.0;
 
         foreach ($shifts as $r => $shift) {
-            $error += abs($model->shift($history->correctionInputs($r)) - self::planted($history, $r));
+            $error += abs($model->shift($history->correctionInputs($r)) - self::planted($history, $r) * RepeatCorrectionModel::fadeFor($history->gapDays[$r]));
         }
 
         self::assertLessThan(0.01, $error / count($shifts));

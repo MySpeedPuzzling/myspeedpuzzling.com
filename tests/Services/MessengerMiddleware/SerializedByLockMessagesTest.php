@@ -117,6 +117,9 @@ use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
 use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
 use SpeedPuzzling\Web\Message\RestorePuzzleImage;
 use SpeedPuzzling\Web\Message\RevealPuzzlesTheStopwatchMissed;
+use SpeedPuzzling\Web\Message\DeleteHiddenResult;
+use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
+use SpeedPuzzling\Web\Message\RevealPuzzleOfHiddenResult;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
@@ -672,6 +675,10 @@ final class SerializedByLockMessagesTest extends TestCase
         BackfillRoundPuzzleReveals::class => 'console backfill of round puzzles\' reveal - SecretPuzzleHides takes its own row locks; no entry, no result',
         ChangeRoundPuzzleReveal::class => 'a round puzzle\' reveal - SecretPuzzleHides takes its own row locks; entries and results are not touched',
         KeepRoundPuzzleHiddenEverywhere::class => 'a round puzzle\' site-wide hide - SecretPuzzleHides takes its own row locks; entries and results are not touched',
+        AddPuzzle::class => 'a new puzzle, or the corrected resend of one; it asks SecretPuzzleHides only whether a round holds the puzzle (docs/features/hidden-results.md §18) - no event, entry or result',
+        DeleteHiddenResult::class => 'a player\'s own waiting hidden result; it asks SecretPuzzleHides only whether a round holds its new puzzle before keeping that secret to its date (hidden-results.md §18) - no event, entry or result',
+        KeepPuzzleOfHiddenResultSecret::class => 'a new puzzle kept secret by its hidden result (hidden-results.md §18) - asks SecretPuzzleHides only whether a round holds it; no event, entry or result',
+        RevealPuzzleOfHiddenResult::class => 'a new puzzle revealed with its hidden result (hidden-results.md §18) - SecretPuzzleHides re-syncs a round\'s dates with its own row locks; no entry, no result',
         RevealRoundPuzzleNow::class => 'a round puzzle\' reveal - SecretPuzzleHides takes its own row locks; entries and results are not touched',
         RevealPuzzlesTheStopwatchMissed::class => 'the round puzzles\' reveal after a publish - SecretPuzzleHides takes its own row locks (the round, its secret puzzles); entries and results are not touched',
         EraseParticipantEmails::class => 'the daily erasure of the organisers\' participant addresses (participant-linking.md D15) - many ended events in one bulk statement (one lock key per message), only `email`, a column no spot, entry or result depends on',

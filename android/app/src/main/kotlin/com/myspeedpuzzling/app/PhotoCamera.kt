@@ -50,6 +50,22 @@ object FileChooserCamera {
         return images || (capture && first == "*/*")
     }
 
+    /**
+     * What the picker asks for when the camera was refused: an image-only input keeps showing every photo but loses
+     * Hotwire's Camera - it checks only the first type for image/ + star, so `image/png` goes first and the wildcard after it
+     * (Hotwire passes both as EXTRA_MIME_TYPES); any other input keeps its types, unless they would still bring the
+     * camera (a JPEG among other types) - then every file
+     */
+    fun typesWithoutCamera(acceptTypes: List<String>): List<String> {
+        val types = acceptTypes.map { it.trim() }.filter { it.isNotEmpty() }
+
+        return when {
+            types.isNotEmpty() && types.all { it.lowercase().startsWith("image/") } -> listOf("image/png", "image/*")
+            types.isEmpty() || pickerOffersCamera(types, capture = false) -> listOf("*/*")
+            else -> types
+        }
+    }
+
     /** A page of the app's own site (scheme, host and port of BASE_URL) - nobody else gets the camera from us */
     fun isOwnPage(url: String?, baseUrl: String): Boolean {
         val page = try { java.net.URI(url ?: return false) } catch (e: Exception) { return false }
@@ -58,7 +74,15 @@ object FileChooserCamera {
         return page.scheme != null && page.host != null &&
             page.scheme.equals(own.scheme, ignoreCase = true) &&
             page.host.equals(own.host, ignoreCase = true) &&
-            page.port == own.port
+            portOf(page) == portOf(own)
+    }
+
+    /** `https://host` and `https://host:443` are one origin */
+    private fun portOf(uri: java.net.URI): Int = when {
+        uri.port != -1 -> uri.port
+        uri.scheme.equals("https", ignoreCase = true) -> 443
+        uri.scheme.equals("http", ignoreCase = true) -> 80
+        else -> -1
     }
 
     fun firstStep(acceptTypes: List<String>, capture: Boolean, cameraGranted: Boolean): FileChooserStep {
@@ -114,6 +138,7 @@ class MspWebChromeClient(session: Session, private val camera: WebPhotoCamera) :
 class WebPhotoCamera(private val fragment: Fragment) {
     private var waitingCallback: ValueCallback<Array<Uri>>? = null
     private var photoFile: File? = null
+    private var photoSession: Session? = null
     private var afterPermission: ((Boolean) -> Unit)? = null
 
     private val permission = fragment.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -126,11 +151,14 @@ class WebPhotoCamera(private val fragment: Fragment) {
         val callback = waitingCallback
         val file = photoFile
         val context = fragment.context
+        // The WebView may have left our site while the camera was open - the photo goes to no other page
+        val stillOurs = FileChooserCamera.isOwnPage(photoSession?.webView?.url, BuildConfig.BASE_URL)
         waitingCallback = null
         photoFile = null
+        photoSession = null
 
         // Like Hotwire's own camera: a photo only when the camera wrote one
-        val photo = if (saved && file != null && file.length() > 0L && context != null) {
+        val photo = if (saved && stillOurs && file != null && file.length() > 0L && context != null) {
             HotwireFileProvider.contentUriForFile(context, file)
         } else {
             null
@@ -161,7 +189,7 @@ class WebPhotoCamera(private val fragment: Fragment) {
         val step = FileChooserCamera.firstStep(acceptTypes, capture, granted)
 
         if (step != FileChooserStep.ASK_CAMERA_PERMISSION) {
-            return run(step, callback, params, picker)
+            return run(session, step, callback, params, picker)
         }
 
         waitingCallback = callback
@@ -171,7 +199,7 @@ class WebPhotoCamera(private val fragment: Fragment) {
 
             // Answered after the prompt: the WebView waits for the callback (Hotwire answers it when its picker fails)
             if (waiting != null) {
-                run(FileChooserCamera.afterAsking(acceptTypes, capture, allowed), waiting, params, picker)
+                run(session, FileChooserCamera.afterAsking(acceptTypes, capture, allowed), waiting, params, picker)
             }
         }
 
@@ -190,17 +218,18 @@ class WebPhotoCamera(private val fragment: Fragment) {
      * never answer it a second time (the WebView throws on a duplicate answer)
      */
     private fun run(
+        session: Session,
         step: FileChooserStep,
         callback: ValueCallback<Array<Uri>>,
         params: FileChooserParams,
         picker: (ValueCallback<Array<Uri>>, FileChooserParams) -> Boolean
     ): Boolean = when (step) {
-        FileChooserStep.CAMERA -> takePhoto(callback) || picker(callback, PickerWithoutCamera(params))
+        FileChooserStep.CAMERA -> takePhoto(session, callback) || picker(callback, PickerWithoutCamera(params))
         FileChooserStep.PICKER_WITHOUT_CAMERA -> picker(callback, PickerWithoutCamera(params))
         else -> picker(callback, params)
     }
 
-    private fun takePhoto(callback: ValueCallback<Array<Uri>>): Boolean {
+    private fun takePhoto(session: Session, callback: ValueCallback<Array<Uri>>): Boolean {
         val context = fragment.context ?: return false
         val file = try {
             File.createTempFile("Capture_", ".jpg", HotwireFileProvider.directory(context))
@@ -210,6 +239,7 @@ class WebPhotoCamera(private val fragment: Fragment) {
 
         waitingCallback = callback
         photoFile = file
+        photoSession = session
 
         return try {
             takePicture.launch(HotwireFileProvider.contentUriForFile(context, file))
@@ -229,6 +259,7 @@ class WebPhotoCamera(private val fragment: Fragment) {
     private fun forgetPhoto(file: File) {
         waitingCallback = null
         photoFile = null
+        photoSession = null
         file.delete()
     }
 
@@ -237,17 +268,16 @@ class WebPhotoCamera(private val fragment: Fragment) {
         waitingCallback = null
         afterPermission = null
         photoFile = null
+        photoSession = null
     }
 }
 
-/**
- * The same request with no Camera entry in Hotwire's chooser (its rule: no image type, no `capture`) - the picker shows
- * every file, the page takes the photos only (result_photos_controller.js says so for anything else)
- */
+/** The same request with no Camera entry in Hotwire's chooser (FileChooserCamera.typesWithoutCamera, no `capture`) */
 private class PickerWithoutCamera(private val params: FileChooserParams) : FileChooserParams() {
     override fun getMode(): Int = params.mode
 
-    override fun getAcceptTypes(): Array<String> = arrayOf("*/*")
+    override fun getAcceptTypes(): Array<String> =
+        FileChooserCamera.typesWithoutCamera(params.acceptTypes?.toList().orEmpty()).toTypedArray()
 
     override fun isCaptureEnabled(): Boolean = false
 

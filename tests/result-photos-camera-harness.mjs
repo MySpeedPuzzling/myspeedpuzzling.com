@@ -6,8 +6,9 @@
 // Faked: the background upload (assets/photo_upload.js - a PhotoUpload the scenario finishes by hand), the shrinking,
 // reading and probing of a photo (identity / nothing).
 //
-// Input on stdin: a JSON list of {html, userAgent, flow} - `html` the rendered <form>, `flow` true = also take a photo,
-// pick four more, save and take one out. One object of observed facts per entry is printed.
+// Input on stdin: a JSON list of {html, userAgent, flow} - `html` the rendered <form>; `flow` 'add' = also take a photo,
+// pick four more, save and take one out; 'edit' = take a photo beside the stored cover, make it the cover and save.
+// One object of observed facts per entry is printed; `order` = the row's items left to right.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -108,7 +109,21 @@ async function run({ html, userAgent: agent, flow }) {
     const addTile = row.querySelector('[data-result-photos-target="addTile"]');
     const gallery = row.querySelector('[data-result-photos-target="input"]');
     const shown = (element) => element !== null && !element.classList.contains('d-none');
-    const facts = { cameraTile: shown(cameraTile), addTile: shown(addTile), galleryHidden: gallery.classList.contains('d-none') };
+    // cover / photo (stored: with its path) / camera ("Take photo") / add ("Add photo"), hidden ones left out
+    const order = () => [...row.querySelector('[data-result-photos-target="list"]').children]
+        .filter((item) => shown(item))
+        .map((item) => {
+            if (item === cameraTile) {
+                return 'camera';
+            }
+
+            if (item === addTile) {
+                return 'add';
+            }
+
+            return (item.classList.contains('is-cover') ? 'cover' : 'photo') + (item.dataset.path ? ':stored' : '');
+        });
+    const facts = { cameraTile: shown(cameraTile), addTile: shown(addTile), galleryHidden: gallery.classList.contains('d-none'), order: order() };
 
     if (!flow) {
         return facts;
@@ -134,12 +149,26 @@ async function run({ html, userAgent: agent, flow }) {
         formChanges,
         cameraValue: cameraInput.value,
         cameraTile: shown(cameraTile),
+        order: order(),
     };
+
+    if (flow === 'edit') {
+        // A tap on the new photo makes it the cover: it moves in front of the stored one, the tiles stay last
+        [...row.querySelectorAll('li.result-photos-tile .result-photos-tile-body')].pop().dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+        await settle();
+        facts.afterCover = order();
+        world.uploads.forEach((upload, index) => upload.finish('tok-' + index));
+        await settle();
+        form.dispatchEvent(new window.CustomEvent('result-photos:commit', { detail: {} }));
+        facts.committed = [...form.querySelectorAll('input[name="result_photos[]"]')].map((input) => input.value);
+
+        return facts;
+    }
 
     // Four more from the gallery: five, both tiles go
     pick(gallery, ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg']);
     await settle();
-    facts.atFive = { tiles: row.querySelectorAll('li.result-photos-tile').length, cameraTile: shown(cameraTile), addTile: shown(addTile) };
+    facts.atFive = { tiles: row.querySelectorAll('li.result-photos-tile').length, cameraTile: shown(cameraTile), addTile: shown(addTile), order: order() };
 
     // Save: every upload done, the row writes its inputs - the camera's photo is the cover, travelling as its token
     world.uploads.forEach((upload, index) => upload.finish('tok-' + index));
@@ -154,7 +183,7 @@ async function run({ html, userAgent: agent, flow }) {
     // One taken out: "Take photo" is back
     [...row.querySelectorAll('li.result-photos-tile .result-photos-remove')].pop().dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
-    facts.afterRemove = { tiles: row.querySelectorAll('li.result-photos-tile').length, cameraTile: shown(cameraTile), addTile: shown(addTile) };
+    facts.afterRemove = { tiles: row.querySelectorAll('li.result-photos-tile').length, cameraTile: shown(cameraTile), addTile: shown(addTile), order: order() };
 
     return facts;
 }

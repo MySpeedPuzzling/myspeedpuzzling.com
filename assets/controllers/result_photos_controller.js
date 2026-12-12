@@ -251,7 +251,7 @@ export default class extends Controller {
             element.append(edit);
         }
 
-        this.listTarget.insertBefore(element, this.addTileTarget);
+        this.listTarget.insertBefore(element, this.firstAddTile());
 
         const tile = { element, kind: 'new', path: null, token: null, file: null, source: file, upload: null, url: '', ready: null, pending: null };
         this.tiles.push(tile);
@@ -494,11 +494,16 @@ export default class extends Controller {
         this.tiles.splice(from, 1);
         this.tiles.splice(toIndex, 0, tile);
 
-        // The DOM follows the order (the Add tile stays last)
-        const next = this.tiles[toIndex + 1]?.element ?? this.addTileTarget;
+        // The DOM follows the order (the Take photo / Add tiles stay last)
+        const next = this.tiles[toIndex + 1]?.element ?? this.firstAddTile();
         this.listTarget.insertBefore(tile.element, next);
 
         this.render();
+    }
+
+    /** The photos end where "Take photo" (when there is one) and "Add photo" begin */
+    firstAddTile() {
+        return this.hasCameraTileTarget ? this.cameraTileTarget : this.addTileTarget;
     }
 
     tileOf(element) {

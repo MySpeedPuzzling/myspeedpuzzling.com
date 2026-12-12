@@ -65,10 +65,26 @@ class FileChooserCameraTest {
         assertFalse(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com.evil.example/en/puzzle-add", base))
         assertFalse(FileChooserCamera.isOwnPage("http://myspeedpuzzling.com/en/puzzle-add", base))
         assertFalse(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com:8443/en/puzzle-add", base))
+        // The default port written out is the same origin
+        assertTrue(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com:443/en/puzzle-add", base))
+        assertTrue(FileChooserCamera.isOwnPage("https://myspeedpuzzling.com/en/puzzle-add", "https://myspeedpuzzling.com:443"))
         assertFalse(FileChooserCamera.isOwnPage("https://sandbox.myspeedpuzzling.com/en/puzzle-add", base))
         assertFalse(FileChooserCamera.isOwnPage(null, base))
         assertFalse(FileChooserCamera.isOwnPage("not a url", base))
         // A debug build pointed at a dev server
         assertTrue(FileChooserCamera.isOwnPage("http://10.0.2.2:8080/en/puzzle-add", "http://10.0.2.2:8080"))
+    }
+
+    @Test
+    fun refusedTheCameraAnImageInputStillShowsEveryPhoto() {
+        // Every image, no Camera entry (Hotwire looks only at the first type for image/*)
+        assertEquals(listOf("image/png", "image/*"), FileChooserCamera.typesWithoutCamera(listOf("image/*")))
+        assertEquals(listOf("image/png", "image/*"), FileChooserCamera.typesWithoutCamera(listOf("image/jpeg", "image/heic")))
+        assertFalse(FileChooserCamera.pickerOffersCamera(FileChooserCamera.typesWithoutCamera(listOf("image/*")), capture = false))
+        // Other inputs keep their types - unless a JPEG among them would still bring the camera
+        assertEquals(listOf("application/pdf", ".csv"), FileChooserCamera.typesWithoutCamera(listOf("application/pdf", ".csv")))
+        assertEquals(listOf("*/*"), FileChooserCamera.typesWithoutCamera(listOf("application/pdf", "image/jpeg")))
+        assertEquals(listOf("*/*"), FileChooserCamera.typesWithoutCamera(listOf("")))
+        assertFalse(FileChooserCamera.pickerOffersCamera(FileChooserCamera.typesWithoutCamera(listOf("application/pdf", "image/jpeg")), capture = false))
     }
 }

@@ -273,6 +273,41 @@ and unfinished results too, so the picker side changed.
   rough card), `GroupShownPredictionTest::testTheFrozenRowStoresTheLineUpsTogetherCountNotTheModels`,
   `GroupLineUpEstimateSourceTest` (the line-up's count, never the model's), `CoPuzzlerPickerTest` (JSON `together`).
 
+## Why it is rough: a guest says so (2026-12-12)
+
+Production, 90 days, model v2: a line-up with a guest (no account, so no solo times) and **no** result together before -
+962 results, **96 % rough**, typical miss 22.4 %; with 1-2 results together 30 % rough (14.9 %), 3-9 17 % (14.2 %), 10+
+2 % (10.8 %, as good as line-ups without guests). The model learns the guest from the results together, so the rough
+sentence says that instead of the generic one:
+
+- **The rule** (`Value\RoughEstimateNote::of()`): an estimate that is rough (its own flag - the reason never decides
+  rough) **and** whose line-up has a guest names them: one guest by name ("A rough estimate · Anna is a guest, so we have
+  no solo times for them yet. It gets sharper with every result you add together."), two or more by their count ("your
+  team has 3 guests" - a pair has at most one guest; no list joining across six locales). No gendered pronoun in any
+  locale: en "for them", cs "%name% je host, takže sólové časy zatím nemáme", es / fr "participa sin cuenta" /
+  "participe sans compte" (invitado/a and invité(e) are gendered). Every other rough case keeps the generic sentence
+  ("not enough data on this line-up or puzzle yet": a new line-up of registered players, a puzzle without a difficulty,
+  a big team). A blank guest name does not count; an unclaimed person of an imported result is not called a guest on
+  the recap (`anonymousSlot`).
+- **Guests only**: a registered member without a solo pace is not known at the render points (`LineUp` carries no pace;
+  the forward path's `GroupRowInputs::$unknown` is a count that by design never leaves the class; the frozen row stores
+  no such fact), and naming one would be a fact about one member (D6).
+- **Where**: the puzzle page card's rough note (`_card_line_up`, `LineUp::roughNote()` from `LineUp::guestNames()` -
+  the guest members' labels, which `ViewerLineUps` already reads) and the list line's sheet basis row (`_sheet_values`) -
+  +0 statements; the recap (`RecapGroupPredictionCard::$roughNote`, built by `RecapGroupPredictionCardBuilder` from the
+  stored `rough` and the result's own line-up - `RecapGroupPredictionCards::guestNamesOf()` over the solve's people,
+  +0: the frozen row is dropped whenever that line-up changes, so the result's people are the stored line-up). The
+  line-up's member card / full recap says "… you add together" (`insights.line_up.rough_guest.*`,
+  `recap_prediction.group.rough_guest.*`), another member's neutral recap "… added together"
+  (`recap_prediction.group.rough_guest_other.*`). The chooser / "Estimates for" rows and the list line print only
+  "≈ time ?" - no sentence, unchanged (a one-line row). `data-rough-reason="guest|generic"` marks the sentence for tests.
+- **Known edge**: a guest line-up with 10+ results together that is rough for another reason (a puzzle without a
+  difficulty) also gets the guest sentence; `resultsTogether` is at hand for a cutoff if wanted.
+- **Tests**: `RecapGroupPredictionCardBuilderTest::testARoughPredictionSaysWhyWhenTheLineUpHasAGuest` (one / many /
+  blank / registered / firm), `AddedTimeRecapGroupPredictionTest::testARoughPredictionNamesTheGuestOfTheLineUp`
+  (stored rough row, member + other member, registered pair generic), `LineUpEstimatesDisplayTest` (the Grandma team's
+  card + wishlist sheet = guest; a new line-up of registered players and the pair rough by the puzzle = generic).
+
 ## As built (step 6, 2026-12-12): Insights "How you do together" + methodology
 
 - **Where**: the existing Insights section 13 "Pairs & teams" (lazy frame `insights_pairs`), not a second section -

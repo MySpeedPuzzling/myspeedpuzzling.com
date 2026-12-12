@@ -126,6 +126,75 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
     }
 
     /**
+     * A stored rough prediction says why when the result's line-up has a guest - by name, "… you add together" for the
+     * line-up, neutral for another member; a pair of registered players keeps the generic sentence. The stored flag
+     * decides rough (a row written straight - no fit needed), the result's own line-up only the reason.
+     */
+    public function testARoughPredictionNamesTheGuestOfTheLineUp(): void
+    {
+        $browser = self::createClient();
+        $withGuest = $this->addPairWithAStoredRoughPrediction(['Grandma']);
+        $registered = $this->addPairWithAStoredRoughPrediction(['#player1']);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/time-added/' . $withGuest);
+        $this->assertResponseIsSuccessful();
+        self::assertSame('true', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-rough'));
+        $rough = $crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]');
+        self::assertSame('guest', $rough->attr('data-rough-reason'));
+        self::assertSame('A rough estimate · Grandma is a guest, so we have no solo times for them yet. It gets sharper with every result you add together.', trim($rough->text()));
+
+        $crawler = $browser->request('GET', '/en/time-added/' . $registered);
+        $rough = $crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]');
+        self::assertSame('generic', $rough->attr('data-rough-reason'));
+        self::assertSame('A rough estimate · not enough data on this line-up or puzzle yet', trim($rough->text()));
+
+        // Another member of MSP: the guest too, in neutral words
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/time-added/' . $withGuest);
+        $this->assertResponseIsSuccessful();
+        self::assertSame('A rough estimate · Grandma is a guest, so there are no solo times for them yet. It gets sharper with every result added together.', trim($crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]')->text()));
+    }
+
+    /**
+     * A pair of PLAYER_ADMIN with these people, added today, and its frozen prediction stored as a rough one
+     *
+     * @param list<string> $groupPlayers
+     */
+    private function addPairWithAStoredRoughPrediction(array $groupPlayers): string
+    {
+        $container = self::getContainer();
+        $timeId = Uuid::uuid7();
+        /** @var MessageBusInterface $bus */
+        $bus = $container->get(MessageBusInterface::class);
+        $bus->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: 'auth0|admin003',
+            puzzleId: PuzzleFixture::PUZZLE_1000_01,
+            competitionId: null,
+            time: '00:42:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: $groupPlayers,
+            finishedAt: TestClock::now()->setTime(0, 0),
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        $container->get(EntityManagerInterface::class)->clear();
+
+        /** @var Connection $database */
+        $database = $container->get(Connection::class);
+        $database->executeStatement('DELETE FROM solving_time_prediction WHERE time_id = :time AND predictor = :p', ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value]);
+        $database->executeStatement(
+            "INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_source, window_bucket, rough, basis, results_together, fingerprint, computed_at)
+            VALUES (gen_uuid_v7(), :time, :p, 2, 'live', true, 'statistical', 2400, 2000, 2900, 1700, 3400, 'solves', 'rough', true, 'members', 0, 'test', TIMESTAMP '2026-10-01 12:00:00')",
+            ['time' => $timeId->toString(), 'p' => PredictorKind::GroupShown->value],
+        );
+
+        return $timeId->toString();
+    }
+
+    /**
      * The add, as the add form saves it, after the daily jobs ran - the pair's prediction is stored on the way
      */
     private function addPairWithAPrediction(): string

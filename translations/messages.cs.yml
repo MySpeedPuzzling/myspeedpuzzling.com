@@ -12030,6 +12030,10 @@ insights:
         for_you_two: "≈ %time% pro vás dva"
         for_your_team: "≈ %time% pro váš tým"
         rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
+        # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
+        rough_guest:
+            one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
+            many: "[0,4]Hrubý odhad · ve tvém týmu jsou %count% hosté, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · ve tvém týmu je %count% hostů, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
         none: "Pro tuto sestavu zatím odhad nemáme."
         alone: "Sami ≈ %time%"
         empty:
@@ -19972,6 +19976,13 @@ recap_prediction:
                 past: "O %margin% déle než hrubý odhad"
             detail: "Odhad ≈ %estimate%, hotovo za %time%."
         rough_label: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
+        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
+        rough_guest:
+            one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
+            many: "[0,4]Hrubý odhad · ve tvém týmu jsou %count% hosté, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · ve tvém týmu je %count% hostů, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
+        rough_guest_other:
+            one: "Hrubý odhad · %name% je host, takže sólové časy zatím chybí. S každým dalším společným výsledkem bude přesnější."
+            many: "[0,4]Hrubý odhad · v tomto týmu jsou %count% hosté, takže jejich sólové časy zatím chybí. S každým dalším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · v tomto týmu je %count% hostů, takže jejich sólové časy zatím chybí. S každým dalším společným výsledkem bude přesnější."
         basis:
             together: "Z vašeho společného výsledku|Z vašich %count% společných výsledků|Z vašich %count% společných výsledků"
             members: "Z vlastního tempa každého z vás - zatím málo společných výsledků"

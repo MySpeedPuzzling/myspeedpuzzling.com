@@ -129,5 +129,4 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
             default => LineUpEstimateBasis::Members,
         };
     }
-
 }

@@ -8,7 +8,11 @@
 // does for an <input>: `autocomplete:pre-connect` with the Tom Select settings from the input's options attribute, Tom
 // Select, `autocomplete:connect`. It is registered `autocompleteAfterMs` after the page (the real one is a lazy chunk),
 // so a list can arrive before or after Tom Select. The scenarios come on stdin as a JSON list; one object of observed
-// facts per scenario is printed.
+// facts per scenario is printed. With `--serve` (AddFormListsScriptTest, tests/harness-serve.mjs) one scenario per line.
+//
+// Time is virtual (tests/harness-clock.mjs): a list that answers after 11 s, the controllers' own 10 s timeout and Tom
+// Select's throttle run on the clock - in milliseconds. Each scenario gets a fresh jsdom window, a fresh Tom Select and
+// a clock without the timers the previous one left behind.
 //
 // By hand: echo '[{"name":"brand-list-late"}]' | node tests/add-form-lists-harness.mjs
 
@@ -16,6 +20,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
+import { serve } from './harness-serve.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -37,15 +43,32 @@ registerHooks({
     },
 });
 
-const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-add', pretendToBeVisual: true });
-const { window } = dom;
+const clock = createVirtualClock();
+installVirtualClock(clock);
 
-for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
-    Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
+let dom = null;
+let window = null;
+let TomSelect = null;
+
+// A fresh window for each scenario, the globals pointing at it, the clock without the previous scenario's timers
+function freshWindow() {
+    clock.reset();
+    dom?.window.close();
+    dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-add', pretendToBeVisual: true });
+    window = dom.window;
+    installVirtualClock(clock, [window]);
+
+    for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
+        Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
+    }
+    globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+
+    // Tom Select afresh too: it numbers its instances (the ids of its elements) from its own counter
+    delete require.cache[require.resolve('tom-select')];
+    TomSelect = require('tom-select');
 }
-globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 
-const TomSelect = require('tom-select');
+freshWindow();
 
 const BRAND_LIST_URL = '/en/add-form-brands.json';
 const COMPETITION_LIST_URL = '/en/add-form-competitions.json';
@@ -70,7 +93,9 @@ const COMPETITIONS = {
 
 const world = { fetched: [], answers: {} };
 
-const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+// The harness lets time pass (the player waits); `delay` is a stand-in's own wait, on the same clock
+const wait = (ms = 0) => clock.advance(ms);
+const delay = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function settle(rounds = 8) {
     for (let i = 0; i < rounds; i++) {
@@ -85,9 +110,9 @@ globalThis.fetch = async (url, init = {}) => {
 
     if (target.includes('puzzle-by-brand')) {
         world.puzzleFetches = (world.puzzleFetches ?? 0) + 1;
-        if (world.puzzleAnswer === 'network') { await wait(world.puzzleDelayMs ?? 0); throw new TypeError('Failed to fetch'); }
-        if (world.puzzleAnswer === 500) { await wait(world.puzzleDelayMs ?? 0); return { ok: false, status: 500, json: async () => null }; }
-        if (world.puzzleDelayMs) { await wait(world.puzzleDelayMs); }
+        if (world.puzzleAnswer === 'network') { await delay(world.puzzleDelayMs ?? 0); throw new TypeError('Failed to fetch'); }
+        if (world.puzzleAnswer === 500) { await delay(world.puzzleDelayMs ?? 0); return { ok: false, status: 500, json: async () => null }; }
+        if (world.puzzleDelayMs) { await delay(world.puzzleDelayMs); }
         if (world.puzzleResults) { return { ok: true, status: 200, json: async () => ({ results: world.puzzleResults }) }; }
         return { ok: true, status: 200, json: async () => ({ results: [{ value: PUZZLE, text: '<div>Flower Shop</div>', name: 'Flower Shop', piecesCount: 500 }] }) };
     }
@@ -104,7 +129,7 @@ globalThis.fetch = async (url, init = {}) => {
     }
 
     if (answer.delayMs) {
-        await wait(answer.delayMs);
+        await delay(answer.delayMs);
     }
 
     if (answer === 'network' || answer.network) {
@@ -209,6 +234,7 @@ function formValues(form) {
 }
 
 async function scenario(item) {
+    freshWindow();
     world.realDisconnect = !!item.reconnectAtMs;
     world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0;
     world.answers = {
@@ -444,15 +470,23 @@ async function scenario(item) {
     form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect?.destroy();
     competitionTom.destroy();
 
+    if (clock.errors.length > 0) {
+        throw clock.errors[0];
+    }
+
     return facts;
 }
 
-const input = JSON.parse(readFileSync(0, 'utf8'));
-const results = [];
+if (process.argv.includes('--serve')) {
+    await serve(scenario);
+} else {
+    const input = JSON.parse(readFileSync(0, 'utf8'));
+    const results = [];
 
-for (const item of input) {
-    results.push(await scenario(item));
+    for (const item of input) {
+        results.push(await scenario(item));
+    }
+
+    process.stdout.write(JSON.stringify(results));
+    dom.window.close();
 }
-
-process.stdout.write(JSON.stringify(results));
-dom.window.close();

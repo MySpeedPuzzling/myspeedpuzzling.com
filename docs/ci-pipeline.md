@@ -59,6 +59,14 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   disagree on the split and a test would run twice or never (checked: 23,656 tests over 4 shards = main's 3 shards).
 - ParaTest hands a whole test class to one worker: a class is a floor for its shard (`PuzzledCardRendererTest` 158 s,
   `NativePageRefreshScriptTest` 135 s, `AddFormListsScriptTest` 130 s after the fix).
+- Script tests without real waits or a process per scenario (2026-12-12): a harness runs on the virtual clock of
+  `tests/harness-clock.mjs` (setTimeout, requestAnimationFrame and Date.now move only when the scenario waits; the
+  production module's own timeouts run untouched) and, with `--serve` (`tests/harness-serve.mjs`), takes one scenario
+  per line from `tests/ScriptHarnessProcess.php` - one node process per test class, each scenario in a fresh jsdom
+  window (Turbo-based harnesses also import Turbo and the app's modules afresh per scenario). Locally
+  `AddFormListsScriptTest` 163 s → 2.6 s, `NativePageRefreshScriptTest` 188 s → 2.7 s, `NativePageCacheScriptTest`
+  33-47 s → 0.9 s, `ImportAnswersScriptTest` (clock only) 34 s → 3.8 s. Still CPU-bound in jsdom, not waits:
+  `CollectionFilterScriptTest`'s 1,754-card sort and the `view` suite of `ParticipantsSheetPeopleScriptsTest`.
 
 ## PHPStan and PHPCS (measured 2026-10-04)
 

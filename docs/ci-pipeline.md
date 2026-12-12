@@ -13,7 +13,9 @@ code runs as usual. Pull requests always run.
 
 | job | runs on | what |
 |---|---|---|
-| `tests (1/3..3/3)` | PR + main | ParaTest shards (`--shard=i/3`, round-robin), one worker per CPU, each worker on its own clone of the test database (`tests/bootstrap.php`). Postgres 18.7, as development and production. |
+| `test-history` | PR + main | Restores the newest saved test durations once and hands the same file to every shard (`.phpunit.cache/test-run-history`); a missing cache = an empty history, the shards then split by test count, still alike. |
+| `tests (1/4..4/4)` | PR + main | ParaTest shards (`--shard=i/4 --shard-test-distribution=duration --order-by=duration-descending`): classes dealt out by their last duration, longest first, each shard runs its slowest classes first. One worker per CPU, each worker on its own clone of the test database (`tests/bootstrap.php`). Postgres 18.7, as development and production. Uploads its JUnit (`junit-i`). |
+| `test-history-save` | main | Builds every test's duration from the shards' JUnit (`.github/scripts/test_run_history_from_junit.py`) and saves it as cache `test-run-history-<run id>` - PRs read main's caches. |
 | `phpstan`, `migrations-up-to-date` | PR + main | gates; every migration from scratch on Postgres 18.7 |
 | `coding-standards` | PR + main | advisory (`continue-on-error`), never blocks a deploy; PHPCS with its cache, in the app image |
 | `docker` | main | builds the production image **while the gates run**, pushes `website:sha-<commit>` only, plus `website:build-assets` |
@@ -50,9 +52,11 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
 - Where the time goes by test type (after the fix): WebTestCase 57 % (8,446 tests, 0.22 s each), KernelTestCase 23 %
   (0.10 s), node/jsdom script tests 17 % (603 tests, 0.91 s each - a new node process per scenario, some with real
   waits of 11-12 s), plain unit tests 3.5 % (7,354 tests, 0.016 s).
-- ParaTest runs a shard's classes in suite (alphabetical) order and deals shards out round-robin: a heavy class late in
-  the alphabet ends one worker's run alone (2026-12-12: three workers done at ~244 s, the fourth ran
-  `PuzzledCardRendererTest`, 157 s, last). Duration-based sharding + `--order-by=duration-descending` is the next step.
+- ParaTest ran a shard's classes in suite (alphabetical) order and dealt shards out round-robin: a heavy class late in
+  the alphabet started last and finished alone (shard 2: three workers done at ~244 s, the fourth ran
+  `PuzzledCardRendererTest`, 157 s, last). Since PR #814: 4 shards, duration sharding + `--order-by=duration-descending`
+  from the last green main run's durations - all shards MUST read the same history (`test-history` job), or they would
+  disagree on the split and a test would run twice or never (checked: 23,656 tests over 4 shards = main's 3 shards).
 - ParaTest hands a whole test class to one worker: a class is a floor for its shard (`PuzzledCardRendererTest` 158 s,
   `NativePageRefreshScriptTest` 135 s, `AddFormListsScriptTest` 130 s after the fix).
 

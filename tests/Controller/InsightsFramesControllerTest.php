@@ -147,9 +147,18 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertCount(1, $resolve->filter('a[href*="/en/what-to-solve-next"]'), 'the Puzzle Picker');
 
         $pairs = $frames['/en/insights/pairs-and-teams'];
-        self::assertCount(1, $pairs->filter('[data-testid="insights-pairs-pairs"] .ins-srow'));
-        self::assertCount(0, $pairs->filter('[data-testid="insights-pairs-teams"]'), 'pairs and teams are never mixed');
-        self::assertStringContainsString(self::PAIR_NAME, (string) $pairs->html());
+        // "How you do together": the pair/team model's synergy of the pair, with what their paces predict
+        $together = $pairs->filter('[data-testid="insights-together-pairs"] [data-testid="insights-together-row"]');
+        self::assertCount(1, $together);
+        self::assertCount(0, $pairs->filter('[data-testid="insights-together-teams"]'), 'pairs and teams are never mixed');
+        self::assertStringContainsString(self::PAIR_NAME, $together->text());
+        self::assertStringContainsString('8 results together', $together->text());
+        // The estimate cards' format ("≈ 35min for you two"), never a stopwatch time
+        self::assertMatchesRegularExpression('/Your paces combined: ≈ (\d+h ?)?(\d+min)? for an average \d+-piece puzzle/', $together->filter('[data-testid="insights-together-paces"]')->text());
+        self::assertDoesNotMatchRegularExpression('/\d+:\d{2}/', $together->filter('[data-testid="insights-together-paces"]')->text());
+        self::assertNotSame('', trim($together->filter('[data-testid="insights-together-verdict"]')->text()));
+        self::assertStringContainsString('pairs +', $pairs->filter('[data-testid="insights-together-note"]')->text(), 'the coordination factor of the sizes listed');
+        self::assertCount(1, $pairs->filter('[data-testid="insights-pairs-together"]'), 'together vs. alone stays');
 
         $improvement = $frames['/en/insights/improvement'];
         self::assertCount(1, $improvement->filter('[id^="ins-chart-improvement-"]'), 'pace curve');
@@ -192,7 +201,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertStringNotContainsString('ins-chart', $html, 'charts');
         self::assertStringNotContainsString('data-chart', $html);
         self::assertDoesNotMatchRegularExpression('/\d{2}:\d{2}:\d{2}/', $html, 'no time at all: expected times, best times, paces');
-        self::assertStringNotContainsString('ins-srow', $html, 'pair rows');
+        self::assertStringNotContainsString('insights-together', $html, '"How you do together" is for members');
         self::assertStringNotContainsString(self::PAIR_NAME, $html, 'who brings out the best is for members');
         self::assertStringNotContainsString('insights-improvement-jumps', $html);
         self::assertStringNotContainsString('Insights Puzzle', $html, 'no puzzle of a suggestion');
@@ -242,6 +251,12 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $resolve->filter('[data-testid="insights-predictions-off"] a[href$="/edit-profile"]'));
         self::assertCount(0, $resolve->filter('[data-testid="insights-resolve-list"]'));
+
+        // How you do together stays (it is about results), without the paces' expected time
+        $pairs = $this->frame($browser, '/en/insights/pairs-and-teams?period=all');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $pairs->filter('[data-testid="insights-together-row"]'));
+        self::assertCount(0, $pairs->filter('[data-testid="insights-together-paces"]'));
     }
 
     public function testOptedOutOfRankingsMeansARatingWithoutALadderPlace(): void
@@ -288,7 +303,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertStringNotContainsString(self::ladderPuzzle(39), $html, 'a suspicious result is no candidate and no entry');
         self::assertStringNotContainsString('Hidden canary partner', $html);
         self::assertStringNotContainsString(self::ladderPlayer(2), $html);
-        self::assertStringContainsString('Hidden Puzzler', $frames['/en/insights/pairs-and-teams']->filter('[data-testid="insights-pairs-pairs"]')->text());
+        self::assertStringContainsString('Hidden Puzzler', $frames['/en/insights/pairs-and-teams']->filter('[data-testid="insights-together-pairs"]')->text());
     }
 
     public function testOnlyTheViewersOwnData(): void
@@ -458,13 +473,14 @@ final class InsightsFramesControllerTest extends WebTestCase
     }
 
     /**
-     * The fixture player joins the insights ladder with a named pair (InsightsLadderSeeding::joinInsightsLadder())
+     * The fixture player joins the insights ladder with a named pair (InsightsLadderSeeding::joinInsightsLadder()), the
+     * pair/team model fitted (its "How you do together")
      *
      * @param null|callable(Connection): void $beforeRecalculating
      */
     private function joinLadder(KernelBrowser $browser, string $playerId, null|callable $beforeRecalculating = null): void
     {
-        $this->joinInsightsLadder($browser, $playerId, self::PAIR_NAME, $beforeRecalculating);
+        $this->joinInsightsLadder($browser, $playerId, self::PAIR_NAME, $beforeRecalculating, fitGroupModel: true);
     }
 
     private function connection(KernelBrowser $browser): Connection

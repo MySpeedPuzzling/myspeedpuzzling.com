@@ -10,6 +10,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android shell: consume the bottom system-bar inset in `SideInsets.kt` while the tab bar is shown, so `env(safe-area-inset-bottom)` is 0 in the tab WebViews (today every fixed bottom bar of the site keeps a navigation bar's height too much in the Android app; the launcher works around it on the server with `is-android-app`). Needs a release + a walk of the pages with bottom bars (home feed, chat composer, selection bars, multiscan); then the `is-android-app` workaround can go once old binaries are gone
 - [ ] Confirm the inferred cause with a probe page (`env(safe-area-inset-bottom)` printed) on a 3-button-navigation phone
 
+## Pair/team predictions - Insights "How you do together" + methodology (`docs/features/pair-team-predictions/README.md` "As built (step 6)", 2026-12-12)
+
+- [ ] Methodology: quote the share of pair/team results inside the "likely" windows only once live `group_shown` rows confirm them (STATUS.md "Gate verdict") - the section says "will be shown once enough real results are in" until then.
+- [ ] Synergy list ignores the page's period / pieces filters (the note says so); decide whether a filtered synergy is wanted (it would need the faded sums per filter - not stored).
+- [ ] Watch the first week on production: how many members see a number (≥ 5 compared results, known paces) vs "Not sure yet" / "No solo pace"; the 3 % "as expected" band and the "early read" (< κ) wording.
+
 ## Solo repeats v8 - skill change and forgetting (`docs/features/puzzle-intelligence/README.md` "Candidate v8", 2026-12-12)
 
 - [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` (its fit then carries `repeat_skill`), then
@@ -42,6 +48,18 @@ that would otherwise be forgotten. Newest section on top.
   model counted at the last daily fit, timed only) while a rough card / the picker say "435 together" (`LineUp::$resultsTogether`
   = all results together). Pick one number for the state line (likely the line-up's) and keep the model's count only in
   the basis sentence - seen in the #780 browser test
+
+## Personal home-screen widget (`docs/features/mobile-apps/widget.md` "Personal widget", 2026-12-12)
+
+- [ ] Walk it on an Android phone with a real signed-in page (the emulator walk of 2026-12-12 used an injected token:
+  placement, Back, modes, sizes, Reconfigure and the tap are done): the token arrives from a page, sign out in the app
+  (personal widgets ask to sign in within seconds), sign in as another account (no numbers of the first one), airplane
+  mode (last numbers stay), dark mode
+- [ ] iOS: personal modes need an App Group (+ Keychain sharing) so the WidgetKit extension can read the token, and an
+  `AppIntentConfiguration` with the same three choices - one iOS release; the server side (`me_v1.json`, the `widget`
+  bridge component, `?show=`) is ready
+- [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
+
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
 

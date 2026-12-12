@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
+use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Services\Native\NativeWidgetToken;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -16,8 +19,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * A hidden result is nowhere before its moment (docs/features/hidden-results.md): a guest, another player and a player
  * the owner's group does not know see nothing of it on the puzzle page, the leaderboards, Records, the owner's
- * profile, Home's feed, Recent activity, the result detail (404) and API v1 - the owner sees it in "Hidden for now"
- * and in "My attempts" on the puzzle page only. After the release it is a normal result everywhere. A new surface listing results belongs here too.
+ * profile, Home's feed, Recent activity, the result detail (404), API v1 and the Android widget's "Puzzlers I follow" -
+ * the owner sees it in "Hidden for now" and in "My attempts" on the puzzle page only. After the release it is a normal
+ * result everywhere. A new surface listing results belongs here too.
  */
 final class HiddenResultCanaryTest extends WebTestCase
 {
@@ -27,6 +31,8 @@ final class HiddenResultCanaryTest extends WebTestCase
     private const string PUZZLE = PuzzleFixture::PUZZLE_500_04;
     // A marker nothing else in the fixtures shows: the time as the pages print it
     private const string MARKER = '13:57';
+    // The same time as the widget's JSON carries it (seconds)
+    private const string WIDGET_MARKER = '"seconds":837';
 
     private KernelBrowser $browser;
 
@@ -50,6 +56,14 @@ final class HiddenResultCanaryTest extends WebTestCase
         foreach ($surfaces as $name => $url) {
             self::assertStringNotContainsString(self::MARKER, $this->page($url), "Baseline: {$name}");
         }
+
+        // A follower's home-screen widget (widget.md "Personal widget"): PLAYER_REGULAR follows the owner
+        $this->browser->getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET favorite_players = :favorites WHERE id = :id',
+            ['favorites' => json_encode([self::OWNER]), 'id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $widgetToken = $this->widgetTokenOf(PlayerFixture::PLAYER_REGULAR);
+        self::assertStringNotContainsString(self::WIDGET_MARKER, $this->widget($widgetToken), 'Baseline: widget');
 
         $until = $this->inDays(1);
         $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: self::PUZZLE, payloadOverrides: ['time' => '00:13:57', 'comment' => 'Quiet canary']);
@@ -80,6 +94,8 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertStringNotContainsString($id, $this->apiHiddenResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 hidden results of another player');
         self::assertStringContainsString($id, $this->apiHiddenResultsOf(self::OWNER), 'API v1 hidden results of the owner');
         $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+        self::assertStringNotContainsString(self::WIDGET_MARKER, $this->widget($widgetToken), 'widget of a follower while waiting');
+        self::assertStringNotContainsString('Quiet canary', $this->widget($widgetToken), 'widget of a follower while waiting');
 
         // The owner: in "Hidden for now" on their own profile and in "My attempts" on the puzzle page (P4), never on
         // the leaderboard
@@ -103,6 +119,7 @@ final class HiddenResultCanaryTest extends WebTestCase
 
         $this->viewAs(PlayerFixture::PLAYER_REGULAR);
         self::assertStringContainsString($id, $this->apiResultsOf(PlayerFixture::PLAYER_REGULAR), 'API v1 after the release');
+        self::assertStringContainsString(self::WIDGET_MARKER, $this->widget($widgetToken), 'widget of a follower after the release');
 
         $this->viewAs(self::OWNER);
         self::assertStringNotContainsString('data-hidden-result-id="' . $id . '"', $this->page('/en/player-profile/' . self::OWNER));
@@ -124,6 +141,27 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertResponseStatusCodeSame(200, $url);
 
         return (string) $this->browser->getResponse()->getContent();
+    }
+
+    private function widgetTokenOf(string $playerId): string
+    {
+        $container = $this->browser->getContainer();
+        $userId = $container->get(Connection::class)->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => $playerId]);
+        self::assertIsString($userId);
+        $account = $container->get(UserAccountRepository::class)->findByUserId($userId);
+        self::assertNotNull($account);
+
+        return $container->get(NativeWidgetToken::class)->issue($account);
+    }
+
+    private function widget(string $token): string
+    {
+        $this->browser->request('GET', '/native/widget/me_v1.json', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        $this->browser->setServerParameter('HTTP_AUTHORIZATION', '');
+
+        return $content;
     }
 
     private function apiHiddenResultsOf(string $viewer): string

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Security\GoogleLoginAuthenticator;
 use SpeedPuzzling\Web\Security\InternalApiAuthenticator;
 use SpeedPuzzling\Web\Security\LoginFormAuthenticator;
 use SpeedPuzzling\Web\Security\MicrosoftLoginAuthenticator;
+use SpeedPuzzling\Web\Security\NativeWidgetTokenAuthenticator;
 use SpeedPuzzling\Web\Security\LoginLinkFailureHandler;
 use SpeedPuzzling\Web\Security\LoginLinkSuccessHandler;
 use SpeedPuzzling\Web\Security\OAuth2User;
@@ -133,6 +134,16 @@ return App::config([
                 'stateless' => true,
                 'provider' => 'internal_api_provider',
                 'custom_authenticators' => [InternalApiAuthenticator::class],
+            ],
+            // The Android app's personal home-screen widget (docs/features/mobile-apps/widget.md "Personal widget"): its
+            // read-only token only, no session, nothing remembered - a NativeWidgetUser (an ApiUser, so the blocklist
+            // and private profiles apply as on the player's own pages). The provider is never asked: the authenticator
+            // builds the user, and a stateless firewall refreshes nobody.
+            'native_widget' => [
+                'pattern' => '^/native/widget/me_v1\\.json$',
+                'stateless' => true,
+                'provider' => 'user_account_provider',
+                'custom_authenticators' => [NativeWidgetTokenAuthenticator::class],
             ],
             'main' => [
                 'pattern' => '^/',

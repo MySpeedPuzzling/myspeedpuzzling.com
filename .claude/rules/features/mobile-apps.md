@@ -286,13 +286,13 @@ progress: `STATUS.md` there.
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
   `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name.
 - **Home-screen widget** (`docs/features/mobile-apps/widget.md`): `GET /native/widget/community_v1.json`
-  (`NativeWidgetCommunityController` → `NativeWidgetCommunity`, one 10-minute snapshot for everybody, ETag) from
-  `GetCommunityPulse` + `HomepageStatistics`. It never depends on the viewer, so it names only public players whom
-  nobody blocked, solo results, not imported, not suspicious; the fastest only when plausible (settled, floor, no open
-  case, puzzle record ratio), else `mostSolved`. ETag without `generatedAt`. Version 1 is native contract: fields are only added.
-  iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group), Android `app/.../widget/` (Glance + WorkManager). A tap
-  opens the Community tab on the live feed (`/native/widget/open` → `recent_activity`; iOS `WidgetLink` →
-  `openIncoming`, Android `openWidget` → `routeWhenTabSettled`).
+  (one 10-minute snapshot for everybody, ETag without `generatedAt`) names only public players
+  nobody blocked, solo, not imported, not suspicious; the fastest only when plausible, else `mostSolved`. Version 1 =
+  native contract (only additions). **Android personal modes** (widget.md "Personal widget", per widget: My
+  stats, Puzzlers I follow): read-only `NativeWidgetToken` via bridge component `widget`, accepted only by
+  `me_v1.json` (firewall `native_widget`, `NativeWidgetUser` = `ApiUser`: blocks + allow list apply; 30 days, ends on
+  a new password, on sign-out best effort). iOS `ios/MySpeedPuzzlingWidget` (WidgetKit, no App Group: community only), Android
+  `app/.../widget/` (Glance + WorkManager). Tap → `/native/widget/open?show=me|following`.
 - **Store review demo accounts** (releasing.md "Store review demo accounts"): `myspeedpuzzling:review-account:create`
   reads JSON from stdin (password as an argon2id hash only - never typed into a form, never printed) →
   `CreateReviewAccount`: verified account + player, private + `ranking_opted_out`, every switchable e-mail off, refuses a

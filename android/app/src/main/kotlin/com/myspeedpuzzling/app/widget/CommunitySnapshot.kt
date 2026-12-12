@@ -102,4 +102,12 @@ object WidgetFormat {
         val upper = code.uppercase()
         return String(Character.toChars(0x1F1E6 + (upper[0] - 'A'))) + String(Character.toChars(0x1F1E6 + (upper[1] - 'A'))) + " "
     }
+
+    /** "2026-12" → "December" in the phone's language (stand-alone form: "prosinec", not "prosince"); null when unreadable */
+    fun monthName(month: String, locale: java.util.Locale = java.util.Locale.getDefault()): String? = try {
+        java.time.YearMonth.parse(month).month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
+            .replaceFirstChar { it.titlecase(locale) }
+    } catch (_: Exception) {
+        null
+    }
 }

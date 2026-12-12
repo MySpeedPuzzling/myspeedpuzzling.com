@@ -42,7 +42,7 @@ final class InsightsPairsFrameController extends AbstractController
 
         return InsightsFrameRequest::privateResponse($this->render('insights/frames/pairs.html.twig', [
             'context' => $context,
-            'synergy' => $this->insightsFrames->pairs($context->profile->playerId, $context->criteria),
+            'frame' => $this->insightsFrames->pairs($context->profile->playerId, $context->criteria),
         ]));
     }
 }

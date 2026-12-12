@@ -41,6 +41,8 @@ class MspApplication : Application() {
         val components = mutableListOf<BridgeComponentFactory<HotwireDestination, BridgeComponent<HotwireDestination>>>(
             BridgeComponentFactory("social-sign-in", ::SocialSignInComponent),
             BridgeComponentFactory("auth-state", ::AuthStateComponent),
+            // The personal home-screen widget's token (widget.md "Personal widget")
+            BridgeComponentFactory("widget", ::WidgetComponent), // = WidgetComponent.NAME
             BridgeComponentFactory("button", ::NavButtonComponent),
             BridgeComponentFactory("top-bar", ::TopBarCapability), // = TopBarCapability.NAME
             BridgeComponentFactory("top-bar-lift", ::TopBarLiftCapability), // = TopBarLiftCapability.NAME

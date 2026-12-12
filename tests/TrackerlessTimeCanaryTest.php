@@ -1064,6 +1064,42 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
     }
 
     /**
+     * The Android home-screen widget's "Puzzlers I follow" (`/native/widget/me_v1.json`, widget.md "Personal widget")
+     * reads the favorites feed but leaves a claimed imported result out: the event's result has no time of the
+     * player's own to put on a home screen, and its members are the event's line-up, not the player's team.
+     */
+    public function testThePersonalWidgetLeavesAClaimedImportedResultOut(): void
+    {
+        [$pals] = $this->seed();
+        $container = self::getContainer();
+        $container->get(MessageBusInterface::class)->dispatch(new ClaimEventResultSlot($pals->id->toString(), PlayerFixture::PLAYER_REGULAR));
+
+        // The newest result of the feed, so only the widget's own rule can leave it out
+        $container->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
+            ['id' => $pals->id->toString()],
+        );
+
+        // Canary: the feed the widget reads has it (PLAYER_WITH_FAVORITES follows PLAYER_REGULAR)
+        $feedIds = array_map(static fn (RecentActivityItem $item): string => $item->id, $container->get(GetRecentActivity::class)->ofPlayerFavorites(15, PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertContains($pals->id->toString(), $feedIds, 'No canary: the favorites feed does not list the claimed result.');
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $userId = $container->get(Connection::class)->fetchOne('SELECT user_id FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+        self::assertIsString($userId);
+        $account = $container->get(\SpeedPuzzling\Web\Repository\UserAccountRepository::class)->findByUserId($userId);
+        self::assertNotNull($account);
+        $token = $container->get(\SpeedPuzzling\Web\Services\Native\NativeWidgetToken::class)->issue($account);
+        $this->browser->restart();
+
+        $this->browser->request('GET', '/native/widget/me_v1.json', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::PALS, $content);
+        self::assertStringNotContainsString('"seconds":3600', $content);
+    }
+
+    /**
      * A claimed relay result in the recent activity (solo-and-relays.md §2): "Relay · 2 puzzles · total", linked to the
      * event's round - never "Relax" - and its claimer can only remove it from their profile.
      */

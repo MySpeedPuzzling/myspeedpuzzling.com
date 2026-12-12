@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetInsightsContext;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
 use SpeedPuzzling\Web\Services\Insights\InsightsCriteria;
 use SpeedPuzzling\Web\Services\Insights\InsightsFrames;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Tests\InsightsLadderSeeding;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -41,7 +43,9 @@ final class InsightsFramesBudgetTest extends KernelTestCase
         'top row, member' => 16,
         'top row, free' => 10,
         're-solve radar' => 5,
-        'pairs & teams' => 5,
+        // + "How you do together" for members: the pair/team model's state in one statement (LineUpSynergies)
+        'pairs & teams, member' => 6,
+        'pairs & teams, free' => 5,
         'improvement, member' => 4,
         'improvement, free' => 2,
     ];
@@ -86,6 +90,10 @@ final class InsightsFramesBudgetTest extends KernelTestCase
         /** @var PuzzleIntelligenceRecalculator $recalculator */
         $recalculator = self::getContainer()->get(PuzzleIntelligenceRecalculator::class);
         $recalculator->recalculate();
+        // The pair/team model's fit and state, so "How you do together" reads real rows
+        /** @var MessageBusInterface $bus */
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new FitGroupPredictionModel());
 
         $container = self::getContainer();
         $member = InsightsCriteria::fromUserInput(['period' => 'all'], true);
@@ -101,7 +109,8 @@ final class InsightsFramesBudgetTest extends KernelTestCase
             'top row, member' => static fn () => $frames->top($player, $member, true, true, false, false),
             'top row, free' => static fn () => $frames->top($player, $free, false, true, false, false),
             're-solve radar' => static fn () => $frames->resolve($player, $member, true),
-            'pairs & teams' => static fn () => $frames->pairs($player, $member),
+            'pairs & teams, member' => static fn () => $frames->pairs($player, $member),
+            'pairs & teams, free' => static fn () => $frames->pairs($player, $free),
             'improvement, member' => static fn () => $frames->improvement($player, $member, true),
             'improvement, free' => static fn () => $frames->improvement($player, $free, false),
         ];
@@ -134,6 +143,10 @@ final class InsightsFramesBudgetTest extends KernelTestCase
             $part();
             self::assertSame(1, $this->statements($holder), "{$name}: a cache hit");
         }
+
+        // The budget above measured "How you do together" with its rows: the member's pair is in it, the free part has none
+        self::assertCount(1, $frames->pairs($player, $member)->together->pairs);
+        self::assertTrue($frames->pairs($player, $free)->together->isEmpty());
 
         // Predictions switched off: the radar is nothing but predictions - not even the key
         $resetter->reset();

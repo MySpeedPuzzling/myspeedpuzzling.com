@@ -20,8 +20,9 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * there too - not suspicious and timed, with every member of the team and the puzzle's difficulty. One statement.
  *
  * Self-only: the player's own history stays whole (HiddenPlayers keeps group times the viewer took part in), so a
- * member the viewer blocks is marked `blocked` instead of dropping the result; a private member the viewer may not
- * see is `hidden` (PrivateProfileAccess - never named).
+ * member blocked either way (the viewer blocks them - HiddenPlayers - or they blocked the viewer) is marked `blocked`
+ * instead of dropping the result; a private member the viewer may not see is `hidden` (PrivateProfileAccess - never
+ * named).
  */
 readonly final class GetInsightsGroupResults
 {
@@ -48,7 +49,11 @@ team_members AS MATERIALIZED (
     SELECT
         ptm.team_id,
         COUNT(*) AS size,
-        json_agg(json_build_array(ptm.player_id, ptm.guest_name, pl.name, pl.code, {$isPrivate}) ORDER BY ptm.position, ptm.member_key) AS members
+        json_agg(json_build_array(
+            ptm.player_id, ptm.guest_name, pl.name, pl.code, {$isPrivate},
+            -- The member blocked the player: the direction HiddenPlayers does not know (D7: blocked either way, never in a list of who you solve with)
+            EXISTS (SELECT 1 FROM user_block ub WHERE ub.blocker_id = ptm.player_id AND ub.blocked_id = :playerId)
+        ) ORDER BY ptm.position, ptm.member_key) AS members
     FROM puzzling_team_member ptm
     JOIN my_teams mt ON mt.team_id = ptm.team_id
     LEFT JOIN player pl ON pl.id = ptm.player_id
@@ -92,12 +97,12 @@ SQL;
         $memberIdsByTime = [];
 
         foreach ($rows as $row) {
-            /** @var list<array{0: null|string, 1: null|string, 2: null|string, 3: null|string, 4: null|bool}> $memberRows */
+            /** @var list<array{0: null|string, 1: null|string, 2: null|string, 3: null|string, 4: null|bool, 5: bool}> $memberRows */
             $memberRows = json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR);
             $members = [];
             $ids = [];
 
-            foreach ($memberRows as [$memberId, $guestName, $name, $code, $private]) {
+            foreach ($memberRows as [$memberId, $guestName, $name, $code, $private, $blockedPlayer]) {
                 $hidden = $memberId !== null && $private === true && strtolower($memberId) !== strtolower($playerId);
                 $ids[] = $memberId;
 
@@ -108,7 +113,7 @@ SQL;
                     name: $hidden ? null : $name,
                     code: $hidden ? null : $code,
                     hidden: $hidden,
-                    blocked: $this->hiddenPlayers->isHidden($memberId),
+                    blocked: $this->hiddenPlayers->isHidden($memberId) || $blockedPlayer === true,
                 );
 
                 if ($memberId !== null) {

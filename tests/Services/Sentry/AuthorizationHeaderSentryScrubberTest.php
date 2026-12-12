@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Sentry;
+
+use Sentry\Breadcrumb;
+use Sentry\Event;
+use SpeedPuzzling\Web\Services\Sentry\AuthorizationHeaderSentryScrubber;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * No bearer credential reaches Sentry: `send_default_pii` copies every request header into events and transactions, so
+ * the widget's token (`mspw1.…`), a personal access token or an OAuth2 token would be sent in clear text
+ * (docs/features/mobile-apps/widget.md)
+ */
+final class AuthorizationHeaderSentryScrubberTest extends KernelTestCase
+{
+    private const string WIDGET_TOKEN = 'mspw1.MDE4ZDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDA0.1767225600.SecretSignatureSecretSignature';
+
+    private const string PAT = 'msp_pat_SecretPersonalAccessToken0123456789';
+
+    public function testEveryCaseOfTheHeaderIsWithheldAndTheRestStays(): void
+    {
+        foreach (['Authorization', 'authorization', 'AUTHORIZATION', 'Proxy-Authorization'] as $name) {
+            $event = Event::createEvent();
+            $event->setRequest([
+                'url' => 'https://myspeedpuzzling.com/native/widget/me_v1.json',
+                'method' => 'GET',
+                'headers' => [$name => ['Bearer ' . self::WIDGET_TOKEN], 'User-Agent' => ['MySpeedPuzzling Android/1.0.0']],
+            ]);
+
+            $request = (new AuthorizationHeaderSentryScrubber())->scrub($event)->getRequest();
+            self::assertStringNotContainsString(self::WIDGET_TOKEN, (string) json_encode($request), $name);
+            self::assertIsArray($request['headers']);
+            self::assertSame([AuthorizationHeaderSentryScrubber::WITHHELD], $request['headers'][$name], $name);
+            self::assertSame(['MySpeedPuzzling Android/1.0.0'], $request['headers']['User-Agent']);
+        }
+
+        // A plain string value too
+        $event = Event::createEvent();
+        $event->setRequest(['headers' => ['authorization' => 'Bearer ' . self::PAT]]);
+        self::assertSame(['authorization' => AuthorizationHeaderSentryScrubber::WITHHELD], (new AuthorizationHeaderSentryScrubber())->scrub($event)->getRequest()['headers']);
+    }
+
+    public function testTheConfiguredHooksStripItFromEventsTransactionsAndBreadcrumbs(): void
+    {
+        $container = self::getContainer();
+        /** @var \Closure(Event, null): Event $beforeSend */
+        $beforeSend = $container->get('sentry.before_send');
+        /** @var \Closure(Breadcrumb): Breadcrumb $beforeBreadcrumb */
+        $beforeBreadcrumb = $container->get('sentry.before_breadcrumb');
+
+        // before_send and before_send_transaction are the same service (config/packages/sentry.php)
+        foreach ([Event::createEvent(), Event::createTransaction()] as $event) {
+            $event->setRequest(['url' => 'https://myspeedpuzzling.com/api/v1/me', 'headers' => ['authorization' => ['Bearer ' . self::PAT]]]);
+            self::assertStringNotContainsString(self::PAT, (string) json_encode($beforeSend($event, null)->getRequest()));
+        }
+
+        $breadcrumb = new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_HTTP, 'http', null, [
+            'url' => 'https://myspeedpuzzling.com/native/widget/me_v1.json',
+            'headers' => ['Authorization' => 'Bearer ' . self::WIDGET_TOKEN],
+            'request' => ['headers' => ['authorization' => ['Bearer ' . self::WIDGET_TOKEN]]],
+        ]);
+        $metadata = $beforeBreadcrumb($breadcrumb)->getMetadata();
+        self::assertStringNotContainsString(self::WIDGET_TOKEN, (string) json_encode($metadata));
+        self::assertSame('https://myspeedpuzzling.com/native/widget/me_v1.json', $metadata['url']);
+    }
+}

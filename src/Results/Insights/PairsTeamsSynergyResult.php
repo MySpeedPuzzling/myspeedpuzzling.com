@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Results\Insights;
 readonly final class PairsTeamsSynergyResult
 {
     /**
-     * @param list<GroupSynergy> $pairs best match first, unscored ones last (by results)
+     * @param list<GroupSynergy> $pairs most results first
      * @param list<GroupSynergy> $teams teams of 3+, the same order
      * @param list<GroupResultScore> $bestPairResults up to 5, most under expected first
      * @param list<GroupResultScore> $bestTeamResults

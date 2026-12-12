@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Insights;
 
 use DateTimeImmutable;
-use SpeedPuzzling\Web\Query\GetGroupCoordinationConstants;
+use SpeedPuzzling\Web\Query\GetGroupModelParameters;
 use SpeedPuzzling\Web\Query\GetInsightsGroupResults;
 use SpeedPuzzling\Web\Results\Insights\GroupResultMember;
 use SpeedPuzzling\Web\Results\Insights\GroupResultScore;
@@ -13,23 +13,26 @@ use SpeedPuzzling\Web\Results\Insights\GroupSynergy;
 use SpeedPuzzling\Web\Results\Insights\InsightsGroupResult;
 use SpeedPuzzling\Web\Results\Insights\PairsTeamsSynergyResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PaceHistoryReadiness;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PaceTimeline;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PaceTimelineLoader;
 use SpeedPuzzling\Web\Value\GroupCoordination;
+use SpeedPuzzling\Web\Value\GroupModelParameters;
 use SpeedPuzzling\Web\Value\PiecesRange;
-use SpeedPuzzling\Web\Value\ShrunkEffect;
-use SpeedPuzzling\Web\Value\SynergyVerdict;
 
 /**
- * "Who do I solve best with, and how?" (docs/features/insights/computation.md §4c.1). Every pair/team result is
- * compared with what its members' solo paces predict - expected = c(size, first try / repeat) × difficulty ÷
- * Σ 1/paceᵢ, every pace as of the solve (GroupExpectation) - and each pair/team (the exact set of people) gets the
- * shrunk effect of actual ÷ expected with its range. Pairs and teams are separate lists, never mixed with solo.
+ * "Who do I solve best with, and how?" (docs/features/insights/computation.md §4c.1) - the parts that follow the page's
+ * filters: every pair/team result compared with what its members' solo paces predict - expected = c(size, first try /
+ * repeat) × difficulty ÷ Σ 1/paceᵢ, every pace as of the solve (GroupExpectation), c = the pair/team model's (its stored
+ * fit, GroupPredictionModel::coordination() - the same c "How you do together" names) - for the best results together, and
+ * "together vs. you alone" per pair/team. How much faster each pair/team is together (its synergy) is the pair/team
+ * model's, not this: LineUpSynergies (docs/features/pair-team-predictions/README.md "As built (step 6)"). Pairs and
+ * teams are separate lists, never mixed with solo.
  *
  * A result has a score only when nobody in it is a guest, every member has a pace at the solve, the puzzle is rated
  * (more than insufficient confidence), boxed and not secret; a pair/team with a guest is listed without a score. A
- * pair/team with a member the viewer blocks is left out. Four statements (results, pace marker, the members' pace
- * history, constants), whatever the history size.
+ * pair/team with a member blocked either way is left out. Four statements (results, pace marker, the members' pace
+ * history, the model's fit), whatever the history size.
  */
 readonly final class PairsTeamsSynergy
 {
@@ -39,7 +42,7 @@ readonly final class PairsTeamsSynergy
         private GetInsightsGroupResults $getInsightsGroupResults,
         private PaceHistoryReadiness $paceHistoryReadiness,
         private PaceTimelineLoader $paceTimelineLoader,
-        private GetGroupCoordinationConstants $getGroupCoordinationConstants,
+        private GetGroupModelParameters $getGroupModelParameters,
     ) {
     }
 
@@ -77,7 +80,7 @@ readonly final class PairsTeamsSynergy
         $timeline = $scalingExponent !== null
             ? $this->paceTimelineLoader->forPlayers($all->memberPlayerIds, $scalingExponent)
             : null;
-        $constants = $this->getGroupCoordinationConstants->all();
+        $parameters = $this->getGroupModelParameters->ofVersion(GroupPredictionModel::MODEL_VERSION);
 
         /** @var array<string, list<InsightsGroupResult>> $byTeam */
         $byTeam = [];
@@ -93,7 +96,7 @@ readonly final class PairsTeamsSynergy
                 continue;
             }
 
-            $score = self::score($result, $all->memberIdsByTime[$result->timeId] ?? [], $timeline, $constants);
+            $score = self::score($result, $all->memberIdsByTime[$result->timeId] ?? [], $timeline, $parameters);
 
             if ($score !== null) {
                 $scoresByTeam[$result->teamId][] = $score;
@@ -116,7 +119,6 @@ readonly final class PairsTeamsSynergy
         foreach ($byTeam as $teamId => $resultsOfTeam) {
             $first = $resultsOfTeam[0];
             $scores = $scoresByTeam[$teamId] ?? [];
-            $effect = ShrunkEffect::of(array_map(static fn (GroupResultScore $score): float => $score->ratio, $scores));
 
             $synergy = new GroupSynergy(
                 teamId: $teamId,
@@ -128,8 +130,6 @@ readonly final class PairsTeamsSynergy
                 )),
                 resultsCount: count($resultsOfTeam),
                 scoredCount: count($scores),
-                effect: $effect,
-                verdict: self::verdict($first, $effect),
                 speedVsAlone: isset($aloneByTeam[$teamId]) ? self::median($aloneByTeam[$teamId]) : null,
             );
 
@@ -144,8 +144,8 @@ readonly final class PairsTeamsSynergy
             }
         }
 
-        usort($pairs, self::bestFirst(...));
-        usort($teams, self::bestFirst(...));
+        usort($pairs, self::mostResultsFirst(...));
+        usort($teams, self::mostResultsFirst(...));
 
         return new PairsTeamsSynergyResult(
             pairResultsCount: $pairResults,
@@ -159,9 +159,10 @@ readonly final class PairsTeamsSynergy
 
     /**
      * @param list<null|string> $memberIds every member's player id, hidden ones too (null = a guest)
-     * @param array<int, array{first: float, repeat: float}> $constants
+     * @param null|GroupModelParameters $parameters the pair/team model's fit (its c per size, first try / repeat - the
+     *     one "How you do together" names); without one yet the seeds GroupCoordination stands in with
      */
-    private static function score(InsightsGroupResult $result, array $memberIds, PaceTimeline $timeline, array $constants): null|GroupResultScore
+    private static function score(InsightsGroupResult $result, array $memberIds, PaceTimeline $timeline, null|GroupModelParameters $parameters): null|GroupResultScore
     {
         if ($result->puzzle === null || $result->difficulty === null || $result->unboxed) {
             return null;
@@ -179,7 +180,9 @@ readonly final class PairsTeamsSynergy
             return null;
         }
 
-        $coordination = $constants[GroupCoordination::sizeGroup($result->size)][$result->firstAttempt ? 'first' : 'repeat'];
+        $coordination = $parameters !== null
+            ? exp(GroupPredictionModel::coordination($parameters, $result->size, $result->firstAttempt))
+            : GroupCoordination::seed($result->size, $result->firstAttempt);
         $expected = GroupExpectation::expectedSeconds($coordination, $result->difficulty, $rate);
 
         if ($expected <= 0.0) {
@@ -203,25 +206,6 @@ readonly final class PairsTeamsSynergy
         return $pace !== null && $pace > 0 ? $pace * $result->difficulty : null;
     }
 
-    private static function verdict(InsightsGroupResult $result, null|ShrunkEffect $effect): SynergyVerdict
-    {
-        foreach ($result->members as $member) {
-            if ($member->isGuest()) {
-                return SynergyVerdict::NoSoloPace;
-            }
-        }
-
-        if ($effect === null) {
-            return SynergyVerdict::NotSureYet;
-        }
-
-        return match (true) {
-            $effect->isFaster() => SynergyVerdict::GreatMatch,
-            $effect->isSlower() => SynergyVerdict::FasterApart,
-            default => SynergyVerdict::AsExpected,
-        };
-    }
-
     private static function hasBlockedMember(InsightsGroupResult $result): bool
     {
         foreach ($result->members as $member) {
@@ -233,16 +217,8 @@ readonly final class PairsTeamsSynergy
         return false;
     }
 
-    private static function bestFirst(GroupSynergy $a, GroupSynergy $b): int
+    private static function mostResultsFirst(GroupSynergy $a, GroupSynergy $b): int
     {
-        if ($a->effect !== null && $b->effect !== null) {
-            return $a->effect->effect <=> $b->effect->effect ?: $b->resultsCount <=> $a->resultsCount;
-        }
-
-        if ($a->effect !== null || $b->effect !== null) {
-            return $a->effect !== null ? -1 : 1;
-        }
-
         return $b->resultsCount <=> $a->resultsCount ?: strcmp($a->teamId, $b->teamId);
     }
 

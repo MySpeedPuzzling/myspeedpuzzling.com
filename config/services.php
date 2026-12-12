@@ -438,6 +438,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->exclude([
             __DIR__ . '/../src/Security/OAuth2User.php',
             __DIR__ . '/../src/Security/PatUser.php',
+            __DIR__ . '/../src/Security/NativeWidgetUser.php',
             __DIR__ . '/../src/Security/ApiUser.php',
             __DIR__ . '/../src/Security/SignInLinkPasswordPrompt.php',
             __DIR__ . '/../src/Security/SocialRegistrationRequired.php',

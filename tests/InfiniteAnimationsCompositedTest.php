@@ -12,7 +12,8 @@ use Symfony\Component\Finder\Finder;
  * Animating box-shadow (or any property but transform and opacity) repaints on the main thread every frame, 120 times
  * a second on a ProMotion iPhone: the Events page's "Live" dots cost 65 ms of main-thread time a second while idle
  * (docs/features/mobile-apps/performance.md "Animations that repaint every frame"). Transform and opacity are run by
- * the compositor. Reads every `animation:` shorthand with `infinite` in assets/ and the properties of its keyframes.
+ * the compositor. Reads every `animation:` shorthand with `infinite` in assets/, every rule with
+ * `animation-iteration-count: infinite` and its `animation-name` / `animation`, and the properties of their keyframes.
  */
 final class InfiniteAnimationsCompositedTest extends TestCase
 {
@@ -44,8 +45,21 @@ final class InfiniteAnimationsCompositedTest extends TestCase
             preg_match_all('/animation\s*:\s*([^;{}]*\binfinite\b[^;{}]*);/', $css, $matches);
 
             foreach ($matches[1] as $shorthand) {
-                foreach (preg_split('/\s+/', trim($shorthand)) ?: [] as $token) {
+                foreach (preg_split('/[\s,]+/', trim($shorthand)) ?: [] as $token) {
                     $infinite[$token] = $file->getRelativePathname();
+                }
+            }
+
+            // The longhand: the names come from the same rule's animation-name (or animation)
+            preg_match_all('/animation-iteration-count\s*:\s*[^;{}]*\binfinite\b/', $css, $longhands, PREG_OFFSET_CAPTURE);
+
+            foreach ($longhands[0] as [, $offset]) {
+                preg_match_all('/animation(?:-name)?\s*:\s*([^;{}]*)/', $this->ruleAround($css, $offset), $names);
+
+                foreach ($names[1] as $value) {
+                    foreach (preg_split('/[\s,]+/', trim($value)) ?: [] as $token) {
+                        $infinite[$token] = $file->getRelativePathname();
+                    }
                 }
             }
         }
@@ -68,6 +82,55 @@ final class InfiniteAnimationsCompositedTest extends TestCase
 
         self::assertGreaterThanOrEqual(3, $checked, 'the shorthands were not found - the reader is broken');
         self::assertSame([], $offenders, 'An endless animation repaints every frame - animate transform/opacity of a pseudo-element instead');
+    }
+
+    public function testTheLonghandIsReadToo(): void
+    {
+        $css = ".a { color: red; animation-name: spin; .b { x: y; } animation-iteration-count: infinite; }";
+
+        self::assertStringContainsString('animation-name: spin', $this->ruleAround($css, (int) strpos($css, 'animation-iteration-count')));
+        self::assertStringNotContainsString('x: y', $this->ruleAround($css, (int) strpos($css, 'animation-iteration-count')));
+    }
+
+    /**
+     * The declarations of the rule that holds `$offset` - its nested rules left out
+     */
+    private function ruleAround(string $css, int $offset): string
+    {
+        $depth = 0;
+        $start = 0;
+
+        for ($at = $offset; $at >= 0; $at--) {
+            if ($css[$at] === '}') {
+                $depth++;
+            } elseif ($css[$at] === '{') {
+                if ($depth === 0) {
+                    $start = $at + 1;
+                    break;
+                }
+                $depth--;
+            }
+        }
+
+        $own = '';
+        $depth = 0;
+
+        for ($at = $start, $length = strlen($css); $at < $length; $at++) {
+            $char = $css[$at];
+
+            if ($char === '{') {
+                $depth++;
+            } elseif ($char === '}') {
+                if ($depth === 0) {
+                    break;
+                }
+                $depth--;
+            } elseif ($depth === 0) {
+                $own .= $char;
+            }
+        }
+
+        return $own;
     }
 
     /**

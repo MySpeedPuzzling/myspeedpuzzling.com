@@ -26,14 +26,15 @@ final class MercureHubScriptTest extends TestCase
         self::assertSame(1, $facts['streamSources']);
     }
 
-    public function testOtherTopicsOpenTheirOwnStreamAndSigningOutClosesIt(): void
+    public function testOtherTopicsOpenTheirOwnStreamAndASignedOutPageClosesItOnceLoaded(): void
     {
-        /** @var array{afterOtherTopics: array{opened: int, live: int, url: string}, afterGrace: int, streamSources: int} $facts */
+        /** @var array{afterOtherTopics: array{opened: int, live: int, url: string}, duringGrace: int, afterGrace: int, streamSources: int} $facts */
         $facts = $this->scenario('otherTopicsAndSignOut');
 
         self::assertSame(2, $facts['afterOtherTopics']['opened']);
         self::assertSame(1, $facts['afterOtherTopics']['live']);
         self::assertStringContainsString('match=%2Fconversation%2Fc9', $facts['afterOtherTopics']['url']);
+        self::assertSame(0, $facts['duringGrace'], 'a message for the player before could still reach the signed-out page');
         self::assertSame(0, $facts['afterGrace']);
         self::assertSame(0, $facts['streamSources']);
     }
@@ -72,6 +73,41 @@ final class MercureHubScriptTest extends TestCase
 
         self::assertSame(2, $facts['opened']);
         self::assertSame(1, $facts['live']);
+    }
+
+    public function testTheNetworkBackEndsABackoffAndStartsTheCountOver(): void
+    {
+        /** @var array{waiting: array{live: int, waits: int}, reopened: array{opened: int, live: int}, leftToTheBrowser: bool} $facts */
+        $facts = $this->scenario('networkBackDuringBackoff');
+
+        self::assertSame(['live' => 0, 'waits' => 1], $facts['waiting']);
+        self::assertSame(['opened' => 2, 'live' => 1], $facts['reopened'], 'the stream waited out its backoff with the network back');
+        self::assertTrue($facts['leftToTheBrowser']);
+    }
+
+    public function testShownAgainEndsABackoff(): void
+    {
+        $facts = $this->scenario('shownAgainDuringBackoff');
+
+        self::assertSame(2, $facts['opened']);
+        self::assertSame(1, $facts['live']);
+    }
+
+    public function testAVisitEndsABackoffButKeepsTheCount(): void
+    {
+        /** @var array{reopened: array{opened: int, live: int}, backToTheBackoff: bool, waits: list<int>} $facts */
+        $facts = $this->scenario('visitDuringBackoff');
+
+        self::assertSame(['opened' => 2, 'live' => 1], $facts['reopened'], 'a visit during a backoff did not try');
+        self::assertTrue($facts['backToTheBackoff'], 'a path that still cuts the stream: one connection a visit');
+        self::assertSame([15000, 30000], $facts['waits']);
+    }
+
+    public function testAnOpenStreamIsNeverReopened(): void
+    {
+        $facts = $this->scenario('openStreamLeftAlone');
+
+        self::assertSame(1, $facts['opened']);
     }
 
     /**

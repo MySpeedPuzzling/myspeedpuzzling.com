@@ -9,13 +9,15 @@ import { connectStreamSource, disconnectStreamSource } from '@hotwired/turbo';
  * not in the controller: the next page's controller takes it over when it asks for the same URL (the same topics), so a
  * visit no longer closes the stream and opens a new one - measured on production 2026-12-12, about half of the apps'
  * connections lived under 30 s, one per visit (docs/features/mobile-apps/performance.md "Mercure"). Another URL (a page
- * with topics of its own, another account) opens a new one; a page without the element (signed out) closes it after
- * RELEASE_GRACE_MS.
+ * with topics of its own, another account) opens a new one; a page without the element (signed out) closes it as soon as
+ * that page has loaded (turbo:load), or after RELEASE_GRACE_MS - no message for the player before can reach it.
  *
  * A network path that cuts the stream right after it opens (a proxy or VPN without streaming) made the browser reconnect
  * every 3 s for as long as the page was open - one Android player opened 855 connections in an hour, 15 a minute. After
  * QUICK_FAILURES_BEFORE_BACKOFF quick failures in a row the stream waits, doubling from BACKOFF_START_MS up to
- * BACKOFF_MAX_MS, and tries at once when the page is shown again.
+ * BACKOFF_MAX_MS. It tries at once - the count starting over - when the network comes back (`online`) and when the page
+ * is shown again (`visibilitychange`; the Android shell's `msp:shown-again`, its WebViews always report visible), and
+ * the next visit tries at once too, keeping the count: a path that still cuts the stream costs one connection a visit.
  */
 
 // The next page's controller connects in the same mutation as the old one disconnects; this only covers a page without it
@@ -130,23 +132,43 @@ function close() {
     hub.quickFailures = 0;
 }
 
+// A stream that is not there (closed by the browser, or waiting out a backoff) opens now; one open or reconnecting is
+// left alone
+function reopenNow({ startOver }) {
+    if (hub.url === null) {
+        return;
+    }
+
+    if (hub.eventSource !== null && hub.eventSource.readyState !== EventSource.CLOSED) {
+        return;
+    }
+
+    if (startOver) {
+        hub.quickFailures = 0;
+    }
+
+    openEventSource();
+}
+
 // iOS suspends a WebView in the background and its EventSource can come back closed; a stream waiting out a backoff
-// tries at once - reopened when the page is shown again (bell and chat stay live)
-function installVisibilityReopen() {
+// (offline for a while, a path that cut it) tries at once when the network is back or the page is shown again - bell,
+// chat and badges stay live. A signed-out page (no owner once it has loaded) closes the stream at once.
+function installReopenTriggers() {
     if (hub.visibilityInstalled) {
         return;
     }
     hub.visibilityInstalled = true;
 
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState !== 'visible' || hub.url === null) {
-            return;
+        if (document.visibilityState === 'visible') {
+            reopenNow({ startOver: true });
         }
-
-        const closed = hub.eventSource === null || hub.eventSource.readyState === EventSource.CLOSED;
-        if (closed) {
-            hub.quickFailures = 0;
-            openEventSource();
+    });
+    document.addEventListener('msp:shown-again', () => reopenNow({ startOver: true }));
+    window.addEventListener('online', () => reopenNow({ startOver: true }));
+    document.addEventListener('turbo:load', () => {
+        if (hub.owner === null && hub.url !== null) {
+            close();
         }
     });
 }
@@ -162,17 +184,20 @@ export function acquire(url, owner) {
         hub.streamSource = streamSourceProxy();
         connectStreamSource(hub.streamSource);
         openEventSource();
-    } else if ((hub.eventSource === null || hub.eventSource.readyState === EventSource.CLOSED) && hub.backoffTimer === null) {
-        // The hub answered with an error (a restart, a deploy's 502, a 401) and the browser gave up: every visit tries
-        // again, as it did when each page opened its own stream
-        openEventSource();
+    } else {
+        // The hub answered with an error (a restart, a deploy's 502, a 401) and the browser gave up, or the stream waits
+        // out a backoff: every visit tries at once, as it did when each page opened its own stream
+        reopenNow({ startOver: false });
     }
 
     hub.owner = owner;
-    installVisibilityReopen();
+    installReopenTriggers();
 }
 
-/** The owner's page went: the stream stays for the next page's controller, else it closes after RELEASE_GRACE_MS */
+/**
+ * The owner's page went: the stream stays for the next page's controller, else it closes when the next page has loaded
+ * (installReopenTriggers) or after RELEASE_GRACE_MS
+ */
 export function release(owner) {
     if (hub.owner !== owner) {
         return;

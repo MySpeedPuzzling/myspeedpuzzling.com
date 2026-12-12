@@ -93,7 +93,7 @@ const total = (target) => [...live.get(target).values()].reduce((sum, list) => s
 
 const { Application } = await import(stimulusUrl);
 const bootstrap = await import('bootstrap');
-const { installLeftPageRelease, releaseResponsivePictures, TRANSITION_SETTLED_MS } = await import('../assets/left_page_release.js');
+const { installLeftPageRelease, releaseResponsivePictures, EMPTY_PICTURE, TRANSITION_SETTLED_MS } = await import('../assets/left_page_release.js');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
 const { default: ToastController } = await import('../assets/controllers/toast_controller.js');
 const { default: TabsController } = await import('../assets/controllers/tabs_controller.js');
@@ -189,26 +189,50 @@ const scenarios = {
         return { keptOnMorph, beforeWait, afterWait: Dropdown.getInstance(toggle) !== null };
     },
 
-    // Chromium's hold on viewport-dependent pictures: their srcset / sizes / media go once the page went and the wait
-    // passed (Turbo's copy for Back is cloned a task after the render - it must still have them), plain pictures and the
-    // shown page stay as they are
+    // Chromium's hold on viewport-dependent pictures is on copies never shown (Turbo's Back copies): a page that went is
+    // left whole (taking srcset off would fetch the 1x file); releaseResponsivePictures() on a copy takes srcset / sizes
+    // / media off and points src at an empty picture - without src Chromium keeps the picture, with the plain src it
+    // fetches it (both measured in real Chromium)
     async picturesReleased() {
         const first = await visit(PICTURES);
         await visit(PICTURES);
-        const old = (id) => first.querySelector('#' + id);
-        const beforeWait = old('responsive').hasAttribute('srcset') && old('source').hasAttribute('media');
         runTimers();
+        const old = (id) => first.querySelector('#' + id);
+        const leftWhole = old('responsive').hasAttribute('srcset') && old('source').hasAttribute('media');
+        const copy = document.body.cloneNode(true);
+        const changed = releaseResponsivePictures(copy);
+        const inCopy = (id) => copy.querySelector('#' + id);
         const now = (id) => document.querySelector('#' + id);
 
         return {
-            beforeWait,
-            responsive: ['srcset', 'sizes'].filter((name) => old('responsive').hasAttribute(name)),
-            source: ['srcset', 'media'].filter((name) => old('source').hasAttribute(name)),
-            plainSrc: old('plain').getAttribute('src'),
-            responsiveSrc: old('responsive').getAttribute('src'),
-            shownPage: now('responsive').hasAttribute('srcset') && now('responsive').hasAttribute('sizes') && now('source').hasAttribute('media'),
-            // Back at the page before the wait ended (it is in the document again): left whole
-            changedWhenConnected: releaseResponsivePictures(document.createElement('div')),
+            leftWhole,
+            changed,
+            responsive: ['srcset', 'sizes'].filter((name) => inCopy('responsive').hasAttribute(name)),
+            source: ['srcset', 'media'].filter((name) => inCopy('source').hasAttribute(name)),
+            plainSrc: inCopy('plain').getAttribute('src'),
+            responsiveSrc: inCopy('responsive').getAttribute('src') === EMPTY_PICTURE,
+            inPictureSrc: inCopy('inPicture').getAttribute('src') === EMPTY_PICTURE,
+            shownPage: now('responsive').getAttribute('src') === '/b.webp' && now('responsive').hasAttribute('srcset') && now('source').hasAttribute('media'),
+            changedWhenNothing: releaseResponsivePictures(document.createElement('div')),
+        };
+    },
+
+    // Modal.dispose() takes every Modal resize handler off window: a modal of the page that went (opened through the data
+    // API) is disposed before the next page's modal exists, so the live one keeps its handler
+    async liveModalKeepsItsResize() {
+        const first = await visit('<div id="plain-modal" class="modal fade" tabindex="-1"><div class="modal-dialog"></div></div>');
+        const before = count(window, 'resize');
+        Modal.getOrCreateInstance(first.querySelector('#plain-modal'));
+        const withOld = count(window, 'resize') - before;
+        await visit(DYNAMIC_MODAL);
+        runTimers();
+        await settle();
+
+        return {
+            withOld,
+            oldInstance: Modal.getInstance(first.querySelector('#plain-modal')) !== null,
+            live: Modal.getInstance(document.querySelector('#dynamic-modal-container')) !== null,
+            resize: count(window, 'resize') - before,
         };
     },
 

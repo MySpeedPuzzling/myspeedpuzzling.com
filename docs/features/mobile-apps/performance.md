@@ -57,15 +57,27 @@ Retainers found with heap snapshots (shortest paths from the GC roots to old `<b
    `window`. This one alone kept every page. Now disposed in `disconnect()` (`disposeBootstrapInstance()`, which waits
    out a running transition - a disposed instance's transition callback throws).
 2. **Bootstrap instances made by its data API** (a dropdown or collapse opened by a tap, `new Tab()`): swept from the old
-   `<body>` 600 ms after every Turbo render that replaced it (`assets/left_page_release.js`, Modal, Dropdown, Collapse,
-   Tab, Toast; a morph keeps the body and is left alone).
+   `<body>` 600 ms after every Turbo render that replaced it (`assets/left_page_release.js`, Dropdown, Collapse, Tab,
+   Toast; a morph keeps the body and is left alone). Modals at `turbo:before-render` instead: `Modal.dispose()` takes
+   every Modal `resize` handler off `window` (`EventHandler.off(window, '.bs.modal')`), the live page's too - disposed
+   before the next page's controllers make theirs, the live one keeps it (harness: `liveModalKeepsItsResize`).
 3. **Chromium's hold on responsive pictures**: an `<img>` whose `srcset`/`sizes` (or `<picture>` source) depends on the
-   viewport is registered with the document's media query matcher and let go only when it stops depending on it - never
-   when it leaves the document. The copies Turbo makes for Back (`snapshot.clone()`) are such pictures too, so every copy
-   ever made stayed after it was dropped. Now the attributes are taken off the old `<body>` (after the same 600 ms - Turbo
-   clones the page for Back a task after the render) and off every copy that goes (`native_page_cache.js`: dropped,
-   pushed out of Turbo's ten, replaced by a newer copy, never kept). Measured: nodes went from +2,500 per visit to flat.
-   WebKit (iOS) has no such registry; the change is harmless there.
+   viewport is registered with the document's media query matcher. One that was in the document is let go of when its
+   page goes; one in a copy that was never shown - the copies Turbo makes for Back (`snapshot.clone()`) - is not, so
+   every copy ever made stayed after it was dropped. Now every copy that goes (`native_page_cache.js`: dropped, pushed
+   out of Turbo's ten, replaced by a newer copy, never kept) gets `releaseResponsivePictures()`. Measured in real
+   Chromium at device scale 3 (30 copies made and dropped, nodes after GC; `srcset-*.mjs` in the session's scratchpad):
+
+   | on a dropped copy | nodes | image requests caused |
+   |---|---|---|
+   | nothing | 30,124 (every copy kept) | 0 |
+   | srcset / sizes / media taken off | 11,048 (let go) | 38 (each picture's 1x `src`) |
+   | ... and `src` removed | 30,314 (kept again) | 0 |
+   | ... and `src` = an empty data: GIF (as built) | 11,081 (let go) | 0 |
+
+   The old `<body>` itself (connected, then replaced) is let go of without any change (30 pages: 1,008 nodes), so the
+   first version's strip of it was dropped - it only made Chromium fetch the 1x files of a page already gone. In the
+   soak: nodes went from +2,500 per visit to flat. WebKit (iOS) has no such registry; the change is harmless there.
 4. **`toast_controller.js`**: `removeEventListener('toast:show', this.showToast.bind(this))` removed nothing (a fresh
    function), so every page's controller stayed on the document and showed each toast once more into a container no
    longer on screen. One bound function now.
@@ -93,7 +105,7 @@ auto-update ring, transform, plus the one-second ticker); **Events 65** - `live-
 engine can hand to the compositor: style, layout-free repaint of every "Live" dot 60 times a second (120 on a ProMotion
 iPhone) for as long as the page is visible. Changed: `.live-dot` and `.guide-live-dot` pulse through a ring behind the dot
 (`::after`, transform + opacity, same size and colours), the infinite-karma chip's glow fades a still shadow in and out
-(opacity) - Events went to 35.5 ms/s in the same headless run (no GPU: the compositor's work stays on the main thread
+(opacity, on `::before`: the chip's `::after` is the 44 px tap area in the player header) - Events went to 35.5 ms/s in the same headless run (no GPU: the compositor's work stays on the main thread
 there; on a device it leaves it). `InfiniteAnimationsCompositedTest` keeps every endless animation on transform and
 opacity. Left as they are: the two loading shimmers (`background-position`, only until their content arrives) and the
 Christmas voucher modal's snow, which animates `top` (layout every frame) while the modal is open - worth moving to
@@ -120,10 +132,13 @@ players, 1 iOS player):
 
 Changed (`mercure_hub_controller.js`): the EventSource lives in the module; the next page's controller takes it over
 when it asks for the same URL (same topics), another URL (a page with topics of its own, another account) opens a new
-one, a page without the element (signed out) closes it after 1 s. After 3 quick failures in a row (a stream that lived
-under 15 s) it stops the browser's 3 s retries and waits 15 s, doubling up to 5 min; shown again, it tries at once. A
-closed stream (iOS after the background) is reopened when the page is shown. Bell, chat and badges stay live: the
-stream is open whenever the page is.
+one, a page without the element (signed out) closes it once that page has loaded (`turbo:load`; 1 s at the latest) -
+no message for the player before reaches it. After 3 quick failures in a row (a stream that lived under 15 s) it stops
+the browser's 3 s retries and waits 15 s, doubling up to 5 min. It tries at once, the count starting over, when the
+network is back (`online`) and when the page is shown again (`visibilitychange`, the Android shell's `msp:shown-again` -
+its WebViews always report visible); a visit tries at once too but keeps the count, so a path that still cuts the
+stream costs one connection a visit. A closed stream (iOS after the background) is reopened the same way. Bell, chat
+and badges stay live: the stream is open whenever the page is.
 
 Not changed - **pausing the stream in hidden tabs**: it would save the 4 hidden tabs' heartbeats, but a chat page in a
 hidden tab would come back stale (the conversation page is not refreshed when shown again, only class B pages and the
@@ -140,9 +155,11 @@ screen's typing aside). A page shown again hears `visibilitychange`, the shell's
 page, the morph's `msp:page-refreshed` within a second, and each of them asked - the pattern is consistent with that (read
 from the log and the listeners, not traced on a device; the harnesses reproduce 3 asks for the feed and 2 for the
 counts). Changed: `assets/refresh_coalesce.js` -
-one ask per 3 s and page for the applause and comment counts' hooks (another page - Back to Home inside the window -
-always asks: Home's feed is a held block only these asks refresh), the feed's "↑ N new" poll waits 3 s after the last
-one (`ShownAgainRefreshScriptTest`, `HomeFeedNewItemsScriptTest`). Tab-root GETs repeated within 1.5 s were rare (`/en/hub` 18 of 248, `/en/puzzle` 17 of
+one ask per 3 s and page shown - its `<body>` element - for the applause and comment counts' hooks: the shell's signal
+and the morph of `<main>` after it keep the body, another page asks (Back to Home inside the window too: the same
+address, but its copy is a body of its own - Home's feed is a held block only these asks refresh); a failed ask
+(offline, 5xx) closes the window at once. The feed's "↑ N new" poll waits 3 s after the last one, per controller (a Back
+copy connects a new one), a failed poll not counted (`ShownAgainRefreshScriptTest`, `HomeFeedNewItemsScriptTest`). Tab-root GETs repeated within 1.5 s were rare (`/en/hub` 18 of 248, `/en/puzzle` 17 of
 233, `/en/puzzlers` 19 of 216) - not worth a change.
 
 ## Not measured

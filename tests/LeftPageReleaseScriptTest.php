@@ -38,18 +38,29 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertFalse($facts['afterWait']);
     }
 
-    public function testResponsivePicturesOfAPageThatWentLetGoOfTheViewport(): void
+    public function testACopyNeverShownLetsGoOfItsPicturesWithoutFetchingAnything(): void
     {
         $facts = $this->scenario('picturesReleased');
 
-        // Turbo clones the page for Back a task after the render - the copy must still have them
-        self::assertTrue($facts['beforeWait']);
+        self::assertTrue($facts['leftWhole'], 'a page that went is let go of by Chromium itself - taking srcset off fetches the 1x file');
+        self::assertSame(3, $facts['changed']);
         self::assertSame([], $facts['responsive']);
         self::assertSame([], $facts['source']);
         self::assertSame('/a.webp', $facts['plainSrc']);
-        self::assertSame('/b.webp', $facts['responsiveSrc']);
+        self::assertTrue($facts['responsiveSrc'], 'src must point at the empty picture: the plain src is fetched, no src keeps the picture');
+        self::assertTrue($facts['inPictureSrc'], 'the <picture> fallback would be fetched');
         self::assertTrue($facts['shownPage'], 'the page on screen keeps its pictures as they are');
-        self::assertSame(0, $facts['changedWhenConnected']);
+        self::assertSame(0, $facts['changedWhenNothing']);
+    }
+
+    public function testDisposingAModalOfThePageThatWentLeavesTheLiveModalItsResizeHandler(): void
+    {
+        $facts = $this->scenario('liveModalKeepsItsResize');
+
+        self::assertSame(1, $facts['withOld']);
+        self::assertFalse($facts['oldInstance']);
+        self::assertTrue($facts['live']);
+        self::assertSame(1, $facts['resize'], 'Modal.dispose() took the live modal\'s resize handler off window');
     }
 
     public function testOneToastListenerAndOneToastWhateverThePagesBefore(): void

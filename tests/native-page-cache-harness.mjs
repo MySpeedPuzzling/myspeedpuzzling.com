@@ -377,6 +377,7 @@ switch (input.scenario) {
         await settle(700);
         out.text = text();
         out.picture = ['srcset', 'sizes'].filter((name) => w.document.querySelector('img')?.hasAttribute(name));
+        out.pictureSrc = w.document.querySelector('img')?.getAttribute('src') ?? null;
         break;
     }
     default:

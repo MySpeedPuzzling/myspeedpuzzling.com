@@ -16,7 +16,7 @@ use Symfony\Component\Process\Process;
  */
 final class ShownAgainRefreshScriptTest extends TestCase
 {
-    public function testShownAgainAndTheMorphAskOnceAndAnotherPageOrALaterShowAsksAgain(): void
+    public function testShownAgainAndTheMorphAskOnceAndAnotherPageAFailureOrALaterShowAsksAgain(): void
     {
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
@@ -25,13 +25,15 @@ final class ShownAgainRefreshScriptTest extends TestCase
         $process->setTimeout(60);
         $process->mustRun();
 
-        /** @var array{afterShownAgain: array{comments: int, reactions: int}, count: string, afterAnotherPage: array{comments: int, reactions: int}, insideWindow: int, afterWindow: int} $result */
+        /** @var array{afterShownAgain: array{comments: int, reactions: int}, count: string, afterBackToTheFirstPage: array{comments: int, reactions: int}, afterFailures: array{comments: int, reactions: int}, insideWindow: int, afterWindow: int} $result */
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(['comments' => 1, 'reactions' => 1], $result['afterShownAgain'], 'shown again + refreshed asked twice');
         self::assertSame('4', $result['count'], 'the fresh count is written');
         // Home's feed is a held block the morph never touches: only these asks refresh its counts
-        self::assertSame(['comments' => 2, 'reactions' => 2], $result['afterAnotherPage'], 'another page inside the window kept stale counts');
+        self::assertSame(['comments' => 2, 'reactions' => 2], $result['afterBackToTheFirstPage'], 'Back to the first page inside the window kept stale counts');
+        // offline (asked), 503 (asked again), ok (asked), then the pair's second signal dropped
+        self::assertSame(['comments' => 5, 'reactions' => 5], $result['afterFailures'], 'a failed ask held the next signal back');
         self::assertSame(1, $result['insideWindow']);
         self::assertSame(2, $result['afterWindow'], 'a show after the window must ask again');
     }

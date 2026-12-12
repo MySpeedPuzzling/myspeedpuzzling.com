@@ -201,12 +201,16 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertTrue($this->value($result, 'restoredPage'));
         self::assertSame([], $this->paths($result, 'cachedAfterDrop'));
         self::assertSame([], $this->value($result, 'droppedCopy'));
-        self::assertSame('/a.webp', $this->value($result, 'droppedCopySrc'));
+        // The plain src would be fetched (the 1x file on a 2x / 3x phone), no src keeps the picture - measured in Chromium
+        $droppedSrc = $this->value($result, 'droppedCopySrc');
+        self::assertIsString($droppedSrc);
+        self::assertStringStartsWith('data:image/gif;base64,', $droppedSrc);
 
         // With the left page's release too (app.js): Back, leave the restored page, Back again - the pictures are whole
         $twice = $this->harness(['scenario' => 'back-twice-with-left-page-release', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => $body]);
         self::assertSame('faq v1', $this->value($twice, 'text'));
         self::assertSame(['srcset', 'sizes'], $this->value($twice, 'picture'));
+        self::assertSame('/a.webp', $this->value($twice, 'pictureSrc'));
     }
 
     public function testNothingOpenOverAPageIsKept(): void

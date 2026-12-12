@@ -99,12 +99,22 @@ const settle = (ms = 20) => new Promise((resolve) => nativeSetTimeout(resolve, m
 const HUB = 'https://example.test/.well-known/mercure';
 const player = (topics = ['/unread-count/p1', '/conversations/p1']) => `<div data-controller="mercure-hub" data-mercure-hub-mercure-url-value="${HUB}" data-mercure-hub-topics-value='${JSON.stringify(topics)}' style="display: none;"></div>`;
 
-// A Turbo visit as the document sees it: the new <body> in place
+// A Turbo visit as the document sees it: the new <body> in place, its controllers connected, then turbo:load
 async function visit(html) {
     const body = document.createElement('body');
     body.innerHTML = `<main>Page</main>${html}`;
     document.body.replaceWith(body);
     await settle();
+    document.dispatchEvent(new Event('turbo:load'));
+    await settle(0);
+}
+
+// Three quick failures in a row: the stream closed, a backoff waiting
+function cutThreeTimes(source) {
+    for (let i = 0; i < 3; i++) {
+        source.hubOpens();
+        source.drops();
+    }
 }
 
 const live = () => globalThis.opened.filter((source) => source.readyState !== RecordingEventSource.CLOSED);
@@ -133,7 +143,7 @@ const scenarios = {
         return { opened: globalThis.opened.length, live: live().length, streamSources: globalThis.streamSources.size };
     },
 
-    // A page with a topic of its own opens a stream for it and closes the other; signing out closes it after the grace
+    // A page with a topic of its own opens a stream for it and closes the other; a signed-out page closes it once loaded
     async otherTopicsAndSignOut() {
         await reset();
         await visit(player());
@@ -216,6 +226,58 @@ const scenarios = {
         setVisibility('visible');
 
         return { opened: globalThis.opened.length, live: live().length };
+    },
+
+    // Offline for a while puts the stream in a backoff; the network back (`online`) opens it at once, the count anew
+    async networkBackDuringBackoff() {
+        await reset();
+        await visit(player());
+        cutThreeTimes(live()[0]);
+        const waiting = { live: live().length, waits: globalThis.longTimers.length };
+        window.dispatchEvent(new Event('online'));
+        const reopened = { opened: globalThis.opened.length, live: live().length };
+        // The count started over: one quick failure is left to the browser's own retry
+        live()[0].hubOpens();
+        live()[0].drops();
+
+        return { waiting, reopened, leftToTheBrowser: live().length === 1 };
+    },
+
+    // The Android shell's "shown again" (its WebViews always report visible) during a backoff: open at once
+    async shownAgainDuringBackoff() {
+        await reset();
+        await visit(player());
+        cutThreeTimes(live()[0]);
+        document.dispatchEvent(new Event('msp:shown-again'));
+
+        return { opened: globalThis.opened.length, live: live().length };
+    },
+
+    // A visit during a backoff opens at once but keeps the count: a path that still cuts the stream costs one connection
+    // a visit, never the browser's retries every 3 s
+    async visitDuringBackoff() {
+        await reset();
+        await visit(player());
+        cutThreeTimes(live()[0]);
+        await visit(player());
+        const reopened = { opened: globalThis.opened.length, live: live().length };
+        live()[0].hubOpens();
+        live()[0].drops();
+
+        return { reopened, backToTheBackoff: live().length === 0, waits: globalThis.longTimers.map((timer) => timer.ms) };
+    },
+
+    // An open stream is never reopened by these signals
+    async openStreamLeftAlone() {
+        await reset();
+        await visit(player());
+        live()[0].hubOpens();
+        window.dispatchEvent(new Event('online'));
+        document.dispatchEvent(new Event('msp:shown-again'));
+        setVisibility('visible');
+        await visit(player());
+
+        return { opened: globalThis.opened.length };
     },
 };
 

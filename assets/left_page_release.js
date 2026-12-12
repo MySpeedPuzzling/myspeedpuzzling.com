@@ -3,16 +3,21 @@
 // through the element's parents, that whole <body>: every node, listener and controller of the page. Measured
 // 2026-12-12 with the iOS app's user agent on a production build (docs/features/mobile-apps/performance.md): every page
 // visited stayed - 7,900 DOM nodes and 0.4 MB of JS heap per visit, 950,000 nodes and 54 MB after 120 visits, in each
-// of the app's five tabs. Two holders are cut here, once the old <body> is out of the document:
+// of the app's five tabs. What is cut here and by its callers:
 //
 // - Bootstrap 5.2 keeps every instance in a module-wide Map keyed by its element (dom/data.js), a Modal also a `resize`
 //   handler on window - both until dispose(). Controllers that create an instance dispose it in disconnect()
 //   (disposeBootstrapInstance()); the sweep catches the rest - instances Bootstrap's data API made on a click (a
 //   dropdown toggle, a collapse) and controllers that never let go.
+//   A Modal's dispose() takes every Modal `resize` handler off window (EventHandler.off(window, '.bs.modal')), the live
+//   page's too - so Modals of the page that goes are disposed at turbo:before-render, before the next page's controllers
+//   make theirs. One still in a show / hide then waits for it like the rest (rare: the live page's dialog would then not
+//   re-centre on a window resize while open).
 // - Chromium (the Android WebView) registers every <img> whose srcset / sizes or <picture> source depends on the
-//   viewport with the document's media query matcher and lets go only when the picture stops depending on it - never
-//   when the picture leaves the document. A page with one such picture (avatars, badges, the puzzle picture) stayed
-//   for the document's life. Taking srcset / sizes / media off the pictures of the page that went lets go of them.
+//   viewport with the document's media query matcher and lets go only when the picture stops depending on it. A picture
+//   that was in the document is let go of when its page goes; one in a copy that was never shown - Turbo's copies of
+//   pages for Back - is not, so each such copy stayed for the document's life. native_page_cache.js calls
+//   releaseResponsivePictures() for every copy it drops (measured in real Chromium, docs/features/mobile-apps/performance.md).
 
 // A transition of Bootstrap 5.2 ends in a callback on the instance (`_queueCallback`): one disposed before it ran meets
 // an emptied instance and throws (the apps' error beacon reported it, puzzle_filters_controller.js). The longest
@@ -86,9 +91,15 @@ export function releaseBootstrapInstances(root, components, setTimer) {
     return found;
 }
 
+// A picture that asks for nothing: what a let-go picture shows instead of its own file
+export const EMPTY_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
 /**
- * Takes the viewport-dependent attributes off the pictures of a page that went (see the top): returns how many pictures
- * it changed. Only ever for a <body> out of the document - Turbo's copy for Back is a clone made before this runs.
+ * Takes the viewport-dependent attributes off the pictures of a copy of a page that will never be shown (see the top):
+ * returns how many pictures it changed. Without srcset Chromium would load the plain `src` of each picture (the 1x file
+ * on a 2x / 3x phone - 2 requests per picture measured); without `src` at all it keeps the picture again. So `src`
+ * becomes EMPTY_PICTURE, the fallback <img> of a <picture> too. Only ever for a copy that is dropped - never a page
+ * that is shown or may be shown again.
  */
 export function releaseResponsivePictures(root) {
     if (!root || typeof root.querySelectorAll !== 'function') {
@@ -97,13 +108,17 @@ export function releaseResponsivePictures(root) {
 
     let changed = 0;
 
-    for (const element of root.querySelectorAll('img[srcset], img[sizes], picture source')) {
+    for (const element of root.querySelectorAll('img[srcset], img[sizes], picture source, picture img')) {
         let touched = false;
         for (const attribute of ['srcset', 'sizes', 'media']) {
             if (element.hasAttribute(attribute)) {
                 element.removeAttribute(attribute);
                 touched = true;
             }
+        }
+        if (element.tagName === 'IMG' && element.getAttribute('src') !== EMPTY_PICTURE) {
+            element.setAttribute('src', EMPTY_PICTURE);
+            touched = true;
         }
         if (touched) {
             changed++;
@@ -114,16 +129,27 @@ export function releaseResponsivePictures(root) {
 }
 
 /**
- * After every Turbo render that replaced <body> (a visit, Back, a restored copy), the old body is let go of - a little
- * later: a controller's disconnect() and any transition of the page that went have run first, and Turbo has made its
- * copy of the page for Back (it clones the old body a task after the render may already have happened). A morph (the
- * same body stays) is left alone.
+ * After every Turbo render that replaced <body> (a visit, Back, a restored copy), the Bootstrap instances of the old body
+ * are let go of - a little later: a controller's disconnect() and any transition of the page that went have run first.
+ * Modals right before the render (see the top). A morph (the same body stays) is left alone.
  */
 export function installLeftPageRelease(doc, components, setTimer = (callback, ms) => window.setTimeout(callback, ms)) {
     let outgoing = null;
+    const modals = components.filter((component) => component.NAME === 'modal');
+    const others = components.filter((component) => component.NAME !== 'modal');
 
-    doc.addEventListener('turbo:before-render', () => {
+    doc.addEventListener('turbo:before-render', (event) => {
         outgoing = doc.body;
+
+        if (event.detail?.renderMethod === 'morph' || modals.length === 0) {
+            return;
+        }
+
+        try {
+            releaseBootstrapInstances(outgoing, modals, setTimer);
+        } catch {
+            // Never in the way of a page load
+        }
     });
 
     doc.addEventListener('turbo:render', () => {
@@ -141,13 +167,7 @@ export function installLeftPageRelease(doc, components, setTimer = (callback, ms
             }
 
             try {
-                releaseBootstrapInstances(body, components, setTimer);
-            } catch {
-                // Never in the way of a page load
-            }
-
-            try {
-                releaseResponsivePictures(body);
+                releaseBootstrapInstances(body, others, setTimer);
             } catch {
                 // Never in the way of a page load
             }

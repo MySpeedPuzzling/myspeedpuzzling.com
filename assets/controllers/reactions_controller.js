@@ -223,6 +223,8 @@ export async function refreshCounts(countsUrl, root = document) {
         chunks.push(ids.slice(index, index + COUNTS_MAX_IDS));
     }
 
+    let failed = false;
+
     await Promise.all(chunks.map(async (chunk) => {
         try {
             const url = new URL(countsUrl, window.location.href);
@@ -235,6 +237,7 @@ export async function refreshCounts(countsUrl, root = document) {
             const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
             if (!response.ok) {
+                failed = true;
                 return;
             }
 
@@ -252,9 +255,13 @@ export async function refreshCounts(countsUrl, root = document) {
                 chunk.forEach((id) => applyFreshBy(root, id, counts?.[id]?.by));
             }
         } catch (error) {
+            failed = true;
             // Counts stay as they were - nothing to tell the player
         }
     }));
+
+    // false = an ask failed: the shown-again window closes (refresh_coalesce.js)
+    return !failed;
 }
 
 export function applyFresh(row, fresh) {

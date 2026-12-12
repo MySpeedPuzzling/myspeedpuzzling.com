@@ -99,7 +99,8 @@ $karma-gold-glow: rgba(255, 200, 61, .85);
     color: $karma-gold-ink;
     font-weight: 700;
 
-    &::after {
+    // ::before - the chip's ::after is the 44 px tap area in the player header (_progression-profile.scss)
+    &::before {
         position: absolute;
         inset: 0;
         content: "";
@@ -121,7 +122,7 @@ $karma-gold-glow: rgba(255, 200, 61, .85);
     @media (prefers-reduced-motion: reduce) {
         box-shadow: 0 0 10px 3px rgba(255, 200, 61, .6);
 
-        &::after {
+        &::before {
             animation: none;
         }
     }

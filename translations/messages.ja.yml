@@ -20388,6 +20388,7 @@ hidden_results:
         rounds_loading: "今後のラウンドを読み込み中…"
         rounds_none: "今後90日以内のラウンドはありません。"
         rounds_failed: "ラウンドを読み込めませんでした。代わりに時刻を指定するか、もう一度お試しください。"
+        rounds_no_match: "一致するラウンドがありません。イベント名またはシリーズ名で検索してください。"
         error:
             unknown_zone: "リストからタイムゾーンを選んでください。"
             unparsable: "日付と時刻を入力してください。"

@@ -20424,6 +20424,7 @@ hidden_results:
         rounds_loading: "Kommende Runden werden geladen…"
         rounds_none: "Keine kommenden Runden in den nächsten 90 Tagen."
         rounds_failed: "Die Runden konnten nicht geladen werden. Wähle stattdessen eine feste Zeit oder versuche es erneut."
+        rounds_no_match: "Keine Runde passt - versuche den Namen des Events oder der Serie."
         error:
             unknown_zone: "Wähle eine Zeitzone aus der Liste."
             unparsable: "Gib ein Datum und eine Uhrzeit ein."

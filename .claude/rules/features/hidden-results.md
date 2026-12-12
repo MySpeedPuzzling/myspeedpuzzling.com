@@ -26,7 +26,9 @@ built P4). P1 (web) built 2026-12-11, P2 (API v1), P3 (secret puzzles) and P4 (o
 - **Save (form):** plain `hidden_until[…]` inputs (`_add_form_field.html.twig` + `hidden_until_controller.js`), checked
   by `AddFormHiddenUntil::check()` **before any dispatch** (moment ≤ 90 days and ≥ 1 min ahead, a pickable round via
   `GetHiddenUntilRounds`, ≤ 20 waiting rows, one waiting first try per puzzle, PPM < 100) - refusal = 422, nothing saved,
-  no new puzzle. **Fails closed** (`could_not_check`). Collection mode ignores it. `SaveHiddenResultHandler` checks it
+  no new puzzle. **Fails closed** (`could_not_check`). Collection mode ignores it. "When an event starts" = a Tom Select
+  of the event picker's cards (`CompetitionChoicesBuilder::roundOption()`, endpoint `options`/`optgroups`, plain select
+  as the fallback; §15 "The round picker looks like the event picker"). `SaveHiddenResultHandler` checks it
   all again, copies photos, finishes a stopwatch now, queues the release.
 - **Release:** `ReleaseHiddenResultWhenDue` (async + `DelayStamp`, queued on save / Change time / not-first-try) = the
   precision path - follows a round moved later, drops stale messages; `myspeedpuzzling:release-hidden-results` every

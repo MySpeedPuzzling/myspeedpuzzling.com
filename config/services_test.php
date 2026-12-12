@@ -10,6 +10,7 @@ use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher;
 use Symfony\Component\PropertyInfo\PropertyInfoCacheExtractor;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 return static function (ContainerConfigurator $configurator): void {
@@ -26,6 +27,17 @@ return static function (ContainerConfigurator $configurator): void {
     // Strings as arguments: the container cannot dump a DateTimeImmutable
     $services->set('clock', MockClock::class)
         ->args([TestClock::FROZEN_NOW, 'UTC']);
+
+    // Test clients keep their kernel between requests, as a FrankenPHP worker does (tests/KeptKernelBrowser.php)
+    $services->set('test.client', \SpeedPuzzling\Web\Tests\KeptKernelBrowser::class)
+        ->args([
+            service('kernel'),
+            param('test.client.parameters'),
+            service('test.client.history'),
+            service('test.client.cookiejar'),
+        ])
+        ->share(false)
+        ->public();
 
     // The apps' social sign-in callback policy, public so a test can swap it to try a closed scheme
     // (NativeSocialSignInTest); .env.test switches the https callback on (production default: off)

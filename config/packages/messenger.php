@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
+use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
+use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
@@ -171,6 +173,10 @@ return App::config([
                 DeleteEventPhotoFiles::class => 'async',
                 // A removed photo of a player's copy: its objects after the commit, unless still referenced
                 DeleteCopyPhotoObjects::class => 'async',
+                // Hidden results (docs/features/hidden-results.md §5): the precise release, delayed until its moment
+                // (DelayStamp - `available_at`), and the private photos of a row that was shown or deleted
+                ReleaseHiddenResultWhenDue::class => 'async',
+                DeleteHiddenResultObjects::class => 'async',
                 // An online round's replaced or removed reference image, after the commit (OnlineReferenceImages)
                 DeleteOnlineReferenceImage::class => 'async',
                 RecalculateBadgesForPlayer::class => 'async',

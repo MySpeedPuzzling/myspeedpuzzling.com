@@ -128,6 +128,9 @@ return App::config([
                 'result_comments',
                 // Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md)
                 'puzzle_qa',
+                // Hidden results (docs/features/hidden-results.md §6): Show now / Change time / Delete / "not a first try"
+                // on the owner's profile, a page the apps keep and refresh
+                'hidden_results',
             ],
         ],
     ],

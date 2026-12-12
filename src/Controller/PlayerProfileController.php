@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
@@ -29,6 +30,7 @@ final class PlayerProfileController extends AbstractController
         readonly private GetPlayerReviewCounts $getPlayerReviewCounts,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
         readonly private GetPlayerGalleries $getPlayerGalleries,
+        readonly private GetHiddenResults $getHiddenResults,
     ) {
     }
 
@@ -84,11 +86,16 @@ final class PlayerProfileController extends AbstractController
         // and "My galleries" needs none
         $profileGalleries = $player->hasProfileGalleries ? $this->getPlayerGalleries->onProfile($player->playerId) : [];
 
+        // "Hidden for now" (docs/features/hidden-results.md §6): the owner's own page only, and only when their own
+        // profile row says one waits - +0 statements otherwise
+        $hiddenResults = $isOwnProfile && $loggedProfile->hasHiddenResults ? $this->getHiddenResults->forPlayer($player->playerId) : [];
+
         return $this->render('player_profile.html.twig', [
             'result_photos' => $resultPhotos,
             'profile_galleries' => $profileGalleries,
             'getting_started' => $gettingStarted,
             'review_counts' => $reviewCounts,
+            'hidden_results' => $hiddenResults,
             'player' => $player,
             'affiliate_supporters' => $affiliateSupporters,
         ]);

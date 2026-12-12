@@ -20,6 +20,21 @@ that would otherwise be forgotten. Newest section on top.
   estimate is PHP (`predictRow()`), so the budget filter needs either a two-phase pick (candidates → one forward
   statement → filter in PHP) or a per-line-up constants table in SQL - never a second calculator
 
+## Hidden results P1 (`docs/features/hidden-results.md` §15, 2026-12-11)
+
+- [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)
+- [x] Browser walk on the web (2026-12-12): switch on/off (off = the normal add), a round, a set time + zone, a refused submit (422 keeps everything), Change time (round → set time), Show now (released with the stored id, bell row)
+- [ ] Still to walk: a photo + photos 2-5, a pair (co-puzzler read-only row), Delete, and the iOS / Android shells
+- [ ] P2 API v1 (§4), P3 secret puzzles (§8), P4 "My attempts" row (§12)
+- [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
+- [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
+
+## Filtering by own fields (`docs/features/own-field-filters.md`, 2026-12-11)
+
+- [ ] Walk My data, the own profile's filters menu and the statistics "My fields" card in the iOS and Android apps (chips in a dropdown on the profile; a native sheet may fit the apps better)
+- [x] Reply to Riley (F266) once deployed - drafted as MSP #630, Jan sends
+- [ ] Profile list: number / date ranges if anybody asks (today only the counted kinds, the rest via the link to My data)
+
 ## First tries and duplicates - results on another tab (`docs/features/first-try-integrity.md`, 2026-12-11)
 
 - [ ] Puzzle page "My attempts": say when the viewer also has results of the puzzle on another tab (e.g. on Solo:
@@ -67,6 +82,17 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
 - [x] iOS: App Store Connect warned "Upload Symbols Failed … no dSYM for Sentry.framework" (TestFlight 1302) - fixed
   by the `Sentry-Dynamic` product, which ships its dSYM (crash-reporting.md "As built", iOS)
+- [x] "Page does not scroll" (tester reports 2026-12-09/10, crash-reporting.md "Page does not scroll"): a picture
+  viewer left open when its page went kept `html.lg-on` on the tab's document - fixed in the web code (all platforms),
+  Android signal `DeadScroll` added (needs a new build)
+- [ ] After the web fix deploys: ask the two testers whether the page still freezes; after the next Android build, look
+  for `Page does not scroll` in Sentry `android` (a report means another lock: its tags say page-made or shell-made)
+- [ ] Android Back after leaving the app with a web modal open (e.g. the puzzle page's locked difficulty → "Members
+  exclusive"): HOME, open the app again, Back pops the page instead of closing the modal (reproduced twice on the
+  emulator 2026-12-11). Likely cause: Hotwire's activity Back callback (`HotwireActivityDelegate`, owner = the
+  activity) is removed on stop and added again on start after our `overlay` callback (owner = the page's view), so it
+  runs first; fix idea: `OverlayComponent.onStart` re-registers its callback a moment later. No scroll lock is left
+  (the body goes with the page)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
@@ -1719,7 +1745,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       stored name. Promised to Sarah (MSP #544, follow-up F257).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
-- [ ] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
+- [x] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
       bought vs. traded for in a year. Promised to Riley (MSP #548, follow-up F266).
 - [x] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
       strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
 use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
@@ -464,6 +465,16 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $entry->puzzleMergedInto($restored);
+
+            return true;
+        });
+
+        $movedBack['hiddenResults'] = $this->each(HiddenResult::class, self::movedIds($migrated, 'hiddenResults'), static function (HiddenResult $hiddenResult) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($hiddenResult->puzzle) === false) {
+                return false;
+            }
+
+            $hiddenResult->puzzleMergedInto($restored);
 
             return true;
         });

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -131,6 +132,15 @@ class MainActivity : HotwireActivity() {
         if (::bottomNavigationController.isInitialized) {
             startOverHandler.post { retryWhenOnline(bottomNavigationController.currentTab) }
         }
+    }
+
+    // The screen in front watches for a page that does not move under the finger (DeadScroll) - it only looks, the
+    // touch goes on as always. A sheet or the drawer is a window of its own: never seen here
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (::bottomNavigationController.isInitialized) {
+            (delegate.currentNavigator?.currentDestination as? MspWebFragment)?.takeIf { it.isResumed }?.deadScroll?.onTouch(event)
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onStop() {

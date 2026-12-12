@@ -1,0 +1,27 @@
+{#
+    Counts per value of the player's own fields over the rows the other filters leave (docs/features/own-field-filters.md
+    F2): "Buy/Trade/Free? Bought 12 · Traded 4 · Not filled 30". Every chip is a link that adds its value to the
+    filter or takes it away; a field's own choice does not change its counts (facet counts). On a phone a line scrolls
+    sideways instead of growing tall.
+
+    Variables: own_counts (list of OwnFieldCountLine - the signed-in player's own), criteria.
+#}
+{% if own_counts is not empty %}
+    <div class="my-data-own-counts mb-2" data-testid="my-data-own-counts">
+        {% for line in own_counts %}
+            <div class="my-data-own-count" data-testid="my-data-own-count" data-field="{{ line.field.id }}">
+                <span class="my-data-own-count-label fs-sm text-muted">{{ line.field.label }}</span>
+                <div class="my-data-own-count-chips">
+                    {% for chip in line.chips %}
+                        <a class="btn btn-sm rounded-pill {{ chip.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                           {% if chip.active %}aria-current="true"{% endif %} data-testid="my-data-own-chip" data-count="{{ chip.count }}"
+                           href="{{ path('my_data', criteria.ownFieldToggleQuery(line.field.id, chip.token)) }}">
+                            {{ chip.label }} <span class="my-data-own-count-n">{{ chip.count|format_number }}</span>
+                            {% if chip.active %}<i class="bi bi-x" aria-hidden="true"></i>{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

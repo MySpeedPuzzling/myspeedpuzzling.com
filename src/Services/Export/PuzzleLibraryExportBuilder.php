@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetExportablePuzzleQa;
 use SpeedPuzzling\Web\Query\GetExportableReactions;
 use SpeedPuzzling\Web\Query\GetExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleSolveSummary;
+use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetExportableSellSwap;
 use SpeedPuzzling\Web\Query\GetExportableSellSwapEvents;
 use SpeedPuzzling\Web\Query\GetExportableSoldSwapped;
@@ -100,6 +101,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportableComments $getExportableComments,
         private GetExportablePuzzleQa $getExportablePuzzleQa,
         private GetExportablePuzzleSolveSummary $getExportablePuzzleSolveSummary,
+        private GetHiddenResults $getHiddenResults,
         private GetCollectionDisplayMode $getCollectionDisplayMode,
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
         private UrlGeneratorInterface $urlGenerator,
@@ -140,6 +142,7 @@ readonly final class PuzzleLibraryExportBuilder
         $comments = $this->getExportableComments->byPlayerId($playerId);
         $puzzleQa = $this->getExportablePuzzleQa->entriesOf($playerId);
         $puzzleQaHelpful = $this->getExportablePuzzleQa->helpfulOf($playerId);
+        $hiddenResults = $this->getHiddenResults->exportableOf($playerId);
 
         $puzzleIds = [];
         foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
@@ -295,6 +298,12 @@ readonly final class PuzzleLibraryExportBuilder
                     static fn (ExportablePuzzleQaHelpful $mark): array => $mark->toColumns(),
                     $puzzleQaHelpful,
                 ),
+            ),
+            new ExportSection(
+                name: 'hidden_results',
+                description: 'Results you saved with "Don\'t show this result yet" that are not shown yet (docs/features/hidden-results.md). hidden_until_utc is when it will be shown; once shown, it is one of your results and leaves this list.',
+                columns: GetHiddenResults::EXPORT_COLUMNS,
+                rows: $hiddenResults,
             ),
         ];
 

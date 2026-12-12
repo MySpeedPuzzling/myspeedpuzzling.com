@@ -93,6 +93,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetTeamPlayers.php' => 'The members of results already selected elsewhere - no figure.',
         'Query/GetUnsolvedPuzzles.php' => self::OWN,
         'Query/GetMyCollectionTotals.php' => self::OWN,
+        'Query/GetOwnFieldMatches.php' => self::OWN,
         'Query/GetUserPuzzleStatuses.php' => self::OWN,
         'Query/GetUserSolvedPuzzles.php' => self::OWN,
         'Query/IsPuzzleInUse.php' => self::WRITE,

@@ -186,21 +186,56 @@ readonly final class ResultPhotosForm
             return;
         }
 
-        $public = self::publicFrom($request);
+        $warnings = $this->saveSubmittedValues(
+            $request->request->all(),
+            $solvingTimeId,
+            $playerId,
+            $newResult,
+            $coverBefore,
+            $offLeavesUndecided,
+        );
+
+        foreach ($warnings as $warning) {
+            $this->flash($request, $warning);
+        }
+    }
+
+    /**
+     * saveSubmitted() without a request - the parameters the form would send (`result_photos[]`,
+     * `result_photos_present`, `result_photos_left_out`, `result_photos_public`). A hidden result's release replays
+     * its photo row through here (docs/features/hidden-results.md §5). Never throws.
+     *
+     * @param array<mixed> $submitted
+     * @param null|array{path: string, metadata: null|array<mixed>} $coverBefore
+     * @return list<string> what the player must be told, in order (translated)
+     */
+    public function saveSubmittedValues(
+        array $submitted,
+        string $solvingTimeId,
+        string $playerId,
+        bool $newResult,
+        null|array $coverBefore = null,
+        bool $offLeavesUndecided = false,
+    ): array {
+        if ($this->isEnabled() === false) {
+            return [];
+        }
+
+        $warnings = [];
+        $public = self::publicFromValues($submitted);
 
         // "Off" goes first, before the slow photos: whatever happens to them, a photo the player hid is hidden
         if ($public === false) {
-            $this->savePublic($request, $solvingTimeId, $playerId, false, $offLeavesUndecided);
+            $this->savePublic($warnings, $solvingTimeId, $playerId, false, $offLeavesUndecided);
         }
 
         try {
-            $submitted = $request->request->all();
             $refs = ResultPhotoRef::listFrom($submitted);
 
             if ($refs === null) {
-                $this->savePublic($request, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
+                $this->savePublic($warnings, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
 
-                return;
+                return $warnings;
             }
 
             $leftOut = ResultPhotoRef::leftOutFrom($submitted);
@@ -220,13 +255,13 @@ readonly final class ResultPhotosForm
             }
 
             // "On" (and "off" once more) after the photos: a row is kept only for a result that has a photo by now
-            $this->savePublic($request, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
+            $this->savePublic($warnings, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
 
             if ($notSaved + $leftOut > 0) {
-                $this->flash($request, $this->translator->trans('result_photos.flash.not_saved', ['%count%' => $notSaved + $leftOut]));
+                $warnings[] = $this->translator->trans('result_photos.flash.not_saved', ['%count%' => $notSaved + $leftOut]);
             }
         } catch (\Throwable $exception) {
-            $this->savePublic($request, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
+            $this->savePublic($warnings, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
 
             try {
                 $this->logger->warning('Photos of a saved result could not be saved', [
@@ -234,11 +269,13 @@ readonly final class ResultPhotosForm
                     'exception' => $exception,
                 ]);
 
-                $this->flash($request, $this->translator->trans('result_photos.flash.save_failed'));
+                $warnings[] = $this->translator->trans('result_photos.flash.save_failed');
             } catch (\Throwable) {
                 // The result is saved - nothing about its other photos may get in its way
             }
         }
+
+        return $warnings;
     }
 
     /**
@@ -248,7 +285,15 @@ readonly final class ResultPhotosForm
      */
     public static function publicFrom(Request $request): null|bool
     {
-        $value = $request->request->all()['result_photos_public'] ?? null;
+        return self::publicFromValues($request->request->all());
+    }
+
+    /**
+     * @param array<mixed> $submitted
+     */
+    public static function publicFromValues(array $submitted): null|bool
+    {
+        $value = $submitted['result_photos_public'] ?? null;
 
         return match ($value) {
             '1' => true,
@@ -260,8 +305,10 @@ readonly final class ResultPhotosForm
     /**
      * Never throws - the result is saved. A switch that could not be saved is told: the player must know their photos
      * are not as they chose (an "off" that did not happen above all).
+     *
+     * @param list<string> $warnings
      */
-    private function savePublic(Request $request, string $solvingTimeId, string $playerId, null|bool $public, bool $offLeavesUndecided): void
+    private function savePublic(array &$warnings, string $solvingTimeId, string $playerId, null|bool $public, bool $offLeavesUndecided): void
     {
         if ($public === null) {
             return;
@@ -277,7 +324,7 @@ readonly final class ResultPhotosForm
                     'exception' => $exception,
                 ]);
 
-                $this->flash($request, $this->translator->trans('result_photos.flash.switch_failed'));
+                $warnings[] = $this->translator->trans('result_photos.flash.switch_failed');
             } catch (\Throwable) {
                 // The result is saved - nothing about its photos may get in its way
             }

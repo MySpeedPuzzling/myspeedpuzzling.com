@@ -256,6 +256,36 @@
                     </div>
                 </div>
 
+                {# The owner's own fields (docs/features/own-field-filters.md F1) - free, the owner only; read when opened #}
+                {% if this.owner %}
+                    <div class="mb-3 border-top pt-2" data-testid="profile-own-fields">
+                        {% if not this.ownFieldsOpen %}
+                            <button type="button" class="btn btn-link btn-sm p-0" data-action="live#action" data-live-action-param="openOwnFields" data-testid="profile-own-fields-open">
+                                <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ 'own_field_filter.profile_open'|trans }}
+                            </button>
+                        {% else %}
+                            {% set own_lines = this.ownFieldChips %}
+                            <div class="fs-sm fw-semibold mb-1">{{ 'own_field_filter.heading'|trans }}</div>
+                            {% for line in own_lines %}
+                                <div class="mb-2" data-testid="profile-own-field" data-field="{{ line.id }}">
+                                    <div class="fs-xs text-muted mb-1">{{ line.label }}</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for chip in line.chips %}
+                                            <button type="button" class="btn btn-sm rounded-pill py-0 {{ chip.active ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                                    data-action="live#action" data-live-action-param="toggleOwn"
+                                                    data-live-field-param="{{ line.id }}" data-live-token-param="{{ chip.token }}"
+                                                    aria-pressed="{{ chip.active ? 'true' : 'false' }}" data-testid="profile-own-chip">{{ chip.label }}</button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% else %}
+                                <p class="fs-sm text-muted mb-1">{{ 'own_field_filter.profile_none'|trans }}</p>
+                            {% endfor %}
+                            <a class="fs-sm" href="{{ path('my_data') }}">{{ 'own_field_filter.profile_more'|trans }}</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
                 {# Reset filters button #}
                 {% if this.activeFiltersCount > 0 %}
                     <button

@@ -18,6 +18,19 @@ final class CustomValuesWriteFailure extends \RuntimeException
 {
     public static function withoutValues(\Throwable $exception): self
     {
+        return self::described('Custom values write failed', $exception);
+    }
+
+    /**
+     * A failed read that binds values (a filter by own fields binds the chosen choices and tags)
+     */
+    public static function ofReadWithoutValues(\Throwable $exception): self
+    {
+        return self::described('Own fields read failed', $exception);
+    }
+
+    private static function described(string $what, \Throwable $exception): self
+    {
         $classes = [];
         $sqlState = null;
 
@@ -30,7 +43,8 @@ final class CustomValuesWriteFailure extends \RuntimeException
         }
 
         return new self(sprintf(
-            'Custom values write failed: %s%s (message withheld: it can quote the values)',
+            '%s: %s%s (message withheld: it can quote the values)',
+            $what,
             implode(' <- ', $classes),
             $sqlState !== null ? ', SQLSTATE ' . $sqlState : '',
         ));

@@ -8,7 +8,12 @@ use DateTimeImmutable;
 use IntlDateFormatter;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldCountLine;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OwnFieldFilter;
 use SpeedPuzzling\Web\Services\Statistics\PlayerStatisticsReportBuilder;
 use SpeedPuzzling\Web\Value\RoundedDownCount;
 use SpeedPuzzling\Web\Value\Statistics\PlayerStatisticsReport;
@@ -85,6 +90,15 @@ final class PlayerStatistics
     #[LiveProp(writable: true, url: true)]
     public null|string $timing = null;
 
+    /**
+     * The owner's own fields (docs/features/own-field-filters.md F1, F5, F6): field id => spec, `?f[<id>]=…`. Only for
+     * the signed-in owner who is a member - stripped for everybody else, like every members' filter
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp(writable: true, url: new UrlMapping(as: OwnFieldFilter::PARAM))]
+    public array $own = [];
+
     // --- Computed per request, read by the template ------------------------------------------------------------------
 
     public bool $isMember = false;
@@ -92,6 +106,12 @@ final class PlayerStatistics
     public bool $isOwner = false;
 
     public null|PlayerStatisticsReport $report = null;
+
+    /** @var list<OwnFieldCountLine> the owner's own fields counted for the period - the owner who is a member only */
+    public array $ownCounts = [];
+
+    /** How many of the owner's own fields filter the page */
+    public int $ownFilterCount = 0;
 
     /** @var array<string, int> 'Y-m' => solves, newest first */
     public array $solvesPerMonth = [];
@@ -111,6 +131,8 @@ final class PlayerStatistics
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
         readonly private TranslatorInterface $translator,
+        readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
+        readonly private OwnFieldMatches $ownFieldMatches,
     ) {
     }
 
@@ -207,6 +229,17 @@ final class PlayerStatistics
         $this->unboxed = null;
         $this->where = null;
         $this->timing = null;
+        $this->own = [];
+        $this->loaded = false;
+    }
+
+    /**
+     * A chip of the "My fields" section: its value added to the field's filter, or taken away
+     */
+    #[LiveAction]
+    public function toggleOwn(#[LiveArg] string $field, #[LiveArg] string $token): void
+    {
+        $this->own = OwnFieldFilter::fromUserInput($this->own)->toggled($field, $token)->specs();
         $this->loaded = false;
     }
 
@@ -410,15 +443,39 @@ final class PlayerStatistics
             ? StatisticsFilters::fromQuery($this->pieces, $this->brands, $this->firstTries, $this->unboxed, $this->where, $this->timing)
             : StatisticsFilters::none();
 
-        $this->report = $this->reportBuilder->build($this->playerId, $period, $scope, $filters, withHistory: $this->isMember);
+        // The owner's own fields - the signed-in owner who is a member only; their values are read for them alone
+        $ownSql = null;
+        $ownSetup = null;
+        $ownFilter = new OwnFieldFilter();
+
+        if ($this->isOwner && $this->isMember) {
+            $ownSetup = $this->ownFieldFilterOptions->onResultsOfSignedInViewer();
+            $ownFilter = $ownSetup->normalised(OwnFieldFilter::fromUserInput($this->own));
+            $ownSql = OwnFieldFilterSql::onResults($ownFilter, $ownSetup, null);
+            $filters = $filters->withOnlyResults($this->ownFieldMatches->resultsOfSignedInViewer($ownSql));
+        }
+
+        $report = $this->reportBuilder->build($this->playerId, $period, $scope, $filters, withHistory: $this->isMember);
+        $this->report = $report;
         $this->reflect($period, $scope, $filters);
+        $this->own = $ownFilter->specs();
+        $this->ownFilterCount = count($ownFilter->conditions);
+        $this->ownCounts = [];
+
+        if ($ownSetup !== null && $ownSetup->countable() !== [] && $report->resultIdsBeforeOwnFields !== []) {
+            $this->ownCounts = $ownSetup->countLines(
+                $this->ownFieldMatches->countsOfSignedInViewer($ownSql, $ownSetup->countable(), $report->resultIdsBeforeOwnFields),
+                $ownFilter,
+            );
+        }
 
         $this->stateKey = substr(md5(serialize([
             $period->kind,
             $period->from->format('Y-m-d'),
             $period->to->format('Y-m-d'),
             $scope->value,
-            $filters,
+            $filters->withOnlyResults(null),
+            $this->own,
         ])), 0, 8);
     }
 

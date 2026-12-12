@@ -125,6 +125,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetInsightsSoloResults.php' => self::PERFORMANCE,
         'Query/GetMyDataResultContext.php' => self::NEUTRAL,
         'Query/GetMyDataResults.php' => self::HISTORY,
+        'Query/GetOwnFieldMatches.php' => self::NEUTRAL,
         'Query/GetNotifications.php' => self::HISTORY,
         'Services/ResultSocial/CommentNotifications.php' => 'whoMayOpen(): whether a reply receiver may still open one result (its owners, its privacy, blocks) - the comment\'s result was already decided commentable by the caller; no time figure, no ranking.',
         'Query/GetExportableComments.php' => self::HISTORY,

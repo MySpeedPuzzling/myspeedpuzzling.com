@@ -72,6 +72,9 @@ final class CustomValuesCoverageTest extends TestCase
         'Services/CustomFields/AddFormCustomFields.php' => 'The add-result form. Takes no player id: resolves the signed-in player itself, shows their fields and saves their values on the result they just saved.',
         'Services/CustomFields/OwnCustomValuesInExport.php' => 'The owner-only exports. Takes no player id: resolves the signed-in player itself and reads that player\'s fields and values (results / collection items / "Previously owned" entries) for the file they download.',
         'Services/MyData/OwnFieldsInMyData.php' => 'The owner-only page "My data" (docs/features/my-data.md). Takes no player id: resolves the signed-in player itself, reads that player\'s fields in use and - through the two viewer-bound readers - that player\'s values on the rows of the page being shown, and hands them out as worded texts (MyDataOwnFields).',
+        'Services/CustomFields/CustomValuesOfAddedResult.php' => 'The save step of the add form\'s values, beside the result: writes what the player who just added the result typed (SetSolvingTimeCustomValues), for the player its two callers vouch for - AddFormCustomFields (the signed-in player) and ReleaseHiddenResultHandler (the hidden row\'s tracker). Reads that player\'s fields only to check the values; hands nothing out.',
+        'MessageHandler/ReleaseHiddenResultHandler.php' => 'A hidden result\'s release (docs/features/hidden-results.md): writes the values its tracker typed into the add form onto the result just added for that tracker, through CustomValuesOfAddedResult - reads nothing out, shows nothing.',
+        'Value/HiddenResultPayload.php' => 'A hidden result\'s stored add form (the owner-only hidden_result row): keeps what the tracker typed into their fields until the release writes it - never read by a shared reader (HiddenResultCoverageTest), withheld from Sentry by the property name customValues.',
         'Services/CustomFields/SubmittedValuesChange.php' => 'The one rule of both writers: checks submitted values against the acting player\'s fields and returns what the row holds afterwards - pure, runs no query, shows nothing.',
         'Services/CustomFields/CustomValuesOfRemovedCopy.php' => self::COPY_REMOVED,
         'Services/CustomFields/SubmittedCustomValues.php' => 'Reads the `my_fields[…]` inputs of the current request (their name is CustomFieldsForm::INPUT) - what the signed-in player just typed, never stored values.',
@@ -91,7 +94,13 @@ final class CustomValuesCoverageTest extends TestCase
         'Controller/CustomFields/SolvingTimeCustomValuesController.php' => 'The values form of a result (signed-in only): 404 unless RetrieveLoggedUserProfile\'s player is on the result, then that player\'s fields and that player\'s values (GetCustomValues::forViewer with their id).',
 
         // "My data" - the owner's own table (no player id in its address)
-        'Controller/MyData/MyDataController.php' => '"My data" (signed-in only, no player id in the address): calls OwnFieldsInMyData::onResultsOfSignedInViewer() / onCollectionItemsOfSignedInViewer(), which take no player id - the columns can only be the signed-in player\'s own, on rows GetMyDataResults / GetMyDataPuzzles read for that same player.',
+        'Controller/MyData/MyDataController.php' => '"My data" (signed-in only, no player id in the address): calls OwnFieldsInMyData::onResultsOfSignedInViewer() / onCollectionItemsOfSignedInViewer() and OwnFieldFilterOptions (filters by own fields), which take no player id - the columns can only be the signed-in player\'s own, on rows GetMyDataResults / GetMyDataPuzzles read for that same player.',
+
+        // Filtering by own fields (docs/features/own-field-filters.md)
+        'Services/OwnFieldFilter/OwnFieldFilterOptions.php' => 'The signed-in player\'s own fields as filters, with the values to pick from. Takes no player id: resolves the signed-in player itself, reads that player\'s fields and - through the viewer-bound pickedValuesOfViewer() of the two readers - the choices and tags on that player\'s own rows; never a value of anybody else.',
+        'Services/OwnFieldFilter/OwnFieldFilterSql.php' => 'The SQL of a filter / sort / counts by own fields for My data\'s row queries: the join of the values row of `:playerId` (the statement\'s player = the signed-in one; never a partner\'s row) or the item\'s own column, conditions with field ids and values bound as parameters - runs no query, selects no value into a row.',
+        'Results/OwnFieldFilter/OwnFilterField.php' => self::NO_QUERY,
+        'Results/OwnFieldFilter/OwnFieldFilterSetup.php' => self::NO_QUERY,
 
         // "My data", editing one row (docs/features/my-data.md "Editing one row")
         'Services/MyData/CustomFieldsOfMyDataRow.php' => 'The row sheets and the cells edited in place of "My data". Takes no player id: resolves the signed-in player itself, reads that player\'s fields and - through the two viewer-bound readers - that player\'s values on ONE row, and writes them through the two writers\' messages with that player\'s id. Nothing of a value is logged.',
@@ -189,7 +198,8 @@ final class CustomValuesCoverageTest extends TestCase
     {
         $services = [
             \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults::class => ['ofSignedInViewer'],
-            \SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields::class => ['forForm', 'saveSubmitted'],
+            // submittedForLater(): what the signed-in player just typed, kept with their own hidden result (hidden-results.md)
+            \SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields::class => ['forForm', 'saveSubmitted', 'submittedForLater'],
             // Not a shared page, but the same rule: an export can only carry the downloading player's own
             \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesInExport::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer', 'onLibraryOfSignedInViewer'],
             // "Previously owned": the list and the read-only sheet can only be the signed-in player's own
@@ -202,6 +212,9 @@ final class CustomValuesCoverageTest extends TestCase
             \SpeedPuzzling\Web\Services\CustomFields\OwnValueSuggestions::class => ['forCollectionItemFieldsOfSignedInViewer'],
             // ... and the totals of My data
             \SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals::class => ['ofSignedInViewer'],
+            // Own fields as filters: the profile and the statistics will call it too - only ever the signed-in player's
+            \SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer'],
+            \SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches::class => ['resultsOfSignedInViewer', 'countsOfSignedInViewer'],
         ];
 
         foreach ($services as $class => $expectedMethods) {

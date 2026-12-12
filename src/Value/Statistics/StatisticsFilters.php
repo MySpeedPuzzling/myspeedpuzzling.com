@@ -21,6 +21,7 @@ readonly final class StatisticsFilters
     /**
      * @param list<int> $pieces
      * @param list<string> $brands
+     * @param null|array<string, true> $onlyResults
      */
     public function __construct(
         public array $pieces = [],
@@ -29,7 +30,18 @@ readonly final class StatisticsFilters
         public bool $onlyUnboxed = false,
         public null|string $where = null,
         public null|string $timing = null,
+        // The owner's own fields (docs/features/own-field-filters.md F1): the ids of the results their filter keeps,
+        // null = no such filter. Set by the page for the signed-in owner only, never from the URL
+        public null|array $onlyResults = null,
     ) {
+    }
+
+    /**
+     * @param null|array<string, true> $resultIds
+     */
+    public function withOnlyResults(null|array $resultIds): self
+    {
+        return new self($this->pieces, $this->brands, $this->onlyFirstTries, $this->onlyUnboxed, $this->where, $this->timing, $resultIds);
     }
 
     public static function none(): self
@@ -88,6 +100,10 @@ readonly final class StatisticsFilters
 
     public function matches(SolvedPuzzle $result): bool
     {
+        if ($this->onlyResults !== null && isset($this->onlyResults[$result->timeId]) === false) {
+            return false;
+        }
+
         if ($this->pieces !== [] && !in_array($result->piecesCount, $this->pieces, true)) {
             return false;
         }

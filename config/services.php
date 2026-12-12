@@ -147,6 +147,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(RESULT_PHOTOS)', '1');
     $parameters->set('resultPhotos', '%env(bool:RESULT_PHOTOS)%');
 
+    // Hidden results (docs/features/hidden-results.md): "Don't show this result yet" in the add form. 0 = the field is
+    // gone and the form is exactly as before; the owner's block, its actions and the release keep working
+    $parameters->set('env(HIDDEN_RESULTS)', '1');
+    $parameters->set('hiddenResults', '%env(bool:HIDDEN_RESULTS)%');
+
     // The player's own fields in the add-result form (docs/features/feature_flags.md): the kill switch, on by default -
     // 0 = the form never loads, shows or saves them (the custom fields page and the form on a result keep working)
     $parameters->set('env(CUSTOM_FIELDS_IN_ADD_FORM)', '1');
@@ -343,6 +348,8 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/Api/PuzzleInsightsBatch.php',
             // SQL fragment of one typed search, built by the queries - not a service
             __DIR__ . '/../src/Services/PuzzleTextSearch.php',
+            // SQL of one filter by own fields, built by the pages for their queries - not a service
+            __DIR__ . '/../src/Services/OwnFieldFilter/OwnFieldFilterSql.php',
             // one opened file of SpreadsheetReader and the parts that read it - not services
             __DIR__ . '/../src/Services/SpreadsheetReader/Xlsx/',
             __DIR__ . '/../src/Services/SpreadsheetReader/Csv/',

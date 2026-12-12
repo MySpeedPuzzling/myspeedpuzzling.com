@@ -11,6 +11,8 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\MyData\MyDataPage;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
+use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterField;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\MyDataCriteria;
@@ -36,6 +38,9 @@ use SpeedPuzzling\Web\Value\SolvingTimeSource;
  * - The date is `finished_at` with its precision, `tracked_at` (always a day) for a result without one.
  *
  * One statement per page whatever the number of results; filtered, sorted and paged in SQL.
+ *
+ * Filters and sorts by the player's own fields (docs/features/own-field-filters.md): the join, conditions and order
+ * are OwnFieldFilterSql's, pasted in as it hands them - this class names nothing of the fields' storage itself.
  */
 readonly final class GetMyDataResults
 {
@@ -97,26 +102,58 @@ SQL;
     /**
      * @return MyDataPage<MyDataResultRow>
      */
-    public function page(string $playerId, MyDataCriteria $criteria): MyDataPage
+    public function page(string $playerId, MyDataCriteria $criteria, null|OwnFieldFilterSql $ownFields = null): MyDataPage
     {
         if (Uuid::isValid($playerId) === false) {
             return new MyDataPage([], 0, 1);
         }
 
-        $page = $this->fetch($playerId, $criteria);
+        $page = $this->fetch($playerId, $criteria, $ownFields);
 
         // A page behind the last row (an old link, a row deleted meanwhile): the first page instead of an empty one
         if ($page->rows === [] && $criteria->page > 1) {
-            $page = $this->fetch($playerId, $criteria->onPage(1));
+            $page = $this->fetch($playerId, $criteria->onPage(1), $ownFields);
         }
 
         return $page;
     }
 
     /**
-     * @return MyDataPage<MyDataResultRow>
+     * The counts per value of the player's countable own fields over the results every other filter leaves
+     * (docs/features/own-field-filters.md F2) - one statement for all of them.
+     *
+     * @param list<OwnFilterField> $fields
+     * @return array<string, array<string, int>> field id => raw value ('' = not filled) => results
      */
-    private function fetch(string $playerId, MyDataCriteria $criteria): MyDataPage
+    public function ownFieldCounts(string $playerId, MyDataCriteria $criteria, OwnFieldFilterSql $ownFields, array $fields): array
+    {
+        if (Uuid::isValid($playerId) === false || $fields === []) {
+            return [];
+        }
+
+        [$conditions, $parameters] = $this->filtering($playerId, $criteria);
+        $where = $conditions === [] ? '' : 'WHERE ' . implode("\n    AND ", $conditions);
+
+        $counts = $ownFields->countsOver(self::MINE, <<<SQL
+FROM mine
+    INNER JOIN puzzle_solving_time pst ON pst.id = mine.id
+    INNER JOIN puzzle p ON p.id = pst.puzzle_id
+    LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+    {$ownFields->join}
+    {$where}
+SQL, $fields);
+
+        $rows = $this->database->executeQuery($counts['sql'], [...$parameters, ...$counts['parameters']], $counts['types'])->fetchAllAssociative();
+
+        return OwnFieldFilterSql::countsOf($rows);
+    }
+
+    /**
+     * Every filter but the own fields' - the page and the counts narrow alike.
+     *
+     * @return array{list<string>, array<string, mixed>}
+     */
+    private function filtering(string $playerId, MyDataCriteria $criteria): array
     {
         $now = $this->clock->now();
         $conditions = [];
@@ -172,17 +209,39 @@ SQL;
             $conditions[] = 'pst.finished_puzzle_photo IS NOT NULL';
         }
 
+        return [$conditions, $parameters];
+    }
+
+    /**
+     * @return MyDataPage<MyDataResultRow>
+     */
+    private function fetch(string $playerId, MyDataCriteria $criteria, null|OwnFieldFilterSql $ownFields): MyDataPage
+    {
+        [$conditions, $parameters] = $this->filtering($playerId, $criteria);
+        $types = [];
+        $ownJoin = '';
+
+        if ($ownFields !== null && $ownFields->isUsed()) {
+            $ownJoin = $ownFields->join;
+            $conditions = [...$conditions, ...$ownFields->where()];
+            $parameters = [...$parameters, ...$ownFields->parameters];
+            $types = $ownFields->types;
+        }
+
         $where = $conditions === [] ? '' : 'WHERE ' . implode("\n    AND ", $conditions);
         $direction = $criteria->descending ? 'DESC' : 'ASC';
 
         // Every order ends on the result's id: equal values never straddle two pages
-        $orderBy = match ($criteria->sort) {
-            MyDataSort::Time => "pst.seconds_to_solve {$direction} NULLS LAST, pst.id",
-            MyDataSort::Pieces => "p.pieces_count {$direction}, p.name, pst.id",
-            MyDataSort::Name => "p.name {$direction}, pst.id",
-            MyDataSort::Brand => "m.name {$direction} NULLS LAST, p.name, pst.id",
-            default => "COALESCE(pst.finished_at, pst.tracked_at) {$direction}, pst.tracked_at {$direction}, pst.id",
-        };
+        $ownOrder = $ownFields?->orderBy;
+        $orderBy = $ownOrder !== null && $ownJoin !== ''
+            ? "{$ownOrder} {$direction} NULLS LAST, COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id"
+            : match ($criteria->sort) {
+                MyDataSort::Time => "pst.seconds_to_solve {$direction} NULLS LAST, pst.id",
+                MyDataSort::Pieces => "p.pieces_count {$direction}, p.name, pst.id",
+                MyDataSort::Name => "p.name {$direction}, pst.id",
+                MyDataSort::Brand => "m.name {$direction} NULLS LAST, p.name, pst.id",
+                default => "COALESCE(pst.finished_at, pst.tracked_at) {$direction}, pst.tracked_at {$direction}, pst.id",
+            };
 
         $mine = self::MINE;
         $puzzleColumns = ExportablePuzzle::SQL_COLUMNS;
@@ -248,12 +307,13 @@ FROM mine
 INNER JOIN puzzle_solving_time pst ON pst.id = mine.id
 INNER JOIN puzzle p ON p.id = pst.puzzle_id
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+{$ownJoin}
 {$where}
 ORDER BY {$orderBy}
 LIMIT {$limit} OFFSET {$offset}
 SQL;
 
-        $rows = $this->database->executeQuery($query, $parameters)->fetchAllAssociative();
+        $rows = $this->database->executeQuery($query, $parameters, $types)->fetchAllAssociative();
 
         $results = [];
         $total = 0;

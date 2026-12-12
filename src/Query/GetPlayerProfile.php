@@ -305,7 +305,14 @@ SELECT
     -- The owner's own row only, like the time zone: what the collection pickers preselect (CollectionPreselection)
     player.default_collection_id,
     -- The owner's own row only: pre-sets the "Show to others" switch of the add form (docs/features/result-photos.md)
-    player.show_new_result_photos
+    player.show_new_result_photos,
+    -- The owner's own row only: their "Hidden for now" block is loaded only when there is something in it
+    -- (docs/features/hidden-results.md; hidden_result stays tiny, so no index of its own)
+    EXISTS (
+        SELECT 1 FROM hidden_result
+        WHERE hidden_result.player_id = player.id
+            OR hidden_result.member_player_ids @> jsonb_build_array(player.id::text)
+    ) AS has_hidden_results
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id

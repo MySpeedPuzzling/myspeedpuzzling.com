@@ -12,6 +12,9 @@ use SpeedPuzzling\Web\Query\GetMyDataResults;
 use SpeedPuzzling\Web\Results\MyData\MyDataOwnFields;
 use SpeedPuzzling\Web\Results\MyData\MyDataPuzzleRow;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
+use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals;
 use SpeedPuzzling\Web\Services\MyData\OwnFieldsInMyData;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -40,6 +43,7 @@ final class MyDataController extends AbstractController
         readonly private GetExportableCollections $getExportableCollections,
         readonly private OwnFieldsInMyData $ownFieldsInMyData,
         readonly private OwnCollectionTotals $ownCollectionTotals,
+        readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -59,12 +63,36 @@ final class MyDataController extends AbstractController
         $criteria = MyDataCriteria::fromUserInput($request->query->all());
         $tab = $criteria->tab;
 
+        // The player's own fields as filters (docs/features/own-field-filters.md): what the address asks for is
+        // narrowed to what their fields can take, so every link of the page is canonical
+        $filters = match ($tab) {
+            MyDataTab::Results => $this->ownFieldFilterOptions->onResultsOfSignedInViewer(),
+            MyDataTab::Puzzles => $this->ownFieldFilterOptions->onCollectionItemsOfSignedInViewer(),
+            MyDataTab::WishList => new OwnFieldFilterSetup(),
+        };
+        $criteria = $criteria->withOwnFields(
+            $filters->normalised($criteria->ownFields),
+            $filters->sortField($criteria->ownSortFieldId)?->id(),
+        );
+        $ownSql = $tab === MyDataTab::Results
+            ? OwnFieldFilterSql::onResults($criteria->ownFields, $filters, $criteria->ownSortFieldId)
+            : OwnFieldFilterSql::onCollectionItems($criteria->ownFields, $filters, $criteria->ownSortFieldId);
+        $countLines = [];
+
         if ($tab === MyDataTab::Results) {
             $facts = $this->getMyDataResults->facts($player->playerId);
-            $page = $this->getMyDataResults->page($player->playerId, $criteria);
+            $page = $this->getMyDataResults->page($player->playerId, $criteria, $ownSql);
             $ownFields = $this->ownFieldsInMyData->onResultsOfSignedInViewer(
                 array_map(static fn (MyDataResultRow $row): string => $row->timeId, $page->rows),
+                $filters->fields,
             );
+
+            if ($facts['total'] > 0 && $filters->countable() !== []) {
+                $countLines = $filters->countLines(
+                    $this->getMyDataResults->ownFieldCounts($player->playerId, $criteria, $ownSql, $filters->countable()),
+                    $criteria->ownFields,
+                );
+            }
             $thisYear = (int) $this->clock->now()->format('Y');
 
             $parameters = [
@@ -76,12 +104,20 @@ final class MyDataController extends AbstractController
             ];
         } else {
             $facts = $this->getMyDataPuzzles->facts($player->playerId);
-            $page = $this->getMyDataPuzzles->page($player->playerId, $criteria);
+            $page = $this->getMyDataPuzzles->page($player->playerId, $criteria, $ownSql);
             $ownFields = $tab === MyDataTab::Puzzles
                 ? $this->ownFieldsInMyData->onCollectionItemsOfSignedInViewer(
                     array_map(static fn (MyDataPuzzleRow $row): string => $row->itemId, $page->rows),
+                    $filters->fields,
                 )
                 : new MyDataOwnFields();
+
+            if ($tab === MyDataTab::Puzzles && $facts['collectionItems'] > 0 && $filters->countable() !== []) {
+                $countLines = $filters->countLines(
+                    $this->getMyDataPuzzles->ownFieldCounts($player->playerId, $criteria, $ownSql, $filters->countable()),
+                    $criteria->ownFields,
+                );
+            }
 
             $parameters = [
                 'all_rows' => $tab === MyDataTab::Puzzles ? $facts['collectionItems'] : $facts['wishList'],
@@ -107,6 +143,9 @@ final class MyDataController extends AbstractController
             'criteria' => $criteria->onPage($page->page),
             'page' => $page,
             'own_fields' => $ownFields,
+            // The player's own fields as filters, and the counts per value of the countable ones
+            'own_filters' => $filters,
+            'own_counts' => $countLines,
             // column id => whether it is shown: the built-in columns of the tab, then the player's own fields
             'columns' => $shown,
         ]);

@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\MyData\MyDataPage;
 use SpeedPuzzling\Web\Results\MyData\MyDataPuzzleRow;
+use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterField;
+use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\PuzzleTextSearch;
 use SpeedPuzzling\Web\Value\MyDataCriteria;
 use SpeedPuzzling\Web\Value\MyDataSort;
@@ -22,7 +24,9 @@ use SpeedPuzzling\Web\Value\MyDataTab;
  * the caller passes the id of the player who is signed in, never an id from a URL.
  *
  * The items' columns are named one by one - what the owner wrote into their own fields on an item is read by
- * the viewer-bound reader of those values alone, never here. "Solved N× · best time" comes from the export's one aggregate
+ * the viewer-bound reader of those values alone, never selected here. A filter or sort by an own field
+ * (docs/features/own-field-filters.md) pastes in the conditions and order OwnFieldFilterSql hands it, on the signed-in
+ * player's own items (`item.player_id = :playerId`) - the collection tab only, a wish list row has none. "Solved N× · best time" comes from the export's one aggregate
  * (GetExportablePuzzleSolveSummary) over the page's puzzles: two statements per page whatever the size of the library.
  */
 readonly final class GetMyDataPuzzles
@@ -62,26 +66,60 @@ SQL;
     /**
      * @return MyDataPage<MyDataPuzzleRow>
      */
-    public function page(string $playerId, MyDataCriteria $criteria): MyDataPage
+    public function page(string $playerId, MyDataCriteria $criteria, null|OwnFieldFilterSql $ownFields = null): MyDataPage
     {
         if (Uuid::isValid($playerId) === false) {
             return new MyDataPage([], 0, 1);
         }
 
-        $page = $this->fetch($playerId, $criteria);
+        if ($criteria->tab === MyDataTab::WishList) {
+            $ownFields = null;
+        }
+
+        $page = $this->fetch($playerId, $criteria, $ownFields);
 
         // A page behind the last row (an old link, a row removed meanwhile): the first page instead of an empty one
         if ($page->rows === [] && $criteria->page > 1) {
-            $page = $this->fetch($playerId, $criteria->onPage(1));
+            $page = $this->fetch($playerId, $criteria->onPage(1), $ownFields);
         }
 
         return $page;
     }
 
     /**
-     * @return MyDataPage<MyDataPuzzleRow>
+     * The counts per value of the player's countable own fields over the collection puzzles every other filter leaves
+     * (docs/features/own-field-filters.md F2) - one statement for all of them.
+     *
+     * @param list<OwnFilterField> $fields
+     * @return array<string, array<string, int>> field id => raw value ('' = not filled) => items
      */
-    private function fetch(string $playerId, MyDataCriteria $criteria): MyDataPage
+    public function ownFieldCounts(string $playerId, MyDataCriteria $criteria, OwnFieldFilterSql $ownFields, array $fields): array
+    {
+        if (Uuid::isValid($playerId) === false || $fields === [] || $criteria->tab !== MyDataTab::Puzzles) {
+            return [];
+        }
+
+        [$conditions, $parameters] = $this->filtering($playerId, $criteria);
+        $where = implode("\n    AND ", $conditions);
+
+        $counts = $ownFields->countsOver('', <<<SQL
+FROM collection_item item
+    INNER JOIN puzzle p ON p.id = item.puzzle_id
+    LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+    WHERE {$where}
+SQL, $fields);
+
+        $rows = $this->database->executeQuery($counts['sql'], [...$parameters, ...$counts['parameters']], $counts['types'])->fetchAllAssociative();
+
+        return OwnFieldFilterSql::countsOf($rows);
+    }
+
+    /**
+     * Every filter but the own fields' - the page and the counts narrow alike.
+     *
+     * @return array{list<string>, array<string, mixed>}
+     */
+    private function filtering(string $playerId, MyDataCriteria $criteria): array
     {
         $now = $this->clock->now();
         $wishList = $criteria->tab === MyDataTab::WishList;
@@ -121,16 +159,38 @@ SQL;
             $conditions[] = "item.comment IS NOT NULL AND btrim(item.comment) <> ''";
         }
 
+        return [$conditions, $parameters];
+    }
+
+    /**
+     * @return MyDataPage<MyDataPuzzleRow>
+     */
+    private function fetch(string $playerId, MyDataCriteria $criteria, null|OwnFieldFilterSql $ownFields): MyDataPage
+    {
+        $wishList = $criteria->tab === MyDataTab::WishList;
+        [$conditions, $parameters] = $this->filtering($playerId, $criteria);
+        $types = [];
+        $ownOrder = null;
+
+        if ($ownFields !== null && $ownFields->isUsed()) {
+            $conditions = [...$conditions, ...$ownFields->where()];
+            $parameters = [...$parameters, ...$ownFields->parameters];
+            $types = $ownFields->types;
+            $ownOrder = $ownFields->orderBy;
+        }
+
         $where = implode("\n    AND ", $conditions);
         $direction = $criteria->descending ? 'DESC' : 'ASC';
 
         // Every order ends on the item's id: equal values never straddle two pages
-        $orderBy = match ($criteria->sort) {
-            MyDataSort::Pieces => "p.pieces_count {$direction}, p.name, item.id",
-            MyDataSort::Name => "p.name {$direction}, item.id",
-            MyDataSort::Brand => "m.name {$direction} NULLS LAST, p.name, item.id",
-            default => "item.added_at {$direction}, item.id",
-        };
+        $orderBy = $ownOrder !== null
+            ? "{$ownOrder} {$direction} NULLS LAST, item.added_at DESC, item.id"
+            : match ($criteria->sort) {
+                MyDataSort::Pieces => "p.pieces_count {$direction}, p.name, item.id",
+                MyDataSort::Name => "p.name {$direction}, item.id",
+                MyDataSort::Brand => "m.name {$direction} NULLS LAST, p.name, item.id",
+                default => "item.added_at {$direction}, item.id",
+            };
 
         $puzzleColumns = ExportablePuzzle::SQL_COLUMNS;
         $limit = MyDataCriteria::PAGE_SIZE;
@@ -177,7 +237,7 @@ ORDER BY {$orderBy}
 LIMIT {$limit} OFFSET {$offset}
 SQL;
 
-        $rows = $this->database->executeQuery($query, $parameters)->fetchAllAssociative();
+        $rows = $this->database->executeQuery($query, $parameters, $types)->fetchAllAssociative();
 
         /** @var list<string> $puzzleIds */
         $puzzleIds = array_column($rows, 'puzzle_id');

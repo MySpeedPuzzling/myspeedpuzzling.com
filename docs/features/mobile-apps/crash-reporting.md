@@ -57,6 +57,7 @@ builds only), not in a secret.
 | Not responding | ANR (main thread blocked 5 s) | app hangs (main thread blocked 2 s) and watchdog terminations |
 | Out of memory | (the system's low-memory kill is not a crash; breadcrumbs only) | out-of-memory terminations |
 | **Stuck screen** | our watchdog (below) | our watchdog (below) |
+| **Page does not scroll** | our detector (below) | - (the cause found was page-level, fixed for both) |
 | WebView died | render process gone → event + the existing recovery | web content process terminated → event + the existing recovery |
 
 ### Stuck screen watchdog (our own, both apps)
@@ -68,6 +69,71 @@ WebView is attached to this screen, the session's ready state, and the breadcrum
 `["screen-stuck", <path template>]`, at most one event per screen instance. A rendered page, an error screen (which
 already has its own visit-error beacon) or leaving the screen clears it. This catches the blank tab that caused the
 2026-12-09 reports (a screen that never got a visit at all) and any future visit that hangs.
+
+### Page does not scroll (Android, our own)
+
+Two Samsung testers (builds 1304-1370, 2026-12-09/10) found a page that no longer moved under the finger while its
+buttons still worked ("after a lot of notifications I can't scroll up or down"; "froze when I tried to scroll down,
+though it let me go back"). Sentry had nothing: no crash, no error, the shell idle.
+
+**Cause (reproduced on the emulator against production, debug build 1370 code):** the picture viewer of a page's
+`.gallery` (lightGallery, the body-level `gallery` controller - the puzzle's picture on its page, a listing's photos,
+moderator pages) puts `lg-on` on `<html>` (`.lg-on { overflow: hidden }`) and only its own close takes it off. Turbo
+replaces `<body>` on a visit, never `<html>`, and the apps keep one document per tab. A page left with the viewer open
+(the top bar ←, a tapped push, the drawer, a tab starting over) left the lock on every later page of that tab, the drawer's menu page included, until the app was closed. Probe on the
+locked `/en/puzzle`: `html.lg-on`, `overflow-y: hidden`, page 2186 px in a 711 px window, no viewer shown; a drag up and
+down: touchstart 2, touchmove 17, none prevented, no touchcancel, 0 scroll events. The same `gallery_controller.js`
+never closed its viewers (no `disconnect`) and never answered the `overlay` component's `msp:close-viewer`: on
+production Android's system Back did nothing at all while the puzzle's picture was open (pressed three times on the
+emulator - the component asked, nobody closed, Back stayed held), which leaves the top bar ← as the way out. iOS (by reading, not walked): the same shared document per tab and native
+ways out over an open viewer (the bar's back, swipe back, a tab tap, a push), so the same lock. The web: practically
+never - the viewer covers every link and a browser Back loads the page in full (`app.js` restoration visits), which
+drops `<html>`'s classes. Hotwire's screenshot
+left over a live page (the other suspect) did not show in any trigger tried (pause/resume, pushes idle / after HOME /
+in a burst / with the drawer open, recents, tab switches and Back during loads, sheets opened and cancelled at once).
+
+**Fix (web code, all three platforms):** `gallery_controller.js` keeps its instances and destroys them on disconnect
+and `turbo:before-cache` (lightGallery's `destroy()` closes first - the lock goes at once), answers the `overlay`
+component's `msp:close-viewer` (Back closes the picture), and builds nothing for a page that went while its code loaded;
+`assets/viewer_lock.js` takes off a `lg-on` no shown viewer (`.lg-container.lg-show`) owns on every `turbo:render` /
+`turbo:load`, whatever left it; `native_overlay_controller.js` no longer counts such a lock as an open overlay, and sends
+`msp:close-viewer` cancelable: a viewer's controller answers with `preventDefault()` (`gallery_controller.js`,
+`photo_viewer_controller.js`), and a viewer nobody answers for releases Back instead of keeping it dead. Pinned by
+`ViewerLockScriptTest` (`tests/viewer-lock-harness.mjs`: the real Stimulus controllers, lightGallery's lock behaviour
+and the bridge library stubbed - stale lock, answered / unanswered viewer, viewer over a modal; the lock scenarios fail
+on the old controller).
+
+**Signal** (`DeadScroll.kt`), so the next page lock of any kind is seen:
+`MainActivity.dispatchTouchEvent` hands every touch to the `MspWebFragment` in front (it only looks). A vertical drag
+up of at least 48 dp over its WebView is *dead* when the WebView's scrollY at its start equals the one at the previous
+drag's start (the WebView's scrollY at the finger's lift is useless: on the locked page it read 142-576 px there and 0
+again at the next touch). A drag down is never dead (the pull-to-refresh at the top) but a page that moved between two
+drags resets the count; a page's first drag has nothing to compare with and is never dead, so no page gets the probe
+just for being touched. Drags while Hotwire's Back screenshot or the loading view covers the WebView count for nothing
+and are never reported (the shared WebView may still hold the previous document). The first dead drag installs a passive touch counter in the page (`window.__mspDeadScroll`:
+touchstart / touchmove / touchmove prevented / touchcancel / touchend / scroll of any element / `held` = touches that
+started in a fixed layer, on a canvas or under `touch-action` without vertical panning); at 3 dead drags within
+30 s the page is asked once (`FACTS_SCRIPT`). Reported only when the page has room to scroll (taller than the window by
+100 px and not at its end), nothing is open over it (modal, offcanvas, dialog, viewer, search, the Events page's
+country sheet `html.ev-sheet-open` - every deliberate root lock of ours), no element scrolled since the counter started
+(an inner scroller is not the page) and no drag started on something that keeps it by design (`held`: a sheet, a
+chart, a drag handle). A new deliberate page lock goes into `FACTS_SCRIPT`'s list. One warning `Page does not scroll` per screen, at most
+one per app run (a lock on the tab's document would send one per page), at most 3 checks per screen. Fingerprint
+`["page-does-not-scroll", <html/body computed overflow>, <where the touches went>]`; tags `scroll.path` / `.tab` /
+`.overflow` / `.touches` (`page saw touches`, `page prevented`, `cancelled`, `page saw no touch`) / `.screenshot`,
+`screen.webview`; context `dead_scroll`: `<html>`/`<body>` classes and inline styles (`url(…)` cut, 200 characters),
+their computed overflow / touch-action / position, heights and scroll, the touch counts, screenshot and progress view
+shown, `WebViewHandOver.holder`, `ShellTrail.lastPageStage`, app in front. Path template only, never a URL. Sheets and
+the drawer are windows of their own: not watched. Logcat `DeadScroll` logs every vertical drag's verdict, the checks
+and the event (the per-drag lines in debug builds only); debug builds watch without a DSN too. Walked on the emulator
+(2026-12-11, as a guest): the real lock fired on the fourth drag - the page's first, then three dead
+(`hidden/auto/static / visible/auto/static, start 2, move 12, prevented 0, cancel 0, end 1, scroll 0, held 0`); a long
+page scrolled down and up (first, then live only - no probe), Home's sideways strips, a
+page's end dragged further ("room false") and drags on the Events country sheet (open `sheet`, `held 2`) sent nothing.
+Not walked: signed-in pages (feed, messages, charts). The new page code itself never ran inside the app (the debug app
+loads production's pages): it is pinned by the harness, and the release of the stale lock was checked by doing the
+same through DevTools on the really locked page, which then scrolled (11 scroll events, y 0 → 80). Tests:
+`DeadScrollTest`.
 
 ## Symbols (readable stack traces)
 
@@ -142,6 +208,9 @@ else), Sentry Android Gradle plugin 6.28.0.
   - These settle it: rendered, completed, an error screen (also the one with a snapshot shown), or the screen being
     destroyed.
   - Logcat `StuckScreen` logs armed / cleared / fired, also in release builds.
+- `DeadScroll.kt`: "Page does not scroll" (section above) - `Watch` (pure: dead drags, probe, checks), `parse` /
+  `worthReport` / `event` (pure), `Tracker` (per `MspWebFragment`, fed by `MainActivity.dispatchTouchEvent`, a new page
+  on `onVisitRendered`). Logcat `DeadScroll`.
 - `WebViewHandOver.holder()` says who holds the tab's WebView (`self`, `none`, `stopped_screen`, `sheet`, …). The
   stuck event reports it.
 - `android/app/build.gradle.kts` sets up the plugin:

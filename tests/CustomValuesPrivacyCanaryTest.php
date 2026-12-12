@@ -60,6 +60,10 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             '/en/player-profile/{a}',
             '/en/player-profile/{b}',
             '/en/recent-activity',
+            // The statistics: "My fields" counts and filters for the signed-in owner only (own-field-filters.md)
+            '/en/player-statistics/{a}',
+            '/en/player-statistics/{b}',
+            '/en/player-statistics/{a}?f[{field}]=none',
         ];
 
         yield 'the pair partner' => [self::B, [
@@ -103,14 +107,25 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
 
         foreach ($pages as $page) {
             $inFrame = str_starts_with($page, 'frame:');
-            $url = strtr($inFrame ? substr($page, 6) : $page, ['{time}' => $timeId, '{a}' => self::A, '{b}' => self::B, '{puzzle}' => CustomFieldsScenario::PUZZLE]);
+            $url = strtr($inFrame ? substr($page, 6) : $page, ['{time}' => $timeId, '{a}' => self::A, '{b}' => self::B, '{puzzle}' => CustomFieldsScenario::PUZZLE, '{field}' => $secrets[8]]);
 
             $browser->followRedirects();
             $browser->request('GET', $url, server: $inFrame ? ['HTTP_TURBO_FRAME' => 'modal-frame'] : []);
             $browser->followRedirects(false);
 
             self::assertResponseIsSuccessful($page);
-            $this->assertCarriesNothingOfA((string) $browser->getInternalResponse()->getContent(), $secrets, $page);
+            $content = (string) $browser->getInternalResponse()->getContent();
+
+            if (str_contains($page, '{field}')) {
+                // The address names A's field itself (a page may echo its address): no name, value, option or effect
+                $this->assertCarriesNothingOfA($content, array_slice($secrets, 0, 7), $page);
+                self::assertStringNotContainsString('statistics-own-fields', $content, $page);
+                self::assertStringNotContainsString('statistics-own-pill', $content, $page);
+
+                continue;
+            }
+
+            $this->assertCarriesNothingOfA($content, $secrets, $page);
         }
 
         // The row sheet of "My data" is there for who is on the result only

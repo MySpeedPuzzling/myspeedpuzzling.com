@@ -135,6 +135,12 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|PuzzleQaEntry $targetPuzzleQaEntry = null,
+        // HiddenResultNeedsAttention: the owner's hidden result whose release was refused (docs/features/hidden-results.md)
+        // - gone with the row once it is fixed, shown or deleted
+        #[ManyToOne]
+        #[JoinColumn(onDelete: 'CASCADE')]
+        #[Immutable]
+        public null|HiddenResult $targetHiddenResult = null,
     ) {
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
         $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));

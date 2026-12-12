@@ -257,6 +257,14 @@ final readonly class PushComposer
                     ? $this->path('puzzle_qa_question', ['puzzleId' => $n->puzzleId, 'questionId' => $n->qaQuestionId])
                     : $notifications,
             ],
+            NotificationType::HiddenResultShown => [
+                $this->trans('hidden_results.notification.shown', ['%puzzle%' => $n->puzzleName ?? '']),
+                $n->resultTimeId !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,
+            ],
+            NotificationType::HiddenResultNeedsAttention => [
+                $this->trans('hidden_results.notification.needs_attention', ['%puzzle%' => $n->puzzleName ?? '']),
+                $this->path('my_profile', ['_fragment' => 'hidden-results']),
+            ],
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
             NotificationType::EventCommunityPhotosAdded => [
                 $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),

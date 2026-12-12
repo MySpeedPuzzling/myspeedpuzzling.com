@@ -145,4 +145,10 @@ enum NotificationType: string
 
     // The asker marked the reader's answer "This helped": one per answer, never reopened, in-app only. Target = the answer
     case PuzzleAnswerHelpful = 'PuzzleAnswerHelpful';
+
+    // Hidden results (docs/features/hidden-results.md), no actor. Shown: the owner's hidden result is shown now (D5) -
+    // target = the released result. NeedsAttention: its release was refused (a first try taken meanwhile, a link or
+    // co-puzzler no longer possible) - target = the waiting row, so the row goes once it is fixed, shown or deleted
+    case HiddenResultShown = 'HiddenResultShown';
+    case HiddenResultNeedsAttention = 'HiddenResultNeedsAttention';
 }

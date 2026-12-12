@@ -35,7 +35,8 @@ export default class extends Controller {
         this.builtFor = null;
         this.loading = null;
         this.onBeforeCache = () => this.destroy();
-        this.onCloseRequest = () => this.close();
+        // Answered (preventDefault) so the overlay component knows the viewer heard Back (native_overlay_controller.js)
+        this.onCloseRequest = (event) => { event.preventDefault(); this.close(); };
         this.onEscape = (event) => this.escape(event);
         // lightGallery's events on this element - bound here, not in build(): a gallery built again adds none twice
         this.onOpening = () => this.opening();

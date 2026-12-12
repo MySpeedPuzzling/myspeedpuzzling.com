@@ -1179,24 +1179,19 @@ final class DraftCanaryTest extends WebTestCase
     /**
      * The results a draft's event page shows inline (one round with results, detail-pages.md "Results on the event page")
      * follow its round results page: its team and admins preview them under the draft banner, never with "add my time";
-     * a guest and a player off its team get the page's 404. Once published everybody reads them without the banner (the
-     * canary), and an event waiting for approval (published, not a draft) shows its team none - as its results page.
+     * a guest and a player off its team get the page's 404. Once published everybody reads them without the banner and a
+     * signed-in player gets "add my time" (the canaries), and an event waiting for approval (published, not a draft)
+     * shows its team none - as its results page.
      */
     public function testADraftsInlineResultsOnItsEventPageAreOnlyItsTeamsPreview(): void
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
         $draftNight = OrganizationFixture::COMPETITION_DRAFT_NIGHT;
-        $participantId = Uuid::uuid7()->toString();
-        $connection->executeStatement(
-            "INSERT INTO competition_participant (id, name, country, competition_id, source, registration_status) VALUES (:id, 'Nora Nightowl', 'cz', :competition, 'imported', 'registered')",
-            ['id' => $participantId, 'competition' => $draftNight],
-        );
-        $connection->executeStatement(
-            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds, result_did_not_start) VALUES (:id, :participant, :round, 3000, false)',
-            ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => OrganizationFixture::ROUND_DRAFT_NIGHT],
-        );
-        $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OrganizationFixture::ROUND_DRAFT_NIGHT]);
+        // Over, so a public page would offer "add my time" on the round
+        $connection->executeStatement("UPDATE competition SET date_from = " . TestClock::SQL_NOW . " - INTERVAL '2 days', date_to = " . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE id = :id", ['id' => $draftNight]);
+        $connection->executeStatement("UPDATE competition_round SET starts_at = " . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE id = :id", ['id' => OrganizationFixture::ROUND_DRAFT_NIGHT]);
+        $this->addPublishedResult($connection, $draftNight, OrganizationFixture::ROUND_DRAFT_NIGHT, 'Nora Nightowl');
         $url = '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG;
         $inline = '[data-event-results-inline]';
 
@@ -1224,19 +1219,89 @@ final class DraftCanaryTest extends WebTestCase
 
         $this->setDraft(self::COMPETITION, $draftNight, false);
         $browser->restart();
-        $browser->request('GET', $url);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-draft-banner]');
         self::assertSelectorTextContains($inline, 'Nora Nightowl', 'No canary: the inline results are not there once published');
+        self::assertCount(1, $crawler->filter($inline . ' [data-round-add-time]'), 'No canary: "add my time" is never there');
 
-        // Published but waiting for approval: not public, no draft - no results for its team either
+        // Published but waiting for approval: not public, no draft - no results for its team either (her name may stand
+        // in the participant list, not her result)
         $connection->executeStatement('UPDATE competition SET approved_at = NULL WHERE id = :id', ['id' => $draftNight]);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        // (her name may stand in the participant list - not her result)
         self::assertSelectorNotExists($inline);
         self::assertSelectorNotExists('[data-round-results-inline]');
+    }
+
+    /**
+     * An edition of a draft series with two finished rounds: its page shows the latest round's top 3 above the rounds
+     * (`data-event-results-first`) to the series' team as a preview, 404 to anybody else - and to everybody once the series
+     * is published (the canary).
+     */
+    public function testTheTopThreeOnADraftEditionsPageAreOnlyItsTeamsPreview(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $edition = OrganizationFixture::EDITION_QUIET_PINES_1;
+        $connection->executeStatement("UPDATE competition SET date_from = " . TestClock::SQL_NOW . " - INTERVAL '3 days', date_to = " . TestClock::SQL_NOW . " - INTERVAL '3 days' WHERE id = :id", ['id' => $edition]);
+        $rounds = [];
+
+        foreach (['first' => '3 days', 'second' => '2 days'] as $slug => $ago) {
+            $roundId = Uuid::uuid7()->toString();
+            $connection->executeStatement(
+                "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) VALUES (:id, :edition, :name, 60, " . TestClock::SQL_NOW . " - INTERVAL '{$ago}', :slug)",
+                ['id' => $roundId, 'edition' => $edition, 'name' => ucfirst($slug) . ' Pines round', 'slug' => $slug . '-pines-round'],
+            );
+            $connection->executeStatement(
+                'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id) VALUES (:id, :round, :puzzle)',
+                ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'puzzle' => PuzzleFixture::PUZZLE_500_01],
+            );
+            $rounds[] = $roundId;
+        }
+
+        $this->addPublishedResult($connection, $edition, $rounds[1], 'Pia Pinecone');
+        $url = '/en/series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG . '/' . OrganizationFixture::EDITION_QUIET_PINES_1_SLUG;
+        $preview = '[data-event-results-first]';
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-draft-banner]');
+        self::assertSelectorTextContains($preview, 'Pia Pinecone', 'The draft series\' team does not see the edition\'s top 3');
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'An edition of a draft series is public');
+        }
+
+        $this->setDraft(self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, false);
+        $browser->restart();
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-draft-banner]');
+        self::assertSelectorTextContains($preview, 'Pia Pinecone', 'No canary: the top 3 is not there once published');
+    }
+
+    private function addPublishedResult(Connection $connection, string $competitionId, string $roundId, string $name): void
+    {
+        $participantId = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO competition_participant (id, name, country, competition_id, source, registration_status) VALUES (:id, :name, 'cz', :competition, 'imported', 'registered')",
+            ['id' => $participantId, 'name' => $name, 'competition' => $competitionId],
+        );
+        $connection->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds, result_did_not_start) VALUES (:id, :participant, :round, 3000, false)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => $roundId],
+        );
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $roundId]);
     }
 
     /**

@@ -82,6 +82,9 @@ if (is_string($workerToken) && $workerToken !== '') {
 flock($databaseLock, LOCK_UN);
 fclose($databaseLock);
 
+// EXPERIMENT arm C
+require_once __DIR__ . '/ThinnedKernelGarbageCollection.php';
+
 // MEASUREMENT ONLY (branch ci/test-timing): wall-clock sampling profile of this worker
 if (getenv('MSP_EXCIMER_PROFILE') === '1' && extension_loaded('excimer')) {
     $GLOBALS['mspExcimer'] = new ExcimerProfiler();

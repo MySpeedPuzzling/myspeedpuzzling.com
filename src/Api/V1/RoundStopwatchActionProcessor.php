@@ -22,7 +22,6 @@ use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\ScheduledRoundStart;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -186,7 +185,7 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
         $detail = $this->translator->trans($refused->reason->translationKey(), [], null, 'en');
 
         if ($refused->reason === RoundStopwatchRefusal::InvalidStart) {
-            return new UnprocessableEntityHttpException($detail, $refused);
+            return new CompetitionManagementInvalidStart($detail, $refused);
         }
 
         return new CompetitionManagementConflict($refused->reason->value, $detail, $refused);

@@ -421,7 +421,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         // Two pushes, each to both phones - and only those two are written down
         self::assertCount(4, $this->queuedPushes());
         $this->entityManager->flush();
-        self::assertSame(2, (int) $this->database->fetchOne('SELECT COUNT(*) FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
+        self::assertEquals(2, $this->database->fetchOne('SELECT COUNT(*) FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
     }
 
     public function testAPushThatGoesOutIsWrittenDownAndItsPathCarriesItsId(): void
@@ -436,12 +436,13 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertCount(2, $pushes);
         self::assertSame($pushes[0]->message->path, $pushes[1]->message->path, 'one row per push, not per phone');
 
-        $rows = $this->database->fetchAllAssociative('SELECT * FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        /** @var list<array{id: string, category: string, notification_type: null|string, notification_id: null|string, devices: int, opened_at: null|string}> $rows */
+        $rows = $this->database->fetchAllAssociative('SELECT id, category, notification_type, notification_id, devices, opened_at FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         self::assertCount(1, $rows);
         self::assertSame('catalogue', $rows[0]['category']);
         self::assertSame(NotificationType::ModeratorInvitationReceived->value, $rows[0]['notification_type']);
         self::assertSame($notification->id->toString(), $rows[0]['notification_id']);
-        self::assertSame(2, (int) $rows[0]['devices']);
+        self::assertSame(2, $rows[0]['devices']);
         self::assertNull($rows[0]['opened_at']);
         self::assertSame('/en/moderator-guide?pushed=' . $rows[0]['id'], $pushes[0]->message->path);
     }

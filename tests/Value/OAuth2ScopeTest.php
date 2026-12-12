@@ -67,6 +67,6 @@ final class OAuth2ScopeTest extends TestCase
             static fn (OAuth2Scope $scope): bool => $scope->requiresUserContext(),
         ));
 
-        self::assertSame([OAuth2Scope::SolvingTimesWrite, OAuth2Scope::CollectionsWrite], $userOnly);
+        self::assertSame([OAuth2Scope::SolvingTimesWrite, OAuth2Scope::CollectionsWrite, OAuth2Scope::CompetitionsWrite], $userOnly);
     }
 }

@@ -23,6 +23,9 @@ enum OAuth2Scope: string
     case CollectionsRead = 'collections:read';
     case SolvingTimesWrite = 'solving-times:write';
     case CollectionsWrite = 'collections:write';
+    // Manage the competitions the player organises (docs/features/api/README.md "Competition management"): read their
+    // rounds with the secret puzzles, reveal a puzzle now, run the round stopwatch. A user's scope only
+    case CompetitionsWrite = 'competitions:write';
 
     public const string ROLE_PREFIX = 'ROLE_OAUTH2_';
 
@@ -42,7 +45,7 @@ enum OAuth2Scope: string
     public function requiresUserContext(): bool
     {
         return match ($this) {
-            self::SolvingTimesWrite, self::CollectionsWrite => true,
+            self::SolvingTimesWrite, self::CollectionsWrite, self::CompetitionsWrite => true,
             self::ProfileRead, self::EmailRead, self::ResultsRead, self::StatisticsRead, self::CollectionsRead => false,
         };
     }

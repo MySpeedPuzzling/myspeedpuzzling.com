@@ -67,6 +67,7 @@ return static function (ContainerConfigurator $configurator): void {
                 'collections:read' => 'Read player collections',
                 'solving-times:write' => 'Create and edit solving times',
                 'collections:write' => 'Create, edit, and delete collections and items',
+                'competitions:write' => 'Manage the competitions you organise: see their secret round puzzles, reveal them, run the round stopwatch',
             ],
         ],
     ]);

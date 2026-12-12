@@ -50,6 +50,10 @@
                            data-setting="kind:{{ item.kind }}" data-action="change->home-feed-settings#save">
                 </span>
             </label>
+            {#- Under the row, never inside its <label>: "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md) -#}
+            {% if item.kind == 'questions' %}
+                <p class="hf-settings-hint"><a href="{{ path('puzzle_qa_mine') }}" data-turbo-frame="_top" data-testid="feed-settings-my-questions">{{ 'puzzle_qa.mine.title'|trans }}</a></p>
+            {% endif %}
         {% endfor %}
     </section>
 

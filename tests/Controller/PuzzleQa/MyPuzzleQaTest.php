@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -25,6 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class MyPuzzleQaTest extends WebTestCase
 {
+    use HomeFeedSeeding;
     use OverridesFeatureFlagEnv;
 
     private const string PUZZLE = PuzzleFixture::PUZZLE_1000_02;
@@ -155,6 +157,29 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content);
     }
 
+    /**
+     * The feed mutes ("Hide this puzzler" on a card) are read inside the statement - written here through the card's own
+     * route, so the ids are stored exactly as production stores them
+     */
+    public function testAnAskerMutedInTheFeedLeavesAskedToYou(): void
+    {
+        $muted = $this->seedAsk(PlayerFixture::PLAYER_REGULAR, 'Asked by a muted player?', '2 days');
+        $other = $this->seedAsk(PlayerFixture::PLAYER_ADMIN, 'Asked by somebody else?', '3 days');
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_REGULAR]);
+        $eventId = $this->db()->fetchOne("SELECT id::text FROM feed_event WHERE actor_id = :actor AND kind = 'finish' LIMIT 1", ['actor' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($eventId);
+
+        TestingLogin::asPlayer($this->browser, self::ME);
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertSame(['qa-asked-' . $muted, 'qa-asked-' . $other], $crawler->filter('.qa-mine-asked')->each(static fn ($row): string => (string) $row->attr('id')), 'both before the mute - no canary otherwise');
+
+        $this->browser->request('POST', '/en/hub/feed/hide', ['_token' => 'csrf-token', 'event' => $eventId, 'card' => 'feed-card-' . $eventId, 'name' => 'John'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->db()->fetchOne('SELECT hidden_player_ids::text FROM feed_settings WHERE player_id = :p', ['p' => self::ME]), 'not muted - no canary');
+
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertSame(['qa-asked-' . $other], $crawler->filter('.qa-mine-asked')->each(static fn ($row): string => (string) $row->attr('id')));
+    }
+
     public function testAnAnsweredOrDismissedAskLeavesAskedToYou(): void
     {
         $answered = $this->seedAsk(PlayerFixture::PLAYER_ADMIN, 'Answered by me?', '3 days');
@@ -212,9 +237,13 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions"]'));
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions-help"]'));
+
+        $crawler = $this->browser->request('GET', '/en/hub/feed/settings');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="feed-settings-my-questions"]'));
     }
 
-    public function testEditProfileLinksThePageFromFeaturesOptionsAndTheSwitchsHelp(): void
+    public function testEditProfileAndCustomizeFeedLinkThePage(): void
     {
         TestingLogin::asPlayer($this->browser, self::ME);
         $crawler = $this->browser->request('GET', '/en/edit-profile');
@@ -225,6 +254,13 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertSame(self::URL, $help->attr('href'));
         self::assertStringContainsString('at most two a week.', $help->ancestors()->first()->text(), 'the link ends the switch\'s help');
         self::assertCount(1, $crawler->filter('label:contains("Ask me about puzzles I solved")'), 'the label is still translated');
+
+        // Customize feed: under the "Questions for you" row, outside its label
+        $crawler = $this->browser->request('GET', '/en/hub/feed/settings');
+        self::assertResponseIsSuccessful();
+        $link = $crawler->filter('[data-testid="feed-settings-my-questions"]');
+        self::assertSame(self::URL, $link->attr('href'));
+        self::assertCount(0, $crawler->filter('label [data-testid="feed-settings-my-questions"]'));
     }
 
     public function testThePrivateProfileHelpNamesQaOnlyWhileItIsShown(): void

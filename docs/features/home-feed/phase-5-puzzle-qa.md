@@ -769,7 +769,7 @@ same request with `FEED_QA` off, the Q&A pages exactly. Flag-off numbers are tod
 | Ask POST | - | planned ≤ 30 incl. transaction control (not pinned) |
 | Answer POST | - | planned ≤ 20 (not pinned) |
 | `RoutePuzzleQuestion` wave 2 (worker) | - | planned ≤ 5 + 2 per receiver (not pinned) |
-| `puzzle_qa_mine` | - | **7** (the own entries, "Asked to you" with the feed mutes read inside it, + the 5 every signed-in Q&A page pays - account, profile, the layout; the question page is 7 with 2 of its own) |
+| `puzzle_qa_mine` | - | **7** (the own entries, "Asked to you" with the feed mutes read inside it, + a base of 5 inferred from the question page - 7 with 2 of its own; not itemised) |
 
 **Plans on production sizes** (read-only `EXPLAIN`, before the switch-on): the routing statement on the puzzle with the
 most solvers, `sectionOf` on the busiest puzzle, the notifications branch with the heaviest reader, the badge arm. A
@@ -1188,18 +1188,25 @@ more" link per part.
   about" / "Your answer about" / "Your tip for") + the puzzle, the player's own text, the items, the state line, then
   **Open** (question → its page, answer → its question's page at the answer, tip → the tips pane) and **Delete** -
   **never the question behind an own answer or its asker** (no hidden/masked rules to carry for that row).
+- **"Asked to you" keeps every card rule** on purpose (the same rows, only further back): an ask put off with "Not
+  now" cannot be found again here - a call for Jan if he wants such asks listed (relax only "dismissed" / "answered",
+  never the open-puzzle, deleted, block or masking rules).
+- **Deleted own entries leave the list** - unlike `/my-comments`, which keeps a deleted comment with a "Deleted" line;
+  the data download still carries them until the 30-day prune.
 - **Delete** reuses `puzzle_qa_delete` (CSRF `puzzle_qa`, the kind's confirm, the apps' native destructive confirm)
   with `from=mine` + `return`: back to the page with a 303 whatever the kind (Turbo asks every form submit for a
   stream; the stream has no target on this page, and a deleted question's usual way is the puzzle page).
 - **Links:** Edit profile's Features options (always while Q&A is shown - "Asked to you" can hold rows without any own
-  entry, so no query decides it) and the end of the "Ask me about puzzles I solved" help (the row's help translated in
-  the template, `help_html`).
+  entry, so no query decides it), the end of the "Ask me about puzzles I solved" help (the row's help translated in
+  the template, `help_html`) and Customize feed - a hint line under the "Questions for you" row (outside its `<label>`,
+  `_top` like the "no country" hint).
 - **Platforms:** one template; the Q&A pages' look (an edge-to-edge white block on the grey band below 460 px, a white
   card with the soft shadow from 460 px, a reading width from 992 px). The apps push it like any page - class C (always
   fresh: it holds Delete forms and counts that move), no path-configuration entry; Delete confirms natively
   (`data-native-confirm-style="destructive"`). iOS / Android Back is the shells'; the web back link only on a
   continuation page.
-- **Budget:** 7 statements - its 2 + the 5 every signed-in Q&A page pays (`PuzzleQaQueryBudgetTest`).
+- **Budget:** 7 statements, measured (`PuzzleQaQueryBudgetTest`) - its 2 + a base of 5 inferred from the question page
+  (7 with 2 of its own), not itemised.
 
 **`private_profile_help` variant** - `forms.private_profile_help_qa` (6 locales): today's text plus "Your comments,
 questions, answers and tips are shown as Hidden Puzzler too." - chosen by `PlayerVisibilityFormType`'s option
@@ -1207,8 +1214,9 @@ questions, answers and tips are shown as Hidden Puzzler too." - chosen by `Playe
 
 **Tests:** `MyPuzzleQaTest` (own entries newest first and only the own; Delete of a tip and a question from the page
 with a stream Accept → 303 back; paging; "Asked to you" 30 days, past the card's 14, a private asker masked, a block
-either way takes the ask away, answered / dismissed asks left out; a secret puzzle's entries left out; guest → sign-in;
-dark = 404 and no Edit profile links; the help variant on and off), `PuzzleQaGateTest`, `PuzzleQaQueryBudgetTest`, the
+either way takes the ask away, a feed mute (written through the card's "Hide" route) too, answered / dismissed asks left
+out; a secret puzzle's entries left out; guest → sign-in;
+dark = 404 and no links in Edit profile or Customize feed; the help variant on and off), `PuzzleQaGateTest`, `PuzzleQaQueryBudgetTest`, the
 canaries (`HtmlEscapingCanaryTest` both parts, `PrivateProfileCanaryTest` the member's "Asked to you",
 `BlocklistCanaryTest` an ask that reached the blocker before the block).
 

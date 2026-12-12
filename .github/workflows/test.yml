@@ -112,8 +112,9 @@ jobs:
               path: .phpunit.cache
       # Each worker gets its own clone of the test database - see tests/bootstrap.php
       -   run: vendor/bin/paratest --testsuite "Project Test Suite" --shard=${{ matrix.shard }}/4 --shard-test-distribution=duration --order-by=duration-descending --log-junit var/junit.xml
-      # The durations for the next runs (test-history-save), from main only
-      -   if: github.event_name == 'push'
+      # The durations for the next runs (test-history-save, main only); on a PR it shows which classes made a
+      # shard slow
+      -   if: always()
           uses: actions/upload-artifact@v7
           with:
               name: junit-${{ matrix.shard }}

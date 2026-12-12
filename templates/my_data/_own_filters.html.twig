@@ -15,8 +15,10 @@
 
 {% set plain = own_filters.notCountable %}
 {% if plain is not empty %}
-    <fieldset class="mt-3" data-testid="my-data-own-filters">
-        <legend class="fs-sm fw-semibold mb-1">{{ 'own_field_filter.heading'|trans }}</legend>
+    {# No visible heading: the field labels name the filters, like the other filters of this form. A heading over a
+       single field (often a ready-made one such as Private notes) read as an empty title. #}
+    <fieldset class="mt-2" data-testid="my-data-own-filters">
+        <legend class="visually-hidden">{{ 'own_field_filter.heading'|trans }}</legend>
         <div class="row g-2 align-items-end">
             {% for filter in plain %}
                 {% set condition = criteria.ownFields.of(filter.id) %}

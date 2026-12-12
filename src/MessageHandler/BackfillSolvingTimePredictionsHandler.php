@@ -83,6 +83,7 @@ readonly final class BackfillSolvingTimePredictionsHandler
             imageTimeIds: $imageTimeIds,
             withCandidateRows: $candidateFittedAt !== null,
             recomputeCandidateBefore: $recomputeCandidateBefore,
+            withSkillRepeatRows: $scope->skillRepeats,
         );
 
         if ($times === []) {
@@ -96,6 +97,9 @@ readonly final class BackfillSolvingTimePredictionsHandler
             : [];
         $candidateRecords = $candidateFittedAt !== null
             ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::MODEL_VERSION)[PredictorKind::Candidate->value] ?? []
+            : [];
+        $skillRecords = $scope->skillRepeats
+            ? $this->recordRepository->forTimesByPredictor($timeIds, [PredictorKind::Candidate], CandidatePredictionCalculator::REPEAT_SKILL_VERSION)[PredictorKind::Candidate->value] ?? []
             : [];
         $reevaluate = array_flip($message->reevaluateTimeIds);
         $awaitingImage = array_flip($imageTimeIds);
@@ -150,6 +154,19 @@ readonly final class BackfillSolvingTimePredictionsHandler
                     $written = true;
                 } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
                     $record->record($sideBySide->candidate, $now, $estimate);
+                    $written = true;
+                }
+            }
+
+            // A repeat's v8 row, the same way (v8's first try is v7's - no row of its own)
+            if ($scope->skillRepeats && $sideBySide->skillRepeat !== null) {
+                $record = $skillRecords[$timeId] ?? null;
+
+                if ($record === null) {
+                    $this->recordRepository->save(new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, CandidatePredictionCalculator::REPEAT_SKILL_VERSION, $sideBySide->skillRepeat, $now));
+                    $written = true;
+                } elseif ($reevaluated || self::isReconstructionBefore($record->source, $record->computedAt, $recomputeCandidateBefore)) {
+                    $record->record($sideBySide->skillRepeat, $now);
                     $written = true;
                 }
             }

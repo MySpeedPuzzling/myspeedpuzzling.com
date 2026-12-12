@@ -128,9 +128,16 @@ readonly final class GetPersonalEstimates
             if ($times !== [] && is_string($row['last_solved_at'] ?? null)) {
                 $lastSolvedAt = new DateTimeImmutable($row['last_solved_at']);
                 $prediction = $this->personal($times, $lastSolvedAt, $inputs->piecesCount, $now, $playerRatios, $globalRatios, $repeatSpread, $parameters);
-                $prediction = $candidate !== null
-                    ? $this->getCandidatePrediction->repeatOf($prediction, $repeatSpread, $inputs->piecesCount, TimePredictionCalculator::gapDays($now, $lastSolvedAt), $candidate)
-                    : $prediction;
+                $gapDays = TimePredictionCalculator::gapDays($now, $lastSolvedAt);
+                // v8: the repeat moved toward the first-try view from this statement's own candidate columns of the puzzle
+                $skill = $candidate !== null && $this->shownModel->repeatsAccountForSkill()
+                    ? $this->getCandidatePrediction->skillRepeatOf($prediction, StatisticalInputsSql::withPlayerColumns($row, $first), $repeatSpread, $inputs->piecesCount, $gapDays, count($times), $candidate)
+                    : null;
+                $prediction = match (true) {
+                    $skill !== null => $skill,
+                    $candidate !== null => $this->getCandidatePrediction->repeatOf($prediction, $repeatSpread, $inputs->piecesCount, $gapDays, $candidate),
+                    default => $prediction,
+                };
                 $basis = EstimateBasis::YourSolves;
             } elseif ($candidate !== null) {
                 // The candidate's first try (GetPlayerPredictions' rule): from its first index on measured / first solves; at

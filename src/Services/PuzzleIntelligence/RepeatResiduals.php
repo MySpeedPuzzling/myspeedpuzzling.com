@@ -9,8 +9,10 @@ use SpeedPuzzling\Web\Value\ShownPredictionModel;
 
 /**
  * The residuals ln(actual ÷ predicted) of a player's last 20 repeats with a stored personal prediction - the spread a
- * repeat's window rests on (TimePredictionCalculator::playerSpread()). The centre of a repeat (Holt) did not change
- * between model versions, so every stored personal prediction counts. Read live as a scalar subquery of a statement
+ * repeat's window rests on (TimePredictionCalculator::playerSpread()). The statistical model's centre of a repeat (Holt)
+ * did not change between model versions - the candidate's v7 / v8 repeats are that centre times a term of their own, and
+ * a candidate-shown time is read through its statistical side row (storedPersonalSql()) - so every stored personal
+ * prediction counts, measured against the same centre. Read live as a scalar subquery of a statement
  * that runs anyway (sql()), and by PredictionReconstructor from the player's solves (beforeEverySolve()) - the same rows.
  */
 final class RepeatResiduals
@@ -53,20 +55,20 @@ final class RepeatResiduals
     /**
      * SQL: the stored personal prediction a repeat's residual is measured against - the statistical model's centre
      * (Holt / ratio, the same in every model version): the shown column, unless the shown prediction is the candidate
-     * model's (PREDICTION_SHOWN_MODEL = v7: Holt × its gap offset) - then the statistical side row written next to it
-     * (NULL without one). Every reader of a repeat's stored centre goes through it (the live readers, RepeatHistory,
+     * model's (PREDICTION_SHOWN_MODEL = v7: Holt × its gap offset; v8: Holt × its skill and forgetting term) - then the
+     * statistical side row written next to it (NULL without one). Every reader of a repeat's stored centre goes through it (the live readers, RepeatHistory,
      * PredictionReconstructor), so the residuals - and the windows, the fits - do not depend on which model was shown;
      * on rows with a statistical shown prediction it is the column itself.
      */
     public static function storedPersonalSql(string $timeAlias): string
     {
         return sprintf(
-            "CASE WHEN %1\$s.prediction_model_version = %2\$d THEN (
+            "CASE WHEN %1\$s THEN (
                 SELECT holt.predicted_seconds FROM solving_time_prediction holt
-                WHERE holt.time_id = %1\$s.id AND holt.predictor = 'statistical' AND holt.model_version = %3\$d AND holt.predictable = true AND holt.method = 'personal'
-            ) ELSE %1\$s.predicted_seconds END",
+                WHERE holt.time_id = %2\$s.id AND holt.predictor = 'statistical' AND holt.model_version = %3\$d AND holt.predictable = true AND holt.method = 'personal'
+            ) ELSE %2\$s.predicted_seconds END",
+            ShownPredictionModel::candidateShownSql($timeAlias),
             $timeAlias,
-            ShownPredictionModel::CANDIDATE_VERSION,
             TimePredictionCalculator::MODEL_VERSION,
         );
     }

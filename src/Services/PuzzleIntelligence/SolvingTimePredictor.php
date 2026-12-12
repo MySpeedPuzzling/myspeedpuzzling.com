@@ -143,11 +143,18 @@ readonly final class SolvingTimePredictor
             return;
         }
 
-        $candidate = $candidate === false ? null : $candidate;
-        $time->recordPrediction(($candidateShown && $candidate !== null ? $candidate : $prediction)->forDisplay(), $now);
+        // v8 (PREDICTION_SHOWN_MODEL = v8): a repeat shows its v8 prediction - none = the fit has no v8 repeat model yet,
+        // v7's then (ShownPredictionModel::effective()); a first try is v7's
+        [$candidate, $skillRepeat] = $candidate === false || $candidate === null ? [null, null] : $candidate;
+        $shownCandidate = $skillRepeat !== null && ShownPredictionModel::fromSetting($this->shownModel)->repeatsAccountForSkill() ? $skillRepeat : $candidate;
+        $time->recordPrediction(($candidateShown && $shownCandidate !== null ? $shownCandidate : $prediction)->forDisplay(), $now);
 
         if ($candidate !== null) {
             $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $candidate->modelVersion, $candidate, $now, $predictions->firstTry ? $predictions->imageEstimate : null);
+        }
+
+        if ($skillRepeat !== null) {
+            $records[] = new SolvingTimePredictionRecord(Uuid::uuid7(), $time, PredictorKind::Candidate, $skillRepeat->modelVersion, $skillRepeat, $now);
         }
 
         $this->liveRows->add(...$records);
@@ -241,9 +248,9 @@ readonly final class SolvingTimePredictor
     }
 
     /**
-     * @return null|false|SolvingTimePrediction false = it failed (logged); null = the candidate has nothing (no fit)
+     * @return null|false|array{0: SolvingTimePrediction, 1: null|SolvingTimePrediction} [v7, a repeat's v8]; false = it failed (logged); null = the candidate has nothing (no fit)
      */
-    private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|false|SolvingTimePrediction
+    private function candidatePrediction(PuzzleSolvingTime $time, PredictionsSideBySide $predictions): null|false|array
     {
         $this->connection->beginTransaction();
 

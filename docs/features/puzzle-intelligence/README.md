@@ -595,7 +595,8 @@ live before they happened (first tries and repeats, paired) its error is 0.0923 
 tries −11 %, k = 1-4 −20 %, 1000 pieces −17 %, the windows as honest or more (49.2 / 79.2 % vs 48.9 / 78.7 %); no group
 significantly worse (k = 0 +1 % within noise - and k = 0 is not shown). Insights itself stays hidden (`INSIGHTS_PUBLIC`).
 
-**One switch, an instant rollback.** Env `PREDICTION_SHOWN_MODEL` = `v3` (default) | `v7` (`Value\ShownPredictionModel`,
+**One switch, an instant rollback.** Env `PREDICTION_SHOWN_MODEL` = `v3` (default) | `v7` | `v8` (v7 whose repeats
+account for the skill change and forgetting - "Candidate v8" below) (`Value\ShownPredictionModel`,
 docs/features/feature_flags.md). Both models are computed side by side whatever it says (the side-by-side rows of
 `solving_time_prediction`, the fits, the evidence), so flipping it back makes every number read live v3's again at once,
 with no data migration. With `v7`:
@@ -1447,6 +1448,140 @@ Cost (production settings, `APP_DEBUG=0`, `memory_limit=1G`, a copy of the produ
 the daily fit's **peak resident 309-310 MB** (v6: 307-314), reached at the adjusted pace step (28 s, + 16 s for the
 evidence once more); 222,963 offset rows written (31 MB with the index); the 15-minute refresh 272 MB, 25 s, 0 rows
 right after the fit. No statement more on the live, the reconstructed or any shown path.
+
+#### Candidate v8 (2026-12-12): repeats with the skill change and forgetting since the last solve
+
+**Why.** A repeat's centre is the statistical model's (Holt: the earlier time × the player's ratio for their nth
+attempt, smoothed) and v7 only adds a gap offset (`repeatGapOffsets`, 4 buckets). Two effects pull a repeat in opposite
+directions and the gap-only offset averages them away: at an unchanged pace a repeat is **slower** than predicted, more
+so the longer the gap (forgetting); a player who got much faster since is **faster** than predicted (the earlier time is a
+stale anchor). On production (shown v7 solo repeats since 2026-03-01, 74,187): < 30 days unbiased (MAE 0.073), 3-12
+months MAE 0.081, 1-2 years faster > 15 % median -5.1 % / same pace +4.1 % (MAE 0.096), 2 years+ -7.0 % (MAE 0.131).
+Allison's report (MSP #632): "Days to Remember" 500 pieces, earlier 6,260 s (2024-07), predicted 5,250, solved 3,766 -
+her 500 pace went 5,520 → 3,424 meanwhile.
+
+**The model** (`Value\RepeatSkillModel`, fitted inside the candidate's daily fit, `CandidateModelFitter::fitRepeatSkill()`):
+
+    ln centre = ln Holt + c0 + c1·g + clamp(b0 + b1·g, 0, 1) · clip(ln FT − ln Holt, ±0.7),   g = ln(1 + gap days ÷ 30)
+
+FT = the candidate's first-try prediction of the same puzzle for the player as of the repeat **without the taste
+factor** (`CandidatePredictionCalculator::firstTryView()` - the taste would count the player's own earlier solve of
+the puzzle twice): what the player's pace now says the puzzle takes. The weight on it grows with the gap; c0 + c1·g is
+what is left of forgetting. Coefficients per attempt group (first repeat = 1 earlier solve, later = 2+), a Huber fit
+(δ 0.15) of the window's clipped residuals, ≥ 500 samples a group. Window: σ² = w·spread² + constant + a term per gap
+bucket (< 30 d, 1-3 m, 3-12 m, 1-2 y, 2 y+; non-negative least squares) and the standardised errors' quantiles per
+consistency quartile × size group × gap bucket (`x|c…|…|g…`, ≥ 200 a key, else the research quantiles). A repeat
+without a first-try view (no pace and no index) keeps v7's repeat.
+
+**Candidates measured** (research dumps of every repeat in the 12-month window with both centres and the first-try
+view, fitted on the window's older 75 %, measured on its newest 25 %; then the real evaluator below):
+
+| Repeats after 2026-06-01 (fit before) | n | v7 | (a) Δpace per gap | (b) blend, weight per gap bucket | (b) smooth weight | **(b) smooth, per attempt group (shipped)** | (a) + (b) |
+|---|---|---|---|---|---|---|---|
+| all | 55,828 | 0.0770 / +0.2 % | 0.0753 / +0.4 % | 0.0700 / +0.6 % | 0.0692 / +0.6 % | **0.0669 / +0.7 %** | 0.0696 / +0.6 % |
+| < 30 days | 30,663 | 0.0716 / +0.1 % | 0.0713 / +0.2 % | 0.0701 / +0.4 % | 0.0686 / +0.4 % | **0.0656 / +0.5 %** | 0.0698 / +0.4 % |
+| 1-3 months | 8,205 | 0.0777 / +0.5 % | 0.0774 / +0.7 % | 0.0703 / +0.8 % | 0.0706 / +1.3 % | **0.0692 / +1.5 %** | 0.0702 / +0.8 % |
+| 3-12 months | 12,516 | 0.0814 / +0.3 % | 0.0787 / +0.3 % | 0.0687 / +0.8 % | 0.0689 / +0.8 % | **0.0676 / +1.0 %** | 0.0681 / +0.8 % |
+| 1-2 years | 3,938 | 0.0970 / +0.8 % | 0.0876 / +1.0 % | 0.0715 / +0.9 % | 0.0712 / +0.7 % | **0.0695 / +0.4 %** | 0.0705 / +0.9 % |
+| 2 years+ | 506 | 0.1221 / -3.4 % | 0.1107 / +3.5 % | 0.0768 / +2.5 % | 0.0739 / +0.1 % | **0.0752 / -0.9 %** | 0.0761 / +2.5 % |
+| > 12 months, pace faster > 15 % | 1,306 | 0.1097 / -5.7 % | 0.0913 / -0.5 % | 0.0701 / -0.7 % | 0.0689 / -0.9 % | **0.0685 / -1.3 %** | 0.0692 / -0.2 % |
+| > 12 months, same pace | 719 | 0.0949 / +5.4 % | 0.0847 / +2.2 % | 0.0735 / +3.0 % | 0.0732 / +2.4 % | **0.0710 / +2.0 %** | 0.0715 / +2.0 % |
+| 3-12 months, pace faster > 15 % | 1,158 | 0.1064 / -5.5 % | 0.0929 / -2.0 % | 0.0737 / -2.3 % | 0.0718 / -2.2 % | **0.0699 / -1.5 %** | 0.0706 / -1.0 % |
+
+MAE of ln seconds / median bias (+ = slower than predicted). On the window's own newest quarter (fitted on its older
+three quarters, 19,294 repeats) the order is the same: v7 0.0784, (a) 0.0767, (b) per bucket 0.0712, smooth 0.0701,
+**per attempt group 0.0676**, (a) + (b) 0.0708; 2 years+ (114) v7 0.1323 / -5.3 % → 0.0764 / -2.9 %.
+
+(a) the Δpace term per gap bucket (pace now ÷ pace at the earlier solve, split 1-2 y / 2 y+) recovers little: the pace
+change is noisy (drift, few solves at the size) and the first-try view already holds it with the puzzle's difficulty.
+(b) the blend toward the first-try view takes most of the error; per attempt group (S|n) it is best everywhere, (a) on
+top of (b) adds nothing. Shipped: S|n.
+
+**Measured** (`evaluate-predictions --candidate`, the candidate fitted on the solves before the cut, every repeat after
+it; v7 = the shown model, v8 = this; MAE of ln, median bias, 50 / 80 % hits):
+
+On the scratch copy of production (times to 2026-12-12), two cuts: June = fitted before 2026-06-01, every repeat
+after it; April = fitted before 2026-04-01, the repeats of April-September. MAE of ln seconds / median bias
+(+ = slower than predicted), the change of v8's MAE against v7, 50 / 80 % window hits. First tries are identical (v8's
+first try is v7's computation).
+
+| repeats | n June / April | v7 June | **v8 June** | v7 April | **v8 April** | hits 50 / 80 v7 → v8 (June; April) |
+|---|---|---|---|---|---|---|
+| all repeats | 55,892 / 53,888 | 0.0772 / 0.2 % | **0.0672 / 0.7 %** (-13 %) | 0.0773 / 0.1 % | **0.0672 / 0.5 %** (-13 %) | 50.3 / 79.8 → 49.6 / 79.5; 50.3 / 79.9 → 49.9 / 79.6 |
+| < 30 days | 30,727 / 30,020 | 0.0722 / 0.1 % | **0.0661 / 0.5 %** (-8 %) | 0.0729 / 0.1 % | **0.0667 / 0.3 %** (-9 %) | 50.5 / 80 → 50.3 / 79.6; 50.4 / 80 → 50.3 / 79.4 |
+| 1-3 months | 8,205 / 7,856 | 0.0777 / 0.5 % | **0.0692 / 1.5 %** (-11 %) | 0.0770 / 0.2 % | **0.0684 / 1.4 %** (-11 %) | 49.1 / 79.4 → 49.6 / 79.4; 49.4 / 79 → 49.9 / 79.8 |
+| 3-12 months | 12,516 / 11,915 | 0.0814 / 0.3 % | **0.0676 / 1 %** (-17 %) | 0.0807 / -0.2 % | **0.0664 / 0.5 %** (-18 %) | 50.7 / 80.1 → 49.2 / 79.8; 50.8 / 80.7 → 50.4 / 80.6 |
+| 1-2 years | 3,938 / 3,733 | 0.0970 / 0.8 % | **0.0695 / 0.4 %** (-28 %) | 0.0977 / 0.5 % | **0.0698 / 0.1 %** (-29 %) | 50.7 / 78.5 → 45.4 / 77.4; 51 / 78.3 → 43.9 / 76.7 |
+| 2 years+ | 506 / 364 | 0.1221 / -3.4 % | **0.0752 / -0.9 %** (-38 %) | 0.1297 / -4.9 % | **0.0816 / -1.3 %** (-37 %) | 46 / 72.9 → 49.8 / 83; 46.7 / 71.2 → 60.4 / 87.9 |
+| pace faster > 15 % | 2,760 / 2,669 | 0.1025 / -4.3 % | **0.0684 / -1 %** (-33 %) | 0.1050 / -4.5 % | **0.0698 / -1.1 %** (-33 %) | 45.9 / 74.5 → 49.2 / 79.4; 45.2 / 74.9 → 50.3 / 79.5 |
+| pace faster 5-15 % | 9,719 / 9,438 | 0.0744 / 0.7 % | **0.0633 / 1.5 %** (-15 %) | 0.0748 / 0.4 % | **0.0633 / 1.3 %** (-15 %) | 52.1 / 81.7 → 49.6 / 81; 51.9 / 81.3 → 50.1 / 80.8 |
+| same pace (± 5 %) | 31,039 / 29,736 | 0.0678 / 0.5 % | **0.0615 / 0.8 %** (-9 %) | 0.0682 / 0.4 % | **0.0614 / 0.7 %** (-10 %) | 51.7 / 81.3 → 50.9 / 80.5; 51.6 / 81.3 → 51.2 / 80.8 |
+| pace slower > 5 % | 2,135 / 1,919 | 0.0844 / 1 % | **0.0737 / 1.1 %** (-13 %) | 0.0862 / 0.7 % | **0.0750 / 0.5 %** (-13 %) | 47.7 / 77 → 47.8 / 76; 48.9 / 77.2 → 47.7 / 76.8 |
+| no earlier pace | 10,239 / 10,126 | 0.1003 / -0.7 % | **0.0866 / -0.2 %** (-14 %) | 0.0977 / -0.8 % | **0.0855 / -0.8 %** (-12 %) | 46 / 75.5 → 46.2 / 75.8; 46.8 / 76.1 → 46.2 / 75.5 |
+| 1-2 y · faster > 15 % | 1,023 / 977 | 0.1047 / -5 % | **0.0670 / -0.9 %** (-36 %) | 0.1109 / -4.9 % | **0.0690 / -1 %** (-38 %) | 50.2 / 78.6 → 48.4 / 79.6; 48.7 / 77.3 → 47 / 78.7 |
+| 1-2 y · same pace | 591 / 616 | 0.0954 / 6.3 % | **0.0689 / 2.2 %** (-28 %) | 0.0921 / 5.2 % | **0.0681 / 1.8 %** (-26 %) | 46.9 / 75.1 → 42.5 / 76.5; 52.1 / 76 → 42.4 / 75.6 |
+| 3-12 m · faster > 15 % | 1,169 / 1,157 | 0.1056 / -5.3 % | **0.0701 / -1.5 %** (-34 %) | 0.1042 / -6.2 % | **0.0682 / -1.9 %** (-35 %) | 41.1 / 69.4 → 48.3 / 78; 40.6 / 72.1 → 50.8 / 79.8 |
+| 2 y+ · faster > 15 % | 188 / 117 | 0.1164 / -6.8 % | **0.0639 / -0.7 %** (-45 %) | 0.1232 / -7.5 % | **0.0666 / -1 %** (-46 %) | 47.9 / 76.6 → 53.2 / 88.3; 52.1 / 76.1 → 69.2 / 91.5 |
+| first repeat | 29,794 / 28,619 | 0.0805 / 0.5 % | **0.0682 / 1.1 %** (-15 %) | 0.0803 / 0.4 % | **0.0678 / 0.9 %** (-16 %) | 48.4 / 78.6 → 49.3 / 79.3; 48.6 / 78.7 → 49.7 / 79.5 |
+| later repeats | 26,098 / 25,269 | 0.0735 / -0.1 % | **0.0661 / 0.3 %** (-10 %) | 0.0740 / -0.3 % | **0.0665 / 0 %** (-10 %) | 52.4 / 81.2 → 50 / 79.7; 52.4 / 81.2 → 50.2 / 79.8 |
+
+The fitted coefficients agree between the cuts (first repeat c0 / c1 / b0 / b1 = -0.052 / 0.007 / 0.41 / 0.10 both
+times, later -0.053 / 0.001 / 0.16 / 0.16 and -0.054 / 0.001 / 0.16 / 0.15): the weight on the first-try view is 0.41
+at a gap of a day, 0.68 at a year and 0.79 at three years for a first repeat, 0.16 / 0.56 / 0.72 for later ones (their
+earlier times already carry more of the current pace).
+
+**Allison's two repeats** (reconstructed as of each solve on the copy): "Days to Remember" 500 pieces, solved in 3,766 s -
+v7 5,248 → **v8 4,251** (window 3,837-4,404; the error +39 % → +13 %); "Tinker Bell" 300 pieces, 1,511 s - v7 2,096 →
+**v8 1,757** (+39 % → +16 %). Her second Tinker Bell the same day (1,385 s) stays 1,266 → 1,259.
+
+**Pass bar** (set before measuring): bias at 3-12 m / 1-2 y / 2 y+ toward 0 with a lower MAE there; < 30 d and all
+repeats not worse beyond noise; first tries untouched (identical: v8's first try is v7's); windows calibrated per
+bucket; a second split agrees. 
+
+**Not every item holds - read before the flip:**
+
+- Holds: MAE lower in every gap bucket on both cuts (-8 % at < 30 days … -38 % at 2 years+); the pace slices v7 got
+  wrong move to about -1 % (faster > 15 %: -4.3 / -4.5 % → -1.0 / -1.1 %; 1-2 years at the same pace: +6.3 / +5.2 % →
+  +2.2 / +1.8 %); first tries untouched; the 2 years+ bias -3.4 / -4.9 % → -0.9 / -1.3 %; both cuts agree; all repeats'
+  windows 49.6 / 79.5 and 49.9 / 79.6 %.
+- **Misses: the 1-2 year window is too narrow** - its 50 % window holds 45.4 / 43.9 % (80 %: 77.4 / 76.7 %; v7 50.7 / 51.0
+  and 78.5 / 78.3 %), and the 2 years+ one too wide (83.0 / 87.9 % at 80 %). In the window's own repeats it is
+  calibrated (49 / 79 %); after the cut the 1-2 year repeats are ~5 % harder (MAE 0.0663 → 0.0695). Coarser window keys,
+  more samples per key and a window from forward residuals (coefficients on the window's older 75 %, errors on its newest
+  quarter) did not fix it without hurting 1-3 and 3-12 months (research script, 46-47 % at best).
+- **Misses: the median bias moves up by ~0.5 points** - all repeats +0.2 / +0.1 % → +0.7 / +0.5 %, 3-12 months +0.3 / -0.2 % →
+  +1.0 / +0.5 %, 1-3 months +0.5 / +0.2 % → +1.5 / +1.4 %. In the window itself v8's median error is +0.2 %; after the cut
+  the whole period runs +0.5 % slower than the fit, more than for v7 (the first-try view carries the period's drift too).
+  v7's bucket bias was near 0 only because its two errors cancel (the pace slices above).
+
+**Versions and the shown switch.** v8 = `PREDICTION_SHOWN_MODEL=v8`: first tries are v7's (stored and labelled 7),
+repeats labelled 8 (`ShownPredictionModel::versionOf()`, `CandidatePredictionCalculator::REPEAT_SKILL_VERSION`). Not a
+bump of `MODEL_VERSION`: the candidate has one fit row keyed by it, the frozen v7 predictions and v7's serving would
+move with it, and every first try would get an identical second row. The v8 model rides in v7's fit (`repeat_skill`);
+without it `v8` shows v7's repeats (`effective()`). One calculation everywhere - `GetCandidatePrediction::skillRepeatOf()`
+in `GetPlayerPrediction` (+1 statement, the one-puzzle candidate statement), `GetPlayerPredictions` (+1 statement: the
+candidate's bulk statement over the solved puzzles asked for - a page of puzzles reads only its own, `forAllSolvedPuzzles()`
+all of them), `GetPersonalEstimates`, `SolvingTimePredictor` (live) and
+`PredictionReconstructor` (as of the solve) - pinned by `ShownModelV8Test` (every v7 test again under v8, plus the
+v8 rows live / reconstructed / backfilled and the fallback without the model). The Picker's SQL centre is first tries
+only (repeats come from the bulk reader), so it needs no mirror. Model inputs never follow the switch: the residuals,
+`RepeatHistory`, the reconstruction and the time verification read the statistical side row of a 7- or 8-labelled
+time (`ShownPredictionModel::candidateShownSql()`).
+
+**Cost.** The daily candidate fit builds a first-try view for each of the window's repeats (97,574 on the copy, 14
+without a view) together with the first tries' samples and updates them in the evidence, adjusted-pace and size-curve
+steps; the fit itself (`repeat_skill`, Huber + NNLS + quantiles) takes 5.7 s. On the copy with `memory_limit=1G`,
+`APP_DEBUG=0`, a loaded laptop: **200 s and 587 MB resident (PHP peak 418 MB)** against 164 s and 362 MB (190 MB) for
+the same code without the views - the views' inputs (+29 s, the puzzle's difficulty as of each repeat) and their
+evidence (a running sum per puzzle, `evidenceOfViews()`: +8 s; `evidenceAt()` per view took 590 s) hold ~225 MB until
+the repeats' step. Same coefficients either way. Serving: the puzzle page's repeat +1 statement (the candidate's one-puzzle statement, 4 → 5 -
+`ShownModelV8Test`); the bulk reader +1 statement over the solved puzzles asked for (`forPuzzles()` reads only the page's,
+`forAllSolvedPuzzles()` - the Picker's member filters, the radar - all of them: warm on the copy 37 ms for 112 solved
+puzzles, 110-120 ms for ~445 (p99 of players), 0.15-0.28 s for ~1,090, 0.87 s for the top player's 2,333; median player 8
+solved puzzles); the live add +1 statement inside the candidate's savepoint; the reconstruction a few statements more per player
+pass with a repeat to predict (its puzzles' first attempts, unfinished results, their solvers' paces, priors).
+
+Production steps: prediction-history.md "Candidate v8".
 
 ### Pair and team predictions - side by side, never shown (2026-10-27)
 

@@ -182,17 +182,69 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertSame(['qa-asked-' . $other], $crawler->filter('.qa-mine-asked')->each(static fn ($row): string => (string) $row->attr('id')));
     }
 
-    public function testAnAnsweredOrDismissedAskLeavesAskedToYou(): void
+    public function testAnAnsweredAskLeavesAskedToYou(): void
     {
         $answered = $this->seedAsk(PlayerFixture::PLAYER_ADMIN, 'Answered by me?', '3 days');
-        $dismissed = $this->seedAsk(PlayerFixture::PLAYER_REGULAR, 'Not now?', '3 days');
         $this->seed('answer', self::ME, 'Here is how.', $answered);
-        $this->db()->executeStatement('UPDATE puzzle_question_ask SET dismissed_at = ' . TestClock::SQL_NOW . ' WHERE question_id = :q', ['q' => $dismissed]);
 
         TestingLogin::asPlayer($this->browser, self::ME);
         $crawler = $this->browser->request('GET', self::URL);
-        self::assertCount(0, $crawler->filter('.qa-mine-asked'));
-        self::assertStringContainsString('No questions are waiting for you right now.', $crawler->filter('#qa-mine-asked')->ancestors()->first()->text());
+        self::assertCount(0, $crawler->filter('.qa-mine-asked'), 'the player\'s own answer is in the other part');
+        self::assertStringContainsString('No questions for you from the last 30 days.', $crawler->filter('#qa-mine-asked')->ancestors()->first()->text());
+        self::assertCount(1, $crawler->filter('.qa-mine-own'), 'no canary without the own answer');
+    }
+
+    /**
+     * "Not now" means later, not never: an ask put off from the card (through its own route) is still in "Asked to you",
+     * and so is one after "Stop asking me" (that only stops new routing) - the card itself stays gone
+     */
+    public function testAnAskPutOffWithNotNowStaysListed(): void
+    {
+        $question = $this->seedAsk(PlayerFixture::PLAYER_ADMIN, 'Put off with not now?', '1 hour');
+
+        TestingLogin::asPlayer($this->browser, self::ME);
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('#feed-question-' . $question), 'no card before "Not now" - no canary');
+
+        $origin = ['HTTP_ORIGIN' => 'http://localhost'];
+        $this->browser->request('POST', '/en/hub/feed/question/dismiss', ['_token' => 'csrf-token', 'card' => 'feed-question-' . $question, 'question' => $question], server: $origin);
+        self::assertNotNull($this->db()->fetchOne('SELECT dismissed_at FROM puzzle_question_ask WHERE question_id = :q AND player_id = :p', ['q' => $question, 'p' => self::ME]), 'not dismissed - no canary');
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $question), 'the card keeps its "Not now"');
+
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertCount(1, $crawler->filter('#qa-asked-' . $question));
+
+        $this->browser->request('POST', '/en/hub/feed/question/stop', ['_token' => 'csrf-token', 'card' => 'feed-question-' . $question], server: $origin);
+        self::assertSame('{"questions": false}', $this->db()->fetchOne('SELECT kinds::text FROM feed_settings WHERE player_id = :p', ['p' => self::ME]), 'not switched off - no canary');
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertCount(1, $crawler->filter('#qa-asked-' . $question), '"Stop asking me" hides no past ask');
+    }
+
+    /**
+     * A question settled by others stays readable: the asker's "This helped" (told by a state line) or three answers
+     */
+    public function testAQuestionSettledByOthersStaysListed(): void
+    {
+        $helped = $this->seedAsk(PlayerFixture::PLAYER_ADMIN, 'Helped already?', '2 days');
+        $answer = $this->seed('answer', PlayerFixture::PLAYER_REGULAR, 'The helpful answer.', $helped);
+        $this->db()->executeStatement('INSERT INTO puzzle_qa_helpful (entry_id, player_id, created_at) VALUES (:e, :p, ' . TestClock::SQL_NOW . ')', ['e' => $answer, 'p' => PlayerFixture::PLAYER_ADMIN]);
+        $three = $this->seedAsk(PlayerFixture::PLAYER_WITH_FAVORITES, 'Three answers already?', '3 days');
+
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE] as $answerer) {
+            $this->seed('answer', $answerer, 'One of three.', $three);
+        }
+
+        TestingLogin::asPlayer($this->browser, self::ME);
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $helped), 'the card retires a settled question');
+        self::assertCount(0, $crawler->filter('#feed-question-' . $three), 'the card retires a question with three answers');
+
+        $crawler = $this->browser->request('GET', self::URL);
+        self::assertSame(['qa-asked-' . $helped, 'qa-asked-' . $three], $crawler->filter('.qa-mine-asked')->each(static fn ($row): string => (string) $row->attr('id')));
+        self::assertStringContainsString('Has a helpful answer', $crawler->filter('#qa-asked-' . $helped)->text());
+        self::assertStringNotContainsString('Has a helpful answer', $crawler->filter('#qa-asked-' . $three)->text());
+        self::assertStringContainsString('3 answers', $crawler->filter('#qa-asked-' . $three)->text());
     }
 
     public function testASecretPuzzlesEntriesAreLeftOut(): void

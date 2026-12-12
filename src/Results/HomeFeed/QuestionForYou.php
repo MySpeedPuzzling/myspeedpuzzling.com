@@ -25,6 +25,8 @@ readonly final class QuestionForYou
         // The viewer's best solo time on the puzzle; null with $viewerSolved = a pair/team/relax solve ("You solved it")
         public null|int $viewerSeconds,
         public DateTimeImmutable $askedAt,
+        // "Asked to you" only: the asker marked an answer "This helped" (the card never lists such a question)
+        public bool $helpedAsker = false,
     ) {
     }
 }

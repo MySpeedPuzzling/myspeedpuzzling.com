@@ -334,7 +334,7 @@ Design of record `docs/features/home-feed/phase-5-puzzle-qa.md` (plan, Decisions
   `NativePathConfiguration::QA_FORM_ROUTES`, success → `/refresh_historical_location`), the feed card
   (`home_feed/cards/question.html.twig`, first page of All and Following, ≤ 2, done state in place, the apps' refresh
   `hub_feed_question_state`), "Your questions and tips" `puzzle_qa_mine` (`/my-questions`: "Asked to you" =
-  `GetQuestionsForYou::recentFor()`, the card's rows over 30 days; own entries `GetPuzzleQa::mine()` with Delete
+  `GetQuestionsForYou::recentFor()`, 30 days, the card's safety rules but also "Not now" and settled asks; own entries `GetPuzzleQa::mine()` with Delete
   `from=mine` → 303 back; linked from Edit profile and Customize feed). Every POST answers `PuzzleQaResponder` (stream: section + entry items + question body
   morphed + card done state + modal closed + toast).
 - **Bell** `PuzzleQuestionAsked` / `PuzzleQuestionAnswered` / `PuzzleAnswerHelpful` (target

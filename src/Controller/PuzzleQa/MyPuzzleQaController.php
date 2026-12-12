@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and tips", D-mine - the
  * `/my-comments` precedent): the player's own questions, answers and tips, newest first, with Delete, and "Asked to you" -
- * the questions routed to the player in the last 30 days that still need them (the feed card's rows past its 14 days).
+ * the questions routed to the player in the last 30 days (the card's safety rules; "Not now" and settled asks too).
  * Two statements, 20 a page each: page 1 shows both parts, "Show more" continues one part on a page of its own
  * (`?offset=` own entries, `?asked=` "Asked to you"). A guest is sent to sign in; 404 while Q&A is hidden.
  */

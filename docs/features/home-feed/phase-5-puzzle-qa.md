@@ -1174,11 +1174,16 @@ more" link per part.
 - **"Asked to you" first** (a few rows at most - the caps allow two asks a week - and the part that waits for the
   player), then **"What you wrote"**. Page 1 shows both; "Show more" continues one part on a page of its own
   (`?asked=` / `?offset=`, 20 a page), a web back link to page 1 above it.
-- **"Asked to you"** = `GetQuestionsForYou::recentFor(viewerId, offset)`: **the card's statement unchanged** but 30
-  days (`RECENT_DAYS`) instead of 14 and paged - so an ask the player answered, put off with "Not now", or that is
-  settled (the asker's "This helped", 3 answers) is not listed: the page holds what still waits for them. The feed
-  mutes are read inside the statement (`feed_settings.hidden_player_ids`, the `GetOvertakenPlayers` precedent), not by
-  a statement of their own. Rows: the asker (masked = "Hidden Puzzler", no id, code, link or avatar) + muted "asks
+- **"Asked to you"** = `GetQuestionsForYou::recentFor(viewerId, offset)` - the card's statement over 30 days
+  (`RECENT_DAYS`) instead of 14, paged, with the card's **safety rules** (the question live, the puzzle open, no block
+  either way, the feed mutes, the asker masked) and "not answered by the player" (their answer is in the other part),
+  but **without its "still needs help" rules** (review 2026-12-12, decided for Jan: finding an older ask again is the
+  point): an ask put off with **"Not now"** is listed ("Not now" means later, not never), and so is a question
+  **settled by others** - the asker's "This helped" (state item "Has a helpful answer", a column in the same statement)
+  or 3 answers (the answer count says it). "Stop asking me" hides no past ask - it only stops new routing. The card
+  (`forViewer`) and the apps' refresh (`stillOpen`) keep every rule (`sql(stillNeedsHelp: true)`). The feed mutes are
+  read inside the statement (`feed_settings.hidden_player_ids`, the `GetOvertakenPlayers` precedent), not by a
+  statement of their own. Rows: the asker (masked = "Hidden Puzzler", no id, code, link or avatar) + muted "asks
   about" + the puzzle, the question (3 lines), the time and the answer count; the whole row opens the question
   (`puzzle-qa-link`: the site modal from 992 px on the web, a page elsewhere).
 - **Own entries** = `GetPuzzleQa::mine(playerId, offset)` over the same `columns()` as every Q&A read (the routing
@@ -1188,9 +1193,6 @@ more" link per part.
   about" / "Your answer about" / "Your tip for") + the puzzle, the player's own text, the items, the state line, then
   **Open** (question → its page, answer → its question's page at the answer, tip → the tips pane) and **Delete** -
   **never the question behind an own answer or its asker** (no hidden/masked rules to carry for that row).
-- **"Asked to you" keeps every card rule** on purpose (the same rows, only further back): an ask put off with "Not
-  now" cannot be found again here - a call for Jan if he wants such asks listed (relax only "dismissed" / "answered",
-  never the open-puzzle, deleted, block or masking rules).
 - **Deleted own entries leave the list** - unlike `/my-comments`, which keeps a deleted comment with a "Deleted" line;
   the data download still carries them until the 30-day prune.
 - **Delete** reuses `puzzle_qa_delete` (CSRF `puzzle_qa`, the kind's confirm, the apps' native destructive confirm)
@@ -1214,8 +1216,9 @@ questions, answers and tips are shown as Hidden Puzzler too." - chosen by `Playe
 
 **Tests:** `MyPuzzleQaTest` (own entries newest first and only the own; Delete of a tip and a question from the page
 with a stream Accept → 303 back; paging; "Asked to you" 30 days, past the card's 14, a private asker masked, a block
-either way takes the ask away, a feed mute (written through the card's "Hide" route) too, answered / dismissed asks left
-out; a secret puzzle's entries left out; guest → sign-in;
+either way takes the ask away, a feed mute (written through the card's "Hide" route) too, an answered ask left out, an
+ask put off with "Not now" and one after "Stop asking me" still listed, settled questions ("This helped" with its state
+item, 3 answers) still listed while the card retires them; a secret puzzle's entries left out; guest → sign-in;
 dark = 404 and no links in Edit profile or Customize feed; the help variant on and off), `PuzzleQaGateTest`, `PuzzleQaQueryBudgetTest`, the
 canaries (`HtmlEscapingCanaryTest` both parts, `PrivateProfileCanaryTest` the member's "Asked to you",
 `BlocklistCanaryTest` an ask that reached the blocker before the block).

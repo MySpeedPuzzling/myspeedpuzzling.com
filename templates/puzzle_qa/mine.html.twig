@@ -4,7 +4,7 @@
 {#
     "Your questions and tips" (docs/features/home-feed/phase-5-puzzle-qa.md "Your questions and tips", D-mine - the
     /my-comments precedent): "Asked to you" first (a few rows at most - the caps allow two asks a week - and the part that
-    waits for the player), then the player's own questions, answers and tips with Open and Delete. The Q&A pages' look
+    waits for the player; also an ask put off with "Not now" and one settled by others, "Has a helpful answer"), then the player's own questions, answers and tips with Open and Delete. The Q&A pages' look
     on every platform: an edge-to-edge white block on the grey band on a phone (web and apps), a white card with the soft
     shadow from 460 px; the apps push it like any page (class C - always fresh) and confirm Delete natively. Own rows show
     only the player's own words and the puzzle - never the question behind an own answer or its asker. A masked asker is
@@ -56,6 +56,9 @@
                                     <p class="qa-items">
                                         <time class="qa-time" datetime="{{ question.askedAt|date('c') }}" data-relative-time>{{ question.askedAt|ago }}</time>
                                         <span class="qa-item-meta"><i class="bi bi-chat-square-text" aria-hidden="true"></i><span>{{ question.answerCount > 0 ? 'puzzle_qa.answers_count'|trans({'%count%': question.answerCount}) : 'puzzle_qa.no_answers'|trans }}</span></span>
+                                        {%- if question.helpedAsker %}
+                                            <span class="qa-item-meta qa-helped"><i class="bi bi-check2" aria-hidden="true"></i><span>{{ 'puzzle_qa.has_helpful_answer'|trans }}</span></span>
+                                        {%- endif %}
                                     </p>
                                     <a class="stretched-link qa-row-link" href="{{ path('puzzle_qa_question', {puzzleId: question.puzzleId, questionId: question.questionId}) }}" data-controller="puzzle-qa-link" rel="nofollow" aria-labelledby="qa-asked-a-{{ question.questionId }}"><span class="visually-hidden">{{ 'puzzle_qa.open_question'|trans }}</span></a>
                                 </li>

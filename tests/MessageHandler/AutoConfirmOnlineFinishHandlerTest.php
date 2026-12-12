@@ -211,6 +211,125 @@ final class AutoConfirmOnlineFinishHandlerTest extends KernelTestCase
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->reviewRow()['reviewed_by_id']);
     }
 
+    public function testAfterKeepPuzzlingTheNextTapReplacesTheAutomaticResult(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $firstTapMs = $startMs + 900_000;
+        $firstTap = $this->finishTap($onlineEntry, $firstTapMs);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        self::assertSame(900, $this->officialRow()['result_seconds']);
+
+        // "Not complete? Keep puzzling" - and Finished again two minutes later
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $this->phoneEvent($onlineEntry, OnlineEventType::FinishButtonContinued, $firstTapMs + 20_000, ['eventId' => $firstTap]);
+        $secondTapMs = $startMs + 1_020_500;
+        $this->finishTap($onlineEntry, $secondTapMs);
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertSame(1020, $this->officialRow()['result_seconds']);
+        self::assertSame($secondTapMs, $this->reviewRow()['confirmed_moment_ms']);
+        self::assertNotNull($this->reviewRow()['auto_confirmed_at']);
+        self::assertNull($this->reviewRow()['reviewed_by_id']);
+
+        // A second delivery and the round's safety net change nothing more
+        $receipts = $this->receipts();
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertSame(1020, $this->officialRow()['result_seconds']);
+        self::assertSame($receipts, $this->receipts());
+    }
+
+    public function testWithoutKeepPuzzlingASecondTapNeverReplacesTheResult(): void
+    {
+        // An older page that sends no "Keep puzzling", or a tap from a second device: the first settled tap stays
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 900_000);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 1_020_000);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertSame(900, $this->officialRow()['result_seconds']);
+    }
+
+    public function testKeepPuzzlingThenTimeUpMakesTheReportedPiecesTheResult(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $tapMs = $startMs + 900_000;
+        $tap = $this->finishTap($onlineEntry, $tapMs);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        self::assertSame(900, $this->officialRow()['result_seconds']);
+
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $this->phoneEvent($onlineEntry, OnlineEventType::FinishButtonContinued, $tapMs + 15_000, ['eventId' => $tap]);
+        $this->endOnlineRound();
+        // Time is up: 997 pieces placed is what they report (the measure "placed" needs no piece count)
+        $this->phoneEvent($onlineEntry, OnlineEventType::TimeUpPieces, TestClock::timestamp() * 1000, ['pieces' => 997, 'measure' => 'placed']);
+        $onlineEntry->reportedPieces = 997;
+        $onlineEntry->reportedMeasure = OnlineUnfinishedMeasure::PiecesPlaced;
+        $this->entityManager()->flush();
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertNull($this->officialRow()['result_seconds']);
+        self::assertSame(997, $this->officialRow()['result_pieces_placed']);
+        self::assertNotNull($this->reviewRow()['auto_confirmed_at']);
+    }
+
+    public function testATapFollowedByKeepPuzzlingBeforeItsConfirmationIsNeverConfirmed(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $tapMs = $startMs + 900_000;
+        $tap = $this->finishTap($onlineEntry, $tapMs);
+        $this->phoneEvent($onlineEntry, OnlineEventType::FinishButtonContinued, $tapMs + 12_000, ['eventId' => $tap]);
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertNull($this->officialRow()['result_seconds']);
+        self::assertSame('pending', $this->reviewRow()['review_status']);
+    }
+
+    public function testAnOrganisersCorrectionIsNeverReplacedByTheNextTap(): void
+    {
+        $this->confirmation(OnlineConfirmation::Automatic);
+        $startMs = $this->startOnlineRound();
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $tapMs = $startMs + 900_000;
+        $tap = $this->finishTap($onlineEntry, $tapMs);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        // The organiser typed another time at the results desk - the online entry still says "recorded automatically"
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: self::COMPETITION,
+            roundId: self::ROUND,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED),
+                field: RoundResultField::Result,
+                from: RoundEntryResult::finished(900),
+                to: RoundEntryResult::finished(1111),
+            )],
+        ));
+        $this->entityManager()->clear();
+
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $this->phoneEvent($onlineEntry, OnlineEventType::FinishButtonContinued, $tapMs + 20_000, ['eventId' => $tap]);
+        $this->finishTap($onlineEntry, $startMs + 1_020_000);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        self::assertSame(1111, $this->officialRow()['result_seconds']);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $this->officialRow()['result_entered_by_id']);
+    }
+
     public function testATapOfAnAutomaticRoundQueuesItsConfirmationAfterTheUndoWindow(): void
     {
         $this->confirmation(OnlineConfirmation::Automatic);

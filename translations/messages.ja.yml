@@ -11542,6 +11542,7 @@ online_rounds:
                 finish_candidate: "挙げた手を検出"
                 finish_button: "「完成」をタップ"
                 finish_button_undone: "タップを取り消し"
+                finish_button_continued: "未完成のため続行"
                 camera_lost: "カメラ中断"
                 camera_back: "カメラ復帰"
                 page_hidden: "ページ非表示"
@@ -16962,7 +16963,7 @@ event_wizard:
         participant_links_note: "{1}リストの1人にまだMySpeedPuzzlingのプロフィールが紐付いていません。紐付けリンクを配るか、候補を確認してください。|[0,Inf[リストの%count%人にまだMySpeedPuzzlingのプロフィールが紐付いていません。紐付けリンクを配るか、候補を確認してください。"
         join_link: "参加リンク - 共有しましょう"
         online_test_run: "テストをしてみましょう"
-        online_test_run_note: "スマートフォンで自分のリンクから参加登録し、ラウンドを「10秒後に開始」して「完成」をタップします。その後、ストップウォッチをリセットし、参加者シートからテスト用の登録を削除してください。"
+        online_test_run_note: "スマートフォンで自分のリンクから参加登録し、ラウンドを「10秒後に開始」して「完成」をタップします。このタップは本物の結果になるので、次の順で片付けてください：結果デスクでテスト結果を「結果なし」にし、ストップウォッチをリセット（結果のあるラウンドはリセットできません）、最後に参加者シートからテスト用の登録を削除します。"
         continue: "設定を続ける"
         continue_text: "この下書きはまだ完成していません。ウィザードで次のステップに進めます。"
         link:

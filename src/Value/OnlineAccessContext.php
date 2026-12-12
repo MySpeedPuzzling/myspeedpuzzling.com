@@ -34,6 +34,9 @@ final readonly class OnlineAccessContext
         public int $asOfMs,
         public null|CompetitionTeam $team = null,
         public bool $awaitsCaptain = false,
+        // The round ended while the participant was still puzzling and their end is not answered yet: it stays their
+        // page's round although another one is next (OnlineAccess::roundWithOpenEnd())
+        public bool $heldForEnd = false,
     ) {
     }
 }

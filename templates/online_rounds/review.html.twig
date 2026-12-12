@@ -47,6 +47,7 @@
          data-online-review-placeholder-value="{{ participant_placeholder }}"
          data-online-review-selected-value="{{ selected ?? '' }}"
          data-online-review-csrf-token-value="{{ csrf_token('official_results') }}"
+         data-online-review-camera-value="{{ online_round.cameraMode.value == 'none' ? 'false' : 'true' }}"
          data-online-review-texts-value="{{ include('online_rounds/review_texts.html.twig')|e('html_attr') }}">
         <script type="application/json" data-online-review-target="initialState">{{ state|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 

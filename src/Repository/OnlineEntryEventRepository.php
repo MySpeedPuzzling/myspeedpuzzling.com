@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryEventNotFound;
+use SpeedPuzzling\Web\Value\OnlineEventType;
 
 readonly final class OnlineEntryEventRepository
 {
@@ -80,6 +81,43 @@ readonly final class OnlineEntryEventRepository
         );
 
         return array_map(static fn (int|string $count): int => (int) $count, $counts);
+    }
+
+    /**
+     * The moments of the Finished taps a "Keep puzzling" (`finish.button.continued`, `{eventId}`) followed - from a moment
+     * on (the round's current run). The participant said those taps were not complete.
+     *
+     * @return list<int> client ms
+     */
+    public function continuedTapMoments(string $onlineEntryId, int $fromMs): array
+    {
+        if (!Uuid::isValid($onlineEntryId)) {
+            return [];
+        }
+
+        /** @var list<int|string> $moments */
+        $moments = $this->entityManager->getConnection()->fetchFirstColumn(
+            <<<SQL
+SELECT tap.client_ms
+FROM online_entry_event continued
+INNER JOIN online_entry_event tap
+    ON tap.online_entry_id = continued.online_entry_id
+    AND tap.id::text = lower(continued.payload->>'eventId')
+    AND tap.type = :tap
+WHERE continued.online_entry_id = :onlineEntryId
+    AND continued.type = :continued
+    AND tap.client_ms >= :fromMs
+SQL,
+            [
+                'onlineEntryId' => $onlineEntryId,
+                'fromMs' => $fromMs,
+                'tap' => OnlineEventType::FinishButton->value,
+                'continued' => OnlineEventType::FinishButtonContinued->value,
+            ],
+            ['fromMs' => ParameterType::INTEGER],
+        );
+
+        return array_map(static fn (int|string $moment): int => (int) $moment, $moments);
     }
 
     public function save(OnlineEntryEvent $event): void

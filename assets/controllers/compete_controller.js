@@ -123,6 +123,8 @@ const HEARTBEAT_MS = 15000;
 const RENDER_EVERY_MS = 50;
 // Not entered / no round yet: the state is looked at this often
 const SLOW_POLL_MS = 60000;
+// The state fetch of a page held on a round's open end (state `round.heldForEnd`, OnlineAccess::roundWithOpenEnd())
+const HELD_POLL_MS = 5000;
 // The longest single wait of the state-check timer (it re-plans itself)
 const MAX_TIMER_MS = 10 * 60 * 1000;
 // iOS mutes the camera for a moment on many occasions - logged as lost only when it lasts
@@ -593,6 +595,9 @@ export default class extends Controller {
         if (finish !== null) {
             finish.continued = true;
             this.saveProgress();
+            // The server learns it too: the tap stays as evidence, but it is not the finish - an automatic result gives way
+            // to the next tap or to the pieces at time-up, and a round that ends now still asks this page its end
+            this.record('finish.button.continued', { eventId: finish.eventId });
             this.render();
         }
     }
@@ -937,8 +942,8 @@ export default class extends Controller {
     }
 
     /**
-     * The next planned state fetch: 2 s before the start, 1 s after it and after the time limit; every minute while the
-     * page has no round or is not entered.
+     * The next planned state fetch: 2 s before the start, 1 s after it and after the time limit; every 5 s while held
+     * on a round's open end; every minute while the page has no round or is not entered.
      */
     scheduleStateCheck() {
         window.clearTimeout(this.stateCheckTimer);
@@ -953,6 +958,10 @@ export default class extends Controller {
 
         if (at !== null) {
             delay = at - serverNow;
+        } else if (this.state?.round?.heldForEnd === true) {
+            // Held on the end of a round that is over (the time's up question still open) while another round is next:
+            // asked again often, so the page moves on once the end is answered or the next countdown begins
+            delay = HELD_POLL_MS;
         } else if (!this.state?.round || !this.state?.entry) {
             delay = SLOW_POLL_MS;
         } else {

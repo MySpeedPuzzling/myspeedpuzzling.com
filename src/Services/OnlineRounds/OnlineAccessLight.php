@@ -29,7 +29,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   is committed (forget(), from online_link_regenerate - contract §6: this class holds the one definition of the key);
  *   a `device.ready` that hands the entry to another device deletes it too (ApiEventsController) - the old device
  *   learns it was taken over on its next beat. Anything else (a round that starts being the current one, a removed
- *   participant) shows within TTL_SECONDS.
+ *   participant) shows within TTL_SECONDS - for a page held on a round's open end (OnlineAccess::roundWithOpenEnd())
+ *   within HELD_FOR_END_TTL_SECONDS: the next round's countdown must reach it in time.
  * - per token, for GENERATION_TTL_SECONDS after a forget(): the link's cache generation (a random id). A lookup stores
  *   the generation it read before asking the database, and one stored under another generation is read again: a
  *   heartbeat that read the link while another device's `device.ready` was committing writes its (old) answer only
@@ -50,6 +51,8 @@ final readonly class OnlineAccessLight
 {
     public const string CACHE_KEY_PREFIX = 'online_access_light.';
     public const int TTL_SECONDS = 60;
+    // A link whose page is held on a round's open end - read again this often (a few statements, only in that window)
+    public const int HELD_FOR_END_TTL_SECONDS = 5;
     // Both hashes of a round ({stateHash, settingsHash}) - not the old key of the state hash alone: during a blue-green
     // deploy the previous release still reads that one as a string
     public const string ROUND_HASH_KEY_PREFIX = 'online_round_hashes.';
@@ -273,6 +276,13 @@ final readonly class OnlineAccessLight
             }
 
             $access = $this->onlineAccess->forToken($token);
+
+            // A page held on a round's open end (OnlineAccess::roundWithOpenEnd()) moves on as soon as the end is answered
+            // or the next round's countdown begins - its heartbeat must not wait TTL_SECONDS to name the next round
+            if ($access->heldForEnd) {
+                $item->expiresAfter(self::HELD_FOR_END_TTL_SECONDS);
+            }
+
             $onlineEntry = $access->entry === null ? null : $this->onlineEntryRepository->ofEntry($access->entry->id->toString());
 
             // The round's hashes from the rows just read - the heartbeat asking for them next costs no statement

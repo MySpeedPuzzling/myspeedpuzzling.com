@@ -3154,7 +3154,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
   never kept, so no `REVISIT_ROUTES` refresh) - accepted 2026-12-07
 
 ## API v1 competition management (docs/features/api/README.md "Competition management")
-- [ ] Every PAT can manage the competitions its player organises (PATs carry no scopes) - decide whether PATs get scopes, or a per-token "may manage competitions" switch
+- [x] PATs carry no scopes on purpose (Jan, 2026-12-12): a personal token may do what its player can do on the website and nothing more - `ManagedCompetitionAccess` uses the organiser pages' `canEditCompetition()` (admin rights are never carried by a token)
 - [ ] A rate limit for the management actions (none today, like every v1 write) - only if a client misbehaves
 - [ ] The client confirms the puzzle ids, not the reveal scope (how far each comes out) nor the stopwatch state the website's hash covers - add a `reveal_confirmation` echo of `stopwatchStartHash()` if an organiser needs the exact website semantics
 - [ ] Existing OAuth2 clients need `competitions:write` granted (admin) before they can ask for it

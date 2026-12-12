@@ -79,4 +79,21 @@ class ScreenMotionTest {
         assertFalse(ScreenMotion.sameLocation("https://x/en/hub", "https://x/en/puzzle"))
         assertFalse(ScreenMotion.sameLocation(null, "https://x/en/puzzle"))
     }
+
+    /**
+     * ANDROID-9 (2026-12-12): a screen Android restores after it ended the app in the background is created before
+     * Hotwire sets its navigator - asking for the navigator's name there crashed the app on every such return
+     */
+    @Test
+    fun aRestoredScreenNeverAsksForItsNavigator() {
+        val entry = ScreenMotion.entryFor(restored = true, navigatorName = { throw UninitializedPropertyAccessException("lateinit property navigator has not been initialized") }, location = "https://example.test/en/puzzle")
+        assertEquals(null, entry)
+    }
+
+    @Test
+    fun aFreshScreenAsksForItsNavigatorOnce() {
+        var asked = 0
+        ScreenMotion.entryFor(restored = false, navigatorName = { asked++; "home" }, location = "https://example.test/en/puzzle")
+        assertEquals(1, asked)
+    }
 }

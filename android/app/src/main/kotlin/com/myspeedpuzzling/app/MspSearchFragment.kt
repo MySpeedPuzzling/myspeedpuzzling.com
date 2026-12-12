@@ -49,7 +49,7 @@ class MspSearchFragment : HotwireWebFragment() {
     // A full-screen modal: it rises along the vertical shared axis and goes back down (ScreenMotion), not Hotwire's tweens
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ScreenMotion.arriving(this, navigator.configuration.name, location, modal = true, restored = savedInstanceState != null)
+        ScreenMotion.arriving(this, { navigator.configuration.name }, location, modal = true, restored = savedInstanceState != null)
     }
 
     override fun customNavigationOptions(

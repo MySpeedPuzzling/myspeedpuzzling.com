@@ -98,7 +98,8 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         super.onCreate(savedInstanceState)
         ScreenMotion.arriving(
             fragment = this,
-            navigatorName = navigator.configuration.name,
+            // Read only for a screen created fresh: a restored one has no navigator yet here (ScreenMotion.arriving)
+            navigatorName = { navigator.configuration.name },
             location = location,
             modal = pathProperties.context == PresentationContext.MODAL,
             restored = savedInstanceState != null,

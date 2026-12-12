@@ -2326,6 +2326,12 @@ leading ☰ or the drawer to a build that would draw it wrong.
   `customNavigationOptions` at all - unchanged. A pushed screen has no predictive-back preview (the system's chevron,
   then the pop runs on release): Hotwire's activity Back callback (`HotwireActivityDelegate`) only calls
   `navigator.pop()` and takes no progress - a preview needs a Hotwire change.
+  **Never read `navigator` in a web screen's `onCreate`**: a screen Android restores after it ended the app in the
+  background is created inside Hotwire's `NavigatorHost.onCreate`, before the host sets its navigator. Builds 1377 and
+  1396 read the navigator's name there for the entry motion and crashed on every such return (Sentry ANDROID-9,
+  2026-12-12, reproduced on the emulator by killing the backgrounded debug app with `run-as … kill -9` and opening it
+  again); `ScreenMotion.arriving` now takes the name as a function asked only for a screen created fresh
+  (`ScreenMotionTest`).
 - The drawer's own motion: opening, a scrim tap and closing on a link (Hotwire pops the dialog entry → `dismiss()`) use
   the window's animations (`Animation.Material3.SideSheetDialog.Left`), scaled by the system. Back is the exception:
   Material 1.12 slides the sheet out with ViewDragHelper's scroller (`SideSheetBehavior.setState(STATE_HIDDEN)` - API 33,

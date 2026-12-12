@@ -22,6 +22,7 @@ readonly final class StatisticsRecords
         public int $busiestDaySeconds,
         public null|string $mostSolvedPuzzleId,
         public null|string $mostSolvedPuzzleName,
+        public null|string $mostSolvedPuzzleImage,
         public int $mostSolvedCount,
         public int $distinctPuzzles,
         public int $solvedAgain,

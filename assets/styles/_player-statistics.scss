@@ -766,10 +766,27 @@ button.pstats-chip {
 
 .pstats-best__link {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
     min-width: 0;
     color: inherit;
     text-decoration: none;
+}
+
+// The puzzle's picture, cropped to a square like the other result lists (my_activity)
+.pstats-best__thumb {
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: .5rem;
+    background: $pstats-line;
+    object-fit: cover;
+}
+
+.pstats-best__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .pstats-best__name {
@@ -882,6 +899,32 @@ button.pstats-chip {
     font-size: .75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+// "Most solved puzzle": its picture next to the count and the name, the whole of it one link
+.pstats-record__puzzle {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-width: 0;
+    margin-top: .125rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.pstats-record__thumb {
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: .375rem;
+    background: $pstats-line;
+    object-fit: cover;
+}
+
+.pstats-record__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 // --- Free view: top three, lock lines, "More with membership" --------------------------------------------------------

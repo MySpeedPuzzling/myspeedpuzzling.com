@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\HiddenResultRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidHiddenUntil;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Query\GetHiddenUntilRounds;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
@@ -197,10 +198,19 @@ readonly final class AddFormHiddenUntil
 
     /**
      * The words of the flash after a save: "Hidden until Sat 14 Dec, 10:00" in the zone it was chosen in, or "until
-     * <event> – <round> starts" - the round's words read here, never taken from the request. Never throws.
+     * <event> – <round> starts" - the round's words read here, never taken from the request. A secret round puzzle
+     * whose reveal comes later (or has no moment yet): "until the puzzle is revealed" (§8). Never throws.
      */
-    public function savedMessage(HiddenUntil $hiddenUntil): string
+    public function savedMessage(HiddenUntil $hiddenUntil, null|PuzzleNotRevealedYet $pendingReveal = null): string
     {
+        if ($pendingReveal !== null && HiddenUntil::waitsForReveal($hiddenUntil->releaseAt, $pendingReveal->revealsAt)) {
+            return $pendingReveal->revealsAt === null
+                ? $this->translator->trans('hidden_results.flash.saved_reveal_manual')
+                : $this->translator->trans('hidden_results.flash.saved_reveal', [
+                    '%moment%' => $this->hiddenUntilLabel->format($pendingReveal->revealsAt, $pendingReveal->timezone),
+                ]);
+        }
+
         if ($hiddenUntil->roundId !== null) {
             try {
                 $round = $this->competitionRoundRepository->get($hiddenUntil->roundId);

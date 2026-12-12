@@ -482,17 +482,25 @@ final class PuzzleAddController extends AbstractController
 
         // A secret competition puzzle takes nothing personal before its reveal - not even from its organisers, who see
         // it: told up front, and a submit is refused on the form with everything typed and its photos kept
-        // (SecretPuzzleAccess; whoever may not see it got a 404 above, or gets one from the handler)
+        // (SecretPuzzleAccess; whoever may not see it got a 404 above, or gets one from the handler). The one way
+        // through for them: "Don't show this result yet" - saved hidden, shown no earlier than the reveal
+        // (docs/features/hidden-results.md §8; SaveHiddenResultHandler checks again)
         $secretPuzzleNotice = null;
+        $pendingReveal = null;
         $chosenPuzzleId = is_string($data->puzzle) && Uuid::isValid($data->puzzle) ? $data->puzzle : $activePuzzle?->puzzleId;
 
         if ($chosenPuzzleId !== null) {
             try {
                 $this->secretPuzzleAccess->assertWritableByViewer($chosenPuzzleId);
             } catch (PuzzleNotRevealedYet $refusal) {
-                $secretPuzzleNotice = $this->secretPuzzleRefusalMessage->timesAfterReveal($refusal);
+                $pendingReveal = $refusal;
+                $secretPuzzleNotice = $this->addFormHiddenUntil->isEnabled()
+                    ? $this->secretPuzzleRefusalMessage->savedHiddenUntilReveal($refusal)
+                    : $this->secretPuzzleRefusalMessage->timesAfterReveal($refusal);
 
-                if ($addTimeForm->isSubmitted()) {
+                $savedHidden = $data->mode !== PuzzleAddMode::Collection && $this->addFormHiddenUntil->isRequested($request);
+
+                if ($addTimeForm->isSubmitted() && $savedHidden === false) {
                     $addTimeForm->get('puzzle')->addError(new FormError($this->secretPuzzleRefusalMessage->notRevealedYet($refusal)));
                 }
             }
@@ -696,6 +704,7 @@ final class PuzzleAddController extends AbstractController
                     $paceCheck !== null && $paceConfirmed ? SuspiciousTimeFormCheck::confirmedExpectation($paceCheck->assessment) : null,
                     $officialEntry?->roundId,
                     $hiddenUntilCheck->hiddenUntil,
+                    $pendingReveal,
                 ) : match ($mode) {
                     PuzzleAddMode::SpeedPuzzling => $this->handleSpeedPuzzling(
                         $data,
@@ -1009,6 +1018,8 @@ final class PuzzleAddController extends AbstractController
         null|int $paceConfirmedExpectedSeconds,
         null|string $officialRoundId,
         HiddenUntil $hiddenUntil,
+        // A secret round puzzle the player sees - the flash says it waits for the reveal (§8)
+        null|PuzzleNotRevealedYet $pendingReveal = null,
     ): Response {
         assert($data->puzzle !== null);
 
@@ -1057,7 +1068,7 @@ final class PuzzleAddController extends AbstractController
             stopwatchId: $speed ? $stopwatchId : null,
         ));
 
-        $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil));
+        $this->addFlash('success', $this->addFormHiddenUntil->savedMessage($hiddenUntil, $pendingReveal));
 
         return $this->redirectToRoute('my_profile', ['_fragment' => 'hidden-results']);
     }

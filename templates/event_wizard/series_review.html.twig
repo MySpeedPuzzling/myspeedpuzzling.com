@@ -23,7 +23,7 @@
             </div>
             <p class="mb-1">
                 {{ 'event_wizard_series.review.series'|trans }}
-                · {{ series.isOnline ? 'competition.form.event_type_online'|trans : (series.location ?? '') }}{% if series.locationCountryCode is not null %} <span class="fi fi-{{ series.locationCountryCode.name }}"></span>{% endif %}
+                · {{ series.isOnline ? 'competition.form.event_type_online'|trans : (series.location ?? '') }}{% if series.locationCountryCode is not null %}<span class="visually-hidden">{{ series.isOnline or series.location is not empty ? ', ' }}{{ series.locationCountryCode.localizedName(app.request.locale) }}</span> <span class="fi fi-{{ series.locationCountryCode.name }}" aria-hidden="true"></span>{% endif %}
             </p>
             {% if series.organization is not null %}
                 <p class="small text-muted mb-0">{{ 'event_wizard.basics.under'|trans({'%organization%': series.organization.name}) }}</p>

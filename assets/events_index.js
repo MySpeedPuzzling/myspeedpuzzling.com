@@ -304,10 +304,72 @@ export function fillArchiveLine(templateRoot, entry, { locale, withYear = false,
     const place = slot('place');
 
     if (place) {
-        place.textContent = entry.sc === 'online' ? onlineLabel : String(entry.p ?? '');
+        place.replaceChildren(placeElement(line.ownerDocument, placeParts(entry, onlineLabel, locale)));
     }
 
     return line;
+}
+
+/**
+ * What a line's place shows - like event_parts/_place.html.twig and events/_search_results.html.twig: the flag of the
+ * entry's country (`c`, also for an online entry) and the place label, or "Online" with the country's name for screen
+ * readers only (the flag is aria-hidden, never the only sign of the country).
+ *
+ * @returns {{online: boolean, flag: string|null, text: string, hidden: string|null}}
+ */
+export function placeParts(entry, onlineLabel, locale) {
+    const online = entry.sc === 'online';
+    const flag = entry.c ? String(entry.c) : null;
+
+    return {
+        online,
+        flag,
+        text: online ? onlineLabel : String(entry.p ?? ''),
+        hidden: online && flag !== null ? countryName(flag, locale) : null,
+    };
+}
+
+/**
+ * A country's name in the page's language ("ca" → "Canada" / "Kanada"), null when the browser cannot tell
+ */
+export function countryName(code, locale) {
+    try {
+        return new Intl.DisplayNames([locale], { type: 'region' }).of(String(code).toUpperCase()) ?? null;
+    } catch {
+        return null;
+    }
+}
+
+// `<span class="ev-place[ ev-place-online]">[flag]<span class="ev-place-city">Label</span></span>` /
+// `…[flag]Online<span class="visually-hidden">, Canada</span></span>` - the server's markup, built without innerHTML
+function placeElement(doc, { online, flag, text, hidden }) {
+    const wrap = doc.createElement('span');
+    wrap.className = online ? 'ev-place ev-place-online' : 'ev-place';
+
+    if (flag !== null) {
+        const icon = doc.createElement('span');
+        icon.className = `fi fi-${flag} ev-flag`;
+        icon.setAttribute('aria-hidden', 'true');
+        wrap.append(icon);
+    }
+
+    if (online) {
+        wrap.append(text);
+
+        if (hidden) {
+            const name = doc.createElement('span');
+            name.className = 'visually-hidden';
+            name.textContent = `, ${hidden}`;
+            wrap.append(name);
+        }
+    } else {
+        const label = doc.createElement('span');
+        label.className = 'ev-place-city';
+        label.textContent = text;
+        wrap.append(label);
+    }
+
+    return wrap;
 }
 
 /**

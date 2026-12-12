@@ -996,21 +996,8 @@ export default class extends Controller {
             this.setText(date, formatDays(entry, this.locale, withYear));
         }
 
-        // The place with its flag, like the server's lines
+        // The place with its flag (fillArchiveLine(), like the server's lines)
         const place = slot('place');
-
-        if (place && entry.sc !== 'online' && entry.c) {
-            const wrap = document.createElement('span');
-            wrap.className = 'ev-place';
-            const flag = document.createElement('span');
-            flag.className = `fi fi-${entry.c} ev-flag`;
-            flag.setAttribute('aria-hidden', 'true');
-            const label = document.createElement('span');
-            label.className = 'ev-place-city';
-            label.textContent = entry.p ?? '';
-            wrap.append(flag, label);
-            place.replaceChildren(wrap);
-        }
 
         if (place) {
             place.removeAttribute('data-slot');

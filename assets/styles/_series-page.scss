@@ -139,6 +139,11 @@ a.ev-next-title {
         overflow: visible;
     }
 
+    // "[flag] Online" has nothing to wrap - the flag never stays behind at a line's end
+    .ev-place-online {
+        white-space: nowrap;
+    }
+
     .ev-place-city + .ev-place-country {
         margin-left: 0;
     }

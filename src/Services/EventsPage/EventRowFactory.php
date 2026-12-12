@@ -339,15 +339,18 @@ readonly final class EventRowFactory
 
     /**
      * The city is left out when the location already holds the country's name (localised or English) - then the
-     * country shows alone. $folds remembers the folds while a page is built (the same cities and country names repeat).
+     * country shows alone. An online occurrence has no city and keeps its country (its flag next to "Online").
+     * $folds remembers the folds while a page is built (the same cities and country names repeat).
      */
     public static function place(bool $isOnline, null|string $location, null|CountryCode $country, string $locale, null|SearchTextFolds $folds = null): Place
     {
-        if ($isOnline) {
-            return new Place(null, null, null, true);
-        }
-
         $countryName = $country?->localizedName($locale);
+
+        // Online: no city, the country (when set) shows as its flag next to "Online" - e.g. an event only residents of
+        // that country may enter
+        if ($isOnline) {
+            return new Place(null, $countryName, $country, true);
+        }
         $city = $location !== null && trim($location) !== '' ? trim($location) : null;
 
         if ($city !== null && $country !== null) {

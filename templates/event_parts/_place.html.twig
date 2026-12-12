@@ -1,8 +1,14 @@
-{# `[flag] City, Country` or "Online" (owner: workstream A). Variables: place (Place)
+{# `[flag] City, Country` or `[flag] Online` (owner: workstream A). Variables: place (Place)
    The city shortens with an ellipsis, the country always shows in full; the flag is never the only sign of it.
-   The comma ends the city's part (cut with it when the city shortens) - never a lone " ," after the ellipsis (FU-R2). #}
+   The comma ends the city's part (cut with it when the city shortens) - never a lone " ," after the ellipsis (FU-R2).
+   Online with a country (e.g. an event only that country's residents may enter): its flag before "Online", the
+   country's name for screen readers only - flag and word never part (one nowrap box). #}
 {% if place.isOnline -%}
-    <span class="ev-place ev-place-online">{{ 'events_page.place.online'|trans }}</span>
+    <span class="ev-place ev-place-online">
+        {%- if place.countryCode %}<span class="fi fi-{{ place.countryCode.name }} ev-flag" aria-hidden="true"></span>{% endif -%}
+        {{ 'events_page.place.online'|trans }}
+        {%- if place.country %}<span class="visually-hidden">, {{ place.country }}</span>{% endif -%}
+    </span>
 {%- elseif place.city or place.country -%}
     <span class="ev-place">
         {%- if place.countryCode %}<span class="fi fi-{{ place.countryCode.name }} ev-flag" aria-hidden="true"></span>{% endif -%}

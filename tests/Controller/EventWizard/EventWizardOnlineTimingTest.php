@@ -48,7 +48,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         // Review's line: the place, then its flag after a comma
         $this->database()->executeStatement("UPDATE competition SET location_country_code = 'cz' WHERE id = :id", ['id' => $competitionId]);
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        self::assertStringEndsWith('· Library, Brno,', $this->reviewSummary($crawler));
+        self::assertStringEndsWith('· Library, Brno, Czechia', $this->reviewSummary($crawler), 'the country named for screen readers');
         self::assertCount(1, $crawler->filter('[data-event-wizard-review-summary] .fi.fi-cz'));
     }
 
@@ -97,10 +97,18 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         // Review lists it; coming back it is a line with "Manage" - never switched off from here
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertSelectorTextContains('[data-event-wizard-review-extra="online_timing"]', 'Online timing on 1 round · Simple timer · join link on');
-        // The summary line ends with "Online event" - no stray comma after it (the country only sets the clock)
-        self::assertStringEndsWith('· Online event', $this->reviewSummary($this->browser->getCrawler()));
-        self::assertSelectorNotExists('[data-event-wizard-review-summary] .fi');
+        // "Online event" with its country's flag after it, like the public pages show it next to "Online" (the
+        // country named for screen readers only)
+        self::assertStringEndsWith('· Online event, Czechia', $this->reviewSummary($this->browser->getCrawler()));
+        self::assertSelectorExists('[data-event-wizard-review-summary] .fi.fi-cz[aria-hidden="true"]');
+
+        // Without a country the line ends with "Online event" - no stray comma after it
+        $this->database()->executeStatement('UPDATE competition SET location_country_code = NULL WHERE id = :id', ['id' => $competitionId]);
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        self::assertStringEndsWith('· Online event', $this->reviewSummary($crawler));
+        self::assertCount(0, $crawler->filter('[data-event-wizard-review-summary] .fi'));
         self::assertSelectorNotExists('[data-event-wizard-review-extra="none"]');
+        $this->database()->executeStatement("UPDATE competition SET location_country_code = 'cz' WHERE id = :id", ['id' => $competitionId]);
 
         $crawler = $this->browser->request('GET', $this->url($competitionId));
         self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineTiming]"]');

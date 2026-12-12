@@ -25,7 +25,7 @@
                                 <div class="small text-muted">
                                     {{ ('event_wizard_backfill.matches.kind_' ~ match.kind)|trans }}
                                     {% if match.dateFrom is not null %} · {{ match.dateFrom|events_date('yMMMd') }}{% endif %}
-                                    {% if match.isOnline %} · {{ 'competition.form.event_type_online'|trans }}{% elseif match.countryCode is not null or match.location is not null %} · {% if match.countryCode is not null %}<span class="fi fi-{{ match.countryCode.name }} me-1"></span>{% endif %}{{ match.location }}{% endif %}
+                                    {% if match.isOnline %} · <span class="text-nowrap">{% if match.countryCode is not null %}<span class="fi fi-{{ match.countryCode.name }} me-1" aria-hidden="true"></span>{% endif %}{{ 'competition.form.event_type_online'|trans }}{% if match.countryCode is not null %}<span class="visually-hidden">, {{ match.countryCode.localizedName(app.request.locale) }}</span>{% endif %}</span>{% elseif match.countryCode is not null or match.location is not null %} · {% if match.countryCode is not null %}<span class="fi fi-{{ match.countryCode.name }} me-1"></span>{% endif %}{{ match.location }}{% endif %}
                                 </div>
                             </div>
                             {% if card.action == 'puzzles' %}

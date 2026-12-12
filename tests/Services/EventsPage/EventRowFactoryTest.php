@@ -267,6 +267,25 @@ final class EventRowFactoryTest extends TestCase
         return array_map(static fn (RowTag $tag): RowTagType => $tag->type, $tags);
     }
 
+    /**
+     * An online occurrence keeps its country - `[flag] Online` (e.g. an event only that country's residents may
+     * enter); never a city, whatever the location says
+     */
+    public function testAnOnlinePlaceKeepsItsCountryButNeverACity(): void
+    {
+        $canada = EventRowFactory::place(true, 'Toronto', CountryCode::ca, 'de');
+        self::assertTrue($canada->isOnline);
+        self::assertNull($canada->city);
+        self::assertSame(CountryCode::ca, $canada->countryCode);
+        self::assertSame('Kanada', $canada->country);
+
+        $nowhere = EventRowFactory::place(true, null, null, 'en');
+        self::assertTrue($nowhere->isOnline);
+        self::assertNull($nowhere->city);
+        self::assertNull($nowhere->country);
+        self::assertNull($nowhere->countryCode);
+    }
+
     private static function now(): DateTimeImmutable
     {
         return new DateTimeImmutable(self::NOW, new DateTimeZone('UTC'));

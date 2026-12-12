@@ -150,7 +150,8 @@
                                     {%- set dates = event.dateFrom|format_date('medium') ~ (event.dateTo is not null and event.dateTo|date('Y-m-d') != event.dateFrom|date('Y-m-d') ? ' – ' ~ event.dateTo|format_date('medium') : '') -%}
                                     {{ event.isUpcoming ? 'site_search.events.upcoming'|trans ~ ' · ' ~ dates : dates ~ ' · ' ~ 'site_search.events.results'|trans }}
                                 {%- endif -%}
-                                {%- if event.isOnline %} · {{ 'site_search.events.online'|trans }}
+                                {#- Online with a country: its flag before the word (event_parts/_place.html.twig), the name for screen readers -#}
+                                {%- if event.isOnline %} · <span class="text-nowrap">{% if event.countryCode %}<span class="fi fi-{{ event.countryCode.name }} ss-flag" aria-hidden="true"></span> {% endif %}{{ 'site_search.events.online'|trans }}{% if event.countryCode %}<span class="visually-hidden">, {{ event.countryCode.localizedName(app.request.locale) }}</span>{% endif %}</span>
                                 {%- elseif event.location or event.countryCode %} · {% if event.countryCode %}<span class="fi fi-{{ event.countryCode.name }} ss-flag" aria-hidden="true"></span> {% endif %}{{ event.location ?? event.countryCode.localizedName(app.request.locale) }}{% endif -%}
                             </span>
                         </span>

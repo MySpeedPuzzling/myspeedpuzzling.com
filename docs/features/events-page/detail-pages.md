@@ -51,7 +51,7 @@ Everything below is built from the events page's parts, moved to shared names (`
 | Archive line (date · name · Results · place) | the series page's past, by year |
 | Follow star (stateless CSRF, flips in place) | in a labelled variant in every page header |
 | ⋯ button + the lazily loaded menu (`event_manage_menu`) | page headers, series rows |
-| Place (`[flag] City, Country` / "Online") | header facts, rows, lines |
+| Place (`[flag] City, Country` / `[flag] Online` - the flag only when the online event has a country) | header facts, rows, lines |
 
 `OccurrenceDates` stays the one dating rule: the series page lists the occurrences of `GetEventOccurrences` (filtered
 to the series), the timeline groups rounds into the same sessions, and the JSON-LD dates come from it.

@@ -30,8 +30,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * in Instagram's bars of a Story (top SAFE_TOP, bottom SAFE_BOTTOM px), every text in a font that has its glyphs, every
  * text inside its box, every text ≥ 4.5:1 against the background sampled next to it - the Colour style's white on
  * coral ≥ 3:1 (COLOUR_CONTRAST, large text's floor; so there no white text lighter than SemiBold) - for every tier in
- * every locale and every style, plus the hard names (long, private, CJK), pale covers
+ * every locale, every style on both cards, plus the hard names (long, private, CJK), pale covers
  * under white ink (From my puzzles) and the pictures that make the files big (noisy covers, the worst case for JPEG).
+ *
+ * Each image check renders, encodes and decodes a whole card, so the matrices cover each axis where it matters instead of
+ * every combination: the texts' layout depends on the locale, the tier and the small text's weight (SemiBold in Colour
+ * only - the widest lines), the background and contrast on the style.
  */
 final class PuzzledCardRendererTest extends KernelTestCase
 {
@@ -41,6 +45,9 @@ final class PuzzledCardRendererTest extends KernelTestCase
     private const string LONGER_NAME = 'Maximiliane Alexandra Konstanze Wilhelmine Friederike von Hohenzollern-Sigmaringen-Veringen der Große';
 
     private static null|string $emblemDirectory = null;
+
+    /** @var list<string> */
+    private static array $noisyCovers = [];
 
     public static function setUpBeforeClass(): void
     {
@@ -111,12 +118,24 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
+     * Every tier in Colour - the only style whose small text is SemiBold (palette 'small'), so its lines are the widest:
+     * Light, Dark and From my puzzles lay the texts out alike - and every other style once, for its background and
+     * contrast (From my puzzles with its mosaic twice). Each image costs a full render and decode, so the matrix is not
+     * every tier in every style (2026-12-12, docs/ci-pipeline.md "Test suite speed").
+     *
      * @return iterable<string, array{PuzzledTier, PuzzledCardStyle}>
      */
     public static function tiersAndStyles(): iterable
     {
+        $others = [
+            PuzzledTier::Full->value => PuzzledCardStyle::Light,
+            PuzzledTier::Short->value => PuzzledCardStyle::Dark,
+            PuzzledTier::Single->value => PuzzledCardStyle::Covers,
+            PuzzledTier::Community->value => PuzzledCardStyle::Covers,
+        ];
+
         foreach (PuzzledTier::cases() as $tier) {
-            foreach (PuzzledCardStyle::cases() as $style) {
+            foreach ([PuzzledCardStyle::Colour, $others[$tier->value]] as $style) {
                 yield "{$tier->value}, {$style->value}" => [$tier, $style];
             }
         }
@@ -827,17 +846,17 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * Every locale's longest why line in every style, and the tallest identity row: fr event_regular, whose name takes
-     * two lines ("Habitué / des événements")
+     * Every locale's longest why line in Colour - the only style whose small text is SemiBold, so its lines are the
+     * widest (Light, Dark and From my puzzles lay the texts out alike) - and the tallest identity row (fr event_regular,
+     * whose name takes two lines: "Habitué / des événements") in every style, for their backgrounds, contrast, safe
+     * zones and file sizes (From my puzzles with 9 noisy covers)
      *
      * @return iterable<string, array{string, PuzzledCardStyle, null|PuzzledPersonality}>
      */
     public static function localesAndStyles(): iterable
     {
         foreach (self::LOCALES as $locale) {
-            foreach (PuzzledCardStyle::cases() as $style) {
-                yield "{$locale}, {$style->value}" => [$locale, $style, null];
-            }
+            yield "{$locale}, colour" => [$locale, PuzzledCardStyle::Colour, null];
         }
 
         foreach (PuzzledCardStyle::cases() as $style) {
@@ -988,24 +1007,23 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * Noise is the worst case for both encoders - real covers come out smaller
+     * Noise is the worst case for both encoders - real covers come out smaller. Made once per process: a plasma with
+     * noise took ~0.2 s, and the image checks asked for 9 of them per card - a third of this class's time.
      *
      * @return list<string>
      */
     private static function noisyCovers(int $count): array
     {
-        $covers = [];
-
-        for ($index = 0; $index < $count; $index++) {
+        while (count(self::$noisyCovers) < $count) {
             $cover = new Imagick();
             $cover->newPseudoImage(1000, 750, 'plasma:fractal');
             $cover->addNoiseImage(Imagick::NOISE_GAUSSIAN);
             $cover->setImageFormat('jpeg');
-            $covers[] = $cover->getImageBlob();
+            self::$noisyCovers[] = $cover->getImageBlob();
             $cover->clear();
         }
 
-        return $covers;
+        return array_slice(self::$noisyCovers, 0, $count);
     }
 
     private static function decoded(PuzzledCardImage $image, int $width, int $height): Imagick

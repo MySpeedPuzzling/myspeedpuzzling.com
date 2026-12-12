@@ -118,6 +118,13 @@
                 {% endif %}
             </div>
         {% endif %}
+
+        {# A pair/team result: what was predicted for it + the next try together (D6, docs/features/pair-team-predictions/README.md) #}
+        {% if is_timed_group ?? false %}
+            <div class="recap-layout-more">
+                {{ include('added_time_recap/_group_prediction_summary.html.twig') }}
+            </div>
+        {% endif %}
     </div>
     {%~ if is_native_app() and native_bridge_component('haptic') %}
         {# The apps' haptic tap for the saved time (native_haptic_controller.js, docs/features/mobile-apps/native-chrome.md WP17) #}

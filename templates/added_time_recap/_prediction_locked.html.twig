@@ -1,0 +1,30 @@
+{# The recap's locked prediction teaser for players without membership - made-up numbers behind the blur, never real ones
+   (solo: _performance_summary.html.twig, pair/team: _group_prediction_summary.html.twig) #}
+<div class="recap-prediction recap-prediction--locked mb-3" data-testid="recap-prediction-locked">
+    <p class="recap-prediction__eyebrow">{{ 'recap_prediction.eyebrow.plain'|trans }}</p>
+    <div class="position-relative">
+        <div class="recap-prediction__blur" aria-hidden="true">
+            <div class="recap-prediction__head">
+                <span class="recap-prediction__badge recap-prediction__badge--mint"><i class="bi bi-bullseye"></i></span>
+                <span class="recap-prediction__headline">{{ 'recap_prediction.headline.inside'|trans }}</span>
+            </div>
+            <p class="recap-prediction__detail">{{ 'recap_prediction.detail.inside'|trans({'%time%': '35:22', '%range%': '31–36 min'}) }}</p>
+            <div class="recap-prediction__bar">
+                <div class="recap-prediction__track"></div>
+                <div class="recap-prediction__band80" style="left: 14%; width: 72%;"></div>
+                <div class="recap-prediction__band50" style="left: 32%; width: 34%;"></div>
+                <div class="recap-prediction__dot recap-prediction__dot--mint" style="left: 58%;"><span class="recap-prediction__dot-label">35:22</span></div>
+            </div>
+        </div>
+        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center">
+            <button
+                class="btn btn-outline-secondary bg-white btn-sm px-3 fs-sm shadow-custom text-wrap"
+                data-bs-toggle="modal"
+                data-bs-target="#membersExclusiveModal"
+            >
+                <i class="ci-locked me-1"></i>
+                {{ 'membership.members_exclusive_button'|trans }}
+            </button>
+        </div>
+    </div>
+</div>

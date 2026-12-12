@@ -11993,7 +11993,7 @@ insights:
             own_time: "Aus deinem eigenen Tempo."
         for_you_two: "≈ %time% für euch zwei"
         for_your_team: "≈ %time% für dein Team"
-        rough: "Eine grobe Schätzung · noch zu wenig gemeinsame Daten"
+        rough: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
         none: "Für diese Besetzung gibt es noch keine Schätzung."
         alone: "Allein ≈ %time%"
         empty:
@@ -19879,6 +19879,42 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
+    group:
+        eyebrow:
+            pair: "Vorhersage · ihr zwei"
+            team: "Vorhersage · euer Team"
+            pair_other: "Vorhersage · dieses Paar"
+            team_other: "Vorhersage · dieses Team"
+        headline:
+            inside: "Genau in eurem gemeinsamen Tempo"
+            ahead: "%margin% vor eurem Fenster"
+            past: "Knapp über eurem Fenster"
+            past_far: "Diesmal ein härterer Brocken"
+        detail:
+            inside: "%time% liegt in eurem Fenster %range%."
+            ahead: "%time% schlägt euer Fenster %range%. Starke Teamarbeit."
+            past: "%margin% über %end%. Jede gemeinsame Zeit macht die nächste Vorhersage genauer."
+        rough:
+            headline:
+                inside: "Genau auf unserer groben Schätzung"
+                ahead: "%margin% schneller als unsere grobe Schätzung"
+                past: "%margin% über unserer groben Schätzung"
+            detail: "Wir haben ≈ %estimate% geschätzt - ihr habt %time% gebraucht."
+        rough_other:
+            headline:
+                inside: "Genau auf der groben Schätzung"
+                ahead: "%margin% schneller als die grobe Schätzung"
+                past: "%margin% über der groben Schätzung"
+            detail: "Geschätzt ≈ %estimate%, fertig in %time%."
+        rough_label: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
+        basis:
+            together: "Aus eurem gemeinsamen Ergebnis|Aus euren %count% gemeinsamen Ergebnissen"
+            members: "Aus dem eigenen Tempo jeder Person - noch zu wenige gemeinsame Ergebnisse"
+            own_time: "Aus eurer früheren gemeinsamen Zeit bei diesem Puzzle"
+        next_try:
+            label: "Euer nächster gemeinsamer Versuch"
+            rough: "eine grobe Schätzung"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline:

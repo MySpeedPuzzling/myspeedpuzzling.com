@@ -13,6 +13,11 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerPaceHistoryWriter;
+use Symfony\Component\Messenger\MessageBusInterface;
+use SpeedPuzzling\Web\Value\PredictorKind;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Message\FitPredictionModel;
+use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -43,7 +48,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * The WRITE_PATH_* constants are the request-only counts of each scenario measured
  * 2026-08-19 with the prediction switched off (PAT authentication included), so the
  * ceilings pin only what this feature adds: owner profile + the stored prediction for an
- * eligible request, owner profile at most otherwise, nothing for a group time. Since
+ * eligible request, owner profile at most otherwise, for a group time the add's frozen pair/team try (GROUP_SHOWN_PREDICTION) and its stored row. Since
  * prediction history (2026-09-30) every solo create also records its live prediction in
  * the handler - for everybody, members or not - which LIVE_PREDICTION_RECORDING covers.
  *
@@ -92,7 +97,13 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
      */
     private const int BACK_DATED_RECONSTRUCTION = 2 + 4 + 1;
 
-    /** GetSolvingTimePrediction::byTimeId - the response reads what the handler stored */
+    /**
+     * GroupShownPredictor in the add handler (pair-team-predictions README "As built (step 3)"): a savepoint pair + the
+     * one forward statement (GetLineUpEstimateInputs) - no INSERT when nothing is predicted (no fitted pair/team model)
+     */
+    private const int GROUP_SHOWN_PREDICTION = 2 + 1;
+
+    /** GetSolvingTimePrediction::byTimeId - the response reads what the handler stored (a pair/team: GetGroupShownPrediction) */
     private const int STORED_PREDICTION_QUERIES = 1;
 
     /**
@@ -282,10 +293,11 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
     }
 
     /**
-     * A group time is a duo/team discipline - predictions are solo-only on the
-     * website (the recap page shows none), so the response carries null.
+     * A pair/team time answers with its own frozen prediction (docs/features/pair-team-predictions/README.md "As built
+     * (step 3)") in the same object as solo - never a solo number. Here no pair/team model is fitted, so nothing was
+     * stored and every field is empty; the add itself is untouched.
      */
-    public function testGroupTimeGetsNoPrediction(): void
+    public function testGroupTimeWithoutAFittedPairModelGetsAnEmptyPrediction(): void
     {
         $browser = self::createClient();
         $this->authenticatePat($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -298,11 +310,68 @@ final class CreateSolvingTimePredictionEndpointTest extends WebTestCase
         ]);
 
         $this->assertResponseIsSuccessful();
-        $this->assertQueryCountAtMost($browser, self::WRITE_PATH_MEMBER_GROUP_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH, 'Member group create (PAT) - no profile, no prediction query');
+        $this->assertQueryCountAtMost(
+            $browser,
+            self::WRITE_PATH_MEMBER_GROUP_500_01 + self::DUPLICATE_GUARD_QUERIES + self::SAVE_TIME_DUPLICATE_DETECTION + self::BADGES_AND_XP_DISPATCHES + self::FEED_DISPATCH
+            + self::GROUP_SHOWN_PREDICTION + self::OWNER_PROFILE_QUERIES + self::STORED_PREDICTION_QUERIES,
+            'Member group create (PAT) - the frozen pair/team prediction tried, owner profile + the stored row read',
+        );
         $response = $this->decode($browser);
 
-        $this->assertNull($this->prediction($browser));
+        $prediction = $this->prediction($browser);
+        $this->assertNotNull($prediction);
+        $this->assertNull($prediction['predicted_seconds']);
+        $this->assertNull($prediction['range_low_seconds']);
+        $this->assertNull($prediction['personal_solve_count']);
+        $this->assertFalse($prediction['is_personalized']);
         $this->assertSame(1200, $response['time_seconds']);
+    }
+
+    /**
+     * With a fitted pair/team model the pair's add stores its prediction, and the response returns exactly that row
+     */
+    public function testGroupTimeGetsItsFrozenPrediction(): void
+    {
+        $browser = self::createClient();
+        $container = $browser->getContainer();
+        $container->get(PuzzleIntelligenceRecalculator::class)->recalculate();
+        $container->get(MessageBusInterface::class)->dispatch(new FitPredictionModel());
+        $container->get(MessageBusInterface::class)->dispatch(new FitGroupPredictionModel());
+        // The fixtures' few results fit no windows: give the stored fit some (nothing is stored without one)
+        $container->get(Connection::class)->executeStatement(
+            "UPDATE group_prediction_fit SET parameters = jsonb_set(jsonb_set(jsonb_set(parameters, '{quantiles}', '{\"all\": [-0.4, -0.15, 0.15, 0.4]}'), '{mean_absolute_z}', '{\"all\": 0.1}'), '{scale_bands}', '[]') WHERE model_version = 2",
+        );
+        $container->get(EntityManagerInterface::class)->clear();
+        $this->authenticatePat($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->post($browser, [
+            'puzzle_id' => PuzzleFixture::PUZZLE_1000_01,
+            'time' => '58:00',
+            'group_players' => ['#player1'],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $response = $this->decode($browser);
+        $prediction = $this->prediction($browser);
+        $this->assertNotNull($prediction);
+
+        /** @var Connection $database */
+        $database = $container->get(Connection::class);
+        /** @var array{predicted_seconds: int, range50_low: int, range50_high: int, range80_low: int, range80_high: int, basis: string}|false $row */
+        $row = $database->fetchAssociative(
+            'SELECT predicted_seconds, range50_low, range50_high, range80_low, range80_high, basis FROM solving_time_prediction WHERE time_id = :id AND predictor = :p',
+            ['id' => $response['time_id'], 'p' => PredictorKind::GroupShown->value],
+        );
+        $this->assertNotFalse($row, 'The add stored the pair\'s prediction');
+        $this->assertSame($row['predicted_seconds'], $prediction['predicted_seconds']);
+        $this->assertSame($row['basis'] === 'own_time', $prediction['is_personalized']);
+        $this->assertNull($prediction['personal_solve_count']);
+        $this->assertNull($prediction['last_time_seconds']);
+
+        if ($prediction['range_low_seconds'] !== null) {
+            $this->assertSame($row['range50_low'], $prediction['range_low_seconds']);
+            $this->assertSame($row['range80_high'], $prediction['range80_high_seconds']);
+        }
     }
 
     public function testOptedOutMemberGetsNoPrediction(): void

@@ -16,11 +16,14 @@ use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
+use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapGroupPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\ResultImageVersion;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
@@ -52,6 +55,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private ResultImageVersion $resultImageVersion,
         readonly private ResultCardPhoto $resultCardPhoto,
         readonly private RecapPredictionCards $recapPredictionCards,
+        readonly private RecapGroupPredictionCards $recapGroupPredictionCards,
     ) {
     }
 
@@ -122,6 +126,24 @@ final class AddedTimeRecapController extends AbstractController
             ? $this->recapPredictionCards->forSolve($solvingPuzzle, $timePrediction, full: $fullPredictionCard, withNextTry: $viewerIsOwner)
             : null;
 
+        // A pair/team result (D6, docs/features/pair-team-predictions/README.md): what was predicted for it (frozen when it
+        // was added) and the line-up's next try together. Members of MSP only, like the solo card; the whole card for a
+        // member of the line-up (or an admin), the prediction with a neutral headline for anybody else - and nothing of a
+        // line-up with a member whose profile is hidden from the viewer or who keeps out of the rankings. The viewer's own
+        // "time predictions off" decides (D8: a partner's switch is about what that partner sees)
+        $isTimedGroup = $solvingPuzzle->players !== null && $solvingPuzzle->time !== null;
+        $groupPredictionCard = null;
+        $groupPredictionHidden = false;
+
+        if ($isTimedGroup && $viewer !== null && $viewerIsMember) {
+            $fullGroupCard = $solvingPuzzle->isOwnedBy($viewer->playerId) || $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+            $groupPredictionHidden = !$fullGroupCard && self::lineUpKeepsPredictionsPrivate($solvingPuzzle, $player);
+
+            if (!$groupPredictionHidden && !$viewer->timePredictionsOptedOut) {
+                $groupPredictionCard = $this->recapGroupPredictionCards->forSolve($solvingPuzzle, $viewer, full: $fullGroupCard);
+            }
+        }
+
         if ($isTimedSolo && !$player->rankingOptedOut) {
             $ranking = $this->getRanking->ofPuzzleForPlayer($solvingPuzzle->puzzleId, $solvingPuzzle->playerId);
 
@@ -180,6 +202,9 @@ final class AddedTimeRecapController extends AbstractController
             'prediction_hidden' => $predictionHidden,
             'player' => $player,
             'is_timed_solo' => $isTimedSolo,
+            'is_timed_group' => $isTimedGroup,
+            'group_prediction_card' => $groupPredictionCard,
+            'group_prediction_hidden' => $groupPredictionHidden,
             'ranking' => $ranking,
             'puzzle_history' => $puzzleHistory,
             'has_rating' => $hasRating,
@@ -191,5 +216,25 @@ final class AddedTimeRecapController extends AbstractController
             'rating_progress' => $ratingProgress,
             'celebrate' => $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now()),
         ]);
+    }
+
+    /**
+     * Anybody outside the line-up sees nothing of its prediction when one of its people is private to them (the tracker:
+     * their own flag, like the solo card; the others: PrivateProfileAccess, already applied by the query) or keeps out of
+     * the rankings
+     */
+    private static function lineUpKeepsPredictionsPrivate(SolvedPuzzleDetail $solve, PlayerProfile $tracker): bool
+    {
+        if ($tracker->isPrivate || $tracker->rankingOptedOut) {
+            return true;
+        }
+
+        foreach ($solve->players ?? [] as $puzzler) {
+            if ($puzzler->isPrivate || $puzzler->rankingOptedOut) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

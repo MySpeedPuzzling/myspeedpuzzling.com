@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)
+
+- [ ] After a week live: count `group_shown` rows per day vs pair/team adds solved today/yesterday (expect most; the
+  gaps = no member with a pace, secret puzzles, blocks between members) and grep Sentry for "Could not predict an added
+  pair/team time" (should be zero)
+- [ ] Live v2 hit rates of `group_shown` rows (`evaluate-prediction-candidate` with `group_shown:2`) before any "1 in 2" is
+  quoted on the recap or the methodology page (gate verdict after step 1)
+- [ ] Decide whether the result detail (`puzzle_result_detail`) shows predictions at all - solo shows none there today, so
+  step 3 kept parity (recap only)
+
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
 
 - [ ] The puzzle median every ratio divides by (`puzzle_statistics.median_time_solo`) holds repeat times too, so a

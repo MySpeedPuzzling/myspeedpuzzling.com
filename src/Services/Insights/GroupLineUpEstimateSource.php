@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupForwardInputs;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupReplay;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupRowInputs;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupRowPrediction;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\LineUp;
 use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
@@ -22,7 +24,7 @@ use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
  *
  * - `rough` = the prediction's expected error (the fit's mean |scaled residual| of its kind and scale band × its scale)
  *   above GroupPredictionModel::ROUGH_ERROR - evaluation.md "rough"; an estimate without an expected error (a fit too
- *   thin for one) counts as rough;
+ *   thin for one) counts as rough, and so does one of a puzzle without any difficulty (the gate verdict - GroupRowPrediction::shownAsRough());
  * - `basis`: own_time = a repeat after the line-up's own earlier time on the puzzle; together = the line-up's synergy
  *   rests on its own results (as of the last daily fit); members = none yet (a new line-up, or its first results came
  *   after the last fit);
@@ -83,32 +85,48 @@ readonly final class GroupLineUpEstimateSource implements LineUpEstimateSource
         $estimates = [];
 
         foreach ($rows as ['position' => $position, 'puzzleId' => $puzzleId, 'inputs' => $inputs]) {
-            $prediction = GroupPredictionModel::predictRow($parameters, $inputs);
-            $window = $prediction->window;
+            $estimate = self::estimateOf($puzzleId, GroupPredictionModel::predictRow($parameters, $inputs), $inputs);
 
-            if ($window === null) {
-                continue;
+            if ($estimate !== null) {
+                $estimates[] = [$position, $estimate];
             }
-
-            $basis = match (true) {
-                $prediction->kind === GroupReplay::KIND_OWN => LineUpEstimateBasis::OwnTime,
-                $inputs->experience > 0 => LineUpEstimateBasis::Together,
-                default => LineUpEstimateBasis::Members,
-            };
-
-            $estimates[] = [$position, new LineUpEstimate(
-                puzzleId: $puzzleId,
-                predictedSeconds: TimePredictionCalculator::seconds(exp($prediction->centre)),
-                range50Low: TimePredictionCalculator::seconds(exp($window[1])),
-                range50High: TimePredictionCalculator::seconds(exp($window[2])),
-                range80Low: TimePredictionCalculator::seconds(exp($window[0])),
-                range80High: TimePredictionCalculator::seconds(exp($window[3])),
-                rough: $prediction->shownAsRough(),
-                basis: $basis,
-                resultsTogether: $inputs->experience,
-            )];
         }
 
         return $estimates;
+    }
+
+    /**
+     * One prediction as the estimate that is shown - shared with the frozen prediction written on add
+     * (GroupShownPredictor), so the puzzle page and the result page can never tell two stories. Null = the fit cannot
+     * give a window.
+     */
+    public static function estimateOf(string $puzzleId, GroupRowPrediction $prediction, GroupRowInputs $inputs): null|LineUpEstimate
+    {
+        $window = $prediction->window;
+
+        if ($window === null) {
+            return null;
+        }
+
+        return new LineUpEstimate(
+            puzzleId: $puzzleId,
+            predictedSeconds: TimePredictionCalculator::seconds(exp($prediction->centre)),
+            range50Low: TimePredictionCalculator::seconds(exp($window[1])),
+            range50High: TimePredictionCalculator::seconds(exp($window[2])),
+            range80Low: TimePredictionCalculator::seconds(exp($window[0])),
+            range80High: TimePredictionCalculator::seconds(exp($window[3])),
+            rough: $prediction->shownAsRough(),
+            basis: self::basisOf($prediction, $inputs),
+            resultsTogether: $inputs->experience,
+        );
+    }
+
+    public static function basisOf(GroupRowPrediction $prediction, GroupRowInputs $inputs): LineUpEstimateBasis
+    {
+        return match (true) {
+            $prediction->kind === GroupReplay::KIND_OWN => LineUpEstimateBasis::OwnTime,
+            $inputs->experience > 0 => LineUpEstimateBasis::Together,
+            default => LineUpEstimateBasis::Members,
+        };
     }
 }

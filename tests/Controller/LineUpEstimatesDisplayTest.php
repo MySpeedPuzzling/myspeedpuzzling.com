@@ -235,7 +235,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('for your team', $time->text());
         self::assertSame('?', trim($time->filter('.lu-rough-mark')->text()));
         self::assertStringContainsString('(estimated)', $time->text());
-        self::assertStringContainsString('A rough estimate · not enough data together yet', $card->filter('[data-testid="estimate-card-line-up-rough"]')->text());
+        self::assertStringContainsString('A rough estimate · not enough data on this line-up or puzzle yet', $card->filter('[data-testid="estimate-card-line-up-rough"]')->text());
         // STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices - only the 80 % range, no certainty
         self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-likely"]'));
         self::assertStringNotContainsString('half of solves land inside', $card->text());

@@ -11991,7 +11991,7 @@ insights:
             own_time: "Z vašeho vlastního tempa."
         for_you_two: "≈ %time% pro vás dva"
         for_your_team: "≈ %time% pro váš tým"
-        rough: "Hrubý odhad · zatím málo společných dat"
+        rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
         none: "Pro tuto sestavu zatím odhad nemáme."
         alone: "Sami ≈ %time%"
         empty:
@@ -19877,6 +19877,42 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
+    group:
+        eyebrow:
+            pair: "Předpověď · vy dva"
+            team: "Předpověď · váš tým"
+            pair_other: "Předpověď · tato dvojice"
+            team_other: "Předpověď · tento tým"
+        headline:
+            inside: "Přesně ve vašem společném tempu"
+            ahead: "O %margin% před vaším oknem"
+            past: "Kousek za vaším oknem"
+            past_far: "Tentokrát těžší oříšek"
+        detail:
+            inside: "%time% skončil ve vašem okně %range%."
+            ahead: "%time% překonal vaše okno %range%. Skvělá spolupráce."
+            past: "%margin% přes %end%. Každý společný čas zpřesní další předpověď."
+        rough:
+            headline:
+                inside: "Přesně podle našeho hrubého odhadu"
+                ahead: "O %margin% rychleji než náš hrubý odhad"
+                past: "O %margin% déle než náš hrubý odhad"
+            detail: "Odhadovali jsme ≈ %estimate% - zvládli jste to za %time%."
+        rough_other:
+            headline:
+                inside: "Přesně podle hrubého odhadu"
+                ahead: "O %margin% rychleji než hrubý odhad"
+                past: "O %margin% déle než hrubý odhad"
+            detail: "Odhad ≈ %estimate%, hotovo za %time%."
+        rough_label: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
+        basis:
+            together: "Z vašeho společného výsledku|Z vašich %count% společných výsledků|Z vašich %count% společných výsledků"
+            members: "Z vlastního tempa každého z vás - zatím málo společných výsledků"
+            own_time: "Z vašeho dřívějšího společného času na této skládačce"
+        next_try:
+            label: "Váš příští společný pokus"
+            rough: "hrubý odhad"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline:

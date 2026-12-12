@@ -65,6 +65,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetAccountDeletionSummary.php' => self::OWN,
         'Entity/WaitingEventLink.php' => 'A link the player made for their own time - an imported result is refused before (canBeModifiedBy()).',
         'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => 'The read-only parity check of the pair/team forward path (console): solo results by a given member\'s `player_id`, pair/team results by `puzzling_team_member` - an imported result nobody has claimed is nobody\'s; its anonymous slots are guests, as in the replay.',
+        'Services/PuzzleIntelligence/Group/GroupShownPredictions.php' => 'The daily sweep of the frozen pair/team predictions (cron, no viewer): only times that have a `group_shown` row (an add by a signed-in tracker) - it recomputes their fingerprint from the time, tracker or not, and removes a stale row; nothing is shown.',
         'Query/GetLineUpEstimateInputs.php' => 'The pair/team forward path\'s inputs for line-ups the viewer is in: solo results by the given members\' `player_id`, pair/team results by `puzzling_team_member` or the given team ids - an imported result nobody has claimed has neither, and its anonymous slots are guests (unknown members) like the daily replay\'s.',
         'Query/GetLinkableSolvingTimes.php' => self::OWN,
         'Query/GetMyRelaxSolves.php' => self::OWN,

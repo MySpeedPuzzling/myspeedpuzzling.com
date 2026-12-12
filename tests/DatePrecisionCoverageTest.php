@@ -46,6 +46,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/GetGroupPredictionResults.php' => self::ORDER,
         'Query/GetLineUpEstimateInputs.php' => self::ORDER . ' The pair/team forward path: the line-up\'s latest earlier result on a puzzle, as the replay orders them.',
         'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => self::LONG_WINDOW . ' The read-only parity check: line-ups with a result in the last days, the most active pairs of the last year.',
+        'Services/PuzzleIntelligence/Group/GroupShownPredictions.php' => 'The daily sweep of the frozen pair/team predictions: the solve moment is one input of the fingerprint (the loader\'s own `COALESCE(finished_at, tracked_at)`), compared as stored - a changed day removes the row; it never reads a period.',
         'Query/GetImageEstimateEvaluationRows.php' => self::ORDER,
         'Query/GetInsightsActivity.php' => self::INSIGHTS,
         'Query/GetInsightsFingerprint.php' => self::INSIGHTS,

@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\PredictionWindow;
  * One puzzle's time estimate for a line-up (docs/features/pair-team-predictions/README.md, "Contract between the forward
  * path and the UI"): the time, the 50 % and 80 % windows, what it rests on, and `rough` - D5: a low-confidence estimate
  * (a new line-up, guests, teams until their slice proves itself) is always shown, clearly marked: dashed outline, "?"
- * and "A rough estimate · not enough data together yet" - never colour alone.
+ * and "A rough estimate · not enough data on this line-up or puzzle yet" - never colour alone.
  *
  * Shown like the solo PersonalEstimate: the time rounded by EstimateTime inside the shown window, the windows by
  * PredictionWindow, the certainty bar and words from the 80 % range.

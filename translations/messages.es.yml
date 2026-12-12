@@ -11993,7 +11993,7 @@ insights:
             own_time: "De tu propio ritmo."
         for_you_two: "≈ %time% para vosotros dos"
         for_your_team: "≈ %time% para tu equipo"
-        rough: "Una estimación aproximada · aún faltan datos juntos"
+        rough: "Una estimación aproximada · aún hay pocos datos de este grupo o de este puzzle"
         none: "Aún no hay estimación para este grupo."
         alone: "Solo ≈ %time%"
         empty:
@@ -19882,6 +19882,42 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
+    group:
+        eyebrow:
+            pair: "Predicción · vosotros dos"
+            team: "Predicción · vuestro equipo"
+            pair_other: "Predicción · esta pareja"
+            team_other: "Predicción · este equipo"
+        headline:
+            inside: "Justo a vuestro ritmo juntos"
+            ahead: "%margin% por delante de vuestra ventana"
+            past: "Justo por encima de vuestra ventana"
+            past_far: "Esta vez fue más difícil"
+        detail:
+            inside: "%time% cayó dentro de vuestra ventana de %range%."
+            ahead: "%time% superó vuestra ventana de %range%. Gran trabajo en equipo."
+            past: "%margin% por encima de %end%. Cada tiempo que añadís juntos afina la próxima predicción."
+        rough:
+            headline:
+                inside: "Justo en nuestra estimación aproximada"
+                ahead: "%margin% más rápido que nuestra estimación aproximada"
+                past: "%margin% por encima de nuestra estimación aproximada"
+            detail: "Estimamos ≈ %estimate% - lo hicisteis en %time%."
+        rough_other:
+            headline:
+                inside: "Justo en la estimación aproximada"
+                ahead: "%margin% más rápido que la estimación aproximada"
+                past: "%margin% por encima de la estimación aproximada"
+            detail: "Estimado ≈ %estimate%, terminado en %time%."
+        rough_label: "Una estimación aproximada · aún hay pocos datos de este grupo o de este puzzle"
+        basis:
+            together: "A partir de vuestro resultado juntos|A partir de vuestros %count% resultados juntos"
+            members: "A partir del ritmo propio de cada persona - aún hay pocos resultados juntos"
+            own_time: "A partir de vuestro tiempo anterior juntos en este puzzle"
+        next_try:
+            label: "Vuestro próximo intento juntos"
+            rough: "una estimación aproximada"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
         headline:

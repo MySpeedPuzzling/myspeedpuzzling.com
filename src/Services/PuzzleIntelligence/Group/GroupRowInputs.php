@@ -57,4 +57,35 @@ readonly final class GroupRowInputs
         public float $puzzleLast,
     ) {
     }
+
+    /**
+     * The same inputs for a result at an event - the forward path never is; a result added at one gets the model's event
+     * offset like the replay gives it (GroupShownPredictor, the solo freeze's SolveConditions::competition)
+     */
+    public function atEvent(): self
+    {
+        return new self(
+            at: $this->at,
+            members: $this->members,
+            unknown: $this->unknown,
+            rate: $this->rate,
+            rateWithoutDrift: $this->rateWithoutDrift,
+            first: $this->first,
+            knowers: $this->knowers,
+            competition: true,
+            k: $this->k,
+            sumLog: $this->sumLog,
+            score: $this->score,
+            imageLog: $this->imageLog,
+            experience: $this->experience,
+            teamWeights: $this->teamWeights,
+            teamSum: $this->teamSum,
+            teamLast: $this->teamLast,
+            memberStates: $this->memberStates,
+            ownEarlier: $this->ownEarlier,
+            puzzleWeight: $this->puzzleWeight,
+            puzzleSum: $this->puzzleSum,
+            puzzleLast: $this->puzzleLast,
+        );
+    }
 }

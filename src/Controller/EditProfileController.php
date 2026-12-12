@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\NonUniquePlayerCode;
 use SpeedPuzzling\Web\FormData\EditProfileFormData;
 use SpeedPuzzling\Web\FormData\FeaturesOptionsFormData;
-use SpeedPuzzling\Web\FormData\MessagingSettingsFormData;
 use SpeedPuzzling\Web\FormData\PlayerCodeFormData;
 use SpeedPuzzling\Web\FormData\PlayerVisibilityFormData;
 use SpeedPuzzling\Web\FormType\EditProfileFormType;
@@ -19,7 +18,6 @@ use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
 use SpeedPuzzling\Web\FormType\PlayerCodeFormType;
 use SpeedPuzzling\Web\FormType\PlayerVisibilityFormType;
 use SpeedPuzzling\Web\Message\EditFeaturesOptions;
-use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\EditPlayerCode;
 use SpeedPuzzling\Web\Message\EditPlayerVisibility;
 use SpeedPuzzling\Web\Message\EditProfile;
@@ -33,6 +31,7 @@ use SpeedPuzzling\Web\Query\GetOlderPrivateResultPhotos;
 use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
 use SpeedPuzzling\Web\Query\GetPlayerOAuth2Consents;
 use SpeedPuzzling\Web\Query\GetPlayerPersonalAccessTokens;
+use SpeedPuzzling\Web\Services\MessagingSettingsForms;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -45,10 +44,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
-use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
-use SpeedPuzzling\Web\Value\FeedCardKind;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -72,11 +67,9 @@ final class EditProfileController extends AbstractController
         readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
         readonly private GetGallery $getGallery,
-        readonly private ReactionsVisibility $reactionsVisibility,
-        readonly private CommentsVisibility $commentsVisibility,
         readonly private GetResultComments $getResultComments,
-        readonly private FeedSettingsRepository $feedSettingsRepository,
         readonly private PuzzleQaFeature $puzzleQaFeature,
+        readonly private MessagingSettingsForms $messagingSettingsForms,
     ) {
     }
 
@@ -183,56 +176,15 @@ final class EditProfileController extends AbstractController
             return $this->redirectToRoute('my_profile');
         }
 
-        $messagingSettingsFormData = MessagingSettingsFormData::fromPlayerProfile($player);
-
         $xpSurfacesVisible = $this->xpFeatureGate->isVisibleFor($player);
-        // Applause / comments shown to the player (not opted out - docs/features/home-feed/phase-4-comments.md): their
-        // notification switches are hidden otherwise, the stored values kept. The "In MySpeedPuzzling" switches read
-        // feed_settings ("faster" is always there)
-        $reactionsShown = $this->reactionsVisibility->forViewer();
-        $commentsShown = $this->commentsVisibility->forViewer();
 
-        $feedSettings = $this->feedSettingsRepository->find($player->playerId);
-        $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;
-        $messagingSettingsFormData->notifyFaster = $feedSettings?->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut)
-            ?? FeedCardKind::BeatYourTime->enabledByDefault($player->rankingOptedOut);
-        $messagingSettingsFormData->notifyComments = $feedSettings->notifyComments ?? true;
-        $messagingSettingsFormData->notifyCommentReplies = $feedSettings->notifyCommentReplies ?? true;
-        $messagingSettingsFormData->askMeQuestions = $feedSettings?->isKindOn(FeedCardKind::Questions, $player->rankingOptedOut)
-            ?? FeedCardKind::Questions->enabledByDefault($player->rankingOptedOut);
-        $messagingSettingsFormData->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
-
-        $messagingSettingsForm = $this->createForm(MessagingSettingsFormType::class, $messagingSettingsFormData, [
-            'show_content_digest' => $xpSurfacesVisible,
-            'show_reactions_notify' => $reactionsShown,
-            'show_comments' => $commentsShown,
-            'show_puzzle_qa' => $puzzleQaVisible,
-        ]);
+        // "Let others message me" - the rest of the messaging switches (the bell, e-mails) live on the Notification
+        // settings page (push_notification_settings, docs/features/notifications.md "Settings"); the same message saves both
+        $messagingSettingsForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_MESSAGES, 'messaging_settings_form');
         $messagingSettingsForm->handleRequest($request);
 
         if ($messagingSettingsForm->isSubmitted() && $messagingSettingsForm->isValid()) {
-            $this->messageBus->dispatch(
-                new EditMessagingSettings(
-                    $player->playerId,
-                    $messagingSettingsFormData->allowDirectMessages,
-                    $messagingSettingsFormData->emailNotificationsEnabled,
-                    $messagingSettingsFormData->emailNotificationFrequency,
-                    $messagingSettingsFormData->newsletterEnabled,
-                    $messagingSettingsFormData->resultEmailsEnabled,
-                    $xpSurfacesVisible ? $messagingSettingsFormData->contentDigestFrequency : null,
-                    $messagingSettingsFormData->featureRequestEmails,
-                    $messagingSettingsFormData->partnerFinderEmails,
-                    $messagingSettingsFormData->borrowRequestEmails,
-                    $messagingSettingsFormData->listingRequestEmails,
-                    $messagingSettingsFormData->importEmails,
-                    $reactionsShown ? $messagingSettingsFormData->notifyReactions : null,
-                    $messagingSettingsFormData->notifyFaster,
-                    $commentsShown ? $messagingSettingsFormData->notifyComments : null,
-                    $commentsShown ? $messagingSettingsFormData->notifyCommentReplies : null,
-                    $puzzleQaVisible ? $messagingSettingsFormData->askMeQuestions : null,
-                    $puzzleQaVisible ? $messagingSettingsFormData->notifyQuestionAnswers : null,
-                )
-            );
+            $this->messagingSettingsForms->save($player, $messagingSettingsForm);
 
             $this->addFlash('success', $this->translator->trans('flashes.profile_saved'));
 

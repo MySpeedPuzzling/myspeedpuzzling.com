@@ -14,7 +14,7 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * `player.import_emails` (docs/features/data-import/adding.md "Telling the player"): on by default, switched in the
- * profile settings where the other e-mail switches live, and by the e-mail's signed one-click unsubscribe.
+ * Notification settings where the other e-mail switches live, and by the e-mail's signed one-click unsubscribe.
  */
 final class ImportEmailsSwitchTest extends WebTestCase
 {
@@ -23,10 +23,10 @@ final class ImportEmailsSwitchTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/notification-settings');
 
-        $form = $crawler->filter('form[name="messaging_settings_form"]')->form();
-        $field = $form['messaging_settings_form[importEmails]'];
+        $form = $crawler->filter('form[name="notification_settings_email"]')->form();
+        $field = $form['notification_settings_email[importEmails]'];
         assert($field instanceof ChoiceFormField);
         self::assertSame('1', $field->getValue(), 'On by default');
         $field->untick();

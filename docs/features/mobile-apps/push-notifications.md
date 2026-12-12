@@ -20,8 +20,11 @@ and its body is the message text, like any messenger (no "says:").
 | `catalogue` | change/merge request decided, moderator role / invitation | on |
 | `followed` | "a puzzler you follow added a time" (`SubscribedPlayerAddedTime`, 99.7 % of all notifications) | **off** |
 
-The switches live on the page **Push notifications** (`push_notification_settings`, `/en/push-notifications`, linked
-from the notifications card and Edit profile in the apps; reachable on the web too - the switches are the player's).
+The switches live in the "On this phone" section of **Notification settings** (`push_notification_settings`,
+`/en/notification-settings` since 2026-12-12 - the old `/en/push-notifications` answers 301; reached from the ⚙ on the
+notifications page and Edit profile, on the web too - the switches are the player's). That page is the one place for
+all three channels - "In the app" (the bell, always on, with its switches), "On this phone", "E-mail" - see
+`docs/features/notifications.md` "Settings".
 **Jan decided 2026-12-02**: own switches, not the e-mail settings (WP20's wording); chat pushes show sender + message
 text; bridge name `push`; the prompt on the notifications page; the shared `async` queue. They are separate from the e-mail switches on purpose: turning e-mails
 off is often *because* the phone tells you. No row = the defaults above (`PushSettings`, one row per player once they
@@ -122,7 +125,7 @@ sandbox), app version, created / last registered (`last_seen_at` moves only on a
 - **New password** (change or reset): every phone of the player is removed (`PushDeviceRevocation`) - a lost or sold
   phone, or one of somebody who knew the old password, ends its session without a LogoutEvent. The player's own app
   registers again on its next page. (There is no "sign out everywhere" on the site yet; it would call the same.)
-- **Phones receiving notifications**: the Push notifications page lists the player's phones (platform, app version,
+- **Phones receiving notifications**: Notification settings lists the player's phones (platform, app version,
   last registered, "This phone") with **Remove** (`RemoveOwnPushDevice`, own phones only).
 - **Account deletion**: the foreign key.
 - **Dead tokens**: see above - the provider's answer is the only clean-up; FCM expires tokens inactive for 270 days and
@@ -134,8 +137,23 @@ Shells that can push advertise `push` in the user agent (old builds don't - no c
 it only when the build has a Firebase config). V1-PLAN.md WP20 called it `notification-token`; it is `push`. Web side:
 Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), in three places only:
 
-- the **"Get notified on this phone" card** (`push/_card.html.twig`) on the notifications page and the Push
-  notifications page. Nothing is asked at first launch.
+- the **"Get notified on this phone" offer** (`push/_card.html.twig`, mode `card`) on the notifications page only, and
+  only while the phone is not registered (`push_device_registered()` - a registered phone gets no element at all). It
+  stays `hidden` until the shell answers `status` (no flash; `turbo:before-cache` hides it again, so a copy kept for Back never shows it before the fresh answer) and shows **only while the permission is `undetermined`
+  and "Not now" was never tapped on this installation** (localStorage `msp-push-offer-dismissed`, `offerAllowed()` in
+  `assets/push_soft_ask.js`; Not now also stamps the soft ask's 30-day snooze). Granted, denied or dismissed = nothing
+  on the page (Android tester 2026-12-12: the old card was a permanent status banner in every state, could not be
+  hidden, and took the list's space). A failed "Turn on" shows one line under the buttons, only right after that tap.
+  Why localStorage, not the server: the choice belongs to the phone (another phone of the same player may want the
+  offer), it needs no endpoint, the soft ask works the same way, and the element is hidden until the shell answers, so
+  reading it costs no blip. Nothing is asked at first launch.
+- the **state row on Notification settings** (mode `settings`): "Phone notifications" with Allowed / Turn on (the
+  system prompt) / Open phone settings (the `push` component's existing `settings` message - the app's page in the system settings), the
+  denied line "Phone notifications are off. You'll still see everything in the bell, with the count on it.", the
+  categories greyed (never `disabled` - a disabled box is left out of the POST) until the permission is granted. A
+  registered phone renders Allowed at once; otherwise the row keeps its room invisible (`is-pending`) until the answer.
+  It asks `status` again when the page is shown again (`visibilitychange`, the Android shell's `msp:shown-again`) - the
+  player comes back from the phone's settings.
 - the **soft ask** (`push/_soft_ask.html.twig`, mode `ask`) at a few meaningful moments - see "Asking for permission".
 - a **silent re-sync** in the app layout for signed-in players (`push/_sync.html.twig`): `status` → if permission is
   granted, register - skipped only when the server knows this installation as the player's phone
@@ -210,7 +228,7 @@ registration exactly like the card) and **Not now**.
      handlers are untouched. **Allow there also switches on the `followed` category** (off by default - the sheet
      promised it): `POST /native/push/followed-on` (`SwitchOnFollowedPushController`, `#[OnlyInNativeApp('push')]`, the
      page's `push_device` CSRF token) → `SwitchOnPushCategory` → `PushSettings::switchOnUnlessTurnedOff()` (the other
-     switches stay; a `followed` the player stored as off stays off - saving the Push notifications page stores every
+     switches stay; a `followed` the player stored as off stays off - saving the categories stores every
      switch, so a player who ever saved it keeps their `followed` choice). Jan confirmed the switch-on 2026-12-03.
 - **"Not now"**: localStorage `msp-push-ask-snoozed-at` (per installation, every access in try/catch), stamped when the
   sheet is **shown** - every way out (Not now, backdrop, swipe, leaving the page) counts, and nothing shows again for 30
@@ -281,7 +299,8 @@ the privacy policy draft (`*_v2`, behind `LEGAL_TEXTS_V2`) gets a paragraph. The
 ## Tests
 
 `tests/Controller/Native/PushNotificationsTest.php` (register, take-over, moved token, refusals, sign-out, switches,
-card), `tests/Controller/Native/PushSoftAskTest.php` + `tests/PushSoftAskScriptTest.php` (soft ask), `tests/MessageHandler/PushNotificationsHandlersTest.php` (no device, text + locale, category off, read, chat,
+the offer, no offer for a registered phone, the old address's 301), `tests/Controller/NotificationSettingsTest.php`
+(the settings page per platform, the state row, autosave), `tests/Controller/Native/PushSoftAskTest.php` + `tests/PushSoftAskScriptTest.php` (soft ask), `tests/MessageHandler/PushNotificationsHandlersTest.php` (no device, text + locale, category off, read, chat,
 blocked, burst limit, APNs JWT + payload, dead tokens on both, busy provider, an hour late) - APNs / FCM / Google answer
 from `PushHttpMock` with keys made for the run. Real delivery: iOS simulator through APNs sandbox (and `simctl push` for the tap route), Android
 emulator `msp_play` through FCM.

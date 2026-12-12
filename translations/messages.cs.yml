@@ -1280,7 +1280,6 @@ competition_referees:
     "older_button": "Ukázat ostatním 1 starší fotku|Ukázat ostatním všechny %count% starší fotky|Ukázat ostatním všech %count% starších fotek"
     "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžete zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžete zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžete zase skrýt."
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
-  in_app_notifications: "V MySpeedPuzzling"
   notify_reactions: "Reakce na moje výsledky"
   notify_reactions_help: "Potlesk u tvých výsledků"
   notify_faster: "Někdo byl rychlejší než já"
@@ -7260,8 +7259,8 @@ email_preferences:
     feature_request_emails_description: "E-mail, když je návrh na funkci dokončen nebo zamítnut."
     frequency_label: "Jak často nejvýše?"
     save_button: "Uložit nastavení"
-    more_hint: "Hledáte víc? Všechna nastavení účtu najdete ve svém profilu."
-    more_link: "Otevřít nastavení profilu"
+    more_hint: "Hledáte víc? Všechna nastavení notifikací - v aplikaci, v telefonu i e-mailem - najdete na jedné stránce."
+    more_link: "Otevřít nastavení notifikací"
 
 account_activity:
     title: "Nedávná aktivita na účtu"
@@ -17986,7 +17985,6 @@ native_app:
         someone: "Skládač"
         followed_time: "%player% přidal/a čas: %puzzle%"
         rate_transaction: "Ohodnoť transakci s %player% za %puzzle%"
-        settings_link: "Push notifikace"
         title:
             messages: "Zprávy"
             marketplace: "Tržiště a půjčování"
@@ -18030,9 +18028,6 @@ native_app:
                 label: "Otázky k puzzle"
                 help: "Otázky k puzzle, která jsi složil(a), a odpovědi na ty tvoje"
         settings:
-            title: "Push notifikace"
-            intro: "Vyber si, o čem ti má telefon dát vědět. Na stránce Notifikace zůstane všechno tak jako tak."
-            web_note: "Tato nastavení platí pro aplikaci MySpeedPuzzling v tvých telefonech."
             save: "Uložit"
             saved: "Nastavení push notifikací je uložené."
             expired: "Formulář vypršel. Zkus to prosím znovu."
@@ -18040,9 +18035,6 @@ native_app:
             title: "Upozornění v tomto telefonu"
             text: "Nové zprávy, odpovědi na tvoje žádosti a tvoje výsledky - přímo do telefonu. Co přesně, si vybereš."
             enable: "Zapnout upozornění"
-            denied: "Upozornění pro MySpeedPuzzling jsou vypnutá v nastavení telefonu."
-            open_settings: "Otevřít nastavení telefonu"
-            enabled: "Upozornění jsou v tomto telefonu zapnutá."
             failed: "Upozornění se nepodařilo zapnout. Zkus to prosím znovu."
             update_app: "Aktualizuj aplikaci MySpeedPuzzling, aby ti chodila upozornění i do tohoto telefonu."
         phones:
@@ -18066,7 +18058,7 @@ native_app:
                 text: "Povol upozornění a nové zprávy uvidíš přímo v telefonu."
             result_saved:
                 title: "Dáme ti vědět, až kamarád přidá čas"
-                text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá čas. Změnit to můžeš kdykoli v Push notifikacích."
+                text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá čas. Změnit to můžeš kdykoli v Nastavení notifikací."
         faster_body: "%name% – čas %time%, před tvým rekordem %yours%"
         faster_body_no_best: "%name% – čas %time%"
         comment_body: "%name%: %text%"
@@ -20522,3 +20514,29 @@ hidden_results:
         needs_attention: "Tvůj skrytý výsledek %puzzle% nešlo zobrazit - podívej se na něj."
         open: "Otevřít"
     account_deletion: "Zmizí i %count% výsledek, který máš zatím skrytý.|Zmizí i %count% výsledky, které máš zatím skryté.|Zmizí i %count% výsledků, které máš zatím skryté."
+
+notification_settings:
+    summary: "V aplikaci, v telefonu a e-mailem"
+    saved: "Uloženo"
+    save_failed: "Nepodařilo se uložit - nastavení je zpět, jak bylo. Zkus to prosím znovu."
+    in_app:
+        saved: "Nastavení notifikací v aplikaci je uložené."
+        title: "V aplikaci"
+        bell: "Zvoneček a jeho počet"
+        bell_help: "Sem dorazí každá notifikace a zvoneček ukáže, kolik je nových."
+        always_on: "Vždy zapnuto"
+        footer: "Zprávy, žádosti, události a skládači, které sleduješ, se ve zvonečku objeví vždy. Těmito přepínači vybíráš, co dalšího."
+    phone:
+        title: "V tomto telefonu"
+        title_web: "V telefonu"
+        state_label: "Upozornění v telefonu"
+        allowed: "Povoleno"
+        turn_on: "Zapnout"
+        open_settings: "Otevřít nastavení telefonu"
+        granted_note: "Níže vyber, o čem ti má tento telefon dát vědět. Ve zvonečku zůstane všechno tak jako tak."
+        undetermined_note: "Nejsou zapnutá. Všechno uvidíš ve zvonečku i s počtem nových."
+        denied_note: "Upozornění v telefonu jsou vypnutá. Všechno uvidíš ve zvonečku i s počtem nových."
+        web_text: "Upozornění do telefonu posílá aplikace MySpeedPuzzling pro iPhone a Android - zapneš je v aplikaci."
+    email:
+        saved: "Nastavení e-mailů je uložené."
+        title: "E-mail"

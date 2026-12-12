@@ -34,13 +34,28 @@ readonly final class EditMessagingSettingsHandler
     {
         $player = $this->playerRepository->get($message->playerId);
 
-        $newsletterChanged = $player->newsletterEnabled !== $message->newsletterEnabled;
+        // Every field: null = not on the saved form, keep the stored value
+        $newsletterChanged = $message->newsletterEnabled !== null && $player->newsletterEnabled !== $message->newsletterEnabled;
 
-        $player->changeAllowDirectMessages($message->allowDirectMessages);
-        $player->changeEmailNotificationsEnabled($message->emailNotificationsEnabled);
-        $player->changeEmailNotificationFrequency($message->emailNotificationFrequency);
-        $player->changeNewsletterEnabled($message->newsletterEnabled);
-        $player->changeResultEmailsEnabled($message->resultEmailsEnabled);
+        if ($message->allowDirectMessages !== null) {
+            $player->changeAllowDirectMessages($message->allowDirectMessages);
+        }
+
+        if ($message->emailNotificationsEnabled !== null) {
+            $player->changeEmailNotificationsEnabled($message->emailNotificationsEnabled);
+        }
+
+        if ($message->emailNotificationFrequency !== null) {
+            $player->changeEmailNotificationFrequency($message->emailNotificationFrequency);
+        }
+
+        if ($message->newsletterEnabled !== null) {
+            $player->changeNewsletterEnabled($message->newsletterEnabled);
+        }
+
+        if ($message->resultEmailsEnabled !== null) {
+            $player->changeResultEmailsEnabled($message->resultEmailsEnabled);
+        }
 
         if ($message->contentDigestFrequency !== null) {
             $player->changeContentDigestFrequency($message->contentDigestFrequency);

@@ -2,7 +2,7 @@
 // {"scenarios": {scenario: "ok" | error}} as JSON. tests/PushSoftAskScriptTest.php asserts every scenario is "ok".
 
 import assert from 'node:assert/strict';
-import { ASK_SNOOZE_MS, askAllowed } from '../assets/push_soft_ask.js';
+import { ASK_SNOOZE_MS, OFFER_DISMISSED_KEY, askAllowed, offerAllowed } from '../assets/push_soft_ask.js';
 
 const NOW = 1_796_342_400_000; // 2026-12-03T00:00:00Z
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,6 +24,15 @@ const scenarios = {
         assert.equal(askAllowed('-5', NOW), true);
     },
     'a value from the future (clock set back) asks': () => assert.equal(askAllowed(String(NOW + DAY), NOW), true),
+    'the offer card shows until its "Not now"': () => {
+        assert.equal(offerAllowed(null), true);
+        assert.equal(offerAllowed(''), true);
+    },
+    'the offer card never shows again after "Not now", however long ago': () => {
+        assert.equal(offerAllowed(String(NOW - 400 * DAY)), false);
+        assert.equal(offerAllowed('1'), false);
+    },
+    'the offer has its own key, apart from the soft ask': () => assert.notEqual(OFFER_DISMISSED_KEY, 'msp-push-ask-snoozed-at'),
 };
 
 const results = {};

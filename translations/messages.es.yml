@@ -944,7 +944,6 @@
     "older_button": "Mostrar 1 foto anterior a los demás|Mostrar las %count% fotos anteriores a los demás"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
-  in_app_notifications: "En MySpeedPuzzling"
   notify_reactions: "Reacciones a mis resultados"
   notify_reactions_help: "Aplausos en tus resultados"
   notify_faster: "Alguien fue más rápido que yo"
@@ -7186,8 +7185,8 @@ email_preferences:
     feature_request_emails_description: "Un correo cuando una propuesta de función se completa o se rechaza."
     frequency_label: "¿Con qué frecuencia como máximo?"
     save_button: "Guardar mis preferencias"
-    more_hint: "¿Buscas más? Todos los ajustes de tu cuenta están en tu perfil."
-    more_link: "Abrir ajustes del perfil"
+    more_hint: "¿Buscas más? Todos los ajustes de notificaciones - en la app, en el móvil y por correo - están en una sola página."
+    more_link: "Abrir ajustes de notificaciones"
 
 account_activity:
     title: "Actividad reciente de la cuenta"
@@ -17991,7 +17990,6 @@ native_app:
         someone: "Un puzzlero"
         followed_time: "%player% añadió un tiempo: %puzzle%"
         rate_transaction: "Valora tu transacción con %player% por %puzzle%"
-        settings_link: "Notificaciones push"
         title:
             messages: "Mensajes"
             marketplace: "Mercado y préstamos"
@@ -18035,9 +18033,6 @@ native_app:
                 label: "Preguntas sobre puzzles"
                 help: "Preguntas sobre puzzles que has completado y respuestas a las tuyas"
         settings:
-            title: "Notificaciones push"
-            intro: "Elige de qué te avisa tu teléfono. En la página de Notificaciones lo tendrás todo de todos modos."
-            web_note: "Estos interruptores son para la app MySpeedPuzzling en tus teléfonos."
             save: "Guardar"
             saved: "Tus ajustes de notificaciones push se han guardado."
             expired: "El formulario ha caducado. Inténtalo de nuevo."
@@ -18045,9 +18040,6 @@ native_app:
             title: "Avisos en este teléfono"
             text: "Mensajes nuevos, respuestas a tus solicitudes y tus resultados, directamente en tu teléfono. Tú eliges qué."
             enable: "Activar notificaciones"
-            denied: "Las notificaciones de MySpeedPuzzling están desactivadas en los ajustes de tu teléfono."
-            open_settings: "Abrir ajustes del teléfono"
-            enabled: "Las notificaciones están activadas en este teléfono."
             failed: "No se pudieron activar las notificaciones. Inténtalo de nuevo."
             update_app: "Actualiza la app MySpeedPuzzling para recibir notificaciones en este teléfono."
         phones:
@@ -18071,7 +18063,7 @@ native_app:
                 text: "Permite las notificaciones y los mensajes nuevos aparecerán directamente en tu teléfono."
             result_saved:
                 title: "Te avisaremos cuando un amigo publique un tiempo"
-                text: "Permite las notificaciones para saber cuándo un puzzlero que sigues añade un tiempo. Puedes cambiarlo cuando quieras en Notificaciones push."
+                text: "Permite las notificaciones para saber cuándo un puzzlero que sigues añade un tiempo. Puedes cambiarlo cuando quieras en Ajustes de notificaciones."
         faster_body: "%name% terminó en %time% - por delante de tu mejor marca %yours%"
         faster_body_no_best: "%name% terminó en %time%"
         comment_body: "%name%: %text%"
@@ -20526,3 +20518,29 @@ hidden_results:
         needs_attention: "Tu resultado oculto de %puzzle% no se ha podido mostrar; échale un vistazo."
         open: "Abrir"
     account_deletion: "También desaparece %count% resultado que tienes oculto por ahora.|También desaparecen %count% resultados que tienes ocultos por ahora."
+
+notification_settings:
+    summary: "En la app, en tu teléfono y por correo"
+    saved: "Guardado"
+    save_failed: "No se pudo guardar: el ajuste vuelve a estar como antes. Inténtalo de nuevo."
+    in_app:
+        saved: "Tus ajustes de notificaciones en la app están guardados."
+        title: "En la app"
+        bell: "La campana y su número"
+        bell_help: "Aquí llega cada notificación, y la campana muestra cuántas son nuevas."
+        always_on: "Siempre activo"
+        footer: "Los mensajes, las solicitudes, los eventos y los puzzleros que sigues siempre llegan a la campana. Con estos interruptores eliges qué más llega."
+    phone:
+        title: "En este teléfono"
+        title_web: "En tu teléfono"
+        state_label: "Notificaciones del teléfono"
+        allowed: "Permitidas"
+        turn_on: "Activar"
+        open_settings: "Abrir ajustes del teléfono"
+        granted_note: "Elige abajo de qué te avisa este teléfono. En la campana lo tendrás todo de todos modos."
+        undetermined_note: "No están activadas. Igualmente lo verás todo en la campana, con el número encima."
+        denied_note: "Las notificaciones del teléfono están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
+        web_text: "Las notificaciones del teléfono vienen de la app MySpeedPuzzling para iPhone y Android: actívalas en la app."
+    email:
+        saved: "Tus ajustes de correo están guardados."
+        title: "Correo electrónico"

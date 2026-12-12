@@ -274,8 +274,19 @@ minimum version compares `app.version` only; the minimum build compares the buil
     screen's right edge): attaching to the view directly skips what Material's toolbar helper adds
     (`BadgeUtils.setToolbarOffset`, 12 dp each way from the 48 dp action's corner to the 24 dp icon's), so the badge sat
     on the corner of the last action, flush with the screen's edge. `ToolbarBadge` adds the same 12 dp
-    (`msp_badge_toolbar_offset`, `NavButtons.toolbarBadgeOffset`, `NavBadgesTest`) and keeps the badge inside the
-    toolbar (`setAutoAdjustToWithinGrandparentBounds`). Ships with the next app build.
+    (`msp_badge_toolbar_offset`, `NavButtons.toolbarBadgeOffset`, `NavBadgesTest`). **Never touching the edge**
+    (2026-12-12, Android tester "the bell's badge is cut off", emulator walk, Pixel 1080 px: 1 / 9 / 9+ on Home, 9 on
+    Add, 9+ on Puzzles, Community, Me and an inner page with ← + ☰; 1 / 9 / 9+ again at Display size "Large" + font
+    130 %; the older shells' avatar bar not walked): at the default display size the offset above is enough, but with Display
+    size "Large" + font 130 % the "9+" grew past the icon's corner and Material's last resort
+    (`setAutoAdjustToWithinGrandparentBounds`) pinned it flush to the screen's edge - its round end cut off, and on a
+    phone with curved edges or rounded corners partly hidden. `ToolbarBadge.place()` now reads the badge's real bounds
+    after every placement (attach, re-layout, a new text) and moves it inwards by exactly what comes closer than
+    `msp_badge_edge_margin` (4 dp, the M3 top app bar's end padding) to either end of the toolbar
+    (`NavButtons.badgeInwardShift`, `NavBadgesTest` - both sides, so RTL too); the auto-adjust is off. Before this
+    change the default size was already clean (#787). iOS checked in code (no change): iOS 26 draws the system badge; iOS 17-18's
+    `BadgedBarButton` (36 pt button, capsule from its centre + 10 pt) leaves "9+" ~3 pt over the button inside the bar's
+    margin - nothing clips it. Ships with the next app build.
   - **Live**: the counts sit in hidden targets (`native/_nav_badge.html.twig`); the existing Mercure topic
     `/unread-count/{player}` (a new message, a new request for its recipient, a read conversation) also replaces the
     messages one (`messaging/_unread_badge_stream.html.twig`, a number only - it is rendered in the sender's request),

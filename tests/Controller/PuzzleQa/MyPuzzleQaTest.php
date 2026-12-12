@@ -290,6 +290,9 @@ final class MyPuzzleQaTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/edit-profile');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions"]'));
+
+        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-my-questions-help"]'));
 
         $crawler = $this->browser->request('GET', '/en/hub/feed/settings');
@@ -304,6 +307,10 @@ final class MyPuzzleQaTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertSame(self::URL, $crawler->filter('[data-testid="edit-profile-my-questions"]')->attr('href'));
+
+        // The switch lives on Notification settings, its help ends with the link
+        $crawler = $this->browser->request('GET', '/en/notification-settings');
+        self::assertResponseIsSuccessful();
         $help = $crawler->filter('[data-testid="edit-profile-my-questions-help"]');
         self::assertSame(self::URL, $help->attr('href'));
         self::assertStringContainsString('at most two a week.', $help->ancestors()->first()->text(), 'the link ends the switch\'s help');

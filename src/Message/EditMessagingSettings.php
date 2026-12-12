@@ -12,11 +12,16 @@ readonly final class EditMessagingSettings
 {
     public function __construct(
         public string $playerId,
-        public bool $allowDirectMessages,
-        public bool $emailNotificationsEnabled,
-        public EmailNotificationFrequency $emailNotificationFrequency,
-        public bool $newsletterEnabled,
-        public bool $resultEmailsEnabled,
+        /**
+         * Null = not on the form that was saved, keep the stored value. Notification settings saves one section at a
+         * time (docs/features/notifications.md "Settings"): a section never writes a field it does not show, so two
+         * sections saved at once cannot undo each other
+         */
+        public null|bool $allowDirectMessages,
+        public null|bool $emailNotificationsEnabled,
+        public null|EmailNotificationFrequency $emailNotificationFrequency,
+        public null|bool $newsletterEnabled,
+        public null|bool $resultEmailsEnabled,
         /** Null = field not shown (feature-flagged), keep the stored preference. */
         public null|ContentDigestFrequency $contentDigestFrequency = null,
         /** Null = not on the form, keep the stored preference */

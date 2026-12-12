@@ -213,6 +213,9 @@
 // Puzzle Q&A (templates/puzzle_qa/, docs/features/home-feed/phase-5-puzzle-qa.md)
 @import "puzzle-qa";
 
+// Notification settings + the notifications page's offer (templates/push/settings.html.twig, docs/features/notifications.md "Settings")
+@import "notification-settings";
+
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";
 

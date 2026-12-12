@@ -232,7 +232,7 @@ final class PushNotificationsTest extends WebTestCase
             ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"comments": true, "reactions": false}'],
         );
 
-        $crawler = $browser->request('GET', '/en/push-notifications');
+        $crawler = $browser->request('GET', '/en/notification-settings');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#push-category-reactions'), 'Applause hidden - its switch is hidden.');
         self::assertCount(0, $crawler->filter('#push-category-comments'), 'Comments hidden - its switch is hidden.');
@@ -262,7 +262,7 @@ final class PushNotificationsTest extends WebTestCase
             ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"questions": false}'],
         );
 
-        $crawler = $browser->request('GET', '/en/push-notifications');
+        $crawler = $browser->request('GET', '/en/notification-settings');
         self::assertCount(0, $crawler->filter('#push-category-questions'), 'Puzzle Q&A hidden - its switch is hidden.');
         $browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
         self::assertResponseStatusCodeSame(303);
@@ -274,7 +274,7 @@ final class PushNotificationsTest extends WebTestCase
 
         self::ensureKernelShutdown();
         $this->overrideFeatureFlagEnv('FEED_QA', true);
-        $crawler = $this->signedInApp()->request('GET', '/en/push-notifications');
+        $crawler = $this->signedInApp()->request('GET', '/en/notification-settings');
         self::assertCount(1, $crawler->filter('#push-category-questions'));
         self::assertCount(0, $crawler->filter('#push-category-questions[checked]'), 'the stored "off"');
     }
@@ -282,13 +282,15 @@ final class PushNotificationsTest extends WebTestCase
     public function testTheSwitchesPageSavesTheCategories(): void
     {
         $browser = $this->signedInApp();
-        $crawler = $browser->request('GET', '/en/push-notifications');
+        $crawler = $browser->request('GET', '/en/notification-settings');
 
         self::assertResponseIsSuccessful();
         // Everything on but the followed players' times and "faster"
         self::assertCount(7, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"][checked]'));
         self::assertCount(0, $crawler->filter('#push-category-followed[checked]'));
-        self::assertCount(1, $crawler->filter('[data-testid="push-card"]'));
+        // The phone's state row, never the notifications page's offer
+        self::assertCount(1, $crawler->filter('[data-testid="push-state"][data-native-push-mode-value="settings"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="push-card"]'));
 
         $form = $crawler->filter('[data-testid="push-settings-form"]')->form();
         $marketplace = $form['categories[marketplace]'];
@@ -322,7 +324,7 @@ final class PushNotificationsTest extends WebTestCase
         $browser = $this->signedInApp();
         $this->register($browser, self::iosDevice());
 
-        $crawler = $browser->request('GET', '/en/push-notifications');
+        $crawler = $browser->request('GET', '/en/notification-settings');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-testid="push-phone"]'));
         self::assertStringContainsString('This phone', $crawler->filter('[data-testid="push-phone"]')->text());
@@ -331,7 +333,7 @@ final class PushNotificationsTest extends WebTestCase
         $other = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM push_device');
         self::assertIsString($other);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $crawler = $browser->request('GET', '/en/push-notifications');
+        $crawler = $browser->request('GET', '/en/notification-settings');
         self::assertCount(0, $crawler->filter('[data-testid="push-phone"]'));
         $browser->request('POST', '/push-notifications/phones/' . $other . '/remove', [
             '_token' => $crawler->filter('[data-testid="push-settings-form"] input[name="_token"]')->attr('value'),
@@ -339,7 +341,7 @@ final class PushNotificationsTest extends WebTestCase
         self::assertCount(1, $this->devices());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $crawler = $browser->request('GET', '/en/push-notifications');
+        $crawler = $browser->request('GET', '/en/notification-settings');
         $browser->submit($crawler->filter('[data-testid="push-phone"] form')->form());
         self::assertResponseStatusCodeSame(303);
         self::assertSame([], $this->devices());
@@ -350,8 +352,11 @@ final class PushNotificationsTest extends WebTestCase
         $browser = $this->signedInApp();
         $crawler = $browser->request('GET', '/en/notifications');
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="push-card"]'));
-        // The layout keeps a rotated token fresh on every page
+        // Hidden until the shell answers `status`: shown only while undetermined and not dismissed here (the script)
+        self::assertCount(1, $crawler->filter('[data-testid="push-card"][hidden][data-native-push-mode-value="card"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="push-card-not-now"][data-action="native-push#dismiss"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="push-card-turn-on"][data-action="native-push#enable"]'));
+        // The layout keeps a rotated token fresh on every page (it stands down in the script where the card is)
         self::assertCount(1, $crawler->filter('[data-controller="native-push"][data-native-push-mode-value="sync"]'));
 
         $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_UA_WITHOUT_PUSH);
@@ -363,15 +368,53 @@ final class PushNotificationsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-controller="native-push"]'));
     }
 
-    public function testEditProfileLinksTheSwitchesInTheAppsOnly(): void
+    /**
+     * Fredrik's case (Android tester 2026-12-12): no status banner on the notifications page, ever. A phone the server
+     * knows gets no card at all (the layout's sync keeps it registered); the denied and granted states live on
+     * Notification settings
+     */
+    public function testARegisteredPhoneGetsNoCardOnTheNotificationsPage(): void
     {
         $browser = $this->signedInApp();
-        $crawler = $browser->request('GET', '/en/edit-profile');
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-testid="edit-profile-push-link"]'));
+        $this->register($browser, self::iosDevice());
 
-        $browser->setServerParameter('HTTP_USER_AGENT', self::BROWSER_UA);
-        $crawler = $browser->request('GET', '/en/edit-profile');
-        self::assertCount(0, $crawler->filter('[data-testid="edit-profile-push-link"]'));
+        $crawler = $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="push-card"]'));
+        self::assertCount(1, $crawler->filter('[data-native-push-mode-value="sync"]'));
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Open phone settings', $html);
+        self::assertStringNotContainsString('turned off in your phone settings', $html);
+    }
+
+    public function testEditProfileLinksNotificationSettingsEverywhere(): void
+    {
+        foreach ([self::IOS_UA, self::BROWSER_UA] as $userAgent) {
+            $browser = $this->signedInApp($userAgent);
+            $crawler = $browser->request('GET', '/en/edit-profile');
+            self::assertResponseIsSuccessful();
+            self::assertSame('/en/notification-settings', $crawler->filter('[data-testid="edit-profile-notification-settings-link"]')->attr('href'));
+            // Only "Let others message me" is left there; the bell's and e-mail switches moved
+            self::assertCount(1, $crawler->filter('[name="messaging_settings_form[allowDirectMessages]"]'));
+            self::assertCount(0, $crawler->filter('[name$="[resultEmailsEnabled]"]'));
+            self::assertCount(0, $crawler->filter('[name$="[notifyFaster]"]'));
+            self::ensureKernelShutdown();
+        }
+    }
+
+    public function testTheOldAddressRedirectsToNotificationSettings(): void
+    {
+        $browser = $this->signedInApp();
+        $browser->request('GET', '/en/push-notifications');
+        self::assertResponseRedirects('/en/notification-settings', 301);
+
+        $browser->request('GET', '/push-notifikace');
+        self::assertResponseRedirects('/nastaveni-upozorneni', 301);
+
+        // The query string goes along; a POST of a page still open keeps its method (307)
+        $browser->request('GET', '/en/push-notifications?pushed=abc');
+        self::assertResponseRedirects('/en/notification-settings?pushed=abc', 301);
+        $browser->request('POST', '/en/push-notifications', ['categories' => ['followed' => '1']]);
+        self::assertResponseRedirects('/en/notification-settings', 307);
     }
 }

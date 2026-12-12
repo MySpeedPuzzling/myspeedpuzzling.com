@@ -318,7 +318,7 @@
             {% else %}
                 {{ ('my_activity.digest_on.' ~ digest_frequency.value)|trans }}
             {% endif %}
-            <a class="link-underline" href="{{ path('edit_profile') }}">{{ 'my_activity.digest_settings'|trans }}</a>
+            <a class="link-underline" href="{{ path('push_notification_settings') }}#email-notifications">{{ 'my_activity.digest_settings'|trans }}</a>
         </p>
     </div>
 {% endblock %}

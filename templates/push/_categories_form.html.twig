@@ -1,0 +1,13 @@
+{#
+    The push categories (docs/features/mobile-apps/push-notifications.md "What is pushed") on Notification settings. While
+    the phone's permission is not granted they are greyed by `.is-muted` only - never `disabled`: a disabled checkbox is
+    left out of the POST and would be saved as off.
+#}
+{% import 'push/_settings_macros.html.twig' as ns %}
+<form method="post" action="{{ path('push_notification_settings') }}" class="ns-form ns-categories" data-controller="settings-autosave" data-testid="push-settings-form">
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
+    {% for category in categories %}
+        {{ ns.category_switch(category, settings[category.value]) }}
+    {% endfor %}
+    <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'native_app.push.settings.save'|trans }}</button></div></noscript>
+</form>

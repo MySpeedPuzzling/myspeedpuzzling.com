@@ -18,6 +18,59 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only.
 - Every row comes from one partial, `notifications/_rows.html.twig` - the page and the dropdown show the same thing.
+- **The page is for the notifications** (2026-12-12, an Android tester: "a banner saying I denied these … takes up
+  screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
+  banner about the phone ever: granted and denied show nothing here - the state and the way to the phone's settings
+  live on Notification settings. The one exception is a **one-time offer** in the apps that can push
+  ("Get notified on this phone", Turn on / Not now - push-notifications.md "The offer on the notifications page").
+  The empty state is the same calm one on every platform (bell, "No notifications yet", Find puzzlers).
+
+## Settings (Notification settings, 2026-12-12)
+
+One page for the three ways we tell a player something - `push_notification_settings`,
+`/en/notification-settings` (cs `/nastaveni-upozorneni`, …; the route name stays from the time it held only the push
+switches, its old addresses `/en/push-notifications` … redirect with 301 - `PushNotificationSettingsRedirectController`,
+older app builds' notes and bookmarks). Reached from the ⚙ on the notifications page and a row in Edit profile
+("Messaging & notifications"); the feature request list links `#feature-request-emails`, My activity the digest
+(`#email-notifications`).
+
+- **In the app**: "The bell and its count - Always on" (said, not switchable), then the switches of the kinds a player
+  may silence: applause, comments, replies, "Someone was faster than you", Q&A (being asked, answers). They decide
+  what reaches the bell - and so the phone: a push is a bell row on its way out. A footer says that messages,
+  requests, events and followed puzzlers always reach the bell.
+- **On this phone** (web: "On your phone"): push - see push-notifications.md "Notification settings". The web says
+  where phone notifications come from (the apps) and shows the categories and phones only once a phone of the player
+  receives them; an app built before push asks to update.
+- **E-mail**: the unread-messages digest (+ frequency, shown while it is on), newsletter, results, partner finder,
+  borrow and listing requests, imports, the activity digest (once XP is visible), feature request e-mails.
+- **Saving**: every switch saves as it is flipped (`settings_autosave_controller.js`: the whole form with header
+  `X-Settings-Autosave: 1`; the answer is `{"saved": true|false}` with 200/422 and no flash):
+  - **one request at a time on the whole page** (a module-level chain - the sections share stored rows); a change made
+    while its form waits in the chain rides with that request;
+  - **saved = the server said so**: 2xx, not redirected (signed out → /login answers 200) and `{"saved": true}`;
+  - **a failure puts the form back** to what was last stored (switches, selects, radios; a `change` keeps the digest's
+    frequency in step, not saved again) and "Couldn't save - it's back as it was" stays until a save succeeds.
+  Without the script a form posts as before (303 back at its section `#in-app-notifications` / `#email-notifications`
+  / `#push-notifications` with its own flash; an expired token = 422 with the error as the group's first row;
+  `<noscript>` Save). **The same messages as before**: the bell's and the e-mail switches are two named forms of
+  `MessagingSettingsFormType` (`section` `in_app` / `email`, names `notification_settings_in_app` / `_email`) saved by
+  `MessagingSettingsForms` into one `EditMessagingSettings` - **every field of it is null = keep** (since the review of
+  #811: before, five fields were always written from the profile read at the start, so a bell save racing a newsletter
+  save could switch the newsletter back on and push it to Listmonk); a form sends only its own fields. The push
+  categories stay `EditPushSettings`. Edit profile keeps "Let others message me" (`section` `messages`, the same
+  message) - who may write to you is not a notification. The old `/en/push-notifications` answers 301 with its query
+  string (a POST 307).
+- **Look per platform** (server-side `is_ios()` / `is_android()`, root `.ns-ios|android|web`, body `ns-body-*`,
+  `_notification-settings.scss`): iOS an inset grouped list on the grouped grey (#f2f2f7; uppercase footnote headers,
+  hairlines inset to the text, 51 × 31 switches - HIG "Lists and tables", the Settings app); Android a Material 3
+  settings list (subheaders in the primary colour, full-width rows, dividers between sections, M3 switches 52 × 32 whose
+  handle grows when on); the web white cards with the soft shadow and the titles outside (Jan 2026-12-09: white on
+  white gets a shadow). Rows: label + help leading, the control trailing (all three platforms' convention).
+- Tests: `NotificationSettingsTest` (sections, per platform, state row, autosave JSON, no-script save + flash per
+  section, expired form, a section never writes what it does not show - non-default values stored first, Edit profile's
+  switch alone), `SettingsAutosaveScriptTest` (jsdom: confirmed save, redirect / 200 without `saved` / 422 / 500 /
+  offline put the control back, the failure stays, sections one after another), `PushNotificationsTest` (categories,
+  phones, the offer, the old address + query + 307).
 
 ## The query (`GetNotifications::forPlayer()`)
 

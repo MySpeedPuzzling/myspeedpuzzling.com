@@ -1236,7 +1236,6 @@ competition_referees:
     "older_button": "1 älteres Foto anderen zeigen|Alle %count% älteren Fotos anderen zeigen"
     "older_confirm": "1 älteres Foto anderen zeigen? Sie können es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Sie können sie bei jedem Ergebnis wieder ausschalten."
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
-  in_app_notifications: "In MySpeedPuzzling"
   notify_reactions: "Reaktionen auf meine Ergebnisse"
   notify_reactions_help: "Applaus für deine Ergebnisse"
   notify_faster: "Jemand war schneller als ich"
@@ -7185,8 +7184,8 @@ email_preferences:
     feature_request_emails_description: "Eine E-Mail, wenn ein Funktionsvorschlag umgesetzt oder abgelehnt wird."
     frequency_label: "Wie oft höchstens?"
     save_button: "Einstellungen speichern"
-    more_hint: "Sie suchen mehr? Alle Kontoeinstellungen finden Sie in Ihrem Profil."
-    more_link: "Profileinstellungen öffnen"
+    more_hint: "Sie suchen mehr? Alle Benachrichtigungseinstellungen - in der App, auf dem Handy und per E-Mail - finden Sie auf einer Seite."
+    more_link: "Benachrichtigungseinstellungen öffnen"
 
 account_activity:
     title: "Letzte Kontoaktivitäten"
@@ -17988,7 +17987,6 @@ native_app:
         someone: "Ein Puzzler"
         followed_time: "%player% hat eine Zeit eingetragen: %puzzle%"
         rate_transaction: "Bewerte deine Transaktion mit %player% für %puzzle%"
-        settings_link: "Push-Benachrichtigungen"
         title:
             messages: "Nachrichten"
             marketplace: "Marktplatz und Verleih"
@@ -18032,9 +18030,6 @@ native_app:
                 label: "Fragen zu Puzzles"
                 help: "Fragen zu Puzzles, die du gelöst hast, und Antworten auf deine"
         settings:
-            title: "Push-Benachrichtigungen"
-            intro: "Wähle, worüber dein Handy dich informiert. Auf der Seite Benachrichtigungen bleibt ohnehin alles."
-            web_note: "Diese Schalter gelten für die MySpeedPuzzling-App auf deinen Handys."
             save: "Speichern"
             saved: "Deine Einstellungen für Push-Benachrichtigungen sind gespeichert."
             expired: "Das Formular ist abgelaufen. Bitte versuche es noch einmal."
@@ -18042,9 +18037,6 @@ native_app:
             title: "Benachrichtigungen auf diesem Handy"
             text: "Neue Nachrichten, Antworten auf deine Anfragen und deine Ergebnisse - direkt aufs Handy. Du wählst, was."
             enable: "Benachrichtigungen einschalten"
-            denied: "Benachrichtigungen für MySpeedPuzzling sind in den Einstellungen deines Handys ausgeschaltet."
-            open_settings: "Handy-Einstellungen öffnen"
-            enabled: "Benachrichtigungen sind auf diesem Handy eingeschaltet."
             failed: "Benachrichtigungen konnten nicht eingeschaltet werden. Bitte versuche es noch einmal."
             update_app: "Aktualisiere die MySpeedPuzzling-App, um Benachrichtigungen auf diesem Handy zu bekommen."
         phones:
@@ -18068,7 +18060,7 @@ native_app:
                 text: "Erlaube Benachrichtigungen und neue Nachrichten erscheinen direkt auf deinem Handy."
             result_saved:
                 title: "Wir sagen dir Bescheid, wenn Freunde eine Zeit eintragen"
-                text: "Erlaube Benachrichtigungen, um zu erfahren, wenn ein Puzzler, dem du folgst, eine Zeit einträgt. Du kannst das jederzeit unter Push-Benachrichtigungen ändern."
+                text: "Erlaube Benachrichtigungen, um zu erfahren, wenn ein Puzzler, dem du folgst, eine Zeit einträgt. Du kannst das jederzeit in den Benachrichtigungseinstellungen ändern."
         faster_body: "%name% in %time% - vor deiner Bestzeit %yours%"
         faster_body_no_best: "%name% in %time%"
         comment_body: "%name%: %text%"
@@ -20523,3 +20515,29 @@ hidden_results:
         needs_attention: "Dein verborgenes Ergebnis von %puzzle% konnte nicht gezeigt werden - sieh es dir an."
         open: "Öffnen"
     account_deletion: "%count% Ergebnis, das du vorerst verborgen hast, geht ebenfalls.|%count% Ergebnisse, die du vorerst verborgen hast, gehen ebenfalls."
+
+notification_settings:
+    summary: "In der App, auf dem Handy und per E-Mail"
+    saved: "Gespeichert"
+    save_failed: "Speichern hat nicht geklappt - die Einstellung ist wieder wie vorher. Bitte versuche es noch einmal."
+    in_app:
+        saved: "Deine Einstellungen für Benachrichtigungen in der App sind gespeichert."
+        title: "In der App"
+        bell: "Die Glocke und ihre Zahl"
+        bell_help: "Hier landet jede Benachrichtigung, und die Glocke zeigt, wie viele neu sind."
+        always_on: "Immer an"
+        footer: "Nachrichten, Anfragen, Events und die Puzzler, denen du folgst, erscheinen immer bei der Glocke. Mit diesen Schaltern wählst du, was noch dazukommt."
+    phone:
+        title: "Auf diesem Handy"
+        title_web: "Auf deinem Handy"
+        state_label: "Handy-Benachrichtigungen"
+        allowed: "Erlaubt"
+        turn_on: "Einschalten"
+        open_settings: "Handy-Einstellungen öffnen"
+        granted_note: "Wähle unten, worüber dich dieses Handy informiert. Bei der Glocke bleibt ohnehin alles."
+        undetermined_note: "Nicht eingeschaltet. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
+        denied_note: "Handy-Benachrichtigungen sind aus. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
+        web_text: "Handy-Benachrichtigungen kommen von der MySpeedPuzzling-App für iPhone und Android - schalte sie in der App ein."
+    email:
+        saved: "Deine E-Mail-Einstellungen sind gespeichert."
+        title: "E-Mail"

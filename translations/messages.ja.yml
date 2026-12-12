@@ -1598,7 +1598,6 @@ competition_referees:
     "older_button": "以前の写真%count%枚を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
-  in_app_notifications: "MySpeedPuzzling内"
   notify_reactions: "自分の結果へのリアクション"
   notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
@@ -7175,8 +7174,8 @@ email_preferences:
     feature_request_emails_description: "機能リクエストが完了または却下されたときのメールです。"
     frequency_label: "通知の頻度(最大)"
     save_button: "設定を保存"
-    more_hint: "その他の設定は、プロフィールからご確認いただけます。"
-    more_link: "プロフィール設定を開く"
+    more_hint: "その他の通知設定(アプリ内・スマホ・メール)は、1つのページでまとめて確認できます。"
+    more_link: "通知設定を開く"
 
 account_activity:
     title: "最近のアカウントアクティビティ"
@@ -17952,7 +17951,6 @@ native_app:
         someone: "パズラー"
         followed_time: "%player%さんがタイムを追加しました: %puzzle%"
         rate_transaction: "%puzzle%の取引について%player%さんを評価してください"
-        settings_link: "プッシュ通知"
         title:
             messages: "メッセージ"
             marketplace: "マーケットと貸し借り"
@@ -17996,9 +17994,6 @@ native_app:
                 label: "パズルについての質問"
                 help: "完成させたパズルについての質問と、あなたの質問への回答"
         settings:
-            title: "プッシュ通知"
-            intro: "スマートフォンに知らせる内容を選んでください。通知ページにはどちらにしてもすべて残ります。"
-            web_note: "これらの設定は、お使いのスマートフォンのMySpeedPuzzlingアプリに適用されます。"
             save: "保存"
             saved: "プッシュ通知の設定を保存しました。"
             expired: "フォームの有効期限が切れました。もう一度お試しください。"
@@ -18006,9 +18001,6 @@ native_app:
             title: "このスマートフォンで通知を受け取る"
             text: "新しいメッセージ、リクエストへの返答、あなたの結果をスマートフォンに直接お知らせします。内容は選べます。"
             enable: "通知をオンにする"
-            denied: "スマートフォンの設定でMySpeedPuzzlingの通知がオフになっています。"
-            open_settings: "スマートフォンの設定を開く"
-            enabled: "このスマートフォンで通知がオンになっています。"
             failed: "通知をオンにできませんでした。もう一度お試しください。"
             update_app: "このスマートフォンで通知を受け取るには、MySpeedPuzzlingアプリを更新してください。"
         phones:
@@ -18032,7 +18024,7 @@ native_app:
                 text: "通知を許可すると、新しいメッセージがスマートフォンに直接届きます。"
             result_saved:
                 title: "フレンドがタイムを記録したらお知らせします"
-                text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。プッシュ通知の設定からいつでも変更できます。"
+                text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。通知設定からいつでも変更できます。"
         faster_body: "%name%さんが%time%で完成 - あなたのベスト%yours%より速い記録です"
         faster_body_no_best: "%name%さんが%time%で完成"
         comment_body: "%name%：%text%"
@@ -20487,3 +20479,29 @@ hidden_results:
         needs_attention: "%puzzle% の非表示の記録を表示できませんでした。確認してください。"
         open: "開く"
     account_deletion: "まだ非表示の記録 %count% 件も削除されます。"
+
+notification_settings:
+    summary: "アプリ内、スマートフォン、メール"
+    saved: "保存しました"
+    save_failed: "保存できませんでした。設定は元に戻っています。もう一度お試しください。"
+    in_app:
+        saved: "アプリ内の通知設定を保存しました。"
+        title: "アプリ内"
+        bell: "ベルと件数"
+        bell_help: "すべての通知がここに届き、ベルに新着の件数が表示されます。"
+        always_on: "常にオン"
+        footer: "メッセージ、リクエスト、イベント、フォロー中のパズラーの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
+    phone:
+        title: "このスマートフォン"
+        title_web: "スマートフォン"
+        state_label: "スマートフォンの通知"
+        allowed: "許可済み"
+        turn_on: "オンにする"
+        open_settings: "スマートフォンの設定を開く"
+        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルにはどちらにしてもすべて残ります。"
+        undetermined_note: "オンになっていません。すべての通知はベルで件数とともに確認できます。"
+        denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
+        web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"
+    email:
+        saved: "メールの設定を保存しました。"
+        title: "メール"

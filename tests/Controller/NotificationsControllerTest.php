@@ -41,8 +41,8 @@ final class NotificationsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/notifications');
         $this->assertResponseIsSuccessful();
-        // ⚙ to the notification switches (mute a type without hiding the feature)
-        self::assertStringEndsWith('#notification-settings', (string) $crawler->filter('[data-testid="notifications-settings-link"]')->attr('href'));
+        // ⚙ to Notification settings (mute a type without hiding the feature, this phone, e-mails)
+        self::assertSame('/en/notification-settings', $crawler->filter('[data-testid="notifications-settings-link"]')->attr('href'));
     }
 
     /**

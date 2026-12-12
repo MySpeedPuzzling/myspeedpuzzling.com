@@ -163,10 +163,10 @@ final class EditProfileControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/notification-settings');
 
-        $form = $crawler->filter('form[name="messaging_settings_form"]')->form();
-        $resultEmailsField = $form['messaging_settings_form[resultEmailsEnabled]'];
+        $form = $crawler->filter('form[name="notification_settings_email"]')->form();
+        $resultEmailsField = $form['notification_settings_email[resultEmailsEnabled]'];
         assert($resultEmailsField instanceof ChoiceFormField);
         self::assertSame('1', $resultEmailsField->getValue(), 'On by default');
         $resultEmailsField->untick();
@@ -186,10 +186,10 @@ final class EditProfileControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/edit-profile');
+        $crawler = $browser->request('GET', '/en/notification-settings');
 
-        $form = $crawler->filter('form[name="messaging_settings_form"]')->form();
-        $field = $form['messaging_settings_form[partnerFinderEmails]'];
+        $form = $crawler->filter('form[name="notification_settings_email"]')->form();
+        $field = $form['notification_settings_email[partnerFinderEmails]'];
         assert($field instanceof ChoiceFormField);
         self::assertSame('1', $field->getValue(), 'On by default');
         $field->untick();

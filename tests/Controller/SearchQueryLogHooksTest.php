@@ -99,6 +99,21 @@ final class SearchQueryLogHooksTest extends WebTestCase
     }
 
     /**
+     * A deep link's `?search=` (the site search's "Show all N puzzles" - logged there already) is not typed here
+     */
+    public function testThePuzzleSearchDoesNotLogADeepLinksText(): void
+    {
+        $browser = self::createClient();
+        $component = $this->createLiveComponent('PuzzleSearch', ['search' => 'harbour'], $browser);
+        $component->setRouteLocale('en');
+
+        $component->render();
+        $component->refresh();
+
+        self::assertCount(0, $this->rows($browser, 'harbour'));
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     private function rows(KernelBrowser $browser, string $query): array

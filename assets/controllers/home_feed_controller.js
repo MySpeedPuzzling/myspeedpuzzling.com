@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown, Offcanvas } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
+import { COALESCE_MS } from '../refresh_coalesce.js';
 
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
@@ -422,6 +423,20 @@ export default class extends Controller {
             return;
         }
 
+        // Shown again in the apps = visibilitychange + msp:shown-again + the morph's msp:page-refreshed: one ask
+        // (refresh_coalesce.js). Per controller = per page shown (a Back copy connects a new one); a failed ask does not
+        // hold the next signal back
+        if (Date.now() - (this.lastPollAt ?? 0) < COALESCE_MS) {
+            return;
+        }
+        const askedAt = Date.now();
+        this.lastPollAt = askedAt;
+        const forget = () => {
+            if (this.lastPollAt === askedAt) {
+                this.lastPollAt = 0;
+            }
+        };
+
         try {
             const url = new URL(this.countUrlValue, window.location.origin);
             const chip = this.chip;
@@ -431,6 +446,7 @@ export default class extends Controller {
             const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
             if (!response.ok) {
+                forget();
                 return;
             }
 
@@ -444,6 +460,7 @@ export default class extends Controller {
             this.showPill(Number(count) || 0, String(label ?? ''));
         } catch {
             // Offline or a deploy: the next poll asks again
+            forget();
         }
     }
 

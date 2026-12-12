@@ -274,7 +274,11 @@
     color: $gray-600;
 }
 
+// A ring behind the dot that grows and fades - transform + opacity, run by the compositor (an animated box-shadow is
+// painted again every frame; .live-dot in app.scss)
 .guide-live-dot {
+    position: relative;
+    isolation: isolate;
     display: inline-block;
     width: .5rem;
     height: .5rem;
@@ -283,15 +287,27 @@
     background: $primary;
     border-radius: 50%;
 
+    &::after {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        content: "";
+        background: rgba($primary, .45);
+        border-radius: 50%;
+        opacity: 0;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
-        animation: guide-live-pulse 2s ease-out infinite;
+        &::after {
+            animation: guide-live-pulse 2s ease-out infinite;
+        }
     }
 }
 
+// .5rem around the .5rem dot (as the box-shadow spread did): 1.5rem across = scale 3
 @keyframes guide-live-pulse {
-    0% { box-shadow: 0 0 0 0 rgba($primary, .45); }
-    70% { box-shadow: 0 0 0 .5rem rgba($primary, 0); }
-    100% { box-shadow: 0 0 0 0 rgba($primary, 0); }
+    0% { opacity: 1; transform: scale(1); }
+    70%, 100% { opacity: 0; transform: scale(3); }
 }
 
 .guide-scoreboard-main {

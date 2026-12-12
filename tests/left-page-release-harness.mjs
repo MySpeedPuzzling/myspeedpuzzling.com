@@ -1,0 +1,336 @@
+// Runs what lets go of a page after Turbo replaced its <body> in jsdom for tests/LeftPageReleaseScriptTest.php: the
+// apps keep one document per tab for the whole session, so anything still holding an element of a page that went
+// holds that whole page (docs/features/mobile-apps/performance.md). Real libraries from the project's node_modules:
+// @hotwired/stimulus, bootstrap 5.2, flatpickr, lightgallery 2.7 with its fullscreen plugin. Every listener added to
+// window and document is counted (the leaks were listeners and Bootstrap's instance map). Scenario names on stdin as
+// JSON, one fact object per scenario on stdout.
+//
+// By hand: echo '["bootstrapSweep","toastListener"]' | node tests/left-page-release-harness.mjs
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const bootstrapUrl = pathToFileURL(path.join(path.dirname(require.resolve('bootstrap/package.json')), 'dist/js/bootstrap.esm.js')).href;
+const lightGalleryDir = path.dirname(require.resolve('lightgallery/package.json'));
+// The build takes these packages' ES modules; node's resolution would hand over CommonJS / UMD bundles
+const esModules = {
+    bootstrap: bootstrapUrl,
+    lightgallery: pathToFileURL(path.join(lightGalleryDir, 'lightgallery.es5.js')).href,
+    'lightgallery/plugins/fullscreen': pathToFileURL(path.join(lightGalleryDir, 'plugins/fullscreen/lg-fullscreen.es5.js')).href,
+    'lightgallery/plugins/zoom': pathToFileURL(path.join(lightGalleryDir, 'plugins/zoom/lg-zoom.es5.js')).href,
+};
+const emptyStub = 'data:text/javascript,export default {}';
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        if (esModules[specifier]) {
+            return { url: esModules[specifier], format: 'module', shortCircuit: true };
+        }
+
+        if (specifier.endsWith('.css')) {
+            return { url: emptyStub, format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
+
+const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'https://example.test/en/puzzle/1', pretendToBeVisual: true });
+const { window } = dom;
+
+for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame']) {
+    const value = name === 'window' ? window : window[name];
+    try {
+        globalThis[name] = typeof value === 'function' && name[0] === name[0].toLowerCase() ? value.bind(window) : value;
+    } catch {
+        Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    }
+}
+
+// The phones' WebViews allow fullscreen: lightGallery's fullscreen plugin sets itself up only then
+Object.defineProperty(window.document, 'fullscreenEnabled', { value: true, configurable: true });
+
+// The live listeners of window and document: type → count (what was added and not removed again)
+const live = new Map([[window, new Map()], [window.document, new Map()]]);
+const prototype = window.EventTarget.prototype;
+const add = prototype.addEventListener;
+const remove = prototype.removeEventListener;
+const keyOf = (listener, options) => [listener, typeof options === 'boolean' ? options : Boolean(options && options.capture)];
+prototype.addEventListener = function (type, listener, options) {
+    const table = live.get(this);
+    if (table && listener) {
+        const [fn, capture] = keyOf(listener, options);
+        const list = table.get(type) ?? [];
+        if (!list.some((entry) => entry[0] === fn && entry[1] === capture)) {
+            list.push([fn, capture]);
+        }
+        table.set(type, list);
+    }
+
+    return add.call(this, type, listener, options);
+};
+prototype.removeEventListener = function (type, listener, options) {
+    const table = live.get(this);
+    if (table && listener) {
+        const [fn, capture] = keyOf(listener, options);
+        table.set(type, (table.get(type) ?? []).filter((entry) => !(entry[0] === fn && entry[1] === capture)));
+    }
+
+    return remove.call(this, type, listener, options);
+};
+const count = (target, type) => (live.get(target).get(type) ?? []).length;
+const total = (target) => [...live.get(target).values()].reduce((sum, list) => sum + list.length, 0);
+
+const { Application } = await import(stimulusUrl);
+const bootstrap = await import('bootstrap');
+const { installLeftPageRelease, releaseResponsivePictures, EMPTY_PICTURE, TRANSITION_SETTLED_MS } = await import('../assets/left_page_release.js');
+const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
+const { default: ToastController } = await import('../assets/controllers/toast_controller.js');
+const { default: TabsController } = await import('../assets/controllers/tabs_controller.js');
+const { default: DatepickerController } = await import('../assets/controllers/datepicker_controller.js');
+const { default: GalleryController } = await import('../assets/controllers/gallery_controller.js');
+
+const { Modal, Dropdown, Collapse, Tab, Toast } = bootstrap;
+const application = Application.start(document.documentElement);
+application.register('dynamic-modal', DynamicModalController);
+application.register('toast', ToastController);
+application.register('tabs', TabsController);
+application.register('datepicker', DatepickerController);
+application.register('gallery', GalleryController);
+
+// The timers of the release, run when the scenario says so (the 600 ms wait is what keeps Turbo's copy for Back whole)
+let timers = [];
+const setTimer = (callback, ms) => timers.push({ callback, ms });
+const runTimers = () => {
+    const due = timers;
+    timers = [];
+    due.forEach(({ callback }) => callback());
+};
+installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab, Toast], setTimer);
+
+const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+// Waits until `done()` holds - up to a cap (a busy CI machine loads flatpickr and lightGallery slowly); the scenario then
+// reports what it sees, so a leak still fails the test
+const until = async (done, cap = 5000) => {
+    const start = Date.now();
+    while (!done() && Date.now() - start < cap) {
+        await settle(10);
+    }
+};
+
+// A Turbo visit as the document sees it: before-render, the new <body> in place, render, load
+async function visit(html, controllers = '') {
+    document.dispatchEvent(new Event('turbo:before-render'));
+    const body = document.createElement('body');
+    if (controllers) {
+        body.setAttribute('data-controller', controllers);
+    }
+    body.innerHTML = html;
+    document.body.replaceWith(body);
+    document.dispatchEvent(new Event('turbo:render'));
+    await settle(0);
+    document.dispatchEvent(new Event('turbo:load'));
+    await settle();
+
+    return body;
+}
+
+const DYNAMIC_MODAL = `<div id="dynamic-modal-container" class="modal fade" tabindex="-1" data-controller="dynamic-modal">
+    <div class="modal-dialog"><div class="modal-content">
+        <div data-dynamic-modal-target="loading" hidden></div>
+        <div data-dynamic-modal-target="error" hidden></div>
+        <turbo-frame id="modal-frame" data-dynamic-modal-target="frame"></turbo-frame>
+    </div></div>
+</div>`;
+const DROPDOWN = '<div class="dropdown"><button id="toggle" class="dropdown-toggle" data-bs-toggle="dropdown">Menu</button><ul class="dropdown-menu"><li>One</li></ul></div>';
+const PICTURES = `<img id="plain" src="/a.webp" alt="">
+<img id="responsive" src="/b.webp" srcset="/b.webp 1x, /b2.webp 2x" sizes="(min-width: 992px) 340px, 112px" alt="">
+<picture><source id="source" media="(min-width: 768px)" srcset="/c-wide.webp"><img id="inPicture" src="/c.webp" alt=""></picture>`;
+
+const scenarios = {
+    // The dynamic modal on every page (base.html.twig): its instance and its window `resize` handler went with the page
+    async dynamicModalDisposed() {
+        const first = await visit(DYNAMIC_MODAL);
+        const element = first.querySelector('#dynamic-modal-container');
+        const before = { instance: Modal.getInstance(element) !== null, resize: count(window, 'resize') };
+        await visit(DYNAMIC_MODAL);
+        await visit(DYNAMIC_MODAL);
+        await visit(DYNAMIC_MODAL);
+
+        return { before, oldInstance: Modal.getInstance(element) !== null, resizeAfterThreeVisits: count(window, 'resize'), current: Modal.getInstance(document.querySelector('#dynamic-modal-container')) !== null };
+    },
+
+    // An instance Bootstrap's data API made (a dropdown opened by a tap): gone once the page went and the wait passed,
+    // kept while the page is the one shown (a morph)
+    async bootstrapSweep() {
+        const first = await visit(DROPDOWN);
+        const toggle = first.querySelector('#toggle');
+        Dropdown.getOrCreateInstance(toggle);
+        // A morph: the same <body> stays - nothing is released
+        document.dispatchEvent(new Event('turbo:before-render'));
+        document.dispatchEvent(new Event('turbo:render'));
+        runTimers();
+        const keptOnMorph = Dropdown.getInstance(toggle) !== null;
+
+        await visit('<main>Next</main>');
+        const beforeWait = Dropdown.getInstance(toggle) !== null;
+        runTimers();
+
+        return { keptOnMorph, beforeWait, afterWait: Dropdown.getInstance(toggle) !== null };
+    },
+
+    // Chromium's hold on viewport-dependent pictures is on copies never shown (Turbo's Back copies): a page that went is
+    // left whole (taking srcset off would fetch the 1x file); releaseResponsivePictures() on a copy takes srcset / sizes
+    // / media off and points src at an empty picture - without src Chromium keeps the picture, with the plain src it
+    // fetches it (both measured in real Chromium)
+    async picturesReleased() {
+        const first = await visit(PICTURES);
+        await visit(PICTURES);
+        runTimers();
+        const old = (id) => first.querySelector('#' + id);
+        const leftWhole = old('responsive').hasAttribute('srcset') && old('source').hasAttribute('media');
+        const copy = document.body.cloneNode(true);
+        const changed = releaseResponsivePictures(copy);
+        const inCopy = (id) => copy.querySelector('#' + id);
+        const now = (id) => document.querySelector('#' + id);
+
+        return {
+            leftWhole,
+            changed,
+            responsive: ['srcset', 'sizes'].filter((name) => inCopy('responsive').hasAttribute(name)),
+            source: ['srcset', 'media'].filter((name) => inCopy('source').hasAttribute(name)),
+            plainSrc: inCopy('plain').getAttribute('src'),
+            responsiveSrc: inCopy('responsive').getAttribute('src') === EMPTY_PICTURE,
+            inPictureSrc: inCopy('inPicture').getAttribute('src') === EMPTY_PICTURE,
+            shownPage: now('responsive').getAttribute('src') === '/b.webp' && now('responsive').hasAttribute('srcset') && now('source').hasAttribute('media'),
+            changedWhenNothing: releaseResponsivePictures(document.createElement('div')),
+        };
+    },
+
+    // Modal.dispose() takes every Modal resize handler off window: a modal of the page that went (opened through the data
+    // API) is disposed before the next page's modal exists, so the live one keeps its handler
+    async liveModalKeepsItsResize() {
+        const first = await visit('<div id="plain-modal" class="modal fade" tabindex="-1"><div class="modal-dialog"></div></div>');
+        const before = count(window, 'resize');
+        Modal.getOrCreateInstance(first.querySelector('#plain-modal'));
+        const withOld = count(window, 'resize') - before;
+        await visit(DYNAMIC_MODAL);
+        runTimers();
+        await settle();
+
+        return {
+            withOld,
+            oldInstance: Modal.getInstance(first.querySelector('#plain-modal')) !== null,
+            live: Modal.getInstance(document.querySelector('#dynamic-modal-container')) !== null,
+            resize: count(window, 'resize') - before,
+        };
+    },
+
+    // The toast container on <body>: one listener on the document at a time, and a toast shows once
+    async toastListener() {
+        const markup = '<div data-toast-target="container" class="toast-container"></div>';
+        await visit(markup, 'toast');
+        await visit(markup, 'toast');
+        await visit(markup, 'toast');
+        const listeners = count(document, 'toast:show');
+        document.dispatchEvent(new CustomEvent('toast:show', { detail: { message: 'Saved' } }));
+        await settle();
+
+        return { listeners, shownOnPage: document.querySelectorAll('.toast-container .toast').length };
+    },
+
+    // The profile's tabs: their hashchange listener on window goes with the page
+    async tabsListener() {
+        const markup = '<ul class="nav" data-controller="tabs"><li><a class="nav-link" href="#one">One</a></li></ul><div id="one" class="tab-pane"></div>';
+        await visit(markup);
+        await until(() => count(window, 'hashchange') === 1);
+        const whileShown = count(window, 'hashchange');
+        await visit(markup);
+        await until(() => count(window, 'hashchange') === 1);
+        await visit('<main>Next</main>');
+        await until(() => count(window, 'hashchange') === 0, 1000);
+
+        return { whileShown, afterLeaving: count(window, 'hashchange') };
+    },
+
+    // flatpickr's window and document listeners go with the page of its field; a modal's own datepicker controller
+    // going leaves the page's picker working
+    async datepickerDestroyed() {
+        const before = { resize: count(window, 'resize'), focus: count(document, 'focus'), touchstart: count(document, 'touchstart') };
+        const first = await visit('<input id="day" class="date-picker" type="text">', 'datepicker');
+        await until(() => first.querySelector('#day')._flatpickr !== undefined);
+        const built = first.querySelector('#day')._flatpickr !== undefined;
+        const whileShown = { resize: count(window, 'resize') - before.resize, focus: count(document, 'focus') - before.focus };
+
+        // A modal with a datepicker controller and a field of its own opens and closes on the page
+        const modal = document.createElement('div');
+        modal.innerHTML = '<div data-controller="datepicker"><input id="modal-day" class="date-picker" type="text"></div>';
+        const pagePicker = document.querySelector('#day')._flatpickr;
+        document.body.append(modal);
+        await until(() => modal.querySelector('#modal-day')._flatpickr !== undefined);
+        modal.remove();
+        await settle(50);
+        const pageFieldAfterModal = document.querySelector('#day')._flatpickr === pagePicker
+            && document.querySelector('.flatpickr-calendar') !== null;
+
+        await visit('<main>Next</main>', 'datepicker');
+        await until(() => count(window, 'resize') === before.resize, 1000);
+
+        return {
+            built,
+            whileShown,
+            pageFieldAfterModal,
+            afterLeaving: { resize: count(window, 'resize') - before.resize, focus: count(document, 'focus') - before.focus, touchstart: count(document, 'touchstart') - before.touchstart },
+        };
+    },
+
+    // lightGallery's fullscreen plugin left its document listeners (and blank "event names") after every destroy()
+    async galleryListeners() {
+        const markup = '<main><div class="gallery"><a class="gallery-item" href="/p/1.jpg"><img src="/p/1-thumb.jpg" alt=""></a></div></main>';
+        const before = total(document);
+        const builtIn = () => document.body.querySelector('.lg-container') !== null;
+        await visit(markup, 'gallery');
+        await until(builtIn);
+        const built = document.querySelector('.gallery').getAttribute('lg-uid') !== null || document.querySelectorAll('.lg-container').length > 0;
+        const whileShown = total(document) - before;
+        const shown = total(document);
+        for (let i = 0; i < 3; i++) {
+            await visit(markup, 'gallery');
+            await until(builtIn);
+        }
+        await visit('<main>Next</main>', 'gallery');
+        const fullscreenCount = () => ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
+            .reduce((sum, type) => sum + count(document, type), 0);
+        const blankCount = () => [...live.get(document).entries()].filter(([type]) => type.trim() === '').reduce((sum, [, list]) => sum + list.length, 0);
+        // lightGallery finishes its destroy() after the viewer's closing time; the leftovers go 50 ms later
+        await until(() => fullscreenCount() === 0 && blankCount() === 0 && total(document) <= shown, 3000);
+        const fullscreen = fullscreenCount();
+        const blank = blankCount();
+
+        return { built, whileShown, fullscreen, blank, growth: total(document) - shown, left: [...live.get(document).entries()].filter(([, list]) => list.length).map(([type, list]) => `${type}:${list.length}`) };
+    },
+};
+
+const names = JSON.parse(readFileSync(0, 'utf8'));
+const answers = [];
+
+for (const name of names) {
+    try {
+        answers.push(await scenarios[name]());
+    } catch (error) {
+        answers.push({ crashed: String(error && error.stack ? error.stack : error) });
+    }
+}
+
+process.stdout.write(JSON.stringify(answers));
+process.exit(0);

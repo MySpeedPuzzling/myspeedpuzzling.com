@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { coalesced } from '../refresh_coalesce.js';
 
 /**
  * Fresh 💬 counts (docs/features/home-feed/phase-4-comments.md "Fresh state"): a page shown again from a cache - the
@@ -25,6 +26,8 @@ export async function refreshCommentCounts(countsUrl, root = document) {
         chunks.push(ids.slice(index, index + COUNTS_MAX_IDS));
     }
 
+    let failed = false;
+
     await Promise.all(chunks.map(async (chunk) => {
         try {
             const url = new URL(countsUrl, window.location.href);
@@ -33,6 +36,7 @@ export async function refreshCommentCounts(countsUrl, root = document) {
             const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
             if (!response.ok) {
+                failed = true;
                 return;
             }
 
@@ -63,9 +67,13 @@ export async function refreshCommentCounts(countsUrl, root = document) {
                 }
             });
         } catch (error) {
+            failed = true;
             // Counts stay as they were - nothing to tell the player
         }
     }));
+
+    // false = an ask failed: the shown-again window closes (refresh_coalesce.js)
+    return !failed;
 }
 
 export default class extends Controller {
@@ -80,7 +88,8 @@ export default class extends Controller {
 
         hooked = true;
         const url = this.urlValue;
-        const refresh = () => refreshCommentCounts(url);
+        // Shown again + the morph's "refreshed" arrive together: one ask (refresh_coalesce.js)
+        const refresh = coalesced(() => refreshCommentCounts(url));
 
         document.addEventListener('msp:page-refreshed', refresh);
         document.addEventListener('msp:shown-again', refresh);

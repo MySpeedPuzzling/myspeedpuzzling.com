@@ -79,22 +79,37 @@ $karma-tint: #e3f4f1;
 $karma-gold-ink: #6b4400;
 $karma-gold-glow: rgba(255, 200, 61, .85);
 
+// The glow breathes by fading a still shadow in and out (opacity, run by the compositor): an animated box-shadow is
+// painted again every frame for as long as the page is open (docs/features/mobile-apps/performance.md)
 @keyframes karma-infinite-glow {
     0%,
     100% {
-        box-shadow: 0 0 4px 1px rgba(255, 200, 61, .45);
+        opacity: 0;
     }
 
     50% {
-        box-shadow: 0 0 14px 4px $karma-gold-glow;
+        opacity: 1;
     }
 }
 
 .player-chip.player-chip-karma-infinite {
+    position: relative;
     background: linear-gradient(135deg, #fff6d5 0%, #ffe07a 50%, #ffc83d 100%);
+    box-shadow: 0 0 4px 1px rgba(255, 200, 61, .45);
     color: $karma-gold-ink;
     font-weight: 700;
-    animation: karma-infinite-glow 2.8s ease-in-out infinite;
+
+    // ::before - the chip's ::after is the 44 px tap area in the player header (_progression-profile.scss)
+    &::before {
+        position: absolute;
+        inset: 0;
+        content: "";
+        border-radius: inherit;
+        box-shadow: 0 0 14px 4px $karma-gold-glow;
+        opacity: 0;
+        pointer-events: none;
+        animation: karma-infinite-glow 2.8s ease-in-out infinite;
+    }
 
     &:hover {
         color: #4a2f00 !important;
@@ -105,8 +120,11 @@ $karma-gold-glow: rgba(255, 200, 61, .85);
     }
 
     @media (prefers-reduced-motion: reduce) {
-        animation: none;
         box-shadow: 0 0 10px 3px rgba(255, 200, 61, .6);
+
+        &::before {
+            animation: none;
+        }
     }
 }
 

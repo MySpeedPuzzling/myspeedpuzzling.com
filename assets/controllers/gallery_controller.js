@@ -1,14 +1,53 @@
 import { Controller } from '@hotwired/stimulus';
 
-/*
- * The page's own picture galleries (`.gallery` with `.gallery-item` links - the puzzle's picture on its page, a
- * listing's photos): one lightGallery each, built when the page connects (the controller sits on <body>).
+/**
+ * lightGallery 2.7.2's fullscreen plugin listens on the document under a multi-line list of event names: its `on()`
+ * splits it by single spaces (the newline and the indentation become "event names" of their own) and its `off()` in
+ * destroy() matches none of them; the gallery's own destroy then empties the registry entries of its namespace while
+ * taking them off `window` only. The listeners stayed on the document after every destroy(), holding the plugin, its
+ * gallery and through the gallery's element the whole page that went - every puzzle page visited stayed in memory for the
+ * document's life (in the apps one document per tab - left_page_release.js has the measurement).
  *
- * A viewer still open when the page goes is closed with it (disconnect, and before Turbo keeps a copy): its lock on
- * <html> (`lg-on`) would otherwise stay on the next page of the same WebView, which then never scrolled (viewer_lock.js).
- * Android's system Back closes an open viewer first: the `overlay` bridge component (native_overlay_controller.js) asks
- * the viewer's container with `msp:close-viewer`, as for the result photos' viewer (photo_viewer_controller.js).
+ * Collected before the gallery's destroy(): the document listeners filed under this gallery's namespace
+ * (`….lg.global<id>`) and under blank "event names" (no event of that name ever fires - they only hold memory).
+ * Returns a function that takes them off; run it once destroy() has finished.
  */
+export function lightGalleryLeftovers($LG, lgId, doc = document) {
+    if (typeof $LG !== 'function' || lgId === undefined || lgId === null) {
+        return () => {};
+    }
+
+    const registry = $LG(doc).constructor?.eventListeners;
+    if (!registry || typeof registry !== 'object') {
+        return () => {};
+    }
+
+    const namespace = 'global' + lgId;
+    const found = [];
+    const blank = [];
+
+    for (const name of Object.keys(registry)) {
+        if (!Array.isArray(registry[name])) {
+            continue;
+        }
+
+        const parts = name.split('.');
+        if (name.trim() === '') {
+            blank.push(name);
+        } else if (parts.includes('lg') && parts.includes(namespace)) {
+            registry[name].forEach((listener) => found.push([parts[0], listener]));
+        }
+    }
+
+    return () => {
+        found.forEach(([type, listener]) => doc.removeEventListener(type, listener));
+        blank.forEach((name) => {
+            (registry[name] || []).forEach((listener) => doc.removeEventListener(name, listener));
+            registry[name] = [];
+        });
+    };
+}
+
 export default class extends Controller {
     connect() {
         this.galleries = [];
@@ -86,7 +125,17 @@ export default class extends Controller {
         // lightGallery's destroy() closes an open viewer first - its lock on <html> goes at once
         this.galleries.forEach((gallery) => {
             try {
-                gallery.destroy();
+                const $LG = (gallery.plugins || []).find((plugin) => plugin && typeof plugin.$LG === 'function')?.$LG;
+                const release = lightGalleryLeftovers($LG, gallery.lgId);
+                // destroy() answers how long its closing takes; the plugins are destroyed after it
+                const closing = gallery.destroy();
+                window.setTimeout(() => {
+                    try {
+                        release();
+                    } catch {
+                        // the page is going anyway
+                    }
+                }, (Number(closing) || 0) + 50);
             } catch {
                 // the page is going anyway
             }

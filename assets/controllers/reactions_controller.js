@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
 import { haptic } from '../haptics.js';
+import { coalesced } from '../refresh_coalesce.js';
 
 /**
  * A result's applause (docs/features/home-feed/phase-3-reactions-share.md "The react answer"): the hands toggle at once
@@ -222,6 +223,8 @@ export async function refreshCounts(countsUrl, root = document) {
         chunks.push(ids.slice(index, index + COUNTS_MAX_IDS));
     }
 
+    let failed = false;
+
     await Promise.all(chunks.map(async (chunk) => {
         try {
             const url = new URL(countsUrl, window.location.href);
@@ -234,6 +237,7 @@ export async function refreshCounts(countsUrl, root = document) {
             const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
             if (!response.ok) {
+                failed = true;
                 return;
             }
 
@@ -251,9 +255,13 @@ export async function refreshCounts(countsUrl, root = document) {
                 chunk.forEach((id) => applyFreshBy(root, id, counts?.[id]?.by));
             }
         } catch (error) {
+            failed = true;
             // Counts stay as they were - nothing to tell the player
         }
     }));
+
+    // false = an ask failed: the shown-again window closes (refresh_coalesce.js)
+    return !failed;
 }
 
 export function applyFresh(row, fresh) {
@@ -322,7 +330,8 @@ export function hookRefresh(countsUrl) {
     }
 
     refreshHooked = true;
-    const refresh = () => refreshCounts(countsUrl);
+    // Shown again + the morph's "refreshed" arrive together: one ask (refresh_coalesce.js)
+    const refresh = coalesced(() => refreshCounts(countsUrl));
 
     // The apps: background refresh after Back / shown again (native_page_refresh.js)
     document.addEventListener('msp:page-refreshed', refresh);

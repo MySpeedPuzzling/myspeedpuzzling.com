@@ -41,6 +41,15 @@ final class HomeFeedNewItemsScriptTest extends TestCase
         self::assertSame(['instant'], $result['scrolls'], 'Reduced motion: no smooth scroll');
     }
 
+    public function testShownAgainAsksForTheNewCountOnce(): void
+    {
+        $result = $this->harness(['shownAgain' => true]);
+
+        self::assertSame('visible', $result['visibility']);
+        // visibilitychange + msp:shown-again + the morph's msp:page-refreshed arrive together (refresh_coalesce.js)
+        self::assertSame(1, $result['asked']);
+    }
+
     public function testScrollingToTheEndLoadsTheNextPagesOneAfterAnother(): void
     {
         $result = $this->harness(['scroll' => true]);

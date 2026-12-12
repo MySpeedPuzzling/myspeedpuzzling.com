@@ -5,12 +5,16 @@ export default class extends Controller {
     static targets = ['container'];
 
     connect() {
-        // Listen for custom toast events
-        document.addEventListener('toast:show', this.showToast.bind(this));
+        // Listen for custom toast events. One bound function for both calls: removing a fresh `bind()` removed
+        // nothing, so the listener of every page ever shown stayed on the document - holding that page's <body> for
+        // the document's life (in the apps one document per tab - left_page_release.js) and showing each toast once per
+        // page left behind, into containers no longer on screen
+        this.onShow = this.onShow || this.showToast.bind(this);
+        document.addEventListener('toast:show', this.onShow);
     }
 
     disconnect() {
-        document.removeEventListener('toast:show', this.showToast.bind(this));
+        document.removeEventListener('toast:show', this.onShow);
     }
 
     showToast(event) {

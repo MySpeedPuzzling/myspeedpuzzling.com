@@ -29,6 +29,12 @@
 //   is stamped like a fresh one (REFRESHED_EVENT).
 // - The restored copy carries `data-msp-snapshot` on <body>: such a page never reports its own unread counts to the
 //   shell (native_nav_buttons_controller.js).
+// - A copy that goes (dropped, pushed out of Turbo's ten, replaced by a newer copy of its URL, or never kept) lets go of
+//   the viewport first (left_page_release.js releaseResponsivePictures()): Chromium keeps every picture whose srcset /
+//   sizes depends on the viewport, and with it the whole copy, until the picture stops depending on it - each copy ever
+//   made stayed in memory for the document's life on Android (docs/features/mobile-apps/performance.md).
+
+import { releaseResponsivePictures, TRANSITION_SETTLED_MS } from './left_page_release.js';
 
 import { releaseStaleBodyLock } from './stale_scroll_lock.js';
 
@@ -295,11 +301,30 @@ export function installNativePageCache(Turbo, win = window) {
         }
     };
 
+    // A copy that goes: its pictures let go of the viewport once it is surely not the page on screen (a Back that took
+    // it just before it was dropped has put it into the document by then)
+    const letGo = (snapshot) => {
+        const body = snapshot && snapshot.element;
+        if (!body || typeof body.querySelectorAll !== 'function') {
+            return;
+        }
+        win.setTimeout(() => {
+            try {
+                if (!body.isConnected) {
+                    releaseResponsivePictures(body);
+                }
+            } catch {
+                // Never in the way of a visit
+            }
+        }, TRANSITION_SETTLED_MS);
+    };
+
     const evict = (key) => {
         if (!understood) {
             clearHere();
             return;
         }
+        letGo(cache.entries[key]);
         delete cache.entries[key];
         const index = cache.keys.indexOf(key);
         if (index > -1) {
@@ -370,11 +395,27 @@ export function installNativePageCache(Turbo, win = window) {
             }
             if (!keep) {
                 evict(cacheKeyOf(key));
+                letGo(snapshot);
                 return snapshot;
+            }
+
+            // A newer copy of the same URL replaces the stored one without Turbo evicting it
+            const previous = cache.entries[cacheKeyOf(key)];
+            if (previous && previous !== snapshot) {
+                letGo(previous);
             }
 
             return put.call(this, key, snapshot);
         };
+
+        // Turbo's own eviction: clear() and the trim to its ten copies
+        if (typeof cache.evict === 'function') {
+            const turboEvict = cache.evict;
+            cache.evict = function (key) {
+                letGo(this.entries[key]);
+                return turboEvict.call(this, key);
+            };
+        }
     }
 
     // A page that arrived fresh: when (device clock), and whether the viewer changed since the last fresh page

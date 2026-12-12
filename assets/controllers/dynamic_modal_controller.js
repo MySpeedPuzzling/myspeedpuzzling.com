@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
+import { disposeBootstrapInstance } from '../left_page_release.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows a spinner first
 const LOADING_DELAY_MS = 150;
@@ -149,6 +150,10 @@ export default class extends Controller {
         window.removeEventListener('popstate', this.handlePopState);
         document.removeEventListener('turbo:before-visit', this.handleBeforeVisit);
         this.releaseHistory();
+        // Bootstrap keeps the instance (and through its element the whole page that went) until dispose()
+        // (left_page_release.js) - every visit's <body> stayed in memory for the document's life
+        disposeBootstrapInstance(this.modal);
+        this.modal = null;
     }
 
     handleDocumentClick = (event) => {

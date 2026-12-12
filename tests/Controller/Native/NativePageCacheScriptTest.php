@@ -193,6 +193,32 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame([], $this->paths($changed, 'cachedAfter'));
     }
 
+    /**
+     * Chromium (the Android WebView) keeps every picture whose srcset / sizes depends on the viewport - and with it the
+     * whole copy - until the picture stops depending on it: each copy ever made stayed for the document's life
+     * (docs/features/mobile-apps/performance.md). A copy that goes lets go of it; a kept copy and the page on screen never
+     */
+    public function testADroppedCopyLetsGoOfItsResponsivePictures(): void
+    {
+        $body = '<img src="/a.webp" srcset="/a.webp 1x, /a2.webp 2x" sizes="(min-width: 992px) 340px, 112px" alt="">';
+        $result = $this->harness(['scenario' => 'dropped-copy-releases-pictures', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => $body]);
+
+        self::assertTrue($this->value($result, 'keptCopy'));
+        self::assertTrue($this->value($result, 'restoredPage'));
+        self::assertSame([], $this->paths($result, 'cachedAfterDrop'));
+        self::assertSame([], $this->value($result, 'droppedCopy'));
+        // The plain src would be fetched (the 1x file on a 2x / 3x phone), no src keeps the picture - measured in Chromium
+        $droppedSrc = $this->value($result, 'droppedCopySrc');
+        self::assertIsString($droppedSrc);
+        self::assertStringStartsWith('data:image/gif;base64,', $droppedSrc);
+
+        // With the left page's release too (app.js): Back, leave the restored page, Back again - the pictures are whole
+        $twice = $this->harness(['scenario' => 'back-twice-with-left-page-release', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => $body]);
+        self::assertSame('faq v1', $this->value($twice, 'text'));
+        self::assertSame(['srcset', 'sizes'], $this->value($twice, 'picture'));
+        self::assertSame('/a.webp', $this->value($twice, 'pictureSrc'));
+    }
+
     public function testNothingOpenOverAPageIsKept(): void
     {
         foreach (['modal', 'search', 'busy', 'date-picker', 'typed'] as $what) {

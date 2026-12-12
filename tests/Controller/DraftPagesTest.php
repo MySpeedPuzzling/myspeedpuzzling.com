@@ -11,6 +11,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\PreferredLocale;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -106,11 +107,19 @@ final class DraftPagesTest extends WebTestCase
     public function testRoundResultsOfADraftAreOnlyItsTeamsPreview(): void
     {
         $browser = self::createClient();
-        // An edition of the draft series gets a round with a results page
-        $browser->getContainer()->get(Connection::class)->executeStatement(
+        // An edition of the draft series gets a round with a results page - begun, with a puzzle, so a public page would
+        // offer "add my time" on its card
+        $connection = $browser->getContainer()->get(Connection::class);
+        $roundId = Uuid::uuid7()->toString();
+        $connection->executeStatement(
             "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug) VALUES (:id, :edition, 'Quiet Pines Round', 60, " . TestClock::SQL_NOW . " - INTERVAL '1 day', 'quiet-pines-round')",
-            ['id' => Uuid::uuid7()->toString(), 'edition' => OrganizationFixture::EDITION_QUIET_PINES_1],
+            ['id' => $roundId, 'edition' => OrganizationFixture::EDITION_QUIET_PINES_1],
         );
+        $connection->executeStatement(
+            'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id) VALUES (:id, :round, :puzzle)',
+            ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'puzzle' => PuzzleFixture::PUZZLE_500_01],
+        );
+        $addTime = 'a[href*="/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01 . '"]';
         $urls = [
             self::DRAFT_NIGHT . '/results/main-round',
             self::QUIET_PINES_EDITION . '/results/quiet-pines-round',
@@ -136,7 +145,25 @@ final class DraftPagesTest extends WebTestCase
                 self::assertSelectorExists('[data-draft-banner]');
                 self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');
             }
+
+            // The puzzle card is there, its "add my time" is not: no time is linked to an event that is not public
+            $crawler = $browser->request('GET', $urls[1]);
+            self::assertStringContainsString(PuzzleFixture::PUZZLE_500_01, (string) $browser->getResponse()->getContent());
+            self::assertCount(0, $crawler->filter($addTime));
         }
+
+        // Published, the same page offers it - the assertion above is no blind canary
+        $connection->executeStatement('UPDATE competition_series SET is_draft = false, approved_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OrganizationFixture::SERIES_QUIET_PINES_DRAFT]);
+        $crawler = $browser->request('GET', $urls[1]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-draft-banner]');
+        self::assertCount(1, $crawler->filter($addTime));
+
+        // An event waiting for approval (published, not a draft) is no preview: 404 for its team too
+        $connection->executeStatement('UPDATE competition_series SET approved_at = NULL WHERE id = :id', ['id' => OrganizationFixture::SERIES_QUIET_PINES_DRAFT]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', $urls[1]);
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
     }
 
     /**

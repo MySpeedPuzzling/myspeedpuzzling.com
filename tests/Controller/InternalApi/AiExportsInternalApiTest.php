@@ -630,10 +630,9 @@ final class AiExportsInternalApiTest extends WebTestCase
             'suspicious' => [PuzzleSolvingTimeFixture::TIME_01, 'statistical', 3, 'reconstructed', 1900, 12, null, null],
             'unfinished' => [PuzzleSolvingTimeFixture::TIME_04, 'statistical', 3, 'reconstructed', 2500, 12, null, null],
         ];
-        $ids = [];
+        $ids = array_map(static fn (): string => Uuid::uuid7()->toString(), $rows);
 
         foreach ($rows as $key => [$timeId, $predictor, $version, $source, $seconds, $k, $imageModel, $imageKind]) {
-            $ids[$key] = Uuid::uuid7()->toString();
             $database->executeStatement(
                 <<<SQL
 INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds, range50_low, range50_high, range80_low, range80_high, difficulty_used, difficulty_source, k_indices, pace_source, prior_log, window_bucket, image_model, image_model_version, image_kind, computed_at)

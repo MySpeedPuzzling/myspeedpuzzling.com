@@ -18,8 +18,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Solo repeats v8 - skill change and forgetting (`docs/features/puzzle-intelligence/README.md` "Candidate v8", 2026-12-12)
 
-- [ ] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` (its fit then carries `repeat_skill`), then
-  `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v8 rows of every repeat)
+- [x] After the deploy: `myspeedpuzzling:fit-candidate-prediction-model` (its fit then carries `repeat_skill`), then
+  `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v8 rows of every repeat) - done 2026-12-12: fit 138 s
+  (98,316 repeats), backfill 42 min over 2,669 players, 175,867 v8 rows, no shown prediction changed
 - [ ] Decide the flip to `PREDICTION_SHOWN_MODEL=v8` (Jan): repeats' error -13 %, but the 1-2 year 50 % window holds only
   44-45 % and the median bias is ~0.5 points higher (README "Candidate v8", the misses)
 - [ ] Two weeks after the deploy: the paired live comparison of the `candidate` v8 and v7 rows on the repeats solved

@@ -16,6 +16,13 @@ export default class extends BridgeComponent {
 
     connect() {
         super.connect();
+
+        // A copy, not the server's answer: a Turbo preview, or a page restored from the apps' page cache (Back) - its
+        // token may be a day old and its viewer is not proven; the fresh page (or the refresh morph) reports instead
+        if (document.documentElement.hasAttribute('data-turbo-preview') || document.body?.hasAttribute('data-msp-snapshot')) {
+            return;
+        }
+
         this.send('connect', {
             token: this.tokenValue || null,
             account: this.accountValue || null,

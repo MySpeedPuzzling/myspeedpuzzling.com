@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Sentry;
+
+use Sentry\Breadcrumb;
+use Sentry\Event;
+
+/**
+ * No bearer credential goes to Sentry. With `send_default_pii` the SDK copies every request header into the event
+ * (`HttpHeaderCollector`), so a sampled transaction or a warning during an authenticated API call would carry its
+ * `Authorization: Bearer …` in clear text: the Android widget's token (`mspw1.…` on `/native/widget/me_v1.json`,
+ * docs/features/mobile-apps/widget.md), a personal access token, an OAuth2 access token.
+ *
+ * `Authorization` and `Proxy-Authorization` (any case) are withheld in `request.headers` of every event and transaction,
+ * and in `headers` / `request.headers` of a breadcrumb's metadata when one carries them. The header's name stays, so an
+ * event still shows that the request was authenticated.
+ */
+final readonly class AuthorizationHeaderSentryScrubber
+{
+    public const string WITHHELD = '[withheld]';
+
+    private const array SECRET_HEADERS = ['authorization', 'proxy-authorization'];
+
+    public function scrub(Event $event): Event
+    {
+        $request = $event->getRequest();
+
+        if (isset($request['headers']) && is_array($request['headers'])) {
+            $request['headers'] = self::scrubHeaders($request['headers']);
+            $event->setRequest($request);
+        }
+
+        return $event;
+    }
+
+    public static function scrubBreadcrumb(Breadcrumb $breadcrumb): Breadcrumb
+    {
+        $metadata = $breadcrumb->getMetadata();
+
+        if (isset($metadata['headers']) && is_array($metadata['headers'])) {
+            $breadcrumb = $breadcrumb->withMetadata('headers', self::scrubHeaders($metadata['headers']));
+        }
+
+        if (isset($metadata['request']) && is_array($metadata['request']) && isset($metadata['request']['headers']) && is_array($metadata['request']['headers'])) {
+            $request = $metadata['request'];
+            $request['headers'] = self::scrubHeaders($request['headers']);
+            $breadcrumb = $breadcrumb->withMetadata('request', $request);
+        }
+
+        return $breadcrumb;
+    }
+
+    /**
+     * @param array<mixed> $headers
+     * @return array<mixed>
+     */
+    private static function scrubHeaders(array $headers): array
+    {
+        foreach ($headers as $name => $value) {
+            if (in_array(strtolower(trim((string) $name)), self::SECRET_HEADERS, true)) {
+                $headers[$name] = is_array($value) ? array_map(static fn (): string => self::WITHHELD, $value) : self::WITHHELD;
+            }
+        }
+
+        return $headers;
+    }
+}

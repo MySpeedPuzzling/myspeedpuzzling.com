@@ -8,8 +8,6 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
-use Symfony\Component\Security\Core\Signature\Exception\ExpiredSignatureException;
-use Symfony\Component\Security\Core\Signature\Exception\InvalidSignatureException;
 use Symfony\Component\Security\Core\Signature\SignatureHasher;
 
 /**
@@ -18,16 +16,21 @@ use Symfony\Component\Security\Core\Signature\SignatureHasher;
  * `/native/widget/me_v1.json` and nothing else accepts it.
  *
  * Signed like the remember-me cookie, with no table: an HMAC over the account's e-mail and
- * `rememberMeSignatureSecret` (the password hash + the sign-out generation), so a new password, a new e-mail address or
- * a sign-out on any device ends every widget token of the account - the next app page then hands over a fresh one.
+ * `rememberMeSignatureSecret` (the password hash + the sign-out generation). A new password or a new e-mail address
+ * always ends every widget token of the account. A sign-out does so only when it bumps the generation, and that is best
+ * effort: not for a cross-site `/logout` (RevokeRememberMeOnSignOutSubscriber), and not when the bump gives up after its
+ * 3 s lock timeout (RevokeRememberMeCookiesHandler) - then the token lives until it expires. A sign-out in the app
+ * itself also makes the shell forget the token at once (the guest page sends none).
  * Its own secret (the kernel secret + a purpose), so it is never a remember-me cookie and the other way round.
  *
- * Format `mspw1.<base64url user id>.<expires>.<signature>`. Valid for VALID_DAYS; the expiry is a whole UTC day, so the
- * pages of one day hand over the same token (the shell stores it only when it changes).
+ * Format `mspw1.<base64url user id>.<expires>.<signature>`, a bearer credential. Valid for VALID_DAYS - short, because
+ * every app page hands over a fresh one, so only a player who has not opened the app for a month has to open it once
+ * again; the expiry is a whole UTC day, so the pages of one day hand over the same token (the shell stores it only when
+ * it changes).
  */
 final readonly class NativeWidgetToken
 {
-    public const int VALID_DAYS = 60;
+    public const int VALID_DAYS = 30;
 
     private const string PREFIX = 'mspw1';
 
@@ -86,17 +89,12 @@ final readonly class NativeWidgetToken
 
         $expires = (int) $parts[2];
 
-        // SignatureHasher judges the expiry by time(); the app's clock decides here first (tests move it)
+        // The app's clock alone judges the expiry - SignatureHasher::verifySignatureHash() would judge it by time() as
+        // well, and a test's frozen clock would then decide nothing (and real time would make old fixtures fail)
         if ($expires < $this->clock->now()->getTimestamp()) {
             return false;
         }
 
-        try {
-            $this->hasher->verifySignatureHash($user, $expires, $parts[3]);
-        } catch (InvalidSignatureException | ExpiredSignatureException) {
-            return false;
-        }
-
-        return true;
+        return hash_equals($this->hasher->computeSignatureHash($user, $expires), $parts[3]);
     }
 }

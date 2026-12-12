@@ -45,7 +45,8 @@ final readonly class NativeWidgetPersonal
     public const int REFRESH_AFTER_SECONDS = 1800;
     public const int FOLLOWING_LIMIT = 5;
     // Asked for more than shown: some rows are left out (above)
-    private const int FOLLOWING_CANDIDATES = 15;
+    /** Candidates asked from the feed: a second, larger batch only when the filters left too few of the first */
+    private const array FOLLOWING_CANDIDATES = [15, 60];
 
     public function __construct(
         private GetPlayerProfile $getPlayerProfile,
@@ -120,8 +121,29 @@ final readonly class NativeWidgetPersonal
      */
     private function following(string $playerId): array
     {
+        // The feed's LIMIT runs before the filters - its own (a private player's rows go after the LIMIT, so a full batch
+        // can come back short) and the widget's (relay, import, secret puzzle). When they leave fewer than
+        // FOLLOWING_LIMIT, ask once more for a larger batch: at most two feed reads, each with one secrecy lookup
         $rows = [];
-        $items = $this->getRecentActivity->ofPlayerFavorites(self::FOLLOWING_CANDIDATES, $playerId);
+
+        foreach (self::FOLLOWING_CANDIDATES as $candidates) {
+            $rows = $this->followingRows($this->getRecentActivity->ofPlayerFavorites($candidates, $playerId));
+
+            if (count($rows) === self::FOLLOWING_LIMIT) {
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array<RecentActivityItem> $items
+     * @return list<array<string, mixed>>
+     */
+    private function followingRows(array $items): array
+    {
+        $rows = [];
         // The feed names a secret puzzle (only its picture is hidden); the widget leaves it out, as Home's feed does
         $secret = $this->getSecretPuzzles->among(array_values(array_map(static fn (RecentActivityItem $item): string => $item->puzzleId, $items)));
 

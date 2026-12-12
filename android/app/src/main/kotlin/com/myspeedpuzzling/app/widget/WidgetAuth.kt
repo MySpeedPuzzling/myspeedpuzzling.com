@@ -1,6 +1,7 @@
 package com.myspeedpuzzling.app.widget
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /**
  * The personal widget's token (docs/features/mobile-apps/widget.md "Personal widget"): handed over by the signed-in
@@ -8,8 +9,8 @@ import android.content.Context
  * App-private storage; forgotten on sign-out, on another account and when the server refuses it (401). The personal
  * payload is kept next to it and goes with it.
  */
-class WidgetAuthStore(context: Context) {
-    private val preferences = context.getSharedPreferences("widget_auth_v1", Context.MODE_PRIVATE)
+class WidgetAuthStore internal constructor(private val preferences: SharedPreferences) {
+    constructor(context: Context) : this(context.getSharedPreferences("widget_auth_v1", Context.MODE_PRIVATE))
 
     fun token(): String? = preferences.getString(KEY_TOKEN, null)
 
@@ -22,7 +23,7 @@ class WidgetAuthStore(context: Context) {
     fun personalFetchedAt(): Long = preferences.getLong(KEY_PERSONAL_AT, 0L)
 
     /** What the page said; returns what changed, so the caller refreshes the widgets only then */
-    fun accept(token: String?, account: String?): WidgetTokenChange {
+    fun accept(token: String?, account: String?): WidgetTokenChange = synchronized(LOCK) {
         val change = WidgetTokenChange.of(token(), account(), token, account)
         when (change) {
             WidgetTokenChange.NONE -> Unit
@@ -30,19 +31,34 @@ class WidgetAuthStore(context: Context) {
             WidgetTokenChange.NEW_ACCOUNT -> preferences.edit().clear().putString(KEY_TOKEN, token).putString(KEY_ACCOUNT, account).apply()
             WidgetTokenChange.SIGNED_OUT -> preferences.edit().clear().apply()
         }
-        return change
+        change
     }
 
-    fun savePersonal(json: String, nowMillis: Long) {
+    /**
+     * Stores the payload fetched with [fetchedWith] - only while that is still the stored token. A fetch takes seconds;
+     * meanwhile a page may have signed out or switched the account, and account A's numbers must never land after the
+     * switch to B. Returns whether it was stored.
+     */
+    fun savePersonalIfToken(fetchedWith: String, json: String, nowMillis: Long): Boolean = synchronized(LOCK) {
+        if (token() != fetchedWith) return false
         preferences.edit().putString(KEY_PERSONAL, json).putLong(KEY_PERSONAL_AT, nowMillis).apply()
+        true
     }
 
-    /** The server refused the token (401: a new password, a sign-out elsewhere): the next app page brings a new one */
-    fun forget() {
+    /**
+     * The server refused [refused] (401: a new password, a sign-out elsewhere, expired): forget it and its numbers - only
+     * while it is still the stored token, so a 401 on an old token never wipes the fresh one a page just handed over.
+     * The next app page brings a new one. Returns whether it forgot.
+     */
+    fun forgetIfToken(refused: String): Boolean = synchronized(LOCK) {
+        if (token() != refused) return false
         preferences.edit().clear().apply()
+        true
     }
 
     private companion object {
+        /** One store for the process: the bridge (main thread) and the worker (IO) compare and write under it */
+        val LOCK = Any()
         const val KEY_TOKEN = "token"
         const val KEY_ACCOUNT = "account"
         const val KEY_PERSONAL = "personal_json"

@@ -148,11 +148,19 @@ the community.
 **Auth: a read-only widget token, never a session or a PAT.** The widget runs without the WebView's cookies, so the
 signed-in page hands the shell a token through the new bridge component `widget` (`native_widget_controller.js`, the
 element at the end of `base.html.twig`, only for a shell advertising `widget`; a guest page sends none and the shell
-forgets its token and the numbers at once - also on another account).
-- `NativeWidgetToken`: `mspw1.<b64url user id>.<expires>.<signature>`, Symfony's `SignatureHasher` over the account's
-  `email` + `rememberMeSignatureSecret` with its own secret (kernel secret + purpose) - no table. A new password, a new
-  e-mail or a **sign-out on any device** (the remember-me generation) ends every widget token of the account; the next
-  app page brings a new one. 60 days, expiry rounded to the UTC day so a day's pages hand over the same token.
+forgets its token and the numbers at once - also on another account). A Turbo preview or a page restored from the
+apps' page cache sends nothing (`html[data-turbo-preview]`, `body[data-msp-snapshot]`): a copy is no proof of who is
+signed in now.
+- `NativeWidgetToken`: `mspw1.<b64url user id>.<expires>.<signature>`, a bearer credential: Symfony's
+  `SignatureHasher` over the account's `email` + `rememberMeSignatureSecret` with its own secret (kernel secret +
+  purpose) - no table. A new password or a new e-mail always ends every widget token of the account. A sign-out ends
+  them only through the remember-me generation, and that is **best effort**: a cross-site `/logout` does not bump it
+  (`RevokeRememberMeOnSignOutSubscriber`), and the bump gives up after a 3 s lock timeout (`RevokeRememberMeCookiesHandler`,
+  fail-open so the sign-out still happens) - then a token stays valid until it expires. A sign-out in the app makes the
+  shell forget its token at once either way. **30 days**, short on purpose: every app page hands over a fresh one, so
+  only a player who has not opened the app for a month opens it once again; expiry rounded to the UTC day so a day's
+  pages hand over the same token. Never in Sentry: `AuthorizationHeaderSentryScrubber` withholds the `Authorization`
+  header (also a personal access / OAuth2 token) in events, transactions and breadcrumbs.
 - Accepted only by `GET /native/widget/me_v1.json` on its own stateless firewall `native_widget`
   (`NativeWidgetTokenAuthenticator`, `Authorization: Bearer …`) → `NativeWidgetUser`, an **`ApiUser`**: `HiddenPlayers`
   and `PrivateProfileAccess` read the player's own blocks and allow list through `ApiViewerRelations`, exactly as on
@@ -170,12 +178,16 @@ total}` (`GetPlayerRatingRanking::allForPlayer()`, null when opted out of rankin
 `GetRecentActivity::ofPlayerFavorites()`: never suspicious, blocked players left out; a private player the viewer may
 not see, an imported result, a relay leg and a secret puzzle (`GetSecretPuzzles` - the feed itself hides only a
 secret puzzle's picture; Home's feed leaves it out, so does the widget) are **left out**, not masked; a pair/team names only its visible members,
-`groupSize` counts all). Nothing members-only. Hidden-until results are no results yet, so they cannot appear.
+`groupSize` counts all; the feed's LIMIT runs before these filters - and before its own private-player filter - so
+15 candidates first and, when fewer than 5 rows are left, one more read of 60). Nothing members-only. Hidden-until results are no results yet, so they cannot appear.
 
 **Android**: `WidgetComponent` → `WidgetAuthStore` (app-private SharedPreferences: token, account, last payload;
 `WidgetTokenChange` decides keep / refresh / drop). `CommunityWidgetWorker` counts the personal widgets on each run,
 fetches `me_v1.json` only while one exists and a token is there (30 min to 6 h by `refreshAfterSeconds`), writes the
-payload + "signed in" into every widget's state; `refreshPersonal()` runs at once when a token arrives or goes.
+payload + "signed in" into every widget's state; `refreshPersonal()` runs at once when a token arrives or goes. A fetch
+takes seconds, so its answer is stored - and its 401 forgets - only while its token is still the stored one
+(`savePersonalIfToken` / `forgetIfToken`, compare-and-set under one lock with the bridge's `accept`): a late answer for
+account A never lands after a switch to B, a 401 on an old token never wipes a fresh one (`WidgetAuthStoreTest`).
 Compositions in `PersonalWidgetContent.kt` (Responsive sizes small 120×120, medium 250×120, large 250×280 and tall
 250×340 dp - Glance draws the layout of the largest size that fits, so a layout must fit its size's minimum: the large My
 stats = month + level/rating cards + 1 followed result, tall + 2; the community widget treats tall as large); strings in

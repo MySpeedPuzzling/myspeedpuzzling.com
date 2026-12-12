@@ -58,9 +58,10 @@ class CommunityWidgetWorker(context: Context, parameters: WorkerParameters) : Co
         val token = auth.token()
         if (anyPersonal && token != null && (force || personalOnly || WidgetSchedule.personalDue(auth.personalFetchedAt(), auth.personal()?.refreshAfterSeconds, now))) {
             when (val fetched = fetch("/native/widget/me_v1.json", etag = null, token = token)) {
-                is Fetch.Body -> if (PersonalSnapshot.parse(fetched.json) != null) auth.savePersonal(fetched.json, now)
-                // A new password or a sign-out elsewhere: the next app page brings a new token
-                Fetch.Unauthorized -> auth.forget()
+                // Compare-and-set: a page may have switched the account or signed out during the fetch
+                is Fetch.Body -> if (PersonalSnapshot.parse(fetched.json) != null) auth.savePersonalIfToken(token, fetched.json, now)
+                // A new password, a sign-out elsewhere, expired: the next app page brings a new token
+                Fetch.Unauthorized -> auth.forgetIfToken(token)
                 Fetch.NotModified, Fetch.Failed -> Unit
             }
         }

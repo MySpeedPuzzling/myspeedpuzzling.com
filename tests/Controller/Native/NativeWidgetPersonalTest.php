@@ -106,6 +106,58 @@ final class NativeWidgetPersonalTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testAnExpiredTokenIsRefused(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        // One kernel for every request: a reboot would bring a fresh clock
+        $browser->disableReboot();
+        $this->me($browser, $token);
+
+        // Valid for VALID_DAYS whole UTC days after today; the day after that it is refused
+        $clock = self::getContainer()->get(\Psr\Clock\ClockInterface::class);
+        self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
+        $clock->sleep(NativeWidgetToken::VALID_DAYS * 86400);
+        $this->me($browser, $token);
+
+        $clock->sleep(2 * 86400);
+        $browser->request('GET', self::URL, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testANewEMailOrADeletedAccountEndsTheToken(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        $this->me($browser, $token);
+        $connection = self::getContainer()->get(Connection::class);
+
+        $connection->executeStatement("UPDATE user_account SET email = 'somebody-else@example.com' WHERE user_id = :id", ['id' => PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID]);
+        $browser->request('GET', self::URL, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+        self::assertResponseStatusCodeSame(401);
+
+        $fresh = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        $this->me($browser, $fresh);
+        $connection->executeStatement('DELETE FROM user_account WHERE user_id = :id', ['id' => PlayerFixture::PLAYER_WITH_FAVORITES_USER_ID]);
+        $browser->request('GET', self::URL, server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $fresh]);
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testNoOtherFirewallTakesTheWidgetToken(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        $this->me($browser, $token);
+
+        $browser->request('GET', '/api/v1/me', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token, 'HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseStatusCodeSame(401);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_FAVORITES, (string) $browser->getResponse()->getContent());
+    }
+
     public function testTheMonthCountsTheNewSolveAndOptOutsLeaveTheirPartOut(): void
     {
         $browser = self::createClient();
@@ -234,6 +286,31 @@ final class NativeWidgetPersonalTest extends WebTestCase
             ['id' => PuzzleFixture::PUZZLE_500_02],
         );
         self::assertStringNotContainsString('"seconds":2233', $this->meRaw($browser, $token), 'The widget shows a result on a secret puzzle.');
+    }
+
+    /**
+     * The feed's LIMIT runs before the widget's filters: 16 newer results of a followed player who turned private must
+     * not push the older results of the public one out of the widget
+     */
+    public function testLeftOutRowsDoNotEmptyTheList(): void
+    {
+        $browser = self::createClient();
+        $token = $this->tokenFor($browser, self::VIEWER);
+        $browser->restart();
+        $connection = self::getContainer()->get(Connection::class);
+
+        for ($i = 0; $i < 16; ++$i) {
+            $this->solve($connection, PlayerFixture::PLAYER_ADMIN, 3000 + $i);
+        }
+        $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+
+        $payload = $this->me($browser, $token);
+        self::assertIsArray($payload['following']);
+        self::assertNotSame([], $payload['following'], 'The private player\'s newer results emptied the list.');
+        foreach ($payload['following'] as $row) {
+            self::assertIsArray($row);
+            self::assertSame([PlayerFixture::PLAYER_REGULAR_NAME], $row['players']);
+        }
     }
 
     public function testOnlyAnAppShellWithTheComponentGetsTheToken(): void

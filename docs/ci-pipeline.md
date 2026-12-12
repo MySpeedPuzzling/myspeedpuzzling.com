@@ -42,12 +42,17 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   and translation catalogues were written after the workers started and compiled again on every kernel boot (~40 ms
   each; `Router` skips its own static cache when `opcache.enable_cli` is on). The fresh arrays also fed Symfony's
   `gc_collect_cycles()` after every test and every kernel reboot: GC was 21 % of worker time. `phpunit.xml.dist` sets
-  `opcache.file_update_protection=0`: 7,153 → 3,273 worker-seconds, GC 1,301 → 268 s. Locally the cache is usually
+  `opcache.file_update_protection=0`: worker time about halved (6,164-7,153 → 3,273-4,266 worker-seconds, GC
+  1,301 → 163-268 s), the slowest shard 816-982 s → 460-666 s (two clean runs). Locally the cache is usually
   warm, which is why it never showed there (and why `opcache.enable_cli` "did nothing" in October).
 - Not the cost: assertions (1.9 M per run; 871k of them in one 4.8 s test), CSS selectors (parsing a 190 KB page
   into a Crawler takes ~5 ms, one `filter()` ~0.16 ms), kernel boot itself (~1 ms, the container is cached).
-- Where the time goes by test type (before the fix): WebTestCase 71 % (8,445 tests, ~0.6 s each), KernelTestCase
-  19 %, node/jsdom script tests 8 % (603 tests, a new node process per scenario), plain unit tests 2 % (7,346 tests).
+- Where the time goes by test type (after the fix): WebTestCase 57 % (8,446 tests, 0.22 s each), KernelTestCase 23 %
+  (0.10 s), node/jsdom script tests 17 % (603 tests, 0.91 s each - a new node process per scenario, some with real
+  waits of 11-12 s), plain unit tests 3.5 % (7,354 tests, 0.016 s).
+- ParaTest runs a shard's classes in suite (alphabetical) order and deals shards out round-robin: a heavy class late in
+  the alphabet ends one worker's run alone (2026-12-12: three workers done at ~244 s, the fourth ran
+  `PuzzledCardRendererTest`, 157 s, last). Duration-based sharding + `--order-by=duration-descending` is the next step.
 - ParaTest hands a whole test class to one worker: a class is a floor for its shard (`PuzzledCardRendererTest` 158 s,
   `NativePageRefreshScriptTest` 135 s, `AddFormListsScriptTest` 130 s after the fix).
 

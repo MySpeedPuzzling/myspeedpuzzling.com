@@ -11,8 +11,8 @@
             for a CLI process that means never, for as long as it runs. On a cold var/cache (CI, a fresh worktree) the
             test kernel writes the compiled routes and translation catalogues after the ParaTest workers started, so
             every kernel boot (one per test and one per BrowserKit request) compiled the 2.8 MB route files again
-            (~40 ms) and left their arrays to the cycle collector: about half of CI's test time (2026-12-12, PR #804:
-            7,153 -> 3,273 worker-seconds). docs/ci-pipeline.md "Test suite speed".
+            (~40 ms) and left their arrays to the cycle collector: about half of CI's test worker time (2026-12-12,
+            PRs #804/#808). docs/ci-pipeline.md "Test suite speed".
         -->
         <ini name="opcache.file_update_protection" value="0"/>
         <server name="APP_ENV" value="test" force="true"/>

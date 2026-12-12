@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Exceptions\InvalidHiddenUntil;
 use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
-use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTypedTimeLimit;
@@ -102,7 +101,6 @@ readonly final class ApiHiddenResultCheck
      * Everything the add handler would refuse this message for, before anything is written.
      *
      * @throws PuzzleNotFound
-     * @throws PuzzleNotRevealedYet
      * @throws PlayerNotFound
      * @throws CanNotAssembleEmptyGroup
      * @throws CompetitionRoundNotFound
@@ -119,7 +117,10 @@ readonly final class ApiHiddenResultCheck
         $puzzle = $this->puzzleRepository->get($message->puzzleId);
         $now = $this->clock->now();
 
-        $this->secretPuzzleAccess->assertPuzzleWritableBy($puzzle, $player->id->toString());
+        // A secret competition puzzle (docs/features/hidden-results.md §8): whoever may see it - its organisers - saves
+        // it hidden, shown no earlier than the reveal (the release waits); anybody else does not learn it exists. The
+        // same check SaveHiddenResultHandler makes, so the API and the website agree
+        $this->secretPuzzleAccess->assertPuzzleUsableBy($puzzle, $player->id->toString());
 
         $group = $this->puzzlersGrouping->assembleGroup($player, $message->groupPlayers);
         $puzzlersCount = $group !== null ? count($group->puzzlers) : 1;

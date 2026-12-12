@@ -55,7 +55,8 @@ Design of record: `docs/features/hidden-results.md` (§15 = as built P1, §16 = 
   built from the row. `GET/PATCH/DELETE /api/v1/me/hidden-results[/{id}]` reuse `GetHiddenResults::forPlayer()` and the
   P1 messages (co-puzzler rows read-only, `is_owner: false`; PATCH/DELETE tracker only, others 404). Scope =
   `solving-times:write` (no `results:write`); the list also `results:read`. Kill switch off = the create's fields 422,
-  management keeps working.
+  management keeps working. A secret puzzle: saved hidden for its organisers like the website (`assertPuzzleUsableBy`,
+  404 for others); the list's `waits_for_reveal` / `reveals_at` never on a masked row.
 - **Secret round puzzles (P3, §8):** a player who sees the puzzle before its reveal (`SecretPuzzleAccess`: admins, its
   adder, the competition's maintainers) saves it hidden - the add form's notice is the offer
   (`secret_puzzle.save_hidden_until_reveal`), a submit with the switch skips the puzzle refusal, `SaveHiddenResultHandler`

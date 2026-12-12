@@ -30,7 +30,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] P4 "My attempts" row (§12)
 - [ ] Decide (P2): a hidden create without an Idempotency-Key sent twice makes two waiting rows (the add's 10-second twin net reads results only)
 - [ ] P3: walk it in a browser - an organiser's secret round puzzle: the offer, save hidden with "When the round starts", the badge, Show now, release after "Reveal now" (also `/save-stopwatch/{id}` and the apps)
-- [ ] P3 + P2: should API v1 hide a secret puzzle's result too? (`ApiHiddenResultCheck` still refuses it up front; `SaveHiddenResultHandler` would accept it). Also check a co-puzzler's `GET /me/hidden-results` row of a masked secret puzzle carries neither the puzzle id nor the reveal moment
+- [x] P3 + P2: API v1 saves a secret puzzle's result hidden for its organisers (404 for anybody else); the list tells `waits_for_reveal` / `reveals_at`, never on a masked row (`HiddenResultResponse::fromRow`)
 - [ ] Decide: extras that could not be replayed at the release are only logged - tell the owner?
 - [ ] Decide: `SolvingTimeIdReused` at the release drops the row (another entry of the same player holds the id)
 

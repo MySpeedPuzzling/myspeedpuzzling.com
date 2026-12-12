@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\PatTestHelper;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BrandCodeList;
@@ -343,6 +344,60 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
         self::assertNull($this->resultRow($timeId));
     }
 
+    public function testTheApiSavesItHiddenForTheOrganiserAndTellsItWaitsForTheReveal(): void
+    {
+        [$puzzleId, $name] = $this->secretPuzzle();
+        $revealsAt = $this->revealOf($puzzleId);
+        self::assertNotNull($revealsAt);
+
+        // Anybody else: a 404, as if the puzzle did not exist - nothing saved, nothing named
+        $this->asPat(self::OTHER);
+        $this->apiCreate(['puzzle_id' => $puzzleId, 'time' => '55:00', 'hidden_until' => '2026-10-15T10:00:00Z']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString($name, (string) $this->browser->getResponse()->getContent());
+        self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM hidden_result WHERE puzzle_id = :id', ['id' => $puzzleId]));
+
+        // Without hidden_until the organiser is refused too (the shown save waits for the reveal)
+        $this->asPat(self::ORGANISER);
+        $this->apiCreate(['puzzle_id' => $puzzleId, 'time' => '55:00']);
+        self::assertResponseStatusCodeSame(409);
+
+        // The organiser, hidden: saved, the moment kept as chosen
+        $body = $this->apiCreate(['puzzle_id' => $puzzleId, 'time' => '55:00', 'hidden_until' => '2026-10-15T10:00:00Z']);
+        self::assertResponseStatusCodeSame(201);
+        $id = self::text($body['time_id'] ?? null);
+        self::assertSame('2026-10-15T10:00:00+00:00', $body['hidden_until'] ?? null);
+        self::assertSame('waiting', $this->hiddenRow($id)['status'] ?? null);
+        self::assertNull($this->resultRow($id));
+
+        // The list tells the organiser it waits for the reveal, and when
+        $this->browser->request('GET', '/api/v1/me/hidden-results');
+        self::assertResponseIsSuccessful();
+        $list = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($list);
+        $row = null;
+
+        foreach (is_array($list['hidden_results'] ?? null) ? $list['hidden_results'] : [] as $candidate) {
+            if (is_array($candidate) && ($candidate['id'] ?? null) === $id) {
+                $row = $candidate;
+            }
+        }
+
+        self::assertIsArray($row, 'The row is listed');
+        self::assertFalse($row['secret_puzzle']);
+        self::assertSame($puzzleId, $row['puzzle_id']);
+        self::assertTrue($row['waits_for_reveal']);
+        self::assertSame($revealsAt->setTimezone(new \DateTimeZone('UTC'))->format('c'), $row['reveals_at']);
+
+        // Release now: it waits for the reveal, as on the website
+        $this->browser->request('PATCH', '/api/v1/me/hidden-results/' . $id, server: ['CONTENT_TYPE' => 'application/merge-patch+json'], content: '{"release_now": true}');
+        self::assertResponseIsSuccessful();
+        $patched = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($patched);
+        self::assertSame('waiting', $patched['status']);
+        self::assertNull($this->resultRow($id));
+    }
+
     /**
      * A puzzle created for ROUND_FUTURE as a secret by its organiser (PLAYER_REGULAR) - automatic reveal unless told.
      *
@@ -380,6 +435,26 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
         $entityManager->clear();
 
         return [$puzzleId, $name];
+    }
+
+    private function asPat(string $playerId): void
+    {
+        $this->browser->getCookieJar()->clear();
+        PatTestHelper::addBearerToken($this->browser, PatTestHelper::createToken($this->browser, $playerId));
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    private function apiCreate(array $input): array
+    {
+        $this->browser->request('POST', '/api/v1/me/solving-times', server: ['CONTENT_TYPE' => 'application/json'], content: (string) json_encode($input));
+        $decoded = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        /** @var array<string, mixed> $body */
+        $body = is_array($decoded) ? $decoded : [];
+
+        return $body;
     }
 
     private function revealOf(string $puzzleId): null|DateTimeImmutable

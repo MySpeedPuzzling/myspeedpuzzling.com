@@ -263,8 +263,13 @@ Before P3 a secret round puzzle refused every time until its reveal, organisers 
   which is a spoiler in itself. The help under the switch says so in all 6 locales
   (`hidden_results.form.help`: "A puzzle you add here as new is visible to everybody at once - for a secret competition
   puzzle, add it to your round first."); it also shows on the Change time page, where it is harmless.
-- **API v1 (P2):** `ApiHiddenResultCheck` still refuses a secret puzzle up front (`assertPuzzleWritableBy`), so the
-  API does not offer P3 yet; `SaveHiddenResultHandler` would accept it for a player who sees it.
+- **API v1:** the same as the website. `ApiHiddenResultCheck::assertSavable()` asks `assertPuzzleUsableBy()` (the
+  check `SaveHiddenResultHandler` makes), so a create with `hidden_until` / `hidden_until_round_id` of a secret puzzle
+  is saved for whoever may see it (its organisers) and is a 404 for anybody else; without the fields it stays the
+  shown save's 409. The 201's `hidden_until` is the moment chosen; `GET /me/hidden-results` adds `waits_for_reveal`
+  (true when the reveal comes after it, or has no moment yet) and `reveals_at` (UTC, null for a manual reveal) - never
+  on a `secret_puzzle` row, whose masking P2 already did. PATCH `release_now` answers `waiting` until the reveal.
+  `HiddenResultSecretPuzzleTest::testTheApiSavesItHiddenForTheOrganiserAndTellsItWaitsForTheReveal`.
 - **Tests:** `HiddenResultSecretPuzzleTest` (organiser saves hidden with a stored reveal and an earlier moment → waits
   quietly, chained message, sweep does not chain, Show now waits, released with the stored id + bell after the reveal;
   manual reveal → sweep after "Reveal now"; a moment after the reveal keeps its own badge; another player refused

@@ -376,6 +376,13 @@ object NavButtons {
             .firstOrNull { it.contentDescription?.toString() == label }
     }
 
+    /**
+     * A badge offset on a toolbar action: Material's own [base] plus the toolbar offset its toolbar helper adds
+     * (`mtrl_badge_toolbar_action_menu_item_*_offset`, 12 dp = `msp_badge_toolbar_offset`) - towards the icon, so the
+     * last action's badge stays on screen (ToolbarBadge)
+     */
+    fun toolbarBadgeOffset(base: Int, toolbarOffset: Int): Int = base + maxOf(0, toolbarOffset)
+
     /** 0 (or less) = no badge, 1-9 as they are, then "9+" */
     fun badgeText(count: Int): String? = when {
         count <= 0 -> null

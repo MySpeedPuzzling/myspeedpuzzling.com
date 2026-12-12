@@ -880,8 +880,8 @@
             })();
             </script>
             {% if (app.request.attributes.get('_canonical_route') ?? currentRoute) not in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::TIME_FORM_ROUTES') %}<div hidden data-controller="native-feel"{% if native_bridge_component('haptic') %} data-native-feel-haptics-value="true"{% endif %}></div>{% endif %}{# pull-to-refresh after a touched form + haptics (native_feel_controller.js); never on the add form #}
-            {# A picker's suggestions above the keyboard, never under it (native_keyboard_fields_controller.js, keyboard.md) #}
-            <div hidden data-controller="native-keyboard-fields"></div>
+            {# A picker's suggestions above the keyboard, never under it; on iOS a composer's field and its button too (native_keyboard_fields_controller.js, keyboard.md) #}
+            <div hidden data-controller="native-keyboard-fields"{% if is_ios() %} data-native-keyboard-fields-keep-value="true"{% endif %}></div>
         {% endif %}
 
     </body>

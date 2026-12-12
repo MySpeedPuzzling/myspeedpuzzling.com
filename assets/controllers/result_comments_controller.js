@@ -41,6 +41,25 @@ export default class extends Controller {
         token: String,
     };
 
+    initialize() {
+        // A tap on Post keeps the field focused (the spec: focus stays in the composer after posting). Without it the
+        // tap moved the focus off the field, and on a phone the keyboard closed under the posted comment (device walk
+        // 2026-12-12); the stream's morph keeps the same field, emptied. The click still posts
+        this.keepFieldFocus = (event) => {
+            if (this.hasFieldTarget && document.activeElement === this.fieldTarget) {
+                event.preventDefault();
+            }
+        };
+    }
+
+    submitTargetConnected(button) {
+        button.addEventListener('mousedown', this.keepFieldFocus);
+    }
+
+    submitTargetDisconnected(button) {
+        button.removeEventListener('mousedown', this.keepFieldFocus);
+    }
+
     disconnect() {
         this.stopWatching();
     }
@@ -235,6 +254,17 @@ export default class extends Controller {
         // A failed request keeps the text; a stream answer replaces the composer anyway
         if (this.hasSubmitTarget && event.detail && event.detail.success === false) {
             this.update();
+        }
+
+        // Posted with the field still focused (keepFieldFocus): the new comment lands above the composer and pushes it
+        // down - keep it in view once the stream is in (a page whose viewport shrinks with the keyboard - Android; the
+        // iOS app's keyboard controller looks after it there, native_keyboard_fields_controller.js)
+        if (event.detail && event.detail.success && this.hasFieldTarget && this.hasFormTarget && document.activeElement === this.fieldTarget) {
+            [50, 300].forEach((delay) => setTimeout(() => {
+                if (this.formTarget.isConnected && document.activeElement === this.fieldTarget) {
+                    this.formTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                }
+            }, delay));
         }
     }
 

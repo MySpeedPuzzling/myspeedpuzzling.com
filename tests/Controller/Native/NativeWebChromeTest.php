@@ -67,6 +67,26 @@ final class NativeWebChromeTest extends WebTestCase
         self::assertStringNotContainsString('MySpeedPuzzling', $this->title($browser));
     }
 
+    /**
+     * Composers kept above the keyboard with their button (keyboard.md "Composers under the accessory bar"): the iOS app
+     * only - Android's shell moves a hidden field itself, the web has no such controller at all
+     */
+    public function testOnlyTheIosAppKeepsComposersAboveTheKeyboard(): void
+    {
+        $browser = self::createClient();
+
+        $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
+        self::assertCount(0, $web->filter('[data-controller="native-keyboard-fields"]'), 'control: none on the web');
+
+        $ios = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+        self::assertSame('true', $ios->filter('[data-controller="native-keyboard-fields"]')->attr('data-native-keyboard-fields-keep-value'));
+
+        $android = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+        $fields = $android->filter('[data-controller="native-keyboard-fields"]');
+        self::assertCount(1, $fields, 'the pickers part stays on Android');
+        self::assertNull($fields->attr('data-native-keyboard-fields-keep-value'));
+    }
+
     #[DataProvider('apps')]
     public function testAGuestGetsASlimHeader(string $userAgent): void
     {

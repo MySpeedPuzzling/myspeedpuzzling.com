@@ -269,7 +269,12 @@ minimum version compares `app.version` only; the minimum build compares the buil
     12 pt bold); iOS 17-18: a custom view with a coral capsule (`BadgedBarButton`, not seen - no 17/18 runtime).
     Android: Material `BadgeDrawable` (`MspBadgeText`, bold) on the action's view, attached only once that view exists
     and every attach / detach in order on the toolbar's queue (`ToolbarBadge`), released before the actions are
-    rebuilt.
+    rebuilt. **Moved in by Material's toolbar offset** (2026-12-12, device walk: the bell's badge was cut in half by the
+    screen's right edge): attaching to the view directly skips what Material's toolbar helper adds
+    (`BadgeUtils.setToolbarOffset`, 12 dp each way from the 48 dp action's corner to the 24 dp icon's), so the badge sat
+    on the corner of the last action, flush with the screen's edge. `ToolbarBadge` adds the same 12 dp
+    (`msp_badge_toolbar_offset`, `NavButtons.toolbarBadgeOffset`, `NavBadgesTest`) and keeps the badge inside the
+    toolbar (`setAutoAdjustToWithinGrandparentBounds`). Ships with the next app build.
   - **Live**: the counts sit in hidden targets (`native/_nav_badge.html.twig`); the existing Mercure topic
     `/unread-count/{player}` (a new message, a new request for its recipient, a read conversation) also replaces the
     messages one (`messaging/_unread_badge_stream.html.twig`, a number only - it is rendered in the sender's request),

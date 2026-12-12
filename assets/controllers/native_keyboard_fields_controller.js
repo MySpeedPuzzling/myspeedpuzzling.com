@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { keepDelta, keptFieldOf, keyboardOverlap } from '../native_keyboard_keep.js';
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -13,26 +14,50 @@ import { Controller } from '@hotwired/stimulus';
  *
  * It also publishes what is left above the keyboard as `--native-viewport-height` / `--native-viewport-top` on <html>:
  * the global search sizes its results by it and stays at the top of what is visible (_native-flows.scss, R4-8).
+ *
+ * The iOS app only (`keep`, base.html.twig): a focused composer field - comments and their edit, the answer composer, the
+ * ask / tip form (native_keyboard_keep.js) - is kept above the keyboard together with its button. WebKit brings up only
+ * the caret's line; on a short pushed page Post sat under the floating accessory bar and the page could not be
+ * scrolled there (keyboard.md "Composers under the accessory bar"). When the page is too short for that scroll, a
+ * spacer of the keyboard's height goes after the page while the keyboard is up. Android's shell already moves a
+ * hidden field (KeyboardFocus), and the device walk found its composers fine.
  */
 export default class extends Controller {
+    static values = { keep: Boolean };
+
     connect() {
         this.viewport = window.visualViewport ?? null;
         this.timers = [];
+        this.keepTimers = [];
+        this.room = null;
+        this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
             if (this.pickerOf(event.target)) this.schedule();
+            if (this.keeps(event.target)) this.scheduleKeep();
         };
         this.onInput = (event) => {
             if (this.pickerOf(event.target)) this.schedule();
+            if (this.keeps(event.target)) this.scheduleKeep();
         };
         this.onResize = () => {
             this.publishViewport();
             if (this.pickerOf(document.activeElement)) this.schedule();
+            if (this.keepValue) this.onKeyboardChange();
         };
         this.onScroll = () => this.publishViewport();
+        // Never in a copy kept for Back: the spacer belongs to a keyboard that is gone by then
+        this.onBeforeCache = () => this.releaseRoom();
+        // A posted comment: the field keeps the focus (result_comments_controller.js) and the stream puts the comment
+        // above it - no focus, input or resize tells about the composer moving down, so look again
+        this.onSubmitEnd = () => {
+            if (this.keeps(document.activeElement)) this.scheduleKeep();
+        };
 
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
+        document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         this.viewport?.addEventListener('resize', this.onResize);
         this.viewport?.addEventListener('scroll', this.onScroll);
         this.publishViewport();
@@ -41,12 +66,96 @@ export default class extends Controller {
     disconnect() {
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('input', this.onInput);
+        document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         this.viewport?.removeEventListener('resize', this.onResize);
         this.viewport?.removeEventListener('scroll', this.onScroll);
         document.documentElement.style.removeProperty('--native-viewport-height');
         document.documentElement.style.removeProperty('--native-viewport-top');
         this.timers.forEach((timer) => clearTimeout(timer));
         this.timers = [];
+        this.keepTimers.forEach((timer) => clearTimeout(timer));
+        this.keepTimers = [];
+        this.releaseRoom();
+    }
+
+    keeps(element) {
+        return this.keepValue && keptFieldOf(element) !== null;
+    }
+
+    // The keyboard came, went or changed its height (the predictive bar): the spacer goes with the keyboard, a kept
+    // field is looked at again
+    onKeyboardChange() {
+        if (!this.viewport) return;
+
+        if (this.viewport.height > this.tallest) this.tallest = this.viewport.height;
+
+        if (this.overlap() === 0) {
+            this.releaseRoom();
+
+            return;
+        }
+
+        if (keptFieldOf(document.activeElement)) this.scheduleKeep();
+    }
+
+    overlap() {
+        if (!this.viewport) return 0;
+
+        return keyboardOverlap(Math.max(window.innerHeight || 0, this.tallest), this.viewport.height);
+    }
+
+    // The keyboard animates in and WebKit scrolls the caret's line up after the focus: look now and twice more
+    scheduleKeep() {
+        this.keepTimers.forEach((timer) => clearTimeout(timer));
+        this.keepTimers = [0, 150, 450].map((delay) => setTimeout(() => this.keep(), delay));
+    }
+
+    keep() {
+        try {
+            const kept = keptFieldOf(document.activeElement);
+            if (!kept || !this.viewport || Math.abs(this.viewport.scale - 1) > 0.01) return;
+
+            const overlap = this.overlap();
+            if (overlap === 0) return;
+
+            const visibleTop = this.viewport.offsetTop;
+            const delta = keepDelta(
+                kept.field.getBoundingClientRect(),
+                kept.submit ? kept.submit.getBoundingClientRect() : null,
+                visibleTop,
+                visibleTop + this.viewport.height,
+            );
+            if (delta === 0) return;
+
+            this.ensureRoom(overlap);
+            window.scrollBy({ top: delta, left: 0, behavior: 'instant' });
+        } catch {
+            // Only comfort: a field that cannot be measured stays where WebKit put it
+        }
+    }
+
+    // Room to scroll into: the page ends with a block of the keyboard's height while the keyboard is up (under the
+    // keyboard - nobody sees it)
+    ensureRoom(height) {
+        if (this.room && this.room.isConnected) {
+            if (parseInt(this.room.style.height, 10) < height) this.room.style.height = `${height}px`;
+
+            return;
+        }
+
+        const room = document.createElement('div');
+        room.setAttribute('aria-hidden', 'true');
+        room.setAttribute('data-native-keyboard-room', '');
+        room.style.height = `${height}px`;
+        room.style.pointerEvents = 'none';
+        document.body.append(room);
+        this.room = room;
+    }
+
+    releaseRoom() {
+        this.room?.remove();
+        this.room = null;
     }
 
     publishViewport() {

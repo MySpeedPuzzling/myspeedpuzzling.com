@@ -1,0 +1,86 @@
+/**
+ * The iOS app: a composer's field AND its button above the keyboard (docs/features/mobile-apps/keyboard.md "Composers
+ * under the accessory bar"). WebKit scrolls only the caret's line above the keyboard and its floating accessory bar; on
+ * a short pushed page (a result's comments, a question's answer) the rest of the field and Post / Save / Answer stayed
+ * under the bar, and the page was too short to be scrolled there by hand. The decisions only - the controller
+ * (native_keyboard_fields_controller.js) measures and scrolls.
+ */
+
+// The forms whose field and button belong together: the comment composer and its in-place edit, the answer composer,
+// the ask / tip / edit form (classes the templates already carry: the web output stays byte-identical)
+export const KEEP_FORMS = '.rc-composer, .qa-composer, .qa-form';
+
+// A web modal scrolls its own box (and iOS keeps its field in view there); scrolling the window would move the page
+// behind it (keyboard.md "Fix")
+const OWN_SCROLLER = '.modal';
+
+const TEXT_INPUTS = ['text', 'search', 'email', 'url', 'tel', 'number', 'password'];
+
+// Space kept between the button and the top of the accessory bar (what the visual viewport leaves, measured: it ends
+// at the bar - keyboard.md)
+export const MARGIN = 8;
+
+// The visual viewport is this much shorter than the layout viewport: the keyboard is up
+export const KEYBOARD_UP = 80;
+
+/**
+ * The focused field of a kept form: {field, submit} (submit = the form's first visible submit button, or null), else
+ * null
+ */
+export function keptFieldOf(element) {
+    if (!element || typeof element.closest !== 'function') {
+        return null;
+    }
+
+    const isField = element.tagName === 'TEXTAREA'
+        || (element.tagName === 'INPUT' && TEXT_INPUTS.includes((element.getAttribute('type') || 'text').toLowerCase()));
+
+    if (!isField || element.closest(OWN_SCROLLER) !== null) {
+        return null;
+    }
+
+    const form = element.closest(KEEP_FORMS);
+
+    if (form === null) {
+        return null;
+    }
+
+    const submit = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')]
+        .find((button) => !button.hidden && button.closest('[hidden], .d-none') === null) ?? null;
+
+    return { field: element, submit };
+}
+
+/**
+ * How far to scroll the page down so the field and its button end above the keyboard: 0 when they already do. The
+ * field's top never goes above the top of what is left - with a field taller than the room, its top wins (WebKit keeps
+ * the caret in view itself).
+ *
+ * @param {{top: number, bottom: number}} field  the field's box (client coordinates)
+ * @param {null|{top: number, bottom: number}} submit  the button's box, null without one
+ * @param {number} visibleTop  the visual viewport's top (client coordinates: visualViewport.offsetTop)
+ * @param {number} visibleBottom  its bottom (offsetTop + height)
+ */
+export function keepDelta(field, submit, visibleTop, visibleBottom, margin = MARGIN) {
+    const bottom = Math.max(field.bottom, submit ? submit.bottom : field.bottom);
+    const overflow = bottom - (visibleBottom - margin);
+
+    if (overflow <= 0.5) {
+        return 0;
+    }
+
+    const room = field.top - (visibleTop + margin);
+
+    if (room <= 0.5) {
+        return 0;
+    }
+
+    return Math.ceil(Math.min(overflow, room));
+}
+
+/** How much of the layout viewport the keyboard covers (0 = down): the visual viewport's height against the tallest */
+export function keyboardOverlap(layoutHeight, visualHeight) {
+    const overlap = Math.round(layoutHeight - visualHeight);
+
+    return overlap >= KEYBOARD_UP ? overlap : 0;
+}

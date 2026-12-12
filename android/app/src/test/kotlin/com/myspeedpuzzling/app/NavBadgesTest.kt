@@ -42,6 +42,15 @@ class NavBadgesTest {
     }
 
     @Test
+    fun theToolbarOffsetMovesTheBadgeOntoTheIcon() {
+        // Material's toolbar helper adds 12 dp each way (BadgeUtils.setToolbarOffset); ToolbarBadge adds the same to the
+        // badge's own offsets - at 2.625x (Pixel 8) 12 dp = 31 px on top of M3's 12 dp text offset
+        assertEquals(31 + 31, NavButtons.toolbarBadgeOffset(31, 31))
+        assertEquals("no extra = Material's own", 31, NavButtons.toolbarBadgeOffset(31, 0))
+        assertEquals("never outwards", 31, NavButtons.toolbarBadgeOffset(31, -10))
+    }
+
+    @Test
     fun theBadgeContrastIsDocumented() {
         // White on brand coral #FE696A (Jan's pick 2026-12-03): 2.8:1 - native-chrome.md "Top bar"; the number is bold
         fun channel(c: Int): Double = (c / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }

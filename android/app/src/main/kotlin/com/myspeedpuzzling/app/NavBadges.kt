@@ -57,6 +57,11 @@ object NavBadgeStore {
  * Attached to the action's own view only once that view exists, and every attach / detach runs in order on the
  * toolbar's queue - a page reconnecting (new actions) never leaves a badge on an old or reused view. Attached to the
  * view (not by Material's toolbar helper), so the action keeps its own description: the label NavButtonComponent sets.
+ *
+ * The helper also moves the badge in by Material's toolbar offset (`BadgeUtils.setToolbarOffset`, 12 dp each way: from
+ * the 48 dp action's corner to the 24 dp icon's). Without it the badge sat on the action's corner, so the bell's - the
+ * last action, flush with the screen's right edge - was cut in half there (device walk 2026-12-12). The same amounts go
+ * on through the public offsets ([NavButtons.toolbarBadgeOffset]), and the badge is kept inside the toolbar besides.
  */
 @OptIn(markerClass = [ExperimentalBadgeUtils::class])
 class ToolbarBadge(private val toolbar: Toolbar) {
@@ -64,6 +69,13 @@ class ToolbarBadge(private val toolbar: Toolbar) {
         setTextAppearance(R.style.MspBadgeText)
         backgroundColor = ContextCompat.getColor(toolbar.context, R.color.msp_badge)
         badgeTextColor = 0xFFFFFFFF.toInt()
+        val extra = toolbar.resources.getDimensionPixelOffset(R.dimen.msp_badge_toolbar_offset)
+        horizontalOffsetWithText = NavButtons.toolbarBadgeOffset(horizontalOffsetWithText, extra)
+        verticalOffsetWithText = NavButtons.toolbarBadgeOffset(verticalOffsetWithText, extra)
+        horizontalOffsetWithoutText = NavButtons.toolbarBadgeOffset(horizontalOffsetWithoutText, extra)
+        verticalOffsetWithoutText = NavButtons.toolbarBadgeOffset(verticalOffsetWithoutText, extra)
+        // A last resort on a narrow bar: never past the toolbar's edges (the action's grandparent)
+        setAutoAdjustToWithinGrandparentBounds(true)
         isVisible = false
     }
     private var anchor: View? = null

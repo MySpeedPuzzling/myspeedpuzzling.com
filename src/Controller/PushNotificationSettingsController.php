@@ -29,7 +29,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Notification settings (docs/features/notifications.md "Settings", 2026-12-12): one page for the three ways we tell a
  * player something - "In the app" (the bell and its count: which kinds reach it), "On this phone" (push: the phone's
  * permission, the categories - docs/features/mobile-apps/push-notifications.md "What is pushed" - and the phones) and
- * "E-mail". Reached from the ⚙ on the notifications page, Edit profile and the apps' You page. The route name stays from
+ * "E-mail". Reached from the ⚙ on the notifications page and from Edit profile (in the apps also through the You page's
+ * Edit profile tile - the You page's own list is the web account menu's, kept byte-identical, NativeAccountMenuParityTest,
+ * so it gets no tile of its own). The route name stays from
  * the time it held only the push switches; its old addresses redirect here (PushNotificationSettingsRedirectController).
  *
  * Every switch saves as it is flipped (`settings_autosave_controller.js`, header `X-Settings-Autosave`: an answer of
@@ -117,7 +119,7 @@ final class PushNotificationSettingsController extends AbstractController
 
                 $this->messagingSettingsForms->save($player, $form);
 
-                return $this->saved($autosave);
+                return $this->saved($autosave, $form === $inAppForm ? 'in_app' : 'email');
             }
 
             if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
@@ -145,21 +147,30 @@ final class PushNotificationSettingsController extends AbstractController
 
             $this->messageBus->dispatch(new EditPushSettings($player->playerId, $categories));
 
-            return $this->saved($autosave);
+            return $this->saved($autosave, 'push');
         }
 
         return $this->renderPage($request, $player->playerId, $inAppForm, $emailForm);
     }
 
-    private function saved(bool $autosave): Response
+    /**
+     * @param 'in_app'|'email'|'push' $section the form that was saved (no script: its own flash, back at its section)
+     */
+    private function saved(bool $autosave, string $section): Response
     {
         if ($autosave) {
             return $this->autosaveAnswer(true);
         }
 
-        $this->addFlash('success', $this->translator->trans('native_app.push.settings.saved'));
+        [$message, $anchor] = match ($section) {
+            'in_app' => ['notification_settings.in_app.saved', 'in-app-notifications'],
+            'email' => ['notification_settings.email.saved', 'email-notifications'],
+            'push' => ['native_app.push.settings.saved', 'push-notifications'],
+        };
 
-        return $this->redirectToRoute('push_notification_settings', status: Response::HTTP_SEE_OTHER);
+        $this->addFlash('success', $this->translator->trans($message));
+
+        return $this->redirectToRoute('push_notification_settings', ['_fragment' => $anchor], Response::HTTP_SEE_OTHER);
     }
 
     private function autosaveAnswer(bool $saved): JsonResponse

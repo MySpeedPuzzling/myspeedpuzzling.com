@@ -7247,8 +7247,8 @@ email_preferences:
     feature_request_emails_description: "Un e-mail quand une suggestion de fonctionnalité est réalisée ou refusée."
     frequency_label: "À quelle fréquence au maximum ?"
     save_button: "Enregistrer mes préférences"
-    more_hint: "Vous cherchez plus ? Tous les réglages de votre compte se trouvent dans votre profil."
-    more_link: "Ouvrir les réglages du profil"
+    more_hint: "Vous cherchez plus ? Tous les réglages des notifications - dans l'app, sur le téléphone et par e-mail - sont sur une seule page."
+    more_link: "Ouvrir les réglages des notifications"
 
 account_activity:
     title: "Activité récente du compte"
@@ -20495,8 +20495,9 @@ hidden_results:
 notification_settings:
     summary: "Dans l'application, sur votre téléphone et par e-mail"
     saved: "Enregistré"
-    save_failed: "Impossible d'enregistrer. Veuillez réessayer."
+    save_failed: "Impossible d'enregistrer : le réglage est revenu comme avant. Veuillez réessayer."
     in_app:
+        saved: "Vos réglages des notifications dans l'app sont enregistrés."
         title: "Dans l'application"
         bell: "La cloche et son nombre"
         bell_help: "Chaque notification arrive ici, et la cloche indique combien sont nouvelles."
@@ -20514,4 +20515,5 @@ notification_settings:
         denied_note: "Les notifications du téléphone sont désactivées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         web_text: "Les notifications du téléphone viennent de l'application MySpeedPuzzling pour iPhone et Android : activez-les dans l'application."
     email:
+        saved: "Vos réglages des e-mails sont enregistrés."
         title: "E-mail"

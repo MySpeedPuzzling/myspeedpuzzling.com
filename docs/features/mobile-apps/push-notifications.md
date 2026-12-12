@@ -139,7 +139,7 @@ Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), i
 
 - the **"Get notified on this phone" offer** (`push/_card.html.twig`, mode `card`) on the notifications page only, and
   only while the phone is not registered (`push_device_registered()` - a registered phone gets no element at all). It
-  stays `hidden` until the shell answers `status` (no flash) and shows **only while the permission is `undetermined`
+  stays `hidden` until the shell answers `status` (no flash; `turbo:before-cache` hides it again, so a copy kept for Back never shows it before the fresh answer) and shows **only while the permission is `undetermined`
   and "Not now" was never tapped on this installation** (localStorage `msp-push-offer-dismissed`, `offerAllowed()` in
   `assets/push_soft_ask.js`; Not now also stamps the soft ask's 30-day snooze). Granted, denied or dismissed = nothing
   on the page (Android tester 2026-12-12: the old card was a permanent status banner in every state, could not be

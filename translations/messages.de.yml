@@ -7180,8 +7180,8 @@ email_preferences:
     feature_request_emails_description: "Eine E-Mail, wenn ein Funktionsvorschlag umgesetzt oder abgelehnt wird."
     frequency_label: "Wie oft höchstens?"
     save_button: "Einstellungen speichern"
-    more_hint: "Sie suchen mehr? Alle Kontoeinstellungen finden Sie in Ihrem Profil."
-    more_link: "Profileinstellungen öffnen"
+    more_hint: "Sie suchen mehr? Alle Benachrichtigungseinstellungen - in der App, auf dem Handy und per E-Mail - finden Sie auf einer Seite."
+    more_link: "Benachrichtigungseinstellungen öffnen"
 
 account_activity:
     title: "Letzte Kontoaktivitäten"
@@ -20499,8 +20499,9 @@ hidden_results:
 notification_settings:
     summary: "In der App, auf dem Handy und per E-Mail"
     saved: "Gespeichert"
-    save_failed: "Speichern hat nicht geklappt. Bitte versuche es noch einmal."
+    save_failed: "Speichern hat nicht geklappt - die Einstellung ist wieder wie vorher. Bitte versuche es noch einmal."
     in_app:
+        saved: "Deine Einstellungen für Benachrichtigungen in der App sind gespeichert."
         title: "In der App"
         bell: "Die Glocke und ihre Zahl"
         bell_help: "Hier landet jede Benachrichtigung, und die Glocke zeigt, wie viele neu sind."
@@ -20518,4 +20519,5 @@ notification_settings:
         denied_note: "Handy-Benachrichtigungen sind aus. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
         web_text: "Handy-Benachrichtigungen kommen von der MySpeedPuzzling-App für iPhone und Android - schalte sie in der App ein."
     email:
+        saved: "Deine E-Mail-Einstellungen sind gespeichert."
         title: "E-Mail"

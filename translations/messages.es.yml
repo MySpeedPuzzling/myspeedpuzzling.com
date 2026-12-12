@@ -7181,8 +7181,8 @@ email_preferences:
     feature_request_emails_description: "Un correo cuando una propuesta de función se completa o se rechaza."
     frequency_label: "¿Con qué frecuencia como máximo?"
     save_button: "Guardar mis preferencias"
-    more_hint: "¿Buscas más? Todos los ajustes de tu cuenta están en tu perfil."
-    more_link: "Abrir ajustes del perfil"
+    more_hint: "¿Buscas más? Todos los ajustes de notificaciones - en la app, en el móvil y por correo - están en una sola página."
+    more_link: "Abrir ajustes de notificaciones"
 
 account_activity:
     title: "Actividad reciente de la cuenta"
@@ -20502,8 +20502,9 @@ hidden_results:
 notification_settings:
     summary: "En la app, en tu teléfono y por correo"
     saved: "Guardado"
-    save_failed: "No se pudo guardar. Inténtalo de nuevo."
+    save_failed: "No se pudo guardar: el ajuste vuelve a estar como antes. Inténtalo de nuevo."
     in_app:
+        saved: "Tus ajustes de notificaciones en la app están guardados."
         title: "En la app"
         bell: "La campana y su número"
         bell_help: "Aquí llega cada notificación, y la campana muestra cuántas son nuevas."
@@ -20521,4 +20522,5 @@ notification_settings:
         denied_note: "Las notificaciones del teléfono están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
         web_text: "Las notificaciones del teléfono vienen de la app MySpeedPuzzling para iPhone y Android: actívalas en la app."
     email:
+        saved: "Tus ajustes de correo están guardados."
         title: "Correo electrónico"

@@ -7170,8 +7170,8 @@ email_preferences:
     feature_request_emails_description: "機能リクエストが完了または却下されたときのメールです。"
     frequency_label: "通知の頻度(最大)"
     save_button: "設定を保存"
-    more_hint: "その他の設定は、プロフィールからご確認いただけます。"
-    more_link: "プロフィール設定を開く"
+    more_hint: "その他の通知設定(アプリ内・スマホ・メール)は、1つのページでまとめて確認できます。"
+    more_link: "通知設定を開く"
 
 account_activity:
     title: "最近のアカウントアクティビティ"
@@ -20463,8 +20463,9 @@ hidden_results:
 notification_settings:
     summary: "アプリ内、スマートフォン、メール"
     saved: "保存しました"
-    save_failed: "保存できませんでした。もう一度お試しください。"
+    save_failed: "保存できませんでした。設定は元に戻っています。もう一度お試しください。"
     in_app:
+        saved: "アプリ内の通知設定を保存しました。"
         title: "アプリ内"
         bell: "ベルと件数"
         bell_help: "すべての通知がここに届き、ベルに新着の件数が表示されます。"
@@ -20482,4 +20483,5 @@ notification_settings:
         denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
         web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"
     email:
+        saved: "メールの設定を保存しました。"
         title: "メール"

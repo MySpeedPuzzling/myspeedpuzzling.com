@@ -29,8 +29,8 @@ final class MessagingSettingsFormType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         // One part of the settings per form (docs/features/notifications.md "Settings"): `messages` on Edit profile,
-        // `in_app` and `email` on the Notification settings page. The fields of the other parts are not in the form, so
-        // the data object keeps the stored values it was filled with and EditMessagingSettings saves them unchanged
+        // `in_app` and `email` on the Notification settings page. The fields of the other parts are not in the form, and
+        // MessagingSettingsForms::save() sends them as null - EditMessagingSettings keeps their stored values
         $section = $options['section'];
 
         if ($section === self::SECTION_MESSAGES) {

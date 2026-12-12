@@ -213,6 +213,41 @@ final class EditMessagingSettingsHandlerTest extends KernelTestCase
         self::assertFalse(self::getContainer()->get(Connection::class)->fetchOne('SELECT 1 FROM feed_settings WHERE player_id = :p', ['p' => PlayerFixture::PLAYER_REGULAR]));
     }
 
+    /**
+     * A section of Notification settings sends only its own fields (docs/features/notifications.md "Settings"): null =
+     * keep, for every field - so a save of the bell's switches can never write back an e-mail switch another section
+     * just changed. The values stored first differ from the defaults, or keeping and resetting would look the same
+     */
+    public function testNullKeepsEveryStoredValue(): void
+    {
+        $this->messageBus->dispatch(new EditMessagingSettings(
+            playerId: PlayerFixture::PLAYER_REGULAR,
+            allowDirectMessages: false,
+            emailNotificationsEnabled: false,
+            emailNotificationFrequency: EmailNotificationFrequency::OneWeek,
+            newsletterEnabled: false,
+            resultEmailsEnabled: false,
+        ));
+
+        $this->messageBus->dispatch(new EditMessagingSettings(
+            playerId: PlayerFixture::PLAYER_REGULAR,
+            allowDirectMessages: null,
+            emailNotificationsEnabled: null,
+            emailNotificationFrequency: null,
+            newsletterEnabled: null,
+            resultEmailsEnabled: null,
+            notifyReactions: false,
+        ));
+
+        $player = $this->playerRepository->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertFalse($player->allowDirectMessages);
+        self::assertFalse($player->emailNotificationsEnabled);
+        self::assertSame(EmailNotificationFrequency::OneWeek, $player->emailNotificationFrequency);
+        self::assertFalse($player->newsletterEnabled);
+        self::assertFalse($player->resultEmailsEnabled);
+        self::assertFalse($this->feedSettingsRow()['notify_reactions']);
+    }
+
     private function dispatchSocial(null|bool $notifyReactions, null|bool $notifyFaster): void
     {
         $this->messageBus->dispatch(

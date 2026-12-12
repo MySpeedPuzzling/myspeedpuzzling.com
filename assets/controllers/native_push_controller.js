@@ -75,6 +75,19 @@ export default class extends BridgeComponent {
             document.addEventListener('turbo:before-cache', this.closeNow);
         }
 
+        // The offer is decided again on every visit: a copy kept for Back starts hidden (and without the failed line), and
+        // shows only when the shell's fresh answer still offers it
+        if (this.modeValue === 'card') {
+            this.hideForCache = () => {
+                this.element.hidden = true;
+
+                if (this.hasFailedTarget) {
+                    this.failedTarget.hidden = true;
+                }
+            };
+            document.addEventListener('turbo:before-cache', this.hideForCache);
+        }
+
         // Back from the phone's settings (or the app brought to the front): the permission may have changed there
         if (this.modeValue === 'settings') {
             this.refresh = this.refresh.bind(this);
@@ -148,6 +161,10 @@ export default class extends BridgeComponent {
     }
 
     disconnect() {
+        if (this.modeValue === 'card' && this.hideForCache) {
+            document.removeEventListener('turbo:before-cache', this.hideForCache);
+        }
+
         if (this.modeValue === 'settings' && this.refresh) {
             document.removeEventListener('visibilitychange', this.refresh);
             document.removeEventListener('msp:shown-again', this.refresh);

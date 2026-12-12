@@ -410,5 +410,11 @@ final class PushNotificationsTest extends WebTestCase
 
         $browser->request('GET', '/push-notifikace');
         self::assertResponseRedirects('/nastaveni-upozorneni', 301);
+
+        // The query string goes along; a POST of a page still open keeps its method (307)
+        $browser->request('GET', '/en/push-notifications?pushed=abc');
+        self::assertResponseRedirects('/en/notification-settings?pushed=abc', 301);
+        $browser->request('POST', '/en/push-notifications', ['categories' => ['followed' => '1']]);
+        self::assertResponseRedirects('/en/notification-settings', 307);
     }
 }

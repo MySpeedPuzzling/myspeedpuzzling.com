@@ -44,22 +44,33 @@ older app builds' notes and bookmarks). Reached from the ⚙ on the notification
 - **E-mail**: the unread-messages digest (+ frequency, shown while it is on), newsletter, results, partner finder,
   borrow and listing requests, imports, the activity digest (once XP is visible), feature request e-mails.
 - **Saving**: every switch saves as it is flipped (`settings_autosave_controller.js`: the whole form with header
-  `X-Settings-Autosave: 1`, one request at a time per form, a later change sent right after; the answer is
-  `{"saved": true|false}` with 200/422 and no flash; a "Saved" pill at the bottom, `role="status"`). Without the script a
-  form posts as before (303 + flash; `<noscript>` Save). **The same messages as before**: the bell's and the e-mail
-  switches are two named forms of `MessagingSettingsFormType` (`section` `in_app` / `email`, names
-  `notification_settings_in_app` / `_email`) saved by `MessagingSettingsForms` into one `EditMessagingSettings` - each
-  form is filled with every stored value and shows only its fields, the rest goes as `null` (= keep) or as stored;
-  the push categories stay `EditPushSettings`. Edit profile keeps "Let others message me" (`section` `messages`, the
-  same message) - who may write to you is not a notification.
+  `X-Settings-Autosave: 1`; the answer is `{"saved": true|false}` with 200/422 and no flash):
+  - **one request at a time on the whole page** (a module-level chain - the sections share stored rows); a change made
+    while its form waits in the chain rides with that request;
+  - **saved = the server said so**: 2xx, not redirected (signed out → /login answers 200) and `{"saved": true}`;
+  - **a failure puts the form back** to what was last stored (switches, selects, radios; a `change` keeps the digest's
+    frequency in step, not saved again) and "Couldn't save - it's back as it was" stays until a save succeeds.
+  Without the script a form posts as before (303 back at its section `#in-app-notifications` / `#email-notifications`
+  / `#push-notifications` with its own flash; an expired token = 422 with the error as the group's first row;
+  `<noscript>` Save). **The same messages as before**: the bell's and the e-mail switches are two named forms of
+  `MessagingSettingsFormType` (`section` `in_app` / `email`, names `notification_settings_in_app` / `_email`) saved by
+  `MessagingSettingsForms` into one `EditMessagingSettings` - **every field of it is null = keep** (since the review of
+  #811: before, five fields were always written from the profile read at the start, so a bell save racing a newsletter
+  save could switch the newsletter back on and push it to Listmonk); a form sends only its own fields. The push
+  categories stay `EditPushSettings`. Edit profile keeps "Let others message me" (`section` `messages`, the same
+  message) - who may write to you is not a notification. The old `/en/push-notifications` answers 301 with its query
+  string (a POST 307).
 - **Look per platform** (server-side `is_ios()` / `is_android()`, root `.ns-ios|android|web`, body `ns-body-*`,
   `_notification-settings.scss`): iOS an inset grouped list on the grouped grey (#f2f2f7; uppercase footnote headers,
   hairlines inset to the text, 51 × 31 switches - HIG "Lists and tables", the Settings app); Android a Material 3
   settings list (subheaders in the primary colour, full-width rows, dividers between sections, M3 switches 52 × 32 whose
   handle grows when on); the web white cards with the soft shadow and the titles outside (Jan 2026-12-09: white on
   white gets a shadow). Rows: label + help leading, the control trailing (all three platforms' convention).
-- Tests: `NotificationSettingsTest` (sections, per platform, state row, autosave JSON, no-script save, expired form,
-  Edit profile's switch alone), `PushNotificationsTest` (categories, phones, the offer, the old address).
+- Tests: `NotificationSettingsTest` (sections, per platform, state row, autosave JSON, no-script save + flash per
+  section, expired form, a section never writes what it does not show - non-default values stored first, Edit profile's
+  switch alone), `SettingsAutosaveScriptTest` (jsdom: confirmed save, redirect / 200 without `saved` / 422 / 500 /
+  offline put the control back, the failure stays, sections one after another), `PushNotificationsTest` (categories,
+  phones, the offer, the old address + query + 307).
 
 ## The query (`GetNotifications::forPlayer()`)
 

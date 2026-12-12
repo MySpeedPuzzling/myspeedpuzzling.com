@@ -6,13 +6,19 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
+use SpeedPuzzling\Web\Message\EditMessagingSettings;
+use SpeedPuzzling\Web\Message\EditPushSettings;
+use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
+use SpeedPuzzling\Web\Value\PushCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
@@ -170,11 +176,100 @@ final class NotificationSettingsTest extends WebTestCase
         $newsletter->untick();
         $browser->submit($form);
 
-        self::assertResponseRedirects(self::URL, 303);
+        // Back at its own section, with its own words
+        self::assertResponseRedirects(self::URL . '#email-notifications', 303);
         $player = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
         self::assertFalse($player->newsletterEnabled);
         self::assertTrue($player->allowDirectMessages);
         self::assertTrue($player->resultEmailsEnabled);
+        $crawler = $browser->followRedirect();
+        self::assertStringContainsString('Your e-mail settings are saved.', $crawler->filter('.alert-success')->text());
+
+        $form = $crawler->filter('form[name="notification_settings_in_app"]')->form();
+        $browser->submit($form);
+        self::assertResponseRedirects(self::URL . '#in-app-notifications', 303);
+        self::assertStringContainsString('Your in-app notification settings are saved.', $browser->followRedirect()->filter('.alert-success')->text());
+    }
+
+    public function testAnExpiredFormWithoutTheScriptSaysSoOnThePage(): void
+    {
+        $browser = $this->signedIn();
+        $crawler = $browser->request('GET', self::URL);
+        $values = $crawler->filter('form[name="notification_settings_email"]')->form()->getPhpValues();
+        self::assertIsArray($values['notification_settings_email']);
+        $values['notification_settings_email']['_token'] = 'expired';
+        $crawler = $browser->request('POST', self::URL, $values);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter('form[name="notification_settings_email"] [data-testid="ns-form-error"]'));
+    }
+
+    /**
+     * Each section saves only its own fields (EditMessagingSettings: null = keep). The fixture player has every setting at
+     * its default, so first store a value that differs from each default - a section saving "everything as it was" and
+     * one saving only its own fields would look the same otherwise
+     */
+    public function testASectionNeverWritesWhatItDoesNotShow(): void
+    {
+        $browser = $this->signedIn();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new EditMessagingSettings(
+            PlayerFixture::PLAYER_REGULAR,
+            allowDirectMessages: false,
+            emailNotificationsEnabled: true,
+            emailNotificationFrequency: EmailNotificationFrequency::OneWeek,
+            newsletterEnabled: false,
+            resultEmailsEnabled: false,
+            notifyComments: false,
+        ));
+        $categories = array_fill_keys(array_map(static fn (PushCategory $category): string => $category->value, PushCategory::cases()), true);
+        $categories[PushCategory::Marketplace->value] = false;
+        $bus->dispatch(new EditPushSettings(PlayerFixture::PLAYER_REGULAR, $categories));
+
+        // Both forms from one page: the e-mail section saved, then the bell's - every stored value survives both saves
+        // (the race itself - two saves starting from the same stored row - is pinned where it is decided: the parts send
+        // only their own fields, MessagingSettingsFormsTest; null keeps, EditMessagingSettingsHandlerTest)
+        $crawler = $browser->request('GET', self::URL);
+        $inApp = $crawler->filter('form[name="notification_settings_in_app"]')->form()->getPhpValues();
+        $email = $crawler->filter('form[name="notification_settings_email"]')->form()->getPhpValues();
+        self::assertIsArray($email['notification_settings_email']);
+        $email['notification_settings_email']['newsletterEnabled'] = '1';
+        $browser->request('POST', self::URL, $email, server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1']);
+        self::assertResponseIsSuccessful();
+
+        self::assertIsArray($inApp['notification_settings_in_app']);
+        unset($inApp['notification_settings_in_app']['notifyFaster']);
+        $browser->request('POST', self::URL, $inApp, server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1']);
+        self::assertResponseIsSuccessful();
+
+        $player = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($player->newsletterEnabled, 'the e-mail section\'s save stays - the bell\'s did not write it back');
+        self::assertSame(EmailNotificationFrequency::OneWeek, $player->emailNotificationFrequency);
+        self::assertFalse($player->resultEmailsEnabled);
+        self::assertFalse($player->allowDirectMessages, 'Edit profile\'s switch is on no section of this page');
+
+        $settings = self::getContainer()->get(FeedSettingsRepository::class)->find(PlayerFixture::PLAYER_REGULAR);
+        self::assertNotNull($settings);
+        self::assertFalse($settings->notifyComments, 'the bell\'s stored "off" stays through its own section\'s save');
+
+        // The push categories are another message (EditPushSettings): the stored "off" stays through both saves
+        $stored = self::getContainer()->get(Connection::class)->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($stored);
+        $stored = json_decode($stored, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($stored);
+        self::assertFalse($stored[PushCategory::Marketplace->value]);
+
+        // And a categories save (the app's form) writes no e-mail switch
+        $browser->setServerParameter('HTTP_USER_AGENT', self::ANDROID_PUSH);
+        $crawler = $browser->request('GET', self::URL);
+        $browser->request('POST', self::URL, [
+            '_token' => $crawler->filter('[data-testid="push-settings-form"] input[name="_token"]')->attr('value'),
+            'categories' => [PushCategory::Messages->value => '1'],
+        ], server: ['HTTP_X_SETTINGS_AUTOSAVE' => '1']);
+        self::assertResponseIsSuccessful();
+        $player = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertTrue($player->newsletterEnabled);
+        self::assertFalse($player->resultEmailsEnabled);
     }
 
     public function testAnExpiredFormIsRefusedWithoutSaving(): void
@@ -211,5 +306,33 @@ final class NotificationSettingsTest extends WebTestCase
         self::assertTrue($player->resultEmailsEnabled);
         self::assertTrue($player->newsletterEnabled);
         self::assertTrue($player->importEmails);
+    }
+
+    public function testEditProfilesSaveKeepsStoredEmailChoices(): void
+    {
+        $browser = $this->signedIn();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditMessagingSettings(
+            PlayerFixture::PLAYER_REGULAR,
+            allowDirectMessages: true,
+            emailNotificationsEnabled: false,
+            emailNotificationFrequency: EmailNotificationFrequency::OneWeek,
+            newsletterEnabled: false,
+            resultEmailsEnabled: false,
+        ));
+
+        $crawler = $browser->request('GET', '/en/edit-profile');
+        $form = $crawler->filter('form[name="messaging_settings_form"]')->form();
+        $field = $form['messaging_settings_form[allowDirectMessages]'];
+        self::assertInstanceOf(ChoiceFormField::class, $field);
+        $field->untick();
+        $browser->submit($form);
+        self::assertResponseRedirects();
+
+        $player = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertFalse($player->allowDirectMessages);
+        self::assertFalse($player->emailNotificationsEnabled);
+        self::assertSame(EmailNotificationFrequency::OneWeek, $player->emailNotificationFrequency);
+        self::assertFalse($player->newsletterEnabled);
+        self::assertFalse($player->resultEmailsEnabled);
     }
 }

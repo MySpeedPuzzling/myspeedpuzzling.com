@@ -39,6 +39,7 @@
                     <span class="ns-row-value">{{ 'notification_settings.in_app.always_on'|trans }}</span>
                 </div>
                 {{ form_start(in_app_form, {attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-in-app-form'}}) }}
+                    {{ ns.errors(in_app_form) }}
                     {% if in_app_form.notifyReactions is defined %}{{ ns.switch(in_app_form.notifyReactions) }}{% endif %}
                     {% if in_app_form.notifyComments is defined %}
                         {{ ns.switch(in_app_form.notifyComments) }}
@@ -139,6 +140,7 @@
             <h2 class="ns-section-title" id="ns-email">{{ 'notification_settings.email.title'|trans }}</h2>
             <div class="ns-group">
                 {{ form_start(email_form, {attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-email-form'}}) }}
+                    {{ ns.errors(email_form) }}
                     <div data-controller="conditional-field">
                         {{ ns.switch(email_form.emailNotificationsEnabled) }}
                         <div data-conditional-field-target="conditionalElement">

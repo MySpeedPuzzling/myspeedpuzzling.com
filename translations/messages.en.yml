@@ -7699,8 +7699,8 @@ email_preferences:
     feature_request_emails_description: "An e-mail when a feature request is completed or declined."
     frequency_label: "How often at most?"
     save_button: "Save my preferences"
-    more_hint: "Looking for more? All account settings live in your profile."
-    more_link: "Open profile settings"
+    more_hint: "Looking for more? Every notification setting - in the app, on your phone and by e-mail - is on one page."
+    more_link: "Open notification settings"
 
 account_activity:
     title: "Recent account activity"
@@ -20757,8 +20757,9 @@ hidden_results:
 notification_settings:
     summary: "In the app, on your phone and by e-mail"
     saved: "Saved"
-    save_failed: "Couldn't save. Please try again."
+    save_failed: "Couldn't save - it's back as it was. Please try again."
     in_app:
+        saved: "Your in-app notification settings are saved."
         title: "In the app"
         bell: "The bell and its count"
         bell_help: "Every notification lands here, and the bell shows how many are new."
@@ -20776,4 +20777,5 @@ notification_settings:
         denied_note: "Phone notifications are off. You'll still see everything in the bell, with the count on it."
         web_text: "Phone notifications come from the MySpeedPuzzling app for iPhone and Android - turn them on in the app."
     email:
+        saved: "Your e-mail settings are saved."
         title: "E-mail"

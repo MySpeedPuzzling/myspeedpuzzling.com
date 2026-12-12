@@ -21,8 +21,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * The messaging and notification switches (one `EditMessagingSettings`), split into parts (docs/features/notifications.md
  * "Settings"): "Let others message me" on Edit profile, the bell's switches and the e-mail switches on the Notification
- * settings page. Every part's form is filled with all the stored values and shows only its own fields, so saving one part
- * hands the handler the stored values of the others - and `null` (= keep) wherever the message allows it.
+ * settings page. Every part's form is filled with all the stored values and shows only its own fields; saving one part
+ * sends only its own fields and `null` (= keep) for every other - two parts saved at the same moment start from the same
+ * stored row, and "the rest as it was" from one would write back what the other just changed.
  */
 readonly final class MessagingSettingsForms
 {
@@ -78,11 +79,11 @@ readonly final class MessagingSettingsForms
         $this->messageBus->dispatch(
             new EditMessagingSettings(
                 $player->playerId,
-                $data->allowDirectMessages,
-                $data->emailNotificationsEnabled,
-                $data->emailNotificationFrequency,
-                $data->newsletterEnabled,
-                $data->resultEmailsEnabled,
+                $shown('allowDirectMessages') ? $data->allowDirectMessages : null,
+                $shown('emailNotificationsEnabled') ? $data->emailNotificationsEnabled : null,
+                $shown('emailNotificationFrequency') ? $data->emailNotificationFrequency : null,
+                $shown('newsletterEnabled') ? $data->newsletterEnabled : null,
+                $shown('resultEmailsEnabled') ? $data->resultEmailsEnabled : null,
                 $shown('contentDigestFrequency') ? $data->contentDigestFrequency : null,
                 $shown('featureRequestEmails') ? $data->featureRequestEmails : null,
                 $shown('partnerFinderEmails') ? $data->partnerFinderEmails : null,

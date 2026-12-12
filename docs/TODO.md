@@ -1774,6 +1774,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Artists can have several names (aliases/other spellings, no language): one main name shown everywhere, the others
       found by the artist picker, artist search, site search and admin tools. Shipped #758 (2026-12-11); Vroni's
       reply is MSP #623 (F296 cancelled - the mail delivers it).
+- [ ] Solo repeat predictions account for the player's skill change since the last attempt and for forgetting (shown v7
+      ignores both; branch repeat-skill). Promised to Allison (MSP #632, follow-up F300).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

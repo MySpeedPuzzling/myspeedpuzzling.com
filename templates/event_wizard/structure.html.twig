@@ -192,9 +192,16 @@
                     <div class="col-md-3">{{ 'event_wizard.structure.start_time'|trans }}</div>
                 </div>
             {% endif %}
+            {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+            {#- The starts' zone: the zone question's answer (a country with several clocks), else the event's country's.
+                One help line under the rows, an alert per row when its time is in the night -#}
+            {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
+                ? start_time_zone_label(form.timezone.vars.value)
+                : start_time_zone_label(start_zone, start_zone_assumed) -%}
+            {%- set start_hint = {label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
             {% for index, row in form.rows %}
                 {%- set round = planned[index] -%}
-                <div class="border-bottom py-2" data-event-wizard-starts-row="{{ index }}">
+                <div class="border-bottom py-2" data-event-wizard-starts-row="{{ index }}" {{ start_time_hint.controller(start_hint) }}>
                     {#- One line from 768 px (name, day, time), stacked on phones -#}
                     <div class="row g-2 align-items-start">
                         <div class="col-12 col-md-5">
@@ -209,12 +216,14 @@
                         </div>
                         <div class="col-5 col-md-3">
                             {{ form_label(row.time, null, {label_attr: {class: 'form-label d-md-none small mb-1'}}) }}
-                            {{ form_widget(row.time, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode}}) }}
+                            {{ form_widget(row.time, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                         </div>
+                        {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'col-12') }}
                         {% if not row.vars.valid %}<div class="col-12" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}
                     </div>
                 </div>
             {% endfor %}
+            <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-2') }}</div>
             {% if form.timezone is defined %}
                 {#- A country with several clocks (US, Canada, Australia…): the zone of the starts is asked, its zones first -#}
                 <div class="col-12 col-sm-8 mt-3" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
@@ -260,12 +269,18 @@
                 <div class="col-md-3">{{ 'event_wizard.puzzle.who_competes'|trans }}</div>
                 <div class="col-md-2">{{ 'event_wizard.structure.minutes_short'|trans }}</div>
             </div>
+            {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+            {#- The starts' zone, as on the start times' form above: one help line under the table, an alert per row -#}
+            {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
+                ? start_time_zone_label(form.timezone.vars.value)
+                : start_time_zone_label(start_zone, start_zone_assumed) -%}
+            {%- set start_hint = {label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
             <div data-controller="event-wizard-rows">
                 {% for key, row in form.rows %}
                     {%- set is_new = key starts with 'new' -%}
                     <div class="border-bottom py-2"
                          {% if is_new %}data-event-wizard-rows-target="spare"{% if row.vars.value.name is empty %} data-empty{% endif %}{% endif %}
-                         data-event-wizard-schedule-row="{{ is_new ? 'new' : key }}">
+                         data-event-wizard-schedule-row="{{ is_new ? 'new' : key }}" {{ start_time_hint.controller(start_hint) }}>
                         {#- One line from 768 px (name, start, who, minutes), stacked as a card on phones -#}
                         <div data-controller="organizer-form" data-action="change->organizer-form#update" class="row g-2 align-items-start">
                             <div class="col-12 col-md-3">
@@ -275,7 +290,7 @@
                             </div>
                             <div class="col-12 col-sm-6 col-md-4">
                                 {{ form_label(row.start, null, {label_attr: {class: 'form-label d-md-none small mb-1'}}) }}
-                                {{ form_widget(row.start, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true}|json_encode}}) }}
+                                {{ form_widget(row.start, {attr: {class: 'form-control date-picker', autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                 {{ form_errors(row.start) }}
                             </div>
                             <div class="col-7 col-sm-4 col-md-3">
@@ -288,6 +303,7 @@
                                 {{ form_widget(row.minutesLimit) }}
                                 {{ form_errors(row.minutesLimit) }}
                             </div>
+                            {{ start_time_hint.alert(row.start.vars.value, start_zone_label, 'col-12') }}
                             <div class="col-12 d-flex flex-wrap align-items-center gap-3">
                                 {#- The part's own element only toggles `hidden` - d-flex (display: flex !important) would beat it -#}
                                 <div data-organizer-form-target="part" data-show-field="category" data-show-values="team">
@@ -309,6 +325,7 @@
                 {% endfor %}
                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add"><i class="ci-plus me-1"></i>{{ 'event_wizard.structure.add_round'|trans }}</button>
             </div>
+            <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-2') }}</div>
             {% if rounds is empty %}<p class="form-text mt-2">{{ 'event_wizard.structure.empty_help'|trans }}</p>{% endif %}
             {% if form.timezone is defined %}
                 {#- A country with several clocks: the zone of the starts - changed, every round keeps its wall time in it -#}

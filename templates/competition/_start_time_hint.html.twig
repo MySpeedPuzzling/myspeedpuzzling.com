@@ -1,0 +1,42 @@
+{#-
+    The hint under every field where an organiser types a round's start (the event wizard's Basics, Structure and
+    series Dates, the round add/edit form): "24-hour format, Eastern Time (Toronto)" always, and an info alert while
+    the start is between 0:00 and 6:59 - a nudge only, never an error (assets/controllers/start_time_hint_controller.js,
+    NightStartTime, StartTimeZoneLabel). The alert of a start already in the field is rendered here, so the page never
+    changes on load.
+
+    {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
+    <div {{ start_time_hint.controller({label: label, zone_select: '#form_timezone'}) }}>
+        {{ form_widget(form.startTime, {attr: {'data-start-time-hint-target': 'field'}}) }}
+        {{ start_time_hint.help(label) }}
+        {{ start_time_hint.alert(form.startTime.vars.value, label) }}
+    </div>
+
+    options of controller(): label (start_time_zone_label()), zone_select (a selector of the zone question, when the
+    page asks it), country_select + country_zones + fallback_zone (Basics: the country chosen on the page decides).
+-#}
+
+{% macro controller(options) -%}
+    data-controller="start-time-hint"
+    data-start-time-hint-label-value="{{ options.label }}"
+    data-start-time-hint-message-value="{{ 'start_time_hint.night'|trans }}"
+    data-start-time-hint-locale-value="{{ start_time_hint_locale() }}"
+    {%- if options.zone_select is defined and options.zone_select is not null %} data-start-time-hint-zone-select-value="{{ options.zone_select }}"{% endif %}
+    {%- if options.country_select is defined and options.country_select is not null %} data-start-time-hint-country-select-value="{{ options.country_select }}" data-start-time-hint-country-zones-value="{{ (options.country_zones ?? {})|json_encode }}" data-start-time-hint-fallback-zone-value="{{ options.fallback_zone ?? '' }}"{% endif %}
+{%- endmacro %}
+
+{% macro help(label, classes = 'form-text') -%}
+    <div class="{{ classes }}" data-start-time-hint-help>{{ 'start_time_hint.help'|trans({'%zone%': '<span data-start-time-hint-target="zone">' ~ label|e ~ '</span>'})|raw }}</div>
+{%- endmacro %}
+
+{% macro alert(value, label, classes = 'mt-2') -%}
+    {%- set night = value is iterable ? null : night_start_time(value is null ? null : value ~ '') -%}
+    {#- The target only toggles `hidden` (its classes may place it in a grid - never d-flex, display: flex !important
+        would beat `hidden`) -#}
+    <div class="{{ classes }}" data-start-time-hint-target="alert"{% if night is null %} hidden{% endif %}>
+        <div class="alert alert-info small py-2 px-3 mb-0 d-flex gap-2" role="status">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span data-start-time-hint-target="alertText">{% if night is not null %}{{ 'start_time_hint.night'|trans({'%time%': night.time, '%hour12%': night.hour12, '%afternoon%': night.afternoon, '%zone%': label}) }}{% endif %}</span>
+        </div>
+    </div>
+{%- endmacro %}

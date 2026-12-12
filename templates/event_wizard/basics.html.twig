@@ -52,7 +52,12 @@
                     {{ form_row(form.locationCountryCode, {help: 'event_wizard.basics.country_help'}) }}
                 </div>
 
-                <div class="row">
+                {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+                {%- if form.startTime is defined -%}
+                    {#- The start's zone follows the country chosen on the page, or the zone question while it is shown -#}
+                    {%- set start_zone_label = start_time_zone_label(start_zone, start_zone_assumed) -%}
+                {%- endif %}
+                <div class="row"{% if form.startTime is defined %} {{ start_time_hint.controller({label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id, country_select: '#' ~ form.locationCountryCode.vars.id, country_zones: form.vars.country_zones, fallback_zone: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')}) }}{% endif %}>
                     <div class="col-12 col-sm-7 mb-3">
                         {{ form_label(form.dateFrom, 'event_wizard.basics.date'|trans, {label_attr: {class: 'form-label required'}}) }}
                         <div class="input-group">
@@ -65,10 +70,13 @@
                     {% if form.startTime is defined %}
                         <div class="col-7 col-sm-5 mb-3">
                             {{ form_label(form.startTime, null, {label_attr: {class: 'form-label required'}}) }}
-                            {{ form_widget(form.startTime) }}
+                            {{ form_widget(form.startTime, {attr: form.startTime.vars.attr|merge({'data-start-time-hint-target': 'field'})}) }}
                             {{ form_errors(form.startTime) }}
                         </div>
-                        <div class="col-12 form-text mt-n2 mb-2">{{ 'event_wizard.basics.start_time_help'|trans }}</div>
+                        <div class="col-12 mt-n2 mb-2">
+                            {{ start_time_hint.help(start_zone_label, 'form-text mt-0') }}
+                            {{ start_time_hint.alert(form.startTime.vars.value, start_zone_label) }}
+                        </div>
                         {#- Asked only while the country keeps more than one clock (US, Canada, Australia…) - its zones first;
                             changed on the page to another such country, the server asks it back with that country's zones -#}
                         <div class="col-12 col-sm-7 mb-3" data-organizer-form-target="part" data-show-field="locationCountryCode" data-show-values="{{ form.vars.several_clock_values|join(' ') }}" data-event-wizard-timezone{% if form.locationCountryCode.vars.value not in form.vars.several_clock_values %} hidden{% endif %}>

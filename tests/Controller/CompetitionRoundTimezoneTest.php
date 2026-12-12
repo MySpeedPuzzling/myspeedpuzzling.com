@@ -90,7 +90,10 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         self::assertSame($expected, $this->utc($round->startsAt));
         $roundId = $round->id->toString();
 
-        $this->assertEditFormShows($browser, $roundId, 'competition_round_form[startsAtTime]', '08:05');
+        $crawler = $this->assertEditFormShows($browser, $roundId, 'competition_round_form[startsAtTime]', '08:05');
+        self::assertSame('field', $crawler->filter('input[name="competition_round_form[startsAtTime]"]')->attr('data-start-time-hint-target'));
+        self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertNotNull($crawler->filter('[data-start-time-hint-target="alert"]')->attr('hidden'));
 
         $browser->submitForm('Save Changes');
         $this->assertResponseRedirects();
@@ -108,6 +111,11 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         // No round yet: the country's default zone
         self::assertSame('America/New_York', $this->selectedTimezone($crawler));
+        // Named under the start with the 24-hour format, renamed when the zone field changes (start_time_hint_controller.js)
+        self::assertSame('24-hour format, Eastern Time (New York)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('#competition_round_form_timezone', $crawler->filter('[data-controller="start-time-hint"]')->attr('data-start-time-hint-zone-select-value'));
+        self::assertSame('field', $crawler->filter('input[name="competition_round_form[startsAt]"]')->attr('data-start-time-hint-target'));
+        self::assertNotNull($crawler->filter('[data-start-time-hint-target="alert"]')->attr('hidden'));
 
         $browser->submitForm('Add Round', [
             'competition_round_form[name]' => 'Chicago Solo',
@@ -199,13 +207,21 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         // 2:30 on 8 March 2026 does not exist in Chicago, 1:30 on 1 November 2026 happens twice, 31 February never
         foreach (['08.03.2026 02:30', '01.11.2026 01:30', '31.02.2026 25:70'] as $impossible) {
             $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
-            $browser->submitForm('Add Round', [
+            $crawler = $browser->submitForm('Add Round', [
                 'competition_round_form[name]' => 'Impossible ' . $impossible,
                 'competition_round_form[minutesLimit]' => '60',
                 'competition_round_form[startsAt]' => $impossible,
                 'competition_round_form[timezone]' => 'America/Chicago',
             ]);
             $this->assertResponseStatusCodeSame(422, $impossible);
+
+            // A night start shown again carries its "24-hour format?" alert at once, in the round's zone
+            if ($impossible === '08.03.2026 02:30') {
+                $alert = $crawler->filter('[data-start-time-hint-target="alert"]');
+                self::assertNull($alert->attr('hidden'));
+                self::assertSame('Starting at 2:30 in the early hours? Times are in 24-hour format and in Central Time (Chicago). For 2:30 PM, enter 14:30.', trim($alert->text()));
+                self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+            }
         }
 
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -268,13 +284,15 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         self::assertNotSame('2030-10-24T15:05:00+00:00', $this->utc($this->roundNamed('Secret Round')->startsAt));
     }
 
-    private function assertEditFormShows(KernelBrowser $browser, string $roundId, string $timeField, string $expectedTime): void
+    private function assertEditFormShows(KernelBrowser $browser, string $roundId, string $timeField, string $expectedTime): \Symfony\Component\DomCrawler\Crawler
     {
         $crawler = $browser->request('GET', '/en/edit-event-round/' . $roundId);
         $this->assertResponseIsSuccessful();
 
         self::assertSame('America/Chicago', $this->selectedTimezone($crawler));
         self::assertSame($expectedTime, $crawler->filter('input[name="' . $timeField . '"]')->attr('value'));
+
+        return $crawler;
     }
 
     private function selectedTimezone(\Symfony\Component\DomCrawler\Crawler $crawler): null|string

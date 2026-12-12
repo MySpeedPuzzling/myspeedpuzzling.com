@@ -16749,7 +16749,6 @@ event_wizard:
         date: "Fecha"
         date_to: "Último día"
         start_time: "Empieza a las"
-        start_time_help: "Cuándo empieza la competición, en la zona horaria del país del evento."
         rounds_move_help: "Las horas de las rondas están en el paso Estructura. Una nueva fecha mueve todas las rondas con ella (salvo si una ronda tiene un puzzle secreto o ya ha empezado)."
         start_time_invalid: "Escribe la hora con horas y minutos, por ejemplo 10:00."
         date_required: "Elige el día en que se celebra."
@@ -17045,7 +17044,6 @@ event_wizard_series:
         with_rounds: "tiene una ronda"
         no_rounds: "Sin rondas: solo fechas en el calendario"
         start_time_help: "El mismo inicio en todas las fechas."
-        start_time_zone: "En %zone%."
         start_time_required: "Elige cuándo empieza cada fecha."
         minutes_limit_required: "Escribe el tiempo límite en minutos."
         team_size_range: "Un equipo tiene de %min% a %max% personas."
@@ -20557,3 +20555,8 @@ notification_settings:
     email:
         saved: "Tus ajustes de correo están guardados."
         title: "Correo electrónico"
+
+# The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
+start_time_hint:
+    help: "Formato de 24 horas, %zone%"
+    night: "¿Empieza a las %time% de la madrugada? Las horas van en formato de 24 horas, zona horaria: %zone%. Para las %hour12% de la tarde, escribe %afternoon%."

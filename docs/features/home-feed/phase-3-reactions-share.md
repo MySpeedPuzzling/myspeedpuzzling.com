@@ -1334,3 +1334,59 @@ there". No switch of its own ("you do not need to add the switch, do it for ever
   `HomeFeedGroupSocialTest`, `PuzzleTimesSocialTest` (a tab switch keeps every control on its row), the canaries
   (`BlocklistCanaryTest` page and added-rows cases with the flags on, `PrivateProfileCanaryTest`
   `testTheListControlsNameHerForTheFriendOnly`, `TrackerlessTimeCanaryTest`, `HomeFeedCanaryTest`).
+
+### Applauded by (2026-12-12)
+
+A social-proof line under each result detail attempt's footer that has applause: **"Applauded by Anna and Petr"**,
+**"Applauded by Anna, Petr and 3 others"**, **"Applauded by you, Anna and 2 others"**. It is the start of "who applauded"
+written out as a sentence, and a tap on it opens that list inline under the attempt (the count's own frame
+`rx-who-<time>`, so it works the same on every platform).
+
+- **Who is named**: at most two people, in the list's order (`GetResultReactions::applauders()`). The viewer comes first
+  as "you" (when they applauded) and takes one of the two slots, then the people they follow, then the newest. Names go
+  through `player_display_name()`, so a player with no name shows as `#CODE`.
+- **The list's rules, the same fragments** (`ApplaudedBy`, folded into `countsFor(..., withNames: true)` with
+  `sqlFollowed()` shared with the list):
+  - players the viewer blocks are neither named nor counted. Blocks count **one way**, as in the list: the brief asked
+    for both ways, but a player who blocked the viewer is still named in the list. Leaving them out of the line alone
+    would let the blocked side work out the block, and player-blocklist.md says the blocked side must never be able to
+    tell;
+  - private players hidden from the viewer are counted in "others" and never named (`PrivateProfileAccess`, the allow
+    list reveals them);
+  - so named + "others" = the list's rows + its "and N private puzzlers" line. Because blocked players are left out,
+    the sentence can be smaller than the count next to the hands;
+  - guests see the public names, as in the list since 2026-12-11;
+  - the viewer's "Hide applause" hides the line along with the rest of applause;
+  - applauders who opted out are named, as in the list (an opt-out only hides the feature from that player).
+- **Shown only when somebody other than the viewer can be named.** "Applauded by you" on its own would only repeat the
+  filled hands. With this rule the viewer's own tap never makes the line appear or disappear: it only adds or removes
+  "you" inside the line, so the layout never jumps. The wrapper `.rx-by-<time>` (`data-rx-by`, time id only) is always
+  rendered while the attempt shows applause, and is `display: none` while empty.
+- **Live**: the react POST sends `by=1` only when the page has the line (`reactions_controller.js`). Its answer then
+  morphs `.rx-by-<time>` with the same statement (feed cards and lists send nothing and pay nothing). The counts refresh
+  (`result_social_counts?by=1`: Back, bfcache, the apps' shown-again) returns the line's markup, which replaces the
+  wrapper's content in place.
+- **Look** (`_result-social.scss` `.rx-by*`): a single line of muted `.8125rem` text on the text's edge. The names part
+  ends in "…" (`min-width: 0`). The words around the names ("Applauded by", "and 3 others") never shrink, so the count
+  always stays readable. No `|raw`: the sentence is split around a marker and every part is printed escaped. The line
+  sits 10 px under the footer, below the footer's hanging 44 px targets. Its own target grows downwards through padding
+  that hangs into the space after it: 32 px, or 40 dp on Android. Plain text and no avatars, because the attempt has no
+  avatar stack to match. Hover underlines the names (hover-only build step); reduced motion needs nothing because
+  nothing moves.
+- **Translations**: `reactions.applauded_by.*` in 6 locales (`names`, `with_others`, `pair`, `separator`, `name`,
+  `you`), written so that names stay in the nominative and nothing has to agree with "you". Czech uses "Potlesk: ty,
+  Anna a 2 další"; German uses "Applaus von dir, …"; Japanese puts さん after each name but never after あなた. The
+  catalogue's pipe plurals are used: the project has no `+intl-icu` catalogues, so the brief's ICU plurals were not
+  used. Czech uses explicit intervals (`[0,1]|[2,4]|[5,Inf[`, a form for every count - `PluralMessagesTest`): Symfony strips a leading "Word:" from a bare plural form
+  as its label, so "Potlesk: …" lost its first word (`ApplaudedByPluralsTest` pins the words before the names).
+- **Statements**: + 0. Two LATERALs ride on the detail's counts statement (`ResultSocialQueryBudgetTest::testApplaudedByCostsNoStatement`:
+  guest modal 4, signed-in modal 8, the same number as for the same viewer with applause hidden; the react POST
+  unchanged at 21).
+- **Guards**: `ApplaudedByTest` covers order, followed first, "you" first, one name and many, private counted,
+  only-private gives no line, blocks one way, guest, both opt-outs, escaping and `#CODE`, and all 6 locales.
+  `ApplaudedByPluralsTest` checks the marker and the plurals. The canaries are
+  `BlocklistCanaryTest::testApplaudedByNeverNamesNorCountsABlockedPlayer` and
+  `PrivateProfileCanaryTest::testApplaudedByNamesHerToHerFriendOnly`; both check the page, the react answer and the
+  counts markup, and look for name, id and code.
+- **Not checked in a browser**: a worktree has no preview server. The 320 / 390 px fit rests on the CSS structure (one
+  line, the names part shrinks first) and on the per-locale text test, not on screenshots.

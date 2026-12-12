@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\ResultSocial\ApplaudedBy;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactionCounts;
 use SpeedPuzzling\Web\Results\ResultSocial\Reactor;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactorsPage;
@@ -34,12 +35,17 @@ readonly final class GetResultReactions
 
     /**
      * One grouped statement: the applause count and whether the viewer applauded (applause rows only - the removed
-     * "Want it" rows wait for the release-2 cleanup and are never counted).
+     * "Want it" rows wait for the release-2 cleanup and are never counted). The count is an aggregate.
+     *
+     * `$withNames` (the result detail, the react answer and the counts refresh of a page showing the line) adds, in the
+     * same statement, "Applauded by Anna, Petr and 3 others" (ApplaudedBy): the first nameable applauders other than the
+     * viewer in the list's order and the list's counts - the fragments of applauders(), so the line never disagrees with
+     * the list it opens. Off for every other caller: the feed and the lists pay nothing.
      *
      * @param list<string> $timeIds
      * @return array<string, ReactionCounts> keyed by the time id (lower case); every asked id that exists comes back
      */
-    public function countsFor(array $timeIds, null|string $viewerId): array
+    public function countsFor(array $timeIds, null|string $viewerId, bool $withNames = false): array
     {
         $ids = array_values(array_unique(array_map('strtolower', array_filter($timeIds, static fn (string $id): bool => Uuid::isValid($id)))));
 
@@ -51,6 +57,54 @@ readonly final class GetResultReactions
         $secret = PuzzleSecrecy::sqlSecret('p');
         $reactable = GetReactableResult::sqlReactable('pst', 'p');
 
+        $namesColumns = '';
+        $namesJoins = '';
+
+        if ($withNames) {
+            // The list's fragments (applauders()), on their own aliases: the viewer left out here (they are "you", from
+            // `applauded`), the viewer's own blocks, private players only counted, the people they follow first
+            $notViewer = $viewer === null ? '' : " AND ar.player_id <> '{$viewer}'::uuid";
+            $notHidden = $this->hiddenPlayers->sqlExclude('ar.player_id');
+            $isPrivate = $this->privateProfileAccess->sqlIsPrivate('ap');
+            $followed = $this->sqlFollowed($viewer, 'ar.player_id');
+            $limit = ApplaudedBy::MAX_NAMED;
+            $namesColumns = <<<SQL
+,
+    by_counts.nameable AS by_nameable,
+    by_counts.masked AS by_masked,
+    by_names.names AS by_names
+SQL;
+            $namesJoins = <<<SQL
+
+    LEFT JOIN LATERAL (
+        SELECT
+            COUNT(*) FILTER (WHERE NOT ({$isPrivate})) AS nameable,
+            COUNT(*) FILTER (WHERE {$isPrivate}) AS masked
+        FROM result_reaction ar
+            INNER JOIN player ap ON ap.id = ar.player_id
+        WHERE ar.solving_time_id = pst.id
+            AND ar.kind = 'applause'
+            {$notViewer}
+            {$notHidden}
+    ) by_counts ON true
+    LEFT JOIN LATERAL (
+        SELECT json_agg(json_build_object('name', first_named.name, 'code', first_named.code) ORDER BY first_named.followed DESC, first_named.created_at DESC, first_named.id DESC) AS names
+        FROM (
+            SELECT ap.name, ap.code, ar.created_at, ar.id, {$followed} AS followed
+            FROM result_reaction ar
+                INNER JOIN player ap ON ap.id = ar.player_id
+            WHERE ar.solving_time_id = pst.id
+                AND ar.kind = 'applause'
+                AND NOT ({$isPrivate})
+                {$notViewer}
+                {$notHidden}
+            ORDER BY followed DESC, ar.created_at DESC, ar.id DESC
+            LIMIT {$limit}
+        ) first_named
+    ) by_names ON true
+SQL;
+        }
+
         $sql = <<<SQL
 SELECT
     pst.id AS time_id,
@@ -60,13 +114,13 @@ SELECT
     )) AS applauded,
     {$secret} AS secret,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS image_held,
-    {$reactable} AS reactable
+    {$reactable} AS reactable{$namesColumns}
 FROM puzzle_solving_time pst
-    INNER JOIN puzzle p ON p.id = pst.puzzle_id
+    INNER JOIN puzzle p ON p.id = pst.puzzle_id{$namesJoins}
 WHERE pst.id IN (:ids)
 SQL;
 
-        /** @var list<array{time_id: string, applause: int, applauded: bool, secret: bool, image_held: bool, reactable: bool}> $rows */
+        /** @var list<array{time_id: string, applause: int, applauded: bool, secret: bool, image_held: bool, reactable: bool, by_nameable?: int, by_masked?: int, by_names?: null|string}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
             'viewerId' => $viewer,
@@ -85,6 +139,12 @@ SQL;
                 secret: $row['secret'],
                 imageHeld: $row['image_held'],
                 reactable: $row['reactable'],
+                applaudedBy: $withNames ? new ApplaudedBy(
+                    viewerApplauded: $row['applauded'],
+                    named: self::decodeNamed($row['by_names'] ?? null),
+                    nameableOthers: (int) ($row['by_nameable'] ?? 0),
+                    masked: (int) ($row['by_masked'] ?? 0),
+                ) : null,
             );
         }
 
@@ -113,15 +173,7 @@ SQL;
         $notViewer = $viewerId === null ? '' : " AND r.player_id <> '{$viewerId}'::uuid";
         $isPrivate = "({$isPrivate}{$notViewer})";
         $isViewer = $viewerId === null ? 'false' : "(r.player_id = '{$viewerId}'::uuid)";
-        // The viewer's favourites (player.favorite_players, a json list of player ids)
-        $followed = $viewerId === null ? 'false' : <<<SQL
-EXISTS (
-            SELECT 1
-            FROM player viewer
-                CROSS JOIN LATERAL json_array_elements_text(viewer.favorite_players::json) AS favorite_id
-            WHERE viewer.id = '{$viewerId}'::uuid AND favorite_id = r.player_id::text
-        )
-SQL;
+        $followed = $this->sqlFollowed($viewerId, 'r.player_id');
 
         $sql = <<<SQL
 WITH visible AS MATERIALIZED (
@@ -194,5 +246,56 @@ SQL, ['timeId' => $timeId])->fetchAssociative();
             nextOffset: $offset + $pageSize,
             total: $total,
         );
+    }
+
+    /**
+     * Is the applauder one of the viewer's favourites (player.favorite_players, a json list of player ids) - "who
+     * applauded" and "Applauded by" put the people the viewer follows first. `$viewerId` is a validated lower-case uuid.
+     */
+    private function sqlFollowed(null|string $viewerId, string $playerColumn): string
+    {
+        if ($viewerId === null) {
+            return 'false';
+        }
+
+        return <<<SQL
+EXISTS (
+            SELECT 1
+            FROM player viewer
+                CROSS JOIN LATERAL json_array_elements_text(viewer.favorite_players::json) AS favorite_id
+            WHERE viewer.id = '{$viewerId}'::uuid AND favorite_id = {$playerColumn}::text
+        )
+SQL;
+    }
+
+    /**
+     * @return list<array{name: null|string, code: string}>
+     */
+    private static function decodeNamed(null|string $json): array
+    {
+        if ($json === null || $json === '') {
+            return [];
+        }
+
+        $decoded = json_decode($json, true);
+
+        if (is_array($decoded) === false) {
+            return [];
+        }
+
+        $named = [];
+
+        foreach ($decoded as $person) {
+            if (is_array($person) === false || is_string($person['code'] ?? null) === false) {
+                continue;
+            }
+
+            $named[] = [
+                'name' => is_string($person['name'] ?? null) ? $person['name'] : null,
+                'code' => $person['code'],
+            ];
+        }
+
+        return $named;
     }
 }

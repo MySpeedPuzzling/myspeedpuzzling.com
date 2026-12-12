@@ -19843,6 +19843,13 @@ reactions:
     failed: "Ça n'a pas marché - réessaie"
     too_many: "Trop d'appuis - réessaie dans une minute"
     sign_in: "Connecte-toi pour applaudir"
+    applauded_by:
+        names: "Applaudi par %names%"
+        with_others: "Applaudi par %names% et %count% autre|Applaudi par %names% et %count% autres"
+        pair: "%first% et %second%"
+        separator: ", "
+        name: "%name%"
+        you: "toi"
 share_card:
     title: "Partage ton résultat"
     share: "Partager"

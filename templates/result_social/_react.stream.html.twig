@@ -13,6 +13,15 @@
             </template>
         </turbo-stream>
     {% endfor %}
+    {#- "Applauded by" of the result detail (asked with `by=1` only by a page that shows it): morphed in place, one line
+        before and after - the viewer's tap adds or takes "you" -#}
+    {% if counts.applaudedBy is not null %}
+        <turbo-stream action="replace" method="morph" targets=".rx-by-{{ tid }}">
+            <template>
+                {{ include('result_social/_applauded_by.html.twig', {time_id: tid, by: counts.applaudedBy}) }}
+            </template>
+        </turbo-stream>
+    {% endif %}
 {% endif %}
 {% if toast is not null %}
     {{ include('_toast_stream.html.twig', {message: toast|trans, type: toast_type}) }}

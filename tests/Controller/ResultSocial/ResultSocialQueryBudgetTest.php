@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -67,6 +70,48 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
         // Attempts (with the puzzle and the subject) + standing + the counts of every attempt in one statement + the
         // comment summaries in one
         $this->assertQueryCountAtMost($browser, 4, 'Result detail modal with reactions, guest');
+    }
+
+    /**
+     * "Applauded by" (phase-3-reactions-share.md "Applauded by") rides on the counts statement: the result detail with
+     * applause and the line costs what it cost before, signed in too
+     */
+    public function testApplaudedByCostsNoStatement(): void
+    {
+        $browser = self::createClient();
+        foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN] as $index => $playerId) {
+            self::getContainer()->get(Connection::class)->executeStatement(
+                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (:id, :time, :player, 'applause', " . TestClock::SQL_NOW . ' - make_interval(mins => :ago))',
+                ['id' => Uuid::uuid7()->toString(), 'time' => self::TIME, 'player' => $playerId, 'ago' => 60 - $index],
+            );
+        }
+
+        $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('rx-by-link', (string) $browser->getResponse()->getContent(), 'No "Applauded by" line - the budget would not catch it.');
+        $this->assertQueryCountAtMost($browser, 4, 'Result detail modal with "Applauded by", guest');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('rx-by-link', (string) $browser->getResponse()->getContent());
+        // Measured 2026-12-12 (the session, the result, the counts with the line, the comments) - the line itself is
+        // pinned as + 0 just below
+        $this->assertQueryCountAtMost($browser, 8, 'Result detail modal with "Applauded by", signed in');
+        $withLine = $this->queryCount($browser);
+
+        // The same viewer with applause hidden reads the counts without the line: the same number of statements
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET reactions_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('rx-by', (string) $browser->getResponse()->getContent());
+        self::assertSame($this->queryCount($browser), $withLine, '"Applauded by" added a statement.');
     }
 
     public function testTheNewRoutesStaySmall(): void

@@ -19811,6 +19811,13 @@ reactions:
     failed: "うまくいきませんでした - もう一度お試しください"
     too_many: "タップが多すぎます - 1分後にお試しください"
     sign_in: "ログインして拍手する"
+    applauded_by:
+        names: "%names%が拍手しました"
+        with_others: "%names%ほか%count%人が拍手しました"
+        pair: "%first%と%second%"
+        separator: "、"
+        name: "%name%さん"
+        you: "あなた"
 share_card:
     title: "結果をシェア"
     share: "シェア"

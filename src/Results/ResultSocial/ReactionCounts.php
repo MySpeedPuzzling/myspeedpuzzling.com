@@ -20,6 +20,9 @@ readonly final class ReactionCounts
         // May be applauded at all (GetReactableResult::sqlReactable()) - a list that cannot ask the gate per row (the
         // profile's Recent activity) shows the applause control only then
         public bool $reactable = false,
+        // "Applauded by Anna and 3 others" - only when asked for (the result detail, the react answer and the counts
+        // refresh of a page that shows the line)
+        public null|ApplaudedBy $applaudedBy = null,
     ) {
     }
 

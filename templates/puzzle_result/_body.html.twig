@@ -168,7 +168,9 @@
                         in_modal: result_in_modal|default(false),
                         edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
                     }) }}
-                    {% if rx_shown %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
+                    {#- "Applauded by Anna and 3 others" (phase-3-reactions-share.md "Applauded by") - the wrapper always, so the
+                        react answer and the counts refresh have it to morph; opens the list below like the count -#}
+                    {% if rx_shown %}{{ include('result_social/_applauded_by.html.twig', {time_id: attempt.timeId, by: rx.applaudedBy}) }}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
                 {% endif %}
 
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}

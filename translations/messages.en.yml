@@ -20103,6 +20103,15 @@ reactions:
     failed: "That didn't work - try again"
     too_many: "Too many taps - try again in a minute"
     sign_in: "Sign in to applaud"
+    # The result detail's line (docs/features/home-feed/phase-3-reactions-share.md "Applauded by"): %names% = one or
+    # two people (name, "you"), the rest counted
+    applauded_by:
+        names: "Applauded by %names%"
+        with_others: "Applauded by %names% and 1 other|Applauded by %names% and %count% others"
+        pair: "%first% and %second%"
+        separator: ", "
+        name: "%name%"
+        you: "you"
 share_card:
     title: "Share your result"
     share: "Share"

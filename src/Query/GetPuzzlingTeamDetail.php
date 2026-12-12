@@ -166,13 +166,14 @@ SQL;
         }
 
         // Candidates share a registered member (index on player_id); every pair/team has at least one,
-        // so no sub- or superset can be missed. Counted are solves - an unfinished result is none (CountsAsSolve)
-        $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
+        // so no sub- or superset can be missed. Counted is the printed "N together" (ResultsTogether: completed, not
+        // waiting for verification - the estimates' and the add form's number)
+        $resultsTogether = ResultsTogether::condition('puzzle_solving_time');
         $query = <<<SQL
 SELECT other.id, other.name, other.size, stats.times_count
 FROM puzzling_team other
 INNER JOIN LATERAL (
-    SELECT COUNT(*) AS times_count FROM puzzle_solving_time WHERE puzzling_team_id = other.id AND suspicious = false AND {$countsAsSolve}
+    SELECT COUNT(*) AS times_count FROM puzzle_solving_time WHERE puzzling_team_id = other.id AND {$resultsTogether}
 ) stats ON TRUE
 WHERE other.id IN (SELECT team_id FROM puzzling_team_member WHERE player_id IN (:memberPlayerIds))
     AND other.id <> :teamId

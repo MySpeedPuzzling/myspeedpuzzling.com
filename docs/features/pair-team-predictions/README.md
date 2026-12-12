@@ -112,8 +112,8 @@ verdict, D6). The daily `group` / `group_baseline` rows stay the evaluation's si
 - **Never breaks the add**: the statement runs in a named savepoint; any throwable rolls it back, logs a `warning` with
   the exception and saves the time without a prediction. Nothing-to-predict (no fit, no member with a pace, secret
   puzzle, a block between the members) is silent. The row is plain values in `LivePredictionRowsWriter`'s one post-flush
-  INSERT (window bucket cut to the column length, ints clamped). Cost: savepoint + 1 statement + release (+ the INSERT
-  when a row is written).
+  INSERT (window bucket cut to the column length, ints clamped). Cost: savepoint + 1 statement (+ 1 for the line-up's
+  "N together" when there is a prediction to store, since 2026-12-12) + release (+ the INSERT when a row is written).
 - **The row** (`solving_time_prediction`, predictor `group_shown`, model version 2, source `live`): centre, 50 % / 80 %
   windows, `method` personal = after the line-up's own earlier time, difficulty used / source / k (first tries) / picture
   estimate, the v2 window bucket (with the model's rough|firm), and four columns only this predictor fills: `rough` (as

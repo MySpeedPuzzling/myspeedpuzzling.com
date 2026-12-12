@@ -18,8 +18,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * also offline) and then asks here: Safari's tracking prevention - in WKWebView too, so the iOS app - caps a cookie
  * written by a script at 7 days, one set by the server keeps its year.
  *
- * A UI preference of this browser, no state on the server. POST, as it changes something; signed in only (the
- * launcher is for signed-in players), and the session cookie is SameSite=Lax, so another site cannot post it for them.
+ * A UI preference of this browser, no state on the server - so no CSRF token (the launcher sits on cached, shared
+ * pages). POST, as it changes something; signed in only (the launcher is for signed-in players; the session cookie is
+ * SameSite=Lax, so a cross-site POST arrives signed out), and a request the browser marks cross-site is refused anyway.
  * Not HttpOnly: the script overwrites the same cookie.
  */
 final class ComparisonLauncherAsideController
@@ -35,6 +36,10 @@ final class ComparisonLauncherAsideController
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
+        if ($request->headers->get('Sec-Fetch-Site') === 'cross-site') {
+            return new Response(null, Response::HTTP_FORBIDDEN);
+        }
+
         $response = new Response(null, Response::HTTP_NO_CONTENT);
         $response->headers->set('Cache-Control', 'no-store');
 

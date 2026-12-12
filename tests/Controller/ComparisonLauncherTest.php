@@ -252,7 +252,7 @@ final class ComparisonLauncherTest extends WebTestCase
 
     /**
      * The server sets the cookie again (Safari caps a script's cookie at 7 days): a year for "aside", cleared for "back";
-     * POST only, signed in only
+     * POST only, signed in only, never cross-site
      */
     public function testTheServerRemembersPutAsideForAYear(): void
     {
@@ -264,9 +264,8 @@ final class ComparisonLauncherTest extends WebTestCase
 
         $browser->request('POST', '/compare/launcher-aside', ['aside' => '1']);
         self::assertResponseStatusCodeSame(204);
-        $cookie = $browser->getResponse()->headers->getCookies()[0] ?? null;
+        $cookie = $this->asideCookies($browser)[0] ?? null;
         self::assertNotNull($cookie);
-        self::assertSame(ComparisonLineUp::LAUNCHER_ASIDE_COOKIE, $cookie->getName());
         self::assertSame('1', $cookie->getValue());
         self::assertSame('/', $cookie->getPath());
         self::assertFalse($cookie->isHttpOnly(), 'The script overwrites the same cookie.');
@@ -283,10 +282,25 @@ final class ComparisonLauncherTest extends WebTestCase
         $browser->request('GET', '/compare/launcher-aside');
         self::assertResponseStatusCodeSame(405);
 
+        $browser->request('POST', '/compare/launcher-aside', ['aside' => '1'], server: ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->asideCookies($browser));
+
         $browser->getCookieJar()->clear();
         $browser->request('POST', '/compare/launcher-aside', ['aside' => '1']);
         self::assertNotSame(204, $browser->getResponse()->getStatusCode());
-        self::assertSame([], $browser->getResponse()->headers->getCookies());
+        self::assertSame([], $this->asideCookies($browser));
+    }
+
+    /**
+     * @return list<\Symfony\Component\HttpFoundation\Cookie>
+     */
+    private function asideCookies(KernelBrowser $browser): array
+    {
+        return array_values(array_filter(
+            $browser->getResponse()->headers->getCookies(),
+            static fn (\Symfony\Component\HttpFoundation\Cookie $cookie): bool => $cookie->getName() === ComparisonLineUp::LAUNCHER_ASIDE_COOKIE,
+        ));
     }
 
     private function page(null|string $viewer, string $url, null|KernelBrowser $browser = null): Crawler

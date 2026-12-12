@@ -137,7 +137,8 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 // Both buttons look small but take a finger like any other: an invisible hit area of at least 48 x 48 px (Android's
-// 48 dp, more than iOS's 44 pt) - for the chevron it grows to the right and up/down, never over the link to its left
+// 48 dp, more than iOS's 44 pt) - the chevron's ends at the screen's edge (through the pill's offset) and reaches at most
+// 2 px into the link's own padding
 $comparison-launcher-hit: 48px;
 
 .comparison-launcher-aside {
@@ -158,7 +159,7 @@ $comparison-launcher-hit: 48px;
         content: "";
         position: absolute;
         top: 50%;
-        left: 0;
+        right: calc(-1 * var(--comparison-launcher-offset));
         width: $comparison-launcher-hit;
         height: max(100%, #{$comparison-launcher-hit});
         transform: translateY(-50%);

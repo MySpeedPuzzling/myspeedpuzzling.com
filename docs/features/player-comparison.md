@@ -312,11 +312,12 @@ more in the way of things … further down, an option to move or hide it, or jus
 - **Put aside**: a chevron at the pill's end ("Move the Compare button aside") turns it into a small tab on the right
   edge (chevron + count, 40 px); the tab ("Show the Compare button, N in your line-up") brings it back. Both look small
   but take a finger: an invisible `::after` hit area of at least 48 × 48 px (Android's 48 dp, more than iOS's 44 pt),
-  the chevron's growing right and up/down, never over the link. Focus moves on to the part that replaced the pressed
+  the chevron's ending at the screen's edge (at most 2 px into the link's padding). Focus moves on to the part that replaced the pressed
   button only after Enter/Space (a click with `detail === 0`); a tap leaves focus alone. No long press -
   that is the apps' link menu. Remembered in the cookie `ComparisonLineUp::LAUNCHER_ASIDE_COOKIE` (`msp_compare_aside`,
   1 year, cleared on "show"): the controller writes it at once (the next page is right, also offline) and then posts
-  `comparison_launcher_aside` (POST `/compare/launcher-aside`, signed in, 204), which sets the same cookie from the
+  `comparison_launcher_aside` (POST `/compare/launcher-aside`, signed in, no CSRF token - a UI preference, and
+  `Sec-Fetch-Site: cross-site` is refused; 204), which sets the same cookie from the
   server - Safari's tracking prevention, in WKWebView too, caps a script-written cookie at 7 days, a server-set one
   keeps its year. Not HttpOnly, as the script overwrites it. The server renders the tab at once, so no page shows the pill
   first and folds it after the load (a blip), and the apps' tabs share it. Right after "Add to comparison" the pill is

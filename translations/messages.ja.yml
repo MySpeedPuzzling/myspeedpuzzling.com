@@ -8417,6 +8417,8 @@ comparison_entry:
     in_comparison_open: "比較中 · 開く"
     launcher: "比較"
     launcher_label: "比較を開く（比較リストに%count%件）"
+    launcher_aside: "比較ボタンを端に寄せる"
+    launcher_back: "比較ボタンを表示（比較リストに%count%件）"
     flash:
         added: "%name%を比較に追加しました。"
         added_unnamed: "比較に追加しました。"

@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Comparison launcher out of the way (`docs/features/player-comparison.md` "Launcher out of the way", 2026-12-12)
+
+- [ ] Walk it on a real Android phone (3-button and gesture navigation) and an iPhone: the pill 12 px above the tab bar, slips away on scroll down, aside tab + back, remembered across tabs; the web on a phone and a desktop
+- [ ] Android shell: consume the bottom system-bar inset in `SideInsets.kt` while the tab bar is shown, so `env(safe-area-inset-bottom)` is 0 in the tab WebViews (today every fixed bottom bar of the site keeps a navigation bar's height too much in the Android app; the launcher works around it on the server with `is-android-app`). Needs a release + a walk of the pages with bottom bars (home feed, chat composer, selection bars, multiscan); then the `is-android-app` workaround can go once old binaries are gone
+- [ ] Confirm the inferred cause with a probe page (`env(safe-area-inset-bottom)` printed) on a 3-button-navigation phone
+
 ## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
 
 - [ ] Device re-check after merge (iOS): the pushed result detail's composer + in-place edit, the pushed question's answer composer and the ask / tip sheet keep field + button above the accessory bar; the spacer never shows and goes with the keyboard; the web modal behaves as before

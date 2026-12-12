@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\AddComparisonSubject;
+use SpeedPuzzling\Web\Results\ComparisonLineUp;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -30,13 +32,22 @@ final class ComparisonLauncherTest extends WebTestCase
         // PLAYER_WITH_STRIPE: Solo = self + PLAYER_ADMIN + PLAYER_REGULAR, then the PLAYER_REGULAR & PLAYER_PRIVATE pair
         $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
 
-        $pill = $crawler->filter('a.comparison-launcher');
+        $launcher = $crawler->filter('.comparison-launcher');
+        self::assertCount(1, $launcher);
+        self::assertStringNotContainsString('is-new', (string) $launcher->attr('class'));
+        self::assertStringNotContainsString('is-aside', (string) $launcher->attr('class'));
+        // The web keeps room for the system's bar (only the Android app does not - testTheAndroidAppKeepsNoRoomForTheNavigationBar)
+        self::assertStringNotContainsString('is-android-app', (string) $launcher->attr('class'));
+        $pill = $launcher->filter('a.comparison-launcher-link');
         self::assertCount(1, $pill);
         self::assertSame('/en/compare?kind=pairs', $pill->attr('href'));
         self::assertSame('Open comparison, 3 in your line-up', $pill->attr('aria-label'));
         self::assertSame('Compare', trim($pill->filter('.comparison-launcher-text')->text()));
         self::assertSame('3', trim($pill->filter('.comparison-launcher-count')->text()));
-        self::assertStringNotContainsString('is-new', (string) $pill->attr('class'));
+
+        // The chevron puts it aside, the edge tab brings it back - both named for screen readers
+        self::assertSame('Move the Compare button aside', $launcher->filter('button.comparison-launcher-aside')->attr('aria-label'));
+        self::assertSame('Show the Compare button, 3 in your line-up', $launcher->filter('button.comparison-launcher-tab')->attr('aria-label'));
 
         // Newest first: the pair is a people icon, never faces; the players are avatars (never the viewer)
         $faces = $pill->filter('.comparison-launcher-face');
@@ -109,7 +120,7 @@ final class ComparisonLauncherTest extends WebTestCase
         // …while the browsing pages keep it
         foreach (['/en/hub', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, '/en/recent-activity', '/en/pairs-and-teams'] as $url) {
             $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, $url, $browser);
-            self::assertCount(1, $crawler->filter('a.comparison-launcher'), $url);
+            self::assertCount(1, $crawler->filter('a.comparison-launcher-link'), $url);
         }
     }
 
@@ -125,14 +136,68 @@ final class ComparisonLauncherTest extends WebTestCase
         ], server: ['HTTP_ORIGIN' => 'http://localhost']);
         $crawler = $browser->followRedirect();
 
-        $pill = $crawler->filter('a.comparison-launcher');
-        self::assertCount(1, $pill);
-        self::assertStringContainsString('is-new', (string) $pill->attr('class'));
+        $launcher = $crawler->filter('.comparison-launcher');
+        self::assertCount(1, $launcher);
+        self::assertStringContainsString('is-new', (string) $launcher->attr('class'));
+        $pill = $launcher->filter('a.comparison-launcher-link');
         self::assertSame('/en/compare?kind=solo', $pill->attr('href'));
         self::assertSame('1', trim($pill->filter('.comparison-launcher-count')->text()));
 
         $crawler = $browser->request('GET', '/en/hub');
-        self::assertStringNotContainsString('is-new', (string) $crawler->filter('a.comparison-launcher')->attr('class'));
+        self::assertStringNotContainsString('is-new', (string) $crawler->filter('.comparison-launcher')->attr('class'));
+    }
+
+    /**
+     * Put aside (comparison_launcher_controller.js sets the cookie): the server renders the edge tab at once - no pill
+     * that a script folds away after the page shows - until something is added, when the pill is out in full again
+     */
+    public function testAPillPutAsideStaysAsideUntilSomethingIsAdded(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->getCookieJar()->set(new Cookie(ComparisonLineUp::LAUNCHER_ASIDE_COOKIE, '1'));
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        $launcher = $crawler->filter('.comparison-launcher');
+        self::assertCount(1, $launcher);
+        self::assertStringContainsString('is-aside', (string) $launcher->attr('class'));
+        self::assertSame(ComparisonLineUp::LAUNCHER_ASIDE_COOKIE, $launcher->attr('data-comparison-launcher-cookie-value'));
+
+        $browser->request('POST', '/en/compare/add', [
+            '_token' => 'csrf-token',
+            'subject' => 'p-' . PlayerFixture::PLAYER_WITH_FAVORITES,
+            'return' => '/en/hub',
+        ], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $crawler = $browser->followRedirect();
+        $launcher = $crawler->filter('.comparison-launcher');
+        self::assertStringContainsString('is-new', (string) $launcher->attr('class'));
+        self::assertStringNotContainsString('is-aside', (string) $launcher->attr('class'));
+
+        // The next page: aside again, as the player left it
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertStringContainsString('is-aside', (string) $crawler->filter('.comparison-launcher')->attr('class'));
+    }
+
+    /**
+     * The Android app's web view ends above the native tab bar but still reports the system navigation bar as its bottom
+     * safe area (SideInsets.kt passes the inset on): the pill and the spacer keep no room for it there (it floated a
+     * navigation bar's height above the tab bar - tester report 2026-12-12). iOS and the web keep the inset.
+     */
+    public function testTheAndroidAppKeepsNoRoomForTheNavigationBar(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.0.0; build/1240; Hotwire Native Android; Turbo Native Android; bridge-components: [auth-state button top-bar nav-badges]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv)']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('is-android-app', (string) $crawler->filter('.comparison-launcher')->attr('class'));
+        self::assertStringContainsString('is-android-app', (string) $crawler->filter('.comparison-launcher-spacer')->attr('class'));
+
+        $crawler = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.0.0; build/1240; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges]; Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)']);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('is-android-app', (string) $crawler->filter('.comparison-launcher')->attr('class'));
+        self::assertCount(1, $crawler->filter('.comparison-launcher-spacer'));
     }
 
     public function testThePillAndTheHeaderStateCostNoQuery(): void

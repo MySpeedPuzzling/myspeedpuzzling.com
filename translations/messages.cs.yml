@@ -8501,6 +8501,8 @@ comparison_entry:
     in_comparison_open: "V porovnání · Otevřít"
     launcher: "Porovnat"
     launcher_label: "Otevřít porovnání, 1 ve tvé sestavě|Otevřít porovnání, %count% ve tvé sestavě|Otevřít porovnání, %count% ve tvé sestavě"
+    launcher_aside: "Odsunout tlačítko Porovnat ke kraji"
+    launcher_back: "Zobrazit tlačítko Porovnat, 1 ve tvé sestavě|Zobrazit tlačítko Porovnat, %count% ve tvé sestavě|Zobrazit tlačítko Porovnat, %count% ve tvé sestavě"
     flash:
         added: "%name% je teď ve tvém porovnání."
         added_unnamed: "Přidáno do tvého porovnání."

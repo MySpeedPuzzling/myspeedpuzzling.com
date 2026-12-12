@@ -8426,6 +8426,8 @@ comparison_entry:
     in_comparison_open: "Im Vergleich · Öffnen"
     launcher: "Vergleichen"
     launcher_label: "Vergleich öffnen, 1 in Ihrer Aufstellung|Vergleich öffnen, %count% in Ihrer Aufstellung"
+    launcher_aside: "Vergleichen-Schaltfläche an den Rand schieben"
+    launcher_back: "Vergleichen-Schaltfläche zeigen, 1 in Ihrer Aufstellung|Vergleichen-Schaltfläche zeigen, %count% in Ihrer Aufstellung"
     flash:
         added: "%name% wurde zu Ihrem Vergleich hinzugefügt."
         added_unnamed: "Zu Ihrem Vergleich hinzugefügt."

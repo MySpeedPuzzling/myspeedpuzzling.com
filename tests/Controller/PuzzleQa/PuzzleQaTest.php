@@ -513,6 +513,19 @@ final class PuzzleQaTest extends WebTestCase
         $this->db()->executeStatement('UPDATE puzzle_question_ask SET dismissed_at = ' . TestClock::SQL_NOW . ' WHERE question_id = :q AND player_id = :p', ['q' => $oldest, 'p' => $receiver]);
         $this->db()->executeStatement('INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, ' . TestClock::SQL_NOW . ", 'self')", ['blocker' => PlayerFixture::PLAYER_ADMIN, 'blocked' => $receiver]);
         self::assertSame([], $home());
+
+        // A private asker (not on her allow list): the masked done line - no name, no id
+        $masked = $this->seed('question', PlayerFixture::PLAYER_PRIVATE, 'Done line masked');
+        $this->db()->executeStatement(
+            'INSERT INTO puzzle_question_ask (question_id, player_id, asked_at, wave) VALUES (:q, :p, ' . TestClock::SQL_NOW . " - INTERVAL '30 minutes', 1)",
+            ['q' => $masked, 'p' => $receiver],
+        );
+        $this->seedAnswer($masked, $receiver, '5 minutes');
+        $crawler = $this->browser->request('GET', '/en/hub');
+        $done = $crawler->filter('#feed-question-' . $masked);
+        self::assertCount(1, $done);
+        self::assertSame('You answered', trim($done->text()));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $this->browser->getResponse()->getContent());
     }
 
     /**

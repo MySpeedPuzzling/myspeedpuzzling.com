@@ -48,10 +48,16 @@ export default class extends Controller {
         this.onScroll = () => this.publishViewport();
         // Never in a copy kept for Back: the spacer belongs to a keyboard that is gone by then
         this.onBeforeCache = () => this.releaseRoom();
+        // A posted comment: the field keeps the focus (result_comments_controller.js) and the stream puts the comment
+        // above it - no focus, input or resize tells about the composer moving down, so look again
+        this.onSubmitEnd = () => {
+            if (this.keeps(document.activeElement)) this.scheduleKeep();
+        };
 
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         this.viewport?.addEventListener('resize', this.onResize);
         this.viewport?.addEventListener('scroll', this.onScroll);
         this.publishViewport();
@@ -61,6 +67,7 @@ export default class extends Controller {
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('input', this.onInput);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         this.viewport?.removeEventListener('resize', this.onResize);
         this.viewport?.removeEventListener('scroll', this.onScroll);
         document.documentElement.style.removeProperty('--native-viewport-height');

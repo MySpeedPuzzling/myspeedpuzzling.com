@@ -28,6 +28,13 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertNull($facts['roomAfterKeyboard'], 'the spacer goes with the keyboard');
     }
 
+    public function testAPostedCommentPushingTheComposerDownIsFollowed(): void
+    {
+        $facts = $this->scenario('posted');
+
+        self::assertSame([246, 60], $facts['scrolls'], 'the composer moved 60 px down under the bar: up again');
+    }
+
     public function testTheFieldsTopWinsOverItsButton(): void
     {
         $facts = $this->scenario('answer');

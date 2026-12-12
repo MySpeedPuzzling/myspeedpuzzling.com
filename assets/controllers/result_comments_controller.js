@@ -255,6 +255,17 @@ export default class extends Controller {
         if (this.hasSubmitTarget && event.detail && event.detail.success === false) {
             this.update();
         }
+
+        // Posted with the field still focused (keepFieldFocus): the new comment lands above the composer and pushes it
+        // down - keep it in view once the stream is in (a page whose viewport shrinks with the keyboard - Android; the
+        // iOS app's keyboard controller looks after it there, native_keyboard_fields_controller.js)
+        if (event.detail && event.detail.success && this.hasFieldTarget && this.hasFormTarget && document.activeElement === this.fieldTarget) {
+            [50, 300].forEach((delay) => setTimeout(() => {
+                if (this.formTarget.isConnected && document.activeElement === this.fieldTarget) {
+                    this.formTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                }
+            }, delay));
+        }
     }
 
     grow(field = this.fieldTarget) {

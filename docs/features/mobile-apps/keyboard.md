@@ -207,15 +207,18 @@ pushed pages end with the composer (the page is about as tall as the screen), so
 hand either, and no script of ours looked at a focused composer (the shell's `KeyboardFocus` is Android only; the
 pickers' `native_keyboard_fields_controller.js` handles only Tom Select). The iOS shell sets no keyboard insets itself
 (`obscuredContentInsets` / `contentInset` only for the glass bars - `GlassTopBar`, `insetUnderGlassTabBar`); the keyboard
-is WebKit's own business. Measured from the chat fix (R4-1, iPhone 17): the layout viewport is 675 px, 362 px are left
-with the keyboard up, and those 362 px end at the accessory bar's top (bar top 488 pt on screen, visual viewport's
-bottom 116 + 362 = 478 pt) - so the visual viewport already excludes the bar.
+is WebKit's own business. **Derived, not measured on these pages**: the chat fix (R4-1, iPhone 17) measured a 675 px
+layout viewport and 362 px left with the keyboard up; the walk's screenshot (`ios_62`, the same screen size) puts the
+accessory bar's top at 488 pt, and the visual viewport's bottom works out at 116 (the glass top bar) + 362 = 478 pt - so
+the visual viewport most likely ends at the bar's top, not the keyboard's. If a device shows otherwise (Post still
+under the bar after the fix), the visual viewport ends at the keyboard's top and `MARGIN` (`native_keyboard_keep.js`,
+8 px) needs about the bar's height more (~ 58 pt).
 
 **Fix** (website, no app build): `native_keyboard_fields_controller.js` with `keep` (rendered `true` only for
 `is_ios()`, `base.html.twig`; `NativeWebChromeTest`) + `assets/native_keyboard_keep.js`. A focused text field inside
 `.rc-composer` (the composer and the in-place edit), `.qa-composer` (the answer composer) or `.qa-form` (ask / tip /
-edit), never inside a web `.modal`: on focus, on typing (the composer grows), on every visual viewport resize and 150 /
-450 ms later, the field's top down to its form's submit button must end 8 px above what is left
+edit), never inside a web `.modal`: on focus, on typing (the composer grows), on every visual viewport resize, after a
+posted form (`turbo:submit-end`: the new comment lands above the composer and pushes it down) and 150 / 450 ms later, the field's top down to its form's submit button must end 8 px above what is left
 (`visualViewport.offsetTop + height`); else the window scrolls down by the difference (`scrollBy`, instant), never so far
 that the field's top leaves the top of what is left (a long field: its top wins). While the keyboard is up (the visual
 viewport ≥ 80 px shorter than the layout viewport) and such a scroll is needed, a spacer of the keyboard's height
@@ -247,8 +250,11 @@ stays: it puts the caret there for a keyboard user and a screen reader on the we
 The spec (phase-4-comments.md) says focus stays in the composer after posting; on the phone the keyboard closed. The tap
 on Post took the focus off the field. `result_comments_controller.js` now cancels the Post button's `mousedown` while
 the field has the focus (the click still posts), and the stream answer's morph keeps that same field node, emptied and
-focused (`NativeKeyboardKeepScriptTest`, real Turbo 8). Web and apps alike. **Device re-check**: that iOS keeps the
-keyboard up after Post (WebKit honours a cancelled `mousedown` for the focus; if not, it stays as it was).
+focused (`NativeKeyboardKeepScriptTest`, real Turbo 8). Web and apps alike. The new comment pushes the composer down:
+after a successful post with the field still focused the form is scrolled into view (`scrollIntoView({block:
+'nearest'})` 50 and 300 ms later - enough where the viewport shrinks with the keyboard, Android; the iOS app's keyboard
+controller looks again on `turbo:submit-end`). **Device re-check**: that both apps keep the keyboard up after Post with
+the composer visible (WebKit / Chromium honour a cancelled `mousedown` for the focus; if not, it stays as it was).
 
 ### Not fixed: the web modal scrolls its ✕ away (iOS)
 

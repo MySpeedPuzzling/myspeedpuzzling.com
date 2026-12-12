@@ -114,6 +114,15 @@ if (input.scenario === 'composer') {
     facts.scrollsAfterTyping = [...scrolls];
     await keyboard(false);
     facts.roomAfterKeyboard = room();
+} else if (input.scenario === 'posted') {
+    await focus('rc-field-t');
+    await keyboard(true);
+    // The stream puts the new comment above the composer: 60 px further down, the field still focused
+    placed['rc-field-t'] = [620, 660];
+    placed['rc-post'] = [625, 657];
+    window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
+    await wait(500);
+    facts.scrolls = [...scrolls];
 } else if (input.scenario === 'answer') {
     // The field's top already near the top of what is left: its top wins over the button
     placed['qa-field'] = [100, 300];

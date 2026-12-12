@@ -26,5 +26,6 @@
         <bootstrap class="SpeedPuzzling\Web\Tests\Panther\Extension\PantherDatabaseExtension"/>
         <bootstrap class="SpeedPuzzling\Web\Tests\Extension\XpLaunchSwitchResetExtension"/>
         <bootstrap class="SpeedPuzzling\Web\Tests\Extension\AnalyticsStudioWatchResetExtension"/>
+        <bootstrap class="SpeedPuzzling\Web\Tests\Extension\TestCostProbeExtension"/>
     </extensions>
 </phpunit>

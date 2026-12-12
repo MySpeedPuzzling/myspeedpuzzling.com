@@ -52,6 +52,7 @@ import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
+import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
 
@@ -71,12 +72,11 @@ document.addEventListener('turbo:visit', function(event) {
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.
 function revealCachedLazyImages() {
-    document.querySelectorAll('img.lazy-img:not(.loaded)').forEach(function (img) {
-        if (img.complete && img.naturalWidth > 0) {
-            img.classList.add('loaded');
-        }
-    });
+    revealLoadedLazyImages(document);
 }
+// The same after every Live Component render: another sort or filter moves a row from the first four (rendered loaded)
+// further down, the morph takes "loaded" away and the picture stayed a grey box (lazy_image_reveal.js)
+installLazyImageReveal(document);
 document.addEventListener('turbo:render', revealCachedLazyImages);
 document.addEventListener('turbo:morph', revealCachedLazyImages);
 document.addEventListener('turbo:frame-render', revealCachedLazyImages);

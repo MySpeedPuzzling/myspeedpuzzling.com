@@ -16,4 +16,8 @@ enum AiExport: string
     case Lends = 'lends';
     /** What people typed into the site and puzzle search (docs/features/search-query-log.md) - no player behind it */
     case Searches = 'searches';
+    case Market = 'market';
+    case Catalogue = 'catalogue';
+    case Decisions = 'decisions';
+    case Notifications = 'notifications';
 }

@@ -1151,7 +1151,8 @@ only through the internal API; D3: nothing derived from players' data in git). O
 scoped [AI token](#the-ai-token-internal_api_ai_token).
 
 ```
-GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends | searches     (anything else: 404)
+GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends | searches | market | catalogue |
+                                        decisions | notifications     (anything else: 404)
 ```
 
 - `200`, `Content-Type: application/x-ndjson`, `Cache-Control: no-store`: one JSON object per line, camelCase keys, ids
@@ -1166,7 +1167,11 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
   A PHP **fatal** (the stream's 900 s time limit - the web's own is 120 s -, memory) skips that line: the stream just
   ends, so a reader should also check that the record count is plausible (e.g. not far below the previous run's).
 - Measured on the dev database (2026-12-11, a copy of production): `solves` 701k records ≈ 190 MB of NDJSON in ~6 s
-  of database reads, `shelf` 117k / 16 MB, `wishes` 11k, `lends` 8k - PHP memory flat (chunks).
+  of database reads, `shelf` 117k / 16 MB, `wishes` 11k, `lends` 8k - PHP memory flat (chunks). The four added
+  2026-12-12 read their tables by primary key in the same keyset chunks: `catalogue` ~49k puzzles (≈ 0.5 s a chunk of
+  5,000 cold, tags/artists read for the chunk only), `market` ~1.7k listings + ~2.3k sales, `decisions` ~8.8k change
+  requests + ~1.8k merge requests + the time-verification log; `notifications` ~1.75M rows in production (the dev copy
+  has none, so it was not measured - a plain primary-key range scan, no joins).
 - **Visibility:** one info line per call on the `ai_export` monolog channel (`AI export {export}: {rows} rows in {ms}
   ms`) - its own stderr handler in production (→ Loki), excluded from `fingers_crossed` and every Sentry handler
   (`SentryMonologHandlersTest`). A failed export is logged on the default channel at error level and reaches Sentry.
@@ -1179,6 +1184,10 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
 | `wishes` | wishlist item | `playerId`, `puzzleId`, `addedAt` |
 | `lends` | lending hand-over (`lent_puzzle_transfer`) | `id`, `puzzleId`, `fromPlayerId`, `toPlayerId` (null = not a registered player), `at`, `type` (`initial_lend` / `pass` / `return`) |
 | `searches` | text typed into a search (`search_query_log`, last 90 days) | `at`, `query` (normalised, trimmed, ≤ 200 characters), `locale`, `surface` (`site_search` / `puzzle_search`), `resultCount` (site search: every group's total; puzzle search: matching puzzles; null = unknown), `signedIn`, `platform` (`web` / `ios` / `android`) |
+| `market` | listing (`sell_swap_list_item`) and completed sale/swap (`sold_swapped_item`) | `kind` (`listing` / `sale`), `id`, `puzzleId`, `sellerId`, `buyerId` (registered players only, else null), `listingType` (`sell` / `swap` / `both` / `free`), `price` (number or null), `currency` (ISO code or null), `condition` (`new` / `like_new` / `normal` / `not_so_good` / `missing_pieces`; null for a sale), `listedAt` (null for a sale), `completedAt` (null for a listing), `status` (`published` / `unpublished` / `reserved` / `completed`) |
+| `catalogue` | puzzle (`puzzle` + `tag_puzzle`, `puzzle_artist`, `puzzle_difficulty`) | `id`, `piecesCount`, `brandId` (manufacturer, null = none), `approved`, `addedAt` (null on old rows), `hasEan`, `tagIds` (competition tags), `artistIds` (in order), `difficultyScore`, `difficultyTier`, `difficultyConfidence` (`insufficient` / `low` / `medium` / `high`; all three null = not computed) |
+| `decisions` | moderation decision (`suspicious_time_decision` + `suspicious_time_case`, `puzzle_change_request`, `puzzle_merge_request`) | `kind` (`time_verification` / `change_request` / `merge_request`), `id`, `subjectId`, `puzzleId`, `puzzleIds`, `createdAt`, `decidedAt`, `outcome`, `fields`, `source` - see below |
+| `notifications` | notification (`notification`) | `id`, `playerId` (recipient), `type` (`NotificationType`, e.g. `SubscribedPlayerAddedTime`), `createdAt` (`notified_at`), `readAt` (null = unread) |
 
 What each export decides:
 
@@ -1196,17 +1205,49 @@ What each export decides:
 - **`searches`:** [search-query-log.md](./search-query-log.md) - decision D10 of the ai repository (AI-12 / P4). No id
   of any kind (the row id stays inside as the keyset cursor), no player, session, IP or user agent: the log never
   stores them.
+- **`market`:** one stream, `kind` tells the two apart; every record carries every key (null where it does not apply).
+  A listing is deleted when it is sold or withdrawn, and the sale gets its own id with no link back - so `listing`
+  records are what is offered **now**, and there is no history of withdrawn listings. A listing's `buyerId` = the
+  player it is reserved for (while that player exists). A side typed by hand or anonymised by account deletion is
+  `null` (its name never leaves); a sale with neither side a player is left out. `currency` is the seller's ISO
+  currency setting **now** (not when listed or sold); a custom currency (the seller's own text) is `null`. Never the
+  listing's comment, its photos or the seller's shipping/contact settings. There is no "lend" listing type - lending is
+  the `lends` export.
+- **`catalogue`:** every puzzle but the secret ones, unapproved included. `tagIds` = `tag_puzzle` (the competition tags;
+  a tag of drafts only is left out like everywhere - `GetTags::sqlNotOnlyOfDrafts()`); the picture tags
+  (`puzzle_tag`, derived by the image pipeline, not shown publicly) are **not** exported. `hasEan` instead of the
+  EANs (a puzzle can carry several, stored as one list). Never a name, a code, a picture or who added it.
+- **`decisions`:** labels only - never who decided, a note, a rejection reason or a proposed value. Records come by
+  kind (all `time_verification`, then `change_request`, then `merge_request`), each in id order.
+  - `time_verification`: every entry of the suspicious-time decision log. `id` = the log entry, `subjectId` = the
+    result (null for a decision about a puzzle: `slow_threshold_set` / `slow_threshold_removed` / `pieces_confirmed`),
+    `createdAt` = when its case was raised (null = no case), `outcome` = `SuspiciousTimeDecisionKind` (`marked`,
+    `trusted`, `unmarked`, …), `source` = how the case was raised (`detector` / `manual` / `moderator`). Note: this
+    carries result ids of suspicious times, which `solves` leaves out - the label of what was judged.
+  - `change_request`: decided requests only (pending = no decision yet). `subjectId` = `id` = the request,
+    `createdAt` = submitted, `decidedAt` = reviewed (or closed as outdated), `outcome` = `approved` / `rejected` /
+    `outdated`, `fields` = the names of the fields it really changed (`PuzzleProposalChanges::changedFields()`, the
+    `PuzzleProposalField` values: `name`, `piecesCount`, `ean`, `image`, `artists`, …), `source` = who filed it
+    (`player` / `internal_api` / `image_pipeline`, null on old rows).
+  - `merge_request`: decided requests only. `puzzleId` = the survivor of an approved merge, else the puzzle it was
+    reported from (null = deleted since), `puzzleIds` = every puzzle reported as one (many merged away since),
+    `decidedAt` = reviewed, or reverted for `outcome: reverted` (else `approved` / `rejected` / `outdated`).
+  - A decision touching a secret puzzle (its puzzle; a merge's source, survivor or any reported puzzle) is left out.
+- **`notifications`:** the plain table by primary key, no target or actor ids. **History is partial:** read
+  `SubscribedPlayerAddedTime` notifications older than 90 days are deleted daily (`prune-read-notifications`).
 
 **Privacy (all exports, guarded by `AiExportsInternalApiTest`, a canary on the exact field set):**
 
 - Never exported: e-mails, names (players', guests', the hand-typed lending names), free text (comments, lending
-  notes, chat), custom field values, photos or storage paths, the year of birth - every value is an id, a UTC
-  timestamp, a number, a flag or one of the codes above. **The one deliberate exception:** `searches.query`, the
-  text typed into a search box - tied to no player (it can still be anything a person typed, a name included).
+  notes, chat, listing descriptions, rejection reasons, moderators' notes, proposed values), custom field values,
+  photos or storage paths, shipping details, the year of birth, who reviewed or decided anything - every value is an
+  id, a UTC timestamp, a number, a flag, one of the codes above, a three-letter currency code or a list of ids /
+  field names. **The one deliberate exception:** `searches.query`, the text typed into a search box - tied to no
+  player (it can still be anything a person typed, a name included).
 - **Secret puzzles** (`hide_until` or `hide_image_until` still ahead) are in no export, with every row about them.
 - **Deleted accounts** never appear: `DeletePlayerHandler` removes their rows and turns them into guests in pairs/teams.
-- Unapproved puzzles (`puzzle.approved = false`, added by a player and not yet reviewed) are included - only their id
-  leaves.
+- Unapproved puzzles (`puzzle.approved = false`, added by a player and not yet reviewed) are included - their id, and
+  in `catalogue` their numbers and ids (pieces, brand, artists, tags; `approved: false`), never their name.
 
 **Decided by Jan (2026-12-11):**
 

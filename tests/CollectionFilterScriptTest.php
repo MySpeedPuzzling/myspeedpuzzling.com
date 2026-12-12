@@ -85,23 +85,31 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p4', 'p2', 'p5', 'p3', 'p1'], $facts['failing']);
     }
 
-    public function testSortingTheLargestCollectionPaintsAtOnceAndTheDomFollows(): void
+    /**
+     * A big collection (300 cards, 5 chunks of the DOM catching up - the behaviour; jsdom cannot tell how fast a browser
+     * is, and the 1,754 cards it had before only made it ~40 s slower in CI, 2026-12-12)
+     */
+    public function testSortingABigCollectionPaintsAtOnceAndTheDomFollows(): void
     {
         ['big' => $facts] = $this->scenarios(['big']);
 
-        self::assertSame(1754, $facts['cards']);
+        self::assertSame(300, $facts['cards']);
         // At once: the CSS order shows the sort, no card is moved yet
         self::assertSame(0, $facts['movesAtOnce']);
-        self::assertSame(['p0', 'p1383', 'p1012'], $facts['sortedRight']);
+        self::assertSame(['p0', 'p179', 'p58'], $facts['sortedRight']);
         self::assertSame(['p0', 'p1', 'p2'], $facts['domAtOnce']);
         // Then the DOM (focus, screen readers) is the order that is seen, and no CSS order is left
         self::assertTrue($facts['domMatches']);
         self::assertSame(0, $facts['left']);
         self::assertSame(1, $facts['stillSelected']);
+        // Moving the cards changes no selection: the selection controller recounts nothing (it did once per chunk)
+        self::assertSame(0, $facts['recountsWhileMoving']);
         self::assertSame(0, $facts['movesSameOrder']);
         self::assertTrue($facts['secondSortWins']);
         self::assertTrue($facts['backToPage']);
-        self::assertSame(877, $facts['visibleSolved']);
+        self::assertSame(150, $facts['visibleSolved']);
+        // A Turbo Stream removing the selected card: one recount - the selection is empty, "Total found" one less
+        self::assertSame(['recounts' => 1, 'selected' => 0, 'barHidden' => true, 'visibleCount' => '299'], $facts['afterRemoval']);
     }
 
     public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void

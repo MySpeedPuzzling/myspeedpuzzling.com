@@ -1725,7 +1725,6 @@ edit_profile:
         older_button: "Show 1 older photo to others|Show all %count% older photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
-    in_app_notifications: "In MySpeedPuzzling"
     notify_reactions: "Reactions to my results"
     notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
@@ -18223,7 +18222,6 @@ native_app:
         someone: "A puzzler"
         followed_time: "%player% added a time: %puzzle%"
         rate_transaction: "Rate your transaction with %player% for %puzzle%"
-        settings_link: "Push notifications"
         title:
             messages: "Messages"
             marketplace: "Marketplace and lending"
@@ -18267,9 +18265,6 @@ native_app:
                 label: "Questions about puzzles"
                 help: "Questions about puzzles you solved and answers to yours"
         settings:
-            title: "Push notifications"
-            intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
-            web_note: "These switches are for the MySpeedPuzzling app on your phones."
             save: "Save"
             saved: "Your push notification settings are saved."
             expired: "The form expired. Please try again."
@@ -18277,9 +18272,6 @@ native_app:
             title: "Get notified on this phone"
             text: "New messages, answers to your requests and your results - right on your phone. You choose what."
             enable: "Turn on notifications"
-            denied: "Notifications for MySpeedPuzzling are turned off in your phone settings."
-            open_settings: "Open phone settings"
-            enabled: "Notifications are on for this phone."
             failed: "Notifications could not be turned on. Please try again."
             update_app: "Update the MySpeedPuzzling app to get notifications on this phone."
         phones:
@@ -18303,7 +18295,7 @@ native_app:
                 text: "Allow notifications and new messages show up right on your phone."
             result_saved:
                 title: "We'll tell you when a friend posts a time"
-                text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Push notifications."
+                text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Notification settings."
         faster_body: "%name% finished in %time% - ahead of your best %yours%"
         faster_body_no_best: "%name% finished in %time%"
         comment_body: "%name%: %text%"
@@ -20761,3 +20753,27 @@ hidden_results:
         needs_attention: "Your hidden result of %puzzle% couldn't be shown - have a look."
         open: "Open"
     account_deletion: "%count% result you hid for now goes too.|%count% results you hid for now go too."
+
+notification_settings:
+    summary: "In the app, on your phone and by e-mail"
+    saved: "Saved"
+    save_failed: "Couldn't save. Please try again."
+    in_app:
+        title: "In the app"
+        bell: "The bell and its count"
+        bell_help: "Every notification lands here, and the bell shows how many are new."
+        always_on: "Always on"
+        footer: "Messages, requests, events and the puzzlers you follow always reach the bell. These switches choose what else does."
+    phone:
+        title: "On this phone"
+        title_web: "On your phone"
+        state_label: "Phone notifications"
+        allowed: "Allowed"
+        turn_on: "Turn on"
+        open_settings: "Open phone settings"
+        granted_note: "Choose below what this phone tells you about. Everything stays in the bell either way."
+        undetermined_note: "Not turned on. You'll still see everything in the bell, with the count on it."
+        denied_note: "Phone notifications are off. You'll still see everything in the bell, with the count on it."
+        web_text: "Phone notifications come from the MySpeedPuzzling app for iPhone and Android - turn them on in the app."
+    email:
+        title: "E-mail"

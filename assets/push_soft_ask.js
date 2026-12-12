@@ -23,3 +23,14 @@ export function askAllowed(stored, now) {
 
     return now - shownAt >= ASK_SNOOZE_MS;
 }
+
+// The offer card on the notifications page (push/_card.html.twig, `card` mode): its "Not now" hides it for good on this
+// installation - the offer then lives only on Notification settings. A reinstall (new localStorage) offers it once more.
+export const OFFER_DISMISSED_KEY = 'msp-push-offer-dismissed';
+
+/**
+ * @param {string|null} stored the localStorage value of OFFER_DISMISSED_KEY or null
+ */
+export function offerAllowed(stored) {
+    return stored === null || stored === '';
+}

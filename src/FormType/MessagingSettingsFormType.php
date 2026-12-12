@@ -19,15 +19,34 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class MessagingSettingsFormType extends AbstractType
 {
+    public const string SECTION_MESSAGES = 'messages';
+    public const string SECTION_IN_APP = 'in_app';
+    public const string SECTION_EMAIL = 'email';
+
     /**
      * @param mixed[] $options
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('allowDirectMessages', CheckboxType::class, [
-            'label' => 'edit_profile.allow_direct_messages',
-            'required' => false,
-        ]);
+        // One part of the settings per form (docs/features/notifications.md "Settings"): `messages` on Edit profile,
+        // `in_app` and `email` on the Notification settings page. The fields of the other parts are not in the form, so
+        // the data object keeps the stored values it was filled with and EditMessagingSettings saves them unchanged
+        $section = $options['section'];
+
+        if ($section === self::SECTION_MESSAGES) {
+            $builder->add('allowDirectMessages', CheckboxType::class, [
+                'label' => 'edit_profile.allow_direct_messages',
+                'required' => false,
+            ]);
+
+            return;
+        }
+
+        if ($section === self::SECTION_IN_APP) {
+            $this->addInAppFields($builder, $options);
+
+            return;
+        }
 
         $builder->add('emailNotificationsEnabled', CheckboxType::class, [
             'label' => 'edit_profile.email_notifications',
@@ -97,6 +116,23 @@ final class MessagingSettingsFormType extends AbstractType
             'row_attr' => ['id' => 'feature-request-emails'],
         ]);
 
+        // The activity digest e-mail - shown once the XP launch switch is on (XpFeatureGate), admins before
+        if ($options['show_content_digest'] === true) {
+            $builder->add('contentDigestFrequency', EnumType::class, [
+                'class' => ContentDigestFrequency::class,
+                'label' => 'activity_digest.settings.label',
+                'help' => 'activity_digest.settings.help',
+                'choice_label' => static fn (ContentDigestFrequency $frequency): string => $frequency->translationKey(),
+            ]);
+        }
+    }
+
+    /**
+     * @param FormBuilderInterface<MessagingSettingsFormData> $builder
+     * @param mixed[] $options
+     */
+    private function addInAppFields(FormBuilderInterface $builder, array $options): void
+    {
         // In MySpeedPuzzling: reactions to my results and "Someone was faster than me" (bell + push - docs/features/
         // home-feed/phase-3-reactions-share.md "Settings"); the second is the same stored switch as Customize feed's beat
         // card. "Reactions to my results" only while applause is shown to the player (docs/features/home-feed/
@@ -142,16 +178,6 @@ final class MessagingSettingsFormType extends AbstractType
             'help' => 'edit_profile.notify_faster_feed_help',
             'required' => false,
         ]);
-
-        // The activity digest e-mail - shown once the XP launch switch is on (XpFeatureGate), admins before
-        if ($options['show_content_digest'] === true) {
-            $builder->add('contentDigestFrequency', EnumType::class, [
-                'class' => ContentDigestFrequency::class,
-                'label' => 'activity_digest.settings.label',
-                'help' => 'activity_digest.settings.help',
-                'choice_label' => static fn (ContentDigestFrequency $frequency): string => $frequency->translationKey(),
-            ]);
-        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -163,6 +189,9 @@ final class MessagingSettingsFormType extends AbstractType
             'show_comments' => false,
             'show_puzzle_qa' => false,
         ]);
+
+        $resolver->setRequired('section');
+        $resolver->setAllowedValues('section', [self::SECTION_MESSAGES, self::SECTION_IN_APP, self::SECTION_EMAIL]);
 
         $resolver->setAllowedTypes('show_content_digest', 'bool');
         $resolver->setAllowedTypes('show_reactions_notify', 'bool');

@@ -51,6 +51,17 @@ class NavBadgesTest {
     }
 
     @Test
+    fun theBadgeKeepsItsMarginFromTheToolbarsEnds() {
+        // Illustrative numbers in the shape of the emulator case (1080 px wide bar, Display size "Large" = 3.5x, so 4 dp = 14 px)
+        assertEquals("past the right edge: in by the overflow + the margin", 1092 - (1080 - 14), NavButtons.badgeInwardShift(973, 1092, 1080, 14))
+        assertEquals("flush with the edge (Material's own last resort): still 14 px in", 14, NavButtons.badgeInwardShift(961, 1080, 1080, 14))
+        assertEquals("already inside: untouched", 0, NavButtons.badgeInwardShift(950, 1060, 1080, 14))
+        assertEquals("exactly at the margin: untouched", 0, NavButtons.badgeInwardShift(950, 1066, 1080, 14))
+        assertEquals("RTL - the last action on the left: in by the overflow there", 14 + 9, NavButtons.badgeInwardShift(-9, 110, 1080, 14))
+        assertEquals("a one-digit badge on a normal phone: untouched", 0, NavButtons.badgeInwardShift(1000, 1043, 1080, 11))
+    }
+
+    @Test
     fun theBadgeContrastIsDocumented() {
         // White on brand coral #FE696A (Jan's pick 2026-12-03): 2.8:1 - native-chrome.md "Top bar"; the number is bold
         fun channel(c: Int): Double = (c / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }

@@ -61,26 +61,39 @@ object NavBadgeStore {
  * The helper also moves the badge in by Material's toolbar offset (`BadgeUtils.setToolbarOffset`, 12 dp each way: from
  * the 48 dp action's corner to the 24 dp icon's). Without it the badge sat on the action's corner, so the bell's - the
  * last action, flush with the screen's right edge - was cut in half there (device walk 2026-12-12). The same amounts go
- * on through the public offsets ([NavButtons.toolbarBadgeOffset]), and the badge is kept inside the toolbar besides.
+ * on through the public offsets ([NavButtons.toolbarBadgeOffset]).
+ *
+ * And it never touches the screen's edge (Android tester 2026-12-12, "the badge on the bell was cut off"; emulator: with
+ * Display size "Large" and font size 130 % the "9+" grew past the icon's corner and Material's own last resort,
+ * `autoAdjustToWithinGrandparentBounds`, pinned it flush to the edge - its round end cut, and on a phone with curved
+ * edges or rounded corners hidden). After every placement the badge's real bounds are read and, when it comes closer
+ * than `msp_badge_edge_margin` (4 dp, the M3 top app bar's end padding) to either end of the toolbar, it moves inwards
+ * by exactly that much ([NavButtons.badgeInwardShift]) - for any text, font scale, display size, side (RTL) and bar.
  */
 @OptIn(markerClass = [ExperimentalBadgeUtils::class])
 class ToolbarBadge(private val toolbar: Toolbar) {
+    // Material's offset with text plus the toolbar offset - the start of every inward shift (set while the drawable is made)
+    private var baseOffsetWithText = 0
     private val drawable = BadgeDrawable.create(toolbar.context).apply {
         setTextAppearance(R.style.MspBadgeText)
         backgroundColor = ContextCompat.getColor(toolbar.context, R.color.msp_badge)
         badgeTextColor = 0xFFFFFFFF.toInt()
         val extra = toolbar.resources.getDimensionPixelOffset(R.dimen.msp_badge_toolbar_offset)
         horizontalOffsetWithText = NavButtons.toolbarBadgeOffset(horizontalOffsetWithText, extra)
+        baseOffsetWithText = horizontalOffsetWithText
         verticalOffsetWithText = NavButtons.toolbarBadgeOffset(verticalOffsetWithText, extra)
         horizontalOffsetWithoutText = NavButtons.toolbarBadgeOffset(horizontalOffsetWithoutText, extra)
         verticalOffsetWithoutText = NavButtons.toolbarBadgeOffset(verticalOffsetWithoutText, extra)
-        // A last resort on a narrow bar: never past the toolbar's edges (the action's grandparent)
-        setAutoAdjustToWithinGrandparentBounds(true)
+        // Not Material's last resort (`autoAdjustToWithinGrandparentBounds`): it pins the badge flush to the edge and hides
+        // how far it went over - place() keeps the margin from the real bounds instead
         isVisible = false
     }
     private var anchor: View? = null
     private var released = false
     private var label: String? = null
+    private val edgeMargin = toolbar.resources.getDimensionPixelOffset(R.dimen.msp_badge_edge_margin)
+    private val anchorAt = IntArray(2)
+    private val toolbarAt = IntArray(2)
 
     /**
      * The toolbar laid out again: the badge follows its action. A tab that started over in the background (a sign-in on
@@ -96,11 +109,12 @@ class ToolbarBadge(private val toolbar: Toolbar) {
             if (released || !drawable.isVisible) return@post
             val view = NavButtons.actionView(toolbar, current) ?: return@post
             if (view === anchor) {
-                BadgeUtils.setBadgeDrawableBounds(drawable, view, null)
+                place(view)
             } else {
                 detachFromAnchor()
                 BadgeUtils.attachBadgeDrawable(drawable, view)
                 anchor = view
+                place(view)
             }
         }
     }
@@ -133,9 +147,28 @@ class ToolbarBadge(private val toolbar: Toolbar) {
                     detachFromAnchor()
                     BadgeUtils.attachBadgeDrawable(drawable, view)
                     anchor = view
+                    place(view)
                 }
+                // The same view, a new text ("9" → "9+" is wider): placed again
+                else -> place(view)
             }
         }
+    }
+
+    /** Material's placement from the base offset, then inwards by what still comes too close to the toolbar's ends */
+    private fun place(view: View) {
+        drawable.horizontalOffsetWithText = baseOffsetWithText
+        BadgeUtils.setBadgeDrawableBounds(drawable, view, null)
+        if (view.width == 0 || toolbar.width == 0) return
+        // The bounds are in the anchor's coordinates (the badge is drawn on its overlay)
+        view.getLocationInWindow(anchorAt)
+        toolbar.getLocationInWindow(toolbarAt)
+        val left = anchorAt[0] - toolbarAt[0] + drawable.bounds.left
+        val right = anchorAt[0] - toolbarAt[0] + drawable.bounds.right
+        val shift = NavButtons.badgeInwardShift(left, right, toolbar.width, edgeMargin)
+        if (shift == 0) return
+        drawable.horizontalOffsetWithText = baseOffsetWithText + shift
+        BadgeUtils.setBadgeDrawableBounds(drawable, view, null)
     }
 
     private fun detachFromAnchor() {

@@ -62,9 +62,11 @@ final class ReactionsOptOutTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('{"counts":{}}', (string) $this->browser->getResponse()->getContent());
 
-        $crawler = $this->browser->request('GET', '/en/edit-profile');
+        $crawler = $this->browser->request('GET', '/en/notification-settings');
         self::assertCount(0, $crawler->filter('[name$="[notifyReactions]"]'));
         self::assertCount(1, $crawler->filter('[name$="[notifyFaster]"]'), '"faster" is not applause');
+
+        $crawler = $this->browser->request('GET', '/en/edit-profile');
         self::assertCount(1, $crawler->filter('[name$="[reactionsOptedOut]"]'));
     }
 
@@ -146,15 +148,15 @@ final class ReactionsOptOutTest extends WebTestCase
 
     public function testThePushPageHidesTheReactionsCategoryAndKeepsItsValue(): void
     {
-        $this->browser->setServerParameter('HTTP_USER_AGENT', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu]');
+        $this->browser->setServerParameter('HTTP_USER_AGENT', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu push]');
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $this->browser->request('GET', '/en/push-notifications');
+        $crawler = $this->browser->request('GET', '/en/notification-settings');
         self::assertCount(1, $crawler->filter('#push-category-reactions'), 'Not listed while shown - no test.');
 
         $this->storePush(PlayerFixture::PLAYER_REGULAR, '{"reactions": false}');
         $this->optOut(PlayerFixture::PLAYER_REGULAR);
-        $crawler = $this->browser->request('GET', '/en/push-notifications');
+        $crawler = $this->browser->request('GET', '/en/notification-settings');
         self::assertCount(0, $crawler->filter('#push-category-reactions'));
         self::assertCount(1, $crawler->filter('#push-category-faster'), '"faster" is not applause.');
         $this->browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());

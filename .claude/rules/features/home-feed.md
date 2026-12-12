@@ -232,7 +232,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   `result_share_controller.js`): every platform, owners only (`isOwnedBy`), square card first + Story where allowed, last
   choice in the cookie `msp_share_format`; Share / Copy image / Save image / Copy link (apps: bridge `image-actions`).
   og tags on the result detail.
-- **Settings**: Edit profile "In MySpeedPuzzling" switches (`feed_settings.notify_reactions`; "faster" = the feed's
+- **Settings**: Notification settings "In the app" switches (`feed_settings.notify_reactions`; "faster" = the feed's
   beat switch), the apps' push page lists `reactions` only while applause is shown (opt-out) - a hidden one keeps its
   stored value; `faster` always.
 - **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
@@ -278,7 +278,7 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
 - **Composer**: the field and a round send icon in one frame (`.rc-input`, like the chat), Reply with `bi-reply`;
   focus on the footer's 💬 / applause = primary colour, no ring.
 - **Bell**: the comment row's whole text opens the result page at the thread (`stretched-link`, `_top`, never the
-  modal); the notifications page has a ⚙ to Edit profile `#notification-settings` (mute a type without hiding it).
+  modal); the notifications page's ⚙ opens Notification settings (mute a type without hiding it).
   `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
   owner row - only those who may still open the result, `PrivateProfileAccess::sqlResultOpenTo()`, at write time and in
   `socialRowsShown()`), one row per (receiver, result, type), reopened per comment, no actor; the newest comment and

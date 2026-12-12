@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\FormData\MessagingSettingsFormData;
+use SpeedPuzzling\Web\FormType\MessagingSettingsFormType;
 use SpeedPuzzling\Web\Message\EditPushSettings;
+use SpeedPuzzling\Web\Services\MessagingSettingsForms;
 use SpeedPuzzling\Web\Services\PuzzleQa\PuzzleQaFeature;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -13,6 +16,8 @@ use SpeedPuzzling\Web\Value\PushInstallationCookie;
 use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -21,14 +26,22 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The push switches, one per category (docs/features/mobile-apps/push-notifications.md "What is pushed") - and in an
- * app that can push, the card that turns pushes on for this phone. Linked from the notifications page and Edit profile in
- * the apps; on the web it is reachable too (the switches are the player's, for all their phones).
+ * Notification settings (docs/features/notifications.md "Settings", 2026-12-12): one page for the three ways we tell a
+ * player something - "In the app" (the bell and its count: which kinds reach it), "On this phone" (push: the phone's
+ * permission, the categories - docs/features/mobile-apps/push-notifications.md "What is pushed" - and the phones) and
+ * "E-mail". Reached from the ⚙ on the notifications page, Edit profile and the apps' You page. The route name stays from
+ * the time it held only the push switches; its old addresses redirect here (PushNotificationSettingsRedirectController).
+ *
+ * Every switch saves as it is flipped (`settings_autosave_controller.js`, header `X-Settings-Autosave`: an answer of
+ * JSON, no flash); without the script a form posts and comes back with a flash, as before.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class PushNotificationSettingsController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'push_settings';
+    public const string IN_APP_FORM = 'notification_settings_in_app';
+    public const string EMAIL_FORM = 'notification_settings_email';
+    public const string AUTOSAVE_HEADER = 'X-Settings-Autosave';
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -38,6 +51,7 @@ final class PushNotificationSettingsController extends AbstractController
         readonly private ReactionsVisibility $reactionsVisibility,
         readonly private CommentsVisibility $commentsVisibility,
         readonly private PuzzleQaFeature $puzzleQaFeature,
+        readonly private MessagingSettingsForms $messagingSettingsForms,
     ) {
     }
 
@@ -62,12 +76,12 @@ final class PushNotificationSettingsController extends AbstractController
 
     #[Route(
         path: [
-            'cs' => '/push-notifikace',
-            'en' => '/en/push-notifications',
-            'es' => '/es/notificaciones-push',
-            'ja' => '/ja/プッシュ通知',
-            'fr' => '/fr/notifications-push',
-            'de' => '/de/push-benachrichtigungen',
+            'cs' => '/nastaveni-upozorneni',
+            'en' => '/en/notification-settings',
+            'es' => '/es/ajustes-de-notificaciones',
+            'ja' => '/ja/通知設定',
+            'fr' => '/fr/parametres-notifications',
+            'de' => '/de/benachrichtigungseinstellungen',
         ],
         name: 'push_notification_settings',
         methods: ['GET', 'POST'],
@@ -80,8 +94,37 @@ final class PushNotificationSettingsController extends AbstractController
             return $this->redirectToRoute('homepage');
         }
 
+        $autosave = $request->headers->get(self::AUTOSAVE_HEADER) === '1';
+        $inAppForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_IN_APP, self::IN_APP_FORM);
+        $emailForm = $this->messagingSettingsForms->create($player, MessagingSettingsFormType::SECTION_EMAIL, self::EMAIL_FORM);
+
         if ($request->isMethod('POST')) {
+            foreach ([$inAppForm, $emailForm] as $form) {
+                $form->handleRequest($request);
+
+                if ($form->isSubmitted() === false) {
+                    continue;
+                }
+
+                if ($form->isValid() === false) {
+                    if ($autosave) {
+                        return $this->autosaveAnswer(false);
+                    }
+
+                    // 422 (render() with the submitted forms): Turbo shows the page again with the field errors
+                    return $this->renderPage($request, $player->playerId, $inAppForm, $emailForm);
+                }
+
+                $this->messagingSettingsForms->save($player, $form);
+
+                return $this->saved($autosave);
+            }
+
             if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
+                if ($autosave) {
+                    return $this->autosaveAnswer(false);
+                }
+
                 $this->addFlash('danger', $this->translator->trans('native_app.push.settings.expired'));
 
                 return $this->redirectToRoute('push_notification_settings', status: Response::HTTP_SEE_OTHER);
@@ -101,16 +144,42 @@ final class PushNotificationSettingsController extends AbstractController
             }
 
             $this->messageBus->dispatch(new EditPushSettings($player->playerId, $categories));
-            $this->addFlash('success', $this->translator->trans('native_app.push.settings.saved'));
 
-            return $this->redirectToRoute('push_notification_settings', status: Response::HTTP_SEE_OTHER);
+            return $this->saved($autosave);
         }
 
+        return $this->renderPage($request, $player->playerId, $inAppForm, $emailForm);
+    }
+
+    private function saved(bool $autosave): Response
+    {
+        if ($autosave) {
+            return $this->autosaveAnswer(true);
+        }
+
+        $this->addFlash('success', $this->translator->trans('native_app.push.settings.saved'));
+
+        return $this->redirectToRoute('push_notification_settings', status: Response::HTTP_SEE_OTHER);
+    }
+
+    private function autosaveAnswer(bool $saved): JsonResponse
+    {
+        return new JsonResponse(['saved' => $saved], $saved ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * @param FormInterface<MessagingSettingsFormData> $inAppForm
+     * @param FormInterface<MessagingSettingsFormData> $emailForm
+     */
+    private function renderPage(Request $request, string $playerId, FormInterface $inAppForm, FormInterface $emailForm): Response
+    {
         return $this->render('push/settings.html.twig', [
             'categories' => $this->shownCategories(),
-            'settings' => $this->getPushTargets->settingsOf($player->playerId),
-            'phones' => $this->getPushTargets->phonesOf($player->playerId),
+            'settings' => $this->getPushTargets->settingsOf($playerId),
+            'phones' => $this->getPushTargets->phonesOf($playerId),
             'this_installation' => PushInstallationCookie::read($request),
+            'in_app_form' => $inAppForm,
+            'email_form' => $emailForm,
         ]);
     }
 }

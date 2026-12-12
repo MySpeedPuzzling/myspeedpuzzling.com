@@ -1,58 +1,170 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'native_app.push.settings.title'|trans }}{% endblock %}
+{#
+    Notification settings (PushNotificationSettingsController, docs/features/notifications.md "Settings", 2026-12-12):
+    the three ways we tell a player something, in plain words - In the app (the bell and its count, always on; which kinds
+    reach it), On this phone (push: the phone's permission, the categories, the phones), E-mail. Every switch saves as it
+    is flipped (settings_autosave_controller.js), like the phones' own settings.
+
+    One markup, the look per platform (_notification-settings.scss, decided server-side - never the JS class): iOS an
+    inset grouped list on the grouped background, Android a Material 3 list (subheaders, dividers, M3 switches), the web
+    white cards with the soft shadow and the section titles outside them.
+#}
+
+{% import 'push/_settings_macros.html.twig' as ns %}
+
+{% set hide_comparison_launcher = true %}
+{% set ns_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+{% set page_body_class = 'ns-body ns-body-' ~ ns_platform %}
+{% set push_app = is_native_app() and native_bridge_component('push') %}
+{% set this_phone_registered = push_app and push_device_registered(logged_user.profile.playerId) %}
+
+{% block title %}{{ 'notifications.settings'|trans }}{% endblock %}
 
 {% block content %}
-    <h1>{{ 'native_app.push.settings.title'|trans }}</h1>
+    <div class="ns ns-{{ ns_platform }}" data-testid="notification-settings">
+        <h1 class="ns-title">{{ 'notifications.settings'|trans }}</h1>
 
-    {{ include('push/_card.html.twig', {show_settings_link: false, show_update_hint: true}) }}
-
-    <div class="card card-body shadow-sm">
-        <p class="fs-sm text-muted">{{ 'native_app.push.settings.intro'|trans }}</p>
-        {% if is_web() %}
-            <p class="fs-sm text-muted">{{ 'native_app.push.settings.web_note'|trans }}</p>
-        {% endif %}
-
-        <form method="post" action="{{ path('push_notification_settings') }}" data-testid="push-settings-form">
-            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
-            {% for category in categories %}
-                <div class="form-check form-switch mb-3">
-                    <input class="form-check-input" type="checkbox" role="switch" id="push-category-{{ category.value }}"
-                           name="categories[{{ category.value }}]" value="1" {{ settings[category.value] ? 'checked' }}>
-                    <label class="form-check-label" for="push-category-{{ category.value }}">
-                        <strong>{{ ('native_app.push.categories.' ~ category.value ~ '.label')|trans }}</strong><br>
-                        <span class="fs-sm text-muted">{{ ('native_app.push.categories.' ~ category.value ~ '.help')|trans }}</span>
-                    </label>
+        {# In the app: the bell and its count are always there; the switches choose which kinds reach the bell (and so a
+           phone - a push is a bell row on its way out) #}
+        <section class="ns-section" id="in-app-notifications" aria-labelledby="ns-in-app">
+            <h2 class="ns-section-title" id="ns-in-app">{{ 'notification_settings.in_app.title'|trans }}</h2>
+            <div class="ns-group">
+                <div class="ns-row ns-row-static" data-testid="ns-bell-always-on">
+                    <span class="ns-row-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+                    <span class="ns-row-main">
+                        <span class="ns-row-label">{{ 'notification_settings.in_app.bell'|trans }}</span>
+                        <span class="ns-row-help">{{ 'notification_settings.in_app.bell_help'|trans }}</span>
+                    </span>
+                    <span class="ns-row-value">{{ 'notification_settings.in_app.always_on'|trans }}</span>
                 </div>
-            {% endfor %}
-            <button type="submit" class="btn btn-primary">{{ 'native_app.push.settings.save'|trans }}</button>
-        </form>
-    </div>
+                {{ form_start(in_app_form, {attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-in-app-form'}}) }}
+                    {% if in_app_form.notifyReactions is defined %}{{ ns.switch(in_app_form.notifyReactions) }}{% endif %}
+                    {% if in_app_form.notifyComments is defined %}
+                        {{ ns.switch(in_app_form.notifyComments) }}
+                        {{ ns.switch(in_app_form.notifyCommentReplies) }}
+                    {% endif %}
+                    {{ ns.switch(in_app_form.notifyFaster) }}
+                    {% if in_app_form.askMeQuestions is defined %}
+                        {# Puzzle Q&A (docs/features/home-feed/phase-5-puzzle-qa.md): being asked = Customize feed's "Questions for
+                           you"; its help ends with a link to "Your questions and tips" #}
+                        {{ ns.switch(in_app_form.askMeQuestions, ('edit_profile.ask_me_questions_help'|trans|e) ~ ' <a class="text-decoration-underline" href="' ~ path('puzzle_qa_mine') ~ '" data-testid="edit-profile-my-questions-help">' ~ ('puzzle_qa.mine.title'|trans|e) ~ '</a>') }}
+                        {{ ns.switch(in_app_form.notifyQuestionAnswers) }}
+                    {% endif %}
+                    <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
+                {{ form_end(in_app_form) }}
+            </div>
+            <p class="ns-footer">{{ 'notification_settings.in_app.footer'|trans }}</p>
+        </section>
 
-    {# Phones receiving notifications - a lost or sold phone is removed here (a new password removes them all) #}
-    <div class="card card-body shadow-sm mt-3" data-testid="push-phones">
-        <h2 class="h6">{{ 'native_app.push.phones.title'|trans }}</h2>
-        {% if phones is empty %}
-            <p class="fs-sm text-muted mb-0">{{ 'native_app.push.phones.empty'|trans }}</p>
-        {% else %}
-            <ul class="list-unstyled mb-0">
-                {% for phone in phones %}
-                    <li class="d-flex align-items-center justify-content-between py-2 {{ not loop.last ? 'border-bottom' }}" data-testid="push-phone">
-                        <span class="fs-sm">
-                            <i class="bi {{ phone.platform == 'ios' ? 'bi-apple' : 'bi-android2' }} me-1"></i>
-                            {{ ('native_app.push.phones.' ~ phone.platform)|trans }} · {{ 'native_app.push.phones.app_version'|trans({'%version%': phone.app_version}) }}
-                            {% if phone.installation_id == this_installation %}
-                                <span class="badge bg-secondary ms-1">{{ 'native_app.push.phones.this_phone'|trans }}</span>
-                            {% endif %}
-                            <br><span class="text-muted">{{ 'native_app.push.phones.last_registered'|trans({'%date%': phone.last_seen_at|date('Y-m-d')}) }}</span>
+        {# On this phone: push. The permission is the phone's - only the shell knows it, so the state row is filled by
+           native-push (mode `settings`); a phone the server knows starts as Allowed, any other with its space kept #}
+        <section class="ns-section" id="push-notifications" aria-labelledby="ns-phone">
+            <h2 class="ns-section-title" id="ns-phone">{{ (is_native_app() ? 'notification_settings.phone.title' : 'notification_settings.phone.title_web')|trans }}</h2>
+
+            {% if push_app %}
+                <div class="ns-push{{ this_phone_registered ? '' : ' is-pending' }}{{ this_phone_registered ? '' : ' is-muted' }}"
+                     data-testid="push-state"
+                     data-controller="native-push"
+                     data-native-push-mode-value="settings"
+                     data-native-push-register-url-value="{{ path('native_push_register') }}"
+                     data-native-push-csrf-token-value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Native\\RegisterPushDeviceController::CSRF_TOKEN_ID')) }}"
+                     data-native-push-player-id-value="{{ logged_user.profile.playerId }}"
+                     data-native-push-registered-value="{{ this_phone_registered ? 'true' : 'false' }}">
+                    <div class="ns-group">
+                        <div class="ns-row ns-row-state">
+                            <span class="ns-row-main">
+                                <span class="ns-row-label">{{ 'notification_settings.phone.state_label'|trans }}</span>
+                                <span class="ns-row-help" data-native-push-target="granted"{{ this_phone_registered ? '' : ' hidden' }}>{{ 'notification_settings.phone.granted_note'|trans }}</span>
+                                <span class="ns-row-help" data-native-push-target="undetermined"{{ this_phone_registered ? ' hidden' : '' }}>{{ 'notification_settings.phone.undetermined_note'|trans }}</span>
+                                <span class="ns-row-help" data-native-push-target="denied" hidden>{{ 'notification_settings.phone.denied_note'|trans }}</span>
+                                <span class="ns-row-help text-danger" data-native-push-target="failed" role="alert" hidden>{{ 'native_app.push.card.failed'|trans }}</span>
+                            </span>
+                            <span class="ns-row-trailing">
+                                <span class="ns-state ns-state-on" data-native-push-target="grantedValue"{{ this_phone_registered ? '' : ' hidden' }}><i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'notification_settings.phone.allowed'|trans }}</span>
+                                <button type="button" class="btn btn-primary btn-sm" data-native-push-target="undeterminedValue" data-action="native-push#enable" data-testid="push-turn-on"{{ this_phone_registered ? ' hidden' : '' }}>{{ 'notification_settings.phone.turn_on'|trans }}</button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-native-push-target="deniedValue" data-action="native-push#openSettings" data-testid="push-open-settings" hidden>{{ 'notification_settings.phone.open_settings'|trans }}</button>
+                            </span>
+                        </div>
+                        {{ include('push/_categories_form.html.twig') }}
+                    </div>
+                </div>
+            {% else %}
+                {# The web, or an app built before push: what this section is about and where it is switched on #}
+                <div class="ns-group">
+                    <div class="ns-row ns-row-static" data-testid="{{ is_native_app() ? 'push-update-app' : 'push-web-note' }}">
+                        <span class="ns-row-icon" aria-hidden="true"><i class="bi bi-phone"></i></span>
+                        <span class="ns-row-main">
+                            <span class="ns-row-help ns-row-help-plain">{{ (is_native_app() ? 'native_app.push.card.update_app' : 'notification_settings.phone.web_text')|trans }}</span>
                         </span>
-                        <form method="post" action="{{ path('push_device_remove', {deviceId: phone.id}) }}" class="m-0">
-                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'native_app.push.phones.remove'|trans }}</button>
-                        </form>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endif %}
+                    </div>
+                    {# The switches are the player's, for all their phones - shown once a phone of theirs receives them #}
+                    {% if phones is not empty %}
+                        {{ include('push/_categories_form.html.twig') }}
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {# Phones receiving notifications - a lost or sold phone is removed here (a new password removes them all) #}
+            {% if phones is not empty or push_app %}
+                <h3 class="ns-section-title ns-section-subtitle">{{ 'native_app.push.phones.title'|trans }}</h3>
+                <div class="ns-group" data-testid="push-phones">
+                    {% if phones is empty %}
+                        <div class="ns-row ns-row-static"><span class="ns-row-main"><span class="ns-row-help ns-row-help-plain">{{ 'native_app.push.phones.empty'|trans }}</span></span></div>
+                    {% else %}
+                        {% for phone in phones %}
+                            <div class="ns-row" data-testid="push-phone">
+                                <span class="ns-row-icon" aria-hidden="true"><i class="bi {{ phone.platform == 'ios' ? 'bi-apple' : 'bi-android2' }}"></i></span>
+                                <span class="ns-row-main">
+                                    <span class="ns-row-label">
+                                        {{ ('native_app.push.phones.' ~ phone.platform)|trans }} · {{ 'native_app.push.phones.app_version'|trans({'%version%': phone.app_version}) }}
+                                        {% if phone.installation_id == this_installation %}
+                                            <span class="badge bg-secondary ms-1">{{ 'native_app.push.phones.this_phone'|trans }}</span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="ns-row-help">{{ 'native_app.push.phones.last_registered'|trans({'%date%': phone.last_seen_at|date('Y-m-d')}) }}</span>
+                                </span>
+                                <form method="post" action="{{ path('push_device_remove', {deviceId: phone.id}) }}" class="m-0">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ 'native_app.push.phones.remove'|trans }}</button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="ns-section" id="email-notifications" aria-labelledby="ns-email">
+            <h2 class="ns-section-title" id="ns-email">{{ 'notification_settings.email.title'|trans }}</h2>
+            <div class="ns-group">
+                {{ form_start(email_form, {attr: {class: 'ns-form', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-email-form'}}) }}
+                    <div data-controller="conditional-field">
+                        {{ ns.switch(email_form.emailNotificationsEnabled) }}
+                        <div data-conditional-field-target="conditionalElement">
+                            {{ ns.select(email_form.emailNotificationFrequency) }}
+                        </div>
+                    </div>
+                    {{ ns.switch(email_form.newsletterEnabled) }}
+                    {{ ns.switch(email_form.resultEmailsEnabled) }}
+                    {{ ns.switch(email_form.partnerFinderEmails) }}
+                    {{ ns.switch(email_form.borrowRequestEmails) }}
+                    {{ ns.switch(email_form.listingRequestEmails) }}
+                    {{ ns.switch(email_form.importEmails) }}
+                    {% if email_form.contentDigestFrequency is defined %}
+                        {{ ns.select(email_form.contentDigestFrequency) }}
+                    {% endif %}
+                    {# The feature request list links here (#feature-request-emails) #}
+                    {{ ns.radios(email_form.featureRequestEmails) }}
+                    <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
+                {{ form_end(email_form) }}
+            </div>
+        </section>
+
+        {# "Saved" after every switch - one quiet line at the bottom of the screen, read out by screen readers #}
+        <div class="ns-toast" data-testid="ns-toast" role="status" aria-live="polite">
+            <span class="ns-toast-saved" hidden><i class="bi bi-check2" aria-hidden="true"></i>{{ 'notification_settings.saved'|trans }}</span>
+            <span class="ns-toast-failed" hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ 'notification_settings.save_failed'|trans }}</span>
+        </div>
     </div>
 {% endblock %}

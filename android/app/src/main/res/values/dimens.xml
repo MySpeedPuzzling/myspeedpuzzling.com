@@ -8,4 +8,7 @@
          icon's, as Material's toolbar helper does (mtrl_badge_toolbar_action_menu_item_*_offset, private there) - else
          the last action's badge was cut by the screen's edge -->
     <dimen name="msp_badge_toolbar_offset">12dp</dimen>
+    <!-- ... and never closer than this to the toolbar's ends (ToolbarBadge.place): at Display size "Large" + font 130 %
+         the "9+" sat flush with the screen's edge (2026-12-12) - 4 dp = the M3 top app bar's end padding -->
+    <dimen name="msp_badge_edge_margin">4dp</dimen>
 </resources>

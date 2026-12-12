@@ -16,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Remove" next to a phone on the Push notifications page (docs/features/mobile-apps/push-notifications.md "Devices").
+ * "Remove" next to a phone on the Notification settings page (docs/features/mobile-apps/push-notifications.md "Devices").
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class RemovePushDeviceController extends AbstractController

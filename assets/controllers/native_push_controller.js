@@ -2,7 +2,7 @@
 // Lazy: the bridge library loads only on pages of an app that advertises `push` - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { Modal } from 'bootstrap';
-import { ASK_SNOOZE_KEY, askAllowed } from '../push_soft_ask.js';
+import { ASK_SNOOZE_KEY, OFFER_DISMISSED_KEY, askAllowed, offerAllowed } from '../push_soft_ask.js';
 
 // The page's one `status` exchange with the shell (both shells answer by event name - two `status` messages in flight
 // would cross their replies). Shared by every instance of this controller (one module): a second asker on the same
@@ -21,7 +21,11 @@ let statusExchange = null; // {page, data: null|object, waiting: [callback]}
  * installation as the player's phone (`registered`) and the token is what this player last sent from it (localStorage), so
  * the silent `sync` on every page costs nothing once registered.
  *
- * Three modes: `card` (the "Get notified on this phone" card - notifications page, Push notifications page), `sync`
+ * Four modes: `card` (the one-time "Get notified on this phone" offer on the notifications page: shown only while the
+ * permission is `undetermined` and this installation never said "Not now"; granted or denied shows nothing, "failed" only
+ * right after its own "Turn on"), `settings` (the "On this phone" state row of Notification settings: Allowed / Off in
+ * phone settings / Turn on, the categories greyed while not allowed; asks `status` again when the page is shown again -
+ * back from the phone's settings), `sync`
  * (the layout of every page of a signed-in player: keeps a rotated token fresh, shows nothing) and `ask` (the soft ask,
  * push/_soft_ask.html.twig: a sheet at a meaningful moment - after a chat message was sent, in a conversation with the
  * other side's messages, after a saved time - only while the OS permission is `undetermined`, at most once per 30 days
@@ -48,7 +52,7 @@ export default class extends BridgeComponent {
         followedUrl: String,
     };
 
-    static targets = ['undetermined', 'denied', 'granted', 'failed', 'sheet'];
+    static targets = ['undetermined', 'denied', 'granted', 'failed', 'sheet', 'undeterminedValue', 'deniedValue', 'grantedValue'];
 
     connect() {
         super.connect();
@@ -69,6 +73,13 @@ export default class extends BridgeComponent {
             this.armed = false;
             this.closeNow = this.closeNow.bind(this);
             document.addEventListener('turbo:before-cache', this.closeNow);
+        }
+
+        // Back from the phone's settings (or the app brought to the front): the permission may have changed there
+        if (this.modeValue === 'settings') {
+            this.refresh = this.refresh.bind(this);
+            document.addEventListener('visibilitychange', this.refresh);
+            document.addEventListener('msp:shown-again', this.refresh);
         }
 
         this.askStatus((data, ownExchange) => {
@@ -105,7 +116,43 @@ export default class extends BridgeComponent {
         });
     }
 
+    // `settings` mode: a fresh `status` - only while nothing else is in flight on this page (the shells answer by event
+    // name, two exchanges would cross their replies)
+    refresh() {
+        if (document.visibilityState !== 'visible' || this.busy || this.refreshing || !this.enabled) {
+            return;
+        }
+
+        if (statusExchange !== null && statusExchange.page === document.body && statusExchange.data === null) {
+            return;
+        }
+
+        this.refreshing = true;
+        const exchange = { page: document.body, data: null, waiting: [] };
+        statusExchange = exchange;
+
+        this.send('status', {}, (message) => {
+            this.refreshing = false;
+            exchange.data = message.data || {};
+            this.handle(exchange.data);
+        });
+    }
+
+    // `card` mode: "Not now" - hidden for good on this installation (the offer stays on Notification settings), and the
+    // soft ask waits its 30 days too: a fresh "no" is never followed by a sheet
+    dismiss(event) {
+        event.preventDefault();
+        this.store(OFFER_DISMISSED_KEY, String(Date.now()));
+        this.store(ASK_SNOOZE_KEY, String(Date.now()));
+        this.element.hidden = true;
+    }
+
     disconnect() {
+        if (this.modeValue === 'settings' && this.refresh) {
+            document.removeEventListener('visibilitychange', this.refresh);
+            document.removeEventListener('msp:shown-again', this.refresh);
+        }
+
         if (this.modeValue === 'ask') {
             document.removeEventListener('turbo:before-cache', this.closeNow);
             clearTimeout(this.offerTimer);
@@ -125,7 +172,7 @@ export default class extends BridgeComponent {
         this.send('request', {}, (message) => {
             this.busy = false;
             this.constructor.remember(message.data || {});
-            this.handle(message.data || {});
+            this.handle(message.data || {}, true);
         });
     }
 
@@ -148,12 +195,13 @@ export default class extends BridgeComponent {
         }
     }
 
-    async handle(data) {
+    // `requested`: the answer to this page's own "Turn on" - only then may a failure show
+    async handle(data, requested = false) {
         const permission = this.constructor.permissionOf(data);
 
         if (permission === 'granted' && typeof data.token === 'string' && data.token !== '') {
             const registered = await this.register(data);
-            this.show(registered ? 'granted' : 'failed');
+            this.show(registered ? 'granted' : (requested ? 'failed' : 'granted'));
 
             return;
         }
@@ -303,19 +351,49 @@ export default class extends BridgeComponent {
     }
 
     show(state) {
-        if (this.modeValue !== 'card') {
-            return;
+        if (this.modeValue === 'card') {
+            this.showCard(state);
+        } else if (this.modeValue === 'settings') {
+            this.showSettings(state);
+        }
+    }
+
+    // The offer: only while undetermined and not dismissed here, or right after its own "Turn on" failed. Granted, denied,
+    // or a "Not now" earlier: nothing - the state lives on Notification settings
+    showCard(state) {
+        const offered = state === 'failed' || (state === 'undetermined' && offerAllowed(this.stored(OFFER_DISMISSED_KEY)));
+
+        if (this.hasFailedTarget) {
+            this.failedTarget.hidden = state !== 'failed';
         }
 
-        for (const name of ['undetermined', 'denied', 'granted', 'failed']) {
-            const has = `has${name.charAt(0).toUpperCase()}${name.slice(1)}Target`;
+        this.element.hidden = !offered;
+    }
 
-            if (this[has]) {
-                this[`${name}Target`].hidden = name !== state;
+    // The state row: its help line and its trailing control per state; the categories greyed (never disabled - a
+    // disabled checkbox is left out of the POST) while the phone does not allow notifications
+    showSettings(state) {
+        const shown = state === 'failed' ? 'undetermined' : state;
+
+        for (const name of ['undetermined', 'denied', 'granted']) {
+            const help = `has${name.charAt(0).toUpperCase()}${name.slice(1)}Target`;
+            const value = `has${name.charAt(0).toUpperCase()}${name.slice(1)}ValueTarget`;
+
+            if (this[help]) {
+                this[`${name}Target`].hidden = name !== shown || state === 'failed';
+            }
+
+            if (this[value]) {
+                this[`${name}ValueTarget`].hidden = name !== shown;
             }
         }
 
-        this.element.hidden = false;
+        if (this.hasFailedTarget) {
+            this.failedTarget.hidden = state !== 'failed';
+        }
+
+        this.element.classList.remove('is-pending');
+        this.element.classList.toggle('is-muted', state !== 'granted');
     }
 
     stored(key) {

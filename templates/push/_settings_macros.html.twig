@@ -1,0 +1,68 @@
+{#
+    The rows of Notification settings (push/settings.html.twig): label + help on the leading side, the control on the
+    trailing side - the settings-list pattern of both phones (iOS grouped lists, Material 3 lists with switches) and of
+    the web's settings pages. One markup, the look per platform in _notification-settings.scss.
+#}
+
+{# A switch for a Symfony checkbox field - the input is written here (the theme's checkbox widget brings its own label) #}
+{% macro switch(field, help_html = null) %}
+    {%- set id = field.vars.id -%}
+    <div class="ns-row ns-row-switch">
+        <label class="ns-row-main" for="{{ id }}">
+            <span class="ns-row-label">{{ field.vars.label|trans }}</span>
+            {% if help_html is not null %}
+                <span class="ns-row-help">{{ help_html|raw }}</span>
+            {% elseif field.vars.help %}
+                <span class="ns-row-help">{{ field.vars.help|trans }}</span>
+            {% endif %}
+        </label>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="{{ field.vars.full_name }}"
+                   value="{{ field.vars.value }}"{{ field.vars.checked ? ' checked' }}>
+        </span>
+    </div>
+    {%- do field.setRendered -%}
+{% endmacro %}
+
+{# A switch for one push category (a plain form: categories[<value>]) #}
+{% macro category_switch(category, checked) %}
+    {%- set id = 'push-category-' ~ category.value -%}
+    <div class="ns-row ns-row-switch">
+        <label class="ns-row-main" for="{{ id }}">
+            <span class="ns-row-label">{{ ('native_app.push.categories.' ~ category.value ~ '.label')|trans }}</span>
+            <span class="ns-row-help">{{ ('native_app.push.categories.' ~ category.value ~ '.help')|trans }}</span>
+        </label>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="categories[{{ category.value }}]" value="1"{{ checked ? ' checked' }}>
+        </span>
+    </div>
+{% endmacro %}
+
+{# A choice (EnumType, not expanded) - the select under its label, full width: long option texts in 6 languages #}
+{% macro select(field) %}
+    <div class="ns-row ns-row-select">
+        <label class="ns-row-main" for="{{ field.vars.id }}">
+            <span class="ns-row-label">{{ field.vars.label|trans }}</span>
+            {% if field.vars.help %}<span class="ns-row-help">{{ field.vars.help|trans }}</span>{% endif %}
+        </label>
+        {{ form_widget(field, {attr: {class: 'form-select ns-select'}}) }}
+    </div>
+{% endmacro %}
+
+{# A choice of a few (EnumType, expanded): a heading row, then one radio row each #}
+{% macro radios(field) %}
+    <fieldset class="ns-row ns-row-radios" id="{{ field.vars.row_attr.id|default(field.vars.id) }}">
+        <legend class="ns-row-main">
+            <span class="ns-row-label">{{ field.vars.label|trans }}</span>
+            {% if field.vars.help %}<span class="ns-row-help">{{ field.vars.help|trans }}</span>{% endif %}
+        </legend>
+        {% for choice in field %}
+            <div class="form-check ns-radio">
+                <input class="form-check-input" type="radio" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>
+                <label class="form-check-label" for="{{ choice.vars.id }}">{{ choice.vars.label|trans }}</label>
+            </div>
+            {%- do choice.setRendered -%}
+        {% endfor %}
+    </fieldset>
+    {%- do field.setRendered -%}
+{% endmacro %}

@@ -1,0 +1,553 @@
+// Notification settings (templates/push/settings.html.twig, docs/features/notifications.md "Settings", 2026-12-12).
+// One markup, three looks - the page root carries the platform (`.ns-ios` / `.ns-android` / `.ns-web`), decided on the
+// server (never the JS `html.native-app` class: it would flash):
+//  - iOS: an inset grouped list (HIG "Lists and tables", the Settings app) - white rounded groups on the grouped grey,
+//    uppercase footnote headers above, footnotes below, hairlines inset to the text, iOS-sized switches.
+//  - Android: a Material 3 settings list - full-width rows on the white surface, subheaders in the primary colour,
+//    dividers between sections, M3 switches (52 x 32 track, the thumb grows when on).
+//  - Web: a settings page of white cards with the site's soft shadow (white on white always gets one), titles outside.
+// Rows: label + help leading, the control trailing (the same on all three).
+
+$ns-ios-grouped: #f2f2f7;
+$ns-ios-separator: rgba(60, 60, 67, .18);
+$ns-ios-footnote: #6d6d72;
+
+.ns {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding-bottom: 4rem;
+}
+
+.ns-title {
+    margin-bottom: 1rem;
+}
+
+.ns-section {
+    margin-bottom: 1.75rem;
+}
+
+.ns-section-title {
+    margin: 0 0 .5rem;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-900;
+}
+
+.ns-section-subtitle {
+    margin-top: 1.25rem;
+}
+
+.ns-group {
+    overflow: hidden;
+    border: 1px solid rgba($gray-900, .06);
+    border-radius: .875rem;
+    background: $white;
+    box-shadow: $box-shadow-sm;
+}
+
+.ns-form {
+    margin: 0;
+}
+
+.ns-row {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    min-height: 3.25rem;
+    margin: 0;
+    padding: .75rem 1rem;
+    border-top: 1px solid $gray-200;
+    color: $gray-900;
+}
+
+// The first row of a group draws no line (forms inside a group continue its rows)
+.ns-group > .ns-row:first-child,
+.ns-group > :first-child > .ns-row:first-child,
+.ns-group > :first-child > :first-child > .ns-row:first-child {
+    border-top: 0;
+}
+
+.ns-row-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.ns-row-static .ns-row-main,
+.ns-row-state .ns-row-main {
+    cursor: default;
+}
+
+// The phone's state: a wide control ("Open phone settings" in German) moves under the text instead of squeezing the
+// label to one word a line
+.ns-row-state {
+    flex-wrap: wrap;
+    row-gap: .625rem;
+
+    .ns-row-main {
+        flex: 1 1 11rem;
+    }
+}
+
+.ns-row-label {
+    font-size: .9375rem;
+    line-height: 1.35;
+    color: $gray-900;
+}
+
+.ns-row-help {
+    margin-top: .125rem;
+    font-size: .8125rem;
+    line-height: 1.4;
+    color: $gray-600;
+}
+
+.ns-row-help-plain {
+    margin-top: 0;
+    font-size: .875rem;
+    color: $gray-700;
+}
+
+.ns-row-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .5rem;
+    background: tint-color($primary, 88%);
+    color: $primary;
+    font-size: 1rem;
+}
+
+.ns-row-value,
+.ns-state {
+    flex: 0 0 auto;
+    font-size: .875rem;
+    color: $gray-600;
+    white-space: nowrap;
+}
+
+.ns-state-on {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    color: $gray-800;
+
+    .bi {
+        color: $success;
+    }
+}
+
+.ns-row-trailing {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.ns-switch {
+    flex: 0 0 auto;
+    min-height: 0;
+    margin: 0;
+    padding-left: 0;
+
+    .form-check-input {
+        float: none;
+        margin: 0;
+        cursor: pointer;
+
+        // The theme's coloured glow under a checked box: a settings switch is flat on every platform
+        &,
+        &:checked {
+            box-shadow: none;
+        }
+    }
+}
+
+// A choice under its label: the select takes the row's width (long option texts in six languages)
+.ns-row-select {
+    flex-wrap: wrap;
+
+    .ns-select {
+        flex: 1 1 100%;
+    }
+}
+
+.ns-row-radios {
+    display: block;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+
+    > legend {
+        float: none;
+        width: auto;
+        margin-bottom: .5rem;
+    }
+
+    .ns-radio {
+        margin: .375rem 0 0;
+    }
+}
+
+.ns-footer {
+    margin: .5rem .25rem 0;
+    font-size: .8125rem;
+    line-height: 1.45;
+    color: $gray-600;
+}
+
+// "On this phone" before the shell answered (a phone the server does not know): the room of the "Turn on" state is kept,
+// nothing is shown in it - no jump when the answer comes
+.ns-push.is-pending .ns-row-state .ns-row-help,
+.ns-push.is-pending .ns-row-state .ns-row-trailing {
+    visibility: hidden;
+}
+
+// The phone does not allow notifications: the categories are greyed - still the player's switches (all their phones)
+.ns-push.is-muted .ns-categories {
+    opacity: .5;
+}
+
+// "Saved" - a quiet pill above the bottom edge
+.ns-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: $zindex-fixed;
+    padding: .5rem .875rem;
+    border-radius: 2rem;
+    background: $gray-900;
+    color: $white;
+    font-size: .875rem;
+    opacity: 0;
+    transform: translate(-50%, .5rem);
+    transition: opacity .2s ease-out, transform .2s ease-out;
+    pointer-events: none;
+
+    &.is-shown {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+
+    .bi {
+        margin-right: .375rem;
+    }
+}
+
+// --- iOS: inset grouped -------------------------------------------------------------------------------------------
+body.ns-body-ios {
+    background: $ns-ios-grouped;
+}
+
+.ns-ios {
+    .ns-title {
+        margin-bottom: 1.25rem;
+    }
+
+    .ns-section {
+        margin-bottom: 2rem;
+    }
+
+    .ns-section-title {
+        margin: 0 1rem .375rem;
+        font-size: .8125rem;
+        font-weight: $font-weight-normal;
+        letter-spacing: .01em;
+        text-transform: uppercase;
+        color: $ns-ios-footnote;
+    }
+
+    .ns-section-subtitle {
+        margin-top: 1.5rem;
+    }
+
+    .ns-group {
+        border: 0;
+        border-radius: .625rem;
+        box-shadow: none;
+    }
+
+    .ns-row {
+        position: relative;
+        min-height: 2.75rem;
+        padding: .6875rem 1rem;
+        border-top: 0;
+
+        // The hairline starts at the text, as in the Settings app
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 1rem;
+            right: 0;
+            border-top: .5px solid $ns-ios-separator;
+        }
+    }
+
+    .ns-group > .ns-row:first-child::before,
+    .ns-group > :first-child > .ns-row:first-child::before,
+    .ns-group > :first-child > :first-child > .ns-row:first-child::before {
+        display: none;
+    }
+
+    .ns-row-label {
+        font-size: 1.0625rem;
+        line-height: 1.3;
+    }
+
+    .ns-row-help {
+        font-size: .8125rem;
+        color: $ns-ios-footnote;
+    }
+
+    .ns-row-icon {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: .4375rem;
+        background: $primary;
+        color: $white;
+    }
+
+    .ns-footer {
+        margin: .375rem 1rem 0;
+        color: $ns-ios-footnote;
+    }
+
+    // UISwitch: 51 x 31, a 27 pt white knob with a shadow
+    .ns-switch .form-check-input {
+        width: 3.1875rem;
+        height: 1.9375rem;
+        border: 0;
+        border-radius: 1rem;
+        background-color: #e9e9ea;
+        background-image: none;
+        position: relative;
+        transition: background-color .2s ease-out;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: .125rem;
+            left: .125rem;
+            width: 1.6875rem;
+            height: 1.6875rem;
+            border-radius: 50%;
+            background: $white;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .16);
+            transition: transform .2s ease-out;
+        }
+
+        &:checked {
+            background-color: $primary;
+            background-image: none;
+
+            &::after {
+                transform: translateX(1.25rem);
+            }
+        }
+
+        &:focus {
+            box-shadow: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primary;
+            outline-offset: 2px;
+        }
+    }
+}
+
+// --- Android: Material 3 list ------------------------------------------------------------------------------------
+.ns-android {
+    .ns-section {
+        margin: 0 -1rem;
+        padding-bottom: .5rem;
+        border-bottom: 1px solid $gray-300;
+        margin-bottom: .5rem;
+    }
+
+    .ns-section:last-of-type {
+        border-bottom: 0;
+    }
+
+    // M3 list subheader: title small in the primary colour
+    .ns-section-title {
+        margin: 1rem 1rem .25rem;
+        font-size: .875rem;
+        font-weight: $font-weight-medium;
+        color: shade-color($primary, 30%);
+    }
+
+    .ns-group {
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .ns-row {
+        min-height: 3.5rem;
+        padding: .75rem 1.5rem .75rem 1rem;
+        border-top: 0;
+        gap: 1rem;
+    }
+
+    .ns-row-label {
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    .ns-row-help {
+        font-size: .875rem;
+        line-height: 1.43;
+        color: $gray-700;
+    }
+
+    .ns-row-icon {
+        width: 1.5rem;
+        height: 1.5rem;
+        background: transparent;
+        color: $gray-700;
+        font-size: 1.25rem;
+    }
+
+    .ns-footer {
+        margin: .25rem 1rem .5rem;
+        font-size: .875rem;
+    }
+
+    // M3 switch: 52 x 32 track; off = outlined with a 16 dp grey handle, on = filled with a 24 dp white handle
+    .ns-switch .form-check-input {
+        width: 3.25rem;
+        height: 2rem;
+        border: 2px solid #79747e;
+        border-radius: 1rem;
+        background-color: #e7e0ec;
+        background-image: none;
+        position: relative;
+        transition: background-color .2s ease-out, border-color .2s ease-out;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: .375rem;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            background: #79747e;
+            transform: translateY(-50%);
+            transition: transform .2s ease-out, width .2s ease-out, height .2s ease-out, left .2s ease-out, background-color .2s ease-out;
+        }
+
+        &:checked {
+            border-color: $primary;
+            background-color: $primary;
+            background-image: none;
+
+            &::after {
+                left: 1.375rem;
+                width: 1.5rem;
+                height: 1.5rem;
+                background: $white;
+            }
+        }
+
+        &:focus {
+            box-shadow: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $primary;
+            outline-offset: 2px;
+        }
+    }
+
+    .ns-toast {
+        border-radius: .25rem;
+        left: 1rem;
+        right: 1rem;
+        transform: translateY(.5rem);
+
+        &.is-shown {
+            transform: translateY(0);
+        }
+    }
+}
+
+// --- Web ------------------------------------------------------------------------------------------------------------
+.ns-web {
+    .ns-switch.form-switch .form-check-input {
+        width: 2.5em;
+        height: 1.375em;
+    }
+}
+
+// Edit profile: the row that opens Notification settings
+.edit-profile-settings-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem .875rem;
+    border: 1px solid $gray-300;
+    border-radius: .75rem;
+    color: $gray-900;
+    text-decoration: none;
+
+    > .bi:first-child {
+        color: $primary;
+        font-size: 1.25rem;
+    }
+
+    &:hover {
+        background: $gray-100;
+        color: $gray-900;
+    }
+}
+
+// The notifications page: the one-time offer and the empty state (templates/notifications.html.twig)
+.push-offer {
+    border: 1px solid rgba($gray-900, .06);
+    border-radius: .875rem;
+}
+
+.push-offer-body {
+    display: flex;
+    gap: .875rem;
+}
+
+.push-offer-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: tint-color($primary, 88%);
+    color: $primary;
+    font-size: 1.125rem;
+}
+
+.push-offer-text {
+    min-width: 0;
+}
+
+.push-offer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+
+.notifications-empty-icon {
+    font-size: 2.5rem;
+    color: $gray-500;
+}

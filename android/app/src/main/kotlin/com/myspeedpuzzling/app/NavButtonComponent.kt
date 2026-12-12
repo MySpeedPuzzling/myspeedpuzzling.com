@@ -383,6 +383,17 @@ object NavButtons {
      */
     fun toolbarBadgeOffset(base: Int, toolbarOffset: Int): Int = base + maxOf(0, toolbarOffset)
 
+    /**
+     * How far a badge spanning [start]..[end] (toolbar coordinates, px) must move inwards to keep [margin] from both ends of
+     * a bar [width] wide - 0 when it already does. A larger horizontal offset moves Material's badge towards its anchor's
+     * middle on either side (LTR: left, RTL: right), so one positive amount serves both (ToolbarBadge.place)
+     */
+    fun badgeInwardShift(start: Int, end: Int, width: Int, margin: Int): Int {
+        val pastEnd = end - (width - margin)
+        val pastStart = margin - start
+        return maxOf(0, pastEnd, pastStart)
+    }
+
     /** 0 (or less) = no badge, 1-9 as they are, then "9+" */
     fun badgeText(count: Int): String? = when {
         count <= 0 -> null

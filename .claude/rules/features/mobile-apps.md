@@ -273,7 +273,7 @@ progress: `STATUS.md` there.
   token in a log or Sentry**: the clients use `push.http_client` (no framework logger - the APNs URL ends in the
   token), scrub exception messages, `GenericObjectSerializer` redacts the messages' `token`,
   `PushTokenSentryScrubber` (`before_send` + `before_breadcrumb`) - guarded by `PushTokensNeverLoggedTest`. A new
-  password removes all the player's phones (`PushDeviceRevocation`); the Push notifications page lists them with Remove. Devices: `POST /native/push/register` (bridge component `push`,
+  password removes all the player's phones (`PushDeviceRevocation`); Notification settings lists them with Remove. Devices: `POST /native/push/register` (bridge component `push`,
   stateless CSRF `push_device`, HttpOnly `msp_push_installation` cookie) - sign-out removes that installation
   (`PushDeviceSignOutSubscriber`), account deletion by FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
   (empty = no push). Only an error naming the token removes a device. The page re-registers unless the server knows this installation

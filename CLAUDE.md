@@ -169,6 +169,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Frontend | `.claude/rules/frontend.md` | Turbo configuration, Stimulus/Live Components, performance (LCP/CLS) |
 | Service worker | `.claude/rules/service-worker.md` | `CACHE_VERSION` rules, caching strategies, asset/stale-document self-heal |
 | Database | `.claude/rules/database.md` | custom `custom_*` indexes, `immutable_unaccent()`, `gen_uuid_v7()` for ids created in SQL |
+| Testing | `.claude/rules/testing.md` | useful tests that stay fast: what a test costs on CI, the level that sees the behaviour, cheap page walks and combinations (one render many assertions, the kept kernel, each axis where it varies), splitting slow classes, script tests without real waits |
 | Translations | `.claude/rules/translations.md` | locales and the words features fixed on purpose (never "suspicious", never "rival", Brand code…) |
 
 Other references (read when needed): `.claude/fixtures.md` (test fixture players, puzzles, collections…), `.claude/symfony-ux-hotwire-architecture-guide.md` (modal patterns + Gotchas), `.claude/postgres-puzzle-query-optimization.md`, `docs/features/` (one design doc per feature), `docs/ci-pipeline.md`, `docs/TODO.md`, `docs/features/feature_flags.md`.

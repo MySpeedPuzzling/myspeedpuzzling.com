@@ -20,6 +20,10 @@ surface stays as it is today (its own lock where it has one: the list's locked d
 prediction row). Members who switched time predictions off: a note with the settings link on the puzzle page, nothing
 on lists. Guests: nothing.
 
+Pairs and teams: the same card, lines and sheet show a line-up's estimate when the member picks one (tabs on the
+puzzle page, "Estimates for" on lists) - `docs/features/pair-team-predictions/README.md` "As built: steps 4-5". A list
+with a line-up runs the line-up statement instead of `GetPersonalEstimates`, never both.
+
 ## Who sees what - `ResolvePersonalEstimates::forViewer(?PlayerProfile, puzzleIds)`
 
 The one call of every surface (`src/Services/Insights/ResolvePersonalEstimates.php`):

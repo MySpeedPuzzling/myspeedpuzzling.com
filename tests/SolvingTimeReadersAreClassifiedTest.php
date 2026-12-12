@@ -93,6 +93,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetCloseCalls.php' => self::PERFORMANCE,
         'Query/GetCoPuzzlers.php' => self::ACTIVITY,
         'Query/GetComparisonPeople.php' => self::ACTIVITY,
+        'Query/GetViewerLineUps.php' => self::ACTIVITY . ' The estimate card\'s line-ups (pair-team-predictions) - GetCoPuzzlers\' order and the last 30 days\' solo / pair / team habit.',
         'Query/GetComparisonResults.php' => self::PERFORMANCE,
         'Query/GetCompetitionParticipants.php' => 'performance: the solved count is COUNT(CASE WHEN … THEN seconds_to_solve END) - timed rows only.',
         'Query/GetCompetitionPuzzles.php' => 'history: the puzzles puzzled at the event, ordered by how often - an unfinished result was the event\'s puzzle too.',

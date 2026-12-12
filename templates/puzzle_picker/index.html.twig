@@ -30,6 +30,7 @@
         {% if intro %}
             {{ include('puzzle_picker/_intro.html.twig') }}
         {% else %}
+            {{ include('puzzle_picker/_solving.html.twig') }}
             {{ include('puzzle_picker/_results.html.twig') }}
         {% endif %}
     </div>

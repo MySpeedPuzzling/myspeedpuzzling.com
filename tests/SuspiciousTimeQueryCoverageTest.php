@@ -51,6 +51,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetComparisonPeople.php' => self::OWN,
         'Query/GetCompetitionSlugsForSitemap.php' => self::BACKGROUND,
         'Query/GetCoPuzzlers.php' => self::OWN,
+        'Query/GetViewerLineUps.php' => self::OWN,
         'Query/GetDuplicateCandidates.php' => self::DUPLICATES,
         'Query/GetDuplicatePuzzleSignalCandidates.php' => self::DUPLICATES,
         'Query/GetEventResultClaims.php' => 'Who holds a spot of an imported event result, and the claimer\'s own results that may be the same one - a spot is a spot, suspicious or not; no figure.',

@@ -99,7 +99,7 @@
      {% endif %}
      {% if show_my_times %}
      data-my-fastest-seconds="{{ my_time is not null and my_time.fastestSeconds is not null ? my_time.fastestSeconds : '' }}"
-     data-predicted-seconds="{{ estimates|default(null) is not null and estimates.of(item.puzzleId) is not null and estimates.of(item.puzzleId).prediction is not null ? estimates.of(item.puzzleId).prediction.predictedSeconds : '' }}"
+     data-predicted-seconds="{% set row_estimate = estimates|default(null) is not null ? estimates.of(item.puzzleId) : null %}{{ row_estimate is null ? '' : (row_estimate.isLineUp ? row_estimate.predictedSeconds : (row_estimate.prediction is not null ? row_estimate.prediction.predictedSeconds : '')) }}"
      {% endif %}
      {# The search filter reads the stored keys, folded by the server (lend/borrow lists have no filter) #}
      {% if item.searchNames is defined %}

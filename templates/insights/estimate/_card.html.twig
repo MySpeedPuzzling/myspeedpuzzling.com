@@ -1,14 +1,36 @@
 {#
     The puzzle page's personal estimate card (option C, docs/features/insights/estimates.md): "≈ 3h 10min for you", the
     certainty bar, the 50 % likely window and the 80 % range, what it rests on, the tier chip and a context line from the
-    player's collection. Free players get the lock ("≈ ? for you"), opted-out members a note; nothing while
-    ResolvePersonalEstimates gives null (flag off for this viewer, guests).
-    Inputs: estimates (null|PersonalEstimates), puzzle_id, pieces_count, collection_context (null|{hardest, rank})
+    player's collection. Free players get the lock ("≈ ? for you"), opted-out members a note; nothing for a guest.
+
+    A member who sees times gets the Solo · Pair · Team switch on top (docs/features/pair-team-predictions/README.md):
+    the Pair / Team tab shows a line-up's estimate (_card_line_up.html.twig). The card is its own Turbo frame - the
+    switch and the web chooser re-render only it (PuzzleEstimateCardController), never the page.
+    Inputs: card (null|EstimateCard)
 #}
-{%- if estimates is not null -%}
+{%- if card is not null -%}
+    {%- set estimates = card.solo -%}
+    {%- set puzzle_id = card.puzzleId -%}
+    {%- set pieces_count = card.piecesCount -%}
+    {%- set collection_context = card.collectionContext -%}
     {%- set estimate = estimates.of(puzzle_id) -%}
-    <section class="est-card{{ estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}" data-testid="estimate-card" data-nosnippet aria-labelledby="estimate-card-title">
+    {%- set solo_tab = card.tab.value == 'solo' -%}
+    <turbo-frame id="estimate-card" class="est-card-frame" data-testid="estimate-card-frame">
+    <section class="est-card{{ solo_tab and estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}{{ not solo_tab and card.lineUpEstimate is not null and card.lineUpEstimate.rough ? ' est-card--estimated' }}{{ card.showsTabs ? ' est-card--tabs' }}" data-testid="estimate-card" data-tab="{{ card.tab.value }}" data-nosnippet aria-labelledby="estimate-card-title">
         <h2 class="visually-hidden" id="estimate-card-title">{{ 'insights.estimate.sheet.title'|trans }}</h2>
+        {%- if card.showsTabs -%}
+            <nav class="copuzzler-switch est-tabs" aria-label="{{ 'insights.line_up.switch_label'|trans }}" data-testid="estimate-card-tabs">
+                {%- for kind, heads in {solo: 1, pair: 2, team: 3} -%}
+                    {%- set active = card.tab.value == kind -%}
+                    <a class="copuzzler-switch__option est-tabs__option" href="{{ path('puzzle_estimate_card', {puzzleId: puzzle_id, tab: kind}) }}" data-turbo-frame="estimate-card"{% if active %} aria-current="true"{% endif %} data-testid="estimate-card-tab-{{ kind }}">
+                        <span class="copuzzler-switch__icons" aria-hidden="true">
+                            {%- for i in 1..heads %}<i class="ci-user"></i>{% endfor -%}
+                        </span>
+                        <span class="copuzzler-switch__label">{{ ('insights.line_up.tab.' ~ kind)|trans }}</span>
+                    </a>
+                {%- endfor -%}
+            </nav>
+        {%- endif -%}
         {%- if estimates.locked -%}
             <button type="button" class="est-card__locked" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="estimate-card-locked">
                 <span class="est-card__time">{{ 'insights.estimate.locked'|trans }}</span>
@@ -18,8 +40,10 @@
         {%- elseif estimates.optedOut -%}
             <p class="est-card__note mb-0" data-testid="estimate-card-opted-out">
                 <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
-                <a href="{{ path('edit_profile') }}">{{ 'statistics.change_in_settings'|trans }}</a>
+                <a href="{{ path('edit_profile') }}" data-turbo-frame="_top">{{ 'statistics.change_in_settings'|trans }}</a>
             </p>
+        {%- elseif not solo_tab -%}
+            {{- include('insights/line_up/_card_line_up.html.twig', {card: card}, with_context = false) -}}
         {%- elseif estimate is null -%}
             <p class="est-card__note mb-0" data-testid="estimate-card-none">
                 <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'insights.estimate.none'|trans }}
@@ -61,4 +85,5 @@
             </div>
         {%- endif -%}
     </section>
+    </turbo-frame>
 {%- endif -%}

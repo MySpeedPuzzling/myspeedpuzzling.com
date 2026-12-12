@@ -3180,7 +3180,7 @@ membership:
                 text: "A difficulty icon on every puzzle, a difficulty filter, and sorting by easiest or hardest first."
             predictions:
                 title: "Your skill tier and predicted times"
-                text: "How long a puzzle should take you, and whether you beat it once you add your time."
+                text: "How long a puzzle should take you, alone or with your pair or team, and whether you beat it once you add your time."
             statistics:
                 title: "Statistics with charts and filters"
                 text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and every number against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
@@ -7885,6 +7885,9 @@ comparison_similar:
         recent_none_detail: "Last solved within the past year"
 
 puzzle_picker:
+    solving:
+        label: "Who's solving? %who%"
+        budget_solo: "The time budget uses your solo times."
     draw:
         caption_1: "Shuffling your shelf…"
         caption_2: "Wait for it…"
@@ -12216,6 +12219,55 @@ insights:
             likely_easiest_1: "Likely the easiest %pieces%-piece puzzle in your collection"
             likely_easiest_2: "Likely the 2nd-easiest %pieces%-piece puzzle in your collection"
             likely_easiest_3: "Likely the 3rd-easiest %pieces%-piece puzzle in your collection"
+    line_up:
+        switch_label: "Whose estimate"
+        tab:
+            solo: "Solo"
+            pair: "Pair"
+            team: "Team"
+        with: "with %names%"
+        change: "Change who is puzzling"
+        state:
+            together: "{1}1 together · measured|[0,Inf[%count% together · measured"
+            members: "From each of you"
+            own_time: "From your own pace"
+        basis:
+            together: "{1}From your 1 result together.|[0,Inf[From your %count% results together."
+            members: "From each person's own pace."
+            own_time: "From your own pace."
+        for_you_two: "≈ %time% for you two"
+        for_your_team: "≈ %time% for your team"
+        rough: "A rough estimate · not enough data together yet"
+        none: "No estimate for this line-up yet."
+        alone: "Alone ≈ %time%"
+        empty:
+            pair: "No pair yet. Add a time with someone and they show up here."
+            team: "No team yet. Add a time as a team and it shows up here."
+        choose_people: "Choose people…"
+        fastest: "fastest"
+        shown_now: "(shown now)"
+        row:
+            together: "{1}1 together|[0,Inf[%count% together"
+            never: "Not puzzled together yet"
+            no_estimate: "no estimate yet"
+        chooser:
+            title: "Predict for"
+        people:
+            title: "Choose people"
+            hint: "People you puzzle with or follow who have times of their own."
+            none: "Nobody to choose yet. People show up here once they have times of their own."
+            submit: "Show the estimate"
+        estimates_for:
+            title: "Estimates for"
+            hint: "Whose times your lists show: yours alone, or a pair or team you puzzle with."
+            sheet_title: "Show estimates for"
+            solo: "Just me"
+            solo_short: "You"
+            you_and: "You + %names%"
+            control: "Estimates for: %who%"
+            none: "No pairs or teams yet."
+        a11y:
+            line: "estimate for you with %names%"
     meta_title: "Your insights"
     title: "Your puzzling, explained"
     lead: "Only your own results, compared with each puzzle's other solvers and with your own usual pace. Pick a question or scroll through."

@@ -1,0 +1,36 @@
+{#
+    "Choose people…" (docs/features/pair-team-predictions/README.md D7): a new line-up from the viewer's co-puzzlers and
+    favourites they may see who have a solo pace (ViewerLineUps::peopleToChoose()). Guests are never offered (no pace of
+    their own), nor anybody private the viewer may not see or blocked either way. The form sends codes, never player ids.
+    Inputs: puzzle, kind, people (list<LineUpMember>), in_frame
+#}
+{%- if people is empty -%}
+    <p class="lu-people__none" data-testid="line-up-people-none">{{ 'insights.line_up.people.none'|trans }}</p>
+{%- else -%}
+    <form class="lu-people" method="get"
+          action="{{ in_frame ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId}) : path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"
+          {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-action="replace"{% endif %}
+          data-controller="line-up-people" data-line-up-people-max-value="{{ constant('SpeedPuzzling\\Web\\Services\\Insights\\ViewerLineUps::MAX_NEW_LINE_UP_SIZE') - 1 }}"
+          data-testid="line-up-people">
+        <input type="hidden" name="{{ in_frame ? 'tab' : 'estimates' }}" value="{{ kind.value }}">
+        <p class="lu-people__hint">{{ 'insights.line_up.people.hint'|trans }}</p>
+        <ul class="lu-list">
+            {%- for person in people -%}
+                <li>
+                    <label class="lu-row lu-row--check">
+                        <input class="form-check-input lu-people__check" type="checkbox" name="{{ in_frame ? 'with[]' : 'estimates_with[]' }}" value="{{ person.code|trim('#', 'left') }}" data-action="line-up-people#changed" data-line-up-people-target="check">
+                        <span class="lu-avatars" aria-hidden="true">
+                            {%- if person.avatar is not null -%}
+                                <img class="lu-avatar" src="{{ person.avatar|thumbnail('puzzle_small') }}" alt="" width="24" height="24" loading="lazy">
+                            {%- else -%}
+                                <span class="lu-avatar lu-avatar--player lu-avatar--c{{ loop.index0 % 4 }}">{{ person.initial }}</span>
+                            {%- endif -%}
+                        </span>
+                        <span class="lu-row__body"><span class="lu-row__name">{{ person.label }}</span></span>
+                    </label>
+                </li>
+            {%- endfor -%}
+        </ul>
+        <button type="submit" class="btn btn-primary w-100 mt-2" disabled data-line-up-people-target="submit" data-testid="line-up-people-submit">{{ 'insights.line_up.people.submit'|trans }}</button>
+    </form>
+{%- endif -%}

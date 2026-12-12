@@ -443,7 +443,7 @@
             </div>
 
             {# The two things people come here to do, then ⋯ with every action on the puzzle - above them your time on it
-               (docs/features/insights/estimates.md), only while Insights are shown to the viewer #}{% if estimates|default(null) is not null %}{{ include('insights/estimate/_card.html.twig', {estimates: estimates, puzzle_id: puzzle.puzzleId, pieces_count: puzzle.piecesCount, collection_context: estimate_collection_context|default(null)}, with_context = false) }}{% endif %}
+               (docs/features/insights/estimates.md), only while Insights are shown to the viewer #}{% if estimate_card|default(null) is not null %}{{ include('insights/estimate/_card.html.twig', {card: estimate_card}, with_context = false) }}{% endif %}
             <div class="puzzle-head-actions" data-nosnippet data-compact-bar-target="head">
                 <a class="btn btn-primary" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
                     <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}

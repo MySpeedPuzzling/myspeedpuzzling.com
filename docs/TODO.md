@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Pair and team estimates - UI (`docs/features/pair-team-predictions/README.md` "As built: steps 4-5", PR #760, 2026-12-11)
+
+- [ ] Walk the chooser and "Estimates for" in the real apps (iOS medium-detent sheet, Android modal sheet, the
+      `replace` visit from a sheet row and the 303 to `/refresh_historical_location`) - only emulated user agents so far
+- [ ] Look at the card and the chooser with real estimates (a v2 fit + its forward state) - walked only with the
+      test fake so far
+
 ## Pair/team predictions - forward path (`docs/features/puzzle-intelligence/README.md` "the forward path", step 2, 2026-12-12)
 
 - [ ] After the deploy: run `fit-group-prediction-model` once by hand (1G, `SENTRY_DSN=`) so the forward state tables

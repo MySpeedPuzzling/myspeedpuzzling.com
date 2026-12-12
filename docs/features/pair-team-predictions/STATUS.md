@@ -8,8 +8,8 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
 | 1 | Model v2 + its proof (H1-H5, three time splits) | **merged 2026-12-11** (side-by-side rows only): v2 = v1 + H1 + H5 window levels; H2, H3, H5 recalibration killed, H4 killed on cost | #759 | [evaluation.md](./evaluation.md) |
 | 2 | Forward path (state sums, one-statement list query, parity) - no caller | in review: `GroupLineUpEstimateSource` + `estimatesForLineUps()`, one calculator (`predictRow()`), state written by the daily job | #765 (draft) | puzzle-intelligence README "the forward path": 3,826 probes on a dev copy, \|Δ ln\| median 0 / p95 6.6e-11 / max 5.5e-3 (2 above 1e-6, both the stored puzzle difficulty differing from the replay's timeline), rough never differs, the same with H3 on (2,493 probes with a puzzle offset); 50 puzzles 3.7 ms, 8 line-ups × 1 puzzle 4.4 ms median |
 | 3 | Write on add (frozen) + recap card "next try together" - first visible | waiting for 2 | - | - |
-| 4 | Puzzle page card, chooser (web / iOS / Android), estimate sheet | in progress (built against the contract, merges after 2) | - | - |
-| 5 | Lists "Estimates for", Picker "Who's solving?", marketplace | in progress with 4 (same PR) | - | - |
+| 4 | Puzzle page card, chooser (web / iOS / Android), estimate sheet | built against the contract, merges after 2 | #760 (draft) | README "As built: steps 4-5" |
+| 5 | Lists "Estimates for", Picker "Who's solving?", marketplace | with 4 (same PR) | #760 (draft) | same |
 | 6 | Insights synergy (baseline = rule part, synergy = s), methodology, membership benefits, docs, rule file | waiting for 3 | - | - |
 | 7 | Production: v2 fit + rows by hand (1G, `SENTRY_DSN=`), lily cron, forward vs next-day live check | after 2 / 3 | - | - |
 
@@ -33,7 +33,10 @@ Design and decisions: [`README.md`](./README.md). One PR per step; nothing is vi
 - **Window bar: not met** (5 / 6 / 8 slices outside it, v1 8 / 12 / 14). Merged anyway because nothing is shown; it
   **blocks showing** (steps 3-4) until:
   - the worst slice - first tries of a puzzle **without any difficulty** (35-39 % / 61-64 % inside) - is shown as
-    rough with no "likely" range (or a range widened for that slice), never as a normal window;
+    rough with no "likely" range (or a range widened for that slice), never as a normal window; **done in #760**:
+    `GroupRowPrediction::shownAsRough()` = the model's flag or a puzzle without any difficulty (unless the own earlier
+    time carries it) - the forward path and the frozen shown prediction (step 3) read it, the replay rows keep the
+    model's flag;
   - v2's live rows (not chosen on the three splits) confirm the windows before any hit rate is quoted on the
     methodology page.
 - **H3 (puzzle offset) default: stays killed** as the pre-registered bar says. Its gain (first tries −2.7 to −4.2 %)

@@ -1,0 +1,39 @@
+{#
+    Who's solving? (docs/features/pair-team-predictions/README.md D4): Solo or one of the viewer's line-ups - the cards'
+    ≈ times are that line-up's, the draw stays the same (same seed). Kept in the URL (`solving`), starting from the
+    viewer's "Estimates for". Members with predictions and line-ups only.
+    Expects: criteria, seed, solving (null|LineUp), line_up_choices (null|ViewerLineUpChoices), budget_ignores_line_up
+#}
+{%- if line_up_choices|default(null) is not null and not line_up_choices.isEmpty -%}
+    {%- set current_label -%}
+        {%- if solving is null -%}{{ 'insights.line_up.estimates_for.solo_short'|trans }}{%- elseif solving.name is not null -%}{{ solving.name }}{%- else -%}{{ 'insights.line_up.estimates_for.you_and'|trans({'%names%': solving.membersLabel}) }}{%- endif -%}
+    {%- endset -%}
+    <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 mb-3" data-testid="picker-solving">
+        <div class="dropdown">
+            <button class="lu-estimates-for" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">
+                <i class="bi {{ solving is null ? 'bi-person' : 'bi-people-fill' }}" aria-hidden="true"></i>
+                <span class="lu-estimates-for__label">{{ 'puzzle_picker.solving.label'|trans({'%who%': current_label|trim}) }}</span>
+                <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu" style="max-width: min(22rem, 92vw);">
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2{{ solving is null ? ' active' }}" rel="nofollow" href="{{ path('puzzle_picker', criteria.withSolving('solo').toQueryParams(seed)) }}">
+                        <i class="bi {{ solving is null ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>{{ 'insights.line_up.estimates_for.solo'|trans }}
+                    </a>
+                </li>
+                {%- for line_up in line_up_choices.lineUps -%}
+                    {%- set active = solving is not null and solving.teamId == line_up.teamId -%}
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2 text-truncate{{ active ? ' active' }}" rel="nofollow" href="{{ path('puzzle_picker', criteria.withSolving(line_up.teamId).toQueryParams(seed)) }}">
+                            <i class="bi {{ active ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i>
+                            <span class="text-truncate">{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}</span>
+                        </a>
+                    </li>
+                {%- endfor -%}
+            </ul>
+        </div>
+        {%- if budget_ignores_line_up|default(false) -%}
+            <small class="text-muted" data-testid="picker-solving-budget-note">{{ 'puzzle_picker.solving.budget_solo'|trans }}</small>
+        {%- endif -%}
+    </div>
+{%- endif -%}

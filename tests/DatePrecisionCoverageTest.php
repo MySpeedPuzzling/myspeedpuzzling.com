@@ -37,6 +37,8 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/FindSimilarSpeedPuzzler.php' => self::LONG_WINDOW,
         'Query/GetCandidatePrediction.php' => self::ORDER,
         'Query/GetCoPuzzlers.php' => self::FIRST_LAST . ' The shortcut score decays over a half-life of months.',
+        'Query/GetPlayerProfile.php' => self::FIRST_LAST . ' The "Estimates for" line-up\'s last time together ("1 day ago").',
+        'Query/GetViewerLineUps.php' => self::FIRST_LAST . ' The line-ups\' order (D2): the last 30 days and a score that decays over a half-life of months, as GetCoPuzzlers.',
         'Query/GetComparisonPeople.php' => self::FIRST_LAST,
         'Query/GetCompetitionParticipants.php' => self::LONG_WINDOW,
         'Query/GetEventResultClaims.php' => 'An organizer\'s imported event result is dated by the event\'s day; the claimer\'s own candidates are found by puzzle and time, the date is only shown beside them (left as a day - listed in the doc under "What is left").',

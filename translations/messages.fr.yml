@@ -2694,7 +2694,7 @@ competition_referees:
         "text": "Une icône de difficulté sur chaque puzzle, un filtre par difficulté et un tri du plus facile ou du plus difficile."
       "predictions":
         "title": "Votre niveau et vos temps prévus"
-        "text": "Le temps qu'un puzzle devrait vous prendre, et si vous l'avez battu une fois votre temps ajouté."
+        "text": "Le temps qu'un puzzle devrait vous prendre, seul ou avec votre duo ou équipe, et si vous l'avez battu une fois votre temps ajouté."
       "statistics":
         "title": "Statistiques avec graphiques et filtres"
         "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et chaque chiffre face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
@@ -7432,6 +7432,9 @@ comparison_similar:
         recent_none_detail: "Dernier puzzle résolu dans l'année écoulée"
 
 puzzle_picker:
+    solving:
+        label: "Qui fait le puzzle ? %who%"
+        budget_solo: "Le budget de temps utilise vos temps en solo."
     draw:
         caption_1: "Je mélange votre étagère…"
         caption_2: "Attendez…"
@@ -11964,6 +11967,55 @@ insights:
             likely_easiest_1: "Sans doute le puzzle de %pieces% pièces le plus facile de votre collection"
             likely_easiest_2: "Sans doute le 2e puzzle de %pieces% pièces le plus facile de votre collection"
             likely_easiest_3: "Sans doute le 3e puzzle de %pieces% pièces le plus facile de votre collection"
+    line_up:
+        switch_label: "Estimation pour"
+        tab:
+            solo: "Solo"
+            pair: "Duo"
+            team: "Équipe"
+        with: "avec %names%"
+        change: "Changer qui fait le puzzle"
+        state:
+            together: "{1}1 ensemble · mesuré|[0,Inf[%count% ensemble · mesuré"
+            members: "D'après le rythme de chacun"
+            own_time: "D'après votre propre rythme"
+        basis:
+            together: "{1}D'après votre 1 résultat ensemble.|[0,Inf[D'après vos %count% résultats ensemble."
+            members: "D'après le rythme propre de chaque personne."
+            own_time: "D'après votre propre rythme."
+        for_you_two: "≈ %time% pour vous deux"
+        for_your_team: "≈ %time% pour votre équipe"
+        rough: "Une estimation approximative · pas encore assez de données ensemble"
+        none: "Pas encore d'estimation pour ce groupe."
+        alone: "Seul ≈ %time%"
+        empty:
+            pair: "Pas encore de duo. Ajoutez un temps avec quelqu'un et il apparaîtra ici."
+            team: "Pas encore d'équipe. Ajoutez un temps en équipe et elle apparaîtra ici."
+        choose_people: "Choisir des personnes…"
+        fastest: "le plus rapide"
+        shown_now: "(affiché)"
+        row:
+            together: "{1}1 ensemble|[0,Inf[%count% ensemble"
+            never: "Pas encore de puzzle ensemble"
+            no_estimate: "pas encore d'estimation"
+        chooser:
+            title: "Estimer pour"
+        people:
+            title: "Choisir des personnes"
+            hint: "Les personnes avec qui vous faites des puzzles ou que vous suivez, et qui ont leurs propres temps."
+            none: "Personne à choisir pour l'instant. Les personnes apparaissent ici dès qu'elles ont leurs propres temps."
+            submit: "Voir l'estimation"
+        estimates_for:
+            title: "Estimations pour"
+            hint: "Les temps affichés dans vos listes : les vôtres seuls, ou ceux d'un duo ou d'une équipe avec qui vous faites des puzzles."
+            sheet_title: "Afficher les estimations pour"
+            solo: "Moi seul"
+            solo_short: "Vous"
+            you_and: "Vous + %names%"
+            control: "Estimations pour : %who%"
+            none: "Pas encore de duo ni d'équipe."
+        a11y:
+            line: "estimation pour vous avec %names%"
     meta_title: "Vos analyses"
     title: "Votre puzzle, expliqué"
     lead: "Uniquement vos propres résultats, comparés aux autres personnes qui ont fait chaque puzzle et à votre rythme habituel. Choisissez une question ou parcourez la page."

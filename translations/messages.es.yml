@@ -2629,7 +2629,7 @@ badges:
         "text": "Un icono de dificultad en cada puzzle, un filtro por dificultad y orden de más fácil o más difícil primero."
       "predictions":
         "title": "Tu nivel y tus tiempos previstos"
-        "text": "Cuánto debería llevarte un puzzle y si lo has superado al añadir tu tiempo."
+        "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
         "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y cada número frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
@@ -7366,6 +7366,9 @@ comparison_similar:
         recent_none_detail: "Su último puzzle, hace menos de un año"
 
 puzzle_picker:
+    solving:
+        label: "¿Quién arma? %who%"
+        budget_solo: "El límite de tiempo usa tus tiempos en solitario."
     draw:
         caption_1: "Barajando tu estantería…"
         caption_2: "Espera…"
@@ -11969,6 +11972,55 @@ insights:
             likely_easiest_1: "Probablemente el puzzle de %pieces% piezas más fácil de tu colección"
             likely_easiest_2: "Probablemente el segundo puzzle de %pieces% piezas más fácil de tu colección"
             likely_easiest_3: "Probablemente el tercer puzzle de %pieces% piezas más fácil de tu colección"
+    line_up:
+        switch_label: "Estimación para"
+        tab:
+            solo: "Solo"
+            pair: "Pareja"
+            team: "Equipo"
+        with: "con %names%"
+        change: "Cambiar quién arma"
+        state:
+            together: "{1}1 juntos · medido|[0,Inf[%count% juntos · medido"
+            members: "Del ritmo de cada uno"
+            own_time: "De tu propio ritmo"
+        basis:
+            together: "{1}De vuestro 1 resultado juntos.|[0,Inf[De vuestros %count% resultados juntos."
+            members: "Del ritmo propio de cada persona."
+            own_time: "De tu propio ritmo."
+        for_you_two: "≈ %time% para vosotros dos"
+        for_your_team: "≈ %time% para tu equipo"
+        rough: "Una estimación aproximada · aún faltan datos juntos"
+        none: "Aún no hay estimación para este grupo."
+        alone: "Solo ≈ %time%"
+        empty:
+            pair: "Aún no tienes pareja. Añade un tiempo con alguien y aparecerá aquí."
+            team: "Aún no tienes equipo. Añade un tiempo en equipo y aparecerá aquí."
+        choose_people: "Elegir personas…"
+        fastest: "el más rápido"
+        shown_now: "(mostrado ahora)"
+        row:
+            together: "{1}1 juntos|[0,Inf[%count% juntos"
+            never: "Aún no habéis armado juntos"
+            no_estimate: "aún sin estimación"
+        chooser:
+            title: "Estimar para"
+        people:
+            title: "Elige personas"
+            hint: "Personas con las que armas o a las que sigues y que tienen tiempos propios."
+            none: "Aún no hay a quién elegir. Las personas aparecen aquí cuando tienen tiempos propios."
+            submit: "Ver la estimación"
+        estimates_for:
+            title: "Estimaciones para"
+            hint: "De quién son los tiempos de tus listas: solo tuyos, o de una pareja o equipo con el que armas."
+            sheet_title: "Mostrar estimaciones para"
+            solo: "Solo yo"
+            solo_short: "Tú"
+            you_and: "Tú + %names%"
+            control: "Estimaciones para: %who%"
+            none: "Aún no hay parejas ni equipos."
+        a11y:
+            line: "estimación para ti con %names%"
     meta_title: "Tu análisis"
     title: "Tu forma de armar, explicada"
     lead: "Solo tus propios resultados, comparados con los demás que armaron cada puzzle y con tu ritmo habitual. Elige una pregunta o recorre la página."

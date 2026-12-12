@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Estimates for" as a page (EstimatesForController): the apps' native sheet (iOS medium detent, Android modal bottom
+    sheet - NativePathConfiguration::PREDICTION_SHEET_ROUTES); choosing answers /refresh_historical_location, the list
+    below reloads. The web uses the frame (_estimates_for_frame.html.twig), this page only without JavaScript.
+#}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'insights.line_up.estimates_for.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="lu-chooser lu-chooser--page{{ is_ios() ? ' lu-chooser--ios' }}{{ is_android() ? ' lu-chooser--android' }}" data-testid="estimates-for">
+        {%- if is_web() -%}<h1 class="lu-chooser__title">{{ block('title') }}</h1>{%- endif -%}
+        <p class="lu-chooser__hint">{{ 'insights.line_up.estimates_for.hint'|trans }}</p>
+        {{ include('insights/line_up/_estimates_for_rows.html.twig') }}
+    </div>
+{% endblock %}

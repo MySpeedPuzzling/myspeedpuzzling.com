@@ -45,7 +45,8 @@ final class ShownModelV9Test extends ShownModelV8Test
 
         // A brand offset the fixtures' Ravensburger repeats read, and big enough terms to move every number
         return new RepeatCorrectionModel(
-            [...$model->coefficients, RepeatCorrectionModel::INTERCEPT => 0.09, RepeatCorrectionModel::SOLO => -0.011],
+            // Big volume terms: one solve or pair / team result counted more or less moves the numbers by seconds
+            [...$model->coefficients, RepeatCorrectionModel::INTERCEPT => 0.09, RepeatCorrectionModel::SOLO => -0.4, RepeatCorrectionModel::GROUP => 0.5],
             ['x|c0|pieces_500|glt30d' => 0.021, 'x|c1|pieces_500|glt30d' => 0.018],
             [ManufacturerFixture::MANUFACTURER_RAVENSBURGER => -0.043],
             $model->consistencyEdges,
@@ -140,7 +141,13 @@ final class ShownModelV9Test extends ShownModelV8Test
         }
 
         self::assertGreaterThan(0, $checked);
+        self::assertGreaterThan(0, max($history->groupSolves), 'Some repeat has pair / team results before it');
         self::assertContains(ManufacturerFixture::MANUFACTURER_RAVENSBURGER, $history->brands);
+
+        // A puzzler who did not add the team's result counts it too (the containment arm)
+        /** @var array{repeat_group_solves: int} $private */
+        $private = $this->db()->fetchAssociative('SELECT ' . StatisticalInputsSql::repeatVolumeColumns(), ['playerId' => PlayerFixture::PLAYER_PRIVATE]);
+        self::assertGreaterThan(0, (int) $private['repeat_group_solves']);
     }
 
     /**

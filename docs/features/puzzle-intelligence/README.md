@@ -1666,8 +1666,9 @@ variant against v8 on the same repeats (`PredictionEvaluator::repeatAblation()`)
 so the first tries' ablation skips them.
 
 **The flip rule** (set before measuring): `PREDICTION_SHOWN_MODEL=v9` only if v9 beats v8 on the repeats' MAE on **both**
-time splits (two cuts, e.g. 2026-09-01 and 2026-10-01) with no gap bucket worse beyond noise, and its windows hold (50 / 80 %
-hits per gap bucket within ±2 points of 50 / 80, no bucket worse than v8's). A term whose ablation shows no gain on both
+time splits (two cuts, e.g. 2026-09-01 and 2026-10-01) with no gap bucket worse beyond noise, and its windows hold -
+proposed reading of "hold" (not decided yet): 50 / 80 % hits per gap bucket within ±2 points of 50 / 80, or no further
+from them than v8's. A term whose ablation shows no gain on both
 cuts goes to `CandidateFeatures::NOT_KEPT` (off in the daily fit) before the flip - `v9_days` first in line (collinear
 with v8's gap term).
 

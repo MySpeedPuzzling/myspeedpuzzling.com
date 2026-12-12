@@ -77,6 +77,10 @@ final class RepeatHistory
         // The stored centre of a repeat: the statistical model's, whichever model was shown (RepeatResiduals::storedPersonalSql())
         $stored = RepeatResiduals::storedPersonalSql('pst');
         $brand = $withVolumes ? 'CASE WHEN ' . StatisticalInputsSql::NOT_SECRET . ' THEN p.manufacturer_id END' : 'NULL';
+        // RANK: the solves strictly before in (solved, tracked) - a tie is not before it (the live rule); only for v9
+        $soloSolves = $withVolumes
+            ? 'RANK() OVER (PARTITION BY pst.player_id ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at) - 1'
+            : '0';
         $rows = CursorRows::iterate($connection, "
             SELECT player_id, puzzle_id, pieces_count, seconds_to_solve, predicted_seconds, solved_ts, tracked_ts, previous_solved_ts, previous_solves, solo_solves, brand_id
             FROM (
@@ -93,11 +97,7 @@ final class RepeatHistory
                         PARTITION BY pst.player_id, pst.puzzle_id
                         ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
                     ) - 1 AS previous_solves,
-                    -- RANK: the solves strictly before in (solved, tracked) - a tie is not before it (the live rule)
-                    RANK() OVER (
-                        PARTITION BY pst.player_id
-                        ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at
-                    ) - 1 AS solo_solves
+                    {$soloSolves} AS solo_solves
                 FROM puzzle_solving_time pst
                 JOIN puzzle p ON p.id = pst.puzzle_id
                 WHERE pst.puzzling_type = 'solo'

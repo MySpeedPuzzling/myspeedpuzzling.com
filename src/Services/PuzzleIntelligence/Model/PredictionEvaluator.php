@@ -416,7 +416,8 @@ final readonly class PredictionEvaluator
             /** @var array<int, float> $fitted */
             $shifts = $fitted;
         });
-        $variants = ['v9 (daily parts)' => CandidateFeatures::kept()];
+        // Every part (a part moved to CandidateFeatures::NOT_KEPT stays measurable), the daily fit's, each one less
+        $variants = ['v9 all parts' => CandidateFeatures::all(), 'v9 (daily parts)' => CandidateFeatures::kept()];
 
         foreach ($parts as $name) {
             $variants['v9 without ' . $name] = CandidateFeatures::without([...CandidateFeatures::NOT_KEPT, $name]);

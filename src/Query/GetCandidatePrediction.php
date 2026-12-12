@@ -52,7 +52,7 @@ readonly final class GetCandidatePrediction
      * The candidate's prediction of an added time - and of a repeat also v8's and v9's, deferred (null without the fit's
      * v8 repeat model / v9 correction): [v7, v8, v9]; null = the candidate has no fit. v8 is a closure so that the caller
      * runs its extra statement (the first-try view) in a savepoint of its own: a failing v8 costs only v8's row, never
-     * v7's (SolvingTimePredictor); v9 is one more on v8's result (its inputs came with v7's statement - no statement of its
+     * v7's (SolvingTimePredictor); v9 is one more on v8's result (its inputs come with v8's statement - no statement of its
      * own), in a savepoint of its own too: a failing v9 costs only v9's row.
      *
      * @return null|array{0: SolvingTimePrediction, 1: null|Closure(): (null|SolvingTimePrediction), 2: null|Closure(SolvingTimePrediction): (null|SolvingTimePrediction)}
@@ -234,13 +234,11 @@ readonly final class GetCandidatePrediction
             'playerId' => $playerId,
             'puzzleId' => $puzzleId,
             'candidateModelVersion' => CandidatePredictionCalculator::MODEL_VERSION,
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ...self::momentParams($excludeTimeId, $before),
         ];
 
-        // The last solve: the personal prediction's rule (solo, not suspicious, not unboxed); v9's inputs (the player's
-        // solo and pair / team volume before the solve, the puzzle's brand unless it is secret) ride this statement
-        /** @var array{candidate_parameters: null|string, repeats: null|string, last_solved: null|string, pieces_count: null|int|string, repeat_solo_solves: int|string, repeat_group_solves: int|string, repeat_brand_id: null|string}|false $row */
+        // The last solve: the personal prediction's rule (solo, not suspicious, not unboxed)
+        /** @var array{candidate_parameters: null|string, repeats: null|string, last_solved: null|string, pieces_count: null|int|string}|false $row */
         $row = $this->database->fetchAssociative('
             SELECT
                 (' . PredictionModelParametersProvider::CANDIDATE_SQL . ') AS candidate_parameters,
@@ -257,9 +255,7 @@ readonly final class GetCandidatePrediction
                         {$exclude}
                         {$beforeCondition}
                 ) AS last_solved,
-                (SELECT pieces_count FROM puzzle WHERE id = :puzzleId) AS pieces_count,
-                (SELECT CASE WHEN " . StatisticalInputsSql::NOT_SECRET . " THEN p.manufacturer_id END FROM puzzle p WHERE p.id = :puzzleId) AS repeat_brand_id,
-                " . StatisticalInputsSql::repeatVolumeColumns($excludeTimeId !== null, $before !== null) . "
+                (SELECT pieces_count FROM puzzle WHERE id = :puzzleId) AS pieces_count
         ", $params);
 
         $parameters = $row !== false ? PredictionModelParametersProvider::candidateFromJson($row['candidate_parameters']) : null;
@@ -272,21 +268,26 @@ readonly final class GetCandidatePrediction
         $spread = TimePredictionCalculator::playerSpread(RepeatResiduals::fromJson($row['repeats']));
         $window = $this->repeatOf($personal, $spread, (int) $row['pieces_count'], $gapDays, $parameters);
         $piecesCount = (int) $row['pieces_count'];
+        $previousSolves = (int) $personal->personalSolveCount;
+        // v9's inputs (the player's solo and pair / team volume before the solve) ride v8's one-puzzle statement (with the
+        // puzzle's masked brand) - only with the fit's v9 correction; v7's statement stays what it was
+        $withVolumes = $parameters->repeatCorrection !== null;
+        $viewRow = null;
         // v8: the first-try view as of now (a live add is solved today or yesterday - the stored evidence is now's)
         $skill = $parameters->repeatSkill !== null
-            ? function () use ($personal, $playerId, $puzzleId, $spread, $piecesCount, $gapDays, $parameters): null|SolvingTimePrediction {
-                $result = $this->skillRepeatOf($personal, $this->firstTryRow($playerId, $puzzleId), $spread, $piecesCount, $gapDays, (int) $personal->personalSolveCount, $parameters);
+            ? function () use ($personal, $playerId, $puzzleId, $spread, $piecesCount, $gapDays, $previousSolves, $parameters, $withVolumes, $excludeTimeId, $before, &$viewRow): null|SolvingTimePrediction {
+                $viewRow = $this->firstTryRow($playerId, $puzzleId, withRepeatVolumes: $withVolumes, excludeTimeId: $withVolumes ? $excludeTimeId : null, before: $withVolumes ? $before : null);
+                $result = $this->skillRepeatOf($personal, $viewRow, $spread, $piecesCount, $gapDays, $previousSolves, $parameters);
 
                 return $result !== null ? SolvingTimePrediction::predicted($result, TimePredictionSource::Live, CandidatePredictionCalculator::REPEAT_SKILL_VERSION) : null;
             }
             : null;
 
-        // v9: v8's repeat corrected - pure, from this statement's inputs
-        $previousSolves = (int) $personal->personalSolveCount;
-        $corrected = $skill !== null && $parameters->repeatCorrection !== null
-            ? function (SolvingTimePrediction $skillRepeat) use ($row, $spread, $piecesCount, $gapDays, $previousSolves, $parameters): null|SolvingTimePrediction {
+        // v9: v8's repeat corrected - pure, from v8's statement's row (no statement of its own)
+        $corrected = $skill !== null && $withVolumes
+            ? function (SolvingTimePrediction $skillRepeat) use ($spread, $piecesCount, $gapDays, $previousSolves, $parameters, &$viewRow): null|SolvingTimePrediction {
                 $result = $skillRepeat->result !== null
-                    ? $this->correctedRepeatOf($skillRepeat->result, $row, $spread, $piecesCount, $gapDays, $previousSolves, $parameters)
+                    ? $this->correctedRepeatOf($skillRepeat->result, $viewRow, $spread, $piecesCount, $gapDays, $previousSolves, $parameters)
                     : null;
 
                 return $result !== null ? SolvingTimePrediction::predicted($result, TimePredictionSource::Live, CandidatePredictionCalculator::CORRECTED_REPEAT_VERSION) : null;

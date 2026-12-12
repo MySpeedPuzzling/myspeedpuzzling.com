@@ -175,6 +175,8 @@ async function run(scenario) {
 
     if (scenario.name === 'reconnect') {
         await mount();
+        tomSelect().setValue(ROUND_B);
+        await wait(5);
         const element = document.querySelector('[data-controller="hidden-until"]');
         const parent = element.parentNode;
         parent.removeChild(element);
@@ -184,6 +186,9 @@ async function run(scenario) {
         await wait(30);
         facts.picker = tomSelect() !== null;
         facts.wrappers = document.querySelectorAll('.ts-wrapper').length;
+        facts.valueAfter = tomSelect()?.getValue() ?? null;
+        facts.shownAfter = document.querySelector('.ts-control .item .h6')?.textContent ?? null;
+        facts.posted = posted();
     }
 
     return facts;

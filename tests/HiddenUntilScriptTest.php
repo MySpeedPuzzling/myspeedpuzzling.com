@@ -79,13 +79,16 @@ final class HiddenUntilScriptTest extends TestCase
         self::assertSame(self::ROUND_B, self::posted($facts, 'round'));
     }
 
-    public function testAReconnectBuildsOnePickerAgain(): void
+    public function testAReconnectBuildsOnePickerAgainWithThePickKept(): void
     {
         $facts = $this->scenario(['name' => 'reconnect']);
 
         self::assertTrue($facts['restored'], 'disconnect gives the plain select back (Turbo cache)');
         self::assertTrue($facts['picker']);
         self::assertSame(1, $facts['wrappers']);
+        self::assertSame(self::ROUND_B, $facts['valueAfter'], 'the round picked before the page was cached stays picked');
+        self::assertSame('Final', $facts['shownAfter']);
+        self::assertSame(self::ROUND_B, self::posted($facts, 'round'));
     }
 
     /**

@@ -43,10 +43,25 @@ export default class extends Controller {
     disconnect() {
         this.form?.removeEventListener('submit', this.checkChosen, true);
 
-        // Turbo caches the page: the plain select goes back, connect() builds the picker again
+        // A cached page (Turbo, the apps): the plain select goes back - holding the round picked meanwhile, which
+        // destroy() alone would drop (it restores the select as it was built) - and connect() builds the picker again
         if (this.tomSelect) {
+            const value = this.tomSelect.getValue();
             this.tomSelect.destroy();
             this.tomSelect = null;
+
+            if (typeof value === 'string' && value !== '') {
+                let option = Array.from(this.roundTarget.options).find((candidate) => candidate.value === value);
+
+                if (!option) {
+                    option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = this.roundLabelTarget.value || value;
+                    this.roundTarget.appendChild(option);
+                }
+
+                this.roundTarget.value = value;
+            }
         }
     }
 
@@ -255,13 +270,12 @@ export default class extends Controller {
         const optgroups = (Array.isArray(answer.optgroups) ? answer.optgroups : [])
             .filter((optgroup) => optgroup && typeof optgroup.value === 'string');
 
-        // The list's own option replaces the page's (a refused submit's words); a round no longer listed stays, so the
-        // server's message is about it
-        // (TomSelect reads no <option> of its own once it is handed a list - the kept one joins the list as words)
+        // The list's own card stands for a round the page already has (a refused submit's words); a round no longer
+        // listed stays as words, so the server's message is about it. TomSelect reads no <option> of its own once it is
+        // handed a list, so the kept one joins the list - the page's <option>s stay as they are: destroy() puts the
+        // select back as it was built, with the chosen round (a cached page restored in the apps keeps it)
         Array.from(this.roundTarget.options).forEach((option) => {
-            if (listed.has(option.value)) {
-                option.remove();
-            } else if (option.value !== '') {
+            if (option.value !== '' && !listed.has(option.value)) {
                 options.push({ value: option.value, card: '', label: option.textContent, keywords: '' });
             }
         });
@@ -300,6 +314,12 @@ export default class extends Controller {
                 },
             });
         } catch {
+            // Half built: the plain select back as it was (the chosen round is still its value)
+            try {
+                this.roundTarget.tomselect?.destroy();
+            } catch {
+                // nothing more to undo
+            }
             this.tomSelect = null;
 
             return false;

@@ -5,18 +5,28 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\HiddenResults;
 
 use DateTimeImmutable;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Exceptions\HiddenResultNotFound;
 use SpeedPuzzling\Web\Exceptions\HiddenResultRefused;
 use SpeedPuzzling\Web\Exceptions\InvalidPiecesPlaced;
+use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
+use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\EditHiddenResult;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
+use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\FirstTryResolution;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
+use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -26,6 +36,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class EditHiddenResultHandlerTest extends KernelTestCase
 {
     use HiddenResultScenario;
+    use ReadsRoundAutomaticReveal;
 
     protected function setUp(): void
     {
@@ -171,6 +182,54 @@ final class EditHiddenResultHandlerTest extends KernelTestCase
         self::assertNotNull($row);
         self::assertSame('needs_attention', $row['status']);
         self::assertSame('1:09:00', $this->jsonOf($id)['time']);
+    }
+
+    public function testAnOrganiserEditsTheirResultOfASecretRoundPuzzleAndNobodyWhoMayNotSeeItDoes(): void
+    {
+        // P3 (§8): the organiser (PLAYER_REGULAR) saved their test of a round puzzle hidden until the reveal
+        $puzzleId = $this->secretRoundPuzzle();
+        $id = $this->saveHidden(puzzleId: $puzzleId);
+
+        $this->edit($id, time: '1:20:00', comment: 'Tested twice');
+
+        self::assertSame('1:20:00', $this->jsonOf($id)['time']);
+        self::assertSame('Tested twice', $this->jsonOf($id)['comment']);
+
+        // A tracker who may not see the puzzle (a puzzle made secret after the row was saved) changes nothing and does
+        // not learn it exists
+        $this->db()->executeStatement('UPDATE hidden_result SET player_id = :p WHERE id = :id', ['p' => PlayerFixture::PLAYER_PRIVATE, 'id' => $id]);
+
+        self::assertInstanceOf(PuzzleNotFound::class, $this->refusalOf(fn () => $this->edit($id, time: '1:30:00', playerId: PlayerFixture::PLAYER_PRIVATE)));
+        self::assertSame('1:20:00', $this->jsonOf($id)['time']);
+    }
+
+    private function secretRoundPuzzle(): string
+    {
+        $roundPuzzleId = Uuid::uuid7();
+
+        $this->bus()->dispatch(new AddPuzzleToCompetitionRound(
+            roundPuzzleId: $roundPuzzleId,
+            roundId: CompetitionApiFixture::ROUND_FUTURE,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            brand: ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+            puzzle: 'Organiser Test ' . substr($roundPuzzleId->toString(), -8),
+            piecesCount: 1000,
+            puzzlePhoto: null,
+            eans: EanList::fromStored(null),
+            brandCodes: BrandCodeList::fromStored(null),
+            hideUntilRoundStarts: true,
+            hideMode: PuzzleHideMode::Entirely,
+            shownAutomaticRevealAt: self::automaticRevealOf(CompetitionApiFixture::ROUND_FUTURE),
+        ));
+
+        $entityManager = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $entityManager->clear();
+        $roundPuzzle = $entityManager->find(CompetitionRoundPuzzle::class, $roundPuzzleId->toString());
+        self::assertNotNull($roundPuzzle);
+        $puzzleId = $roundPuzzle->puzzle->id->toString();
+        $entityManager->clear();
+
+        return $puzzleId;
     }
 
     private function edit(

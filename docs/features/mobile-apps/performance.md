@@ -72,10 +72,9 @@ Retainers found with heap snapshots (shortest paths from the GC roots to old `<b
 5. **`tabs_controller.js`** (the profile's tabs): a `hashchange` listener on `window` and a start timer never removed;
    now removed in `disconnect()`, `Tab.getOrCreateInstance()` instead of a new instance per show.
 6. **`datepicker_controller.js`** (on `<body>`): flatpickr's `resize` (window), `focus` and `touchstart` (document)
-   listeners stay until `destroy()`, never called. Now every picker built is in one module-wide list and a picker whose
-   field left the document is destroyed when any datepicker controller disconnects (a modal's own datepicker controller
-   rebuilds the page's fields, so the page's pickers can belong to it). A connect that finished loading flatpickr after
-   its page went builds nothing.
+   listeners stay until `destroy()`, which was never called. Fixed by #809 (landed on main while this was measured):
+   each controller builds only the fields inside its element and destroys them in `disconnect()`. The harness pins it
+   (no flatpickr listener left after the page went; a modal's own datepicker going leaves the page's picker).
 7. **lightGallery 2.7.2's fullscreen plugin** (`gallery_controller.js`): it listens on the document under a multi-line
    list of event names; `on()` splits by single spaces (the newline and indentation become "event names") and its
    `off()` matches none of them. The listeners - and blank "event names" in lightGallery's static registry - stayed

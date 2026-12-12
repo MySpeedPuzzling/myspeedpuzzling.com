@@ -248,16 +248,16 @@ const scenarios = {
         const built = first.querySelector('#day')._flatpickr !== undefined;
         const whileShown = { resize: count(window, 'resize') - before.resize, focus: count(document, 'focus') - before.focus };
 
-        // A modal with a datepicker controller of its own opens and closes on the page
+        // A modal with a datepicker controller and a field of its own opens and closes on the page
         const modal = document.createElement('div');
-        modal.innerHTML = '<div data-controller="datepicker"></div>';
+        modal.innerHTML = '<div data-controller="datepicker"><input id="modal-day" class="date-picker" type="text"></div>';
         const pagePicker = document.querySelector('#day')._flatpickr;
         document.body.append(modal);
-        // It builds the page's field again (it asks the whole document)
-        await until(() => document.querySelector('#day')._flatpickr !== pagePicker);
+        await until(() => modal.querySelector('#modal-day')._flatpickr !== undefined);
         modal.remove();
         await settle(50);
-        const pageFieldAfterModal = document.querySelector('#day')._flatpickr !== undefined;
+        const pageFieldAfterModal = document.querySelector('#day')._flatpickr === pagePicker
+            && document.querySelector('.flatpickr-calendar') !== null;
 
         await visit('<main>Next</main>', 'datepicker');
         await until(() => count(window, 'resize') === before.resize, 1000);
@@ -266,7 +266,6 @@ const scenarios = {
             built,
             whileShown,
             pageFieldAfterModal,
-            oldFieldDestroyed: first.querySelector('#day')._flatpickr === undefined,
             afterLeaving: { resize: count(window, 'resize') - before.resize, focus: count(document, 'focus') - before.focus, touchstart: count(document, 'touchstart') - before.touchstart },
         };
     },

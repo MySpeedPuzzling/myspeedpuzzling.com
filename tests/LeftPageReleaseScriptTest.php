@@ -75,7 +75,6 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertTrue($facts['built']);
         self::assertSame(['resize' => 1, 'focus' => 1], $facts['whileShown']);
         self::assertTrue($facts['pageFieldAfterModal'], 'a modal\'s datepicker going took the page\'s picker with it');
-        self::assertTrue($facts['oldFieldDestroyed']);
         self::assertSame(['resize' => 0, 'focus' => 0, 'touchstart' => 0], $facts['afterLeaving']);
     }
 

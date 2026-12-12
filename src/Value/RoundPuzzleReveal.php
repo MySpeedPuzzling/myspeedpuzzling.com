@@ -17,9 +17,11 @@ use DateTimeImmutable;
  * - Scheduled: at the organiser's own moment (also what "Reveal now" leaves behind), never moved by the round.
  * - Manual: not before the organiser clicks "Reveal now" - no moment at all.
  * - Stopwatch: when the round's stopwatch starts with "Reveal the puzzles" ticked (StartRoundStopwatch /
- *   ScheduleRoundStart) - no moment until then, like a manual reveal; the start writes its moment into reveal_at
- *   (CompetitionRoundPuzzle::revealAtStopwatchStart()), a countdown called off takes a moment still ahead back
- *   (withdrawStopwatchReveal()). A start without the tick (a test run) reveals nothing; a stopwatch never started with
+ *   ScheduleRoundStart), plus the round's optional stopwatch reveal delay
+ *   (competition_round.stopwatch_reveal_delay_minutes, 0 = at the start) - no moment until then, like a manual reveal;
+ *   the start writes start + delay into reveal_at (stopwatchRevealAt() -> CompetitionRoundPuzzle::revealAtStopwatchStart()),
+ *   and any cancel / stop / reset / new start while that moment is still ahead takes it back
+ *   (withdrawStopwatchReveal()) - a puzzle then waits for the next start with the tick, never comes out earlier. A start without the tick (a test run) reveals nothing; a stopwatch never started with
  *   it keeps the puzzle hidden until "Reveal now" - no fallback, a late reveal is harmless, an early one is not
  *   (docs/features/competitions-management/toolkit/A-round-formats.md §4).
  *
@@ -40,8 +42,16 @@ enum RoundPuzzleReveal: string
     public const int DEFAULT_DELAY_MINUTES = 10;
 
     /**
+     * A round's stopwatch reveal delay unless the organiser sets one: 0 = the puzzles come out at the stopwatch start, as
+     * before the delay existed - also the column's default, so every round of before (and one inserted by an older
+     * release) keeps revealing at the start. The same range as the automatic delay (isValidDelay()).
+     */
+    public const int DEFAULT_STOPWATCH_DELAY_MINUTES = 0;
+
+    /**
      * The longest round on record (minutes_limit 240) - "secret until the round is over" stays automatic for every round
-     * we know. A later reveal is not tied to the round's run any more: a scheduled one.
+     * we know. A later reveal is not tied to the round's run any more: a scheduled one. Also the longest stopwatch reveal
+     * delay.
      */
     public const int MAX_DELAY_MINUTES = 240;
 
@@ -72,6 +82,21 @@ enum RoundPuzzleReveal: string
         }
 
         return $roundStartsAt->add(new DateInterval(sprintf('PT%dM', $revealDelayMinutes)));
+    }
+
+    /**
+     * The moment a stopwatch start with "Reveal the puzzles" ticked writes into reveal_at: the start (now, the end of a
+     * countdown, or the resume moment) plus the round's stopwatch reveal delay
+     * (CompetitionRound::$stopwatchRevealDelayMinutes, 0 = at the start). Stored as it is computed - a later change of
+     * the delay never moves a moment already written (it is for the next start).
+     */
+    public static function stopwatchRevealAt(DateTimeImmutable $stopwatchStartsAt, int $stopwatchRevealDelayMinutes): DateTimeImmutable
+    {
+        if ($stopwatchRevealDelayMinutes < 0) {
+            throw new \InvalidArgumentException(sprintf('A reveal delay cannot be negative, %d given.', $stopwatchRevealDelayMinutes));
+        }
+
+        return $stopwatchStartsAt->add(new DateInterval(sprintf('PT%dM', $stopwatchRevealDelayMinutes)));
     }
 
     public static function isValidDelay(int $revealDelayMinutes): bool

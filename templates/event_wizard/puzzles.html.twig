@@ -70,6 +70,10 @@
                                     {{ form_widget(child) }}
                                     {% if child.vars.value == 'stopwatch' %}
                                         <div class="form-text mt-0 ms-4">{{ 'event_wizard.puzzle.reveal_stopwatch_help'|trans }}</div>
+                                        {#- Optional: the round's minutes after the stopwatch start (0 = right at the start) -#}
+                                        {% if form.stopwatchRevealDelayMinutes is defined %}
+                                            <div class="ms-4 mt-1" data-stopwatch-reveal-delay>{{ form_row(form.stopwatchRevealDelayMinutes, {row_attr: {class: 'mb-1'}}) }}</div>
+                                        {% endif %}
                                     {% elseif child.vars.value == 'manual' %}
                                         <div class="form-text mt-0 ms-4">{{ 'event_wizard.puzzle.reveal_manual_help'|trans }}</div>
                                     {% endif %}

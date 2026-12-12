@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Query\RoundUsesStopwatchReveal;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 
 /**
@@ -20,10 +21,14 @@ use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
  *   puzzles' lock order (SecretPuzzleHides::lockRoundsForChange() - the round, its secret puzzles, entity manager
  *   cleared); a round without one keeps today's statements but one cheap EXISTS. Read the clock after it.
  * - checkConfirmed() before anything changes: the list (and the stopwatch) the organiser saw is the one now.
- * - withdrawFuture() on every schedule, start, cancel, stop and reset: a reveal still ahead (a countdown with the tick)
- *   is taken back, so a moved or called-off countdown never reveals at its old moment. A moment that has passed is never
- *   taken back - a reset after a real start hides nothing again.
- * - revealAt() applies the tick at the start's moment, then resync() writes the puzzles' site-wide hide dates.
+ * - withdrawFuture() on every schedule, start, cancel, stop and reset: a reveal still ahead (a countdown with the tick,
+ *   or a real start still within the round's stopwatch reveal delay) is taken back, so a moved, called-off, paused or
+ *   reset start never reveals at its old moment - the puzzles wait for the next start with the tick (a resume with it
+ *   reveals at the resume + the delay: later, never earlier) or "Reveal now". A moment that has passed is never taken
+ *   back - a reset after the reveal hides nothing again.
+ * - revealAt() applies the tick: the start's moment plus the round's stopwatch reveal delay
+ *   (RoundPuzzleReveal::stopwatchRevealAt(), read from the locked round), then resync() writes the puzzles' site-wide
+ *   hide dates - so search, EAN, lists, puzzle pages and hidden results wait for start + delay too.
  * - withdrawBeforeRemoving() in every handler removing round puzzles (remove, set the list, delete a round, an event or
  *   a series): a reveal still ahead is taken back while the rows still exist.
  */
@@ -115,11 +120,14 @@ readonly final class RoundStopwatchReveal
     }
 
     /**
+     * @param DateTimeImmutable $stopwatchStartsAt the stopwatch's start (now, the countdown's end, the resume moment) -
+     *     the round's stopwatch reveal delay is added here, by RoundPuzzleReveal
      * @return array<string, Puzzle> the puzzles whose rows changed - re-sync them
      */
-    public function revealAt(CompetitionRound $round, DateTimeImmutable $moment): array
+    public function revealAt(CompetitionRound $round, DateTimeImmutable $stopwatchStartsAt): array
     {
         $changed = [];
+        $moment = RoundPuzzleReveal::stopwatchRevealAt($stopwatchStartsAt, $round->stopwatchRevealDelayMinutes);
 
         foreach ($round->roundPuzzles as $row) {
             if ($row->revealAtStopwatchStart($moment)) {

@@ -446,7 +446,14 @@ final class EventWizardPuzzlesController extends AbstractController
             $setUps[] = new SetUpEventWizardRound(
                 competitionId: $competitionId,
                 // Nothing of the round itself changes on this step - every field kept as it is under the lock
-                round: self::roundEdit($round, $competitionId, EditCompetitionRound::FIELDS),
+                round: self::roundEdit(
+                    $round,
+                    $competitionId,
+                    EditCompetitionRound::FIELDS,
+                    // The stopwatch reveal delay typed under "when I start the stopwatch" - for a round getting puzzles
+                    // revealed at its stopwatch start (empty = the round keeps its own)
+                    $reveal === RoundPuzzleReveal::Stopwatch && $puzzles !== [] ? $data->stopwatchRevealDelayMinutes : null,
+                ),
                 puzzles: $puzzles,
                 reveals: $reveals,
                 format: $format,
@@ -527,7 +534,7 @@ final class EventWizardPuzzlesController extends AbstractController
     /**
      * @param list<string> $keepFields
      */
-    private static function roundEdit(CompetitionRound $round, string $competitionId, array $keepFields): EditCompetitionRound
+    private static function roundEdit(CompetitionRound $round, string $competitionId, array $keepFields, null|int $stopwatchRevealDelayMinutes = null): EditCompetitionRound
     {
         return new EditCompetitionRound(
             roundId: $round->id->toString(),
@@ -541,6 +548,7 @@ final class EventWizardPuzzlesController extends AbstractController
             category: $round->category,
             resultsLink: $round->resultsLink,
             keepFields: $keepFields,
+            stopwatchRevealDelayMinutes: $stopwatchRevealDelayMinutes,
         );
     }
 

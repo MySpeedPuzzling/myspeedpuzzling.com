@@ -72,6 +72,8 @@
                                 {{ form_row(form.timezone) }}
                             {% endif %}
                             <div id="reveal-delay">{{ form_row(form.revealDelayMinutes) }}</div>
+                            {# The round's puzzles page and the stopwatch page link here #}
+                            <div id="stopwatch-reveal-delay">{{ form_row(form.stopwatchRevealDelayMinutes) }}</div>
                             <div class="row">
                                 <div class="col-12">{{ form_row(form.resultsLink) }}</div>
                                 {{ include('competition/_round_badge_field.html.twig') }}

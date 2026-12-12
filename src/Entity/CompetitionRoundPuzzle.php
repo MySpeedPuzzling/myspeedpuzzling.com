@@ -140,13 +140,14 @@ class CompetitionRoundPuzzle implements EntityWithEvents
 
     /**
      * The round's stopwatch starts (now, at a scheduled moment, or resumes) with "Reveal the puzzles" ticked: a row
-     * waiting for it (RoundPuzzleReveal::Stopwatch, no moment yet) is revealed at that moment - a moment ahead (a
-     * scheduled start) keeps it hidden until then. The mode stays `stopwatch`: reveal_at says when it came out. Re-sync
-     * the puzzle's site-wide hide dates afterwards (SecretPuzzleHides).
+     * waiting for it (RoundPuzzleReveal::Stopwatch, no moment yet) is revealed at $revealMoment - the start plus the
+     * round's stopwatch reveal delay, computed only by RoundPuzzleReveal::stopwatchRevealAt() (RoundStopwatchReveal). A
+     * moment ahead (a scheduled start, a delay) keeps it hidden until then. The mode stays `stopwatch`: reveal_at says
+     * when it came out. Re-sync the puzzle's site-wide hide dates afterwards (SecretPuzzleHides).
      *
      * @return bool whether the row was waiting for the start (and now has its moment)
      */
-    public function revealAtStopwatchStart(DateTimeImmutable $startMoment): bool
+    public function revealAtStopwatchStart(DateTimeImmutable $revealMoment): bool
     {
         if (
             $this->hideUntilRoundStarts === false
@@ -156,7 +157,7 @@ class CompetitionRoundPuzzle implements EntityWithEvents
             return false;
         }
 
-        $this->revealAt = $startMoment->setTimezone(new DateTimeZone('UTC'));
+        $this->revealAt = $revealMoment->setTimezone(new DateTimeZone('UTC'));
         $this->recordThat(new CompetitionRoundsChanged($this->round->competition->id));
 
         return true;
@@ -164,8 +165,9 @@ class CompetitionRoundPuzzle implements EntityWithEvents
 
     /**
      * A start with the tick whose moment is still ahead is called off or moved (cancel, stop or reset of a countdown, a
-     * new schedule, a new start): the row waits for the next start again. A moment already passed is never taken back -
-     * once out, never hidden again.
+     * new schedule, a new start - and a stop / pause / reset of a running stopwatch within the round's stopwatch reveal
+     * delay): the row waits for the next start with the tick again ("Reveal now" brings it out any time). A moment
+     * already passed is never taken back - once out, never hidden again.
      *
      * @return bool whether a moment was taken back
      */

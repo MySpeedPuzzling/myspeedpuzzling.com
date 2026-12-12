@@ -5,29 +5,40 @@
     stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds()).
     The box is UNTICKED on every load (round_stopwatch_reveal_controller.js unticks a restored form too): a test run
     reveals nothing, a forgotten tick leaves the puzzles hidden ("Reveal now" fixes it).
+    The round's stopwatch reveal delay (CompetitionRound::$stopwatchRevealDelayMinutes) > 0: the texts say the puzzles
+    come out that many minutes after the start; 0 renders exactly what the page said before the delay existed.
 #}
 {% set names = reveal|map(item => item.name)|join(', ') %}
 {% set waits_for_countdown = reveal|filter(item => item.previousRevealsAt is not null) is not empty %}
+{% set delay = round.stopwatchRevealDelayMinutes %}
+{% set pending_at = (reveal|filter(item => item.previousRevealsAt is not null)|first).previousRevealsAt|default(null) %}
 <div class="border rounded p-3 mb-3" data-stopwatch-reveal data-stopwatch-when="{{ start_phases|join(' ') }}" {{ phase not in start_phases ? 'hidden' }}>
     <div class="form-check mb-1">
         <input class="form-check-input" type="checkbox" id="round-stopwatch-reveal" data-round-stopwatch-reveal-target="checkbox" data-action="round-stopwatch-reveal#toggle">
-        <label class="form-check-label fw-semibold" for="round-stopwatch-reveal">{{ 'competition_toolkit.reveal_stopwatch.checkbox'|trans({'%count%': reveal|length}) }}</label>
+        <label class="form-check-label fw-semibold" for="round-stopwatch-reveal">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.checkbox' : 'competition_toolkit.reveal_stopwatch.checkbox')|trans({'%count%': reveal|length, '%minutes%': delay}) }}</label>
     </div>
     <ul class="small mb-1 ps-4">
         {% for item in reveal %}
             <li data-stopwatch-reveal-item>{{ item.name }} – <span class="text-muted">{{ ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
         {% endfor %}
     </ul>
-    <div class="form-text mt-0">{{ 'competition_toolkit.reveal_stopwatch.help'|trans }}</div>
+    <div class="form-text mt-0">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.help' : 'competition_toolkit.reveal_stopwatch.help')|trans({'%minutes%': delay}) }}</div>
 </div>
 
 {# A countdown: whether it reveals - it does only when it was started with the box ticked #}
 <p class="small mb-3" data-stopwatch-reveal-countdown data-stopwatch-when="scheduled" {{ phase != 'scheduled' ? 'hidden' }}>
-    <i class="bi bi-eye{{ waits_for_countdown ? '' : '-slash' }} me-1"></i>{{ (waits_for_countdown ? 'competition_toolkit.reveal_stopwatch.countdown_reveals' : 'competition_toolkit.reveal_stopwatch.countdown_reveals_nothing')|trans({'%puzzles%': names}) }}
+    <i class="bi bi-eye{{ waits_for_countdown ? '' : '-slash' }} me-1"></i>{{ (waits_for_countdown ? (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.countdown_reveals' : 'competition_toolkit.reveal_stopwatch.countdown_reveals') : 'competition_toolkit.reveal_stopwatch.countdown_reveals_nothing')|trans({'%puzzles%': names, '%minutes%': delay}) }}
 </p>
 
-{# Started without the tick: the puzzles wait - "Reveal now" on the round's puzzles page #}
-<div class="alert alert-warning py-2 mb-3" data-stopwatch-reveal-still-hidden data-stopwatch-when="running times_up" {{ phase != 'running' ? 'hidden' }}>
-    {{ 'competition_toolkit.reveal_stopwatch.still_hidden'|trans({'%puzzles%': names}) }}
-    <a href="{{ path('manage_round_puzzles', {roundId: round.id}) }}">{{ 'competition_toolkit.reveal_stopwatch.still_hidden_link'|trans }}</a>
-</div>
+{% if waits_for_countdown and delay > 0 and pending_at is not null %}
+    {# Started with the tick, within the delay: the moment is written - stop or reset before it and they stay hidden #}
+    <p class="small mb-3" data-stopwatch-reveal-delayed data-stopwatch-when="running times_up" {{ phase != 'running' ? 'hidden' }}>
+        <i class="bi bi-hourglass-split me-1"></i>{{ 'competition_toolkit.reveal_stopwatch.delayed.running'|trans({'%puzzles%': names, '%time%': zoned_datetime(pending_at, round.displayTimezone, round.timezoneAssumed)}) }}
+    </p>
+{% elseif not waits_for_countdown %}
+    {# Started without the tick: the puzzles wait - "Reveal now" on the round's puzzles page #}
+    <div class="alert alert-warning py-2 mb-3" data-stopwatch-reveal-still-hidden data-stopwatch-when="running times_up" {{ phase != 'running' ? 'hidden' }}>
+        {{ 'competition_toolkit.reveal_stopwatch.still_hidden'|trans({'%puzzles%': names}) }}
+        <a href="{{ path('manage_round_puzzles', {roundId: round.id}) }}">{{ 'competition_toolkit.reveal_stopwatch.still_hidden_link'|trans }}</a>
+    </div>
+{% endif %}

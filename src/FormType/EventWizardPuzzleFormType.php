@@ -94,6 +94,26 @@ final class EventWizardPuzzleFormType extends AbstractType
             'expanded' => true,
         ]);
 
+        if ($options['stopwatch_reveal'] === true) {
+            // Rendered under the "when I start the stopwatch" choice - optional, 0 = right at the start
+            $builder->add('stopwatchRevealDelayMinutes', IntegerType::class, [
+                'label' => 'event_wizard.puzzle.stopwatch_reveal_delay',
+                'help' => 'event_wizard.puzzle.stopwatch_reveal_delay_help',
+                'help_translation_parameters' => ['%max%' => RoundPuzzleReveal::MAX_DELAY_MINUTES],
+                'required' => false,
+                'invalid_message' => 'competition_round_reveal_delay_range',
+                'invalid_message_parameters' => ['{{ min }}' => '0', '{{ max }}' => (string) RoundPuzzleReveal::MAX_DELAY_MINUTES],
+                'attr' => [
+                    'min' => 0,
+                    'max' => RoundPuzzleReveal::MAX_DELAY_MINUTES,
+                    'step' => 1,
+                    'inputmode' => 'numeric',
+                    'placeholder' => '0',
+                    'class' => 'w-auto',
+                ],
+            ]);
+        }
+
         // "Add another puzzle": saved, then this step again; "Finish later": saved, then the draft's page
         $builder->add('another', SubmitType::class, [
             'label' => 'event_wizard.puzzle.add_another',

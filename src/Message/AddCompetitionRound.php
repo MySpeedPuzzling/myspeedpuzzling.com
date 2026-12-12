@@ -31,6 +31,9 @@ readonly final class AddCompetitionRound
         public null|int $teamSize = null,
         // false = only the day is known, $startsAt is noon of it (CompetitionRound::$startTimeKnown)
         public bool $startTimeKnown = true,
+        // Minutes after the stopwatch start with "Reveal the puzzles" ticked when the round's secret puzzles with a
+        // stopwatch reveal come out (RoundPuzzleReveal::stopwatchRevealAt()) - 0 = at the start
+        public int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
     ) {
     }
 }

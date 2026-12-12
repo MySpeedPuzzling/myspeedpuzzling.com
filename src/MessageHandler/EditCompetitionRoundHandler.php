@@ -73,6 +73,10 @@ readonly final class EditCompetitionRoundHandler
         $category = $keep('category') ? $round->category : $message->category;
         // Null = the round's delay as it is now, under the lock
         $revealDelayMinutes = $message->revealDelayMinutes ?? $round->revealDelayMinutes;
+        // Null = the round's stopwatch reveal delay as it is now, under the lock. No confirmation: it is read by the next
+        // stopwatch start only (and that start's confirmation names it - SecretRevealPreview::stopwatchStartHash()), a
+        // reveal moment already written never moves
+        $stopwatchRevealDelayMinutes = $message->stopwatchRevealDelayMinutes ?? $round->stopwatchRevealDelayMinutes;
 
         // Official results and qualified marks belong to the round's kind of entries (people or pairs/teams) - checked
         // before anything changes
@@ -87,6 +91,7 @@ readonly final class EditCompetitionRoundHandler
         }
 
         RoundPuzzleReveal::assertValidDelay($revealDelayMinutes);
+        RoundPuzzleReveal::assertValidDelay($stopwatchRevealDelayMinutes);
 
         // The round's format (competition toolkit A2) - only when the caller sends one; checked before anything changes:
         // K within the round's puzzles, and a round using online timing stays "one result for the round" (its compete
@@ -163,6 +168,7 @@ readonly final class EditCompetitionRoundHandler
             startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : true,
         );
         $round->changeRevealDelay($revealDelayMinutes);
+        $round->changeStopwatchRevealDelay($stopwatchRevealDelayMinutes);
 
         // The organiser saved the time limit themselves - one a player typed is theirs from now on
         // (unfinished-results-plan.md "Typed time limit"); a kept limit stays as it came

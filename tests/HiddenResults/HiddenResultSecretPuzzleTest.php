@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
@@ -21,9 +22,11 @@ use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
+use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\MessageHandler\ReleaseHiddenResultWhenDueHandler;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -33,6 +36,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\HiddenResultReleaseOutcome;
+use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -141,6 +145,52 @@ final class HiddenResultSecretPuzzleTest extends WebTestCase
         self::assertNull($this->hiddenRow($id));
         self::assertNotNull($this->resultRow($id));
         self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM notification WHERE type = 'HiddenResultShown' AND target_solving_time_id = :t", ['t' => $id]));
+    }
+
+    /**
+     * A stopwatch reveal with the round's delay (A-round-formats.md §4): the start with the tick writes start + delay, so
+     * a result saved hidden until a moment between the start and the reveal still waits - and is shown right after the
+     * delayed reveal, not at the start
+     */
+    public function testAStopwatchRevealWithADelayShowsItAfterTheDelayNotAtTheStart(): void
+    {
+        [$puzzleId] = $this->secretPuzzle(RoundPuzzleReveal::Stopwatch);
+        self::assertNull($this->revealOf($puzzleId), 'No moment before the start');
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $round = $entityManager->find(CompetitionRound::class, CompetitionApiFixture::ROUND_FUTURE);
+        self::assertNotNull($round);
+        $round->changeStopwatchRevealDelay(10);
+        $entityManager->flush();
+        $revealed = self::getContainer()->get(SecretRevealPreview::class)->byStopwatchStart($round);
+        $hash = SecretRevealPreview::stopwatchStartHash($revealed, $round);
+        $entityManager->clear();
+
+        $start = $this->clock()->now();
+        $this->bus()->dispatch(new StartRoundStopwatch(CompetitionApiFixture::ROUND_FUTURE, revealPuzzles: true, revealListHash: $hash));
+        $entityManager->clear();
+
+        $revealsAt = $this->revealOf($puzzleId);
+        self::assertNotNull($revealsAt);
+        self::assertSame($start->setTimestamp($start->getTimestamp())->modify('+10 minutes')->getTimestamp(), $revealsAt->getTimestamp());
+
+        // Hidden until 2 minutes after the start - the stopwatch runs, the puzzle is still secret
+        $now = $this->clock()->now();
+        $until = HiddenUntil::at($now->modify('+2 minutes'), 'Europe/Prague', $now);
+        $id = $this->saveHidden($until, playerId: self::ORGANISER, puzzleId: $puzzleId);
+
+        $this->moveClockTo($until->releaseAt->modify('+1 second'));
+        $this->handleLiveMessage($id, $until->releaseAt);
+        self::assertSame('waiting', $this->hiddenRow($id)['status'] ?? null);
+        self::assertNull($this->resultRow($id));
+        self::assertSame(HiddenResultReleaseOutcome::WaitingForReveal, $this->release($id, evenIfNotDue: true));
+        $chained = $this->liveMessageOf($id, $revealsAt->modify('+1 second'));
+
+        $this->moveClockTo($revealsAt->modify('+1 second'));
+        $this->handle($chained);
+
+        self::assertNull($this->hiddenRow($id));
+        self::assertNotNull($this->resultRow($id));
     }
 
     public function testAMomentAfterTheRevealIsShownAtThatMoment(): void

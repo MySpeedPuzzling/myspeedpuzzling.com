@@ -125,6 +125,8 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         yield 'SQL: the delay times an interval' => ["cr.reveal_delay_minutes * INTERVAL '1 minute'"];
         yield 'SQL: an interval times the delay' => ["INTERVAL '1 minute' * cr.reveal_delay_minutes"];
         yield 'SQL: make_interval of the delay' => ['make_interval(mins => cr.reveal_delay_minutes)'];
+        yield 'SQL: the stopwatch delay concatenated into an interval' => ["crp.reveal_at + (cr.stopwatch_reveal_delay_minutes || ' minutes')::interval"];
+        yield 'SQL: the stopwatch delay times an interval' => ["cr.stopwatch_reveal_delay_minutes * INTERVAL '1 minute'"];
         // PHP
         yield 'PHP: modify a start' => ["\$round->startsAt->modify('+10 minutes')"];
         yield 'PHP: modify a start by the delay' => ["\$round->startsAt->modify(sprintf('+%s minutes', \$round->revealDelayMinutes))"];
@@ -141,6 +143,8 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
         yield 'PHP: a timestamp plus a constant' => ['$startsAt->getTimestamp() + 600'];
         yield 'PHP: a start set from a timestamp' => ['$startsAt->setTimestamp($t)'];
         yield 'PHP: the delay times 60' => ['$round->revealDelayMinutes * 60'];
+        yield 'PHP: the stopwatch delay times 60' => ['$now->getTimestamp() + $round->stopwatchRevealDelayMinutes * 60'];
+        yield 'PHP: the stopwatch delay concatenated into a modifier' => ["\$now->modify('+' . \$round->stopwatchRevealDelayMinutes . ' minutes')"];
         yield 'PHP: 60 times the delay' => ['60 * $round->revealDelayMinutes'];
         yield 'PHP: the delay concatenated into a modifier' => ["'+' . \$round->revealDelayMinutes . ' minutes'"];
         yield 'PHP: any moment + 10 minutes' => ["\$revealAt->modify('+10 minutes')"];
@@ -174,6 +178,7 @@ final class RoundRevealMomentComputedOnlyHereTest extends TestCase
     {
         yield 'PHP: a start formatted' => ["\$round->startsAt->format('c')"];
         yield 'PHP: the reveal through RoundPuzzleReveal' => ['RoundPuzzleReveal::automaticRevealAt($round->startsAt, $round->revealDelayMinutes)'];
+        yield 'PHP: the stopwatch reveal through RoundPuzzleReveal' => ['RoundPuzzleReveal::stopwatchRevealAt($stopwatchStartsAt, $round->stopwatchRevealDelayMinutes)'];
         yield 'PHP: the delay passed on' => ['$round->changeRevealDelay($message->revealDelayMinutes ?? $round->revealDelayMinutes);'];
         yield 'PHP: the delay compared' => ['if ($revealDelayMinutes !== $round->revealDelayMinutes) {'];
         yield 'PHP: the delay printed' => ["sprintf('reveal delay %d minutes -> %d', \$round->revealDelayMinutes, 10)"];

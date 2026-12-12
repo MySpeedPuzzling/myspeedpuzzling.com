@@ -46,6 +46,11 @@ final class CompetitionRoundFormData
         #[Assert\NotNull]
         #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
         public null|int $revealDelayMinutes = RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
+        // Minutes after the stopwatch start with "Reveal the puzzles" ticked when the round's secret puzzles with a
+        // stopwatch reveal come out (RoundPuzzleReveal::stopwatchRevealAt()) - 0 = at the start
+        #[Assert\NotNull]
+        #[Assert\Range(notInRangeMessage: 'competition_round_reveal_delay_range', min: 0, max: RoundPuzzleReveal::MAX_DELAY_MINUTES)]
+        public null|int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
         // How many people a team of a team round is expected to have (CompetitionRound::$teamSize) - a hint for the
         // participants sheet, never a limit. Null = not set. Checked for team rounds only: the handlers ignore it for
         // solo and pair rounds (a round changed to one loses it), and a number left in the field hidden for another
@@ -96,6 +101,7 @@ final class CompetitionRoundFormData
         $data->category = $round->category;
         $data->resultsLink = $round->resultsLink;
         $data->revealDelayMinutes = $round->revealDelayMinutes;
+        $data->stopwatchRevealDelayMinutes = $round->stopwatchRevealDelayMinutes;
         // The stored size only - a guess is the field's placeholder (CompetitionRoundFormType `team_size_guess`), so an
         // untouched form stores nothing
         $data->teamSize = $round->teamSize;

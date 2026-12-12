@@ -39,6 +39,8 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
  * (`sharedWithRounds`).
  *
  * `revealDelayMinutes` (default 10): minutes after the start when its secret puzzles with an automatic reveal come out.
+ * `stopwatchRevealDelayMinutes` (default 0): minutes after the stopwatch start with "Reveal the puzzles" ticked when its
+ * secret puzzles with a stopwatch reveal come out.
  */
 final class CreateCompetitionRoundController extends AbstractController
 {
@@ -87,7 +89,7 @@ final class CreateCompetitionRoundController extends AbstractController
         $input->addViolations($this->validator->validate($data));
         $input->throwIfInvalid();
 
-        assert($data->name !== null && $data->minutesLimit !== null && $startsAt !== null && $data->timezone !== null && $data->revealDelayMinutes !== null);
+        assert($data->name !== null && $data->minutesLimit !== null && $startsAt !== null && $data->timezone !== null && $data->revealDelayMinutes !== null && $data->stopwatchRevealDelayMinutes !== null);
 
         if ($puzzleIds !== null && $puzzleIds !== []) {
             $puzzles = $this->getAdminPuzzles->byIds($puzzleIds);
@@ -124,6 +126,7 @@ final class CreateCompetitionRoundController extends AbstractController
             resultsLink: $data->resultsLink,
             revealDelayMinutes: $data->revealDelayMinutes,
             teamSize: $data->teamSize,
+            stopwatchRevealDelayMinutes: $data->stopwatchRevealDelayMinutes,
         );
 
         // The round and its puzzles in one transaction (AddCompetitionRoundWithPuzzlesHandler dispatches both inside its

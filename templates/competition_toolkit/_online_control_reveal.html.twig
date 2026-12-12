@@ -4,20 +4,22 @@
     online_control_controller.js sends `reveal=1` + `reveal_hash` with "Start in 10 s" / "Start at" when ticked (after a
     confirm). The list lives in the page only - never in the control state or the public stopwatch topic.
     Variables: reveal (SecretRevealPreview::byStopwatchStart()), reveal_hash, status (the round's screen),
-    stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds())
+    stopwatch_reveal_unboxed (optional: puzzle ids whose picture waits for the results - SecretRevealPreview::unboxedPuzzleIds()),
+    round (the CompetitionRound - its stopwatch reveal delay > 0 changes the texts; 0 renders them as before)
 #}
+{% set delay = round.stopwatchRevealDelayMinutes %}
 <div class="border rounded p-3 mb-3" data-online-control-when="waiting" data-online-control-reveal {{ status != 'waiting' ? 'hidden' }}>
     <div class="form-check mb-1">
         <input class="form-check-input" type="checkbox" id="online-control-reveal" autocomplete="off"
                data-online-control-target="revealCheckbox"
                data-reveal-hash="{{ reveal_hash }}"
-               data-reveal-confirm="{{ 'competition_toolkit.reveal_stopwatch.confirm'|trans({'%count%': reveal|length}) }}">
-        <label class="form-check-label fw-semibold" for="online-control-reveal">{{ 'competition_toolkit.reveal_stopwatch.checkbox'|trans({'%count%': reveal|length}) }}</label>
+               data-reveal-confirm="{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.confirm' : 'competition_toolkit.reveal_stopwatch.confirm')|trans({'%count%': reveal|length, '%minutes%': delay}) }}">
+        <label class="form-check-label fw-semibold" for="online-control-reveal">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.checkbox' : 'competition_toolkit.reveal_stopwatch.checkbox')|trans({'%count%': reveal|length, '%minutes%': delay}) }}</label>
     </div>
     <ul class="small mb-1 ps-4">
         {% for item in reveal %}
             <li>{{ item.name }} – <span class="text-muted">{{ ((item.id in stopwatch_reveal_unboxed|default([]) ? 'competition_toolkit.reveal_stopwatch.scope_unboxed.' : 'competition_toolkit.reveal_stopwatch.scope.') ~ item.scope)|trans }}</span></li>
         {% endfor %}
     </ul>
-    <div class="form-text mt-0">{{ 'competition_toolkit.reveal_stopwatch.help'|trans }}</div>
+    <div class="form-text mt-0">{{ (delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.help' : 'competition_toolkit.reveal_stopwatch.help')|trans({'%minutes%': delay}) }}</div>
 </div>

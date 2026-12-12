@@ -550,6 +550,54 @@ final class RoundsInternalApiTest extends WebTestCase
         self::assertSame(RoundPuzzleReveal::MAX_DELAY_MINUTES, $patched['revealDelayMinutes']);
     }
 
+    /**
+     * The reveal at the stopwatch start's own delay: 0 when left out, 0..240 whole minutes on create and PATCH, read
+     * back on every answer; it needs no confirmReveal (read by the next stopwatch start only)
+     */
+    public function testTheStopwatchRevealDelayIsOptionalAndWholeMinutesFromZeroToMax(): void
+    {
+        $browser = self::createClient();
+
+        $created = $this->createRound($browser, ['name' => 'Stopwatch Default Round']);
+        self::assertSame(0, $created['stopwatchRevealDelayMinutes']);
+        self::assertSame(RoundPuzzleReveal::DEFAULT_DELAY_MINUTES, $created['revealDelayMinutes']);
+
+        $delayed = $this->createRound($browser, ['name' => 'Stopwatch Delayed Round', 'stopwatchRevealDelayMinutes' => 7]);
+        self::assertSame(7, $delayed['stopwatchRevealDelayMinutes']);
+        $roundId = self::string($delayed['roundId']);
+
+        foreach ([-1, RoundPuzzleReveal::MAX_DELAY_MINUTES + 1, 2.5, '10', null] as $invalid) {
+            $answer = self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . CompetitionFixture::COMPETITION_WJPC_2024 . '/rounds', [
+                'name' => 'Invalid Stopwatch Delay Round',
+                'startsAt' => '2026-01-10T10:00:00Z',
+                'minutesLimit' => 60,
+                'stopwatchRevealDelayMinutes' => $invalid,
+            ]);
+            self::assertResponseStatusCodeSame(400, var_export($invalid, true));
+            self::assertIsArray($answer['errors']);
+            self::assertArrayHasKey('stopwatchRevealDelayMinutes', $answer['errors'], var_export($invalid, true));
+
+            $answer = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['stopwatchRevealDelayMinutes' => $invalid]);
+            self::assertResponseStatusCodeSame(400, var_export($invalid, true));
+            self::assertIsArray($answer['errors']);
+            self::assertArrayHasKey('stopwatchRevealDelayMinutes', $answer['errors'], var_export($invalid, true));
+        }
+
+        // A PATCH leaving it out keeps it
+        $renamed = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['name' => 'Stopwatch Delayed Final']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(7, $renamed['stopwatchRevealDelayMinutes']);
+
+        $patched = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['stopwatchRevealDelayMinutes' => RoundPuzzleReveal::MAX_DELAY_MINUTES]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(RoundPuzzleReveal::MAX_DELAY_MINUTES, $patched['stopwatchRevealDelayMinutes']);
+        self::assertSame(RoundPuzzleReveal::MAX_DELAY_MINUTES, self::round($browser, $roundId)['stopwatchRevealDelayMinutes']);
+
+        $zero = self::callInternalApi($browser, 'PATCH', '/internal-api/rounds/' . $roundId, ['stopwatchRevealDelayMinutes' => 0]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $zero['stopwatchRevealDelayMinutes']);
+    }
+
     public function testAShorterRevealDelayNeedsConfirmReveal(): void
     {
         $browser = self::createClient();

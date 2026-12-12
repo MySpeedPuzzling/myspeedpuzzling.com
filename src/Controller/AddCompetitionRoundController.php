@@ -80,6 +80,7 @@ final class AddCompetitionRoundController extends AbstractController
             assert($data->minutesLimit !== null);
             assert($data->timezone !== null);
             assert($data->revealDelayMinutes !== null);
+            assert($data->stopwatchRevealDelayMinutes !== null);
 
             try {
                 $startsAt = $data->startsAtInstant($singleDay);
@@ -112,6 +113,7 @@ final class AddCompetitionRoundController extends AbstractController
                 revealDelayMinutes: $data->revealDelayMinutes,
                 // Ignored for solo and pair rounds (AddCompetitionRoundHandler)
                 teamSize: $data->teamSize,
+                stopwatchRevealDelayMinutes: $data->stopwatchRevealDelayMinutes,
             ));
 
             // After the commit: a display following "the current round" may pick the new one (competition toolkit D5)

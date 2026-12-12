@@ -56,6 +56,26 @@ final class EventWizardPuzzlesFormType extends AbstractType
             'choice_label' => static fn (RoundPuzzleReveal $reveal): string => 'event_wizard.puzzles.reveal_' . $reveal->value,
             'expanded' => true,
         ]);
+        if ($options['stopwatch_reveal'] === true) {
+            // Rendered under the "when I start the stopwatch" choice - optional, 0 = right at the start
+            $builder->add('stopwatchRevealDelayMinutes', IntegerType::class, [
+                'label' => 'event_wizard.puzzle.stopwatch_reveal_delay',
+                'help' => 'event_wizard.puzzle.stopwatch_reveal_delay_help',
+                'help_translation_parameters' => ['%max%' => RoundPuzzleReveal::MAX_DELAY_MINUTES],
+                'required' => false,
+                'invalid_message' => 'competition_round_reveal_delay_range',
+                'invalid_message_parameters' => ['{{ min }}' => '0', '{{ max }}' => (string) RoundPuzzleReveal::MAX_DELAY_MINUTES],
+                'attr' => [
+                    'min' => 0,
+                    'max' => RoundPuzzleReveal::MAX_DELAY_MINUTES,
+                    'step' => 1,
+                    'inputmode' => 'numeric',
+                    'placeholder' => '0',
+                    'class' => 'w-auto',
+                ],
+            ]);
+        }
+
         $builder->add('hideMode', EnumType::class, [
             'class' => PuzzleHideMode::class,
             'label' => 'event_wizard.puzzle.hide_what',

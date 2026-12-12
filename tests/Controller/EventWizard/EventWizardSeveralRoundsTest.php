@@ -455,6 +455,8 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $this->submitGrid($crawler, [
             'secret' => '1',
             'revealMode' => 'stopwatch',
+            // The rounds getting a stopwatch puzzle take the delay; a round without one keeps its own (0)
+            'stopwatchRevealDelayMinutes' => '4',
         ], [
             $ids[0] => [[ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_01]],
             $ids[6] => [[ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_02]],
@@ -473,6 +475,8 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertNull($puzzles[0]['reveal_at']);
         // The row's override: not secret
         self::assertFalse($puzzles[1]['hide_until_round_starts']);
+        self::assertSame(4, $this->database()->fetchOne('SELECT stopwatch_reveal_delay_minutes FROM competition_round WHERE id = :id', ['id' => $ids[0]]));
+        self::assertSame(0, $this->database()->fetchOne('SELECT stopwatch_reveal_delay_minutes FROM competition_round WHERE id = :id', ['id' => $ids[6]]));
 
         // Five rounds left for later: resuming comes back to the grid
         $this->browser->request('GET', '/en/new-event/' . $competitionId);
@@ -481,7 +485,7 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertResponseIsSuccessful();
         self::assertCount(7, $crawler->filter('[data-event-wizard-review-round]'));
-        self::assertStringContainsString('revealed when you start the stopwatch', $crawler->filter('[data-event-wizard-review-rounds]')->text());
+        self::assertStringContainsString('revealed 4 min after you start the stopwatch', $crawler->filter('[data-event-wizard-review-rounds]')->text());
         self::assertCount(5, $crawler->filter('[data-event-wizard-review-puzzle-later]'));
         self::assertCount(2, $crawler->filter('[data-event-wizard-review-toolkit] .ci-arrow-right'));
 

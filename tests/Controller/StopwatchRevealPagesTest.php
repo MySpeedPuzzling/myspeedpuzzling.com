@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
@@ -200,6 +201,48 @@ final class StopwatchRevealPagesTest extends WebTestCase
         self::assertStringContainsString('until the stopwatch starts', $page->filter('#round-puzzle-' . $roundPuzzleId . ' [data-reveal-status]')->text());
         $stopwatchPage = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
         self::assertCount(1, $stopwatchPage->filter('[data-stopwatch-reveal] input[type="checkbox"]'));
+    }
+
+    /**
+     * The round's stopwatch reveal delay on the organiser's pages: the checkbox and its confirm name the minutes, the
+     * puzzles page names them next to the option (with the link to the round form), and within the delay after a ticked
+     * start the stopwatch page says when they come out - never "started without Reveal"
+     */
+    public function testTheDelayIsNamedOnThePagesAndWithinItNothingSaysTheTickWasMissing(): void
+    {
+        $roundPuzzleId = $this->stopwatchSecret();
+
+        // 0: the option says "right at the start" and offers the round's delay
+        $page = $this->browser->request('GET', '/en/manage-round-puzzles/' . self::ROUND);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Right at the start.', $page->filter('#round-puzzle-' . $roundPuzzleId . ' [data-stopwatch-reveal-delay]')->text());
+        self::assertStringEndsWith('#stopwatch-reveal-delay', (string) $page->filter('#round-puzzle-' . $roundPuzzleId . ' [data-change-stopwatch-reveal-delay]')->attr('href'));
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $round = $entityManager->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        $round->changeStopwatchRevealDelay(10);
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $page = $this->browser->request('GET', '/en/manage-round-puzzles/' . self::ROUND);
+        self::assertStringContainsString('10 minutes after the start', $page->filter('#round-puzzle-' . $roundPuzzleId . ' [data-stopwatch-reveal-delay]')->text());
+        self::assertStringContainsString('10 min after the round\'s stopwatch starts', $page->filter('#reveal-stopwatch-' . $roundPuzzleId)->ancestors()->first()->text());
+
+        $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
+        self::assertStringContainsString('Reveal the puzzle 10 min after the stopwatch starts', $page->filter('[data-stopwatch-reveal]')->text());
+        self::assertStringContainsString('10 min after the start', (string) $page->filter('[data-round-stopwatch-reveal-confirm-value]')->attr('data-round-stopwatch-reveal-confirm-value'));
+
+        $this->post('/en/start-round-stopwatch/' . self::ROUND, ['_token' => 'csrf-token', 'reveal' => '1', 'reveal_hash' => $this->shownHash()]);
+        self::assertResponseRedirects('/en/round-stopwatch/' . self::ROUND);
+        self::assertNotNull($this->revealAt($roundPuzzleId));
+
+        $page = $this->browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND);
+        self::assertStringContainsString(self::SECRET_NAME, $page->filter('[data-stopwatch-reveal-delayed]')->text());
+        self::assertCount(0, $page->filter('[data-stopwatch-reveal-still-hidden]'));
+
+        $page = $this->browser->request('GET', '/en/manage-round-puzzles/' . self::ROUND);
+        self::assertCount(0, $page->filter('#round-puzzle-' . $roundPuzzleId . ' [data-stopwatch-reveal-missed]'));
     }
 
     private function secret(): string

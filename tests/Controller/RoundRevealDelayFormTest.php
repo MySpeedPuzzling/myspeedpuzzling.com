@@ -100,6 +100,55 @@ final class RoundRevealDelayFormTest extends WebTestCase
         self::assertSame(240, $this->round($roundId)->revealDelayMinutes);
     }
 
+    /**
+     * The reveal at the stopwatch start's own delay (A-round-formats.md §4): optional, 0 by default (= at the start, as
+     * before), whole minutes 0..240 on both forms, kept by a form without the field
+     */
+    public function testTheRoundFormsAskForTheStopwatchRevealDelay(): void
+    {
+        $browser = $this->organiser();
+        $field = 'competition_round_form[stopwatchRevealDelayMinutes]';
+
+        $crawler = $browser->request('GET', self::ADD_URL);
+        $this->assertResponseIsSuccessful();
+        $input = $crawler->filter('#stopwatch-reveal-delay input[name="' . $field . '"]');
+        self::assertCount(1, $input);
+        self::assertSame('0', $input->attr('value'));
+        self::assertSame('0', $input->attr('min'));
+        self::assertSame((string) RoundPuzzleReveal::MAX_DELAY_MINUTES, $input->attr('max'));
+
+        // Left at the default: at the start, the automatic delay untouched
+        $defaultRound = $this->round($this->addRound($browser, 'Stopwatch delay default'));
+        self::assertSame(0, $defaultRound->stopwatchRevealDelayMinutes);
+        self::assertSame(RoundPuzzleReveal::DEFAULT_DELAY_MINUTES, $defaultRound->revealDelayMinutes);
+
+        foreach (['-1', '241', '2.5', 'abc'] as $invalid) {
+            $browser->request('GET', self::ADD_URL);
+            $crawler = $browser->submitForm('Add Round', $this->roundFields('Stopwatch invalid ' . $invalid) + [$field => $invalid]);
+            $this->assertResponseStatusCodeSame(422);
+            self::assertStringContainsString('Enter whole minutes from 0 to 240.', $crawler->filter('#stopwatch-reveal-delay')->text(), $invalid);
+            self::assertNull($this->roundNamedOrNull('Stopwatch invalid ' . $invalid), $invalid);
+        }
+
+        $browser->request('GET', self::ADD_URL);
+        $browser->submitForm('Add Round', $this->roundFields('Stopwatch delay 5') + [$field => '5']);
+        $this->assertResponseRedirects(self::ROUNDS_URL);
+        $round = $this->roundNamedOrNull('Stopwatch delay 5');
+        self::assertNotNull($round);
+        self::assertSame(5, $round->stopwatchRevealDelayMinutes);
+        $roundId = $round->id->toString();
+
+        $crawler = $browser->request('GET', $this->editUrl($roundId));
+        self::assertSame('5', $crawler->filter('#stopwatch-reveal-delay input[name="' . $field . '"]')->attr('value'));
+        $browser->submitForm('Save Changes', [$field => '241']);
+        $this->assertResponseStatusCodeSame(422);
+        self::assertSame(5, $this->round($roundId)->stopwatchRevealDelayMinutes);
+
+        $browser->request('GET', $this->editUrl($roundId));
+        $browser->submitForm('Save Changes', [$field => '240']);
+        self::assertSame(240, $this->round($roundId)->stopwatchRevealDelayMinutes);
+    }
+
     public function testShorteningTheDelayOfARoundWithSecretPuzzlesNeedsAYes(): void
     {
         $browser = $this->organiser();

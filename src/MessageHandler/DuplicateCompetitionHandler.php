@@ -211,6 +211,7 @@ readonly final class DuplicateCompetitionHandler
             revealDelayMinutes: $round->revealDelayMinutes,
             teamSize: $round->teamSize,
             startTimeKnown: $round->startTimeKnown,
+            stopwatchRevealDelayMinutes: $round->stopwatchRevealDelayMinutes,
         );
 
         // "Unboxed" (world-series-rules.md §7) - the copy has no puzzles and no results yet, so nothing to re-sync

@@ -40,7 +40,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * The reveal on the stopwatch start (RoundPuzzleReveal::Stopwatch - docs/features/competitions-management/toolkit/
  * A-round-formats.md §4, R-review-and-plan.md §2.1): a start reveals only with the tick and for the list confirmed, a
  * test run reveals nothing, a moved or called-off countdown never reveals at its old moment, and nothing once out is
- * hidden again. The puzzle's site-wide hide dates (SecretPuzzleHides) follow every step.
+ * hidden again. The puzzle's site-wide hide dates (SecretPuzzleHides) follow every step. With the round's stopwatch
+ * reveal delay (CompetitionRound::$stopwatchRevealDelayMinutes) the start writes start + delay - never earlier - and a
+ * stop, pause, reset or cancel within the delay takes the moment back (0 = the tests above, unchanged).
  */
 final class StopwatchRevealTest extends KernelTestCase
 {
@@ -263,6 +265,156 @@ final class StopwatchRevealTest extends KernelTestCase
 
         $this->expectException(RoundStopwatchAlreadyStarted::class);
         $this->dispatch(new ChangeRoundPuzzleReveal($this->roundPuzzleId, PuzzleHideMode::Entirely, RoundPuzzleReveal::Stopwatch));
+    }
+
+    public function testADelayRevealsThatManyMinutesAfterTheStart(): void
+    {
+        $this->setStopwatchDelay(10);
+        $start = $this->clock->now();
+        $revealAt = $start->setTimestamp($start->getTimestamp())->modify('+10 minutes');
+
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+
+        self::assertSame('running', $this->stopwatchStatus());
+        self::assertSame($revealAt->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
+        // Search, EAN, lists and puzzle pages follow the site-wide date - start + delay too
+        self::assertSame($revealAt->format('Y-m-d H:i:s'), $this->row()['hide_until']);
+        self::assertSame('stopwatch', $this->row()['reveal_mode']);
+        self::assertFalse($this->visibleAt($start));
+        self::assertFalse($this->visibleAt($revealAt->modify('-1 second')));
+        self::assertTrue($this->visibleAt($revealAt));
+        // Every timer screen, overlay and competitor page refetches at that moment
+        self::assertSame($revealAt->getTimestamp() * 1000, self::getContainer()->get(RoundPuzzlesVisibleNow::class)->forRound(self::ROUND, $this->clock->now())->nextRevealAtMs);
+    }
+
+    public function testAScheduledStartWithADelayRevealsAfterTheCountdownAndTheDelay(): void
+    {
+        $this->setStopwatchDelay(5);
+        $startsAt = $this->wholeSecond('+10 minutes');
+
+        $this->schedule($startsAt, reveal: true);
+
+        self::assertSame($startsAt->modify('+5 minutes')->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
+        self::assertFalse($this->visibleAt($startsAt));
+        self::assertFalse($this->visibleAt($startsAt->modify('+5 minutes -1 second')));
+        self::assertTrue($this->visibleAt($startsAt->modify('+5 minutes')));
+    }
+
+    /**
+     * A pause (stop) within the delay takes the moment back - hidden until the next start with the tick, which reveals at
+     * the resume + the delay: later than the first start's moment, never earlier
+     */
+    public function testAPauseWithinTheDelayTakesTheRevealBackAndAResumeWithTheTickStartsTheDelayAgain(): void
+    {
+        $this->setStopwatchDelay(10);
+        $firstMoment = $this->wholeSecond('+10 minutes');
+
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+        $this->advance(180);
+        $this->dispatch(new StopRoundStopwatch(self::ROUND));
+
+        self::assertSame('stopped', $this->stopwatchStatus());
+        self::assertNull($this->row()['reveal_at']);
+        self::assertSame(self::NEVER, $this->row()['hide_until']);
+        self::assertFalse($this->visibleAt($firstMoment));
+
+        // A resume without the tick reveals nothing
+        $this->advance(60);
+        $this->dispatch(new StartRoundStopwatch(self::ROUND));
+        self::assertNull($this->row()['reveal_at']);
+        $this->dispatch(new StopRoundStopwatch(self::ROUND));
+
+        $this->advance(60);
+        $resumedAt = $this->wholeSecond('+0 seconds');
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+
+        self::assertSame($resumedAt->modify('+10 minutes')->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
+        self::assertSame($resumedAt->modify('+10 minutes')->format('Y-m-d H:i:s'), $this->row()['hide_until']);
+        self::assertFalse($this->visibleAt($firstMoment));
+    }
+
+    /**
+     * A false start: reset within the delay hides everything again; a reset after the delay hides nothing again
+     */
+    public function testAResetWithinTheDelayTakesTheRevealBackButNotAfterIt(): void
+    {
+        $this->setStopwatchDelay(10);
+
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+        $this->advance(599);
+        $this->dispatch(new ResetRoundStopwatch(self::ROUND, CompetitionApiFixture::COMPETITION_API));
+
+        self::assertNull($this->stopwatchStatus());
+        self::assertNull($this->row()['reveal_at']);
+        self::assertSame(self::NEVER, $this->row()['hide_until']);
+
+        $realStart = $this->wholeSecond('+0 seconds');
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+        $revealAt = $realStart->modify('+10 minutes');
+        $this->advance(601);
+        $this->dispatch(new ResetRoundStopwatch(self::ROUND, CompetitionApiFixture::COMPETITION_API));
+
+        self::assertSame($revealAt->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
+        self::assertSame($revealAt->format('Y-m-d H:i:s'), $this->row()['hide_until']);
+        self::assertTrue($this->visibleAt($this->clock->now()));
+    }
+
+    /**
+     * The confirmation names the delay: shortened meanwhile (10 -> 0), the start is refused - it would reveal earlier
+     * than the organiser said yes to
+     */
+    public function testAShortenedDelayAfterThePageWasShownStartsNothing(): void
+    {
+        $this->setStopwatchDelay(10);
+        $shownWithTen = $this->shownHash();
+        $this->setStopwatchDelay(0);
+
+        $this->expectRefused(RoundStopwatchRefusal::RevealChangedMeanwhile, fn () => $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $shownWithTen)));
+
+        self::assertNull($this->stopwatchStatus());
+        self::assertNull($this->row()['reveal_at']);
+    }
+
+    /**
+     * A delay changed after the start never moves the moment already written - it is for the next start
+     */
+    public function testADelayChangedAfterTheStartNeverMovesTheWrittenMoment(): void
+    {
+        $this->setStopwatchDelay(10);
+        $revealAt = $this->wholeSecond('+10 minutes');
+        $this->dispatch(new StartRoundStopwatch(self::ROUND, revealPuzzles: true, revealListHash: $this->shownHash()));
+
+        $this->setStopwatchDelay(0);
+
+        self::assertSame($revealAt->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
+        self::assertSame($revealAt->format('Y-m-d H:i:s'), $this->row()['hide_until']);
+        self::assertFalse($this->visibleAt($this->clock->now()));
+    }
+
+    /**
+     * The scope the organiser confirms is judged at start + delay, and a delay of 0 adds nothing to the confirmation
+     * (a page rendered before the delay existed still confirms)
+     */
+    public function testTheConfirmationOfDelayZeroIsTheOneFromBeforeTheDelayExisted(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $round = $entityManager->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        self::assertSame(0, $round->stopwatchRevealDelayMinutes);
+        $revealed = self::getContainer()->get(SecretRevealPreview::class)->byStopwatchStart($round);
+
+        self::assertSame(hash('sha256', implode('|', [SecretRevealPreview::hash($revealed), '', '', ''])), SecretRevealPreview::stopwatchStartHash($revealed, $round));
+    }
+
+    private function setStopwatchDelay(int $minutes): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $round = $entityManager->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        $round->changeStopwatchRevealDelay($minutes);
+        $entityManager->flush();
+        $entityManager->clear();
     }
 
     private function stopwatchSecretPuzzle(): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\SiteSearch;
 
 use SpeedPuzzling\Web\Results\SiteSearch\SiteSearchResults;
+use SpeedPuzzling\Web\Services\SearchQueryRecorder;
 use SpeedPuzzling\Web\Services\SiteSearch;
 use SpeedPuzzling\Web\Services\SiteSearchFavorites;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,6 +23,7 @@ final class SiteSearchController extends AbstractController
     public function __construct(
         readonly private SiteSearch $siteSearch,
         readonly private SiteSearchFavorites $favorites,
+        readonly private SearchQueryRecorder $searchQueryRecorder,
     ) {
     }
 
@@ -35,9 +37,15 @@ final class SiteSearchController extends AbstractController
     {
         $query = SiteSearch::normalize((string) $request->query->get('q', ''));
 
+        $results = $query !== '' ? $this->siteSearch->search($query, $request->getLocale(), SiteSearchResults::type($request->query->get('type'))) : null;
+
+        if ($results !== null) {
+            $this->searchQueryRecorder->siteSearch($results, (string) $request->query->get('type'));
+        }
+
         $response = $this->render('site_search/page.html.twig', [
             'query' => $query,
-            'results' => $query !== '' ? $this->siteSearch->search($query, $request->getLocale(), SiteSearchResults::type($request->query->get('type'))) : null,
+            'results' => $results,
             'favorites' => $this->favorites->forViewer(),
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');

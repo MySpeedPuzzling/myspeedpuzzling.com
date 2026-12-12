@@ -37,6 +37,12 @@ that would otherwise be forgotten. Newest section on top.
   estimate is PHP (`predictRow()`), so the budget filter needs either a two-phase pick (candidates → one forward
   statement → filter in PHP) or a per-line-up constants table in SQL - never a second calculator
 
+## Search-query log (`docs/features/search-query-log.md`, 2026-12-11)
+
+- [ ] lily.srv cron: `47 3 * * * … myspeedpuzzling:prune-search-query-log` (daily, 90 days)
+- [ ] Privacy policy (§12 "Usage statistics, logs and error reports", §16 "How long we keep your data") and the store
+  privacy answers ("Search History", not linked to the person) - mention the log, Jan's call
+
 ## Hidden results P1 (`docs/features/hidden-results.md` §15, 2026-12-11)
 
 - [x] lily cron `4-59/15 * * * *` `myspeedpuzzling:release-hidden-results` (lily.srv f6de5e2, 2026-12-12; 9-59/15 was taken)

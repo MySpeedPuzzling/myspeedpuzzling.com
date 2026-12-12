@@ -23,12 +23,14 @@ use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\SearchQueryRecorder;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
 use SpeedPuzzling\Web\Value\PuzzleSearchListKind;
+use SpeedPuzzling\Web\Value\SearchSurface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -66,7 +68,7 @@ final class PuzzleSearch
     #[LiveProp(writable: true, url: new UrlMapping(as: 'brand'))]
     public null|string $brandId = null;
 
-    #[LiveProp(writable: true, url: true)]
+    #[LiveProp(writable: true, url: true, onUpdated: 'onSearchUpdated')]
     public null|string $search = null;
 
     #[LiveProp(writable: true, url: true)]
@@ -153,6 +155,12 @@ final class PuzzleSearch
 
     private bool $dataLoaded = false;
 
+    /**
+     * The visitor changed the text in this request (onSearchUpdated) - only then is the search logged
+     * (docs/features/search-query-log.md): never for a sort or filter change, a deep link or the starting view
+     */
+    private bool $searchTextChanged = false;
+
     /** @var null|list<CollectionOverview> */
     private null|array $ownCollections = null;
 
@@ -181,9 +189,15 @@ final class PuzzleSearch
         private readonly GetPlayerCollections $getPlayerCollections,
         private readonly GetArtists $getArtists,
         private readonly PopularPuzzles $popularPuzzles,
+        private readonly SearchQueryRecorder $searchQueryRecorder,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
         $this->criteria = PuzzleSearchCriteria::fromUserInput(null, null, null, null, [], null, false);
+    }
+
+    public function onSearchUpdated(mixed $previousValue): void
+    {
+        $this->searchTextChanged = trim(is_string($previousValue) ? $previousValue : '') !== trim((string) $this->search);
     }
 
     public function onPiecesBoundsUpdated(): void
@@ -449,6 +463,10 @@ final class PuzzleSearch
             listPlayerId: $playerId,
             artistId: $this->criteria->artistId,
         );
+
+        if ($this->searchTextChanged && $this->criteria->hasSearchTerm()) {
+            $this->searchQueryRecorder->record(SearchSurface::PuzzleSearch, (string) $this->criteria->search, $this->totalCount);
+        }
 
         return false;
     }

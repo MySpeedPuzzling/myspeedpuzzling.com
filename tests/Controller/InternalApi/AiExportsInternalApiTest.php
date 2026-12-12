@@ -14,13 +14,15 @@ use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\SearchQueryLogFixture;
 use SpeedPuzzling\Web\Value\AiExport;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * docs/features/internal-api.md "AI exports": the scoped AI token, the NDJSON exports and - canary - what they must
- * never carry: e-mails, names, free text, secret puzzles, suspicious times, guests.
+ * never carry: e-mails, names, free text (save the searched text of `searches`, tied to nobody), secret puzzles,
+ * suspicious times, guests.
  */
 final class AiExportsInternalApiTest extends WebTestCase
 {
@@ -34,6 +36,7 @@ final class AiExportsInternalApiTest extends WebTestCase
         'shelf' => ['addedAt', 'playerId', 'puzzleId'],
         'wishes' => ['addedAt', 'playerId', 'puzzleId'],
         'lends' => ['at', 'fromPlayerId', 'id', 'puzzleId', 'toPlayerId', 'type'],
+        'searches' => ['at', 'locale', 'platform', 'query', 'resultCount', 'signedIn', 'surface'],
     ];
 
     private const string ISO_UTC = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/';
@@ -194,6 +197,29 @@ final class AiExportsInternalApiTest extends WebTestCase
     }
 
     /**
+     * docs/features/search-query-log.md: what was typed, where and how it went - never who (no player id, no row id)
+     */
+    public function testSearchesCarryTheTypedTextAndNothingAboutThePerson(): void
+    {
+        $browser = self::createClient();
+
+        $searches = self::records($this->export($browser, 'searches', self::AI_TOKEN));
+        $byQuery = array_column($searches, null, 'query');
+
+        self::assertSame([
+            'at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-2 days')->format('Y-m-d\TH:i:s\Z'),
+            'query' => 'kočka v okně',
+            'locale' => 'cs',
+            'surface' => 'puzzle_search',
+            'resultCount' => 0,
+            'signedIn' => true,
+            'platform' => 'ios',
+        ], $byQuery['kočka v okně'] ?? null);
+        self::assertArrayHasKey('wasgij christmas', $byQuery);
+        self::assertStringNotContainsString(SearchQueryLogFixture::SEARCH_01, $this->export($browser, 'searches', self::AI_TOKEN));
+    }
+
+    /**
      * Canary: no e-mail, no name of a fixture player or a hand-typed borrower, no lending note or comment - and a
      * secret puzzle (or a puzzle with a secret picture) is in no export at all, while it was there a moment before.
      */
@@ -289,12 +315,17 @@ final class AiExportsInternalApiTest extends WebTestCase
 
             self::assertIsString($value, "{$export}.{$field}");
 
+            // The one deliberate free text: what was typed into a search box, tied to no player (search-query-log.md)
+            if ($export === 'searches' && $field === 'query') {
+                continue;
+            }
+
             if (str_ends_with($field, 'Id') || $field === 'id') {
                 self::assertTrue(Uuid::isValid($value), "{$export}.{$field} = {$value}");
             } elseif (in_array($field, ['solvedAt', 'addedAt', 'at'], true)) {
                 self::assertMatchesRegularExpression(self::ISO_UTC, $value, "{$export}.{$field}");
             } else {
-                self::assertContains($value, ['solo', 'pair', 'team', 'initial_lend', 'pass', 'return', 'day', 'month', 'year'], "{$export}.{$field}");
+                self::assertContains($value, ['solo', 'pair', 'team', 'initial_lend', 'pass', 'return', 'day', 'month', 'year', 'site_search', 'puzzle_search', 'web', 'ios', 'android', 'en', 'cs', 'de', 'es', 'fr', 'ja'], "{$export}.{$field}");
             }
         }
     }

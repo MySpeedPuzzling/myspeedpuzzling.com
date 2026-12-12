@@ -84,7 +84,7 @@ Sources: 01 = picture data, 02 = vision, 03 = all data. Where pages overlap, the
 |---|---|---|---|---|---|---|
 | AI-10 | Same picture, other editions | 01, 02 | S | ready | proposed | 01's #2 |
 | AI-11 | Puzzles like this (from `neighbours`, filter unsolved / for sale) | 01, 02 | S | ready | proposed | 01's #2 |
-| AI-12 | Search in plain words / by meaning, 6 languages | 01, 02 | M | infra I2+I3 | proposed | promised to a player (TODO F112) |
+| AI-12 | Search in plain words / by meaning, 6 languages | 01, 02 | M | infra I2+I3 | proposed | promised to a player (TODO F112); P4 search-query log implemented 2026-12-11 ([search-query-log.md](../../search-query-log.md), `searches` export) |
 | AI-13 | Colour search (chips, vivid-muted, OKLab palettes) | 02 | S-M | ready | proposed | |
 | AI-14 | Browse by theme / subject / character + theme pages in 6 languages | 01, 02 | M-L | ready (+ tag corrections) | proposed | 01's #4: tag-correction UI for moderators first |
 | AI-15 | "This, but…" (same puzzle, change season/size/brand/difficulty) | 02 | M | infra | proposed | |
@@ -192,6 +192,8 @@ Full lists in each file. The ones every decision must keep:
 
 Newest first. One line per decision: date · ids · decision · reason (who decided).
 
+- 2026-12-11 · AI-12 / P4 · implement: search-query log (no player id, 90 days); decline: logging what players were
+  shown and picked (Jan).
 - 2026-12-11 · AI-I1 · done: pgvector on production and sandbox, vectors stay in Postgres (Jan: "yes, start
   preparing the image", "you are allowed to do it now with small maintenance").
 - 2026-12-11 · research · AI work on lily uses at most half the CPU (Jan).

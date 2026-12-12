@@ -23,6 +23,10 @@ use SpeedPuzzling\Web\Value\AiExport;
  * ids. A deleted account's rows are gone or turned into guests by DeletePlayerHandler, so it never appears.
  * Private players and blocklists are not applied (no viewer; results stay where MSP shows them) - an open decision in
  * the doc.
+ *
+ * The one deliberate exception to "no free text": the `searches` export carries the text typed into the site and puzzle
+ * search (search_query_log, decision D10 of the ai repository) - typed into a search box, never tied to any player (the
+ * log stores no player, session, IP or user agent; docs/features/search-query-log.md).
  */
 readonly final class GetAiExportRows
 {
@@ -52,6 +56,7 @@ readonly final class GetAiExportRows
             AiExport::Shelf => $this->shelf($now, max(1, intdiv($chunkSize, 10))),
             AiExport::Wishes => $this->wishes($now, $chunkSize),
             AiExport::Lends => $this->lends($now, $chunkSize),
+            AiExport::Searches => $this->searches($chunkSize),
         };
     }
 
@@ -289,6 +294,54 @@ SQL,
                     'toPlayerId' => $row['to_player_id'],
                     'at' => $row['transferred_at'],
                     'type' => $row['transfer_type'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * Every logged search of the last 90 days (search_query_log, pruned daily), oldest first - the uuid7 id is the
+     * keyset cursor and stays inside: a record says what was searched, never who or which row.
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function searches(int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    s.id::text AS id,
+    to_char(s.searched_at, '{$iso}') AS searched_at,
+    s.query,
+    s.locale,
+    s.surface,
+    s.result_count,
+    s.signed_in,
+    s.platform
+FROM search_query_log s
+WHERE s.id > :after
+ORDER BY s.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, searched_at: string, query: string, locale: string, surface: string, result_count: null|int, signed_in: bool, platform: string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'at' => $row['searched_at'],
+                    'query' => $row['query'],
+                    'locale' => $row['locale'],
+                    'surface' => $row['surface'],
+                    'resultCount' => $row['result_count'],
+                    'signedIn' => $row['signed_in'],
+                    'platform' => $row['platform'],
                 ];
             }
         } while (count($rows) === $chunkSize);

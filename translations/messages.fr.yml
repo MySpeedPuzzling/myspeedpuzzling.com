@@ -20431,6 +20431,7 @@ hidden_results:
         rounds_loading: "Chargement des prochaines manches…"
         rounds_none: "Aucune manche à venir dans les 90 prochains jours."
         rounds_failed: "Les manches n'ont pas pu être chargées. Choisis plutôt une heure précise, ou réessaie."
+        rounds_no_match: "Aucune manche ne correspond - essaie le nom de l’événement ou de la série."
         error:
             unknown_zone: "Choisis un fuseau horaire dans la liste."
             unparsable: "Saisis une date et une heure."

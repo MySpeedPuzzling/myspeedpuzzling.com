@@ -381,6 +381,18 @@ their handlers and `PuzzleAddFormType` are **not changed**; the release dispatch
   never picks a mode or a round, and stops a submit while the chosen mode's field is empty (a capture `submit`
   listener with the server's `nothing_chosen` words + the picker opened - not `required`: flatpickr's shown input is
   read-only, which the browser's check skips). The form page pays **no statement** for it (`PuzzleAddPageQueryBudgetTest` unchanged).
+- **The round picker looks like the event picker** (Allison, 2026-12-12: the list said only "Teams 1000 – Teams", the
+  "Competition / event" picker said "Canadian Speed Puzzlers - Virtual Competitions" with the logo and flag). The
+  endpoint answers `options` + `optgroups` besides the old `events` (kept for a page still on the select-only script):
+  each round is `CompetitionChoicesBuilder::roundOption()` = the event picker's own card (the event's logo, else its
+  series'; the round's name + start in the round's zone; the event, its series, flag + place or "Online"), escaped on
+  the server, grouped under its event (`roundOptgroup()`, logo in the header), searchable by round, event, series,
+  shortcuts and place; `label` = the plain words kept in `hidden_until[round_label]`. `hidden_until_controller.js`
+  builds a Tom Select on the round `<select>` when they arrive (soonest first, `lockOptgroupOrder`); a refused
+  submit's round not in the list stays as escaped words; the empty-field stop marks Tom Select's control; no cards or
+  Tom Select failing = the plain select with the words as before; `disconnect()` destroys it (Turbo cache). No-match
+  text `hidden_results.form.rounds_no_match`. Guards: `HiddenUntilRoundsEndpointTest`, `HiddenUntilScriptTest`
+  (jsdom harness `tests/hidden-until-harness.mjs`).
 - **`Services\HiddenResults\AddFormHiddenUntil`** (param `hiddenResults`): `isRequested()` (switch on + POST),
   `moment()` (the moment alone - also "Change time"), `check()` = moment + the 20-row cap + a waiting first try of the
   same puzzle + PPM ≥ 100 (`too_fast`), **before any dispatch**: a refusal is a `FormError` → 422 with every field kept,

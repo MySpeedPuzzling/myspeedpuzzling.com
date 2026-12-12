@@ -20434,6 +20434,7 @@ hidden_results:
         rounds_loading: "Načítám nadcházející kola…"
         rounds_none: "V příštích 90 dnech nejsou žádná nadcházející kola."
         rounds_failed: "Kola se nepodařilo načíst. Zvol raději nastavený čas, nebo to zkus znovu."
+        rounds_no_match: "Žádné kolo neodpovídá - zkus název akce nebo série."
         error:
             unknown_zone: "Vyber časové pásmo ze seznamu."
             unparsable: "Zadej datum a čas."

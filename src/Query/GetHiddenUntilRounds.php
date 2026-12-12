@@ -10,6 +10,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HiddenUntilRound;
+use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -67,6 +68,13 @@ SELECT
     cr.name AS round_name,
     c.id AS competition_id,
     c.name AS competition_name,
+    c.shortcut AS competition_shortcut,
+    cs.name AS series_name,
+    cs.shortcut AS series_shortcut,
+    COALESCE(c.logo, cs.logo) AS logo,
+    c.location,
+    c.location_country_code,
+    c.is_online,
     cr.starts_at,
     {$zone} AS timezone,
     (c.id::text IN (:editable)) AS organised
@@ -94,7 +102,7 @@ SQL;
             $parameters['roundId'] = $roundId;
         }
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, starts_at: string, timezone: string, organised: bool}> $rows */
+        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, competition_shortcut: null|string, series_name: null|string, series_shortcut: null|string, logo: null|string, location: null|string, location_country_code: null|string, is_online: bool, starts_at: string, timezone: string, organised: bool}> $rows */
         $rows = $this->database->executeQuery($query, $parameters, $types)->fetchAllAssociative();
 
         return array_map(static fn (array $row): HiddenUntilRound => new HiddenUntilRound(
@@ -105,6 +113,13 @@ SQL;
             startsAt: new DateTimeImmutable($row['starts_at'], new DateTimeZone('UTC')),
             timezone: $row['timezone'],
             organisedByPlayer: $row['organised'],
+            competitionShortcut: $row['competition_shortcut'],
+            seriesName: $row['series_name'],
+            seriesShortcut: $row['series_shortcut'],
+            logo: $row['logo'],
+            location: $row['location'],
+            locationCountryCode: CountryCode::fromCode($row['location_country_code']),
+            isOnline: $row['is_online'],
         ), $rows);
     }
 }

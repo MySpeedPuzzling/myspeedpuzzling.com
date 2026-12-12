@@ -663,7 +663,21 @@ td.rank {
     object-fit: contain;
 }
 
-[data-controller~="competition-picker"] .ts-dropdown-content {
+// "When an event starts": the chosen round reads as the field's value (its card), not as a chip (_tom-select.scss gives
+// every item one) - as in the "Competition / event" picker
+[data-controller~="hidden-until"] .ts-wrapper.single .ts-control {
+    flex-wrap: nowrap;
+    padding-right: 2.25rem !important;
+
+    .item {
+        min-width: 0;
+        padding: 0;
+        background: none;
+    }
+}
+
+[data-controller~="competition-picker"] .ts-dropdown-content,
+[data-controller~="hidden-until"] .ts-dropdown-content {
     // cards are ~48px tall; TomSelect's default 200px shows only 4 rows
     max-height: 60vh;
 }

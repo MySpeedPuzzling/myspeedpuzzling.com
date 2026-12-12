@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetSelectableCompetitions;
 use SpeedPuzzling\Web\Query\GetSeriesEditionChoices;
 use SpeedPuzzling\Web\Query\IsSeriesPubliclyVisible;
+use SpeedPuzzling\Web\Results\HiddenUntilRound;
 use SpeedPuzzling\Web\Results\SelectableCompetition;
 use SpeedPuzzling\Web\Results\SeriesEditionChoice;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
@@ -149,6 +150,52 @@ readonly final class CompetitionChoicesBuilder
             'keywords' => self::joinKeywords([$edition->seriesName, $edition->seriesShortcut, $edition->name, $edition->location]),
             'optgroup' => $edition->seriesId,
         ];
+    }
+
+    /**
+     * A round of "Don't show this result yet" → "When an event starts" (docs/features/hidden-results.md §4) as the
+     * event picker's card: the event's logo, the round's name and start, then the event, its series and its place - so
+     * a round reads the same as its event does in the "Competition / event" picker. Grouped under its event.
+     *
+     * @return array{value: string, text: string, keywords: string, optgroup: string}
+     */
+    public function roundOption(HiddenUntilRound $round, string $startLabel): array
+    {
+        $parts = [self::escape($round->competitionName)];
+
+        if ($round->seriesName !== null && $round->seriesName !== $round->competitionName) {
+            $parts[] = self::escape($round->seriesName);
+        }
+
+        $location = $round->isOnline && $round->location === null
+            ? self::escape($this->translator->trans('series_picker.online'))
+            : $this->location($round->locationCountryCode, $round->location);
+
+        if ($location !== '') {
+            $parts[] = $location;
+        }
+
+        return [
+            'value' => $round->roundId,
+            'text' => $this->card($round->logo, $round->roundName, self::escape($startLabel), false, $parts),
+            'keywords' => self::joinKeywords([
+                $round->roundName,
+                $round->competitionName,
+                $round->competitionShortcut,
+                $round->seriesName,
+                $round->seriesShortcut,
+                $round->location,
+            ]),
+            'optgroup' => $round->competitionId,
+        ];
+    }
+
+    /**
+     * @return array{value: string, label: string, logo?: string}
+     */
+    public function roundOptgroup(HiddenUntilRound $round): array
+    {
+        return $this->optgroup($round->competitionId, $round->competitionName, $round->logo);
     }
 
     /**

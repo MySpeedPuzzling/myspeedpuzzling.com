@@ -20693,6 +20693,7 @@ hidden_results:
         rounds_loading: "Loading upcoming rounds…"
         rounds_none: "No upcoming rounds in the next 90 days."
         rounds_failed: "The rounds could not be loaded. Choose a set time instead, or try again."
+        rounds_no_match: "No round matches - try the event or series name."
         error:
             unknown_zone: "Choose a time zone from the list."
             unparsable: "Enter a date and time."

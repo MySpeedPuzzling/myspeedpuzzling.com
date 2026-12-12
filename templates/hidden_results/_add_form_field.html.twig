@@ -1,12 +1,13 @@
 {#
     "Don't show this result yet" (docs/features/hidden-results.md §4) - plain hidden_until[…] inputs beside the Symfony
     form, rendered only while the kill switch HIDDEN_RESULTS is on. Speed + Relax: it sits in the time card, which
-    Collection mode hides. The round list is fetched only when "When an event starts" is chosen.
+    Collection mode hides. The round list is fetched only when "When an event starts" is chosen, and then shown
+    as the "Competition / event" picker's cards (searchable).
 #}
 <div class="hidden-until mt-2" data-testid="hidden-until"
      data-controller="hidden-until"
      data-hidden-until-rounds-url-value="{{ path('hidden_until_rounds') }}"
-     data-hidden-until-texts-value="{{ {loading: 'hidden_results.form.rounds_loading'|trans, none: 'hidden_results.form.rounds_none'|trans, failed: 'hidden_results.form.rounds_failed'|trans, choose: 'hidden_results.form.round_choose'|trans, missing: 'hidden_results.form.error.nothing_chosen'|trans}|json_encode|e('html_attr') }}">
+     data-hidden-until-texts-value="{{ {loading: 'hidden_results.form.rounds_loading'|trans, none: 'hidden_results.form.rounds_none'|trans, failed: 'hidden_results.form.rounds_failed'|trans, noMatch: 'hidden_results.form.rounds_no_match'|trans, choose: 'hidden_results.form.round_choose'|trans, missing: 'hidden_results.form.error.nothing_chosen'|trans}|json_encode|e('html_attr') }}">
     {% if standalone|default(false) %}
         <input type="hidden" name="hidden_until[on]" value="1">
     {% else %}

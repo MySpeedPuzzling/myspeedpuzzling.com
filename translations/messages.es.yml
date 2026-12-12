@@ -20438,6 +20438,7 @@ hidden_results:
         rounds_loading: "Cargando las próximas rondas…"
         rounds_none: "No hay rondas en los próximos 90 días."
         rounds_failed: "No se pudieron cargar las rondas. Elige una hora concreta o inténtalo de nuevo."
+        rounds_no_match: "Ninguna ronda coincide: prueba con el nombre del evento o de la serie."
         error:
             unknown_zone: "Elige una zona horaria de la lista."
             unparsable: "Introduce una fecha y una hora."

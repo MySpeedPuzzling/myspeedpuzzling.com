@@ -52,11 +52,12 @@ final class StaleScrollLockScriptTest extends TestCase
         self::assertSame(['kept' => true, 'copyStyle' => null, 'copyModalOpen' => false], $facts['copy']);
     }
 
-    public function testAModalReplacedWhileOpenLeavesNoLock(): void
+    public function testAModalReplacedWhileOpenKeepsItsLockUnderItsBackdropOnly(): void
     {
         $facts = $this->scenario('modalReplacedWhileOpen');
 
         self::assertTrue($facts['openBefore']);
+        self::assertSame(['backdrops' => 1, 'locked' => true], $facts['underBackdrop']);
         self::assertFalse($facts['modalOpen']);
         self::assertFalse($facts['lockedAfter']);
     }
@@ -83,7 +84,7 @@ final class StaleScrollLockScriptTest extends TestCase
 
     public function testTheSiteSearchKeepsItsOwnLock(): void
     {
-        self::assertTrue($this->scenario('searchKeepsItsLock')['locked']);
+        self::assertSame(['locked' => true, 'fading' => true], $this->scenario('searchKeepsItsLock'));
     }
 
     /**

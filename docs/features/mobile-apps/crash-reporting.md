@@ -140,22 +140,34 @@ tester: links work, Back and switching tabs do not help, 1-3 pull-to-refreshes d
 (followed players' times, bell notifications, live updates), when even refreshes did not help; also "at random" on
 puzzles, profiles and settings pages. **Not reproduced end to end on the emulator** (debug build of this branch against
 the local stack, signed in: Home's ⋯ sheet, Customize feed, the Puzzled story's own document, pushed pages and Back, tab
-switches, a 20 s in-page burst of the badge streams with `msp:shown-again` and the ⋯ sheet opening - none left a lock;
-real FCM pushes were not delivered on the emulator image, and the Mercure hub refused the hand-signed publish, so the
-streams were replayed with `Turbo.renderStreamMessage`). What the walk did prove:
+switches, and a 40 s burst of the bell + unread-count streams at ~9/s in all four tab documents at once - every tab's
+`<body>` has its own `mercure-hub` EventSource, so each message is applied in every tab, hidden ones included - while
+Home's ⋯ sheet and a result-detail modal opened and closed mid-burst, with two tab switches, a HOME/foreground cycle
+and drags in between: no lock was left, and after the last modal closed the page scrolled. Those streams replace only
+`<data hidden>` badge elements and the web header's `#unread-badge-container`, nothing that holds an overlay. Real FCM
+pushes were not delivered on the emulator image and the Mercure hub refused the hand-signed publish, so the streams
+were replayed with `Turbo.renderStreamMessage`). What the walk did prove:
 
 - **A lock on `<body>` that nothing owns comes back with every Back and outlives tab switches.** Bootstrap's modal and
   offcanvas lock the page with inline styles on `<body>` (ScrollBarHelper: `overflow: hidden; padding-right: …`; the
   offcanvas adds no class). The page cache (`native_page_cache.js` `prepareSnapshot`) refused a copy only for
   `modal-open` / `global-search-shown` and open overlays, never for the inline style: an `overflow: hidden` put on Home's
   `<body>` with nothing open (DevTools) was still there after a push + Back (`bs: "overflow: hidden;"` on the restored
-  copy) and after tab switches (the same document); only pull-to-refresh, a new document, took it off. That is the
-  tester's pattern exactly. Such a lock is what an overlay leaves whose element went another way while open - a stream,
-  a morph or a re-render that replaced the part of the page holding it (pinned with Bootstrap's real Offcanvas and Modal
-  in the harness); which part did it on her phone is not known.
-- **Why DeadScroll stayed silent:** the same lock fired the detector at once on a fresh screen (`fired: /en/hub in home,
+  copy) and after two tab switches (the same document - a `window` marker stayed); pull-to-refresh, a new document
+  (marker gone), took it off. That matches "Back and tabs do not help, refresh does", but not all of it: one refresh
+  always clears document state, so "1-3 refreshes" and "even refreshes did not help during the burst" mean something
+  re-locked the new document - unexplained. Such a lock is what an offcanvas leaves whose element went another way while
+  open - a stream, a morph or a re-render that replaced the part of the page holding it (its backdrop sits in the sheet's
+  parent and goes along; pinned with Bootstrap's real Offcanvas in the harness). A modal replaced that way keeps its
+  backdrop on `<body>`: a dimmed page nobody can tap, not this report - the net leaves a lock under a backdrop alone.
+  Which part did it on her phone is not known: **the root cause is not found; the fix below closes the hole that
+  made such a lock survive Back and adds a safety net, it does not name the trigger.**
+- **Why DeadScroll stayed silent (walked):** the same lock fired the detector at once on a fresh screen (`fired: /en/hub in home,
   visible/auto/static / hidden/auto/static, start 2, move 31, prevented 0, cancel 0, end 1, scroll 0, held 0`), so the
   signal works for it - but a screen gave up for good after 3 checks without a report and `newPage()` never reset that.
+  On the build-1396 detector, 11 drags inside Home's open ⋯ sheet gave three `checked, not reported: … open 'offcanvas'`
+  and the same lock put on Home afterwards gave not a single log line over 6 dead drags; on this branch's detector the
+  same walk ended in `fired` (and an inner scroller still excused the drags: `scroll 60` / `scroll 93`).
   A tab's first screen (Home, Puzzles, Me) lives the whole app run, and the checks were used up by what every player does:
   flicking at the end of a page (no room left) or inside a modal/sheet (open overlay) - after three of those the screen
   never looked again, whatever locked later. The probe's `scroll` also counted any element's scroll, a script's included
@@ -163,7 +175,7 @@ streams were replayed with `Turbo.renderStreamMessage`). What the walk did prove
 
 **Fix (round two):** `assets/stale_scroll_lock.js` (web code, all three platforms) - `releaseStaleBodyLock()` takes a
 `<body>` lock no shown overlay owns (`.modal.show`, `.modal-backdrop`, `.offcanvas.show/.showing/.hiding`,
-`.offcanvas-backdrop`, the site search's `global-search-shown`) off the way Bootstrap's reset does (`data-bs-*` copies
+`.offcanvas-backdrop`, the site search's `global-search-shown` and its overlay still fading `.ss-overlay:not([hidden])`) off the way Bootstrap's reset does (`data-bs-*` copies
 back, else `overflow` / `padding-right` removed, `modal-open` off). `prepareSnapshot` runs it on every copy before it is
 kept - the real hole: a copy never carries a lock, so Back cannot bring it back. As a **safety net** on the live page it
 runs on `turbo:render`, `turbo:load`, `turbo:frame-load`, after every stream (`turbo:before-stream-render` + a task),

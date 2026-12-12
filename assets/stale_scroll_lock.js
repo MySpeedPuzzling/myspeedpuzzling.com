@@ -9,15 +9,17 @@
 // In the apps that lock also outlived Back: a kept copy of the page (native_page_cache.js, stage A/B) was refused only
 // for the lock's classes and open overlays, never for the inline style, so the copy carried `overflow: hidden` and every
 // Back to the page brought it again; a tab switch keeps the same document - only pull-to-refresh (a new document) took
-// it off (walked on the Android emulator: the lock put on Home survived a push + Back and two tab switches).
+// it off (walked on the Android emulator: the lock put on Home survived a push + Back and two tab switches). Its exact
+// trigger on the tester's phone is not known - this closes the hole and is a safety net, not the root cause.
 //
 // This module is the one rule: `releaseStaleBodyLock()` takes off a lock no shown overlay owns - from a copy before it
 // is kept (prepareSnapshot), and as a safety net from the live page whenever a page is put in place, refreshed, shown
 // again or a stream was rendered.
 
 // What owns a lock on <body> while it is open, closing or opening (Bootstrap 5.2: `.show` stays until a close has ended,
-// the backdrops are there from the first moment of an open to the end of a close)
-export const BODY_LOCK_OWNERS = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas.showing, .offcanvas.hiding, .offcanvas-lg.show, .offcanvas-backdrop';
+// the backdrops are there from the first moment of an open to the end of a close); the web's search overlay holds its
+// lock until its fade has ended (`.ss-overlay` un-hidden), its class on <body> goes at the fade's start
+export const BODY_LOCK_OWNERS = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas.showing, .offcanvas.hiding, .offcanvas-lg.show, .offcanvas-backdrop, .ss-overlay:not([hidden])';
 
 // Bootstrap's ScrollBarHelper keeps the value a style had before as `data-bs-<property>` (none = it was empty)
 const BOOTSTRAP_COPIES = [['data-bs-overflow', 'overflow'], ['data-bs-padding-right', 'padding-right'], ['data-bs-margin-right', 'margin-right']];

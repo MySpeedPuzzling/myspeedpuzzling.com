@@ -63,11 +63,11 @@ function keepCopy() {
     return { kept, copyStyle: copy.getAttribute('style'), copyModalOpen: copy.classList.contains('modal-open') };
 }
 
-// A stream that replaces the part of the page holding the open overlay (its element goes, Bootstrap never closes it)
+// A stream that replaces the part of the page holding the open overlay (its element goes, Bootstrap never closes it).
+// Nothing else is touched: an offcanvas's backdrop sits in the sheet's parent (goes along), a modal's on <body> (stays)
 async function streamReplaces(id, html = '<p>Updated</p>') {
     document.dispatchEvent(new CustomEvent('turbo:before-stream-render', { cancelable: true, detail: {} }));
     document.getElementById(id).innerHTML = html;
-    document.querySelectorAll('.offcanvas-backdrop, .modal-backdrop').forEach((backdrop) => backdrop.remove());
     await settle(5);
 }
 
@@ -114,14 +114,18 @@ const scenarios = {
         return { lockedOpen, lockedAfter: lockedNow(), style: bodyStyle(), copy: keepCopy() };
     },
 
-    // The modal in the modal frame replaced while open: `modal-open` and the inline lock both go
+    // The modal in the modal frame replaced while open: its backdrop stays on <body> (a dimmed page nobody can tap -
+    // not this bug) and the lock under a backdrop is never taken off; with the backdrop gone too, the lock goes
     async modalReplacedWhileOpen() {
         page(MODAL);
         await openModal();
         const openBefore = document.body.classList.contains('modal-open') && lockedNow();
         await streamReplaces('modal-frame', '');
+        const underBackdrop = { backdrops: document.querySelectorAll('.modal-backdrop').length, locked: lockedNow() };
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+        document.dispatchEvent(new Event('turbo:render'));
 
-        return { openBefore, modalOpen: document.body.classList.contains('modal-open'), lockedAfter: lockedNow() };
+        return { openBefore, underBackdrop, modalOpen: document.body.classList.contains('modal-open'), lockedAfter: lockedNow() };
     },
 
     // A lock left on the live page (any cause) goes when the next thing is put in place: a render, a page refreshed in
@@ -159,12 +163,17 @@ const scenarios = {
 
     // The site search's own lock (the class on <body>) is its own - never taken off from here
     async searchKeepsItsLock() {
-        page('');
+        page('<div class="ss-overlay"></div>');
         document.body.classList.add('global-search-shown');
         document.body.style.overflow = 'hidden';
         document.dispatchEvent(new Event('turbo:render'));
+        const open = lockedNow();
+        // Its fade: the class goes first, the lock when the overlay is hidden
+        document.body.classList.remove('global-search-shown');
+        document.dispatchEvent(new Event('turbo:render'));
+        const fading = lockedNow();
 
-        return { locked: lockedNow() };
+        return { locked: open, fading };
     },
 };
 

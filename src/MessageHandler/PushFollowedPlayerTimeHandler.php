@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
+use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PushCategory;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -56,6 +57,7 @@ readonly final class PushFollowedPlayerTimeHandler
                     $solvingTime->puzzle->name,
                     $this->playerRepository->get($playerId)->locale,
                 ),
+                NotificationType::SubscribedPlayerAddedTime,
             );
         }
     }

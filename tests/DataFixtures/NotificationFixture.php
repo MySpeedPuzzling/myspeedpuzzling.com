@@ -12,13 +12,18 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
+use SpeedPuzzling\Web\Entity\SentPush;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PushCategory;
 
 final class NotificationFixture extends Fixture implements DependentFixtureInterface
 {
     public const string NOTIFICATION_FIRST_ATTEMPT = '018d0009-0000-0000-0000-000000000001';
     public const string NOTIFICATION_UNBOXED = '018d0009-0000-0000-0000-000000000002';
     public const string NOTIFICATION_REGULAR = '018d0009-0000-0000-0000-000000000003';
+    // Pushes that went out (sent_push): the first notification's push, opened; a chat message's, not opened
+    public const string SENT_PUSH_OPENED = '018d0009-0000-0000-0000-0000000000a1';
+    public const string SENT_PUSH_CHAT = '018d0009-0000-0000-0000-0000000000a2';
 
     public function __construct(
         private readonly ClockInterface $clock,
@@ -58,6 +63,28 @@ final class NotificationFixture extends Fixture implements DependentFixtureInter
             targetSolvingTime: $this->getReference(PuzzleSolvingTimeFixture::TIME_07, PuzzleSolvingTime::class),
         );
         $manager->persist($notification3);
+
+        $openedPush = new SentPush(
+            id: Uuid::fromString(self::SENT_PUSH_OPENED),
+            player: $playerWithFavorites,
+            category: PushCategory::Followed,
+            notificationType: NotificationType::SubscribedPlayerAddedTime,
+            notificationId: Uuid::fromString(self::NOTIFICATION_FIRST_ATTEMPT),
+            devices: 1,
+            sentAt: $this->clock->now()->modify('-10 days'),
+        );
+        $openedPush->recordOpen($this->clock->now()->modify('-10 days +5 minutes'));
+        $manager->persist($openedPush);
+
+        $manager->persist(new SentPush(
+            id: Uuid::fromString(self::SENT_PUSH_CHAT),
+            player: $playerWithFavorites,
+            category: PushCategory::Messages,
+            notificationType: null,
+            notificationId: null,
+            devices: 2,
+            sentAt: $this->clock->now()->modify('-1 day'),
+        ));
 
         $manager->flush();
     }

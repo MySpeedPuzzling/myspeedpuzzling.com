@@ -20,4 +20,6 @@ enum AiExport: string
     case Catalogue = 'catalogue';
     case Decisions = 'decisions';
     case Notifications = 'notifications';
+    /** Pushes sent to the apps and whether they were opened (docs/features/mobile-apps/push-notifications.md "Opens") */
+    case Pushes = 'pushes';
 }

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetAiExportRows;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\FeatureRequestFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\NotificationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Value\AiExport;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\MetricConfidence;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PuzzleChangeRequestSource;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 use SpeedPuzzling\Web\Value\PuzzleProposalField;
@@ -54,6 +56,7 @@ final class AiExportsInternalApiTest extends WebTestCase
         'catalogue' => ['addedAt', 'approved', 'artistIds', 'brandId', 'difficultyConfidence', 'difficultyScore', 'difficultyTier', 'hasEan', 'id', 'piecesCount', 'tagIds'],
         'decisions' => ['createdAt', 'decidedAt', 'fields', 'id', 'kind', 'outcome', 'puzzleId', 'puzzleIds', 'source', 'subjectId'],
         'notifications' => ['createdAt', 'id', 'playerId', 'readAt', 'type'],
+        'pushes' => ['category', 'devices', 'id', 'notificationId', 'notificationType', 'openedAt', 'playerId', 'sentAt'],
     ];
 
     /** Codes that are no enum's values */
@@ -418,6 +421,33 @@ final class AiExportsInternalApiTest extends WebTestCase
         self::assertCount($read, array_filter($records, static fn (array $record): bool => $record['readAt'] !== null));
     }
 
+    public function testPushesAreEveryPushSentWithItsOpen(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+
+        $records = self::records($this->export($browser, 'pushes', self::AI_TOKEN));
+        self::assertCount(self::rowCount($database, 'SELECT COUNT(*) FROM sent_push'), $records);
+
+        $byId = array_column($records, null, 'id');
+        $opened = $byId[NotificationFixture::SENT_PUSH_OPENED];
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $opened['playerId']);
+        self::assertSame('followed', $opened['category']);
+        self::assertSame('SubscribedPlayerAddedTime', $opened['notificationType']);
+        self::assertSame(NotificationFixture::NOTIFICATION_FIRST_ATTEMPT, $opened['notificationId']);
+        self::assertSame(1, $opened['devices']);
+        self::assertIsString($opened['openedAt']);
+        self::assertGreaterThan($opened['sentAt'], $opened['openedAt']);
+
+        // A chat message's push: no notification behind it, not opened
+        $chat = $byId[NotificationFixture::SENT_PUSH_CHAT];
+        self::assertSame('messages', $chat['category']);
+        self::assertNull($chat['notificationType']);
+        self::assertNull($chat['notificationId']);
+        self::assertSame(2, $chat['devices']);
+        self::assertNull($chat['openedAt']);
+    }
+
     /**
      * Canary: no e-mail, no name of a fixture player or a hand-typed borrower, no lending note or comment - and a
      * secret puzzle (or a puzzle with a secret picture) is in no export at all, while it was there a moment before.
@@ -566,6 +596,7 @@ SQL,
             ...array_column(PuzzleReportStatus::cases(), 'value'),
             ...array_column(PuzzleChangeRequestSource::cases(), 'value'),
             ...array_column(NotificationType::cases(), 'value'),
+            ...array_column(PushCategory::cases(), 'value'),
         ];
 
         foreach ($record as $field => $value) {

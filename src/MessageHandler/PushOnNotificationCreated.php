@@ -86,7 +86,7 @@ readonly final class PushOnNotificationCreated
         );
 
         if ($message !== null) {
-            $this->pushFanOut->send($playerId, $deviceIds, $message);
+            $this->pushFanOut->send($playerId, $deviceIds, $message, $event->type, $event->notificationId->toString());
         }
     }
 

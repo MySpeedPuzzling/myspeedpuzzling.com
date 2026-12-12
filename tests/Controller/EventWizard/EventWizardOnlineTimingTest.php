@@ -44,6 +44,12 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-event-wizard-extra="online_timing"]');
         self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineTiming]"]');
+
+        // Review's line: the place, then its flag after a comma
+        $this->database()->executeStatement("UPDATE competition SET location_country_code = 'cz' WHERE id = :id", ['id' => $competitionId]);
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        self::assertStringEndsWith('· Library, Brno,', $this->reviewSummary($crawler));
+        self::assertCount(1, $crawler->filter('[data-event-wizard-review-summary] .fi.fi-cz'));
     }
 
     public function testOffByDefaultAndContinuingWithItOffWritesNothing(): void
@@ -59,6 +65,13 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineCameraMode]"][value="none"]')->attr('checked'));
         self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineJoin]"]')->attr('checked'));
         self::assertSelectorTextContains('[data-event-wizard-online-mode="required"]', 'Beta');
+        // Each way shown once: one radio and one label per option (Bootstrap's radio widget printed a second label)
+        foreach (['none' => 'Simple timer', 'required' => 'Camera on the puzzle'] as $mode => $label) {
+            $option = $crawler->filter('[data-event-wizard-online-mode="' . $mode . '"]');
+            self::assertCount(1, $option->filter('input[type="radio"]'));
+            self::assertCount(1, $option->filter('label'));
+            self::assertSame(1, substr_count($option->text(), $label));
+        }
         self::assertSelectorTextContains('[data-event-wizard-online-results]', 'recorded automatically');
         // Not a toolkit row
         self::assertCount(0, $crawler->filter('[data-event-wizard-toolkit-rows] ~ [data-event-wizard-extra="online_timing"]'));
@@ -84,6 +97,9 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         // Review lists it; coming back it is a line with "Manage" - never switched off from here
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
         self::assertSelectorTextContains('[data-event-wizard-review-extra="online_timing"]', 'Online timing on 1 round · Simple timer · join link on');
+        // The summary line ends with "Online event" - no stray comma after it (the country only sets the clock)
+        self::assertStringEndsWith('· Online event', $this->reviewSummary($this->browser->getCrawler()));
+        self::assertSelectorNotExists('[data-event-wizard-review-summary] .fi');
         self::assertSelectorNotExists('[data-event-wizard-review-extra="none"]');
 
         $crawler = $this->browser->request('GET', $this->url($competitionId));
@@ -230,6 +246,11 @@ final class EventWizardOnlineTimingTest extends WebTestCase
     /**
      * Basics of a new one-round event - its id
      */
+    private function reviewSummary(Crawler $crawler): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $crawler->filter('[data-event-wizard-review-summary]')->text()));
+    }
+
     private function startDraft(bool $online): string
     {
         $before = $this->competitionIds();

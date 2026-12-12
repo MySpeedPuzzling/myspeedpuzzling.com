@@ -107,7 +107,8 @@ button - the classic form ever makes sense only for some specific update".
 - **"Get ready" of a calendar event** (FU-V, 2026-11-18): no "Round and puzzle" to-do and no "Add judges" tip -
   `GetReadyFacts::$calendarEvent` (the same kinds signal, no round; `GetEventGetReadyFacts`' first statement, +0
   statements), `RoundsAndPuzzlesItem` / `JudgesItem` answer null. Review's summary line of an undated online event
-  starts with "Online event" (no leading separator).
+  starts with "Online event" (no leading separator); an online event's line ends with "Online event" - no country flag
+  and no comma after it (2026-12-12); in person = the place, then ", <flag>" only when both exist.
 
 ## Puzzle search (G2, 2026-11-17)
 Every wizard puzzle picker (`EventWizardPuzzleSlotFormType`, the one-round Puzzle step, the Puzzles grid, Backfill's
@@ -150,7 +151,9 @@ No Extras for a series - every feature belongs to a date.
 An online event with rounds also gets "Online timing" (not a toolkit row): off by default; on = Simple timer (default)
 or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `EnableOnlineRound` per round, the camera's
 settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
-Stream W").
+Stream W"). The two ways are radios written by hand (one label each, the Beta badge in it): Bootstrap 5's
+`form_widget()` of a radio prints its own label, so a widget + a hand-written label showed every way twice (fixed
+2026-12-12, `EventWizardOnlineTimingTest`).
 
 **Review**: every value incl. the inferred ones, the approval note (`OrganizationApprovalPolicy`), Publish
 (`PublishCompetition`) → the edit page with "Published - here's what's left", or Keep as draft.

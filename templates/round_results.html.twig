@@ -17,6 +17,9 @@
    depends on them sits inside an existing line or tag, so a round page without them renders byte for byte as before #}
 {% block meta_description %}{{ page.officialResults is null ? 'round_results.meta.description'|trans({'%round%': round.name, '%event%': page.eventTitle.label}) : 'round_results.official.meta_description'|trans({'%count%': page.officialResults.rankedCount, '%round%': round.name, '%event%': page.eventTitle.label}) }}{% endblock %}
 
+{# A draft's preview (its team only) stays out of the index; a public page keeps the base's tag byte for byte #}
+{% block robots %}{% if draft_state|default(null) is not null %}<meta name="robots" content="noindex, nofollow">{% else %}{{ parent() }}{% endif %}{% endblock %}
+
 {% block content %}
     {#- Whenever the times puzzlers logged are listed (no published official results): they are not the official results -
         the organiser's are one tap away, in the label - the header then has no button of its own
@@ -24,7 +27,8 @@
     {% set organizer_results = page.officialResults is null and page.hasOrganizerResults() %}
     {% set unofficial_label = page.officialResults is null and round.puzzles is not empty and not organizer_results %}
 
-    {{ include('_return_back_button.html.twig', {fallbackUrl: event_url, fallbackTitle: event.name}) }}
+    {# A draft's results previewed by its team (docs/features/organizations/README.md "Drafts") - the draft banner, written
+       on this line so a public page is byte-identical (OfficialRoundResultsGoldenTest) #}{% if draft_state|default(null) is not null %}{{ include('event_parts/_draft_banner.html.twig', {draft_state: draft_state}, with_context = false) }}{% endif %}{{ include('_return_back_button.html.twig', {fallbackUrl: event_url, fallbackTitle: event.name}) }}
 
     <p class="mb-1 small">
         <a href="{{ event_url }}" class="text-muted">{{ event.name }}</a>

@@ -86,7 +86,7 @@ final class StopwatchSeatingReadinessTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-seating-readiness]'));
-        self::assertSelectorTextContains('h1', 'Manage Stopwatch');
+        self::assertSelectorTextContains('h1', 'Round Stopwatch');
     }
 
     private function startsIn(string $modifier): void

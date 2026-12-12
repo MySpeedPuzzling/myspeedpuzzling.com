@@ -16,14 +16,28 @@
             <div class="col-lg-8">
                 <h1 class="h2">{{ 'competition.edit_event'|trans }}: {{ competition.name }}</h1>
 
-                {% if competition.seriesId is null %}
+                {#- Draft (never submitted, or taken back) → it is a draft + Publish; "pending admin approval" only once it was
+                    published and waits for the admins (docs/features/organizations/README.md "Drafts") -#}
+                {% if competition.isDraft and (competition.seriesId is not null or competition.rejectedAt is null) %}
+                    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" data-edit-draft-state>
+                        <span class="me-auto">
+                            <i class="bi bi-eye-slash me-2" aria-hidden="true"></i>{{ 'competition.draft_info'|trans }}
+                            {% if competition.seriesId is null %}{{ (competition.approvedAt is null ? 'competition.draft_publish_admin_checks' : 'competition.draft_publish_public_at_once')|trans }}{% else %}{{ 'competition.draft_publish_edition'|trans }}{% endif %}
+                        </span>
+                        <form method="post" action="{{ path('publish_competition', {competitionId: competition.id}) }}" class="m-0">
+                            <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_' ~ competition.id) }}">
+                            <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                            <button type="submit" class="btn btn-sm btn-primary" data-edit-draft-publish>{{ 'drafts.banner.publish'|trans }}</button>
+                        </form>
+                    </div>
+                {% elseif competition.seriesId is null %}
                     {% if competition.rejectedAt is not null %}
                         <div class="alert alert-danger">
                             <i class="bi bi-x-circle me-2"></i>{{ 'competition.rejected_info'|trans }}
                             <br><strong>{{ 'competition.rejection_reason'|trans }}:</strong> {{ competition.rejectionReason }}
                         </div>
                     {% elseif competition.approvedAt is null %}
-                        <div class="alert alert-warning">
+                        <div class="alert alert-warning" data-edit-pending-approval>
                             <i class="bi bi-clock me-2"></i>{{ 'competition.pending_approval_info'|trans }}
                         </div>
                     {% endif %}

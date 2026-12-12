@@ -29,7 +29,7 @@ final class DisplaysLinksTest extends WebTestCase
     public function testTheStopwatchPageLinksToTheDisplays(): void
     {
         $tools = $this->stopwatchTools(player: self::ORGANISER);
-        self::assertStringContainsString('<a href="/en/manage-displays/' . self::EVENT . '?return=' . self::STOPWATCH . '&amp;return_title=Manage%20Stopwatch" class="btn btn-outline-primary" data-displays-link="">', $tools);
+        self::assertStringContainsString('<a href="/en/manage-displays/' . self::EVENT . '?return=' . self::STOPWATCH . '&amp;return_title=Round%20Stopwatch" class="btn btn-outline-primary" data-displays-link="">', $tools);
 
         self::assertStringContainsString('data-displays-link', $this->stopwatchTools(player: PlayerFixture::PLAYER_ADMIN));
     }
@@ -45,10 +45,10 @@ final class DisplaysLinksTest extends WebTestCase
     {
         $browser = $this->browser(self::ORGANISER);
 
-        $page = $browser->request('GET', '/en/manage-displays/' . self::EVENT . '?return=' . urlencode(self::STOPWATCH) . '&return_title=Manage%20Stopwatch');
+        $page = $browser->request('GET', '/en/manage-displays/' . self::EVENT . '?return=' . urlencode(self::STOPWATCH) . '&return_title=Round%20Stopwatch');
 
         self::assertResponseIsSuccessful();
-        self::assertSame(self::STOPWATCH, $page->filter('a:contains("Manage Stopwatch")')->attr('href'));
+        self::assertSame(self::STOPWATCH, $page->filter('a:contains("Round Stopwatch")')->attr('href'));
     }
 
     private function stopwatchTools(string $player): string

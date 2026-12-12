@@ -26,7 +26,7 @@
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'events.title'|trans, url: path('events')},
         {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
-        {label: 'competition.manage_rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
+        {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition.id})},
         {label: 'online_rounds.settings.title'|trans},
     ]}) }}
     {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_rounds', {competitionId: competition.id}), fallbackTitle: 'competition.manage_rounds'|trans}) }}
@@ -86,7 +86,7 @@
 
                     <div class="d-flex flex-wrap gap-2 mb-4" data-online-tools>
                         <a href="{{ path('online_links', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="links">
-                            <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.menu.personal_links'|trans }}
+                            <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.title'|trans }}
                         </a>
                         <a href="{{ path('manage_round_stopwatch', {roundId: round.id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="stopwatch">
                             <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.title'|trans }}

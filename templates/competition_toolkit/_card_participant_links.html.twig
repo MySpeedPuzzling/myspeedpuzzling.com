@@ -48,7 +48,7 @@
                 <p class="small text-muted mb-2">{{ 'participant_claim_link.hub.online_help'|trans }}</p>
                 <div class="d-flex flex-wrap gap-2 mb-3" data-claim-link-actions>
                     <a href="{{ path('online_links', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-claim-action="personal-links">
-                        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'participant_claim_link.hub.personal_links'|trans }}
+                        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.title'|trans }}
                     </a>
                 </div>
             {% elseif link_summary.notLinked > 0 %}

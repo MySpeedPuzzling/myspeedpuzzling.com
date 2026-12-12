@@ -1130,6 +1130,53 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * A draft's round results page is its team's preview (organizer guide: preview the results before publishing): the
+     * team reads the ranking under the draft banner, a guest and a player off its team get a 404 - and once published,
+     * everybody reads it without the banner (the canary).
+     */
+    public function testADraftsRoundResultsAreOnlyItsTeamsPreview(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $draftNight = OrganizationFixture::COMPETITION_DRAFT_NIGHT;
+        $participantId = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO competition_participant (id, name, country, competition_id, source, registration_status) VALUES (:id, 'Nora Nightowl', 'cz', :competition, 'imported', 'registered')",
+            ['id' => $participantId, 'competition' => $draftNight],
+        );
+        $connection->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, result_seconds, result_did_not_start) VALUES (:id, :participant, :round, 3000, false)',
+            ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => OrganizationFixture::ROUND_DRAFT_NIGHT],
+        );
+        $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OrganizationFixture::ROUND_DRAFT_NIGHT]);
+        $url = '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '/results/main-round';
+
+        $this->setDraft(self::COMPETITION, $draftNight, true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful('Its team cannot preview the draft\'s round results');
+        self::assertStringContainsString('Nora Nightowl', (string) $browser->getResponse()->getContent());
+        self::assertSelectorTextContains('[data-draft-banner]', 'only you and your team can see this page');
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'A draft\'s round results are public');
+        }
+
+        $this->setDraft(self::COMPETITION, $draftNight, false);
+        $browser->restart();
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful('No canary: the round results are not there once published');
+        self::assertStringContainsString('Nora Nightowl', (string) $browser->getResponse()->getContent());
+        self::assertSelectorNotExists('[data-draft-banner]');
+    }
+
+    /**
      * The final classification across the bracket (`stages`, competition toolkit v2 S5) of an event turned into a draft:
      * its page, table fragment and JSON answer 404 and the sitemap leaves it out - for a guest and a player off its team.
      */

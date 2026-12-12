@@ -19,7 +19,7 @@
            `search` bridge component the native search screen, older app builds keep the old overlay (GlobalSearch) #}
         {% set site_search_web = is_web() %}
         {% set old_global_search = is_native_app() and not native_bridge_component('search') %}
-        {% set cleanQuery = app.request.query.all|filter((v, k) => k not in ['return', 'return_url', 'return_title']) %}
+        {% set cleanQuery = app.request.query.all|filter((v, k) => k not in ['return', 'return_url', 'return_title', 'pushed']) %}
         {% set canonicalUrl = currentRoute ? url(currentRoute, currentRouteParams) : app.request.uri %}
         {# Language-switcher links keep the query string so switching locale preserves filters;
            hreflang alternates below intentionally do NOT (they must match the canonical URL). #}

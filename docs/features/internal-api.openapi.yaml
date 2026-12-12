@@ -3618,14 +3618,14 @@ paths:
         A failure after the first byte ends the stream with the line `#export-failed` (not JSON): treat the export
         as failed and read it again. Record shapes: `AiSolveRecord`, `AiShelfRecord`, `AiWishRecord`,
         `AiLendRecord`, `AiSearchRecord`, `AiMarketRecord`, `AiCatalogueRecord`, `AiDecisionRecord`,
-        `AiNotificationRecord` (docs/features/internal-api.md "AI exports").
+        `AiNotificationRecord`, `AiPushRecord` (docs/features/internal-api.md "AI exports").
       parameters:
         - name: name
           in: path
           required: true
           schema:
             type: string
-            enum: [solves, shelf, wishes, lends, searches, market, catalogue, decisions, notifications]
+            enum: [solves, shelf, wishes, lends, searches, market, catalogue, decisions, notifications, pushes]
       responses:
         "200":
           description: One JSON record per line
@@ -3642,6 +3642,7 @@ paths:
                   - $ref: "#/components/schemas/AiCatalogueRecord"
                   - $ref: "#/components/schemas/AiDecisionRecord"
                   - $ref: "#/components/schemas/AiNotificationRecord"
+                  - $ref: "#/components/schemas/AiPushRecord"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -5675,6 +5676,19 @@ components:
         type: { type: string, description: NotificationType value. }
         createdAt: { type: string, format: date-time }
         readAt: { type: [string, "null"], format: date-time }
+    AiPushRecord:
+      type: object
+      description: One per push sent to the apps (passed the settings and the burst limit; one per push, not per phone). Every key on every record.
+      required: [id, playerId, category, notificationType, notificationId, devices, sentAt, openedAt]
+      properties:
+        id: { type: string, format: uuid }
+        playerId: { type: string, format: uuid }
+        category: { type: string, description: PushCategory value (messages, marketplace, together, events, catalogue, followed, reactions, faster, comments, questions). }
+        notificationType: { type: [string, "null"], description: NotificationType value; null for a chat message. }
+        notificationId: { type: [string, "null"], format: uuid, description: The notification record it came from; null for a chat message and a followed player's time. }
+        devices: { type: integer, description: How many phones it was sent to. }
+        sentAt: { type: string, format: date-time }
+        openedAt: { type: [string, "null"], format: date-time, description: The first open of its page from the push; null = not opened. }
     LeagueRefusal:
       type: object
       required:

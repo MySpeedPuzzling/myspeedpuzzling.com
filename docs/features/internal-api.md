@@ -1152,7 +1152,7 @@ scoped [AI token](#the-ai-token-internal_api_ai_token).
 
 ```
 GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends | searches | market | catalogue |
-                                        decisions | notifications     (anything else: 404)
+                                        decisions | notifications | pushes     (anything else: 404)
 ```
 
 - `200`, `Content-Type: application/x-ndjson`, `Cache-Control: no-store`: one JSON object per line, camelCase keys, ids
@@ -1188,6 +1188,7 @@ GET /internal-api/ai/exports/{name}     name = solves | shelf | wishes | lends |
 | `catalogue` | puzzle (`puzzle` + `tag_puzzle`, `puzzle_artist`, `puzzle_difficulty`) | `id`, `piecesCount`, `brandId` (manufacturer, null = none), `approved`, `addedAt` (null on old rows), `hasEan`, `tagIds` (competition tags), `artistIds` (in order), `difficultyScore`, `difficultyTier`, `difficultyConfidence` (`insufficient` / `low` / `medium` / `high`; all three null = not computed) |
 | `decisions` | moderation decision (`suspicious_time_decision` + `suspicious_time_case`, `puzzle_change_request`, `puzzle_merge_request`) | `kind` (`time_verification` / `change_request` / `merge_request`), `id`, `subjectId`, `puzzleId`, `puzzleIds`, `createdAt`, `decidedAt`, `outcome`, `fields`, `source` - see below |
 | `notifications` | notification (`notification`) | `id`, `playerId` (recipient), `type` (`NotificationType`, e.g. `SubscribedPlayerAddedTime`), `createdAt` (`notified_at`), `readAt` (null = unread) |
+| `pushes` | push sent to the apps (`sent_push`) | `id`, `playerId` (recipient), `category` (`PushCategory`: `messages`, `marketplace`, …), `notificationType` (null = a chat message), `notificationId` (the `notifications` record; null for a chat message and a followed player's time), `devices` (phones it went to), `sentAt`, `openedAt` (first open from the push; null = not opened) |
 
 What each export decides:
 
@@ -1235,6 +1236,10 @@ What each export decides:
   - A decision touching a secret puzzle (its puzzle; a merge's source, survivor or any reported puzzle) is left out.
 - **`notifications`:** the plain table by primary key, no target or actor ids. **History is partial:** read
   `SubscribedPlayerAddedTime` notifications older than 90 days are deleted daily (`prune-read-notifications`).
+- **`pushes`:** ([push-notifications.md](./mobile-apps/push-notifications.md) "Opens", AI-93) one record per push that
+  passed the settings and the burst limit (one per push, not per phone); a push APNs / FCM refused later still has one.
+  `openedAt` = the first time the player opened the push's page from it (the `?pushed=` marker); null = not opened.
+  History starts 2026-12-12 (the table's start); no text, path or device.
 
 **Privacy (all exports, guarded by `AiExportsInternalApiTest`, a canary on the exact field set):**
 

@@ -35,7 +35,8 @@ use SpeedPuzzling\Web\Value\PuzzleProposalField;
  * log stores no player, session, IP or user agent; docs/features/search-query-log.md).
  *
  * Exports: solves, shelf, wishes, lends, searches; market (listings + completed sales/swaps), catalogue (one record per
- * puzzle), decisions (time verification, change and merge requests as labels), notifications (one per notification).
+ * puzzle), decisions (time verification, change and merge requests as labels), notifications (one per notification), pushes
+ * (one per push sent to the apps, with when it was opened).
  */
 readonly final class GetAiExportRows
 {
@@ -70,6 +71,7 @@ readonly final class GetAiExportRows
             AiExport::Catalogue => $this->catalogue($now, $chunkSize),
             AiExport::Decisions => $this->decisions($now, $chunkSize),
             AiExport::Notifications => $this->notifications($chunkSize),
+            AiExport::Pushes => $this->pushes($chunkSize),
         };
     }
 
@@ -822,6 +824,59 @@ SQL,
                     'type' => $row['type'],
                     'createdAt' => $row['created_at'],
                     'readAt' => $row['read_at'],
+                ];
+            }
+        } while (count($rows) === $chunkSize);
+    }
+
+    /**
+     * One record per push sent to the apps (sent_push, by primary key, no joins): its category, the notification type and
+     * the bell row it came from (`notificationId` joins the `notifications` export; null for a chat message - no type
+     * either - and for a followed player's time), how many phones it went to, when it was sent and when the player first
+     * opened its page from the push (null = not opened, or opened from an app build or a session that lost the marker).
+     * A push dropped by the burst limit or by the settings was never sent and has no record; one that APNs / FCM
+     * refused later still has one. History starts when the table did (2026-12).
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function pushes(int $chunkSize): Generator
+    {
+        $iso = self::ISO_UTC;
+        $after = self::NIL_UUID;
+
+        do {
+            $rows = $this->database->executeQuery(
+                <<<SQL
+SELECT
+    s.id::text AS id,
+    s.player_id::text AS player_id,
+    s.category,
+    s.notification_type,
+    s.notification_id::text AS notification_id,
+    s.devices,
+    to_char(s.sent_at, '{$iso}') AS sent_at,
+    to_char(s.opened_at, '{$iso}') AS opened_at
+FROM sent_push s
+WHERE s.id > :after
+ORDER BY s.id
+LIMIT :limit
+SQL,
+                ['after' => $after, 'limit' => $chunkSize],
+            )->fetchAllAssociative();
+
+            foreach ($rows as $row) {
+                /** @var array{id: string, player_id: string, category: string, notification_type: null|string, notification_id: null|string, devices: int|string, sent_at: string, opened_at: null|string} $row */
+                $after = $row['id'];
+
+                yield [
+                    'id' => $row['id'],
+                    'playerId' => $row['player_id'],
+                    'category' => $row['category'],
+                    'notificationType' => $row['notification_type'],
+                    'notificationId' => $row['notification_id'],
+                    'devices' => (int) $row['devices'],
+                    'sentAt' => $row['sent_at'],
+                    'openedAt' => $row['opened_at'],
                 ];
             }
         } while (count($rows) === $chunkSize);

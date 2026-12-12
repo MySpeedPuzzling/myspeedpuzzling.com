@@ -91,7 +91,7 @@ So everything below is what the **website** collects through the app - which is 
 | Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
 | Identifiers - Device ID | **Yes** (C2) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`, shipped #521); the online-competition page's random device id (`online_entry.active_device_id` - which phone holds the round); no advertising id |
 | Purchases - Purchase History | **Yes** (store billing shipped, #524) | Yes | App Functionality | The membership is sold in the apps (StoreKit 2 / Play Billing): the server receives and keeps the store's purchase confirmation with the account to grant the membership |
-| Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) - first-party only, GA is off in the apps (P1) |
+| Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) and which pushes were opened (`sent_push`, push-notifications.md "Opens", 2026-12-12 - covered by this row, no answer changes) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
 | Search History | No | | | GA is off in the apps (P1) |
 | Diagnostics - Crash Data | **Yes** (C11) | **No** | App Functionality | Sentry SDK in both apps (#708): crash/hang/stuck-screen reports, random installation id, never the account |

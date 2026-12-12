@@ -53,8 +53,12 @@ import { installViewerLockRelease } from './viewer_lock.js';
 import { getComponent } from '@symfony/ux-live-component';
 import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
+import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
+
+// A push's page drops its `?pushed=` marker from the address once loaded (push_open_marker.js)
+installPushOpenMarkerCleanup(document, window);
 
 Turbo.config.drive.progressBarDelay = 0;
 

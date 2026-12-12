@@ -266,25 +266,24 @@ progress: `STATUS.md` there.
   (`NotificationCreated` event, recorded by the entity) and every chat message of an accepted conversation, plus the
   followed players' times (bulk SQL → `PushFollowedPlayerTime` from `NotifyWhenPuzzleSolved`, off by default). Texts =
   the bell row's keys via `GetNotifications::oneForPlayer()` + `PushComposer` (exhaustive `match`: a new
-  `NotificationType` needs a text/path there and a category in `PushCategory::ofNotificationType()`); a chat push =
+  `NotificationType` needs a text/path and a category in `PushCategory::ofNotificationType()`); a chat push =
   sender name (else `#CODE`, as the chat shows) + text; a push never names a player blocked either way. Device lookup first, then category (`PushSettings`, page
   `push_notification_settings`), then the burst limit `push_per_player` (`PushFanOut`), one async `DeliverPush` per
-  device (`HandledOutsideTransaction`, APNs via ES256 JWT / FCM v1 via service-account token, both through Symfony
-  HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
+  device (`HandledOutsideTransaction`, APNs ES256 JWT / FCM v1 service-account token, HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
   token in a log or Sentry**: the clients use `push.http_client` (no framework logger - the APNs URL ends in the
   token), scrub exception messages, `GenericObjectSerializer` redacts the messages' `token`,
-  `PushTokenSentryScrubber` runs in `before_send` and `before_breadcrumb` - guarded by `PushTokensNeverLoggedTest`. A new
+  `PushTokenSentryScrubber` (`before_send` + `before_breadcrumb`) - guarded by `PushTokensNeverLoggedTest`. A new
   password removes all the player's phones (`PushDeviceRevocation`); the Push notifications page lists them with Remove. Devices: `POST /native/push/register` (bridge component `push`,
   stateless CSRF `push_device`, HttpOnly `msp_push_installation` cookie) - sign-out removes that installation
-  (`PushDeviceSignOutSubscriber`), account deletion by the FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
-  (empty = that platform does not push). Only an error naming the token removes a device (never a wrong topic or a
-  bad message field). The page re-registers whenever the server does not know this installation for the player
+  (`PushDeviceSignOutSubscriber`), account deletion by FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
+  (empty = no push). Only an error naming the token removes a device. The page re-registers unless the server knows this installation
   (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
   `PushComposerTest` (every type × 6 locales). **Soft ask** (push-notifications.md "Asking for permission"):
   `push/_soft_ask.html.twig` (`native-push` mode `ask`) after a sent chat message, in a conversation with replies, on a
   fresh `added_time_recap` of a player with favorites (never in the add form) - only while `status` is `undetermined`,
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
-  `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name.
+  `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name. **Opens**: `PushFanOut` writes `sent_push` + `?pushed=<id>`;
+  `PushOpenedSubscriber` → `RecordPushOpened` (once, owner); export `pushes`.
 - **Home-screen widget** (`docs/features/mobile-apps/widget.md`): `GET /native/widget/community_v1.json`
   (one 10-minute snapshot for everybody, ETag without `generatedAt`) names only public players
   nobody blocked, solo, not imported, not suspicious; the fastest only when plausible, else `mostSolved`. Version 1 =

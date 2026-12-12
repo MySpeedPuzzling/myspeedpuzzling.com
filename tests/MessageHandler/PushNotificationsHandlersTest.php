@@ -26,6 +26,8 @@ use SpeedPuzzling\Web\MessageHandler\DeliverPushHandler;
 use SpeedPuzzling\Web\MessageHandler\PushOnChatMessageSent;
 use SpeedPuzzling\Web\MessageHandler\PushFollowedPlayerTimeHandler;
 use SpeedPuzzling\Web\MessageHandler\PushOnNotificationCreated;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\SentPushRepository;
 use SpeedPuzzling\Web\Services\Push\ApnsClient;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
@@ -187,7 +189,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertSame(PushCategory::Catalogue, $pushes[0]->message->category);
         self::assertSame('Puzzle catalogue', $pushes[0]->message->title);
         self::assertStringStartsWith('You are invited to become a community moderator!', $pushes[0]->message->body);
-        self::assertSame('/en/moderator-guide', $pushes[0]->message->path);
+        self::assertMatchesRegularExpression('~^/en/moderator-guide\?pushed=[0-9a-f-]{36}$~', $pushes[0]->message->path);
         self::assertSame('puzzles', $pushes[0]->message->tab());
 
         $this->database->executeStatement("UPDATE player SET locale = 'cs' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
@@ -314,7 +316,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, $pushes[0]->message->title);
         self::assertSame('Hello, do you still have the 1000 pieces Ravensburger?', $pushes[0]->message->body);
         self::assertSame('conversation-' . ConversationFixture::CONVERSATION_ACCEPTED, $pushes[0]->message->threadId);
-        self::assertStringEndsWith('/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, $pushes[0]->message->path);
+        self::assertMatchesRegularExpression('~/messages/' . ConversationFixture::CONVERSATION_ACCEPTED . '\?pushed=[0-9a-f-]{36}$~', $pushes[0]->message->path);
         self::assertSame('community', $pushes[0]->message->tab());
     }
 
@@ -402,15 +404,69 @@ final class PushNotificationsHandlersTest extends KernelTestCase
     public function testABurstIsCutAtThePlayersLimit(): void
     {
         $limiter = new RateLimiterFactory(['id' => 'push_test', 'policy' => 'sliding_window', 'limit' => 2, 'interval' => '10 minutes'], new InMemoryStorage());
-        $fanOut = new PushFanOut($this->messageBus, $limiter, self::getContainer()->get(ClockInterface::class), new NullLogger());
+        $fanOut = new PushFanOut(
+            $this->messageBus,
+            $limiter,
+            self::getContainer()->get(SentPushRepository::class),
+            self::getContainer()->get(PlayerRepository::class),
+            self::getContainer()->get(ClockInterface::class),
+            new NullLogger(),
+        );
         $message = new PushMessage(PushCategory::Messages, 'Title', 'Body', '/en/notifications', 'thread');
 
         for ($i = 0; $i < 5; $i++) {
             $fanOut->send(PlayerFixture::PLAYER_REGULAR, ['device-a', 'device-b'], $message);
         }
 
-        // Two pushes, each to both phones
+        // Two pushes, each to both phones - and only those two are written down
         self::assertCount(4, $this->queuedPushes());
+        $this->entityManager->flush();
+        self::assertSame(2, (int) $this->database->fetchOne('SELECT COUNT(*) FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]));
+    }
+
+    public function testAPushThatGoesOutIsWrittenDownAndItsPathCarriesItsId(): void
+    {
+        $this->registerDevice(PlayerFixture::PLAYER_REGULAR);
+        $this->registerDevice(PlayerFixture::PLAYER_REGULAR, PushPlatform::Android, 'install-0002');
+        $notification = $this->notify(PlayerFixture::PLAYER_REGULAR, NotificationType::ModeratorInvitationReceived);
+        $this->pushFor($notification);
+        $this->entityManager->flush();
+
+        $pushes = $this->queuedPushes();
+        self::assertCount(2, $pushes);
+        self::assertSame($pushes[0]->message->path, $pushes[1]->message->path, 'one row per push, not per phone');
+
+        $rows = $this->database->fetchAllAssociative('SELECT * FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertCount(1, $rows);
+        self::assertSame('catalogue', $rows[0]['category']);
+        self::assertSame(NotificationType::ModeratorInvitationReceived->value, $rows[0]['notification_type']);
+        self::assertSame($notification->id->toString(), $rows[0]['notification_id']);
+        self::assertSame(2, (int) $rows[0]['devices']);
+        self::assertNull($rows[0]['opened_at']);
+        self::assertSame('/en/moderator-guide?pushed=' . $rows[0]['id'], $pushes[0]->message->path);
+    }
+
+    public function testAChatPushIsWrittenDownWithoutANotification(): void
+    {
+        $this->registerDevice(PlayerFixture::PLAYER_ADMIN, PushPlatform::Android);
+        $this->sendChatMessage(PlayerFixture::PLAYER_REGULAR, 'Is it still available?');
+        $this->entityManager->flush();
+
+        $row = $this->database->fetchAssociative('SELECT * FROM sent_push WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertIsArray($row);
+        self::assertSame('messages', $row['category']);
+        self::assertNull($row['notification_type']);
+        self::assertNull($row['notification_id']);
+    }
+
+    public function testTheOpenMarkerGoesBeforeTheFragmentAndAfterAnyQuery(): void
+    {
+        $id = '018d0009-0000-0000-0000-0000000000a1';
+        $marked = static fn (string $path): string => (new PushMessage(PushCategory::Events, 'T', 'B', $path, 't'))->withOpenMarker($id)->path;
+
+        self::assertSame('/en/notifications?pushed=' . $id, $marked('/en/notifications'));
+        self::assertSame('/en/sheet/1?tab=people&filter=asks&pushed=' . $id, $marked('/en/sheet/1?tab=people&filter=asks'));
+        self::assertSame('/en/profile?pushed=' . $id . '#hidden-results', $marked('/en/profile#hidden-results'));
     }
 
     public function testApnsGetsASignedAlertForTheSandbox(): void

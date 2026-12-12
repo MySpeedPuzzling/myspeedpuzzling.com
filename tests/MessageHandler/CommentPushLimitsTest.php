@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\SentPushRepository;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -118,7 +119,7 @@ final class CommentPushLimitsTest extends KernelTestCase
             $container->get(GetUserBlocks::class),
             $container->get(PlayerRepository::class),
             $container->get(PushComposer::class),
-            new PushFanOut($container->get(MessageBusInterface::class), self::limiter('push_per_player', self::OUT_OF_REACH), $clock, new NullLogger()),
+            new PushFanOut($container->get(MessageBusInterface::class), self::limiter('push_per_player', self::OUT_OF_REACH), $container->get(SentPushRepository::class), $container->get(PlayerRepository::class), $clock, new NullLogger()),
             self::limiter('push_reactions_per_result', self::OUT_OF_REACH),
             self::limiter('push_reactions_per_player', self::OUT_OF_REACH),
             $perResult ?? self::limiter('push_comments_per_result', self::OUT_OF_REACH),

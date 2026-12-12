@@ -72,6 +72,39 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
 - Guarded by `PushTokensNeverLoggedTest`: a real HttpClient against a real local server (`php -S`) with a real
   Monolog logger - and a control case showing a client with the framework logger *does* log the token.
 
+## Opens (AI-93, 2026-12-12)
+
+Which pushes get opened, per kind - so a later model (myspeedpuzzling/ai) can send fewer, better ones. Server-side
+only, **no app build**:
+
+- **Sent**: `PushFanOut`, once the burst limit let a push through, writes one `sent_push` row (one per push, not per
+  phone, in the calling handler's transaction): player (FK, `ON DELETE CASCADE`), `category`, `notification_type`
+  (null = a chat message), `notification_id` (the bell row, no FK - a notification whose target is gone is deleted, its
+  push stays; null for a chat message and for a followed player's time, whose rows are written in bulk), `devices`
+  (phones it went to), `sent_at`, `opened_at`. A push the settings or a limiter dropped has no row; one APNs / FCM
+  refused later (or dropped an hour late) has one. No text, no path, no device.
+- **Marker**: the row's id rides in the push's path - `PushMessage::withOpenMarker()` adds `?pushed=<id>` (`&` after a
+  query the path has, before a `#fragment`). The shells route it like the bare path: they compare paths without the
+  query (iOS `PushPresentation.conversationId`, Android `PushNotifications.isOnScreen`) and every path-configuration
+  pattern allows a query.
+- **Open**: `PushOpenedSubscriber` at `kernel.terminate` (after the page went out, like `PlayerActivitySubscriber` - no
+  latency, everything in try/catch: recording never breaks opening a push) dispatches `RecordPushOpened` for a GET with
+  a valid uuid marker by a signed-in player on the main firewall; `RecordPushOpenedHandler` sets `opened_at` only for
+  the push's own player and only the first time (a reload, Back or a return URL carry the marker again). Unknown,
+  foreign or malformed ids are ignored. A session that ended: the sign-in's return URL keeps the marker, so the open is
+  recorded on the way back. This is the one GET a push changes state with - one timestamp, nothing a player sees.
+- **No redirect** on purpose: in the apps a server redirect replaces the top screen (`RedirectAfterTransition`) - a
+  second load for nothing. Instead the address drops the marker once the page loaded (`assets/push_open_marker.js`,
+  `turbo:load` → `history.replaceState` keeping Turbo's state) and the language-switcher links leave it out
+  (`cleanQuery` in `base.html.twig`), so a copied or shared link never carries it. A form's hidden `return` may keep it
+  - harmless, the first open stays.
+- **Export**: `GET /internal-api/ai/exports/pushes` (internal-api.md "AI exports"). Not two fields on the
+  `notifications` export: a chat push has no notification row, and a reactions / comments / Q&A row pushes again on
+  every reopen - a row per push is the honest unit; `notificationId` joins the two.
+- Tests: `PushNotificationsHandlersTest` (row per push, chat row, marker before the fragment), `PushOpenedTest` (first
+  open by the owner only, guest / other player / bad marker ignored, no marker in the page's links),
+  `PushOpenMarkerScriptTest` (the address clean-up), `AiExportsInternalApiTest` (the export).
+
 ## Devices
 
 `push_device`: id, player (FK, `ON DELETE CASCADE` - account deletion removes them), `installation_id` (a uuid the app
@@ -127,7 +160,8 @@ show as banners). Android: FCM shows background pushes itself with `click_action
 → `MainActivity` (`singleTask`; `onCreate` for a cold start, `onNewIntent` otherwise); foreground pushes are shown by
 `MspMessagingService`. A relaunch from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`) does not open the old push
 again. The intent filter sits on an exported activity, so any app on the phone could ask the app to open a path of our
-site - like a deep link: the path check keeps it on our host and GETs change no state. **Both shells wait for a tab's
+site - like a deep link: the path check keeps it on our host and GETs change no state (except recording a push's open
+- "Opens" - for its own signed-in player only). **Both shells wait for a tab's
 first visit** before opening the page in a tab that was never opened (Android: the same conditions and timing as #525's
 `routeWhenTabSettled` - session ready, progress 100, current visit no longer `/native/tab/`, every 100 ms, 20 s at most;
 iOS: the top screen no longer at `/native/tab/`, same timing); the tab is found by its start URL, not a hard-coded

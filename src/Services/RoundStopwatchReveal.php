@@ -62,9 +62,15 @@ readonly final class RoundStopwatchReveal
     }
 
     /**
+     * The organiser confirmed the list as the page showed it: judged for a start now (now + the delay). A scheduled
+     * start ($scheduledStart, still ahead) reveals later - at its start + the delay - and by then another round's hide of
+     * the same puzzle may have ended: the puzzle would come out further (on the whole site) than the confirmed list says.
+     * Such a start is refused (RevealWiderAtScheduledStart) - never revealed further than the organiser said yes to.
+     * Time only ends hides, so the list at the scheduled start is the confirmed one or a wider one, never a narrower one.
+     *
      * @throws RoundStopwatchRefused
      */
-    public function checkConfirmed(CompetitionRound $round, DateTimeImmutable $now, null|string $confirmedHash): void
+    public function checkConfirmed(CompetitionRound $round, DateTimeImmutable $now, null|string $confirmedHash, null|DateTimeImmutable $scheduledStart = null): void
     {
         $revealed = $this->secretRevealPreview->byStopwatchStart($round, $now);
 
@@ -74,6 +80,17 @@ readonly final class RoundStopwatchReveal
 
         if ($confirmedHash === null || hash_equals(SecretRevealPreview::stopwatchStartHash($revealed, $round), $confirmedHash) === false) {
             throw new RoundStopwatchRefused(RoundStopwatchRefusal::RevealChangedMeanwhile);
+        }
+
+        // A start in the past is refused by the round itself (StartInThePast)
+        if ($scheduledStart === null || $scheduledStart <= $now) {
+            return;
+        }
+
+        $atTheStart = $this->secretRevealPreview->byStopwatchStart($round, $now, $scheduledStart);
+
+        if (SecretRevealPreview::hash($atTheStart) !== SecretRevealPreview::hash($revealed)) {
+            throw new RoundStopwatchRefused(RoundStopwatchRefusal::RevealWiderAtScheduledStart);
         }
     }
 

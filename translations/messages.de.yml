@@ -15648,6 +15648,7 @@ competition_toolkit:
             already_started: "Die Stoppuhr der Runde läuft bereits – nutzen Sie „Jetzt enthüllen“, um das Puzzle zu enthüllen."
         refused:
             reveal_changed_meanwhile: "Die zu enthüllenden Puzzles oder der Start haben sich inzwischen geändert – nichts wurde gestartet. Prüfen Sie die Liste und versuchen Sie es erneut."
+            reveal_wider_at_scheduled_start: "Zum geplanten Start hält eine andere Runde ein Puzzle der Liste nicht mehr geheim – es würde auf der ganzen Website enthüllt, nicht nur so weit, wie die Liste sagt. Nichts wurde geplant. Planen Sie einen früheren Start, starten Sie die Stoppuhr zur gegebenen Zeit oder lassen Sie die Enthüllung abgewählt."
             reveal_not_allowed: "Kein Puzzle dieser Runde wartet mehr auf den Start der Stoppuhr – nichts wurde gestartet. Starten Sie erneut ohne „Enthüllen“."
     reveal_missed:
         desk: "{0}Noch verborgen: Die Stoppuhr wurde nie mit „Enthüllen“ gestartet, daher sind die geheimen Puzzles dieser Runde nicht enthüllt.|{1}Noch verborgen: Die Stoppuhr wurde nie mit „Enthüllen“ gestartet, daher ist das geheime Puzzle dieser Runde nicht enthüllt.|]1,Inf[Noch verborgen: Die Stoppuhr wurde nie mit „Enthüllen“ gestartet, daher sind die %count% geheimen Puzzles dieser Runde nicht enthüllt."

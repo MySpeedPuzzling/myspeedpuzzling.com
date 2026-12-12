@@ -26,6 +26,7 @@ final class RoundStopwatchRefused extends ConflictHttpException
             RoundStopwatchRefusal::ResultsConfirmed => 'The round has official results - clear them at the results desk before resetting its stopwatch. Nothing was changed.',
             RoundStopwatchRefusal::EndedUseReset => 'This online round has ended - reset it to run it again. Nothing was changed.',
             RoundStopwatchRefusal::RevealChangedMeanwhile => 'The puzzles this start would reveal changed meanwhile - check the list again. Nothing was changed.',
+            RoundStopwatchRefusal::RevealWiderAtScheduledStart => 'At the scheduled start another round no longer keeps a listed puzzle secret - the reveal would reach further than the list says. Nothing was changed.',
             RoundStopwatchRefusal::RevealNotAllowed => 'No puzzle of this round waits for the stopwatch start to be revealed. Nothing was changed.',
         });
     }

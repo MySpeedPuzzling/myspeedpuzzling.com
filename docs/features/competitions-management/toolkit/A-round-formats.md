@@ -567,13 +567,23 @@ N minutes **after** the start with the tick, instead of at it.
   (nothing moves earlier).
 - **Confirmation**: `SecretRevealPreview::stopwatchStartHash()` includes the delay when it is not 0 (pages from before
   stay valid); a delay shortened after the page was shown → `RevealChangedMeanwhile`, nothing starts.
+- **A scheduled start judged at its own moment** (review of the delay, 2026-12-12): the page lists the scope for a start
+  now (now + delay), a scheduled start reveals at its start + delay. `RoundStopwatchReveal::checkConfirmed()` also
+  computes the list for the scheduled start (`SecretRevealPreview::byStopwatchStart($round, $now, $startsAt)`); when it
+  differs - another round's hide of a listed puzzle ends in between, so the puzzle would come out on the whole site
+  instead of "this event only" - the start is refused (`RevealWiderAtScheduledStart`, nothing scheduled). Time only ends
+  hides, so the list can only widen. The organiser schedules an earlier start, starts the stopwatch when it is time (the
+  page then lists it as it is) or leaves the tick off. Existed with delay 0 too.
+- **"Changed meanwhile" from time alone is correct**: the hash covers each puzzle's scope and the fixed moments only, so
+  a click refuses only when a hide really ended between the page and the click - the scope the organiser read is no
+  longer true; the page then shows the list as it is.
 - Where it is set: the round form ("Reveal at the stopwatch start: minutes after the start (optional)", `#stopwatch-reveal-delay`,
   linked from the round puzzles page next to the option), the event wizard (under the stopwatch choice, one round or the
   grid - only rounds that get a stopwatch puzzle take it), internal API `stopwatchRevealDelayMinutes` on round create /
   `PATCH` / answers. Duplicate copies it. Texts with the delay: the checkbox, its confirm and help, "Coming out at …"
   on the stopwatch page and the online control room (instead of "started without Reveal" while the moment is ahead),
   the round puzzles page's option + status, the wizard review.
-- Tests: `StopwatchRevealTest` (delay written, scheduled + delay, pause/reset within and after, shortened delay refused,
+- Tests: `StopwatchRevealTest` (delay written, scheduled + delay, a scheduled reveal reaching further refused, pause/reset within and after, shortened delay refused,
   change not moving, 0 = old hash), `HiddenResultSecretPuzzleTest` (released after the delay, not at the start),
   `StopwatchRevealPagesTest`, `RoundRevealDelayFormTest`, `RoundsInternalApiTest`, the wizard tests,
   `RoundRevealMomentComputedOnlyHereTest`.

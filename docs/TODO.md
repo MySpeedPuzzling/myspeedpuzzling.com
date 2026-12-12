@@ -18,14 +18,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The Christmas voucher modal's snow animates `top` (layout every frame while open) - `transform` if it comes back
 - [ ] First real reports of IOS-3 / ANDROID-3 after this ships: still only background reclaim?
 
-## Stopwatch reveal delay - review leftovers (`docs/features/competitions-management/toolkit/A-round-formats.md` §4.3a, #816, 2026-12-12)
-- [ ] A **scheduled** start judges the reveal's scope (this event only / everywhere) at now + delay, while the reveal happens at
-      scheduled start + delay: if another round's hide on the same puzzle ends between the two, the list says "this event only"
-      and the puzzle comes out everywhere. Pass the scheduled start into `SecretRevealPreview::byStopwatchStart()` (existed
-      with delay 0 too; reveals nothing early).
-- [ ] The confirmation hash depends on now + delay, so time passing alone can refuse a confirmation as "changed meanwhile"
-      (safe; the organiser confirms again).
-
 ## Online timing - links from a page view, automatic results' "entered by" (`docs/features/online-competitions/join-link.md` "As built: no links from a page view, automatic results entered by nobody", 2026-12-12)
 
 - [ ] Production, ask Jan first: join-link partners (typed in or picked) who got a personal link when the organiser

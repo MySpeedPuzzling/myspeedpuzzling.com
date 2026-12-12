@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
 use SpeedPuzzling\Web\Query\RoundPuzzlesVisibleNow;
+use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -406,6 +407,33 @@ final class StopwatchRevealTest extends KernelTestCase
         self::assertSame(hash('sha256', implode('|', [SecretRevealPreview::hash($revealed), '', '', ''])), SecretRevealPreview::stopwatchStartHash($revealed, $round));
     }
 
+    /**
+     * The list is confirmed as the page shows it - judged for a start now. Another round keeping the same puzzle secret on
+     * the whole site until +20 minutes: the page says "this event only". A scheduled start whose start + delay lies
+     * before that keeps the confirmed scope; one after it would bring the puzzle out on the whole site - refused, nothing
+     * scheduled (the review of the delay, docs/TODO.md)
+     */
+    public function testAScheduledStartWhoseRevealWouldReachFurtherThanTheListIsRefused(): void
+    {
+        $otherRoundReveals = $this->wholeSecond('+20 minutes');
+        $this->hideOnAnotherRound($otherRoundReveals);
+        $this->setStopwatchDelay(5);
+
+        $hash = $this->shownHash();
+        $revealed = $this->shownList();
+        self::assertSame(SecretRevealPreview::SCOPE_EVENT, $revealed[0]['scope']);
+        self::assertSame($otherRoundReveals->getTimestamp(), $revealed[0]['hiddenElsewhereUntil']?->getTimestamp());
+
+        // +16 minutes + 5 = +21: the other round no longer hides it then
+        $this->expectRefused(RoundStopwatchRefusal::RevealWiderAtScheduledStart, fn () => $this->schedule($this->wholeSecond('+16 minutes'), reveal: true, hash: $hash));
+        self::assertNull($this->stopwatchStatus());
+        self::assertNull($this->row()['reveal_at']);
+
+        // +10 minutes + 5 = +15: still hidden elsewhere - the scope the organiser confirmed
+        $this->schedule($this->wholeSecond('+10 minutes'), reveal: true, hash: $hash);
+        self::assertSame($this->wholeSecond('+15 minutes')->format('Y-m-d H:i:s'), $this->row()['reveal_at']);
+    }
+
     private function setStopwatchDelay(int $minutes): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
@@ -467,6 +495,48 @@ final class StopwatchRevealTest extends KernelTestCase
         $entityManager->clear();
 
         return $hash;
+    }
+
+    /**
+     * @return list<array{id: string, scope: string, hiddenElsewhereUntil: null|DateTimeImmutable, ...}>
+     */
+    private function shownList(): array
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $round = $entityManager->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        $revealed = self::getContainer()->get(SecretRevealPreview::class)->byStopwatchStart($round);
+        $entityManager->clear();
+
+        return $revealed;
+    }
+
+    /**
+     * The same puzzle on another event's round, kept secret on the whole site until $revealsAt
+     */
+    private function hideOnAnotherRound(DateTimeImmutable $revealsAt): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $row = $entityManager->find(CompetitionRoundPuzzle::class, $this->roundPuzzleId);
+        $otherRound = $entityManager->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_FINAL);
+        self::assertNotNull($row);
+        self::assertNotNull($otherRound);
+
+        $entityManager->persist(new CompetitionRoundPuzzle(
+            id: Uuid::uuid7(),
+            round: $otherRound,
+            puzzle: $row->puzzle,
+            hideUntilRoundStarts: true,
+            hideMode: PuzzleHideMode::Entirely,
+            revealMode: RoundPuzzleReveal::Scheduled,
+            revealAt: $revealsAt,
+            hidesEverywhere: true,
+        ));
+        $entityManager->flush();
+        self::getContainer()->get(SecretPuzzleHides::class)->resync($row->puzzle);
+        $entityManager->flush();
+        $entityManager->clear();
     }
 
     private function visibleAt(DateTimeImmutable $moment): bool

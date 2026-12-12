@@ -15651,6 +15651,7 @@ competition_toolkit:
             already_started: "El cronómetro de la ronda ya se ha iniciado: usa «Revelar ahora» para revelar el puzzle."
         refused:
             reveal_changed_meanwhile: "Los puzzles por revelar cambiaron mientras tanto, o se cambió el inicio: no se inició nada. Revisa la lista e inténtalo de nuevo."
+            reveal_wider_at_scheduled_start: "En el inicio programado, otra ronda ya no mantiene en secreto un puzzle de la lista, así que se revelaría en todo el sitio y no solo hasta donde dice la lista. No se programó nada. Programa un inicio anterior, inicia el cronómetro cuando llegue la hora o deja la revelación sin marcar."
             reveal_not_allowed: "Ya no hay ningún puzzle de esta ronda esperando al inicio del cronómetro: no se inició nada. Inicia de nuevo sin «Revelar»."
     reveal_missed:
         desk: "{0}Aún ocultos: el cronómetro nunca se inició con «Revelar», así que los puzzles secretos de esta ronda no se han revelado.|{1}Aún oculto: el cronómetro nunca se inició con «Revelar», así que el puzzle secreto de esta ronda no se ha revelado.|]1,Inf[Aún ocultos: el cronómetro nunca se inició con «Revelar», así que los %count% puzzles secretos de esta ronda no se han revelado."

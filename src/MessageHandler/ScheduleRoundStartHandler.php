@@ -50,7 +50,7 @@ readonly final class ScheduleRoundStartHandler
 
         // Every check before anything changes
         if ($withReveal && $message->revealPuzzles) {
-            $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash);
+            $this->roundStopwatchReveal->checkConfirmed($round, $now, $message->revealListHash, $message->startsAt);
         }
 
         $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());

@@ -9,6 +9,9 @@ import {
     countdownDigit,
     deriveView,
     formatClock,
+    HEARTBEAT_MS,
+    HEARTBEAT_WITHOUT_STREAM_MS,
+    heartbeatEveryMs,
     needsStateFetch,
     newer,
     nextStateCheckAt,
@@ -50,6 +53,49 @@ function state({ startedAtMs = null, stoppedAtMs = null, minutesLimit = 60, asOf
 }
 
 const scenarios = {
+    async '"End now" pushed: the running clock stops on the phone at once, whatever the page fetched before'() {
+        // The real order on a phone: the page's state before GO, the start push, the state fetch 1 s after GO, a
+        // heartbeat-hinted fetch mid-round (with the round's puzzle shown), then the organiser's End now push
+        const before = state({ asOfMs: START - 60_000 });
+        const startPush = { roundId: ROUND, status: 'scheduled', startedAtMs: START, stoppedAtMs: null, minutesLimit: 60, asOfMs: START - 10_000, stateHash: 'h-run' };
+        let held = adoptRoundClock(before, startPush);
+        held = adoptState(held, state({ startedAtMs: START, asOfMs: START + 1_000 }));
+        held = adoptState(held, state({ startedAtMs: START, asOfMs: START + 300_000, round: { puzzle: { name: 'Sunset', brand: null, pieces: 500, imageUrl: null } } }));
+        assert.equal(deriveView(held, START + 420_000).screen, 'running');
+
+        // End now at 7:00.2, stored rounded up to the next second; the push is read right after the commit
+        const endPush = { roundId: ROUND, status: 'stopped', startedAtMs: START, stoppedAtMs: START + 421_000, minutesLimit: 60, asOfMs: START + 420_250, stateHash: 'h-ended' };
+        const ended = adoptRoundClock(held, endPush);
+        assert.notEqual(ended, held, 'the push is taken');
+
+        // Ended right away - even before the phone's clock reaches the rounded-up stop
+        const view = deriveView(ended, START + 420_300);
+        assert.equal(view.screen, 'ended');
+        assert.equal(view.endedBy, 'stop');
+        assert.equal(view.elapsedMs, 421_000);
+        assert.equal(formatClock(view.elapsedMs), '00:07:01');
+
+        // A slower state fetch read before the end never brings the clock back
+        const late = adoptState(ended, state({ startedAtMs: START, asOfMs: START + 420_100 }));
+        assert.equal(deriveView(late, START + 425_000).screen, 'ended');
+    },
+
+    async 'the heartbeat beats every 5 s while a round counts down or runs without a live stream, else every 15 s'() {
+        const running = deriveView(state({ startedAtMs: START }), START + 60_000);
+        const countdown = deriveView(state({ startedAtMs: START }), START - 5_000);
+        const waiting = deriveView(state(), START);
+        const ended = deriveView(state({ startedAtMs: START, stoppedAtMs: START + 60_000 }), START + 70_000);
+
+        assert.equal(heartbeatEveryMs(running, true), HEARTBEAT_MS, 'the push brings the end - no need to beat faster');
+        assert.equal(heartbeatEveryMs(running, false), HEARTBEAT_WITHOUT_STREAM_MS);
+        assert.equal(heartbeatEveryMs(countdown, false), HEARTBEAT_WITHOUT_STREAM_MS);
+        assert.equal(heartbeatEveryMs(waiting, false), HEARTBEAT_MS);
+        assert.equal(heartbeatEveryMs(ended, false), HEARTBEAT_MS);
+        assert.equal(heartbeatEveryMs(null, false), HEARTBEAT_MS);
+        assert.equal(HEARTBEAT_MS, 15_000);
+        assert.equal(HEARTBEAT_WITHOUT_STREAM_MS, 5_000);
+    },
+
     async 'no start: waiting at 00:00:00 with the whole limit ahead'() {
         const view = deriveView(state(), START);
 

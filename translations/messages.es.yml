@@ -11306,6 +11306,7 @@ online_rounds:
             settings: "Ajustes"
         list_title: "Enlaces personales"
         intro: "Cada participante compite a través de su propio enlace, que abre su página de competición con el cronómetro, la cámara y el botón «Terminado». Quien tenga un enlace compite como ese participante, así que envía cada enlace solo a su dueño. «Nuevo enlace» anula el anterior al instante."
+        intro_simple: "Cada participante compite a través de su propio enlace, que abre su página de competición con el cronómetro y el botón «Terminado». Quien tenga un enlace compite como ese participante, así que envía cada enlace solo a su dueño. «Nuevo enlace» anula el anterior al instante."
         empty: "Aún no va nadie. Añade a los participantes en la hoja de participantes: sus enlaces aparecerán aquí."
         open_sheet: "Abrir la hoja de participantes"
         download_csv: "Descargar CSV"
@@ -11357,6 +11358,7 @@ online_rounds:
     control:
         title: "Sala de control"
         intro: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea, a quién le funciona la cámara y quién ha terminado."
+        intro_simple: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea y quién ha terminado."
         tools:
             review: "Revisión"
             accuracy: "Precisión"
@@ -11558,6 +11560,7 @@ online_rounds:
         timeline:
             start: "Inicio"
             end: "Fin"
+            earlier_runs: "{1}Antes de un reinicio o de una salida cancelada: 1 momento|[0,Inf[Antes de un reinicio o de una salida cancelada: %count% momentos"
             event:
                 consent_given: "Confirmó el aviso sobre las fotos"
                 device_ready: "Listo"

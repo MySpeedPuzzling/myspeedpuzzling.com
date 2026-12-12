@@ -508,6 +508,24 @@
     }
 }
 
+// Moments of earlier runs (before a Reset or a called-off start): closed, muted, apart from this run's
+.online-timeline-earlier {
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid var(--#{$prefix}border-color);
+    color: $text-muted;
+
+    summary {
+        cursor: pointer;
+    }
+}
+
+.online-timeline-earlier-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin: 0.5rem 0 0;
+}
+
 .online-timeline-time {
     min-width: 7.5rem;
     color: $text-muted;

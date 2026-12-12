@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -68,10 +69,13 @@ final class OnlineLinksController extends AbstractController
 
         $competitionId = $competition->id->toString();
 
+        $onlineRounds = $this->onlineRoundRepository->ofCompetition($competitionId);
         $onlineRoundIds = array_map(
             static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(),
-            $this->onlineRoundRepository->ofCompetition($competitionId),
+            $onlineRounds,
         );
+        // The intro names the camera only when a round films the puzzle (simple-timer rounds have none)
+        $usesCamera = array_any($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->cameraMode !== OnlineCameraMode::None);
         $usesOnlineTiming = $onlineRoundIds !== [];
 
         $rounds = array_map(static fn (CompetitionRound $round): array => [
@@ -89,6 +93,7 @@ final class OnlineLinksController extends AbstractController
             'event_is_online' => EventIsOnline::of($competition),
             'rounds' => $rounds,
             'uses_online_timing' => $usesOnlineTiming,
+            'uses_camera' => $usesCamera,
             'links' => array_map(fn (OnlineLinkRow $row): array => [
                 'row' => $row,
                 'url' => $row->token !== null ? $this->onlineLinkUrl->of($row->token) : null,

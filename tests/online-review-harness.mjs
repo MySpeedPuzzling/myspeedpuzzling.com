@@ -17,6 +17,7 @@ import {
     reloadedLine,
     resultSeconds,
     reviewKey,
+    splitByRun,
     stepIndex,
     summarize,
 } from '../assets/online/review_logic.js';
@@ -174,6 +175,16 @@ const scenarios = {
         assert.equal(formatElapsed(3_600_000 + 99), '01:00:00.0');
         assert.equal(formatElapsed(-1500), '-00:00:01.5');
         assert.equal(formatElapsed(null), '');
+    },
+
+    async 'the timeline keeps the moments of earlier runs (before a Reset) apart'() {
+        const old = { id: 'a', type: 'start.seen', earlierRun: true };
+        const ready = { id: 'b', type: 'device.ready', earlierRun: false };
+        const unmarked = { id: 'c', type: 'finish.button' };
+
+        assert.deepEqual(splitByRun([old, ready, unmarked]), { current: [ready, unmarked], earlier: [old] });
+        assert.deepEqual(splitByRun(undefined), { current: [], earlier: [] });
+        assert.deepEqual(splitByRun([{ earlierRun: 'yes' }]).earlier, [], 'only a true flag');
     },
 
     async 'a reload in the timeline says how long the page was gone when the phone knew (stream RP)'() {

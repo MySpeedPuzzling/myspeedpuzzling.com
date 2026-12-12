@@ -13,6 +13,7 @@ import {
     piecesConfirmation,
     piecesPlaced,
     reloadedLine,
+    splitByRun,
     resultSeconds,
     reviewKey,
     stepIndex,
@@ -1039,7 +1040,8 @@ export default class extends Controller {
     renderUnfinished() {
         const entry = this.detail.entry;
         const round = this.detail.round ?? {};
-        const report = [...(this.detail.events ?? [])].reverse().find((event) => event.type === 'timeup.pieces') ?? null;
+        // The current run's report only - one of a run before a Reset is not this run's answer
+        const report = [...(this.detail.events ?? [])].reverse().find((event) => event.type === 'timeup.pieces' && event.earlierRun !== true) ?? null;
         const measure = report?.data?.measure ?? round.unfinishedMeasure ?? 'left';
         const reportedPieces = Number.isInteger(report?.data?.pieces) ? report.data.pieces : null;
 
@@ -1061,7 +1063,7 @@ export default class extends Controller {
         this.piecesOfTarget.hidden = !Number.isInteger(round.piecesTotal);
         this.piecesErrorTarget.hidden = true;
 
-        const end = (this.detail.media ?? []).filter((item) => item.kind === 'end').pop() ?? null;
+        const end = (this.detail.media ?? []).filter((item) => item.kind === 'end' && item.earlierRun !== true).pop() ?? null;
         this.endPhotoBoxTarget.hidden = end === null;
         this.showPhoto(this.endPhotoLinkTarget, this.endPhotoTarget, end);
         this.renderPhotoCheck(end, 'end');
@@ -1164,6 +1166,11 @@ export default class extends Controller {
 
     // ---------------------------------------------------------------- the timeline
 
+    /**
+     * The entry's moments in order. Those of earlier runs (before a Reset or a countdown called off - the server's
+     * `earlierRun`, OnlineEarlierRuns) come first in a closed "Earlier runs" group with their clock time: never mixed
+     * into this run's moments, whose times count from this run's start.
+     */
     renderTimeline() {
         const start = this.startedAtMs();
         const round = this.detail.round ?? {};
@@ -1177,16 +1184,36 @@ export default class extends Controller {
             items.push({ atMs: round.endsAtMs, label: this.t('timeline_end'), kind: 'mark' });
         }
 
-        for (const event of this.detail.events ?? []) {
-            items.push({ atMs: event.atMs, label: this.eventLabel(event), kind: 'event', type: event.type });
+        const events = splitByRun(this.detail.events);
+        const media = splitByRun((this.detail.media ?? []).filter((item) => !TAP_MEDIA.includes(item.kind)));
+        const eventItem = (event) => ({ atMs: event.atMs, label: this.eventLabel(event), kind: 'event', type: event.type });
+        const photoItem = (item) => ({ atMs: item.takenMs, label: this.t(`photo_${item.kind}`), kind: 'photo', media: item });
+        items.push(...events.current.map(eventItem), ...media.current.map(photoItem));
+        const earlier = [...events.earlier.map(eventItem), ...media.earlier.map(photoItem)];
+
+        const nodes = this.timelineNodes(items, start);
+
+        if (earlier.length > 0) {
+            const group = document.createElement('li');
+            group.className = 'online-timeline-earlier';
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = this.tc('timeline_earlier_runs', earlier.length);
+            const list = document.createElement('ol');
+            list.className = 'list-unstyled online-timeline-earlier-list';
+            list.append(...this.timelineNodes(earlier, null));
+            details.append(summary, list);
+            group.append(details);
+            nodes.unshift(group);
         }
 
-        for (const media of this.detail.media ?? []) {
-            if (!TAP_MEDIA.includes(media.kind)) {
-                items.push({ atMs: media.takenMs, label: this.t(`photo_${media.kind}`), kind: 'photo', media });
-            }
-        }
+        this.timelineTarget.replaceChildren(...nodes);
+    }
 
+    /**
+     * The list items of some moments, sorted - times from `start` (null: the clock time).
+     */
+    timelineNodes(items, start) {
         items.sort((a, b) => a.atMs - b.atMs);
 
         const nodes = [];
@@ -1222,7 +1249,7 @@ export default class extends Controller {
             nodes.push(node);
         }
 
-        this.timelineTarget.replaceChildren(...nodes);
+        return nodes;
     }
 
     eventLabel(event) {

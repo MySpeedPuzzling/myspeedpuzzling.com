@@ -358,6 +358,24 @@ export function needsStateFetch(state, hint) {
     return typeof hint.settingsHash === 'string' && hint.settingsHash !== round.settingsHash;
 }
 
+// The participant page's heartbeat (presence, clock quality - and the round clock's hash, the fallback for a missed push)
+export const HEARTBEAT_MS = 15000;
+// The heartbeat while the round counts down or runs and the page has no live Mercure stream (a hub that is down, a
+// network that blocks it): "End now" or a cancelled countdown then reaches the phone within ~5 s, not ~15 s. Only
+// then - with the stream up, the push carries the end to every phone at once.
+export const HEARTBEAT_WITHOUT_STREAM_MS = 5000;
+
+/**
+ * How often the participant page beats: HEARTBEAT_WITHOUT_STREAM_MS while the round counts down or runs (`view` of
+ * deriveView()) without a live stream - the heartbeat's state hash is then how an end reaches the phone; otherwise
+ * HEARTBEAT_MS.
+ */
+export function heartbeatEveryMs(view, streamLive) {
+    const live = view?.screen === 'countdown' || view?.screen === 'running';
+
+    return live && streamLive !== true ? HEARTBEAT_WITHOUT_STREAM_MS : HEARTBEAT_MS;
+}
+
 /**
  * The next moment (server time) the page should fetch the state - 2 s before the start, 1 s after it (a missed
  * cancel), 1 s after the time limit (a missed "End now" is long caught by then, this one confirms the end), and 1 s

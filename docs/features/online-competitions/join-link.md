@@ -577,3 +577,36 @@ Found while writing the organiser's guide.
   Reset keeps refusing while the round has results (`RoundStopwatchRefusal::ResultsConfirmed`). It does not clear them
   itself, because one click on a real round would wipe every automatic result. The refusal already says where to clear
   them.
+
+## As built: End now on every phone at once, earlier runs in the review, page polish (2026-12-12)
+
+Found while screenshotting the organiser's guide.
+
+- **"End now" reaches the phones by the push.** The control room's End now (JSON) publishes the ended clock on
+  `/round-stopwatch/{roundId}` after the commit (`AbstractRoundStopwatchController` → `RoundStopwatchLiveUpdates`), the
+  same topic every participant's state subscription lists, and the page stops the clock on it at once
+  (`adoptRoundClock()` + `deriveView()`: any stop ends the round, even the rounded-up second the phone has not reached).
+  - **Why the guide's phone was ~7 s late.** That phone had no live Mercure stream (the dev hub's `cors_origins` /
+    public URL did not match the page's origin), so the end came the fallback way: the heartbeat's state hash every 15 s
+    (the round hash cached ≤ 2 s), then a state fetch - 0-17 s, ~8 s on average. Production logged no failed publish.
+  - **The fallback is now faster** (`round_state.js heartbeatEveryMs()`): while the round counts down or runs and the
+    stream is not live (`OfficialResultsEvents.isLive()`), the page beats every 5 s instead of 15 s (light: Redis, no
+    Postgres; 95 phones without a stream = ~19 heartbeats/s). With the stream up nothing changes. The heartbeat's key set
+    is unchanged.
+  - Tests: `RoundStopwatchActionsTest::testEndNowOfAnOnlineRoundIsPushedToEveryPhone`, harness scenarios "End now
+    pushed…" and "the heartbeat beats every 5 s…" (`tests/online-round-state-harness.mjs`).
+- **The review keeps earlier runs apart** (`OnlineEarlierRuns`). A Reset stores no moment, and the evidence stays (it is
+  evidence), so the boundary comes from the events: `countdown.seen` / `start.seen` of another start, and run moments
+  (taps, undo, keep puzzling, candidates, time's-up pieces) before the current start. Everything up to the last such
+  moment is marked `earlierRun` on the detail's `events` and `media`; a countdown called off before GO marks only its own
+  `countdown.seen` (the set-up before it stays this run's). Set-up done after it (a phone readied again after the
+  Reset) is this run's. The timeline shows the earlier ones first in a closed group "Before a Reset or a called-off
+  start: N moments", with clock times; the unfinished panel's reported pieces and end photo ignore them. Taps before the
+  start were already listed as `before_start` and never count. Tests: `OnlineEarlierRunsTest`,
+  `OnlineReviewControllerTest::testTheMomentsOfARunBeforeAResetAreMarkedApart`, review harness.
+- **Camera words only with the camera.** The control room's intro (`online_rounds.control.intro_simple` for a
+  `camera_mode` none round) and the Online timing page's personal links intro (`online_rounds.links.intro_simple` unless
+  a round of the event films the puzzle).
+- **Back = the breadcrumb's parent**: Online timing → the event, Online timing settings → Online timing
+  (`OnlineTimingMenusTest::testBackGoesToTheBreadcrumbsParent`).
+- **"Start in 10 s" is green** (`btn-success`) on the Round Stopwatch as in the control room - every start button is.

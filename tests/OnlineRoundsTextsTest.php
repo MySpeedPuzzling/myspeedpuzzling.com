@@ -129,7 +129,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
 
         self::assertSame([], $missing, 'texts the review uses but review_texts.html.twig does not have');
         self::assertGreaterThan(50, count(array_unique($used)));
-        self::assertTexts($texts, ['flag_camera_lost', 'flag_page_hidden', 'flag_offline', 'flag_page_reloaded', 'result_pieces', 'reported_left', 'reported_placed']);
+        self::assertTexts($texts, ['flag_camera_lost', 'flag_page_hidden', 'flag_offline', 'flag_page_reloaded', 'result_pieces', 'reported_left', 'reported_placed', 'timeline_earlier_runs']);
         self::assertSame('Finished tap reached us %seconds% s late, though the phone was online the whole time', $texts['flag_arrived_late'] ?? null);
         // Stream RP: a page (re)opened during the round - the flag and the timeline's line
         self::assertSame(['message' => '{1}Page reloaded once|[0,Inf[Page reloaded %count% times', 'locale' => 'en'], $texts['flag_page_reloaded'] ?? null);

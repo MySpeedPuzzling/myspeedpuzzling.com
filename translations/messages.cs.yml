@@ -11304,6 +11304,7 @@ online_rounds:
             settings: "Nastavení"
         list_title: "Osobní odkazy"
         intro: "Každý účastník soutěží přes svůj vlastní odkaz - ten mu otevře soutěžní stránku se stopkami, kamerou a tlačítkem Hotovo. Kdo má odkaz, soutěží jako daný účastník, proto každý odkaz pošlete jen jeho majiteli. „Nový odkaz“ ten starý okamžitě zneplatní."
+        intro_simple: "Každý účastník soutěží přes svůj vlastní odkaz - ten mu otevře soutěžní stránku se stopkami a tlačítkem Hotovo. Kdo má odkaz, soutěží jako daný účastník, proto každý odkaz pošlete jen jeho majiteli. „Nový odkaz“ ten starý okamžitě zneplatní."
         empty: "Událost zatím nemá žádné účastníky. Přidejte je v tabulce účastníků - jejich odkazy se objeví tady."
         open_sheet: "Otevřít tabulku účastníků"
         download_csv: "Stáhnout CSV"
@@ -11355,6 +11356,7 @@ online_rounds:
     control:
         title: "Velín"
         intro: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online, komu funguje kamera a kdo už dokončil."
+        intro_simple: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online a kdo už dokončil."
         tools:
             review: "Kontrola"
             accuracy: "Přesnost"
@@ -11556,6 +11558,7 @@ online_rounds:
         timeline:
             start: "Start"
             end: "Konec"
+            earlier_runs: "{1}Před resetem nebo zrušeným startem: 1 záznam|[2,4]Před resetem nebo zrušeným startem: %count% záznamy|[0,Inf[Před resetem nebo zrušeným startem: %count% záznamů"
             event:
                 consent_given: "Potvrdil(a) informace o fotkách"
                 device_ready: "Připraveno"

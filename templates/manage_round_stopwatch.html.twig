@@ -113,7 +113,8 @@
                         <form method="post" action="{{ path('schedule_round_start', {'roundId': round.id}) }}"{{ stopwatch_reveal is not empty ? ' data-stopwatch-reveal-start' }}>
                             <input type="hidden" name="_token" value="{{ csrf }}">
                             <input type="hidden" name="countdown" value="10">
-                            <button type="submit" class="btn btn-primary">
+                            {# A start - green like Start and the control room's "Start in 10 s" #}
+                            <button type="submit" class="btn btn-success">
                                 <i class="bi bi-hourglass-split me-1"></i>{{ 'competition.stopwatch.start_in_10'|trans }}
                             </button>
                         </form>

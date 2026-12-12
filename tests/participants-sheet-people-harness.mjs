@@ -97,4 +97,6 @@ for (const testCase of cases) {
     results.push(testCase.suite !== undefined ? await runSuite(testCase.suite) : runFn(testCase));
 }
 
-process.stdout.write(JSON.stringify(results));
+// Then end: what the suites' views left scheduled (timers of jsdom pages long done with) would keep node waiting ~20 s
+await new Promise((resolve) => process.stdout.write(JSON.stringify(results), resolve));
+process.exit(0);

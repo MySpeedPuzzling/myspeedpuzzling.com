@@ -65,8 +65,10 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   per line from `tests/ScriptHarnessProcess.php` - one node process per test class, each scenario in a fresh jsdom
   window (Turbo-based harnesses also import Turbo and the app's modules afresh per scenario). Locally
   `AddFormListsScriptTest` 163 s → 2.6 s, `NativePageRefreshScriptTest` 188 s → 2.7 s, `NativePageCacheScriptTest`
-  33-47 s → 0.9 s, `ImportAnswersScriptTest` (clock only) 34 s → 3.8 s. Still CPU-bound in jsdom, not waits:
-  `CollectionFilterScriptTest`'s 1,754-card sort and the `view` suite of `ParticipantsSheetPeopleScriptsTest`.
+  33-47 s → 0.9 s, `ImportAnswersScriptTest` (clock only) 34 s → 3.8 s; `ParticipantsSheetPeopleScriptsTest` 23 s →
+  3.8 s (its harness waited ~20 s for leftover jsdom timers after answering - a harness ends once it has written its
+  answer). Still CPU-bound in jsdom, not waits: `CollectionFilterScriptTest`'s 1,754-card sort (the selection
+  controller recounts every card after each reconcile chunk).
 
 ## PHPStan and PHPCS (measured 2026-10-04)
 

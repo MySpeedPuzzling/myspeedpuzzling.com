@@ -11,7 +11,7 @@
 //
 // Input: {scenario, cacheControl: 'no-preview'|'cache'|'no-cache', module: bool}
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createVirtualClock, installVirtualClock } from './harness-clock.mjs';
@@ -19,8 +19,14 @@ import { serve } from './harness-serve.mjs';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
+// A directory as Node resolves a module inside it: the real path (a symlinked node_modules resolves to its target)
+const realPrefix = (path) => {
+    const directory = fileURLToPath(new URL(path, import.meta.url)).replace(/\/$/, '');
+
+    return `${pathToFileURL(existsSync(directory) ? realpathSync(directory) : directory).href}/`;
+};
 // What each scenario imports afresh: Turbo and the app's module
-const freshModules = ['../assets/', '../node_modules/@hotwired/'].map((path) => pathToFileURL(fileURLToPath(new URL(path, import.meta.url))).href);
+const freshModules = ['../assets/', '../node_modules/@hotwired/'].map(realPrefix);
 let generation = 0;
 registerHooks({
     resolve(specifier, context, nextResolve) {

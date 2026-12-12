@@ -173,7 +173,7 @@ answer the same 404 - checked first, before any confirmation or state check, so 
 a round or a secret puzzle exists. Drafts and events waiting for approval are managed too (no visibility gate - the
 organiser manages them on the website as well).
 
-**Read** (`GET …/manage/rounds`, `Cache-Control: private, no-store`): `{ "competition_id", "rounds": [ … ] }`, rounds by
+**Read** (`GET …/manage/rounds`): `{ "competition_id", "rounds": [ … ] }`, rounds by
 start, from the organiser pages' queries (`GetCompetitionRoundsForManagement`, `GetRoundPuzzlesForManagement`,
 `GetRoundStopwatchState`). Each round: `id`, `name`, `starts_at`, `minutes_limit`, `category`, `stopwatch`
 (`status` null / `scheduled` / `running` / `stopped`, `started_at`, `stopped_at`, `minutes_limit`, `as_of`),
@@ -188,7 +188,12 @@ on the round puzzles page; nobody else ever reaches this answer.
 
 **Actions** answer `200` `{ "outcome", "round" }` - the round read again from the database after the action (never
 built from the request). Outcomes: `revealed`, `already_revealed`, `started`, `already_running`, `scheduled`,
-`cancelled`, `stopped`, `reset`. Refusals change nothing: `409` `application/problem+json` whose `type` is
+`cancelled`, `stopped`, `reset`, `unchanged` - a stopwatch action's outcome is read from the stored stopwatch before and
+after the dispatch (`RoundClock::stateHash()`): left exactly as it was = `already_running` for a start, `unchanged` for
+the others (a stop of a stopwatch that never ran); a start with `reveal_puzzles` whose puzzles still wait afterwards
+(somebody started it on the website while the request waited for the lock - the handler then reveals nothing) is
+`already_running` too. Every answer of `…/manage/…` - actions and errors included - is `Cache-Control: private,
+no-store` (`ManagedCompetitionApiNoStoreSubscriber`; API Platform's cache headers reach a successful GET only). Refusals change nothing: `409` `application/problem+json` whose `type` is
 `/errors/<code>` and whose `detail` explains it; `422` for invalid input.
 
 - **Reveal now** `{"confirm": true}` - the website always asks "Reveal this puzzle now?", so without `confirm: true` it
@@ -205,7 +210,8 @@ built from the request). Outcomes: `revealed`, `already_revealed`, `started`, `a
   case ignored, else `409 /errors/reveal_changed_meanwhile` (the detail names the list now; nothing starts). Then the
   processor computes the hash of what it just checked and dispatches it; the handler checks it again under its locks, so
   a change in between refuses too (fail closed). `reveal_puzzles: true` without a list, a list without
-  `reveal_puzzles: true`, or an id twice = `422`. Without `reveal_puzzles` nothing is revealed. **What the client
+  `reveal_puzzles: true`, an item that is not a string or an id twice = `422` (the property is typed loosely on purpose,
+  so a malformed item is the validation's 422, never a serializer 500). Without `reveal_puzzles` nothing is revealed. **What the client
   confirms** is the set of puzzles - not the scope (how far each comes out on the rest of the site) nor the stopwatch
   state the website's hash also covers; the stopwatch's own refusals still apply (`start_scheduled` while a countdown
   runs, `ended_use_reset` for an online round that ended, …, the `RoundStopwatchRefusal` values as codes).
@@ -214,7 +220,9 @@ built from the request). Outcomes: `revealed`, `already_revealed`, `started`, `a
 - **Schedule** exactly one of `countdown_seconds` (1-3600, the next whole second at least that far ahead) or
   `starts_at` (ISO 8601 **with its offset** - a wall time without one is refused, never guessed), plus the same
   `reveal_puzzles` / `expected_round_puzzle_ids`: the puzzles come out at the scheduled moment and stay hidden until
-  then. A countdown already scheduled is moved (as on the website; with the tick its reveal moves with it).
+  then. A countdown already scheduled is moved (as on the website; with the tick its reveal moves with it). A retried
+  `countdown_seconds` moves the start again (later by the time between the calls) - a client that retries sends
+  `starts_at`: the same moment again is `unchanged`.
 - **Cancel** `{}` - a countdown called off before its moment; its reveal ahead is taken back. `409 too_late_to_cancel`
   once the round runs.
 - **Stop** / **Reset** `{"confirm": true}` (the website asks first; else `409 /errors/confirmation_required`). Reset

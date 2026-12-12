@@ -23,8 +23,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
+use SpeedPuzzling\Web\Tests\OpenApiAssertions;
 use SpeedPuzzling\Web\Tests\PatTestHelper;
 use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
+use SpeedPuzzling\Web\Tests\TestDouble\InMemoryApiUsageCounter;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
@@ -47,6 +49,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class CompetitionManagementApiTest extends WebTestCase
 {
+    use OpenApiAssertions;
     use ReadsRoundAutomaticReveal;
 
     private const string COMPETITION = CompetitionApiFixture::COMPETITION_API;
@@ -452,6 +455,77 @@ final class CompetitionManagementApiTest extends WebTestCase
         self::assertNull($this->stopwatchStatus());
     }
 
+    public function testAStopOfAStopwatchThatNeverRanSaysUnchanged(): void
+    {
+        $this->asPat(self::ORGANISER);
+
+        $this->postJson($this->stopwatchUrl('stop'), ['confirm' => true]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('unchanged', $this->json()['outcome']);
+        self::assertNull($this->stopwatchStatus());
+    }
+
+    public function testEveryAnswerIsPrivateNoStoreTheActionsAndErrorsToo(): void
+    {
+        $roundPuzzleId = $this->stopwatchSecret();
+        $this->asPat(self::ORGANISER);
+
+        $this->postJson($this->stopwatchUrl('start'), ['reveal_puzzles' => true, 'expected_round_puzzle_ids' => [$roundPuzzleId]]);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::SECRET_NAME, $this->content());
+        $this->assertNoStore();
+
+        $this->postJson($this->revealUrl($roundPuzzleId), []);
+        self::assertResponseStatusCodeSame(Response::HTTP_CONFLICT);
+        $this->assertNoStore();
+    }
+
+    public function testMalformedExpectedIdsAreAClientErrorNeverA500(): void
+    {
+        $roundPuzzleId = $this->stopwatchSecret();
+        $this->asPat(self::ORGANISER);
+
+        foreach ([[['x']], [5], 'abc', [null]] as $expected) {
+            $this->postJson($this->stopwatchUrl('start'), ['reveal_puzzles' => true, 'expected_round_puzzle_ids' => $expected]);
+            $status = $this->browser->getResponse()->getStatusCode();
+            self::assertTrue($status >= 400 && $status < 500, 'Got ' . $status . ' for ' . json_encode($expected));
+        }
+
+        self::assertNull($this->revealAt($roundPuzzleId));
+        self::assertNull($this->stopwatchStatus());
+    }
+
+    public function testTheOperationsAreCountedByUriTemplate(): void
+    {
+        $this->asPat(self::ORGANISER);
+
+        $this->browser->request('GET', $this->roundsUrl());
+        $this->postJson($this->stopwatchUrl('start'), []);
+
+        // Test-only service (config/services_test.php)
+        $counter = $this->browser->getContainer()->get(InMemoryApiUsageCounter::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(InMemoryApiUsageCounter::class, $counter);
+        $operations = array_map(static fn ($record): string => $record->operation, $counter->records());
+        self::assertContains('GET /api/v1/competitions/{competitionId}/manage/rounds', $operations);
+        self::assertContains('POST /api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/start', $operations);
+    }
+
+    public function testTheOpenApiDocumentDescribesTheOperationsAndTheScope(): void
+    {
+        $document = $this->openApiDocument($this->browser);
+        self::assertIsArray($document['paths']);
+
+        foreach (['/api/v1/competitions/{competitionId}/manage/rounds' => 'get', '/api/v1/competitions/{competitionId}/manage/round-puzzles/{roundPuzzleId}/reveal' => 'post'] + array_fill_keys(array_map(static fn (string $action): string => '/api/v1/competitions/{competitionId}/manage/rounds/{roundId}/stopwatch/' . $action, ['start', 'schedule', 'cancel', 'stop', 'reset']), 'post') as $path => $method) {
+            self::assertArrayHasKey($path, $document['paths'], $path);
+            self::assertIsArray($document['paths'][$path]);
+            self::assertArrayHasKey($method, $document['paths'][$path], $path);
+        }
+
+        self::assertStringContainsString('competitions:write', (string) json_encode($document['components'] ?? []));
+        self::assertStringContainsString('expected_round_puzzle_ids', (string) json_encode($document['components'] ?? []));
+    }
+
     private function roundsUrl(): string
     {
         return '/api/v1/competitions/' . self::COMPETITION . '/manage/rounds';
@@ -474,6 +548,13 @@ final class CompetitionManagementApiTest extends WebTestCase
     {
         self::hub()->reset();
         $this->browser->request('POST', $url, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: (string) json_encode((object) $body));
+    }
+
+    private function assertNoStore(): void
+    {
+        $cacheControl = (string) $this->browser->getResponse()->headers->get('Cache-Control');
+        self::assertStringContainsString('no-store', $cacheControl);
+        self::assertStringContainsString('private', $cacheControl);
     }
 
     private function content(): string

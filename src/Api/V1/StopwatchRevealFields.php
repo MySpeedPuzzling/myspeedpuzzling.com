@@ -17,8 +17,26 @@ trait StopwatchRevealFields
 {
     public bool $revealPuzzles = false;
 
-    /** @var null|list<string> */
+    /**
+     * Typed loosely on purpose: a client's malformed item (a number, a nested list) must be a 422 of the validation
+     * below, never a 500 of the serializer
+     *
+     * @var null|array<mixed>
+     */
     public null|array $expectedRoundPuzzleIds = null;
+
+    /**
+     * The expected ids, lowercased - after validation (every item a string)
+     *
+     * @return list<string>
+     */
+    public function expectedIds(): array
+    {
+        return array_values(array_map(
+            static fn (mixed $id): string => is_string($id) ? strtolower($id) : '',
+            $this->expectedRoundPuzzleIds ?? [],
+        ));
+    }
 
     #[Assert\Callback]
     public function validateRevealFields(ExecutionContextInterface $context): void
@@ -35,7 +53,7 @@ trait StopwatchRevealFields
 
         $ids = $this->expectedRoundPuzzleIds;
 
-        if ($ids === null || $ids === []) {
+        if ($ids === null || $ids === [] || array_is_list($ids) === false) {
             $context->buildViolation('reveal_puzzles: true needs expected_round_puzzle_ids - the round puzzles you expect it to reveal (the round\'s reveals_on_stopwatch_start).')
                 ->atPath('expected_round_puzzle_ids')
                 ->addViolation();
@@ -43,7 +61,17 @@ trait StopwatchRevealFields
             return;
         }
 
-        if (count(array_unique(array_map(strtolower(...), $ids))) !== count($ids)) {
+        foreach ($ids as $id) {
+            if (!is_string($id) || $id === '') {
+                $context->buildViolation('expected_round_puzzle_ids must be a list of round puzzle ids.')
+                    ->atPath('expected_round_puzzle_ids')
+                    ->addViolation();
+
+                return;
+            }
+        }
+
+        if (count(array_unique($this->expectedIds())) !== count($ids)) {
             $context->buildViolation('expected_round_puzzle_ids lists a round puzzle twice.')
                 ->atPath('expected_round_puzzle_ids')
                 ->addViolation();

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
+use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Services\Api\ApiRoundStopwatchActions;
 use SpeedPuzzling\Web\Services\Api\ManagedCompetitionAccess;
 use SpeedPuzzling\Web\Services\Api\ManagedRoundsReader;
@@ -51,6 +52,7 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
         private SecretRevealPreview $secretRevealPreview,
         private ClockInterface $clock,
         private TranslatorInterface $translator,
+        private GetRoundStopwatchState $getRoundStopwatchState,
     ) {
     }
 
@@ -79,13 +81,14 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
             );
         }
 
-        $wasRunning = $round->stopwatchStatusAt($this->clock->now()) === RoundStopwatchStatus::RUNNING;
+        // The stored stopwatch right before the action - the outcome says what the action changed, never what was asked
+        $before = $this->getRoundStopwatchState->forRound($roundId)->clock->stateHash();
 
         try {
             [$message, $outcome] = match (true) {
                 $data instanceof StartRoundStopwatchInput => [
-                    new StartRoundStopwatch($roundId, revealPuzzles: $data->revealPuzzles, revealListHash: $this->confirmedHash($round, $data->revealPuzzles, $data->expectedRoundPuzzleIds, startNow: true)),
-                    $wasRunning ? ManagedRoundActionResponse::ALREADY_RUNNING : ManagedRoundActionResponse::STARTED,
+                    new StartRoundStopwatch($roundId, revealPuzzles: $data->revealPuzzles, revealListHash: $this->confirmedHash($round, $data->revealPuzzles, $data->expectedIds(), startNow: true)),
+                    ManagedRoundActionResponse::STARTED,
                 ],
                 $data instanceof ScheduleRoundStartInput => [
                     new ScheduleRoundStart(
@@ -95,7 +98,7 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
                             : ScheduledRoundStart::at((string) $data->startsAt, $round->displayTimezone()),
                         actingPlayerId: $playerId,
                         revealPuzzles: $data->revealPuzzles,
-                        revealListHash: $this->confirmedHash($round, $data->revealPuzzles, $data->expectedRoundPuzzleIds, startNow: false),
+                        revealListHash: $this->confirmedHash($round, $data->revealPuzzles, $data->expectedIds(), startNow: false),
                     ),
                     ManagedRoundActionResponse::SCHEDULED,
                 ],
@@ -109,7 +112,29 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
             throw $this->refusal($refused);
         }
 
-        return new ManagedRoundActionResponse($outcome, $this->reader->oneRound($competitionId, $roundId));
+        $after = $this->reader->oneRound($competitionId, $roundId);
+
+        return new ManagedRoundActionResponse($this->outcome($data, $outcome, $before, $after), $after);
+    }
+
+    /**
+     * What the action did, read from the state after it: a stopwatch left exactly as it was is `already_running` for a
+     * start (the website's double click - nothing revealed either) and `unchanged` otherwise (a stop of a stopwatch
+     * that never ran, …). A start with reveal_puzzles whose puzzles still wait (the stopwatch was started by someone
+     * else while this request waited for the lock - the handler then reveals nothing) is `already_running` too.
+     */
+    private function outcome(object $data, string $outcome, string $before, ManagedRoundResponse $after): string
+    {
+        $unchanged = $this->getRoundStopwatchState->forRound($after->id)->clock->stateHash() === $before;
+
+        if ($data instanceof StartRoundStopwatchInput) {
+            $stillWaiting = $data->revealPuzzles
+                && array_intersect($data->expectedIds(), $after->revealsOnStopwatchStart) !== [];
+
+            return $unchanged || $stillWaiting ? ManagedRoundActionResponse::ALREADY_RUNNING : ManagedRoundActionResponse::STARTED;
+        }
+
+        return $unchanged ? ManagedRoundActionResponse::UNCHANGED : $outcome;
     }
 
     /**
@@ -117,9 +142,9 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
      * round's list now. Null = nothing to reveal (unticked), or a start of a running stopwatch: the handler changes and
      * reveals nothing then, and refuses (null hash) if the stopwatch stopped meanwhile.
      *
-     * @param null|list<string> $expected
+     * @param list<string> $expected lowercased
      */
-    private function confirmedHash(CompetitionRound $round, bool $revealPuzzles, null|array $expected, bool $startNow): null|string
+    private function confirmedHash(CompetitionRound $round, bool $revealPuzzles, array $expected, bool $startNow): null|string
     {
         if ($revealPuzzles === false) {
             return null;
@@ -141,7 +166,6 @@ final readonly class RoundStopwatchActionProcessor implements ProcessorInterface
         }
 
         sort($current);
-        $expected = array_map(strtolower(...), $expected ?? []);
         sort($expected);
 
         if ($current !== $expected) {

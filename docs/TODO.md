@@ -13,6 +13,10 @@ that would otherwise be forgotten. Newest section on top.
   quoted on the recap or the methodology page (gate verdict after step 1)
 - [ ] Decide whether the result detail (`puzzle_result_detail`) shows predictions at all - solo shows none there today, so
   step 3 kept parity (recap only)
+- [ ] One pair, two counts: a measured card says "411 together" (`LineUpEstimate::$resultsTogether` = the results the
+  model counted at the last daily fit, timed only) while a rough card / the picker say "435 together" (`LineUp::$resultsTogether`
+  = all results together). Pick one number for the state line (likely the line-up's) and keep the model's count only in
+  the basis sentence - seen in the #780 browser test
 
 ## Insights - fair comparisons (`docs/features/insights/computation.md` §5 and §4c.5, 2026-12-12)
 

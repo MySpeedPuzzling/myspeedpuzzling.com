@@ -64,7 +64,7 @@ final class GroupPredictionModel
     /** Model v2's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md) - off in the daily v2 fit */
     public const array KILLED_PARTS = [GroupModelParameters::PART_KNOWERS, GroupModelParameters::PART_PUZZLE, GroupModelParameters::PART_CALIBRATION];
     /** Model v3's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md "Model v3") - off in the daily v3 fit */
-    public const array V3_KILLED_PARTS = [GroupModelParameters::PART_CORRECTION_HISTORY, GroupModelParameters::PART_CORRECTION_UNRATED];
+    public const array V3_KILLED_PARTS = [GroupModelParameters::PART_CORRECTION_VOLUME, GroupModelParameters::PART_CORRECTION_HISTORY, GroupModelParameters::PART_CORRECTION_UNRATED];
     /** H1: sizes from this on share a coordination bucket ("6+") */
     public const int LARGEST_SIZE = 6;
     /** H3 */

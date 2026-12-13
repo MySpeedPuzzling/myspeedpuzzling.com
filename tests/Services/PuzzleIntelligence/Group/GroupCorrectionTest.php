@@ -166,7 +166,7 @@ final class GroupCorrectionTest extends TestCase
         self::assertLessThan(0.95 * $error2, $error3, 'v3 beats v2 by more than 5 % out of period');
 
         // The same v3 built on top of the v2 fit the daily job already made
-        $fromV2 = $model->correctFrom($set, $cut, $v2, GroupModelRecalculator::partsOff(3));
+        $fromV2 = $model->correctFrom($set, $cut, $v2, self::everyV3Part());
         self::assertSame(3, $fromV2->modelVersion);
         self::assertEquals($v3->correction->toArray(), $fromV2->correction?->toArray());
         self::assertEquals($v3->quantiles, $fromV2->quantiles);
@@ -183,20 +183,20 @@ final class GroupCorrectionTest extends TestCase
         $cut = self::START + 480 * self::DAY;
         $model = new GroupPredictionModel();
 
-        $v3 = $model->correctFrom($set, $cut, self::fitted(2), [...GroupModelRecalculator::partsOff(3), GroupModelParameters::PART_CORRECTION_VOLUME, GroupModelParameters::PART_CORRECTION_BRAND]);
+        $v3 = $model->correctFrom($set, $cut, self::fitted(2), [...self::everyV3Part(), GroupModelParameters::PART_CORRECTION_VOLUME, GroupModelParameters::PART_CORRECTION_BRAND]);
         self::assertNotNull($v3->correction);
         self::assertArrayNotHasKey('solo_max', $v3->correction->coefficients);
         self::assertArrayHasKey('guests', $v3->correction->coefficients);
         self::assertSame([], $v3->correction->offsets);
 
         // Every term part off: no correction, v3's predictions are v2's
-        $v3None = $model->correctFrom($set, $cut, self::fitted(2), [...GroupModelRecalculator::partsOff(3), ...GroupModelParameters::V3_TERM_PARTS, GroupModelParameters::PART_CORRECTION_BRAND, GroupModelParameters::PART_CORRECTION_WINDOWS]);
+        $v3None = $model->correctFrom($set, $cut, self::fitted(2), [...self::everyV3Part(), ...GroupModelParameters::V3_TERM_PARTS, GroupModelParameters::PART_CORRECTION_BRAND, GroupModelParameters::PART_CORRECTION_WINDOWS]);
         $v2 = self::fitted(2);
         self::assertNull($v3None->correction);
         self::assertSame($model->replay($set, $v2)->centre, $model->replay($set, $v3None)->centre);
 
         // The window switch: off = v2's scale and quantiles around the moved centre
-        $v2Windows = $model->correctFrom($set, $cut, self::fitted(2), [...GroupModelRecalculator::partsOff(3), GroupModelParameters::PART_CORRECTION_WINDOWS]);
+        $v2Windows = $model->correctFrom($set, $cut, self::fitted(2), [...self::everyV3Part(), GroupModelParameters::PART_CORRECTION_WINDOWS]);
         self::assertEquals($v2->quantiles, $v2Windows->quantiles);
         self::assertEquals($v2->scaleFactors, $v2Windows->scaleFactors);
 
@@ -232,7 +232,7 @@ final class GroupCorrectionTest extends TestCase
         $changed = clone $set;
         $changed->seconds = array_map(static fn (int $seconds, float $solved): int => $solved >= $cut ? 3 * $seconds : $seconds, $set->seconds, $set->solved);
         $changed->soloMax = array_map(static fn (int $solo, float $solved): int => $solved >= $cut ? 5000 : $solo, $set->soloMax, $set->solved);
-        self::assertEquals($v3->toArray(), $model->fit($changed, $cut, self::TAU, GroupModelRecalculator::partsOff(3), 3)->toArray(), 'Nothing from the cut on is fitted');
+        self::assertEquals($v3->toArray(), $model->fit($changed, $cut, self::TAU, self::everyV3Part(), 3)->toArray(), 'Nothing from the cut on is fitted');
 
         $before = $model->replay($set, $v3);
         $after = $model->replay($changed, $v3);
@@ -262,7 +262,17 @@ final class GroupCorrectionTest extends TestCase
 
     private static function fitted(int $version): GroupModelParameters
     {
-        return self::$fits[$version] ??= (new GroupPredictionModel())->fit(self::synthetic(), self::START + 480 * self::DAY, self::TAU, GroupModelRecalculator::partsOff($version), $version);
+        return self::$fits[$version] ??= (new GroupPredictionModel())->fit(self::synthetic(), self::START + 480 * self::DAY, self::TAU, $version >= 3 ? self::everyV3Part() : GroupModelRecalculator::partsOff($version), $version);
+    }
+
+    /**
+     * v2's killed parts off, every v3 part on (the daily job also switches V3_KILLED_PARTS off - the switches are tested here)
+     *
+     * @return list<string>
+     */
+    private static function everyV3Part(): array
+    {
+        return GroupPredictionModel::KILLED_PARTS;
     }
 
     private static function synthetic(): GroupResultSet

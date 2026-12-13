@@ -17,6 +17,7 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\BillingSource;
 
 /**
  * One row per player per UTC day on which they were a member at some moment (docs/features/membership-days.md).
@@ -60,6 +61,11 @@ class MembershipDay
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $recordedAt,
+        // Who billed the paid day: Stripe or an app store (never BillingSource::None). Null = not paid, a store's test
+        // purchase (TestFlight, App Review, license testers - no money), or a day recorded before 2026-12-13
+        #[Immutable]
+        #[Column(length: 16, nullable: true, enumType: BillingSource::class)]
+        public null|BillingSource $billedBy = null,
     ) {
     }
 }

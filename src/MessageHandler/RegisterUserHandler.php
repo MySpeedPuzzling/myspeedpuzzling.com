@@ -92,6 +92,10 @@ final readonly class RegisterUserHandler
             $player->changeTimezone($timezone);
         }
 
+        if ($message->device !== null) {
+            $player->registeredOn($message->device);
+        }
+
         $this->playerRepository->save($player);
 
         $this->authAuditRecorder->record(new RecordAuthAuditEvent(

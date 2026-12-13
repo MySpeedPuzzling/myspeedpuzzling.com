@@ -99,6 +99,10 @@ final readonly class RegisterWithOauthIdentityHandler
             $player->changeTimezone($timezone);
         }
 
+        if ($message->device !== null) {
+            $player->registeredOn($message->device);
+        }
+
         $this->playerRepository->save($player);
 
         $oauthIdentity = new OauthIdentity(

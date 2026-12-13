@@ -115,6 +115,8 @@ final class PuzzleAddHiddenResultTest extends WebTestCase
         // 10:00 in Prague (CEST) = 08:00 UTC
         self::assertSame('2026-10-16 08:00:00', $row['release_at']);
         self::assertSame('Europe/Prague', $row['timezone']);
+        // Added now, shown later - the entry carries the id the result will have
+        self::assertSame('web_computer', $this->database()->fetchOne('SELECT device FROM result_entry WHERE result_id = :id', ['id' => $ids['time_id']]));
 
         // my-profile → the player's profile
         $browser->followRedirects();

@@ -48,6 +48,23 @@ GROUP BY day ORDER BY day;
 
 Or from the immortal aggregates: `SELECT day, SUM(active_players), SUM(active_web), SUM(active_ios), SUM(active_android) FROM activity_daily_summary GROUP BY day ORDER BY day`.
 
+## Apps and web devices (2026-12-13)
+
+What the platform split alone could not answer: who moves from the web to an app, who signs up where, whether the apps add results or only move them, and who pays through a store. `ClientDevice` (`ios_app`, `android_app`, `web_ios`, `web_android`, `web_computer`) is read from the user agent, which is never stored with it; most iPads on the web say they are a Mac and count as computers.
+
+| Where | What | Kept |
+|---|---|---|
+| `player_activity_day.seen_web_ios` / `_android` / `_computer` | what the website was open on that day (with `seen_web`; all three false on a web day before 2026-12-13 = not known) | 24 months |
+| `player_app` (`PlayerApp`) | one row per player and app: first and last day, first and last version, `started_as` = who they were on the first day (`new` = account under 24 hours old, else `free` / `trial` / `paid` / `granted`) | with the account |
+| `player.registered_from` | device of the sign-up; older accounts filled from the sign-in log by the one-off `myspeedpuzzling:backfill-registration-devices` | with the account |
+| `result_entry` (`ResultEntry`) | one row per result saved through the add form (hidden ones too, under the id they will have) and its device; nothing for the API and imports | with the account |
+| `membership_day.billed_by` | who billed a paid day: `stripe` / `app_store` / `google_play`; null = not paid, a store's test purchase, or a day before 2026-12-13 | with the account |
+
+- **The stores never say who installed the app.** "App users per type" is the first day a player is seen signed in there (`player_app`), not a download.
+- `player_app` is written by `RecordPlayerActivityHandler`, once per player, app and day. Players already in an app before the table existed (the testers) keep their true first day from `player_activity_day`, with `started_as` null.
+- **The add form knows nothing of `result_entry`**: `PuzzleAddController` leaves a note on the request (`ResultEntrySubscriber::noteSavedResult()`), the row is written at `kernel.terminate`, a failure is logged and the result is untouched.
+- Testers, review accounts and store robots: everything before launch day is a test period - count adopters from the launch on.
+
 ## Cron (on the box, daily)
 
 ```

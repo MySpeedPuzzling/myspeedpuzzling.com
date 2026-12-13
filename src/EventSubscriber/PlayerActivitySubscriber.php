@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RecordPlayerActivity;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -28,9 +29,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * so app users can be told from web users.
  *
  * Cost per request is one cache read: a Redis marker per user per UTC day
- * per platform short-circuits every request after the first from that
- * platform (a second platform the same day still gets through and sets its
- * flag), and the DB upsert underneath is idempotent - correct even when the
+ * per device (ClientDevice: an app or a kind of web device) short-circuits
+ * every request after the first from it (a second one the same day still gets
+ * through and sets its flag), and the DB upsert underneath is idempotent - correct even when the
  * marker is gone (Redis restart, TTL edge). Everything is wrapped: activity tracking must never
  * break or slow a request.
  */
@@ -75,20 +76,27 @@ final readonly class PlayerActivitySubscriber implements EventSubscriberInterfac
             // From the terminating request itself: at kernel.terminate the request stack may already be empty
             $platform = PlatformDetector::fromRequest($event->getRequest());
 
+            $device = ClientDevice::fromRequest($event->getRequest());
+
             if ($platform === Platform::Web && self::isFetchedByAnApp($event->getRequest())) {
                 return;
             }
 
             $day = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->format('Ymd');
             $marker = $this->playerActivityCache->getItem(
-                sha1($user->getUserIdentifier()) . '-' . $day . '-' . $platform->value,
+                sha1($user->getUserIdentifier()) . '-' . $day . '-' . $device->value,
             );
 
             if ($marker->isHit()) {
                 return;
             }
 
-            $this->messageBus->dispatch(new RecordPlayerActivity($user->getUserIdentifier(), $platform));
+            $this->messageBus->dispatch(new RecordPlayerActivity(
+                $user->getUserIdentifier(),
+                $platform,
+                $device,
+                PlatformDetector::appVersionWithBuild((string) $event->getRequest()->headers->get('User-Agent', '')),
+            ));
 
             // Only after a successful dispatch - a failed write retries on the next request
             $marker->set(true);

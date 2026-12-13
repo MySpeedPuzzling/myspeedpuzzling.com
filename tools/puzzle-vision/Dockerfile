@@ -15,6 +15,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PUZZLE_VISION_TORCH_THREADS=4 \
     OMP_NUM_THREADS=4 \
     MKL_NUM_THREADS=4 \
+    # numpy's OpenBLAS (pthreads) sizes itself by the host's 16 cores, not the container's 4-CPU quota: measured 10×
+    # slower ridge fits (a test: 57 s vs 6 s) - pin it to the quota
+    OPENBLAS_NUM_THREADS=4 \
     HF_HOME=/hf \
     HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 \

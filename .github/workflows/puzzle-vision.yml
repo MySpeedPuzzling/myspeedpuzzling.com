@@ -35,6 +35,11 @@ jobs:
             -   uses: actions/checkout@v7
             -   uses: astral-sh/setup-uv@v6
             -   name: Tests (light set)
+                # OpenBLAS would size itself by the host's cores, not the runner's quota (10× slower ridge fits)
+                env:
+                    OPENBLAS_NUM_THREADS: "2"
+                    OMP_NUM_THREADS: "2"
+                timeout-minutes: 20
                 run: uv run --locked pytest -q
 
     image:

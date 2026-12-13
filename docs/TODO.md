@@ -65,7 +65,7 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
   ("Repeats: v9 against v8") and `--ablation=v9_bucket,v9_attempts,v9_days,v9_volume,v9_brand,v9_recency`; a part without a
   gain on both cuts goes to `CandidateFeatures::NOT_KEPT` (`v9_days` first: collinear with v8's gap term); flat vs decayed
   weights from the `v9_recency` row
-- [ ] `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v9 rows of every past repeat) - after the fade's deploy: refit (done, 143.5 s / 342 MB), then `--recompute-reconstructed` (running 2026-12-12, `/root/backfill-v9-fade2.log` on lily)
+- [x] `myspeedpuzzling:backfill-solving-time-predictions` until it lists nobody (the v9 rows of every past repeat) - after the fade's deploy: refit (143.5 s / 342 MB), then `--recompute-reconstructed`: 7,430 players, 409,029 times, 0 failed (2026-12-13)
 - [x] Decide the flip to `PREDICTION_SHOWN_MODEL=v9` (Jan) - Jan: yes, 2026-12-12 (lily e538b8a) after the long-gap fade:
   beats v8 on both cuts (−1.5 / −1.4 %), no gap bucket worse, windows 49 / 80
 - [ ] Two weeks after: the paired live comparison of the `candidate` v9 and v8 rows on the repeats solved since

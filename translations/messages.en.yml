@@ -4688,6 +4688,15 @@ puzzle_report:
 
 admin:
     apps:
+        store:
+            title: "Downloads from the stores"
+            intro: "What Apple and Google report, 2 to 7 days late. Apple counts deletions only for people who share analytics."
+            store_installs: "Installed for the first time"
+            store_redownloads: "Downloaded again"
+            store_uninstalls: "Uninstalled"
+            store_page_views: "Looked at the store page"
+            rating: "Average rating"
+            campaigns: "Installs from our links"
         title: "Apps & web"
         period: "Period"
         days: "%days% days"

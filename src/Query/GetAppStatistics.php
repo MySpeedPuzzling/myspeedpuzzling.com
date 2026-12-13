@@ -455,6 +455,39 @@ SQL,
     }
 
     /**
+     * @return list<array{day: string, device: string, players: int}>
+     */
+    public function metricByDay(AppMetric $metric, DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        /** @var list<array{day: string, device: string, players: int|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+SELECT day::text AS day, device, SUM(value) AS players
+FROM app_metric_day
+WHERE metric = :metric AND day BETWEEN :from AND :to
+GROUP BY app_metric_day.day, device
+ORDER BY app_metric_day.day, device
+SQL,
+            ['metric' => $metric->value, ...self::period($from, $to)],
+        );
+
+        return array_map(static fn (array $row): array => [...$row, 'players' => (int) $row['players']], $rows);
+    }
+
+    /**
+     * The average rating on Google Play as of the last day known.
+     */
+    public function storeRating(DateTimeImmutable $to): null|float
+    {
+        $value = $this->database->fetchOne(
+            'SELECT value FROM app_metric_day WHERE metric = :metric AND day <= :to ORDER BY day DESC LIMIT 1',
+            ['metric' => AppMetric::StoreRating->value, 'to' => $to->format('Y-m-d')],
+        );
+
+        return is_numeric($value) ? (int) $value / 100 : null;
+    }
+
+    /**
      * @return array{from: string, to: string}
      */
     private static function period(DateTimeImmutable $from, DateTimeImmutable $to): array

@@ -59,9 +59,11 @@ final readonly class AppStatisticsChartFactory
     }
 
     /**
+     * People per device: sign-ups, installs.
+     *
      * @param list<array{day: string, device: string, players: int}> $rows
      */
-    public function signUps(array $rows, DateTimeImmutable $from, DateTimeImmutable $to): Chart
+    public function byDevice(array $rows, DateTimeImmutable $from, DateTimeImmutable $to): Chart
     {
         return $this->stacked(
             array_map(static fn (array $row): array => [$row['day'], $row['device'], $row['players']], $rows),

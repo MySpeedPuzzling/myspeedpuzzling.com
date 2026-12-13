@@ -21,7 +21,7 @@ use SpeedPuzzling\Web\Value\ClientDevice;
  * A plain daily count (UTC day) that can be derived from no other table - docs/features/activity-analytics.md "Daily
  * counts". No person, no device id, no user agent: it holds no personal data and is kept for good.
  *
- * Written by AppMetricDayRepository::increment() (an upsert).
+ * Written by AppMetricDayRepository: increment() for our own counts, replace() for the stores' numbers.
  */
 #[Entity]
 #[Table(name: 'app_metric_day')]

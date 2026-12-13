@@ -95,7 +95,12 @@ final class OnlineJoinControllerTest extends WebTestCase
         self::assertTrue($cookie->isSecure());
         self::assertTrue($cookie->isHttpOnly());
         self::assertSame('lax', $cookie->getSameSite());
+        self::assertSame(TestClock::timestamp() + OnlineJoinCookie::LIFETIME_SECONDS, $cookie->getExpiresTime());
         self::assertSame(1, $this->joinedCount());
+
+        // The cookie is dated by the frozen clock, but the test browser drops an expired one by the real time - which
+        // passed the 60 days on 2026-12-13. It keeps the same cookie without a date ("localhost": forgetting it must hit it)
+        $browser->getCookieJar()->set(new Cookie($cookie->getName(), (string) $cookie->getValue(), null, $cookie->getPath(), 'localhost', true, true));
 
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();

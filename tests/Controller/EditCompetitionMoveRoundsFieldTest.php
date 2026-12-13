@@ -105,9 +105,10 @@ final class EditCompetitionMoveRoundsFieldTest extends WebTestCase
         $browser->request('POST', '/en/duplicate-event/' . OfficialResultsFixture::COMPETITION_RESULTS_CUP, ['_token' => 'csrf-token', 'dateFrom' => $sourceFrom->format('Y-m-d'), 'name' => 'Results Cup'], server: ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseStatusCodeSame(303);
         $location = (string) $browser->getResponse()->headers->get('Location');
-        self::assertMatchesRegularExpression('~^/en/edit-event/[0-9a-f-]{36}$~', $location);
+        // A copy with rounds lands on its rounds page (DuplicateCompetitionController)
+        self::assertMatchesRegularExpression('~^/en/manage-event-rounds/[0-9a-f-]{36}$~', $location);
 
-        return substr($location, strlen('/en/edit-event/'));
+        return substr($location, strlen('/en/manage-event-rounds/'));
     }
 
     private static function text(mixed $value): string

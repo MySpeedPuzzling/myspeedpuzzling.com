@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetPreviousEditionDay;
 use SpeedPuzzling\Web\Results\CompetitionRoundForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\NextEditionName;
@@ -35,7 +36,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * "Duplicate" of a one-time event or an edition (docs/features/competitions-management/README.md "Duplicating an
  * event") - from the ⋯ menu, "You organize" and the edit page (and the creation wizard). GET asks for the copy's new
  * date and name, POST makes the copy: its rounds and registration window move by the same number of days
- * (DuplicateCompetition `dateFrom`, EventDateShift), then a 303 to the new draft's edit page. A plain page - it works
+ * (DuplicateCompetition `dateFrom`, EventDateShift), then a 303 to the new draft's rounds page (a copy without rounds:
+ * its edit page) - a round's time or who competes is what a copy changes most. A plain page - it works
  * from inside the events list's frames (the links leave them, `_top`) and without JavaScript.
  *
  * Rounds are copied without their puzzles, so a `pick` round's copy is "One result for the round" (competition toolkit
@@ -137,7 +139,8 @@ final class DuplicateCompetitionController extends AbstractController
                 dateFrom: $formData->dateFrom,
             ));
 
-            $this->addFlash('success', $this->translator->trans('event_duplicate.flash_dated', [
+            // A copy with rounds says to check them first - their page is where it lands
+            $this->addFlash('success', $this->translator->trans($rounds !== [] ? 'event_duplicate.flash_dated_rounds' : 'event_duplicate.flash_dated', [
                 '%date%' => $this->formatDay($formData->dateFrom, $request->getLocale()),
             ]));
 
@@ -154,6 +157,20 @@ final class DuplicateCompetitionController extends AbstractController
                 $this->addFlash('warning', $this->translator->trans('event_duplicate.puzzle_marks.flash', [
                     '%rounds%' => implode('; ', array_map($this->puzzleMarksLine(...), $markedRounds)),
                 ]));
+            }
+
+            // The copy's rounds moved by the same days - what is left to change is mostly a round's time or who competes
+            // (solo → pairs), so a copy with rounds opens its rounds page (back to the series page for an edition);
+            // without rounds its edit page
+            if ($rounds !== []) {
+                $parameters = ['competitionId' => $newCompetitionId->toString()];
+
+                if ($seriesId !== null && $this->isGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId)) {
+                    $parameters['return'] = $this->generateUrl('manage_competition_series', ['seriesId' => $seriesId]);
+                    $parameters['return_title'] = $this->translator->trans('series.manage');
+                }
+
+                return $this->redirectToRoute('manage_competition_rounds', $parameters, Response::HTTP_SEE_OTHER);
             }
 
             return $this->redirectToRoute(

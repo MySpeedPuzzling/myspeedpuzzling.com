@@ -189,7 +189,8 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
 
         /** @var array{id: string, date_from: string, date_to: string, registration_opens_at: string, registration_closes_at: string, is_draft: bool} $copy */
         $copy = $connection->fetchAssociative("SELECT id, date_from, date_to, registration_opens_at, registration_closes_at, is_draft FROM competition WHERE name = 'Results Cup II'");
-        self::assertResponseRedirects('/en/edit-event/' . $copy['id']);
+        // A copy with rounds opens its rounds page - a round's time or who competes is what a copy changes most
+        self::assertResponseRedirects('/en/manage-event-rounds/' . $copy['id']);
         self::assertTrue($copy['is_draft']);
         self::assertSame($newDay->format('Y-m-d'), substr($copy['date_from'], 0, 10));
         self::assertSame($newDay->format('Y-m-d'), substr($copy['date_to'], 0, 10));
@@ -212,9 +213,15 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
 
         $formatted = (new IntlDateFormatter('en', IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC'))->format($newDay);
         self::assertIsString($formatted);
-        self::assertSame([$this->trans('event_duplicate.flash_dated', ['%date%' => $formatted])], $this->flashes($browser));
+        self::assertSame([$this->trans('event_duplicate.flash_dated_rounds', ['%date%' => $formatted])], $this->flashes($browser));
 
-        $browser->followRedirect();
+        $crawler = $browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(5, 'a[href^="/en/edit-event-round/"]');
+        $editLink = (string) $crawler->filter('[data-edit-event-link]')->attr('href');
+        self::assertStringStartsWith('/en/edit-event/' . $copy['id'], $editLink);
+
+        $browser->request('GET', $editLink);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('a[data-duplicate-link][href^="/en/duplicate-event/' . $copy['id'] . '"]');
     }

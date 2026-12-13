@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionSeriesNotFound;
 use SpeedPuzzling\Web\Results\EventWizardSeriesEdition;
+use SpeedPuzzling\Web\Results\EventWizardSeriesRound;
 use SpeedPuzzling\Web\Results\EventWizardSeriesState;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
@@ -59,7 +60,7 @@ SQL;
     }
 
     /**
-     * Every edition of the series, drafts included, by day (undated last) - with its first round
+     * Every edition of the series, drafts included, by day (undated last) - with its rounds by start
      *
      * @return list<EventWizardSeriesEdition>
      */
@@ -77,23 +78,26 @@ SELECT
     c.date_from,
     (SELECT COUNT(*) FROM competition_round cr WHERE cr.competition_id = c.id) AS rounds_count,
     (SELECT COUNT(*) FROM competition_round_puzzle crp JOIN competition_round cr ON cr.id = crp.round_id WHERE cr.competition_id = c.id) AS puzzles_count,
-    r.id AS round_id,
-    r.name AS round_name,
-    r.starts_at AS round_starts_at,
-    r.timezone AS round_timezone,
-    r.category AS round_category,
-    r.team_size AS round_team_size,
-    r.minutes_limit AS round_minutes_limit,
-    r.start_time_known AS round_start_time_known
+    (
+        SELECT COALESCE(json_agg(json_build_object(
+            'id', cr.id,
+            'name', cr.name,
+            'starts_at', cr.starts_at,
+            'timezone', cr.timezone,
+            'category', cr.category,
+            'team_size', cr.team_size,
+            'minutes_limit', cr.minutes_limit,
+            'start_time_known', cr.start_time_known
+        ) ORDER BY cr.starts_at, cr.id), '[]')
+        FROM competition_round cr
+        WHERE cr.competition_id = c.id
+    ) AS rounds
 FROM competition c
-LEFT JOIN LATERAL (
-    SELECT cr.* FROM competition_round cr WHERE cr.competition_id = c.id ORDER BY cr.starts_at, cr.id LIMIT 1
-) r ON TRUE
 WHERE c.series_id = :seriesId
-ORDER BY COALESCE(c.date_from, r.starts_at) NULLS LAST, c.id
+ORDER BY COALESCE(c.date_from, (SELECT MIN(cr.starts_at) FROM competition_round cr WHERE cr.competition_id = c.id)) NULLS LAST, c.id
 SQL;
 
-        /** @var list<array{competition_id: string, name: string, is_draft: bool, date_from: null|string, rounds_count: int|string, puzzles_count: int|string, round_id: null|string, round_name: null|string, round_starts_at: null|string, round_timezone: null|string, round_category: null|string, round_team_size: null|int|string, round_minutes_limit: null|int|string, round_start_time_known: null|bool}> $rows */
+        /** @var list<array{competition_id: string, name: string, is_draft: bool, date_from: null|string, rounds_count: int|string, puzzles_count: int|string, rounds: string}> $rows */
         $rows = $this->database->executeQuery($query, ['seriesId' => $seriesId])->fetchAllAssociative();
         $utc = new DateTimeZone('UTC');
 
@@ -104,14 +108,29 @@ SQL;
             dateFrom: $row['date_from'] !== null ? new DateTimeImmutable($row['date_from'], $utc) : null,
             roundsCount: (int) $row['rounds_count'],
             puzzlesCount: (int) $row['puzzles_count'],
-            roundId: $row['round_id'],
-            roundName: $row['round_name'],
-            roundStartsAt: $row['round_starts_at'] !== null ? new DateTimeImmutable($row['round_starts_at'], $utc) : null,
-            roundTimezone: $row['round_timezone'],
-            roundCategory: $row['round_category'] !== null ? RoundCategory::from($row['round_category']) : null,
-            roundTeamSize: $row['round_team_size'] !== null ? (int) $row['round_team_size'] : null,
-            roundMinutesLimit: $row['round_minutes_limit'] !== null ? (int) $row['round_minutes_limit'] : null,
-            roundStartTimeKnown: $row['round_start_time_known'] ?? true,
+            rounds: self::rounds($row['rounds']),
         ), $rows);
+    }
+
+    /**
+     * @return list<EventWizardSeriesRound>
+     */
+    private static function rounds(string $json): array
+    {
+        /** @var list<array{id: string, name: string, starts_at: string, timezone: null|string, category: string, team_size: null|int, minutes_limit: null|int, start_time_known: bool}> $rounds */
+        $rounds = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        $utc = new DateTimeZone('UTC');
+
+        return array_map(static fn (array $round): EventWizardSeriesRound => new EventWizardSeriesRound(
+            id: $round['id'],
+            name: $round['name'],
+            // json_build_object writes a timestamp without its zone - the column is UTC
+            startsAt: new DateTimeImmutable($round['starts_at'], $utc),
+            timezone: $round['timezone'],
+            category: RoundCategory::from($round['category']),
+            teamSize: $round['team_size'],
+            minutesLimit: $round['minutes_limit'],
+            startTimeKnown: $round['start_time_known'],
+        ), $rounds);
     }
 }

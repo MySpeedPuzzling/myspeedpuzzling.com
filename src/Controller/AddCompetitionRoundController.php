@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
@@ -121,6 +122,13 @@ final class AddCompetitionRoundController extends AbstractController
             $this->displayLiveUpdates->roundsChanged($competitionId);
 
             $this->addFlash('success', $this->translator->trans('competition.flash.round_added'));
+
+            // Back where the organiser came from (the series page's "Add round", the rounds page) - as the edit form does
+            $returnUrl = ReturnUrl::tryFrom($request->query->getString('return'));
+
+            if ($returnUrl !== null) {
+                return $this->redirect($returnUrl->path);
+            }
 
             return $this->redirectToRoute('manage_competition_rounds', ['competitionId' => $competitionId]);
         }

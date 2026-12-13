@@ -8,10 +8,10 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\InvalidLocalTime;
 use SpeedPuzzling\Web\FormData\AddEditionsFormData;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
-use SpeedPuzzling\Web\FormType\EventWizardBasicsFormType;
 use SpeedPuzzling\Web\FormType\EventWizardDatesFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddEditions;
@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSeriesAccess;
 use SpeedPuzzling\Web\Services\EventWizard\SeriesScheduleText;
 use SpeedPuzzling\Web\Services\SeriesEditions\EditionsPreview;
+use SpeedPuzzling\Web\Value\EventWizard\DateRoundRow;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
 use SpeedPuzzling\Web\Value\NewEdition;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
@@ -33,7 +34,6 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,24 +45,30 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The event creation wizard's "Dates + each date's round" (W-creation-wizard-research.md §3.7, W3) - "Add several dates"
- * (the same rule, preview and idempotent ids: AddEditionsFormData, EditionsPreview) plus one round per new date: who
- * competes, the time limit, the start time (local in the series' zone - the zone of its last date's round, else of its
- * country, RoundTimezone), or "No rounds - just dates on the calendar". Puzzles are not asked per date (§3.7) - the
- * series page offers a quick "Add puzzle" per date.
+ * The event creation wizard's "Dates and rounds" (W-creation-wizard-research.md §3.7, W3) - "Add several dates" (the same
+ * rule, preview and idempotent ids: AddEditionsFormData, EditionsPreview) plus each new date's rounds: "Rounds on each
+ * date" is a template (who competes, the time limit, the start - local in the series' zone: the zone of its last date's
+ * round, else of its country, RoundTimezone) that fills every date of the list, where each date's rounds are changed,
+ * removed or added one by one (creation-wizard.md "Each date's rounds", DateRoundRow) - or "No rounds - just dates on
+ * the calendar". Puzzles are not asked per date (§3.7) - the series page offers a quick "Add puzzle" per date.
  *
  * - In the wizard (`event_wizard_series_dates`, a draft series): the dates are drafts like the series; saved → Review.
  * - "Add the next dates" (`event_wizard_series_next_dates`, any series the player edits, from its management page):
  *   prefilled from the series' last dates (EventWizardDatesPrefill), the dates are drafts only while the series is;
  *   saved → the series' management page.
  *
- * Step 1 is a GET form (the rule in the query string), step 2 posts the checked days to the same URL - one
- * AddEventWizardEditions (dates + rounds in one transaction). A refused POST answers 422.
+ * Step 1 is a GET form (the rule and the template in the query string), step 2 posts the checked days and their rounds
+ * to the same URL - one AddEventWizardEditions (dates + rounds in one transaction). A refused POST answers 422 with the
+ * list as it was sent.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EventWizardSeriesDatesController extends AbstractController
 {
     public const string CSRF_TOKEN_PREFIX = 'event_wizard_dates_';
+    // The list's rounds: date_rounds[<Y-m-d>][<n>][category|startTime|minutesLimit|teamSize] (DateRoundRow), and a
+    // marker that they were sent at all (a date whose every round was removed sends none)
+    public const string DATE_ROUNDS = 'date_rounds';
+    public const string DATE_ROUNDS_SENT = 'date_rounds_sent';
 
     public function __construct(
         private readonly EventWizardSeriesAccess $seriesAccess,
@@ -140,6 +146,9 @@ final class EventWizardSeriesDatesController extends AbstractController
         $preview = $form->isSubmitted() && $form->isValid() ? $this->editionsPreview->of($form->getData(), $seriesId, $request->getLocale(), $postedIds) : null;
         $selected = $isPost ? array_values(array_filter($request->request->all('selected'), is_string(...))) : null;
         $selectionError = null;
+        // Each date's rounds: the template's, or - once the list was sent - what the organiser made of them
+        $dateRows = $preview !== null ? $this->dateRows($form->getData(), $preview, $isPost ? $request : null) : [];
+        $rowErrors = [];
 
         if ($selected !== null && $preview !== null) {
             $formData = $form->getData();
@@ -154,7 +163,7 @@ final class EventWizardSeriesDatesController extends AbstractController
             if ($newEditions === []) {
                 $selectionError = $this->translator->trans('add_editions.none_selected', [], 'validators');
             } else {
-                $rounds = $formData->hasRounds() ? $this->rounds($formData, $newEditions, self::chosenZone($formData, $country) ?? $seriesZone, $form) : [];
+                $rounds = $this->rounds($newEditions, $dateRows, self::chosenZone($formData, $country) ?? $seriesZone, $rowErrors);
 
                 if ($rounds !== null) {
                     $created = $this->messageBus->dispatch(new AddEventWizardEditions(
@@ -172,7 +181,7 @@ final class EventWizardSeriesDatesController extends AbstractController
                     // A form sent again creates nothing - and says nothing
                     if (is_int($created) && $created > 0) {
                         $this->addFlash('success', $this->translator->trans(
-                            $formData->hasRounds() ? 'event_wizard_series.flash.dates_added_with_rounds' : 'event_wizard_series.flash.dates_added',
+                            $rounds !== [] ? 'event_wizard_series.flash.dates_added_with_rounds' : 'event_wizard_series.flash.dates_added',
                             ['%count%' => $created],
                         ));
                     }
@@ -183,6 +192,8 @@ final class EventWizardSeriesDatesController extends AbstractController
 
                     return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
                 }
+
+                $selectionError = $this->translator->trans('event_wizard_series.dates.rounds_refused');
             }
         }
 
@@ -194,6 +205,9 @@ final class EventWizardSeriesDatesController extends AbstractController
             'preview' => $preview,
             'selected' => $selected,
             'selection_error' => $selectionError,
+            'date_rows' => $dateRows,
+            'row_errors' => $rowErrors,
+            'max_rounds_per_date' => DateRoundRow::MAX_PER_DATE,
             'csrf_token_id' => self::CSRF_TOKEN_PREFIX . $seriesId,
             'existing_count' => count($editions),
             'name_example' => $this->nameExample($form, $preview, $request->getLocale()),
@@ -210,55 +224,110 @@ final class EventWizardSeriesDatesController extends AbstractController
     }
 
     /**
-     * One round per new date, starting at the typed time of its day in $timezone - null (and an error on the start
-     * time) when that time does not exist on some day (a daylight-saving change)
+     * Each previewed date's rounds: the template's rows (EventWizardDatesFormData::templateRows()) on the first look, and
+     * what the list posted once it was sent - a list sent by an older page (no `date_rounds_sent`) keeps the template
      *
-     * @param list<NewEdition> $editions
-     * @param FormInterface<EventWizardDatesFormData> $form
-     * @return null|list<AddCompetitionRound>
+     * @param list<array{date: DateTimeImmutable, value: string, name: string, taken: bool, id: string}> $preview
+     * @return array<string, list<DateRoundRow>> by the date's value (Y-m-d)
      */
-    private function rounds(EventWizardDatesFormData $data, array $editions, string $timezone, FormInterface $form): null|array
+    private function dateRows(EventWizardDatesFormData $data, array $preview, null|Request $post): array
     {
-        $startTime = EventWizardBasicsFormType::startTime($data->startTime ?? '');
-        assert($startTime !== null);
-        $category = $data->roundCategory();
-        $rounds = [];
-        $invalidDays = [];
+        $template = $data->templateRows();
+        $posted = $post !== null && $post->request->has(self::DATE_ROUNDS_SENT) ? $post->request->all(self::DATE_ROUNDS) : null;
+        $rows = [];
 
-        foreach ($editions as $edition) {
-            try {
-                $startsAt = RoundTimezone::toInstant($edition->date->format('Y-m-d') . ' ' . $startTime, $timezone);
-            } catch (InvalidLocalTime) {
-                $invalidDays[] = $edition->date->format('j.n.Y');
+        foreach ($preview as $item) {
+            if ($posted === null) {
+                $rows[$item['value']] = $template;
 
                 continue;
             }
 
-            $rounds[] = new AddCompetitionRound(
-                roundId: Uuid::uuid7(),
-                competitionId: $edition->competitionId->toString(),
-                name: $this->defaults->roundName($category),
-                minutesLimit: $data->minutesLimit ?? EventWizardDefaults::MINUTES_LIMIT,
-                startsAt: $startsAt,
-                timezone: $timezone,
-                // Automatic colour, text picked for contrast (RoundBadgeColor)
-                badgeBackgroundColor: null,
-                badgeTextColor: null,
-                category: $category,
-                revealDelayMinutes: RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
-                teamSize: $data->teamSize,
-            );
+            $dateRows = isset($posted[$item['value']]) && is_array($posted[$item['value']]) ? array_values($posted[$item['value']]) : [];
+            $rows[$item['value']] = array_map(DateRoundRow::fromPosted(...), $dateRows);
         }
 
-        if ($invalidDays !== []) {
-            $form->get('startTime')->addError(new FormError($this->translator->trans('event_wizard_series.dates.invalid_local_time', [
-                '%days%' => implode(', ', $invalidDays),
-            ])));
+        return $rows;
+    }
 
-            return null;
+    /**
+     * The rounds of the new dates - each date's own rows, starting at their time of that day in $timezone. Null when a
+     * row is wrong ($errors: date → row → field → message), a time a clock change skips included
+     *
+     * @param list<NewEdition> $editions
+     * @param array<string, list<DateRoundRow>> $dateRows
+     * @param array<string, array<int, array<string, string>>> $errors
+     * @return null|list<AddCompetitionRound>
+     */
+    private function rounds(array $editions, array $dateRows, string $timezone, array &$errors): null|array
+    {
+        $rounds = [];
+
+        foreach ($editions as $edition) {
+            $day = $edition->date->format('Y-m-d');
+            $rows = $dateRows[$day] ?? [];
+
+            if (count($rows) > DateRoundRow::MAX_PER_DATE) {
+                $errors[$day][0][DateRoundRow::FIELD_CATEGORY] = $this->translator->trans('event_wizard_series.dates.too_many_rounds', ['%max%' => DateRoundRow::MAX_PER_DATE]);
+
+                continue;
+            }
+
+            // Two rounds of one kind on a date are told apart by a number ("Solo 1", "Solo 2")
+            $perCategory = array_count_values(array_map(static fn (DateRoundRow $row): string => $row->category, $rows));
+            $numbers = [];
+            // ...numbered by start time, whatever order the rows were added in; the keys stay the posted rows' (errors)
+            uasort($rows, static fn (DateRoundRow $a, DateRoundRow $b): int => ($a->normalizedStartTime() ?? '99:99') <=> ($b->normalizedStartTime() ?? '99:99'));
+
+            foreach ($rows as $index => $row) {
+                foreach ($row->invalidFields() as $field) {
+                    $errors[$day][$index][$field] = $this->translator->trans(EventWizardDatesFormType::rowErrorKey($field), [
+                        '%min%' => CompetitionRound::TEAM_SIZE_MIN,
+                        '%max%' => CompetitionRound::TEAM_SIZE_MAX,
+                    ]);
+                }
+
+                $category = $row->roundCategory();
+                $startTime = $row->normalizedStartTime();
+                $minutes = $row->minutes();
+
+                if ($category === null || $startTime === null || $minutes === null || isset($errors[$day][$index])) {
+                    continue;
+                }
+
+                try {
+                    $startsAt = RoundTimezone::toInstant($day . ' ' . $startTime, $timezone);
+                } catch (InvalidLocalTime) {
+                    $errors[$day][$index][DateRoundRow::FIELD_START_TIME] = $this->translator->trans('event_wizard_series.dates.invalid_local_time_row');
+
+                    continue;
+                }
+
+                $name = $this->defaults->roundName($category);
+
+                if ($perCategory[$row->category] > 1) {
+                    $numbers[$row->category] = ($numbers[$row->category] ?? 0) + 1;
+                    $name .= ' ' . $numbers[$row->category];
+                }
+
+                $rounds[] = new AddCompetitionRound(
+                    roundId: Uuid::uuid7(),
+                    competitionId: $edition->competitionId->toString(),
+                    name: $name,
+                    minutesLimit: $minutes,
+                    startsAt: $startsAt,
+                    timezone: $timezone,
+                    // Automatic colour, text picked for contrast (RoundBadgeColor)
+                    badgeBackgroundColor: null,
+                    badgeTextColor: null,
+                    category: $category,
+                    revealDelayMinutes: RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
+                    teamSize: $row->size(),
+                );
+            }
         }
 
-        return $rounds;
+        return $errors === [] ? $rounds : null;
     }
 
     /**
@@ -281,8 +350,10 @@ final class EventWizardSeriesDatesController extends AbstractController
     private function timezone(CompetitionSeriesOverview $series, array $editions): string
     {
         foreach (array_reverse($editions) as $edition) {
-            if ($edition->roundTimezone !== null && RoundTimezone::isValid($edition->roundTimezone)) {
-                return $edition->roundTimezone;
+            foreach ($edition->rounds as $round) {
+                if ($round->timezone !== null && RoundTimezone::isValid($round->timezone)) {
+                    return $round->timezone;
+                }
             }
         }
 

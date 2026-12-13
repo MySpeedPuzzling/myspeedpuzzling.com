@@ -1,11 +1,13 @@
 {#
-    The series path's "Dates + each date's round" (W3, W-creation-wizard-research.md §3.7) - in the wizard (progress) or
-    as "Add the next dates" from the series' page (progress null, no rail). Step 1 - the rule and the round - is a GET
+    The series path's "Dates and rounds" (W3, W-creation-wizard-research.md §3.7) - in the wizard (progress) or as "Add
+    the next dates" from the series' page (progress null, no rail). Step 1 - the rule and "Rounds on each date" - is a GET
     form (the rule of the retired classic "Add several dates" - its old URL add_editions redirects here); step 2 posts the
-    checked days to the same URL. organizer_form_controller.js hides what the chosen way does not use.
+    checked days and each date's rounds (rows of round_rows_controller.js, `date_rounds[<day>][<n>][…]`) to the same URL.
+    organizer_form_controller.js hides what the chosen way does not use.
 
     Variables: form (EventWizardDatesFormType, no name), series, progress (null|EventWizardProgress), step, preview,
-    selected, selection_error, csrf_token_id, existing_count, name_example, timezone, timezone_assumed
+    selected, selection_error, csrf_token_id, existing_count, name_example, timezone, timezone_assumed, date_rows (day →
+    list<DateRoundRow>), row_errors (day → row → field → message), max_rounds_per_date
 #}
 {% extends progress is not null ? 'event_wizard/_layout.html.twig' : 'event_wizard/_series_page_layout.html.twig' %}
 
@@ -14,6 +16,12 @@
 {% block wizard_title %}{{ (progress is not null ? 'event_wizard_series.dates.title' : 'event_wizard_series.next_dates.title')|trans }}{% endblock %}
 
 {% block wizard_content %}
+    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+    {#- The starts' zone: the zone question's answer (a country with several clocks), else the series' -#}
+    {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
+        ? start_time_zone_label(form.timezone.vars.value)
+        : start_time_zone_label(timezone, timezone_assumed) %}
+    {%- set start_hint = {label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
     {% if existing_count > 0 %}
         <p class="text-muted small" data-event-wizard-existing-dates>{{ 'event_wizard_series.dates.existing'|trans({'%count%': existing_count}) }}</p>
     {% endif %}
@@ -84,44 +92,54 @@
                     {{ form_errors(form.withRounds) }}
                 </fieldset>
 
-                <div class="border rounded p-3 mb-3" data-organizer-form-target="part" data-show-field="withRounds" data-show-values="1" data-event-wizard-round-template>
-                    <div class="mb-3">
-                        {{ form_label(form.category, null, {label_attr: {class: 'form-label'}}) }}
-                        <div class="d-flex flex-wrap gap-3">
-                            {% for child in form.category %}
-                                <div class="form-check">
-                                    {{ form_widget(child, {attr: {class: 'form-check-input'}}) }}
-                                    {{ form_label(child, null, {label_attr: {class: 'form-check-label'}}) }}
-                                </div>
-                            {% endfor %}
-                        </div>
-                        {% do form.category.setRendered %}
-                        {{ form_errors(form.category) }}
+                {#- "Rounds on each date": a template every date of the list starts with - the first round is the form's own
+                    fields (the query keys of every older link), "+ Add another round" adds moreRounds rows -#}
+                {%- set first_errors = {} -%}
+                {%- for field in ['category', 'startTime', 'minutesLimit', 'teamSize'] -%}
+                    {%- if form[field].vars.errors|length > 0 -%}{%- set first_errors = first_errors|merge({(field): (form[field].vars.errors|first).message}) -%}{%- endif -%}
+                {%- endfor -%}
+                <div class="border rounded p-3 mb-3" data-organizer-form-target="part" data-show-field="withRounds" data-show-values="1" data-event-wizard-round-template
+                     data-controller="round-rows" data-round-rows-prefix-value="moreRounds" data-round-rows-max-value="{{ max_rounds_per_date }}">
+                    <p class="fw-semibold mb-1">{{ 'event_wizard_series.dates.rounds_on_each_date'|trans }}</p>
+                    <p class="form-text mt-0 mb-2">{{ 'event_wizard_series.dates.rounds_on_each_date_help'|trans }}</p>
+                    <div data-round-rows-target="list">
+                        {{ include('event_wizard/_date_round_row.html.twig', {
+                            row: {category: form.category.vars.value ?: 'solo', startTime: form.startTime.vars.value, minutesLimit: form.minutesLimit.vars.value, teamSize: form.teamSize.vars.value},
+                            prefix: null, id: 'round_first', errors: first_errors, team_visible: true, removable: false, labels: true, hint: start_hint,
+                        }) }}
+                        {% for index, child in form.moreRounds %}
+                            {%- set child_errors = {} -%}
+                            {%- for field in ['category', 'startTime', 'minutesLimit', 'teamSize'] -%}
+                                {%- if child[field].vars.errors|length > 0 -%}{%- set child_errors = child_errors|merge({(field): (child[field].vars.errors|first).message}) -%}{%- endif -%}
+                            {%- endfor -%}
+                            {{ include('event_wizard/_date_round_row.html.twig', {
+                                row: {category: child.category.vars.value ?: 'solo', startTime: child.startTime.vars.value, minutesLimit: child.minutesLimit.vars.value, teamSize: child.teamSize.vars.value},
+                                prefix: child.vars.full_name, id: 'round_more_' ~ index, errors: child_errors, team_visible: true, removable: true, labels: true, hint: start_hint,
+                            }) }}
+                            {% do child.setRendered %}
+                        {% endfor %}
                     </div>
-                    <div data-organizer-form-target="part" data-show-field="category" data-show-values="team">
-                        {{ form_row(form.teamSize) }}
-                    </div>
-                    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
-                    {#- The start's zone: the zone question's answer (a country with several clocks), else the series' -#}
-                    {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
-                        ? start_time_zone_label(form.timezone.vars.value)
-                        : start_time_zone_label(timezone, timezone_assumed) %}
-                    <div class="row" {{ start_time_hint.controller({label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null}) }}>
-                        <div class="col-12 col-sm-6">
-                            <div class="required">{{ form_row(form.minutesLimit) }}</div>
-                        </div>
-                        <div class="col-12 col-sm-6">
-                            <div class="required">
-                                {{ form_label(form.startTime) }}
-                                {{ form_widget(form.startTime, {attr: form.startTime.vars.attr|merge({class: 'form-control w-auto date-picker', 'data-start-time-hint-target': 'field'})}) }}
-                                {{ form_errors(form.startTime) }}
-                            </div>
-                            {{ start_time_hint.help(start_zone_label) }}
-                        </div>
-                        {{ start_time_hint.alert(form.startTime.vars.value, start_zone_label, 'col-12 mt-2') }}
+                    {{ form_errors(form.moreRounds) }}
+                    <template data-round-rows-target="template">
+                        {{ include('event_wizard/_date_round_row.html.twig', {
+                            row: {category: 'solo', startTime: '', minutesLimit: form.minutesLimit.vars.value, teamSize: ''},
+                            prefix: null, id: 'round_new', template: true, team_visible: true, removable: true, labels: true, hint: start_hint,
+                        }) }}
+                    </template>
+                    <button type="button" class="btn btn-outline-primary btn-sm mt-2" data-action="round-rows#add" data-round-rows-target="add" hidden data-add-template-round>
+                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_series.dates.add_template_round'|trans }}
+                    </button>
+                    {% do form.category.setRendered %}
+                    {% do form.startTime.setRendered %}
+                    {% do form.minutesLimit.setRendered %}
+                    {% do form.teamSize.setRendered %}
+                    {% do form.moreRounds.setRendered %}
+                    {#- One line names the zone of every start (each row has its own night alert) -#}
+                    <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-2') }}</div>
+                    <div class="row">
                         {% if form.timezone is defined %}
                             {#- A country with several clocks (US, Canada, Australia…): the zone is asked, its zones first -#}
-                            <div class="col-12 col-sm-8 mt-3" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
+                            <div class="col-12 col-sm-8 mt-2" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
                         {% endif %}
                     </div>
                 </div>
@@ -143,22 +161,48 @@
                 {% if selection_error %}
                     <div class="alert alert-danger" role="alert">{{ selection_error }}</div>
                 {% endif %}
-                {% if form.startTime.vars.errors|length > 0 %}
-                    <div class="alert alert-danger" role="alert">{% for error in form.startTime.vars.errors %}{{ error.message }}{% endfor %}</div>
+                {%- set with_rounds = form.vars.value.hasRounds -%}
+                {%- set template_rows = form.vars.value.templateRows -%}
+                {% if with_rounds %}
+                    <input type="hidden" name="date_rounds_sent" value="1">
+                    <p class="form-text mt-0 mb-1" data-dates-rounds-help>{{ 'event_wizard_series.dates.list_rounds_help'|trans }}</p>
+                    <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-0 mb-2') }}</div>
                 {% endif %}
                 <ul class="ev-add-editions-dates-list">
                     {% for item in preview %}
                         {%- set checked = selected is null ? not item.taken : item.value in selected -%}
-                        <li>
+                        <li class="ev-add-editions-item" data-dates-item="{{ item.value }}">
                             <input type="hidden" name="ids[{{ item.value }}]" value="{{ item.id }}">
                             <label class="ev-add-editions-date{% if item.taken %} is-taken{% endif %}" data-date="{{ item.value }}">
                                 <input type="checkbox" class="form-check-input" name="selected[]" value="{{ item.value }}"{% if checked %} checked{% endif %}>
                                 <span class="ev-add-editions-date-text">
-                                    <span class="ev-add-editions-day">{{ item.date|events_date('yMMMEd') }}{% if form.vars.value.hasRounds %} · {{ form.vars.value.startTime }}{% endif %}</span>
+                                    <span class="ev-add-editions-day">{{ item.date|events_date('yMMMEd') }}</span>
                                     <span class="ev-add-editions-name">{{ item.name }}</span>
                                     {% if item.taken %}<span class="ev-add-editions-taken">{{ 'organizer_tools.add_editions.taken'|trans }}</span>{% endif %}
                                 </span>
                             </label>
+                            {% if with_rounds %}
+                                {#- This date's rounds - the template's at first, each changed, removed or added here -#}
+                                <div class="ev-date-rounds" data-controller="round-rows" data-round-rows-prefix-value="date_rounds[{{ item.value }}]" data-round-rows-max-value="{{ max_rounds_per_date }}" data-date-rounds>
+                                    <div data-round-rows-target="list">
+                                        {% for index, row in date_rows[item.value]|default([]) %}
+                                            {{ include('event_wizard/_date_round_row.html.twig', {
+                                                row: row, prefix: 'date_rounds[' ~ item.value ~ '][' ~ index ~ ']', id: 'date_round_' ~ item.value ~ '_' ~ index,
+                                                errors: row_errors[item.value][index]|default({}), team_visible: false, removable: true, labels: false, hint: start_hint,
+                                            }) }}
+                                        {% endfor %}
+                                    </div>
+                                    <template data-round-rows-target="template">
+                                        {{ include('event_wizard/_date_round_row.html.twig', {
+                                            row: template_rows|first ?: {category: 'solo', startTime: '', minutesLimit: '', teamSize: ''},
+                                            prefix: null, id: 'date_round_new', template: true, team_visible: false, removable: true, labels: false, hint: start_hint,
+                                        }) }}
+                                    </template>
+                                    <button type="button" class="btn btn-link btn-sm px-0 ev-date-rounds-add" data-action="round-rows#add" data-round-rows-target="add" hidden>
+                                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_series.dates.add_round'|trans }}
+                                    </button>
+                                </div>
+                            {% endif %}
                         </li>
                     {% endfor %}
                 </ul>

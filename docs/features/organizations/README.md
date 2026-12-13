@@ -353,6 +353,9 @@ wait for approval and are not drafts (a draft is submitted by publishing it).
 
 ### Add several dates (`add_editions` - retired 2026-11-18, the same rule lives on as the wizard's "Add the next dates")
 
+Since 2026-12-13 each date of the list also has its own rounds (one or more, each with its start and who competes),
+filled from "Rounds on each date" - creation-wizard.md "Each date's rounds".
+
 | Field | Values |
 |---|---|
 | How | **Repeat** (a rule) or **Pick dates** |

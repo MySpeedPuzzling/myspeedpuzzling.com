@@ -19,7 +19,7 @@ use Symfony\Component\DomCrawler\Form;
 
 /**
  * The event creation wizard's series path (W3, docs/features/competitions-management/toolkit/
- * W-creation-wizard-research.md §3.3, §3.7, §3.9): Basics of a series (a draft series), Dates + each date's round
+ * W-creation-wizard-research.md §3.3, §3.7, §3.9): Basics of a series (a draft series), Dates and rounds
  * (AddEventWizardEditions), Review (the series and its dates published), "Add the next dates" and the per-date quick
  * "Add puzzle" on the series page.
  */
@@ -243,9 +243,11 @@ final class EventWizardSeriesTest extends WebTestCase
 
         // A wall time skipped by the clock change in Prague (28 March 2027, 02:00 → 03:00): refused, nothing created
         $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates?' . http_build_query([...self::MONTHLY, 'how' => 'pick', 'dates' => '27.03.2027; 28.03.2027', 'startTime' => '02:30']));
-        $this->browser->submit($crawler->filter('#event-wizard-dates-preview form')->form());
+        $crawler = $this->browser->submit($crawler->filter('#event-wizard-dates-preview form')->form());
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('28.3.2027', (string) $this->browser->getResponse()->getContent());
+        // The round of that day is marked, the day before's is fine
+        self::assertStringContainsString('is-invalid', (string) $crawler->filter('input[name="date_rounds[2027-03-28][0][startTime]"]')->attr('class'));
+        self::assertStringNotContainsString('is-invalid', (string) $crawler->filter('input[name="date_rounds[2027-03-27][0][startTime]"]')->attr('class'));
         self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM competition WHERE series_id = :id', $seriesId));
 
         // A bad token

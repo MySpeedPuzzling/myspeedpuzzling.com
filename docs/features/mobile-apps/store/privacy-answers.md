@@ -93,7 +93,7 @@ So everything below is what the **website** collects through the app - which is 
 | Purchases - Purchase History | **Yes** (store billing shipped, #524) | Yes | App Functionality | The membership is sold in the apps (StoreKit 2 / Play Billing): the server receives and keeps the store's purchase confirmation with the account to grant the membership |
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) and which pushes were opened (`sent_push`, push-notifications.md "Opens", 2026-12-12 - covered by this row, no answer changes) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
-| Search History | No | | | GA is off in the apps (P1) |
+| Search History | **Yes** (S1, since 2026-12-12) | **No** | Analytics | The search-query log (`search_query_log`, `docs/features/search-query-log.md`): the text typed into the site search and the puzzle search, 90 days, no player, session or IP - used to improve the search. GA stays off in the apps (P1) |
 | Diagnostics - Crash Data | **Yes** (C11) | **No** | App Functionality | Sentry SDK in both apps (#708): crash/hang/stuck-screen reports, random installation id, never the account |
 | Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `send_default_pii: true`) |
 | Diagnostics - Other Diagnostic Data | Yes | Yes | App Functionality | Sentry errors with IP and user id; photo-upload/asset beacons to our own Loki |
@@ -134,7 +134,7 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Calendar, Contacts | No | | |
 | App activity - App interactions | Yes | Required | Analytics |
 | App activity - Other user-generated content | Yes (solve times, comments, listings, reviews, galleries' titles and descriptions) | Optional | App functionality, Personalization |
-| App activity - In-app search history | No | | GA is off in the apps (P1) |
+| App activity - In-app search history | **Yes** (S1) | Required (no switch) | Analytics - the search-query log, never who searched; not shared. GA is off in the apps (P1) |
 | Web browsing | No | | |
 | App info and performance - Crash logs | **Yes** (C12) | Required | App functionality, Analytics - Sentry SDK in both apps (#708), not shared (service provider) |
 | App info and performance - Diagnostics | Yes | Required | App functionality, Analytics |
@@ -218,7 +218,7 @@ Community uploads by any signed-in player) are live for everybody since 2026-12-
 | G3 | both | Age rating | **No change** | user-generated content and "Users Interact" were already Yes |
 | G4 | Apple | App Review notes (`ios/fastlane/metadata/review_information/notes.txt`) | **Updated 2026-12-08** - goes up with the next version's metadata | the 1.2 part said "finish photos are visible only to their owner" (wrong since 2026-12-07); it now names Show to others, the event-upload confirmation, the 4th gallery as a members-only lock, "Report photo" / "Report gallery", block from a gallery or an event photo and the organisers' hide (3,936 characters, room for the password line). **Updated 2026-12-12**: Report names a result comment and a puzzle question, answer or tip; the actions name removing comments and Q&A posts (3,931 characters) |
 
-Nothing to change in App Store Connect or the Play Console now; only the review notes, with the next submission.
+For galleries nothing to change in App Store Connect or the Play Console; only the review notes, with the next submission.
 
 ## Personal home-screen widget (Android, 2026-12-12)
 
@@ -229,3 +229,22 @@ Android's widget can show the player's own month, level, MSP Rating and the foll
 |---|---|---|---|---|
 | W1 | Google | Data safety | **No change** | no new data type and no new purpose: the widget shows the player's own account data and other players' public results, which the app already shows (App functionality). The read-only widget token and the last payload stay in the app's private storage on the phone, are never shared, and go on sign-out |
 | W2 | Apple | App Privacy | **No change** | iOS keeps the community-only widget (no App Group); revisit when the iOS personal modes ship |
+
+## Audit before the iOS submission (2026-12-13, privacy policy + both consoles against `main`)
+
+Third-party AI (Apple 5.1.2(i)): **none** - the AI exports go to our own `msp-ai` system on our server (internal network,
+no outside API), the picture models run on our own computers. Nothing to disclose or ask consent for.
+
+**Change in the consoles** (✱), everything else stays:
+
+| # | Store | Row | Set to | Why |
+|---|---|---|---|---|
+| S1 ✱ | Apple | App Privacy → Search History | **Collected: Yes. Purpose: Analytics. Linked to the user: No. Tracking: No** (16 data types) | the search-query log (#772, live 2026-12-12) keeps the typed text 90 days; Apple exempts only what is dropped once the request is served |
+| S1 ✱ | Google | Data safety → App activity → In-app search history | **Collected: Yes, Shared: No, Ephemeral: No, Required, Analytics** | as above |
+| S2 | both | Product Interaction / App interactions | no change | push opens (`sent_push`, #792) are covered by the row |
+| S3 | both | Purchase History | no change | gift vouchers are bought on the website only, linked to the buyer's account like the membership |
+| S4 | both | Other User Content / Other user-generated content | no change | unknown barcodes (`ean_scan_miss`), join-link names, Puzzled's public page, "Previously owned" |
+| S5 | both | Photos | no change | private photos of the player's copy (`copy_photo`); finished-puzzle photos of public profiles measured by our own program (`finished_photo_analysis`) |
+| S6 | both | Email Address | no change | the optional e-mail of a guest joining an online competition |
+
+Privacy policy: lines for all of the above in `privacy_policy.content_v2` + `data_deletion.content` (6 locales, 2026-12-13).

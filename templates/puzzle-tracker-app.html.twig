@@ -41,6 +41,12 @@
                             {{ 'puzzle_tracker_app.hero.cta_features'|trans }}
                         </a>
                     </div>
+                    {% if apps_are_public() and is_web() %}
+                        <div class="d-flex flex-wrap gap-3 mb-4">
+                            <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'ios'}) }}" class="btn btn-dark"><i class="bi bi-apple me-1"></i> {{ 'puzzle_tracker_app.hero.ios_app'|trans }}</a>
+                            <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'android'}) }}" class="btn btn-dark"><i class="bi bi-google-play me-1"></i> {{ 'puzzle_tracker_app.hero.android_app'|trans }}</a>
+                        </div>
+                    {% endif %}
                     <div class="d-flex flex-wrap gap-4 text-muted small">
                         <span><i class="bi bi-check-circle text-primary me-1"></i> {{ 'puzzle_tracker_app.hero.trust_free'|trans }}</span>
                         <span><i class="bi bi-check-circle text-primary me-1"></i> {{ 'puzzle_tracker_app.hero.trust_community'|trans }}</span>

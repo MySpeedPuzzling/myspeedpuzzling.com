@@ -122,6 +122,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPlayerStatistics' => self::OWN_DATA,
         'GetPlayerStatsSnapshot' => self::OWN_DATA,
         'GetPlayersWithUnreadMessages' => 'Filters on user_block itself (predates HiddenPlayers).',
+        'GetAppStatistics' => 'The admin page of the apps: counts only, no player leaves the query.',
         'GetRegistrationUserAgents' => 'One-off backfill of player.registered_from from the sign-in log - ids for its handler, shown to nobody.',
         'GetPreviouslyOwnedPuzzles' => 'The owner\'s own "Previously owned" list (My data, no player id in the address): the buyer is the counterparty of a sale they recorded themselves - their own history, as the sold/swapped history shows it.',
         'GetPrivateProfileViewers' => 'The owner\'s own allow list and its notification fan-out - the owner named every player on it.',

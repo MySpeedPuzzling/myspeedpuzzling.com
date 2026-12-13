@@ -106,16 +106,16 @@ final class SnapshotActivityDailySummaryHandlerTest extends KernelTestCase
         // A row from before the split names no flags - the column defaults read it as web
         $legacy = $this->createPlayer('de', $registeredEarlier);
 
-        $this->insertActivity($webOnly, self::DAY, ['seen_web' => true, 'seen_ios' => false, 'seen_android' => false]);
+        $this->insertActivity($webOnly, self::DAY, ['seen_web' => true, 'seen_ios' => false, 'seen_android' => false, 'seen_web_ios' => true, 'seen_web_computer' => true]);
         $this->insertActivity($iosOnly, self::DAY, ['seen_web' => false, 'seen_ios' => true, 'seen_android' => false]);
-        $this->insertActivity($webAndAndroid, self::DAY, ['seen_web' => true, 'seen_ios' => false, 'seen_android' => true]);
+        $this->insertActivity($webAndAndroid, self::DAY, ['seen_web' => true, 'seen_ios' => false, 'seen_android' => true, 'seen_web_android' => true, 'seen_web_computer' => true]);
         $this->insertActivity($legacy, self::DAY);
 
         ($this->handler)(new SnapshotActivityDailySummary(self::DAY));
 
-        /** @var false|array{active_players: int|string, active_web: int|string, active_ios: int|string, active_android: int|string} $row */
+        /** @var false|array{active_players: int|string, active_web: int|string, active_ios: int|string, active_android: int|string, active_web_ios: int|string, active_web_android: int|string, active_web_computer: int|string} $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT active_players, active_web, active_ios, active_android
+            'SELECT active_players, active_web, active_ios, active_android, active_web_ios, active_web_android, active_web_computer
              FROM activity_daily_summary WHERE day = :day AND locale = :locale',
             ['day' => self::DAY, 'locale' => 'de'],
         );
@@ -123,7 +123,7 @@ final class SnapshotActivityDailySummaryHandlerTest extends KernelTestCase
         self::assertNotFalse($row);
         // Distinct total stays 4; the platforms overlap (one player on web and Android)
         self::assertSame(
-            ['active_players' => 4, 'active_web' => 3, 'active_ios' => 1, 'active_android' => 1],
+            ['active_players' => 4, 'active_web' => 3, 'active_ios' => 1, 'active_android' => 1, 'active_web_ios' => 1, 'active_web_android' => 1, 'active_web_computer' => 2],
             array_map(intval(...), $row),
         );
     }

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\EventSubscriber\AppMetricSubscriber;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\EnsureStoreAccountToken;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\StoreBilling\InAppPaywall;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreMembershipCatalogue;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreTrialEligibility;
+use SpeedPuzzling\Web\Value\AppMetric;
 use SpeedPuzzling\Web\Value\StoreKind;
 use DateTimeImmutable;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -79,6 +81,9 @@ final class MembershipController extends AbstractController
         } catch (MembershipNotFound) {
             $membership = null;
         }
+
+        // How many look at what a membership offers, on the web and in the apps (AppMetric)
+        AppMetricSubscriber::note($request, AppMetric::MembershipPage, $profile->activeMembership ? 'member' : 'not_member', $profile->playerId);
 
         // The apps never get the web's prices, plans, voucher, trial or referral (docs/features/mobile-apps/README.md D5)
         if ($this->platformDetector->isNativeApp()) {

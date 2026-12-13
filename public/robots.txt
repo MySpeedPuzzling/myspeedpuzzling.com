@@ -20,6 +20,9 @@ Disallow: /recede_historical_location
 Disallow: /resume_historical_location
 Disallow: /refresh_historical_location
 
+# Only redirects to the apps' store pages, by device (GetAppController)
+Disallow: /get-app
+
 # Live components are served at /{_locale}/_components for every locale,
 # Czech included (config/routes/ux_live_component.php).
 Disallow: /_components

@@ -65,6 +65,36 @@ What the platform split alone could not answer: who moves from the web to an app
 - **The add form knows nothing of `result_entry`**: `PuzzleAddController` leaves a note on the request (`ResultEntrySubscriber::noteSavedResult()`), the row is written at `kernel.terminate`, a failure is logged and the result is untouched.
 - Testers, review accounts and store robots: everything before launch day is a test period - count adopters from the launch on.
 
+## Daily counts (`app_metric_day`)
+
+Plain numbers a day for what no other table holds (`AppMetric`), no person in them, kept for good:
+
+| Metric | Split by | Counted |
+|---|---|---|
+| `guest_open` | app | the guest Home (`native_welcome`) opened in an app; opens, not people - no device id on purpose |
+| `membership_page` | device, `member` (a free trial too) / `not_member` | players on the membership page, each once a day per device (Redis marker); in the apps it is the paywall or the status page |
+| `get_app_click` | device, where the link stands | `/get-app` followed, see below |
+
+A controller calls `AppMetricSubscriber::note($request, …)`, the subscriber counts at `kernel.terminate` (`CountAppMetric`, an atomic upsert): a page never waits for it nor fails because of it. Robots and prefetches are left out where they say so. Something that can be computed from existing rows gets a query, not a metric here.
+
+## Links to the apps (`/get-app`)
+
+One address for "the app" everywhere outside the stores: an iPhone goes to the App Store, an Android phone to Google Play, a computer to the Puzzle Tracker App page. `?from=` says where the link stands - a case of `AppLinkSource`, never free text - and reaches the store as the campaign (Apple `pt` + `ct`, Google `referrer` with `utm_campaign`), so the stores report **installs** per place. Our own clicks include unmarked robots: trust the stores' numbers. `?store=ios|android` names the store.
+
+- Newsletter: `https://myspeedpuzzling.com/get-app?from=newsletter`; Instagram, Facebook, Discord, `event`, `qr`, `email` likewise.
+- **Off until the apps are public**: `APPS_PUBLIC_SINCE` (`docs/features/feature_flags.md`). Until then it leads everybody to the page, and the footer link and the two buttons on the Puzzle Tracker App page (web only) are hidden.
+- Apple ignores `ct` without the provider token: App Store Connect → App Analytics → Campaigns, once the app has data → `APP_STORE_PROVIDER_TOKEN`.
+
+## The page (`/admin/apps`)
+
+Admins only, aggregates only (`GetAppStatistics`), 30 / 90 / 365 UTC days: new app players by who they were, active players web / app / both and how many pay, sign-ups by device, memberships started / ended / moved by who bills them and whether the player had an app by then, opens of the membership page, retention, results by device, notifications, guest opens and link clicks.
+
+- Never from before `APPS_PUBLIC_SINCE` once that day has come: the testers are no app users. The stores' review accounts (`app-review%@myspeedpuzzling.com`) never count.
+- **Retention** = of the players whose first app day is at least N days ago, those seen in that app N or more days after it.
+- **Before and after the app** compares the same players (28 days each way). App players against web players would only show that keen players take the app.
+- Membership starts and ends are runs of paid `membership_day` rows; a gap up to 7 days is one run, so an end shows up a week later. The table begins on 2026-12-11.
+- `activity_daily_summary` keeps the active players per web device (`active_web_ios` / `_android` / `_computer`) beyond the 24 months of the raw rows.
+
 ## Cron (on the box, daily)
 
 ```

@@ -64,7 +64,7 @@ final class GroupPredictionModel
     /** Model v2's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md) - off in the daily v2 fit */
     public const array KILLED_PARTS = [GroupModelParameters::PART_KNOWERS, GroupModelParameters::PART_PUZZLE, GroupModelParameters::PART_CALIBRATION];
     /** Model v3's parts the evaluation did not keep (docs/features/pair-team-predictions/evaluation.md "Model v3") - off in the daily v3 fit */
-    public const array V3_KILLED_PARTS = [];
+    public const array V3_KILLED_PARTS = [GroupModelParameters::PART_CORRECTION_HISTORY, GroupModelParameters::PART_CORRECTION_UNRATED];
     /** H1: sizes from this on share a coordination bucket ("6+") */
     public const int LARGEST_SIZE = 6;
     /** H3 */
@@ -466,7 +466,7 @@ final class GroupPredictionModel
         $solved = [];
 
         foreach ($this->correctionInputs($set, $replay) as $i => $inputs) {
-            if ($set->solved[$i] >= $cut) {
+            if ($set->solved[$i] >= $cut || !self::corrects($replay->kind[$i])) {
                 continue;
             }
 
@@ -508,6 +508,16 @@ final class GroupPredictionModel
             array_keys($correction->coefficients),
             $correction->coefficients,
         ))]);
+    }
+
+    /**
+     * Whether v3 corrects a prediction of this kind: not a repeat after the pair's/team's own earlier time - that one
+     * starts from the time itself, and the terms fitted on the others made it 2 % worse on both cuts (evaluation.md
+     * "Model v3"); it stays v2's.
+     */
+    public static function corrects(null|string $kind): bool
+    {
+        return $kind !== null && $kind !== GroupReplay::KIND_OWN;
     }
 
     /**
@@ -662,6 +672,10 @@ final class GroupPredictionModel
 
         if ($correction !== null) {
             foreach ($this->correctionInputs($set, $replay) as $i => $inputs) {
+                if (!self::corrects($replay->kind[$i])) {
+                    continue;
+                }
+
                 $shift = $correction->shift($inputs);
                 $replay->centre[$i] = (float) $replay->centre[$i] + $shift;
                 $window = $replay->window[$i];

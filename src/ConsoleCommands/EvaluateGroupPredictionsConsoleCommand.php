@@ -168,7 +168,7 @@ final class EvaluateGroupPredictionsConsoleCommand extends Command
      * The variants side by side on the slices every variant shares: the typical miss (e^error − 1, error = mean
      * |ln actual ÷ predicted|), its change against the first variant, the 50 % / 80 % hits.
      *
-     * @param array<string, array{groups: array<string, array<string, null|int|float>>}> $byVariant
+     * @param array<string, array{parameters: array<string, mixed>, groups: array<string, array<string, null|int|float>>, reliability: array<string, array<string, null|int|float>>, live: array<string, array<string, null|int|float>>}> $byVariant
      */
     private static function compare(SymfonyStyle $io, string $cut, array $byVariant): void
     {

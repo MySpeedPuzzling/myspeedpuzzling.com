@@ -118,7 +118,7 @@ readonly final class GroupModelRecalculator
 
         $newest = $fitted[GroupPredictionModel::MODEL_VERSION];
 
-        foreach ($fitted[3]->summary ?? [] as $key => $value) {
+        foreach (isset($fitted[3]) ? $fitted[3]->summary : [] as $key => $value) {
             if (str_starts_with($key, 'correction')) {
                 $summary['v3_' . $key] = $value;
             }

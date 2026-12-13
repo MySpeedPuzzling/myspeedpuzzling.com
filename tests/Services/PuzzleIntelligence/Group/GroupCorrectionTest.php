@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupCorrectionFitter;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupModelRecalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupReplay;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupResultSet;
 use SpeedPuzzling\Web\Value\GroupCorrection;
 use SpeedPuzzling\Web\Value\GroupCorrectionInputs;
@@ -23,7 +24,7 @@ final class GroupCorrectionTest extends TestCase
     private const float START = 1_700_000_000.0;
     private const float TAU = 0.5;
 
-    /** @var array<string, GroupModelParameters> the synthetic set's fits by "version|off" - built once per class */
+    /** @var array<int, GroupModelParameters> the synthetic set's fits by version - built once per class */
     private static array $fits = [];
     private static null|GroupResultSet $set = null;
 
@@ -76,6 +77,12 @@ final class GroupCorrectionTest extends TestCase
         self::assertNotNull($back);
         self::assertEqualsWithDelta($correction->shift($inputs), $back->shift($inputs), 1e-12);
         self::assertNull(GroupCorrection::fromArray(null));
+
+        // A repeat after the line-up's own earlier time stays v2's
+        self::assertFalse(GroupPredictionModel::corrects(GroupReplay::KIND_OWN));
+        self::assertTrue(GroupPredictionModel::corrects(GroupReplay::KIND_FIRST));
+        self::assertTrue(GroupPredictionModel::corrects(GroupReplay::KIND_REPEAT));
+        self::assertFalse(GroupPredictionModel::corrects(null));
     }
 
     public function testTheFitRecoversPlantedTermsAndOffsets(): void
@@ -165,9 +172,9 @@ final class GroupCorrectionTest extends TestCase
         self::assertEquals($v3->quantiles, $fromV2->quantiles);
 
         // Survives the fit JSON
-        $back = GroupModelParameters::fromArray(json_decode((string) json_encode($v3->toArray()), true));
+        $back = GroupModelParameters::fromArray(self::decoded($v3->toArray()));
         self::assertEquals($v3->correction->toArray(), $back->correction?->toArray());
-        self::assertNull(GroupModelParameters::fromArray(json_decode((string) json_encode($v2->toArray()), true))->correction);
+        self::assertNull(GroupModelParameters::fromArray(self::decoded($v2->toArray()))->correction);
     }
 
     public function testEachPartSwitchesItsTermsOff(): void
@@ -241,6 +248,18 @@ final class GroupCorrectionTest extends TestCase
      * Pairs and teams of three, some with a guest, brands with a small offset, and a member's solo volume that makes a
      * result faster (−0.04 per ln(1 + solo results), varying per result), over two years.
      */
+    /**
+     * @param array<string, mixed> $data
+     * @return array<mixed>
+     */
+    private static function decoded(array $data): array
+    {
+        $decoded = json_decode((string) json_encode($data), true);
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+
     private static function fitted(int $version): GroupModelParameters
     {
         return self::$fits[$version] ??= (new GroupPredictionModel())->fit(self::synthetic(), self::START + 480 * self::DAY, self::TAU, GroupModelRecalculator::partsOff($version), $version);

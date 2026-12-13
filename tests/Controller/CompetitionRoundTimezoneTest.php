@@ -92,7 +92,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
 
         $crawler = $this->assertEditFormShows($browser, $roundId, 'competition_round_form[startsAtTime]', '08:05');
         self::assertSame('field', $crawler->filter('input[name="competition_round_form[startsAtTime]"]')->attr('data-start-time-hint-target'));
-        self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
         self::assertNotNull($crawler->filter('[data-start-time-hint-target="alert"]')->attr('hidden'));
 
         $browser->submitForm('Save Changes');
@@ -112,7 +112,7 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         // No round yet: the country's default zone
         self::assertSame('America/New_York', $this->selectedTimezone($crawler));
         // Named under the start with the 24-hour format, renamed when the zone field changes (start_time_hint_controller.js)
-        self::assertSame('24-hour format, Eastern Time (New York)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('24-hour format, Eastern Time (New York)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
         self::assertSame('#competition_round_form_timezone', $crawler->filter('[data-controller="start-time-hint"]')->attr('data-start-time-hint-zone-select-value'));
         self::assertSame('field', $crawler->filter('input[name="competition_round_form[startsAt]"]')->attr('data-start-time-hint-target'));
         self::assertNotNull($crawler->filter('[data-start-time-hint-target="alert"]')->attr('hidden'));
@@ -219,8 +219,8 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
             if ($impossible === '08.03.2026 02:30') {
                 $alert = $crawler->filter('[data-start-time-hint-target="alert"]');
                 self::assertNull($alert->attr('hidden'));
-                self::assertSame('Starting at 2:30 in the early hours? Times are in 24-hour format and in Central Time (Chicago). For 2:30 PM, enter 14:30.', trim($alert->text()));
-                self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+                self::assertSame('Starting at 2:30 in the early hours? Times are in 24-hour format and in Central Time (Chicago). For 2:30 PM, enter 14:30.', trim($alert->filter('.start-time-hint-desk')->text()));
+                self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
             }
         }
 

@@ -38,7 +38,11 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   id's city; the name alone for an assumed zone = no country, `RoundTimezone::isAssumed()`), always the zone the start
   is saved in (Basics: `EventWizardBasicsController::startZone()`). A start between 0:00 and 6:59 (`NightStartTime`)
   shows an `alert-info` under it: "Starting at 2:00 in the early hours? Times are in 24-hour format and in Eastern Time
-  (Toronto). For 2 PM, enter 14:00." - a nudge, never blocking (night starts are real). One partial
+  (Toronto). For 2 PM, enter 14:00." - a nudge, never blocking (night starts are real). On a touch-first device the
+  field is the device's own time input with the device's own 12/24-hour clock, so help and alert carry a phone wording
+  too ("Time zone: …", "Starting at 2 AM, in the early hours? … For an afternoon start, choose 2 PM."), shown by CSS on
+  `isTouchFirst()`'s media query (`_start-time-hint.scss`) - both in the page, nothing swaps. Schedule-table rows of
+  existing rounds name their own zone (the zone they keep). One partial
   `templates/competition/_start_time_hint.html.twig` (macros `controller` / `help` / `alert`) + one controller
   `start_time_hint_controller.js` (rules in `assets/start_time_hint.js`, twins of the PHP over
   `tests/fixtures/start-time-hint-cases.json`): a night value already in the field (saved, 422) is server-rendered, so

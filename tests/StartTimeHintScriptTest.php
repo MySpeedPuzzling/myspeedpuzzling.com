@@ -12,8 +12,9 @@ use Symfony\Component\Process\Process;
  * The hint under a round's start time (assets/controllers/start_time_hint_controller.js, real Stimulus, real flatpickr)
  * in jsdom (tests/start-time-hint-harness.mjs): a start between 0:00 and 6:59 shows the "24-hour format?" alert and
  * 7:00 or later hides it - typed in our picker on a desktop and in the phone's own time / date-time input alike; a zone
- * chosen on the page renames the zone; an alert the server rendered is left as it is (no blip). One node process for
- * the whole class. The server's side: NightStartTimeTest (same cases), StartTimeZoneLabelTest and the page tests
+ * chosen on the page renames the zone; an alert the server rendered is left as it is (no blip); the phone's wording
+ * (CSS shows it on a touch-first device) is filled with the desktop's. One node process for the whole class (~2 s of
+ * node; flatpickr + Stimulus load once). The server's side: NightStartTimeTest (same cases), StartTimeZoneLabelTest and the page tests
  * (EventWizardTest, EventWizardSeveralRoundsTest, EventWizardSeriesTest, CompetitionRoundTimezoneTest).
  */
 final class StartTimeHintScriptTest extends TestCase
@@ -56,6 +57,8 @@ final class StartTimeHintScriptTest extends TestCase
         self::assertSame('time', $result['nativeType']);
         self::assertSame('00:30', self::part($result, 'night')['value']);
         self::assertSame('Starting at 0:30 in the early hours? Times are in 24-hour format and in Eastern Time (Toronto). For 12:30 PM, enter 12:30.', self::part($result, 'night')['text']);
+        // The phone's wording (shown there by CSS) is filled too
+        self::assertSame('Starting at 12:30 AM, in the early hours? Times are in Eastern Time (Toronto). For an afternoon start, choose 12:30 PM.', self::part($result, 'night')['touch']);
         self::assertFalse(self::part($result, 'evening')['shown']);
     }
 

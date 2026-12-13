@@ -151,7 +151,7 @@ final class EventWizardSeriesTest extends WebTestCase
         // A one-clock country (cz): no question, the zone is named
         $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates');
         self::assertCount(0, $crawler->filter('select[name="timezone"]'));
-        self::assertSame('24-hour format, Central European Time (Prague)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('24-hour format, Central European Time (Prague)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
         self::assertSame('field', $crawler->filter('input[name="startTime"]')->attr('data-start-time-hint-target'));
         self::assertNull($crawler->filter('[data-controller="start-time-hint"]')->attr('data-start-time-hint-zone-select-value'));
 
@@ -160,7 +160,7 @@ final class EventWizardSeriesTest extends WebTestCase
         // The US: asked, the country's default preselected
         $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates');
         self::assertSame('America/New_York', $crawler->filter('select[name="timezone"] option[selected]')->attr('value'));
-        self::assertSame('24-hour format, Eastern Time (New York)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('24-hour format, Eastern Time (New York)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
         self::assertSame('#timezone', $crawler->filter('[data-controller="start-time-hint"]')->attr('data-start-time-hint-zone-select-value'));
 
         // A night start in the preview: its alert in the page at once, in the zone chosen
@@ -168,7 +168,7 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $alert = $crawler->filter('[data-start-time-hint-target="alert"]');
         self::assertNull($alert->attr('hidden'));
-        self::assertSame('Starting at 1:00 in the early hours? Times are in 24-hour format and in Central Time (Chicago). For 1 PM, enter 13:00.', trim($alert->text()));
+        self::assertSame('Starting at 1:00 in the early hours? Times are in 24-hour format and in Central Time (Chicago). For 1 PM, enter 13:00.', trim($alert->filter('.start-time-hint-desk')->text()));
 
         $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates?' . http_build_query([...self::MONTHLY, 'timezone' => 'America/Chicago']));
         self::assertResponseIsSuccessful();

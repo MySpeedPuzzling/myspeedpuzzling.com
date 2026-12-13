@@ -6,6 +6,8 @@ import { nightMessage, nightStart, zoneLabelOf } from '../start_time_hint.js';
  * The hint under a field where an organiser types a round's start (templates/competition/_start_time_hint.html.twig):
  * "24-hour format, Eastern Time (Toronto)" always, and a small info alert while the typed start is between 0:00 and
  * 6:59 ("Starting at 2:00 in the early hours? … For 2 PM, enter 14:00.") - a nudge only, the form is never stopped.
+ * Help and alert carry a phone wording too (the device's own time input shows its own 12/24-hour clock), shown by CSS
+ * on a touch-first device (assets/styles/_start-time-hint.scss) - both are filled, nothing is decided here.
  *
  * The server renders both as they are (an already saved or re-shown night start has its alert in the HTML), so
  * connect() changes nothing on the page: no blip on load, on the apps' restored Back copy or after a morph. Only what
@@ -19,10 +21,12 @@ import { nightMessage, nightStart, zoneLabelOf } from '../start_time_hint.js';
  * One help line may serve several rows: then every row has its own controller (field + alert) and the line its own.
  */
 export default class extends Controller {
-    static targets = ['field', 'zone', 'alert', 'alertText'];
+    static targets = ['field', 'zone', 'alert', 'alertText', 'alertTouchText'];
 
     static values = {
         message: String,
+        // The phone's wording (its own time input shows its own 12/24-hour clock) - CSS shows the one that fits
+        touchMessage: String,
         label: String,
         locale: String,
         zoneSelect: String,
@@ -77,11 +81,20 @@ export default class extends Controller {
             return;
         }
 
-        const text = nightMessage(this.messageValue, night, this.labelValue);
-        const textElement = this.hasAlertTextTarget ? this.alertTextTarget : this.alertTarget;
+        const fill = (element, template) => {
+            const text = nightMessage(template, night, this.labelValue);
 
-        if (textElement.textContent !== text) {
-            textElement.textContent = text;
+            if (element.textContent !== text) {
+                element.textContent = text;
+            }
+        };
+
+        if (this.hasAlertTextTarget) {
+            fill(this.alertTextTarget, this.messageValue);
+        }
+
+        if (this.hasAlertTouchTextTarget) {
+            fill(this.alertTouchTextTarget, this.touchMessageValue);
         }
 
         this.alertTarget.hidden = false;

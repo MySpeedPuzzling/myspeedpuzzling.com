@@ -20560,3 +20560,5 @@ notification_settings:
 start_time_hint:
     help: "Formato de 24 horas, %zone%"
     night: "¿Empieza a las %time% de la madrugada? Las horas van en formato de 24 horas, zona horaria: %zone%. Para las %hour12% de la tarde, escribe %afternoon%."
+    help_touch: "Zona horaria: %zone%"
+    night_touch: "¿Empieza a las %time% de la madrugada? La hora es de esta zona horaria: %zone%. Para empezar por la tarde, elige las %hour12% p. m. (%afternoon%)."

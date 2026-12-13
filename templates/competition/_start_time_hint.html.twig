@@ -20,13 +20,16 @@
     data-controller="start-time-hint"
     data-start-time-hint-label-value="{{ options.label }}"
     data-start-time-hint-message-value="{{ 'start_time_hint.night'|trans }}"
+    data-start-time-hint-touch-message-value="{{ 'start_time_hint.night_touch'|trans }}"
     data-start-time-hint-locale-value="{{ start_time_hint_locale() }}"
     {%- if options.zone_select is defined and options.zone_select is not null %} data-start-time-hint-zone-select-value="{{ options.zone_select }}"{% endif %}
     {%- if options.country_select is defined and options.country_select is not null %} data-start-time-hint-country-select-value="{{ options.country_select }}" data-start-time-hint-country-zones-value="{{ (options.country_zones ?? {})|json_encode }}" data-start-time-hint-fallback-zone-value="{{ options.fallback_zone ?? '' }}"{% endif %}
 {%- endmacro %}
 
 {% macro help(label, classes = 'form-text') -%}
-    <div class="{{ classes }}" data-start-time-hint-help>{{ 'start_time_hint.help'|trans({'%zone%': '<span data-start-time-hint-target="zone">' ~ label|e ~ '</span>'})|raw }}</div>
+    {%- set zone = '<span data-start-time-hint-target="zone">' ~ label|e ~ '</span>' -%}
+    {#- Our 24-hour picker on a desktop, the device's own clock on a phone (assets/styles/_start-time-hint.scss) -#}
+    <div class="{{ classes }}" data-start-time-hint-help><span class="start-time-hint-desk">{{ 'start_time_hint.help'|trans({'%zone%': zone})|raw }}</span><span class="start-time-hint-touch">{{ 'start_time_hint.help_touch'|trans({'%zone%': zone})|raw }}</span></div>
 {%- endmacro %}
 
 {% macro alert(value, label, classes = 'mt-2') -%}
@@ -36,7 +39,9 @@
     <div class="{{ classes }}" data-start-time-hint-target="alert"{% if night is null %} hidden{% endif %}>
         <div class="alert alert-info small py-2 px-3 mb-0 d-flex gap-2" role="status">
             <i class="bi bi-info-circle" aria-hidden="true"></i>
-            <span data-start-time-hint-target="alertText">{% if night is not null %}{{ 'start_time_hint.night'|trans({'%time%': night.time, '%hour12%': night.hour12, '%afternoon%': night.afternoon, '%zone%': label}) }}{% endif %}</span>
+            {%- set parameters = night is null ? {} : {'%time%': night.time, '%hour12%': night.hour12, '%afternoon%': night.afternoon, '%zone%': label} %}
+            <span class="start-time-hint-desk" data-start-time-hint-target="alertText">{% if night is not null %}{{ 'start_time_hint.night'|trans(parameters) }}{% endif %}</span>
+            <span class="start-time-hint-touch" data-start-time-hint-target="alertTouchText">{% if night is not null %}{{ 'start_time_hint.night_touch'|trans(parameters) }}{% endif %}</span>
         </div>
     </div>
 {%- endmacro %}

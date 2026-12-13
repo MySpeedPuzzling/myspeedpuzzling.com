@@ -275,12 +275,19 @@
                 ? start_time_zone_label(form.timezone.vars.value)
                 : start_time_zone_label(start_zone, start_zone_assumed) -%}
             {%- set start_hint = {label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null} -%}
+            {#- An existing round keeps its own zone (one set on its own page too) until the question changes -#}
+            {%- set round_zones = {} -%}
+            {%- for listed in rounds -%}
+                {%- set round_zones = round_zones|merge({(listed.id.toString): listed.timezone ?? listed.displayTimezone}) -%}
+            {%- endfor -%}
             <div data-controller="event-wizard-rows">
                 {% for key, row in form.rows %}
                     {%- set is_new = key starts with 'new' -%}
+                    {%- set row_zone = is_new ? null : round_zones[key] ?? null -%}
+                    {%- set row_label = row_zone is null or row_zone == start_zone ? start_zone_label : start_time_zone_label(row_zone) -%}
                     <div class="border-bottom py-2"
                          {% if is_new %}data-event-wizard-rows-target="spare"{% if row.vars.value.name is empty %} data-empty{% endif %}{% endif %}
-                         data-event-wizard-schedule-row="{{ is_new ? 'new' : key }}" {{ start_time_hint.controller(start_hint) }}>
+                         data-event-wizard-schedule-row="{{ is_new ? 'new' : key }}" {{ start_time_hint.controller(start_hint|merge({label: row_label})) }}>
                         {#- One line from 768 px (name, start, who, minutes), stacked as a card on phones -#}
                         <div data-controller="organizer-form" data-action="change->organizer-form#update" class="row g-2 align-items-start">
                             <div class="col-12 col-md-3">
@@ -303,7 +310,7 @@
                                 {{ form_widget(row.minutesLimit) }}
                                 {{ form_errors(row.minutesLimit) }}
                             </div>
-                            {{ start_time_hint.alert(row.start.vars.value, start_zone_label, 'col-12') }}
+                            {{ start_time_hint.alert(row.start.vars.value, row_label, 'col-12') }}
                             <div class="col-12 d-flex flex-wrap align-items-center gap-3">
                                 {#- The part's own element only toggles `hidden` - d-flex (display: flex !important) would beat it -#}
                                 <div data-organizer-form-target="part" data-show-field="category" data-show-values="team">

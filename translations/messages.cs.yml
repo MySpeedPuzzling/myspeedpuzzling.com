@@ -20556,3 +20556,5 @@ notification_settings:
 start_time_hint:
     help: "24hodinový formát, %zone%"
     night: "Začátek %time% – opravdu v noci? Časy se zadávají ve 24hodinovém formátu, časové pásmo: %zone%. Začátek odpoledne by byl %afternoon%."
+    help_touch: "Časové pásmo: %zone%"
+    night_touch: "Začátek %time% – opravdu v noci? Čas platí v pásmu: %zone%. Začátek odpoledne by byl %afternoon%."

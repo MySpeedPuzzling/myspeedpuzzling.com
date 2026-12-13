@@ -20815,3 +20815,5 @@ notification_settings:
 start_time_hint:
     help: "24-hour format, %zone%"
     night: "Starting at %time% in the early hours? Times are in 24-hour format and in %zone%. For %hour12% PM, enter %afternoon%."
+    help_touch: "Time zone: %zone%"
+    night_touch: "Starting at %hour12% AM, in the early hours? Times are in %zone%. For an afternoon start, choose %hour12% PM."

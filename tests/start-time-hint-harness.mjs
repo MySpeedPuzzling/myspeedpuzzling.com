@@ -53,6 +53,7 @@ application.register('start-time-hint', StartTimeHintController);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const MESSAGE = 'Starting at %time% in the early hours? Times are in 24-hour format and in %zone%. For %hour12% PM, enter %afternoon%.';
+const TOUCH_MESSAGE = 'Starting at %hour12% AM, in the early hours? Times are in %zone%. For an afternoon start, choose %hour12% PM.';
 const TIME = { noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i' };
 const DATETIME = { altInput: true, dateFormat: 'd.m.Y H:i', enableTime: true, time_24hr: true };
 const SCHEDULE = { dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true };
@@ -67,12 +68,13 @@ async function mount({ value = '', options = TIME, phone = false, night = null, 
             <div id="hint" data-controller="start-time-hint"
                  data-start-time-hint-label-value="${label}"
                  data-start-time-hint-message-value="${MESSAGE}"
+                 data-start-time-hint-touch-message-value="${TOUCH_MESSAGE}"
                  data-start-time-hint-locale-value="en-GB" ${controllerAttrs}>
                 <label for="start">Starts at</label>
                 <input type="text" id="start" name="startTime" class="form-control date-picker" value="${value}" data-start-time-hint-target="field">
                 <div class="form-text" data-start-time-hint-help>24-hour format, <span data-start-time-hint-target="zone">${label}</span></div>
                 <div class="mt-2" data-start-time-hint-target="alert"${night === null ? ' hidden' : ''}>
-                    <div class="alert alert-info"><span data-start-time-hint-target="alertText">${night ?? ''}</span></div>
+                    <div class="alert alert-info"><span data-start-time-hint-target="alertText">${night ?? ''}</span><span data-start-time-hint-target="alertTouchText">${night ?? ''}</span></div>
                 </div>
             </div>
         </form>`;
@@ -93,6 +95,7 @@ async function mount({ value = '', options = TIME, phone = false, night = null, 
 const alertShown = () => !document.querySelector('[data-start-time-hint-target="alert"]').hidden;
 const alertText = () => document.querySelector('[data-start-time-hint-target="alertText"]').textContent;
 const zoneText = () => document.querySelector('[data-start-time-hint-target="zone"]').textContent;
+const touchText = () => document.querySelector('[data-start-time-hint-target="alertTouchText"]').textContent;
 const state = () => ({ shown: alertShown(), text: alertShown() ? alertText() : null, zone: zoneText() });
 
 // What the player does on the device's own input: its value and its change event (flatpickr writes the field)
@@ -144,7 +147,7 @@ const scenarios = {
         const mobile = instance.mobileInput !== undefined && instance.mobileInput !== null;
         const nativeType = instance.mobileInput?.type ?? null;
         await typeOnDevice(instance, '00:30');
-        const night = { ...state(), value: field.value };
+        const night = { ...state(), value: field.value, touch: touchText() };
         await typeOnDevice(instance, '19:00');
         const evening = state();
         instance.destroy();

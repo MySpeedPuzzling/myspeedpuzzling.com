@@ -176,7 +176,7 @@ final class EventWizardTest extends WebTestCase
         // chosen (its zone) or the zone question while shown (start_time_hint_controller.js); no night alert for 10:00
         $hint = $crawler->filter('[data-controller="start-time-hint"]');
         self::assertCount(1, $hint);
-        self::assertSame('24-hour format, Central European Time (Prague)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('24-hour format, Central European Time (Prague)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
         self::assertSame('field', $crawler->filter('input[name="event_wizard_basics_form[startTime]"]')->attr('data-start-time-hint-target'));
         self::assertSame('#event_wizard_basics_form_timezone', $hint->attr('data-start-time-hint-zone-select-value'));
         self::assertSame('#event_wizard_basics_form_locationCountryCode', $hint->attr('data-start-time-hint-country-select-value'));
@@ -204,7 +204,7 @@ final class EventWizardTest extends WebTestCase
         self::assertNull($crawler->filter('[data-event-wizard-timezone]')->attr('hidden'));
         self::assertSame('America/Chicago', $crawler->filter('select[name="event_wizard_basics_form[timezone]"] option[selected]')->attr('value'));
         self::assertContains($crawler->filter('select[name="event_wizard_basics_form[timezone]"] option')->first()->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'));
-        self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help]')->text()));
+        self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-desk')->text()));
 
         // Saved again with another name: the zone and the start stay
         $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
@@ -242,7 +242,10 @@ final class EventWizardTest extends WebTestCase
         // A night start shown again: its alert is in the page at once (no blip), named in the zone it would be saved in
         $alert = $crawler->filter('[data-start-time-hint-target="alert"]');
         self::assertNull($alert->attr('hidden'));
-        self::assertSame('Starting at 2:30 in the early hours? Times are in 24-hour format and in Eastern Time (New York). For 2:30 PM, enter 14:30.', trim($alert->text()));
+        self::assertSame('Starting at 2:30 in the early hours? Times are in 24-hour format and in Eastern Time (New York). For 2:30 PM, enter 14:30.', trim($alert->filter('.start-time-hint-desk')->text()));
+        // A phone's own time input shows its own 12/24-hour clock: its wording is in the page too, shown by CSS there
+        self::assertSame('Starting at 2:30 AM, in the early hours? Times are in Eastern Time (New York). For an afternoon start, choose 2:30 PM.', trim($alert->filter('.start-time-hint-touch')->text()));
+        self::assertSame('Time zone: Eastern Time (New York)', trim($crawler->filter('[data-start-time-hint-help] .start-time-hint-touch')->text()));
         self::assertNull($crawler->filter('[data-event-wizard-timezone]')->attr('hidden'));
         self::assertSelectorTextContains('[data-event-wizard-timezone]', 'Check the time zone');
         // The US default preselected, the US zones first

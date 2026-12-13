@@ -12048,9 +12048,15 @@ insights:
             title: "Estimar para"
         people:
             title: "Elige personas"
-            hint: "Personas con las que armas o a las que sigues y que tienen tiempos propios."
             none: "Aún no hay a quién elegir. Las personas aparecen aquí cuando tienen tiempos propios."
-            submit: "Ver la estimación"
+            pair_hint: "Vuestro tiempo juntos con cada persona. Toca una para verlo."
+            team_hint: "Marca a todas las personas de tu equipo."
+            filter: "Buscar a una persona"
+            no_match: "Nadie coincide."
+            you: "Tú"
+            back: "Atrás"
+            submit_team: "Ver para tu equipo (%count%)"
+            pick_more: "Marca al menos 2 personas"
         estimates_for:
             title: "Estimaciones para"
             hint: "De quién son los tiempos de tus listas: solo tuyos, o de una pareja o equipo con el que armas."

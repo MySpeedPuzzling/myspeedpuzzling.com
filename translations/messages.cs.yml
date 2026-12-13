@@ -12046,9 +12046,15 @@ insights:
             title: "Odhad pro"
         people:
             title: "Vyberte lidi"
-            hint: "Lidé, se kterými skládáte nebo které sledujete a kteří mají vlastní časy."
             none: "Zatím není koho vybrat. Lidé se tu objeví, jakmile budou mít vlastní časy."
-            submit: "Ukázat odhad"
+            pair_hint: "Váš společný čas s každým z nich. Klepnutím ho ukážete."
+            team_hint: "Zaškrtněte všechny ze svého týmu."
+            filter: "Najít člověka"
+            no_match: "Nikdo neodpovídá."
+            you: "Vy"
+            back: "Zpět"
+            submit_team: "Ukázat pro váš tým (%count%)"
+            pick_more: "Zaškrtněte alespoň 2 lidi"
         estimates_for:
             title: "Odhady pro"
             hint: "Čí časy ukazují vaše seznamy: jen vaše, nebo pár či tým, se kterým skládáte."

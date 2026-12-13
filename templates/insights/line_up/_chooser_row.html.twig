@@ -1,0 +1,38 @@
+{#
+    One row of the chooser (_chooser_rows.html.twig and the Pair tab's "Choose people…"): a line-up with its own ≈ time
+    for the puzzle; a tap shows it. A line-up of the viewer's travels as its team id, a new one ("Choose people…") as its
+    people's codes - never a player id (D7). iOS/web: a checkmark on the shown one (HIG inset list); Android: a radio
+    (Material 3 single choice). On the web the card's frame re-renders (`estimate-card`); in the apps the puzzle page
+    below is visited with the choice, replacing it (the sheet closes - the players_scope pattern). The apps' sheet keeps
+    its content in a frame (the in-place switch to "Choose people…"), so a row leaves it with `_top`.
+    Inputs: puzzle, kind, line_up, estimate (null|LineUpEstimate), is_current, is_fastest, in_frame, radio, filterable
+#}
+{%- set codes = line_up.teamId is null ? line_up.memberCodes|map(code => code|trim('#', 'left'))|join(',') : null -%}
+{%- set href = in_frame
+    ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId, tab: kind.value, team: line_up.teamId, with: codes})
+    : path('puzzle_detail', {puzzleId: puzzle.puzzleId, estimates: kind.value, estimates_team: line_up.teamId, estimates_with: codes}) -%}
+{%- set name -%}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{%- endset -%}
+<li{% if filterable|default(false) %} data-line-up-people-target="row" data-name="{{ name|trim }}"{% endif %}>
+    <a class="lu-row{{ is_current ? ' is-current' }}" href="{{ href }}"
+       {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-frame="_top" data-turbo-action="replace"{% endif %}
+       {%- if is_current %} aria-current="true"{% endif %} data-testid="line-up-row">
+        {%- if radio -%}<span class="lu-radio{{ is_current ? ' lu-radio--on' }}" aria-hidden="true"></span>{%- endif -%}
+        {{- include('insights/line_up/_avatars.html.twig', {line_up: line_up}, with_context = false) -}}
+        <span class="lu-row__body">
+            <span class="lu-row__name">
+                {{- name|trim -}}
+                {%- if is_fastest %} <span class="lu-fastest" data-testid="line-up-fastest">{{ 'insights.line_up.fastest'|trans }}</span>{% endif -%}
+            </span>
+            <small class="lu-row__facts">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
+        </span>
+        <span class="lu-row__time{{ estimate is not null and estimate.rough ? ' lu-row__time--rough' }}">
+            {%- if estimate is not null -%}
+                ≈&nbsp;{{ estimate|estimate_time }}{% if estimate.rough %}<span aria-hidden="true">?</span><span class="visually-hidden"> {{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif %}
+            {%- else -%}
+                <span class="lu-row__no-time">{{ 'insights.line_up.row.no_estimate'|trans }}</span>
+            {%- endif -%}
+        </span>
+        {%- if not radio and is_current -%}<i class="bi bi-check2 lu-row__check" aria-hidden="true"></i>{%- endif -%}
+        {%- if is_current %}<span class="visually-hidden">{{ 'insights.line_up.shown_now'|trans }}</span>{% endif -%}
+    </a>
+</li>

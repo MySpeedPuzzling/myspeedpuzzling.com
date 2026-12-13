@@ -12043,9 +12043,15 @@ insights:
             title: "Estimer pour"
         people:
             title: "Choisir des personnes"
-            hint: "Les personnes avec qui vous faites des puzzles ou que vous suivez, et qui ont leurs propres temps."
             none: "Personne à choisir pour l'instant. Les personnes apparaissent ici dès qu'elles ont leurs propres temps."
-            submit: "Voir l'estimation"
+            pair_hint: "Votre temps ensemble avec chacune d'elles. Touchez-en une pour l'afficher."
+            team_hint: "Cochez toutes les personnes de votre équipe."
+            filter: "Trouver une personne"
+            no_match: "Aucun résultat."
+            you: "Vous"
+            back: "Retour"
+            submit_team: "Voir pour votre équipe (%count%)"
+            pick_more: "Cochez au moins 2 personnes"
         estimates_for:
             title: "Estimations pour"
             hint: "Les temps affichés dans vos listes : les vôtres seuls, ou ceux d'un duo ou d'une équipe avec qui vous faites des puzzles."

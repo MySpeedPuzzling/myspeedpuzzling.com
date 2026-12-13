@@ -442,7 +442,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             self::assertSame('estimate-card', $row->attr('data-turbo-frame'), 'the web re-renders only the card');
         });
         self::assertStringContainsString('/estimate-card?tab=pair&team=' . $tomPair, (string) $rows->eq(1)->attr('href'));
-        self::assertStringContainsString('Choose people', $frame->filter('[data-testid="line-up-choose-people"]')->text(), '"Choose people…" last');
+        self::assertStringContainsString('Choose people', $frame->filter('[data-testid="line-up-chooser-rows"] > li')->first()->filter('[data-testid="line-up-choose-people"]')->text(), '"Choose people…" first - in sight at the apps\' medium detent');
         self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'all the rows in one statement (LineUpEstimateSource::estimatesForLineUps())');
     }
 
@@ -462,6 +462,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $row = $sheet->filter('[data-testid="line-up-row"]')->eq(0);
         self::assertSame('replace', $row->attr('data-turbo-action'));
+        self::assertSame('_top', $row->attr('data-turbo-frame'), 'a row leaves the sheet\'s frame for the page below');
+        self::assertCount(1, $sheet->filter('turbo-frame#line-up-chooser [data-testid="line-up-choose-people"]'), '"Choose people…" swaps the sheet\'s frame in place - no pushed screen');
         self::assertStringContainsString('estimates=pair', (string) $row->attr('href'));
         self::assertStringContainsString('estimates_team=' . $pair, (string) $row->attr('href'));
         self::assertCount(1, $row->filter('.lu-row__check'), 'iOS: a checkmark');
@@ -474,26 +476,96 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('with Anna Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());
     }
 
-    public function testChoosePeopleOffersCoPuzzlersWithAPaceAndShowsANewLineUp(): void
+    public function testChoosePeopleOnThePairTabListsEveryPersonAsAPairWithItsOwnTime(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$annaPair] = $this->seedLineUps();
+        $tomCode = strtoupper($this->codeOf($this->playerNamed('Tom Lineup')));
+        $this->startCountingQueries($browser);
+
+        // Web: the sheet's frame swaps to the people, each one a pair row - one tap shows it (Jan 2026-12-12: ticking
+        // several people under "Pair" meant comparing pairs, never one team)
+        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $frame->filter('turbo-frame#line-up-chooser'));
+        self::assertCount(0, $frame->filter('[data-testid="line-up-people"] input[type="checkbox"], [data-testid="line-up-people-submit"]'), 'no ticking on the Pair tab');
+        self::assertStringNotContainsString('Grandma', $frame->text(), 'guests are never offered');
+        self::assertCount(1, $frame->filter('[data-testid="line-up-people-back"]'), 'back to the list, in place');
+
+        $rows = $frame->filter('[data-testid="line-up-people-pairs"] [data-testid="line-up-row"]');
+        self::assertGreaterThanOrEqual(2, $rows->count());
+        $byName = [];
+        $rows->each(static function (Crawler $row) use (&$byName): void {
+            $byName[trim((string) preg_replace('/\s*fastest$/', '', trim($row->filter('.lu-row__name')->text())))] = $row;
+            self::assertSame('estimate-card', $row->attr('data-turbo-frame'));
+            self::assertStringStartsWith('≈', trim($row->filter('.lu-row__time')->text()), 'each pair has its own time');
+        });
+        self::assertArrayHasKey('with Anna Lineup', $byName);
+        self::assertArrayHasKey('with Tom Lineup', $byName);
+        self::assertStringContainsString('team=' . $annaPair, (string) $byName['with Anna Lineup']->attr('href'), 'an existing pair keeps its history');
+        self::assertStringContainsString('12 together', $byName['with Anna Lineup']->text());
+        self::assertSame('true', $byName['with Anna Lineup']->attr('aria-current'), 'the shown pair is ticked here too');
+        self::assertStringContainsString('with=' . $tomCode, (string) $byName['with Tom Lineup']->attr('href'), 'a new pair travels as a code, never a player id');
+        self::assertStringContainsString('Not puzzled together yet', $byName['with Tom Lineup']->text());
+        self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'every pair\'s time in one statement');
+
+        // The new pair on the card, and the chooser opened from it lists it first and ticked - not the default pair
+        $card = $browser->request('GET', (string) $byName['with Tom Lineup']->attr('href'), server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertStringContainsString('with Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+        self::assertStringContainsString('est-card--estimated', (string) $card->filter('[data-testid="estimate-card"]')->attr('class'), 'a new line-up is rough');
+        $chooserUrl = (string) $card->filter('[data-testid="estimate-card-line-up"]')->attr('data-line-up-sheet-url-value');
+        self::assertStringContainsString('with=' . $tomCode, $chooserUrl);
+
+        $frame = $browser->request('GET', $chooserUrl, server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        $rows = $frame->filter('[data-testid="line-up-chooser-rows"] [data-testid="line-up-row"]');
+        self::assertStringContainsString('with Tom Lineup', $rows->eq(0)->text());
+        self::assertSame('true', $rows->eq(0)->attr('aria-current'));
+        self::assertCount(1, $frame->filter('[aria-current="true"]'), 'only the shown line-up is ticked');
+        self::assertStringContainsString('with=' . $tomCode, (string) $frame->filter('[data-testid="line-up-choose-people"]')->attr('href'));
+
+        // A code that is no choice changes nothing
+        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair&with=NOBODY99', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertStringContainsString('with Anna Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+
+        // Apps: the same rows visit the puzzle page below, leaving the sheet's frame; the frame request gets the page
+        // (Turbo takes the frame out of it)
+        $sheet = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1', server: ['HTTP_USER_AGENT' => self::IOS_UA, 'HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertCount(1, $sheet->filter('turbo-frame#line-up-chooser [data-testid="line-up-people-pairs"]'));
+        $tomRow = $sheet->filter('[data-testid="line-up-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Tom Lineup'));
+        self::assertSame('_top', $tomRow->attr('data-turbo-frame'));
+        self::assertSame('replace', $tomRow->attr('data-turbo-action'));
+        self::assertStringContainsString('estimates_with=' . $tomCode, (string) $tomRow->attr('href'));
+        $page = $browser->request('GET', (string) $tomRow->attr('href'), server: ['HTTP_USER_AGENT' => self::IOS_UA]);
+        self::assertStringContainsString('with Tom Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());
+    }
+
+    public function testChoosePeopleOnTheTeamTabMakesOneTeamOfTheTickedPeople(): void
     {
         $browser = $this->browser(self::MEMBER);
         $this->seedLineUps();
-        $tomCode = $this->codeOf($this->playerNamed('Tom Lineup'));
+        $annaCode = strtoupper($this->codeOf($this->playerNamed('Anna Lineup')));
+        $tomCode = strtoupper($this->codeOf($this->playerNamed('Tom Lineup')));
 
-        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
-        $boxes = $frame->filter('[data-testid="line-up-people"] input[type="checkbox"]');
-        self::assertGreaterThanOrEqual(2, $boxes->count());
-        self::assertContains(strtoupper($tomCode), $boxes->each(static fn (Crawler $box): string => (string) $box->attr('value')), 'codes, never player ids');
-        self::assertStringNotContainsString('Grandma', $frame->text(), 'guests are never offered');
+        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team&people=1', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        $form = $frame->filter('[data-testid="line-up-people-team"]');
+        self::assertCount(1, $form);
+        self::assertSame('estimate-card', $form->attr('data-turbo-frame'));
+        self::assertContains($tomCode, $form->filter('input[type="checkbox"]')->each(static fn (Crawler $box): string => (string) $box->attr('value')), 'codes, never player ids');
+        self::assertCount(1, $form->filter('input[type="hidden"][name="with"]'), 'the ticked codes travel as one value');
+        self::assertCount(1, $form->filter('.lu-people__footer [data-testid="line-up-people-submit"]'), 'the button sits in the footer that stays at the bottom');
+        self::assertSame('Tick at least 2 people', trim($form->filter('[data-testid="line-up-people-submit"]')->text()));
 
-        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair&with[]=' . strtoupper($tomCode), server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
-        self::assertStringContainsString('with Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
-        self::assertStringContainsString('est-card--estimated', (string) $card->filter('[data-testid="estimate-card"]')->attr('class'), 'a new line-up is rough');
-        self::assertStringContainsString('Not puzzled together yet', $card->filter('[data-testid="estimate-card-line-up-state"]')->text());
+        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=team&with=' . $annaCode . ',' . $tomCode, server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertStringContainsString('with Anna Lineup, Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+        self::assertStringContainsString('for your team', $card->filter('[data-testid="estimate-card-line-up-time"]')->text());
 
-        // A code that is no choice changes nothing
-        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair&with[]=NOBODY99', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
-        self::assertStringContainsString('with Anna Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+        // Apps: the form leaves the sheet's frame and visits the page below
+        $sheet = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team&people=1', server: ['HTTP_USER_AGENT' => self::IOS_UA]);
+        $form = $sheet->filter('[data-testid="line-up-people-team"]');
+        self::assertSame('_top', $form->attr('data-turbo-frame'));
+        self::assertCount(1, $form->filter('input[type="hidden"][name="estimates_with"]'));
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '?estimates=team&estimates_with=' . $annaCode . ',' . $tomCode, server: ['HTTP_USER_AGENT' => self::IOS_UA]);
+        self::assertStringContainsString('with Anna Lineup, Tom Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());
     }
 
     public function testEstimatesForSwitchesTheListsForTheSameNumberOfStatements(): void

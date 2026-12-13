@@ -12048,9 +12048,15 @@ insights:
             title: "Schätzung für"
         people:
             title: "Personen wählen"
-            hint: "Leute, mit denen du puzzelst oder denen du folgst und die eigene Zeiten haben."
             none: "Noch niemand zur Auswahl. Personen erscheinen hier, sobald sie eigene Zeiten haben."
-            submit: "Schätzung zeigen"
+            pair_hint: "Eure gemeinsame Zeit mit jeder Person. Tippe eine an, um sie zu zeigen."
+            team_hint: "Hake alle aus deinem Team an."
+            filter: "Person suchen"
+            no_match: "Keine Treffer."
+            you: "Du"
+            back: "Zurück"
+            submit_team: "Für dein Team zeigen (%count%)"
+            pick_more: "Hake mindestens 2 Personen an"
         estimates_for:
             title: "Schätzungen für"
             hint: "Wessen Zeiten deine Listen zeigen: nur deine oder die eines Paares oder Teams, mit dem du puzzelst."

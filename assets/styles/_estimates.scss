@@ -653,6 +653,26 @@ $est-grid: #e3e9ef;
 }
 
 .lu-people {
+    // What stays behind the button at the bottom: the sheet's white on the web, the page's own in the apps
+    --lu-surface: #fff;
+
+    &__back {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        min-height: 44px;
+        margin-bottom: .25rem;
+        color: $primary;
+        font-size: .9375rem;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            color: $primary;
+            text-decoration: underline;
+        }
+    }
+
     &__hint {
         color: $est-muted;
         font-size: .8125rem;
@@ -662,6 +682,57 @@ $est-grid: #e3e9ef;
         color: $est-muted;
         font-size: .875rem;
     }
+
+    &__filter {
+        margin-bottom: .5rem;
+        font-size: 1rem; // iOS zooms into a field under 16 px
+    }
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .375rem;
+        margin-bottom: .5rem;
+    }
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 .75rem;
+        border: 1px solid rgba($primary, .35);
+        border-radius: 999px;
+        background: rgba($primary, .06);
+        color: $est-ink;
+        font-size: .8125rem;
+
+        &:not(&--self)::after {
+            margin-left: .375rem;
+            color: $est-muted;
+            content: "×";
+        }
+
+        &--self {
+            border-color: $est-grid;
+            background: none;
+            color: $est-muted;
+        }
+    }
+
+    // Always in sight at the bottom of the sheet - never scrolled to (Jan 2026-12-12)
+    &__footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin-top: .5rem;
+        padding: .5rem 0 calc(.5rem + env(safe-area-inset-bottom));
+        background: var(--lu-surface);
+        box-shadow: 0 -.75rem .75rem -.75rem rgba(43, 52, 69, .18);
+    }
+}
+
+.lu-chooser--page .lu-people {
+    --lu-surface: var(--#{$prefix}body-bg, #fff);
 }
 
 // The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above

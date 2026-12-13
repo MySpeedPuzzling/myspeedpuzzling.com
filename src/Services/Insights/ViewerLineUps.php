@@ -125,6 +125,38 @@ final class ViewerLineUps implements ResetInterface
         return $lineUp;
     }
 
+    /**
+     * "Choose people…" on the Pair tab: every person to choose as a pair with the viewer - the existing pair when they
+     * puzzled together (its history), else a new one. Same order as peopleToChoose(). Each person is a pair of its own:
+     * the Pair tab never builds a team (Jan 2026-12-12).
+     *
+     * @param list<LineUpMember> $people peopleToChoose()
+     * @return list<LineUp>
+     */
+    public function pairsWith(PlayerProfile $viewer, array $people): array
+    {
+        $existing = [];
+
+        foreach ($this->forViewer($viewer)->ofKind(LineUpKind::Pair) as $pair) {
+            if ($pair->guestCount === 0) {
+                $existing[implode('|', $pair->playerIds)] = $pair;
+            }
+        }
+
+        $pairs = [];
+
+        foreach ($people as $person) {
+            if ($person->playerId === null) {
+                continue;
+            }
+
+            $pair = LineUp::create(teamId: null, playerIds: [$viewer->playerId, $person->playerId], guestCount: 0, name: null, members: [$person]);
+            $pairs[] = $existing[implode('|', $pair->playerIds)] ?? $pair;
+        }
+
+        return $pairs;
+    }
+
     public function reset(): void
     {
         $this->choices = [];

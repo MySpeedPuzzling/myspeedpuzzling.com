@@ -67,8 +67,36 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
 | One round | Basics → Puzzle & format → Extras → Review | Basics creates the draft **and its round** (hidden `draftId` makes a double submit idempotent); Puzzle: category, limit, puzzle(s) (catalogue or new), secret + reveal (automatic / when I start the stopwatch - with optional "Minutes after the stopwatch start", the round's `stopwatchRevealDelayMinutes` via `EditCompetitionRound`, also on the Puzzles grid for the rounds that get a stopwatch puzzle / manual), pick K of N |
 | Several rounds | Basics → Structure → Puzzles → Extras → Review | Basics without a start time. Structure templates "Qualification" (stages, top N go on) / "Every round counts" (solo/pairs/teams counts, add up per category) - a GET form listing the generated rounds, each with its name, day (prefilled only for a one-day event) and time (empty, required); "Create the rounds" (POST, the template's answer re-read from the query string) writes rounds + starts + steps/standings in one transaction and goes on to Puzzles - a missing start or one outside the event's days is a row error (422), nothing written before (no rounds with made-up starts in between); then the editable table; read-only once any entry, result or stopwatch run exists (re-checked under the lock). Stages → advancement steps, "add up" → one standing per category (`StandingsPerCategory`, never published). Puzzles grid: one row per round, one secret switch, a row error for a puzzle twice in one round; rounds of one category may share a puzzle (S2) - the grid says "Same puzzle as <round>" under a saved one |
 | Backfill (WB) | The event → Puzzles → Link my results → Done | see "Backfill" below - submitted at once, never a draft |
-| Series | Series Basics → Dates + each date's round → Review | rule (weekly / Nth weekday / picked days, `EditionsPreview` shared with "Add several dates"), start time, a round per date or none; re-sending creates nothing twice; the rule fills the series' "When it happens" in the creator's language while it is empty ("Third Saturday of the month at 7:00 PM", picked days: "At 7:00 PM on each date" - `SeriesScheduleText`, `CompetitionSeries::scheduleFromDatesRule()`, also on "Add the next dates"; a typed text is never replaced); Publish publishes the series and its draft dates. Series page: "Add the next dates" (prefilled from the last dates) and a quick "Add puzzle" per date |
+| Series | Series Basics → Dates and rounds → Review | rule (weekly / Nth weekday / picked days, `EditionsPreview` shared with "Add several dates"), "Rounds on each date" (one or more rounds, each with who competes, start, limit) then each date's own rounds in the list, or none (see "Each date's rounds"); re-sending creates nothing twice; the rule fills the series' "When it happens" in the creator's language while it is empty ("Third Saturday of the month at 7:00 PM", picked days: "At 7:00 PM on each date" - `SeriesScheduleText`, `CompetitionSeries::scheduleFromDatesRule()`, also on "Add the next dates"; a typed text is never replaced); Publish publishes the series and its draft dates. Series page: "Add the next dates" (prefilled from the last dates) and a quick "Add puzzle" per date |
 | League (WIZ, 2026-12) | Name and players → Where and when → How results add up → Puzzles → Teams → Check and publish | its own wizard (`LeagueWizardStep`, `src/Controller/LeagueWizard/`), see "A league" below; `EventWizardPath::League` has no event wizard steps |
+
+## Each date's rounds (series, 2026-12-13)
+
+Organiser feedback (a national association's weekly virtual events, often an individual round in the morning and a pairs
+round in the afternoon): every date got the same single round at the same time, and changing one meant opening each
+date. Now:
+
+- **"Rounds on each date"** (step 1, GET): the first round is the form's own fields (`category`, `startTime`,
+  `minutesLimit`, `teamSize` - the query keys of every older link and bookmark) and **"+ Add another round"** adds
+  `moreRounds[n][…]` rows (`EventWizardDateRoundFormType`, at most `DateRoundRow::MAX_PER_DATE` = 6 rounds). One compact
+  row per round: Who competes (select) · Start time (the flatpickr time picker) · Time limit · Team size (Teams only) · ×.
+- **The list of dates** (step 2) shows every date with the template's rounds, earliest first, as the same rows - change a
+  start or solo → pairs in place, × removes a round, **"+ Add a round"** adds one (a copy of the date's last round
+  without its time; `round_rows_controller.js`). Posted as `date_rounds[<Y-m-d>][<n>][category|startTime|minutesLimit|teamSize]`
+  plus `date_rounds_sent=1`; a date whose rounds were all removed gets none, a POST from an older page (no marker)
+  falls back to the template. Team size per date row is a hidden copy of the template's (a row switched to Teams keeps
+  it). Only checked dates are validated; a wrong row (time, limit, team size, a time the clock change skips that day)
+  marks its field and the whole list comes back as sent with 422 - nothing is created.
+- Two rounds of one kind on a date are named "Solo 1", "Solo 2"; otherwise `EventWizardDefaults::roundName()`.
+  `AddEventWizardEditions` takes any number of rounds per new edition (each of a new edition, round ids unique).
+- "Add the next dates" prefills the template from **every** round of the last date (`EventWizardDatesPrefill` over
+  `GetEventWizardSeries::editions()`, which now carries each edition's rounds - `EventWizardSeriesRound`); Review lists
+  every round of each date; "When it happens" uses the template's earliest start.
+- **Online timing is not switched on here** (as before): an online series' dates are online events (`AddEditions` copies
+  `isOnline`), their rounds get online timing on each date's Online timing page.
+- **Series page** (`manage_competition_series`): each date shows **"Rounds & times"** - every round a whole-row link
+  (time · name · Solo/Pairs/Teams · limit, pencil) to its edit form with `return` back to the series page, and "Add round"
+  (the add form now honours `?return=` too). One tap from the series to change a time or solo → pairs.
 
 ## Challenges template, labels, unboxed, standing rules (SPWS 1:1 demo, 2026-11-24)
 Design + as built: [spws-wizard.md](spws-wizard.md). A fourth Structure template **"No - challenges added up per
@@ -312,7 +340,10 @@ short name of the stopwatch's "Reveal the puzzle(s) when the stopwatch starts" b
 - `duplicate_competition` GET = the form (new date required, name prefilled - an edition's trailing number +1, date
   prefilled one series gap later), POST copies with the `dateFrom` override (`DuplicateCompetition`): rounds and the
   registration window move by whole days, times of day kept in each round's zone (`EventDateShift` +
-  `DuplicateDateShift`).
+  `DuplicateDateShift`). A copy with rounds then opens **its rounds page** (2026-12-13, organiser feedback: a copy mostly
+  needs a round's time or who competes changed; flash `event_duplicate.flash_dated_rounds`, back to the series page for
+  an edition whose series the organiser edits; the rounds page has "Edit event" for the venue and details); a copy
+  without rounds opens its edit page as before.
 - Round puzzles are not copied, so a `pick` round's copy is "One result for the round": the form lists each such round
   with its format ("Puzzle formats reset … Round 2 was “Pick 2 of 3”") and a warning flash repeats it after the copy
   (competition toolkit G3, round-formats.md "Known edges").
@@ -329,7 +360,8 @@ S1 one round, one puzzle: 5 (was 8-10) · S2 12 monthly dates with a round each:
 ## Tests
 `tests/Controller/EventWizard/*` (paths, Extras, checklist, series), `tests/Services/EventWizard/*`, handler tests
 (`StartEventWizardDraftTwiceTest`, `SetUpEventWizardStructureHandlerTest`, `AddEventWizardEditionsHandlerTest`,
-`PublishEventWizardSeriesHandlerTest`), `DuplicateCompetitionControllerTest`, `EditCompetitionMoveRounds*Test`,
+`PublishEventWizardSeriesHandlerTest`), `EventWizardSeriesDateRoundsTest` (each date's rounds, series page links), `DuplicateCompetitionControllerTest`,
+`EditCompetitionMoveRounds*Test`,
 `LockUntilCommittedMiddlewareTest`, `PuzzleSearchAutocompleteControllerTest`. Classic create retired:
 `AddCompetitionControllerTest` (the old addresses' redirects, POSTs create nothing), `EventWizardCalendarTest`,
 `EventWizardNextDatesRuleTest` (the rule/preview tests of the retired "Add several dates", now on "Add the next dates"). Backfill: `EventWizardBackfillTest`, `LinkMyResultsEntryTest`, `LinkSolvingTimesToEventHandlerTest`,

@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\EventWizard;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\FormData\EventWizardDateRoundFormData;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
 use SpeedPuzzling\Web\Results\EventWizardSeriesEdition;
+use SpeedPuzzling\Web\Results\EventWizardSeriesRound;
+use SpeedPuzzling\Web\Value\EventWizard\DateRoundRow;
 use SpeedPuzzling\Web\Value\EditionDateRuleKind;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * "Add the next dates" (W3) asks only what the series' last dates do not say (Jan's smart forms): the rule when the last
  * dates follow one (every week on a weekday, the Nth or the last weekday of every month), starting the day after the
- * last one, and the last date's round - who competes, the time limit, the start time. Nothing inferable = the form's
- * defaults.
+ * last one, and the last date's rounds - who competes, the time limit, the start time of each. Nothing inferable = the
+ * form's defaults.
  */
 final class EventWizardDatesPrefill
 {
@@ -39,20 +42,31 @@ final class EventWizardDatesPrefill
         $days = array_map(static fn (EventWizardSeriesEdition $edition): DateTimeImmutable => $edition->dateFrom ?? $last->dateFrom, array_slice($dated, -self::DATES_READ));
         self::applyRule($data, $days);
 
-        if ($last->roundsCount === 0) {
+        if ($last->rounds === []) {
             $data->withRounds = false;
 
             return;
         }
 
+        // Its rounds, the first as the first round, the rest as more rounds (at most the template's number)
         $data->withRounds = true;
-        $data->category = $last->roundCategory ?? $data->category;
-        $data->teamSize = $last->roundTeamSize;
-        $data->minutesLimit = $last->roundMinutesLimit ?? $data->minutesLimit;
+        $rounds = array_slice($last->rounds, 0, DateRoundRow::MAX_PER_DATE);
+        $first = array_shift($rounds);
+        $data->category = $first->category;
+        $data->teamSize = $first->teamSize;
+        $data->minutesLimit = $first->minutesLimit ?? $data->minutesLimit;
+        $data->startTime = self::startTime($first);
+        $data->moreRounds = array_map(static fn (EventWizardSeriesRound $round): EventWizardDateRoundFormData => new EventWizardDateRoundFormData(
+            category: $round->category,
+            startTime: self::startTime($round),
+            minutesLimit: $round->minutesLimit ?? EventWizardDefaults::MINUTES_LIMIT,
+            teamSize: $round->teamSize,
+        ), $rounds);
+    }
 
-        if ($last->roundStartsAt !== null && $last->roundStartTimeKnown) {
-            $data->startTime = RoundTimezone::toLocal($last->roundStartsAt, RoundTimezone::resolve($last->roundTimezone))->format('H:i');
-        }
+    private static function startTime(EventWizardSeriesRound $round): null|string
+    {
+        return $round->startTimeKnown ? RoundTimezone::toLocal($round->startsAt, RoundTimezone::resolve($round->timezone))->format('H:i') : null;
     }
 
     /**

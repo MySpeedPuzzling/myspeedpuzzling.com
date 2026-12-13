@@ -54,7 +54,8 @@ copy's **new date** (required, a native date input; "Copy of <the source's first
 one line of what moves ("Rounds and registration move by the same number of days; the times of day stay"). GET renders
 that small page (a link from every entry point, out of the events list's frames - `_top` - and without JavaScript too),
 POST (the stateless CSRF token `competition_duplicate`, field `_token`; a wrong token = 403, no date = 422) makes the copy
-and opens its edit page with a flash naming the date. Proposals (smart forms): an edition of a series gets the number at
+and opens its rounds page (a copy without rounds: its edit page) with a flash naming the date - a copy mostly needs a
+round's time or who competes changed (creation-wizard.md "Duplicate with a new date"). Proposals (smart forms): an edition of a series gets the number at
 the end of its name +1 (`NextEditionName`: "Cup #4" → "Cup #5", "Week 09" → "Week 10", any other name unchanged) and the
 date one gap after it - the gap between it and the series' edition before it (`GetPreviousEditionDay`); a one-time event
 keeps its name and the date is left empty. A multi-day event is asked for its first day only - the last one follows. One

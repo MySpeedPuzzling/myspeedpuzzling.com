@@ -6641,6 +6641,8 @@ official_results:
   "edit_series": "シリーズを編集"
   "upcoming_editions": "今後のエディション"
   "past_editions": "過去のエディション"
+  rounds_and_times: "ラウンドと時刻"
+  edit_round: "ラウンドを編集"
   "no_editions": "まだエディションがありません。各エディションはこの定期イベントの1回分です。最初のエディションを追加しましょう。"
   "flash":
     "deleted": "シリーズを削除しました。"
@@ -11920,6 +11922,7 @@ event_duplicate:
     help: "下書きとしてコピーを作成します。詳細、ラウンド、ページの内容をコピーし、参加者、パズル、結果はコピーしません。"
     flash: "コピーを下書きとして作成しました。日程と会場を変更してから公開してください。"
     flash_dated: "%date%のコピーを下書きとして作成しました。会場と詳細を確認してから公開してください。"
+    flash_dated_rounds: "%date%のコピーを下書きとして作成しました。下で各ラウンドの開始時刻と参加形式を確認し、次に会場と詳細（イベントを編集）を確認してから公開してください。"
     title: "イベントを複製"
     form:
         date: "新しい日付"
@@ -17042,21 +17045,29 @@ event_wizard_series:
         rounds_label: "各日程"
         with_rounds: "ラウンドあり"
         no_rounds: "ラウンドなし - カレンダー上の日程のみ"
-        start_time_help: "すべての日程で同じ開始時刻です。"
         start_time_required: "各日程の開始時刻を選んでください。"
         minutes_limit_required: "制限時間を分で入力してください。"
         team_size_range: "チームの人数は%min%〜%max%人です。"
-        invalid_local_time: "この時刻は%days%には存在しません（その夜に時刻が切り替わります）。別の時刻を選ぶか、その日程のチェックを外してください。"
         create: "{1}1件の日程を保存して続ける|[0,Inf[%count%件の日程を保存して続ける"
         create_next: "{1}1件の日程を追加|[0,Inf[%count%件の日程を追加"
         to_review: "確認へ進む"
+        rounds_on_each_date: "各日程のラウンド"
+        rounds_on_each_date_help: "すべての日程にこのラウンドが入ります。日程の一覧で、日程ごとにラウンドを変更・削除・追加できます。"
+        add_template_round: "ラウンドをもう1つ追加"
+        add_round: "ラウンドを追加"
+        remove_round: "このラウンドを削除"
+        minutes_short: "分"
+        list_rounds_help: "日程ごとのラウンドです。開始時刻や参加形式をここで変更したり、ラウンドを削除・追加したりできます。"
+        too_many_rounds: "1つの日程のラウンドは最大%max%個です。"
+        category_required: "参加形式を選んでください。"
+        invalid_local_time_row: "この日にはこの時刻がありません（その夜に時刻が切り替わります）。別の時刻を選んでください。"
+        rounds_refused: "修正が必要なラウンドがあります。下の印の付いた項目を確認してください。"
     review:
         series: "定期シリーズ"
         dates: "{0}まだ日程がありません|{1}1件の日程|[2,Inf[%count%件の日程"
         add_dates: "日程を追加"
         no_dates: "まだ日程がありません。前のステップで、または後からシリーズのページで追加してください。"
         no_round: "ラウンドなし"
-        rounds: "%count%ラウンド"
         puzzles_later: "パズルは後から日程ごとに追加します。シリーズのページの各日程に「パズルを追加」があります。"
     next_dates:
         title: "次の日程を追加"
@@ -17064,7 +17075,7 @@ event_wizard_series:
     quick_add_puzzle: "パズルを追加"
     flash:
         dates_added: "{1}日程を1件追加しました。|[0,Inf[日程を%count%件追加しました。"
-        dates_added_with_rounds: "{1}日程を1件、ラウンド付きで追加しました。|[0,Inf[日程を%count%件、それぞれラウンド付きで追加しました。"
+        dates_added_with_rounds: "%count%件の日程をラウンド付きで追加しました。"
 event_wizard_backfill:
     entry:
         question: "何を追加しますか？"

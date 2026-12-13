@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetCompetitionSeries;
+use SpeedPuzzling\Web\Query\GetEventWizardSeries;
+use SpeedPuzzling\Web\Results\EventWizardSeriesRound;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +18,7 @@ final class ManageCompetitionSeriesController extends AbstractController
 {
     public function __construct(
         private readonly GetCompetitionSeries $getCompetitionSeries,
+        private readonly GetEventWizardSeries $getEventWizardSeries,
     ) {
     }
 
@@ -38,10 +41,19 @@ final class ManageCompetitionSeriesController extends AbstractController
         $upcomingEditions = $this->getCompetitionSeries->upcomingEditions($seriesId);
         $pastEditions = $this->getCompetitionSeries->pastEditions($seriesId);
 
+        // Each date's rounds - "Rounds & times": a round's time or who competes is one tap from here (its edit form,
+        // back to this page)
+        /** @var array<string, list<EventWizardSeriesRound>> $editionRounds */
+        $editionRounds = [];
+        foreach ($this->getEventWizardSeries->editions($seriesId) as $edition) {
+            $editionRounds[$edition->competitionId] = $edition->rounds;
+        }
+
         return $this->render('manage_competition_series.html.twig', [
             'series' => $series,
             'upcoming_editions' => $upcomingEditions,
             'past_editions' => $pastEditions,
+            'edition_rounds' => $editionRounds,
         ]);
     }
 }

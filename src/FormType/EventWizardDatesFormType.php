@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\FormData\EventWizardDateRoundFormData;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
+use SpeedPuzzling\Web\Value\EventWizard\DateRoundRow;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -32,6 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class EventWizardDatesFormType extends AbstractType
 {
+    public const string TIME_PICKER_OPTIONS = '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}';
+
     public function __construct(
         private readonly TranslatorInterface $translator,
     ) {
@@ -62,12 +67,9 @@ final class EventWizardDatesFormType extends AbstractType
         $builder->add('category', EnumType::class, [
             'class' => RoundCategory::class,
             'label' => 'event_wizard.puzzle.who_competes',
-            'choice_label' => static fn (RoundCategory $category): string => match ($category) {
-                RoundCategory::Solo => 'competition.round.category.solo',
-                RoundCategory::Duo => 'event_wizard.puzzle.category_pairs',
-                RoundCategory::Team => 'event_wizard.puzzle.category_teams',
-            },
-            'expanded' => true,
+            'choice_label' => static fn (RoundCategory $category): string => self::categoryLabel($category),
+            // A select: one compact row per round, the same as every date's rounds in the list
+            'expanded' => false,
             'required' => false,
             'placeholder' => false,
         ]);
@@ -92,15 +94,25 @@ final class EventWizardDatesFormType extends AbstractType
 
         $builder->add('startTime', TextType::class, [
             'label' => 'event_wizard.basics.start_time',
-            'help' => 'event_wizard_series.dates.start_time_help',
             'required' => false,
-            // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM"
+            // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM" -
+            // the same as every round row of the page (event_wizard/_date_round_row.html.twig)
             'attr' => [
                 'placeholder' => '19:00',
                 'autocomplete' => 'off',
                 'class' => 'date-picker',
-                'data-datepicker-options' => '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}',
+                'data-datepicker-options' => self::TIME_PICKER_OPTIONS,
             ],
+        ]);
+
+        $builder->add('moreRounds', CollectionType::class, [
+            'label' => false,
+            'entry_type' => EventWizardDateRoundFormType::class,
+            'entry_options' => ['label' => false],
+            'allow_add' => true,
+            'allow_delete' => true,
+            'delete_empty' => false,
+            'required' => false,
         ]);
 
         if (LeagueWizardTimezones::hasSeveralClocks(is_string($options['country']) ? $options['country'] : null)) {
@@ -115,7 +127,7 @@ final class EventWizardDatesFormType extends AbstractType
             ]);
         }
 
-        // The round's fields are asked only with "Each date has a round"
+        // The round's fields are asked only with "Each date has rounds"
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             $form = $event->getForm();
             $data = $form->getData();
@@ -144,7 +156,54 @@ final class EventWizardDatesFormType extends AbstractType
                     '%max%' => CompetitionRound::TEAM_SIZE_MAX,
                 ])));
             }
+
+            // The more rounds: the same rules, the error on the row's field
+            if (count($data->moreRounds) > DateRoundRow::MAX_PER_DATE - 1) {
+                $form->get('moreRounds')->addError(new FormError($this->translator->trans('event_wizard_series.dates.too_many_rounds', ['%max%' => DateRoundRow::MAX_PER_DATE])));
+            }
+
+            foreach ($form->get('moreRounds') as $rowForm) {
+                $round = $rowForm->getData();
+
+                if (!$round instanceof EventWizardDateRoundFormData) {
+                    continue;
+                }
+
+                $row = DateRoundRow::of($round->category ?? RoundCategory::Solo, $round->startTime, $round->minutesLimit, $round->teamSize);
+
+                foreach ($row->invalidFields() as $field) {
+                    $rowForm->get($field)->addError(new FormError($this->translator->trans(self::rowErrorKey($field), [
+                        '%min%' => CompetitionRound::TEAM_SIZE_MIN,
+                        '%max%' => CompetitionRound::TEAM_SIZE_MAX,
+                    ])));
+                }
+            }
         });
+    }
+
+    /**
+     * Who competes as the wizard names it (Solo / Pairs / Teams)
+     */
+    public static function categoryLabel(RoundCategory $category): string
+    {
+        return match ($category) {
+            RoundCategory::Solo => 'competition.round.category.solo',
+            RoundCategory::Duo => 'event_wizard.puzzle.category_pairs',
+            RoundCategory::Team => 'event_wizard.puzzle.category_teams',
+        };
+    }
+
+    /**
+     * The message of a round row's wrong field (DateRoundRow::FIELD_*)
+     */
+    public static function rowErrorKey(string $field): string
+    {
+        return match ($field) {
+            DateRoundRow::FIELD_START_TIME => 'event_wizard_series.dates.start_time_required',
+            DateRoundRow::FIELD_MINUTES_LIMIT => 'event_wizard_series.dates.minutes_limit_required',
+            DateRoundRow::FIELD_TEAM_SIZE => 'event_wizard_series.dates.team_size_range',
+            default => 'event_wizard_series.dates.category_required',
+        };
     }
 
     public function configureOptions(OptionsResolver $resolver): void

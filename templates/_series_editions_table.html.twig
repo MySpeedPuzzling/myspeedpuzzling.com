@@ -64,6 +64,34 @@
                         <i class="bi bi-people me-1"></i>{{ edition.participantCount }}
                     </div>
 
+                    {#- "Rounds & times": each round one tap from its edit form (time, solo / pairs / teams, limit) and back here -#}
+                    {%- set rounds = edition_rounds[edition.competitionId]|default([]) -%}
+                    {%- set back = {return: path('manage_competition_series', {seriesId: series.id}), return_title: 'series.manage'|trans} -%}
+                    <div class="ev-series-rounds mb-3" data-series-edition-rounds>
+                        <div class="small fw-semibold text-body-secondary mb-1">{{ 'series.rounds_and_times'|trans }}</div>
+                        {% if rounds is not empty %}
+                            <ul class="list-unstyled mb-1">
+                                {% for round in rounds %}
+                                    <li>
+                                        <a href="{{ path('edit_competition_round', {roundId: round.id}|merge(back)) }}" class="ev-series-round-link" data-series-round-edit>
+                                            <span class="ev-series-round-time">{{ round.startTimeKnown ? round.startsAt|format_datetime('none', 'short', timezone: round.timezone ?? edition.timezone) : '–' }}</span>
+                                            <span class="ev-series-round-name">{{ round.name }}</span>
+                                            <span class="ev-series-round-meta">
+                                                {{- (round.category.value == 'solo' ? 'competition.round.category.solo' : (round.category.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
+                                                {%- if round.minutesLimit is not null %} · {{ round.minutesLimit }} min{% endif -%}
+                                            </span>
+                                            <i class="bi bi-pencil ms-auto" aria-hidden="true"></i>
+                                            <span class="visually-hidden">{{ 'series.edit_round'|trans }}</span>
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        <a href="{{ path('add_competition_round', {competitionId: edition.competitionId}|merge(back)) }}" class="btn btn-sm btn-link px-0" data-series-add-round>
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}
+                        </a>
+                    </div>
+
                     <div class="d-flex flex-wrap gap-1">
                         {# One round without a puzzle: straight to its add-puzzle form, back here (event creation wizard, W3) #}
                         {% if edition.singleRoundId is not null and edition.puzzleCount == 0 %}

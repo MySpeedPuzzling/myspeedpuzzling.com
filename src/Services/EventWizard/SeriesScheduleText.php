@@ -10,7 +10,6 @@ use IntlDateFormatter;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\FormData\AddEditionsFormData;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
-use SpeedPuzzling\Web\FormType\EventWizardBasicsFormType;
 use SpeedPuzzling\Web\Value\EditionDateRuleKind;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -29,7 +28,7 @@ readonly final class SeriesScheduleText
 
     public function of(EventWizardDatesFormData $rule, string $locale): null|string
     {
-        $time = $rule->hasRounds() ? self::time(EventWizardBasicsFormType::startTime($rule->startTime ?? ''), $locale) : null;
+        $time = $rule->hasRounds() ? self::time($rule->firstStartTime(), $locale) : null;
 
         if ($rule->how === AddEditionsFormData::HOW_PICK) {
             return $time !== null

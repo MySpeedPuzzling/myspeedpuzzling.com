@@ -1,5 +1,5 @@
 {#
-    The series path's Review (W3, W-creation-wizard-research.md §3.9): the series, its dates with their round, then
+    The series path's Review (W3, W-creation-wizard-research.md §3.9): the series, its dates with their rounds, then
     Publish (the series and its draft dates) or Keep as draft.
     Variables: progress, step, series (CompetitionSeriesOverview), editions (list<EventWizardSeriesEdition>),
     approved_at_once, error
@@ -44,19 +44,23 @@
                     {% for edition in editions %}
                         <li class="py-2{% if not loop.last %} border-bottom{% endif %}" data-event-wizard-review-date>
                             <div class="fw-semibold">{{ edition.name }}</div>
-                            <div class="text-muted">
-                                {% if edition.roundStartsAt is not null %}
-                                    {{ zoned_datetime(edition.roundStartsAt, edition.roundTimezone ?? 'Europe/Prague') }}
-                                    · {{- ' ' ~ (edition.roundCategory.value == 'solo' ? 'competition.round.category.solo' : (edition.roundCategory.value == 'duo' ? 'event_wizard.puzzle.category_pairs' : 'event_wizard.puzzle.category_teams'))|trans -}}
-                                    {%- if edition.roundCategory.value == 'team' and edition.roundTeamSize is not null %} ({{ 'event_wizard.review.team_of'|trans({'%count%': edition.roundTeamSize}) }}){% endif -%}
-                                    {%- if edition.roundMinutesLimit is not null %} · {{ edition.roundMinutesLimit }} min{% endif -%}
-                                    {%- if edition.roundsCount > 1 %} · {{ 'event_wizard_series.review.rounds'|trans({'%count%': edition.roundsCount}) }}{% endif -%}
-                                {% elseif edition.dateFrom is not null %}
-                                    {{ edition.dateFrom|events_date('yMMMEd') }} · {{ 'event_wizard_series.review.no_round'|trans }}
-                                {% else %}
-                                    {{ 'edition.date_not_set'|trans }}
-                                {% endif %}
-                            </div>
+                            {% if edition.rounds is not empty %}
+                                {#- Every round of the date, by start (a date may have an individual and a pairs round) -#}
+                                <ul class="list-unstyled text-muted mb-0">
+                                    {% for round in edition.rounds %}
+                                        <li data-event-wizard-review-round>
+                                            {{ round.startTimeKnown ? zoned_datetime(round.startsAt, round.timezone ?? 'Europe/Prague') : round.startsAt|events_date('yMMMEd') }}
+                                            · {{- ' ' ~ round.name -}}
+                                            {%- if round.category.value == 'team' and round.teamSize is not null %} ({{ 'event_wizard.review.team_of'|trans({'%count%': round.teamSize}) }}){% endif -%}
+                                            {%- if round.minutesLimit is not null %} · {{ round.minutesLimit }} min{% endif -%}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% elseif edition.dateFrom is not null %}
+                                <div class="text-muted">{{ edition.dateFrom|events_date('yMMMEd') }} · {{ 'event_wizard_series.review.no_round'|trans }}</div>
+                            {% else %}
+                                <div class="text-muted">{{ 'edition.date_not_set'|trans }}</div>
+                            {% endif %}
                         </li>
                     {% endfor %}
                 </ul>

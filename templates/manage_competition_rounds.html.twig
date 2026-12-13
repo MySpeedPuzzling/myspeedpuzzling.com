@@ -20,6 +20,10 @@
             <a href="{{ path('add_competition_round', {'competitionId': competition.id, return: roundsReturnUrl, return_title: roundsReturnTitle}) }}" class="btn btn-outline-primary">
                 <i class="bi bi-plus-lg me-1"></i>{{ 'competition.add_round'|trans }}
             </a>
+            {# The event's own details (venue, description…) - a duplicate lands here first (DuplicateCompetitionController) #}
+            <a href="{{ path('edit_competition', {competitionId: competition.id, return: roundsReturnUrl, return_title: roundsReturnTitle}) }}" class="btn btn-outline-primary" data-edit-event-link>
+                <i class="bi bi-pencil me-1"></i>{{ 'competition.edit_event'|trans }}
+            </a>
             {% if rounds|length > 0 %}
                 <a href="{{ path('competition_results_overview', {'competitionId': competition.id}) }}" class="btn btn-outline-primary" data-results-overview-link>
                     <i class="bi bi-clipboard-data me-1"></i>{{ 'results_desk.overview.button'|trans }}

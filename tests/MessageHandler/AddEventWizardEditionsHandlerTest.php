@@ -21,7 +21,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * The series path's dates + each date's round (W3): AddEditions and a round per edition it created, in one transaction
+ * The series path's dates and rounds (W3): AddEditions and the rounds of each edition it created, in one transaction
  * under the series' lock.
  */
 final class AddEventWizardEditionsHandlerTest extends KernelTestCase
@@ -107,6 +107,53 @@ final class AddEventWizardEditionsHandlerTest extends KernelTestCase
         new AddEventWizardEditions(
             editions: new AddEditions(self::SERIES, [new NewEdition(Uuid::uuid7(), 'X', new DateTimeImmutable('2031-07-07'))]),
             rounds: [$this->round(Uuid::uuid7(), '2031-07-07')],
+        );
+    }
+
+    public function testADateMayHaveSeveralRoundsOfItsOwn(): void
+    {
+        // An individual round in the morning and a pairs round in the afternoon on one date, one evening round on another
+        $first = Uuid::uuid7();
+        $second = Uuid::uuid7();
+        $pairs = new AddCompetitionRound(
+            roundId: Uuid::uuid7(),
+            competitionId: $first->toString(),
+            name: 'Pairs',
+            minutesLimit: 90,
+            startsAt: new DateTimeImmutable('2031-08-04 12:00', new DateTimeZone('UTC')),
+            timezone: 'Europe/Prague',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        );
+        $message = new AddEventWizardEditions(
+            editions: new AddEditions(self::SERIES, [
+                new NewEdition($first, 'Lantern Night two rounds', new DateTimeImmutable('2031-08-04')),
+                new NewEdition($second, 'Lantern Night one round', new DateTimeImmutable('2031-08-11')),
+            ]),
+            rounds: [$this->round($first, '2031-08-04'), $pairs, $this->round($second, '2031-08-11')],
+        );
+
+        self::assertSame(2, $this->send($message));
+        self::assertSame(2, $this->roundsOf($first));
+        self::assertSame(1, $this->roundsOf($second));
+        self::assertSame(['duo', 'solo'], $this->database()->fetchFirstColumn('SELECT category FROM competition_round WHERE competition_id = :id ORDER BY category', ['id' => $first->toString()]));
+
+        // Sent again: nothing twice
+        self::assertSame(0, $this->send($message));
+        self::assertSame(2, $this->roundsOf($first));
+    }
+
+    public function testTheSameRoundTwiceIsRefusedUpFront(): void
+    {
+        $edition = Uuid::uuid7();
+        $round = $this->round($edition, '2031-09-01');
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        new AddEventWizardEditions(
+            editions: new AddEditions(self::SERIES, [new NewEdition($edition, 'X', new DateTimeImmutable('2031-09-01'))]),
+            rounds: [$round, $round],
         );
     }
 

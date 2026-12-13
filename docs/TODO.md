@@ -4,6 +4,10 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Flaky test: sandbox simulation (2026-12-13)
+
+- [ ] `SandboxSimulatedResultsTest::testEveryPlannedResultIsSaved` fails now and then ("This result is already saved"): the player ids are new in every run and feed `SandboxTimeModel`, so two of the 25 planned results can come out identical in spite of the fixed seed. The cron itself tolerates a refused result.
+
 ## App analytics (`docs/features/activity-analytics.md`, 2026-12-13)
 
 - [ ] 2026-12-14: is `also_web` of Android app players no longer everybody (first clean day after #840)?

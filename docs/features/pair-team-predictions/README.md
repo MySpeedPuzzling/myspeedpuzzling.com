@@ -216,9 +216,25 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet
   below (the sheet is in the layout for a member with line-ups, and on the puzzle page for every member - its empty
   Pair / Team tab offers "Choose people…"; everybody else's pages stay byte-identical). Rows: avatars, names, "N together · when", ≈ time, "fastest" (only when 2+ rows have a time), a tick on the
-  current one; "Choose people…" last (people you puzzled with or follow who have a pace; up to 8 rows, all in one
-  estimate statement). A built line-up is shown, never stored (the setting holds a team id - accepted by Jan
-  2026-12-11). Archived teams are not line-ups; a private partner is `#CODE` as in the co-puzzler picker (both
+  current one; up to 8 rows, all in one estimate statement. A built line-up is shown, never stored (the setting holds
+  a team id - accepted by Jan 2026-12-11).
+- **"Choose people…" (reworked after Jan's iOS walk, 2026-12-12)**: people you puzzled with or follow who have a pace
+  (`ViewerLineUps::peopleToChoose()`).
+  - **First row of the chooser**, so it is in sight at the apps' medium detent (it was last, under 8 pairs).
+  - **Swaps the sheet's content in place**: the web loads it into the sheet's `line-up-chooser` frame; the apps' sheet
+    page wraps its content in the same frame (`chooser.html.twig`), so "Choose people…" and Back are frame navigations,
+    never a screen pushed inside the sheet. A frame request from the apps gets the full page (Turbo takes the frame
+    out of it) and app links (`_top` + `replace` visits of the puzzle page); only the web gets `_chooser_frame`.
+  - **Pair tab = each person is a pair** (Jan: ticking several people under "Pair" meant comparing pairs, never one
+    team): every person as a row with its own ≈ time (`ViewerLineUps::pairsWith()` - an existing pair keeps its
+    history, a new one travels as `with=CODE`), one tap shows it; all of them in one estimate statement (59 pairs of
+    the busiest co-puzzler: 35 ms on production, read-only `EXPLAIN ANALYZE` 2026-12-12).
+  - **Team tab = the ticked people are one team**: chips "You + Anna + Tom", the button pinned to the bottom of the
+    sheet (`position: sticky`) saying "Show for your team (3)", on from 2 people; the codes travel as one
+    comma-separated value (`with` / `estimates_with`, `EstimateCardRequest::fromQuery()` reads both forms).
+  - A filter field from 8 people (accents ignored, `line_up_people_controller.js`).
+  - **The chooser follows a built line-up**: the card's chip link carries its codes (`with`), the chooser lists it
+    first and ticks it (before: the default pair stayed ticked while the card showed someone else). Archived teams are not line-ups; a private partner is `#CODE` as in the co-puzzler picker (both
   accepted).
 - **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
   Solo when null) on collections, wishlist, unsolved, marketplace, the shelf and the Picker; the line shows a

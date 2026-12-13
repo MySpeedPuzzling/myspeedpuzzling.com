@@ -13,7 +13,9 @@
 {%- set kind = card.tab.value -%}
 {%- set line_up = card.lineUp -%}
 {%- set solo_estimate = card.soloEstimate -%}
-{%- set chooser_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, team: line_up is not null and line_up.teamId is not null ? line_up.teamId : null}) -%}
+{#- A line-up built in "Choose people…" has no team id: its people's codes come along, so the chooser lists it ticked -#}
+{%- set shown_codes = line_up is not null and line_up.teamId is null ? line_up.memberCodes|map(code => code|trim('#', 'left'))|join(',') : null -%}
+{%- set chooser_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, team: line_up is not null and line_up.teamId is not null ? line_up.teamId : null, with: shown_codes ?: null}) -%}
 {%- set people_url = path('puzzle_line_up_chooser', {puzzleId: card.puzzleId, kind: kind, people: 1}) -%}
 {%- if line_up is null -%}
     <div class="lu-empty" data-testid="estimate-card-line-up-empty">

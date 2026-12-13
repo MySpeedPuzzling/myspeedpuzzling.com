@@ -12299,9 +12299,15 @@ insights:
             title: "Predict for"
         people:
             title: "Choose people"
-            hint: "People you puzzle with or follow who have times of their own."
             none: "Nobody to choose yet. People show up here once they have times of their own."
-            submit: "Show the estimate"
+            pair_hint: "Your time together with each of them. Tap one to show it."
+            team_hint: "Tick everyone in your team."
+            filter: "Find a person"
+            no_match: "Nobody matches."
+            you: "You"
+            back: "Back"
+            submit_team: "Show for your team (%count%)"
+            pick_more: "Tick at least 2 people"
         estimates_for:
             title: "Estimates for"
             hint: "Whose times your lists show: yours alone, or a pair or team you puzzle with."

@@ -1,36 +1,92 @@
 {#
-    "Choose people…" (docs/features/pair-team-predictions/README.md D7): a new line-up from the viewer's co-puzzlers and
-    favourites they may see who have a solo pace (ViewerLineUps::peopleToChoose()). Guests are never offered (no pace of
-    their own), nor anybody private the viewer may not see or blocked either way. The form sends codes, never player ids.
-    Inputs: puzzle, kind, people (list<LineUpMember>), in_frame
+    "Choose people…" (docs/features/pair-team-predictions/README.md D7, reworked 2026-12-12): the viewer's co-puzzlers
+    and favourites they may see who have a solo pace (ViewerLineUps::peopleToChoose()). Guests are never offered (no pace
+    of their own), nor anybody private the viewer may not see or blocked either way. Codes travel, never player ids.
+
+    - Pair tab: every person is a pair row with its own ≈ time (an existing pair keeps its history) - one tap shows it,
+      like any line-up. Ticking several people under "Pair" meant "compare pairs" to Jan, never one team.
+    - Team tab: the people ticked are one team - chips "You + Anna + Tom" on top and a button that stays at the bottom
+      of the sheet ("Show for your team (3)"), so it never needs scrolling to.
+
+    Back returns to the list in place (a frame navigation). A filter field from 8 people.
+    Inputs: puzzle, kind, people (list<LineUpMember>), line_ups + estimates + fastest + current (the Pair tab's rows),
+    has_line_ups, shown_codes, shown_team, in_frame
 #}
-{%- if people is empty -%}
-    <p class="lu-people__none" data-testid="line-up-people-none">{{ 'insights.line_up.people.none'|trans }}</p>
-{%- else -%}
-    <form class="lu-people" method="get"
-          action="{{ in_frame ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId}) : path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"
-          {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-action="replace"{% endif %}
-          data-controller="line-up-people" data-line-up-people-max-value="{{ constant('SpeedPuzzling\\Web\\Services\\Insights\\ViewerLineUps::MAX_NEW_LINE_UP_SIZE') - 1 }}"
-          data-testid="line-up-people">
-        <input type="hidden" name="{{ in_frame ? 'tab' : 'estimates' }}" value="{{ kind.value }}">
-        <p class="lu-people__hint">{{ 'insights.line_up.people.hint'|trans }}</p>
-        <ul class="lu-list">
-            {%- for person in people -%}
-                <li>
-                    <label class="lu-row lu-row--check">
-                        <input class="form-check-input lu-people__check" type="checkbox" name="{{ in_frame ? 'with[]' : 'estimates_with[]' }}" value="{{ person.code|trim('#', 'left') }}" data-action="line-up-people#changed" data-line-up-people-target="check">
-                        <span class="lu-avatars" aria-hidden="true">
-                            {%- if person.avatar is not null -%}
-                                <img class="lu-avatar" src="{{ person.avatar|thumbnail('puzzle_small') }}" alt="" width="24" height="24" loading="lazy">
-                            {%- else -%}
-                                <span class="lu-avatar lu-avatar--player lu-avatar--c{{ loop.index0 % 4 }}">{{ person.initial }}</span>
-                            {%- endif -%}
-                        </span>
-                        <span class="lu-row__body"><span class="lu-row__name">{{ person.label }}</span></span>
-                    </label>
-                </li>
-            {%- endfor -%}
-        </ul>
-        <button type="submit" class="btn btn-primary w-100 mt-2" disabled data-line-up-people-target="submit" data-testid="line-up-people-submit">{{ 'insights.line_up.people.submit'|trans }}</button>
-    </form>
-{%- endif -%}
+{%- set radio = is_android() -%}
+{%- set filterable = people|length >= 8 -%}
+<div class="lu-people" data-controller="line-up-people"
+     data-line-up-people-max-value="{{ constant('SpeedPuzzling\\Web\\Services\\Insights\\ViewerLineUps::MAX_NEW_LINE_UP_SIZE') - 1 }}"
+     data-line-up-people-submit-label-value="{{ 'insights.line_up.people.submit_team'|trans }}"
+     data-line-up-people-pick-more-label-value="{{ 'insights.line_up.people.pick_more'|trans }}"
+     data-testid="line-up-people">
+    {%- if has_line_ups -%}
+        <a class="lu-people__back" href="{{ path('puzzle_line_up_chooser', {puzzleId: puzzle.puzzleId, kind: kind.value, with: shown_codes, team: shown_team}) }}" data-testid="line-up-people-back">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'insights.line_up.people.back'|trans }}
+        </a>
+    {%- endif -%}
+
+    {%- if people is empty -%}
+        <p class="lu-people__none" data-testid="line-up-people-none">{{ 'insights.line_up.people.none'|trans }}</p>
+    {%- else -%}
+        <p class="lu-people__hint">{{ (kind.value == 'pair' ? 'insights.line_up.people.pair_hint' : 'insights.line_up.people.team_hint')|trans }}</p>
+
+        {%- if filterable -%}
+            <input type="search" class="form-control form-control-sm lu-people__filter" placeholder="{{ 'insights.line_up.people.filter'|trans }}" aria-label="{{ 'insights.line_up.people.filter'|trans }}"
+                   autocomplete="off" enterkeyhint="search" data-action="input->line-up-people#filter" data-testid="line-up-people-filter">
+        {%- endif -%}
+
+        {%- if kind.value == 'pair' -%}
+            <ul class="lu-list" data-testid="line-up-people-pairs">
+                {%- for line_up in line_ups -%}
+                    {{- include('insights/line_up/_chooser_row.html.twig', {
+                        puzzle: puzzle,
+                        kind: kind,
+                        line_up: line_up,
+                        estimate: estimates[loop.index0] ?? null,
+                        is_current: current is not null and current == loop.index0,
+                        is_fastest: fastest is not null and fastest == loop.index0,
+                        in_frame: in_frame,
+                        radio: radio,
+                        filterable: filterable,
+                    }, with_context = false) -}}
+                {%- endfor -%}
+            </ul>
+        {%- else -%}
+            <form method="get"
+                  action="{{ in_frame ? path('puzzle_estimate_card', {puzzleId: puzzle.puzzleId}) : path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"
+                  {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-frame="_top" data-turbo-action="replace"{% endif %}
+                  data-testid="line-up-people-team">
+                <input type="hidden" name="{{ in_frame ? 'tab' : 'estimates' }}" value="{{ kind.value }}">
+                {#- One comma-separated value (EstimateCardRequest::fromQuery() reads both) - filled from the ticked boxes -#}
+                <input type="hidden" name="{{ in_frame ? 'with' : 'estimates_with' }}" value="" data-line-up-people-target="codes">
+                <div class="lu-people__chips" aria-live="polite" data-line-up-people-target="chips">
+                    <span class="lu-people__chip lu-people__chip--self">{{ 'insights.line_up.people.you'|trans }}</span>
+                </div>
+                <ul class="lu-list">
+                    {%- for person in people -%}
+                        <li{% if filterable %} data-line-up-people-target="row" data-name="{{ person.label }}"{% endif %}>
+                            <label class="lu-row lu-row--check">
+                                <input class="form-check-input lu-people__check" type="checkbox" value="{{ person.code|trim('#', 'left') }}" data-label="{{ person.label }}" data-action="line-up-people#changed" data-line-up-people-target="check">
+                                <span class="lu-avatars" aria-hidden="true">
+                                    {%- if person.avatar is not null -%}
+                                        <img class="lu-avatar" src="{{ person.avatar|thumbnail('puzzle_small') }}" alt="" width="24" height="24" loading="lazy">
+                                    {%- else -%}
+                                        <span class="lu-avatar lu-avatar--player lu-avatar--c{{ loop.index0 % 4 }}">{{ person.initial }}</span>
+                                    {%- endif -%}
+                                </span>
+                                <span class="lu-row__body"><span class="lu-row__name">{{ person.label }}</span></span>
+                            </label>
+                        </li>
+                    {%- endfor -%}
+                </ul>
+                <div class="lu-people__footer">
+                    <button type="submit" class="btn btn-primary w-100" disabled data-line-up-people-target="submit" data-testid="line-up-people-submit">{{ 'insights.line_up.people.pick_more'|trans }}</button>
+                </div>
+            </form>
+        {%- endif -%}
+
+        {%- if filterable -%}
+            <p class="lu-people__none" hidden data-line-up-people-target="noMatch">{{ 'insights.line_up.people.no_match'|trans }}</p>
+        {%- endif -%}
+    {%- endif -%}
+</div>

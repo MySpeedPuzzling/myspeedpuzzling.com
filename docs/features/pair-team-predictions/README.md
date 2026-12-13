@@ -89,21 +89,23 @@ explicit terms - the pattern of the solo candidate's v9 (`RepeatCorrectionModel`
 | `corr_interactions` | ln D × [4+], ln D × [3], picture × [4+], guests × first try, ln pieces × [4+], first try × [4+], event × [4+] | kept |
 | `corr_unrated` | the puzzle had no difficulty index before (k = 0) - not in the lab's design | **killed** |
 | `corr_brand` | the shrunk offset per brand × size class (κ from 3 … 1000 on the window's newest quarter; the lab used 50) | kept (κ 100) |
-| `corr_windows` | windows re-fitted around the corrected centre (v2's raking + quantiles); off = v2's scale and quantiles moved with the centre | kept - both hold the hits, re-fitted is narrower |
+| `corr_windows` | windows re-fitted around the corrected centre (v2's raking + quantiles); off = v2's scale and quantiles moved with the centre | **killed** - v2's scaled windows hold better (re-fit under-covers) |
 
 The lab's `unboxed` term is left out: unboxed results are not predictable (`NOT_PREDICTABLE_UNBOXED`), so it is 0 on
 every predicted row. **A repeat after the pair's/team's own earlier time stays v2's** (`GroupPredictionModel::corrects()`;
 neither fitted on nor corrected): it starts from that time, and the correction made it 2 % worse on both cuts.
 
 **Result** (cuts 2026-09-01 / 2026-10-01): typical miss 13.17 → 12.90 % (−2.1 %) / 13.56 → 13.31 % (−1.8 %), first
-tries −2.3 / −2.2 %, repeats −1.6 / −1.3 %, teams 4+ −3.1 / −3.2 %, with a guest −1.7 / −2.1 %; hits 49/78 on both, like
-v2. Every slice in `evaluation.md` "Model v3".
+tries −2.3 / −2.2 %, repeats −1.6 / −1.3 %, teams 4+ −3.1 / −3.2 %, with a guest −1.7 / −2.1 %; hits 48.9/78.5 →
+49.6/78.9 and 49.0/78.4 → 49.8/78.6 (v2's windows moved with the centre). Slightly worse: repeats everybody had solved
+before (+0.6 / +0.7 %). Every slice in `evaluation.md` "Model v3".
 
 **Fit.** In the daily group job (`GroupModelRecalculator`, VERSIONS `[1, 2, 3]`): on top of the run's v2 fit
 (`GroupPredictionModel::correctFrom()` - v2 is not fitted twice), the v2 replay without windows gives v2's sequential
 centres; `correctionInputs()` walks them in solve order (the team residual from v2's own residuals before each result);
 `GroupCorrectionFitter` fits the terms by Huber (δ 0.15, residuals clipped at ±1, IRLS with early stop) backfitted 3 times
-with the brand × size offsets (≥ 20 results each). Stored in the v3 fit's JSON (`group_prediction_fit` row 3,
+with the brand × size offsets (≥ 20 results each). The windows: v2's scale and quantiles moved with the centre (the
+re-fit, `corr_windows`, is killed). Stored in the v3 fit's JSON (`group_prediction_fit` row 3,
 `correction`) - no migration. `replay()` applies it after `predictRow()`: v3 has a centre exactly where v2 has one.
 
 **Inputs.** `GetGroupPredictionResults` gained the puzzle's brand; `GetGroupMemberSoloCounts` (one more statement of
@@ -122,7 +124,8 @@ for every version). No request-time cost.
 typical miss per slice side by side). `V3_KILLED_PARTS` = the parts the ablation killed.
 
 **Flip rule (proposed, not decided):** v3 beats v2 on both cuts (2026-09-01, 2026-10-01), no slice worse beyond noise,
-50 % / 80 % hits within ±2 points of v2's. Then live v3 rows for two weeks before anything shown changes.
+50 % / 80 % hits within ±2 points of v2's. Then live v3 rows for two weeks before anything shown changes. Measured:
+accuracy passes; the windows pass overall but two small repeat slices move 3 points (evaluation.md "Model v3").
 
 ## Architecture (planned)
 

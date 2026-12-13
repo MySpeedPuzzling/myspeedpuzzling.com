@@ -22,7 +22,7 @@
     <div class="competitor-page competitor-list" data-competitor-list data-controller="competitor-list">
         <p class="competitor-page-event small mb-1">
             {% if event_route is not null %}
-                <a href="{{ path(event_route, view.competition.routeParameters) }}" class="text-muted" data-competitor-event-link><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ view.competition.displayName }}</a>
+                <a href="{{ path(event_route, view.competition.routeParameters) }}" class="text-muted" data-competitor-event-link><i class="bi bi-chevron-left me-1 web-back" aria-hidden="true"></i>{{ view.competition.displayName }}</a>
             {% else %}
                 <span class="text-muted">{{ view.competition.displayName }}</span>
             {% endif %}

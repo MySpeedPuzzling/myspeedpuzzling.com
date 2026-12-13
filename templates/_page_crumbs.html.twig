@@ -45,7 +45,7 @@
 {%- if back_url is not null or levels is not empty %}
 <div class="page-crumbs{{ levels|length > 2 ? ' page-crumbs-long' }}">
     {%- if back_url is not null %}
-    <a class="page-crumbs-back" href="{{ back_url }}" aria-label="{{ back_label }}" title="{{ back_label }}"
+    <a class="page-crumbs-back web-back" href="{{ back_url }}" aria-label="{{ back_label }}" title="{{ back_label }}"
         {%- if return_url is not null %} {{ stimulus_controller('page-back') }} {{ stimulus_action('page-back', 'back') }}{% endif %}><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
     {%- endif %}
     {%- block trail %}

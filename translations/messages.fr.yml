@@ -4033,6 +4033,15 @@ competition_referees:
   "apply": "Appliquer"
 "admin":
   "apps":
+    "store":
+      "title": "Téléchargements depuis les stores"
+      "intro": "Ce qu'indiquent Apple et Google, avec 2 à 7 jours de retard. Apple ne compte les suppressions que chez les personnes qui partagent leurs données d'analyse."
+      "store_installs": "Installée pour la première fois"
+      "store_redownloads": "Téléchargée à nouveau"
+      "store_uninstalls": "Désinstallée"
+      "store_page_views": "Ont vu la page du store"
+      "rating": "Note moyenne"
+      "campaigns": "Installations depuis nos liens"
     "title": "Applications et web"
     "period": "Période"
     "days": "%days% jours"

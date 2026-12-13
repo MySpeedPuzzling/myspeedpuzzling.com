@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Value\AppMetric;
 use SpeedPuzzling\Web\Value\ClientDevice;
+use SpeedPuzzling\Web\Value\StoreStatistic;
 
 readonly final class AppMetricDayRepository
 {
@@ -35,5 +36,33 @@ readonly final class AppMetricDayRepository
                 'segment' => $segment,
             ],
         );
+    }
+
+    /**
+     * The store's newer answer about a day takes the place of the older one: for every day, metric and app in the rows,
+     * what was there before goes - a campaign that is no longer named included.
+     *
+     * @param list<StoreStatistic> $statistics
+     */
+    public function replace(array $statistics): void
+    {
+        $connection = $this->entityManager->getConnection();
+        $cleared = [];
+
+        foreach ($statistics as $statistic) {
+            $key = ['day' => $statistic->day, 'metric' => $statistic->metric->value, 'device' => $statistic->app->value];
+
+            if (!isset($cleared[implode(' ', $key)])) {
+                $connection->delete('app_metric_day', $key);
+                $cleared[implode(' ', $key)] = true;
+            }
+
+            $connection->insert('app_metric_day', [
+                'id' => Uuid::uuid7()->toString(),
+                ...$key,
+                'segment' => $statistic->segment,
+                'value' => $statistic->value,
+            ]);
+        }
     }
 }

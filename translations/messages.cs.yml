@@ -4042,6 +4042,15 @@ recap_progress:
   "apply": "Použít"
 "admin":
   "apps":
+    "store":
+      "title": "Stažení z obchodů"
+      "intro": "Co hlásí Apple a Google, o 2 až 7 dní později. Smazání počítá Apple jen u lidí, kteří sdílejí analytiku."
+      "store_installs": "Poprvé nainstalováno"
+      "store_redownloads": "Staženo znovu"
+      "store_uninstalls": "Odinstalováno"
+      "store_page_views": "Zobrazili stránku v obchodě"
+      "rating": "Průměrné hodnocení"
+      "campaigns": "Instalace z našich odkazů"
     "title": "Aplikace a web"
     "period": "Období"
     "days": "%days% dní"

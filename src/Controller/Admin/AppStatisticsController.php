@@ -55,7 +55,22 @@ final class AppStatisticsController extends AbstractController
         $signUps = $this->getAppStatistics->signUps($from, $to);
         $active = $this->getAppStatistics->activeByDay($from, $to);
 
+        $installs = $this->getAppStatistics->metricByDay(AppMetric::StoreInstalls, $from, $to);
+
+        // What the stores say, app by app
+        $store = [];
+
+        foreach ([AppMetric::StoreInstalls, AppMetric::StoreRedownloads, AppMetric::StoreUninstalls, AppMetric::StorePageViews] as $metric) {
+            foreach ($this->getAppStatistics->metric($metric, $from, $to) as $row) {
+                $store[$metric->value][$row['device']] = $row['value'];
+            }
+        }
+
         return $this->render('admin/apps.html.twig', [
+            'store' => $store,
+            'store_installs_chart' => $this->chartFactory->byDevice($installs, $from, $to),
+            'store_campaigns' => $this->getAppStatistics->metric(AppMetric::StoreCampaignInstalls, $from, $to),
+            'store_rating' => $this->getAppStatistics->storeRating($to),
             'days' => $days,
             'periods' => self::PERIODS,
             'from' => $from,
@@ -64,7 +79,7 @@ final class AppStatisticsController extends AbstractController
             'new_app_players' => $newAppPlayers,
             'new_app_players_chart' => $this->chartFactory->newAppPlayers($newAppPlayers, $from, $to),
             'sign_ups' => $signUps,
-            'sign_ups_chart' => $this->chartFactory->signUps($signUps, $from, $to),
+            'sign_ups_chart' => $this->chartFactory->byDevice($signUps, $from, $to),
             'active_chart' => $this->chartFactory->active($active, $from, $to),
             'active_by_use' => $this->getAppStatistics->activeByUse($from, $to),
             'retention' => $this->getAppStatistics->retention($from, $to),

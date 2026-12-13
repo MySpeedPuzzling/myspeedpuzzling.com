@@ -3957,6 +3957,15 @@ badges:
   "apply": "適用"
 "admin":
   "apps":
+    "store":
+      "title": "ストアからのダウンロード"
+      "intro": "AppleとGoogleの報告で、2〜7日遅れます。Appleの削除数は、解析データを共有している人だけのものです。"
+      "store_installs": "初めてのインストール"
+      "store_redownloads": "再ダウンロード"
+      "store_uninstalls": "アンインストール"
+      "store_page_views": "ストアページの閲覧者"
+      "rating": "平均評価"
+      "campaigns": "リンクからのインストール"
     "title": "アプリとウェブ"
     "period": "期間"
     "days": "%days%日"

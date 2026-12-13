@@ -3967,6 +3967,15 @@ badges:
   "apply": "Anwenden"
 "admin":
   "apps":
+    "store":
+      "title": "Downloads aus den Stores"
+      "intro": "Was Apple und Google melden, 2 bis 7 Tage später. Löschungen zählt Apple nur bei Personen, die Analysedaten teilen."
+      "store_installs": "Erstmals installiert"
+      "store_redownloads": "Erneut geladen"
+      "store_uninstalls": "Deinstalliert"
+      "store_page_views": "Store-Seite angesehen"
+      "rating": "Durchschnittliche Bewertung"
+      "campaigns": "Installationen über unsere Links"
     "title": "Apps & Web"
     "period": "Zeitraum"
     "days": "%days% Tage"

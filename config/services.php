@@ -221,6 +221,12 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(APPS_PUBLIC_SINCE)', '');
     $parameters->set('env(APP_STORE_PROVIDER_TOKEN)', '');
 
+    // The stores' daily numbers (docs/features/activity-analytics.md "Store numbers"): empty = that store is not read
+    $parameters->set('env(APP_STORE_CONNECT_KEY_ID)', '');
+    $parameters->set('env(APP_STORE_CONNECT_ISSUER_ID)', '');
+    $parameters->set('env(APP_STORE_CONNECT_PRIVATE_KEY)', '');
+    $parameters->set('env(GOOGLE_PLAY_REPORTS_BUCKET)', '');
+
     // Puzzle Q&A - questions routed to the players who solved the puzzle, tips, the puzzle page's "Tips and questions"
     // (docs/features/feature_flags.md "FEED_QA", docs/features/home-feed/phase-5-puzzle-qa.md): its own switch - ships
     // dark, admins always, and while dark only admins are routed to (PuzzleQaFeature). No .env line.
@@ -685,6 +691,19 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch::class)
         ->arg('$appsPublicSince', '%env(trim:string:APPS_PUBLIC_SINCE)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppStoreReports::class)
+        ->arg('$httpClient', service('store_billing.http_client'))
+        ->arg('$appAppleId', '%env(trim:string:APP_STORE_APP_APPLE_ID)%')
+        ->arg('$keyId', '%env(trim:string:APP_STORE_CONNECT_KEY_ID)%')
+        ->arg('$issuerId', '%env(trim:string:APP_STORE_CONNECT_ISSUER_ID)%')
+        ->arg('$privateKey', '%env(string:APP_STORE_CONNECT_PRIVATE_KEY)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\GooglePlayReports::class)
+        ->arg('$httpClient', service('store_billing.http_client'))
+        ->arg('$bucket', '%env(trim:string:GOOGLE_PLAY_REPORTS_BUCKET)%')
+        ->arg('$packageName', '%env(trim:string:GOOGLE_PLAY_PACKAGE_NAME)%')
+        ->arg('$serviceAccountJson', '%env(string:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)%');
 
     $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks::class)
         ->arg('$appStoreAppId', '%env(trim:string:APP_STORE_APP_APPLE_ID)%')

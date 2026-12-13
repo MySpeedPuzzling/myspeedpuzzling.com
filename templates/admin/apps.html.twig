@@ -90,6 +90,59 @@
     </div>
 
     <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5 mb-1">{{ 'admin.apps.store.title'|trans }}</h2>
+        <p class="text-muted fs-sm">{{ 'admin.apps.store.intro'|trans }}</p>
+        {% if store is empty %}
+            <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+        {% else %}
+            <div class="mb-3" style="height: 260px">{{ render_chart(store_installs_chart) }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle{{ store_campaigns is empty ? ' mb-0' }}" data-store>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th class="text-end">App Store</th>
+                            <th class="text-end">Google Play</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for metric, values in store %}
+                            <tr>
+                                <td>{{ ('admin.apps.store.' ~ metric)|trans }}</td>
+                                <td class="text-end fw-medium">{{ values.ios_app is defined ? values.ios_app|plain_number : '-' }}</td>
+                                <td class="text-end fw-medium">{{ values.android_app is defined ? values.android_app|plain_number : '-' }}</td>
+                            </tr>
+                        {% endfor %}
+                        {% if store_rating is not null %}
+                            <tr>
+                                <td>{{ 'admin.apps.store.rating'|trans }}</td>
+                                <td class="text-end fw-medium">-</td>
+                                <td class="text-end fw-medium">{{ store_rating|number_format(1) }}</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% if store_campaigns is not empty %}
+                <h3 class="h6 mb-1">{{ 'admin.apps.store.campaigns'|trans }}</h3>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" data-campaigns>
+                        <tbody>
+                            {% for row in store_campaigns %}
+                                <tr>
+                                    <td><code>{{ row.segment }}</code></td>
+                                    <td>{{ ('admin.apps.device.' ~ row.device)|trans }}</td>
+                                    <td class="text-end fw-medium">{{ row.value|plain_number }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="card card-body shadow-sm mb-4">
         <h2 class="h5 mb-1">{{ 'admin.apps.active.title'|trans }}</h2>
         <p class="text-muted fs-sm">{{ 'admin.apps.active.intro'|trans }}</p>
         <div class="mb-3" style="height: 260px">{{ render_chart(active_chart) }}</div>

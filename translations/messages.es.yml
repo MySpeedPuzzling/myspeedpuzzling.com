@@ -3968,6 +3968,15 @@ badges:
   "apply": "Aplicar"
 "admin":
   "apps":
+    "store":
+      "title": "Descargas de las tiendas"
+      "intro": "Lo que comunican Apple y Google, con 2 a 7 días de retraso. Apple solo cuenta las eliminaciones de quienes comparten datos de análisis."
+      "store_installs": "Instalada por primera vez"
+      "store_redownloads": "Descargada de nuevo"
+      "store_uninstalls": "Desinstalada"
+      "store_page_views": "Vieron la página de la tienda"
+      "rating": "Valoración media"
+      "campaigns": "Instalaciones desde nuestros enlaces"
     "title": "Aplicaciones y web"
     "period": "Periodo"
     "days": "%days% días"

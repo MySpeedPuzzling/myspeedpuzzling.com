@@ -74,6 +74,7 @@ Plain numbers a day for what no other table holds (`AppMetric`), no person in th
 | `guest_open` | app | the guest Home (`native_welcome`) opened in an app; opens, not people - no device id on purpose |
 | `membership_page` | device, `member` (a free trial too) / `not_member` | players on the membership page, each once a day per device (Redis marker); in the apps it is the paywall or the status page |
 | `get_app_click` | device, where the link stands | `/get-app` followed, see below |
+| `store_*` | app | the stores' own numbers, see "Store numbers" |
 
 A controller calls `AppMetricSubscriber::note($request, …)`, the subscriber counts at `kernel.terminate` (`CountAppMetric`, an atomic upsert): a page never waits for it nor fails because of it. Robots and prefetches are left out where they say so. Something that can be computed from existing rows gets a query, not a metric here.
 
@@ -84,6 +85,30 @@ One address for "the app" everywhere outside the stores: an iPhone goes to the A
 - Newsletter: `https://myspeedpuzzling.com/get-app?from=newsletter`; Instagram, Facebook, Discord, `event`, `qr`, `email` likewise.
 - **Off until the apps are public**: `APPS_PUBLIC_SINCE` (`docs/features/feature_flags.md`). Until then it leads everybody to the page, and the footer link and the two buttons on the Puzzle Tracker App page (web only) are hidden.
 - Apple ignores `ct` without the provider token: App Store Connect → App Analytics → Campaigns, once the app has data → `APP_STORE_PROVIDER_TOKEN`.
+
+## Store numbers (`ImportStoreStatistics`)
+
+What only the stores know - who downloaded the app without signing in - read daily into `app_metric_day` by `myspeedpuzzling:import-store-statistics` (`--days=10`). Aggregates, no person. Each store is read once its credentials are set; without them the command says `not configured` and asks nobody.
+
+| Metric | App Store (Analytics Reports API) | Google Play (CSV files in the reports bucket) |
+|---|---|---|
+| `store_installs` | Downloads Standard, First-time download | installs, Daily User Installs |
+| `store_redownloads` | Downloads Standard, Redownload | - |
+| `store_uninstalls` | Installation and Deletion Standard, Delete (only people who share analytics) | installs, Daily User Uninstalls |
+| `store_page_views` | Discovery and Engagement Standard, Page view | store performance, Store listing visitors |
+| `store_campaign_installs` (segment = `AppLinkSource`) | Downloads Detailed, Campaign (small numbers withheld) | store performance, UTM campaign |
+| `store_rating` (x 100) | - | ratings, Total Average Rating |
+
+- The stores finish a day 2-7 days later and correct it: each run **replaces** the days it read (`AppMetricDayRepository::replace()`), never adds. Of two Apple reports about a day the one processed later is right.
+- Columns are found by name, never by position. A missing Google file (404) is a young month; a missing Apple downloads report is a warning, not zero.
+- One store's trouble is logged as a warning and never costs the other's numbers; the next run reads the missed days again. Apple keeps reports 35 days: after a longer outage `--days=35`.
+
+**Setting it up (once, by Jan):**
+
+1. **Apple, order the reports** (Apple writes none before): workflow *store listings*, `store` app-store, `apple_scope` analytics-reports, `mode` upload. It uses the Admin key the workflow already has; dry-run only says whether they are ordered. The first reports come after 1-2 days.
+2. **Apple, a key for the server:** App Store Connect → Users and Access → Integrations → App Store Connect API → new team key with the role **Sales and Reports** (never the Admin key). On lily `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and, from Infisical, `APP_STORE_CONNECT_PRIVATE_KEY`.
+3. **Google:** Play Console → Users and permissions → the `play-api` service account → account permission "View app information and download bulk reports (read-only)". The bucket: Download reports → Statistics → Copy Cloud Storage URI, the part `pubsite_prod_rev_…` → `GOOGLE_PLAY_REPORTS_BUCKET` on lily. Access may take a day to work.
+4. Run the command once by hand and compare one day with the consoles: the parsers were written from the stores' documentation, not from a real file.
 
 ## The page (`/admin/apps`)
 

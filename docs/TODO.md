@@ -6,6 +6,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## App analytics (`docs/features/activity-analytics.md`, 2026-12-13)
 
+- [ ] 2026-12-14: is `also_web` of Android app players no longer everybody (first clean day after #840)?
+- [ ] Store numbers: the four steps of "Store numbers" → "Setting it up" (Jan), then compare one day with both consoles
 - [ ] Launch day: `APPS_PUBLIC_SINCE` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?

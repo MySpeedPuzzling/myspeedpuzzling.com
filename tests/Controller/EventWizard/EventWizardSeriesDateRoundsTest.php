@@ -172,7 +172,7 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
         $seriesId = $this->startSeries();
 
         $query = self::TWO_ROUNDS;
-        $query['moreRounds'][0]['startTime'] = 'noon';
+        $query['moreRounds'][0]['startTime'] = 'half past';
         $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates?' . http_build_query($query));
         self::assertResponseStatusCodeSame(422);
         self::assertCount(0, $crawler->filter('#event-wizard-dates-preview'));

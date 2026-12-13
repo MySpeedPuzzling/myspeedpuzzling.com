@@ -1,4 +1,4 @@
-MySpeedPuzzling es el diario de puzzles para quien cronometra sus puzzles. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 12.000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Con más de 590.000 tiempos registrados en más de 45.000 puzzles, es la mayor base de datos pública de tiempos de puzzles del mundo.
+MySpeedPuzzling es el diario de puzzles para quien cronometra sus puzzles. Registra cada puzzle que completes, mira cuánto mejoras, supera tu récord personal y compárate con más de 12.000 puzzleros de todo el mundo. Además, pone orden en tu biblioteca de puzzles: los que tienes, tu lista de deseos y los que prestas, vendes o intercambias. Con más de 600.000 tiempos registrados en más de 45.000 puzzles, es la mayor base de datos pública de tiempos de puzzles del mundo.
 
 Registra y cronometra cada puzzle
 • Cronómetro integrado, o añade un tiempo que hayas medido tú
@@ -41,8 +41,9 @@ Eventos y competiciones
 • Encuentra pareja o equipo para tu próximo evento
 
 Tu perfil y tu gente
-• Tu perfil con todos los tiempos que has registrado
-• Sigue a otros puzzleros y mira sus últimos tiempos
+• Tu perfil con todos tus tiempos y galerías de tus puzzles terminados
+• Sigue a otros puzzleros, mira sus últimos tiempos, aplaude y comenta
+• Pregunta sobre un puzzle y te responde quien ya lo hizo
 
 Membresía
 Registrar tiempos, el cronómetro, las clasificaciones, la base de datos de puzzles, los eventos, tu colección, la lista de deseos y el selector de puzzles funcionan sin membresía. La membresía de MySpeedPuzzling, disponible en la app, añade: estadísticas detalladas y gráficos de progreso, gráficos de tus intentos y de la clasificación de cada puzzle, comparar hasta 10 personas con gráficos, dificultad y tiempos previstos, logros, tantas colecciones propias como quieras y ofrecer puzzles para vender, intercambiar o prestar. Algunas capturas muestran estas funciones.

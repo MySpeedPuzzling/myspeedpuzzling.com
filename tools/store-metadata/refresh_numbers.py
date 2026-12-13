@@ -5,19 +5,20 @@ Keeps the big numbers in the store listings and screenshot captions true - run i
 
     python3 tools/store-metadata/refresh_numbers.py            # read the counters, update the texts if they grew
     python3 tools/store-metadata/refresh_numbers.py --check    # only report (exit 1 when an update is due)
-    python3 tools/store-metadata/refresh_numbers.py --html page.html   # use a saved homepage instead of fetching it
+    python3 tools/store-metadata/refresh_numbers.py --html home.html puzzle.html   # saved pages instead of fetching
     python3 tools/store-metadata/refresh_numbers.py --verify   # offline: every locale carries the published numbers
     python3 tools/store-metadata/refresh_numbers.py --max-age 35       # offline: exit 1 when the last check is older
 
-Source: the public counters on the production homepage (https://myspeedpuzzling.com/en - one plain GET, the page every
-visitor sees; never a headless browser, never the database). The listings show **rounded-down floors**
+Source: the public counters on the production homepage and puzzle database (SOURCE_URLS - plain GETs, the pages every
+visitor sees; never a headless browser, never the database). When the bot protection refuses them (403), save both
+pages from a signed-out browser and pass them with --html. The listings show **rounded-down floors**
 ("590,000+ solve times"), so a number stays true until the next refresh and only ever moves up:
 
-    counter       homepage label            step    e.g. 593,171 -> 590,000
-    solve_times   "recorded solve times"    10,000
-    puzzles       "puzzles" (before brands)  5,000
-    puzzlers      "puzzlers worldwide"       1,000
-    brands        "brands"                     100
+    counter       label (page)                          step    e.g. 593,171 -> 590,000
+    solve_times   "recorded solve times" (/puzzle)      10,000
+    puzzles       "puzzles" before brands (/puzzle)      5,000
+    puzzlers      "puzzlers worldwide" (homepage)        1,000
+    brands        "brands" (/puzzle)                       100
 
 The published floors live in numbers.json next to this script, with "checked_on" = the day the counters were last
 read (written by every run without --check, also when nothing changed - --max-age reads it). On an increase every
@@ -49,7 +50,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 NUMBERS = Path(__file__).resolve().parent / "numbers.json"
-SOURCE_URL = "https://myspeedpuzzling.com/en"
+# The homepage ("puzzlers worldwide") and the puzzle database as a guest sees it ("recorded solve times", puzzles, brands).
+# Never the homepage's "puzzles solved": it counts every member of a pair or team, so it is higher than the number of
+# recorded solve times the listings claim.
+SOURCE_URLS = ("https://myspeedpuzzling.com/en", "https://myspeedpuzzling.com/en/puzzle")
 CHECKED_ON = "checked_on"
 
 
@@ -68,7 +72,8 @@ COUNTERS = {
     # name: (regex on the homepage text, floor step)
     "solve_times": (NUM + r"\+?\s*recorded solve times", 10_000),
     "puzzles": (NUM + r"\+?\s*puzzles\s+" + NUM + r"\+?\s*brands", 5_000),
-    "puzzlers": (NUM + r"\+?\s*puzzlers worldwide", 1_000),
+    # The homepage counters write the label first: "puzzlers worldwide 12,994" (the number before it counts hours)
+    "puzzlers": (r"puzzlers worldwide\s+" + NUM, 1_000),
     "brands": (NUM + r"\+?\s*brands", 100),
 }
 
@@ -121,14 +126,17 @@ def read_counters(text: str) -> dict[str, int]:
 
 
 def fetch() -> str:
-    req = urllib.request.Request(SOURCE_URL, headers={
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
-                      "Chrome/131.0 Safari/537.36",
-        "Accept-Language": "en"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        if r.status != 200:
-            raise SystemExit(f"{SOURCE_URL} answered {r.status}; nothing written")
-        return r.read().decode("utf-8")
+    pages = []
+    for url in SOURCE_URLS:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+                          "Chrome/131.0 Safari/537.36",
+            "Accept-Language": "en"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            if r.status != 200:
+                raise SystemExit(f"{url} answered {r.status}; nothing written")
+            pages.append(r.read().decode("utf-8"))
+    return "\n".join(pages)
 
 
 def target_files() -> list[Path]:
@@ -237,7 +245,8 @@ def max_age(days: int) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="report only, write nothing")
-    ap.add_argument("--html", type=Path, help="read this saved homepage instead of fetching it")
+    ap.add_argument("--html", type=Path, nargs="+",
+                    help="read these saved pages (the homepage and /en/puzzle, signed out) instead of fetching them")
     ap.add_argument("--verify", action="store_true", help="offline: the published numbers appear alike in every locale")
     ap.add_argument("--max-age", type=int, metavar="DAYS", help="offline: exit 1 when the last check is older")
     a = ap.parse_args()
@@ -254,7 +263,7 @@ def main() -> int:
             status |= max_age(a.max_age)
         return status
 
-    raw = a.html.read_text(encoding="utf-8") if a.html else fetch()
+    raw = "\n".join(p.read_text(encoding="utf-8") for p in a.html) if a.html else fetch()
     live = read_counters(page_text(raw))
     published = load_published()
     changes: dict[str, tuple[int, int]] = {}
@@ -266,6 +275,10 @@ def main() -> int:
         if floor < old:
             raise SystemExit(f"'{name}' floor {floor:,} is below the published {old:,} - check the homepage by hand; "
                              "nothing written")
+        if floor > old * 2:
+            # 2026-12-13: a homepage redesign moved the labels and the hours counter was read as 715,746 puzzlers
+            raise SystemExit(f"'{name}' floor {floor:,} is over twice the published {old:,} - is this the right counter? "
+                             "Check the pages by hand; nothing written")
         if floor > old:
             changes[name] = (old, floor)
     if not changes:

@@ -11,7 +11,7 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   many players who puzzle slowly and for fun. Leaderboards and the rating come later in the set.
 - **Charts sell it.** Progress over time, attempts on a puzzle, comparisons, the MSP Rating history: real charts from the
   app, on real data, are the "wow" of the set.
-- **Big numbers, kept true.** Rounded-down floors ("590,000+ solve times"), refreshed monthly and before every release by
+- **Big numbers, kept true.** Rounded-down floors ("600,000+ solve times"), refreshed monthly and before every release by
   `tools/store-metadata/refresh_numbers.py` ([updating-listings.md](updating-listings.md)). In captions only the number - never "biggest", "#1", "best" (Play bans
   ranking and accolade claims in screenshots and the feature graphic; Apple bans unverifiable claims in creative
   assets, research D). The "largest" claim lives in the long description and Apple's promotional text only.
@@ -101,7 +101,7 @@ lab's draft notes only). "Members" = the hero feature needs a membership (listed
 | 6 | `06-picker` | both | **Pick your next puzzle** / Tell it your mood, get a puzzle from your shelf | Puzzle Picker ("What should I solve next?") after a draw from the hero's collection: one puzzle with her times and the community average, the free mood filters (pieces, brand, never solved) above | hero only | no (free filters) |
 | 7 | `07-leaderboards` | App Store | **Leaderboards on every puzzle** / See who leads and how close you are | Puzzle detail of a landscape puzzle where heroes A and B hold places 1 and 2: the time-distribution chart with "You" marked, then the top four rows of the solo table | heroes A and B and places 3-4 (all four consented, nothing masked) | yes (chart) |
 | 8 | `08-achievements` | App Store | **Collect achievements** / From Bronze to Diamond, shown on your profile | The hero's achievements page, medals from Bronze to Diamond | hero only | yes |
-| 9 | `09-solve-times` | both | **590,000+ solve times** / Know how long a puzzle takes before you start | Puzzles tab: the database list, pictures, piece counts, community times | nobody | no |
+| 9 | `09-solve-times` | both | **600,000+ solve times** / Know how long a puzzle takes before you start | Puzzles tab: the database list, pictures, piece counts, community times | nobody | no |
 | 10 | `10-community` | both | **Join the puzzling community** / Events, results and puzzle partners | Events agenda (`/events`) | organisers' event names (public events) | no |
 
 Notes per frame:

@@ -10,7 +10,8 @@ final class BackAfterDeployTests: XCTestCase {
     private var probe = ""
 
     override func setUpWithError() throws {
-        probe = try XCTUnwrap(ProcessInfo.processInfo.environment["MSP_PROBE"] ?? skip(), "the proxy's address")
+        probe = ProcessInfo.processInfo.environment["MSP_PROBE"] ?? ""
+        try XCTSkipIf(probe.isEmpty, "Needs the site behind the probe proxy (MSP_PROBE)")
         continueAfterFailure = false
         tell("up")
         app = XCUIApplication()
@@ -151,10 +152,6 @@ final class BackAfterDeployTests: XCTestCase {
         let done = expectation(description: action)
         URLSession.shared.dataTask(with: url) { _, _, _ in done.fulfill() }.resume()
         wait(for: [done], timeout: 10)
-    }
-
-    private func skip() throws -> String {
-        throw XCTSkip("Needs the site behind the probe proxy (MSP_PROBE)")
     }
 
     private func signInIfNeeded() {

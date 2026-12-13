@@ -649,6 +649,12 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
 - **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
 
+## The apps are public (`APPS_PUBLIC_SINCE`)
+
+**Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `apps_are_public()` (footer link, the two buttons on the Puzzle Tracker App page - web only), the start of every period on `/admin/apps`.
+**Value:** the UTC day (`Y-m-d`) both apps became public; empty, invalid or in the future = not public. **Set it on launch day** on lily (`docs/features/mobile-apps/store/launch-plan.md`).
+**Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
+
 ## Display image preset (`DISPLAY_IMAGE_PRESET` = configuration, no flag)
 
 - **Feature:** the pictures of timer screens and stream overlays (competition toolkit D7, `docs/features/competitions-management/displays.md`, design `toolkit/D-displays-overlays.md` §10.2) are served through imgproxy with a preset sized for a 1920 × 1080 screen

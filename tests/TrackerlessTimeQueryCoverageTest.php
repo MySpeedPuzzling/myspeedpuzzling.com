@@ -75,6 +75,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPopularPuzzles.php' => 'Counts players per puzzle and event for the popular view, never through the tracker: an imported result without a player counts as one player (docs/features/puzzle-overview/popular-puzzles.md), its event like any other.',
         'Query/GetWaitingEventLinks.php' => 'Waiting event links by id - only the player\'s own times ever get one (canBeModifiedBy() refuses an imported result).',
         'Query/GetAnalyticsStudioLineupHistory.php' => 'Analytics studio line-up history (analytics-studio.md §2.7): reads a group\'s results through puzzling_team_id, never the tracker - an imported result without one belongs to the group and counts (TrackerlessTimeCanaryTest).',
+        'Query/GetAppStatistics.php' => 'The admin page of the apps (docs/features/activity-analytics.md "The page"): the average number of results the same players added by hand before and after their first day in an app (`result.player_id = switched.player_id`) - an imported result nobody has claimed is nobody\'s.',
         'Query/GetAdminCompetitions.php' => self::ADMIN,
         'Query/GetAdminSeries.php' => self::ADMIN,
         'Query/GetAllPlayerIdsWithSolveTimes.php' => 'Background: every player with a result - `id IS NOT NULL` leaves a time without a tracker out.',

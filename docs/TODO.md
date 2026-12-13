@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## App analytics (`docs/features/activity-analytics.md`, 2026-12-13)
+
+- [ ] Launch day: `APPS_PUBLIC_SINCE` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
+- [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
+- [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
+
 ## Dark theme (tester idea, Jan 2026-12-12)
 
 - [ ] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch

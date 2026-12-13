@@ -216,6 +216,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(EVENT_DAY_HINT)', '1');
     $parameters->set('eventDayHint', '%env(bool:EVENT_DAY_HINT)%');
 
+    // The day both apps became public in the stores (docs/features/feature_flags.md): Y-m-d, empty = not yet - /get-app and
+    // the links to it stay off, the app statistics show the test period. Defaults here: the footer reads it on every page
+    $parameters->set('env(APPS_PUBLIC_SINCE)', '');
+    $parameters->set('env(APP_STORE_PROVIDER_TOKEN)', '');
+
     // Puzzle Q&A - questions routed to the players who solved the puzzle, tips, the puzzle page's "Tips and questions"
     // (docs/features/feature_flags.md "FEED_QA", docs/features/home-feed/phase-5-puzzle-qa.md): its own switch - ships
     // dark, admins always, and while dark only admins are routed to (PuzzleQaFeature). No .env line.
@@ -677,6 +682,14 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$cache', service('store_billing_token_cache'))
         ->arg('$packageName', '%env(trim:string:GOOGLE_PLAY_PACKAGE_NAME)%')
         ->arg('$serviceAccountJson', '%env(string:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch::class)
+        ->arg('$appsPublicSince', '%env(trim:string:APPS_PUBLIC_SINCE)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks::class)
+        ->arg('$appStoreAppId', '%env(trim:string:APP_STORE_APP_APPLE_ID)%')
+        ->arg('$appStoreProviderToken', '%env(trim:string:APP_STORE_PROVIDER_TOKEN)%')
+        ->arg('$googlePlayPackageName', '%env(trim:string:GOOGLE_PLAY_PACKAGE_NAME)%');
 
     $services->set(\SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayPushVerifier::class)
         ->arg('$audience', '%env(trim:string:GOOGLE_PLAY_PUSH_AUDIENCE)%')

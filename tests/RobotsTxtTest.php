@@ -63,6 +63,11 @@ final class RobotsTxtTest extends KernelTestCase
         }
     }
 
+    public function testTheLinkToTheStoresIsDisallowed(): void
+    {
+        self::assertFalse($this->isAllowed($this->router()->generate('get_app', ['from' => 'footer'])));
+    }
+
     /**
      * The analytics studio's JSON (docs/features/competitions-management/analytics-studio.md §1.2): data, never content.
      */

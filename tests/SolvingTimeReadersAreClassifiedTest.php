@@ -72,6 +72,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'MessageHandler/SnapshotPlayerInsightsHandler.php' => self::PERFORMANCE,
         'Query/CountCompetitionResults.php' => 'history: "N results" of an event and per round counts the results its round pages list - an unfinished result is listed there (GetRoundResults), so it counts as a result of the event.',
         'Query/FindSimilarSpeedPuzzler.php' => 'performance + activity: the paces are timed only; "active in the last 12 months" takes any solo result (relax ones too) - an unfinished result is activity.',
+        'Query/GetAppStatistics.php' => 'activity: the admin page of the apps (docs/features/activity-analytics.md "The page"): the average number of results the same players added by hand before and after their first day in an app - adding an unfinished result is using the site too; no figure about solves.',
         'Query/GetAdminCompetitions.php' => self::ADMIN,
         'Query/CountRoundFinishedTimesOverLimit.php' => self::PERFORMANCE,
         'Entity/WaitingEventLink.php' => self::NEUTRAL,

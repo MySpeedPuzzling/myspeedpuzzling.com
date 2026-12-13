@@ -61,6 +61,10 @@ Use the official badges ("Download on the App Store", "Get it on Google Play"), 
 - **Badges** on the Puzzle Tracker App page (`/en/puzzle-tracker-app`, which already ranks for "puzzle tracker app" and is
   a natural landing page for the store links), in the footer's "MySpeedPuzzling" column, and on the native welcome
   page's web counterpart if one exists. Never inside the apps (`is_web()`).
+- **Switch on the links**: `APPS_PUBLIC_SINCE=<launch day, Y-m-d>` on lily - the footer's "Get the app", the two buttons on
+  the Puzzle Tracker App page, `/get-app`, and the statistics on `/admin/apps` start from that day. In every post, mail and
+  QR code use `https://myspeedpuzzling.com/get-app?from=newsletter` (`instagram`, `facebook`, `discord`, `event`, `qr`,
+  `email`), never a bare store link: the stores then report the installs per place (`docs/features/activity-analytics.md`).
 - The **Marketing URL** in App Store Connect points to the Puzzle Tracker App page; once the badges are there, the two
   link each other.
 

@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\AppAnalytics;
+
+use SpeedPuzzling\Web\Value\AppLinkSource;
+use SpeedPuzzling\Web\Value\ClientDevice;
+
+/**
+ * The apps' store pages with the place the link stands in as the campaign, so the stores' own reports say how many
+ * installs came from it: App Store Connect "Campaigns" (`pt` + `ct`), Play Console "Third-party referrals" (`referrer`
+ * with utm_source + utm_campaign).
+ */
+readonly class StoreLinks
+{
+    public function __construct(
+        private string $appStoreAppId,
+        // The provider token of App Store Connect (App Analytics -> Campaigns); without it Apple ignores `ct`
+        private string $appStoreProviderToken,
+        private string $googlePlayPackageName,
+    ) {
+    }
+
+    /**
+     * Null on a computer (there is no one store to send it to) and for an app that is not configured.
+     */
+    public function forDevice(ClientDevice $device, AppLinkSource $source): null|string
+    {
+        return match ($device) {
+            ClientDevice::WebIos => $this->appStore($source),
+            ClientDevice::WebAndroid => $this->googlePlay($source),
+            default => null,
+        };
+    }
+
+    public function appStore(AppLinkSource $source): null|string
+    {
+        if ($this->appStoreAppId === '') {
+            return null;
+        }
+
+        $campaign = $this->appStoreProviderToken === '' ? [] : ['pt' => $this->appStoreProviderToken];
+
+        return sprintf('https://apps.apple.com/app/id%s?%s', rawurlencode($this->appStoreAppId), http_build_query([...$campaign, 'ct' => $source->value, 'mt' => '8']));
+    }
+
+    public function googlePlay(AppLinkSource $source): null|string
+    {
+        if ($this->googlePlayPackageName === '') {
+            return null;
+        }
+
+        return 'https://play.google.com/store/apps/details?' . http_build_query([
+            'id' => $this->googlePlayPackageName,
+            'referrer' => http_build_query(['utm_source' => 'myspeedpuzzling', 'utm_medium' => 'link', 'utm_campaign' => $source->value]),
+        ]);
+    }
+}

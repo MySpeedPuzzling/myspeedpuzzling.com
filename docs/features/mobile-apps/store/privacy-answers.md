@@ -232,8 +232,10 @@ Android's widget can show the player's own month, level, MSP Rating and the foll
 
 ## Audit before the iOS submission (2026-12-13, privacy policy + both consoles against `main`)
 
-Third-party AI (Apple 5.1.2(i)): **none** - the AI exports go to our own `msp-ai` system on our server (internal network,
-no outside API), the picture models run on our own computers. Nothing to disclose or ask consent for.
+Third-party AI (Apple 5.1.2(i)): **no feature of the site or the apps sends personal data to one** - checked in the code of
+this repository, `tools/puzzle-vision` and myspeedpuzzling/ai: the model exports go to our own `msp-ai` system on our server
+(internal network), the picture models run on our own computers. Not covered by that check: AI assistants used by the team
+on production data or support mail (Jan's call whether the policy names such a processor).
 
 **Change in the consoles** (✱), everything else stays:
 

@@ -467,7 +467,9 @@ prediction is frozen then, so those ~1,200 a month keep the brand guess - `10-ga
   image host, msp-ai holds a read-only export token on an internal-only network). Image
   `ghcr.io/myspeedpuzzling/puzzle-vision:sha-<commit>` built by `.github/workflows/puzzle-vision.yml` from
   `tools/puzzle-vision/Dockerfile` (CPU torch 2.14.1, the Macs' transformers pins, pillow-heif - Linux has no `sips`);
-  rolled out with `/srv/msp-vision/deploy.sh sha-<commit>` on the box. Runs in `mspai.slice` (with msp-ai never more
+  rolled out with `/srv/msp-vision/deploy.sh sha-<commit>` on the box. Thread counts are pinned to the quota
+  (`PUZZLE_VISION_TORCH_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` = 4): numpy's OpenBLAS otherwise sizes
+  itself by the host's 16 cores and the ridge fits run ~10× slower inside a 4-CPU quota (measured). Runs in `mspai.slice` (with msp-ai never more
   than 8 of 16 threads and 24 GB) with its own caps: 4 CPUs, 8 GB, read-only root, no capabilities, no port.
 - **Every 10 minutes** (`/etc/cron.d/msp-vision` → `cycle.sh`, flock - never two cycles; gated on
   `/srv/msp-vision/ENABLED` and on `/etc/cron.d/myspeedpuzzling`, so a maintenance pauses it):

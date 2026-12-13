@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\UploaderHelper;
 use SpeedPuzzling\Web\Value\ImageAnalyzer;
 use SpeedPuzzling\Web\Value\PuzzleImageAnalysisInput;
 use SpeedPuzzling\Web\Value\RequiredImageAnalyses;
+use SpeedPuzzling\Web\Security\InternalApiAuthenticator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,6 +52,13 @@ final class ClaimPuzzleImagesController extends AbstractController
 
         if ($analyzerValue !== null && $analyzer === null) {
             $input->addError('analyzer', sprintf('must be one of: %s.', implode(', ', ImageAnalyzer::catalogueValues())));
+        } elseif (
+            $analyzer !== null
+            && $this->getUser()?->getUserIdentifier() === InternalApiAuthenticator::VISION_USER_IDENTIFIER
+            && in_array($analyzer->value, InternalApiAuthenticator::VISION_ANALYZERS, true) === false
+        ) {
+            // the image pipeline's scoped token claims only what it may store
+            $input->addError('analyzer', sprintf('this token may claim only %s.', implode(', ', InternalApiAuthenticator::VISION_ANALYZERS)));
         }
 
         $version = $input->string('version', required: true, maxLength: PuzzleImageAnalysisInput::MAX_VERSION_LENGTH);

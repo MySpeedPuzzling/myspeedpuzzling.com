@@ -23,6 +23,7 @@ import hashlib
 import logging
 import os
 import time
+import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -281,7 +282,8 @@ def run(
             flush_embeddings()
 
     try:
-        with ProcessPoolExecutor(max_workers=max(1, workers), initializer=_single_thread) as pool:
+        # spawn, as on macOS (and like colors_traits): a fork of a process whose BLAS threads hold a lock deadlocks on Linux
+        with ProcessPoolExecutor(max_workers=max(1, workers), initializer=_single_thread, mp_context=multiprocessing.get_context("spawn")) as pool:
             for start in range(0, len(jobs), CHUNK):
                 if stop is not None and stop.is_set():
                     break

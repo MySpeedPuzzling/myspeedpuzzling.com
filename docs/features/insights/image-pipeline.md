@@ -23,6 +23,7 @@ Claude Code skills wrap everything here: `/image-pipeline-setup`, `/image-pipeli
 |---|---|---|---|
 | MacBook Pro **M3 Max** 36 GB | `m3-max` | phase `artwork` (SigLIP 2 gate, then Qwen3-VL-4B on the non-flat pictures + OpenCV quad snap), then phase `describe` (Qwen3.5-9B 4-bit) | artwork ~24 h, describe ~123 h (10.75 s/img idle; 20-50 % slower with other GPU work) |
 | MacBook Air **M1** 16 GB, fanless, nonstop | `m1-air` | phase `A`: `ocr`, `barcode`, `embed_siglip2_full`; phase `B` (needs artwork): `embed_siglip2`, `embed_dinov2`, `segmentation`, `vision_labels` + `colors`/`traits` in CPU workers alongside; then helps with `describe` after the parity check | A + B ≈ 2.4 days |
+| **lily** (production server, CPU, container) | `lily` | `embed_siglip2_full` of new / changed pictures every 10 minutes, then `derive --quick-fallback` (§7a) | ~60-130 pictures a day × 2.5 s |
 | MacBook Pro **M3 Max** 36 GB **alone** | `m3-solo` | `artwork` → `embed` (`embed_siglip2_full`, `embed_siglip2`, `embed_dinov2`) → `apple` (`ocr`, `barcode`) → `features` (`segmentation`, `vision_labels` + `colors`/`traits` in CPU workers alongside) → `cpu` (`piece_scale`, CPU workers, no model lock) → `describe` | ≈ 7 days for 43k (below) |
 
 ### One Mac (`m3-solo`, since 2026-10-19)
@@ -195,7 +196,8 @@ command again: production is the truth, the local work state is only a cache.
   carry `@tax<TAXONOMY_VERSION>` (`tags 1.0.0+fusion@tax1.0.0`). The versions live in `profiles/*.toml`; a test pins
   that both machines name the same version for every analyzer.
 - **One version per analyzer at a time.** The API compares versions for equality, never order: a machine on an older
-  version would overwrite newer results. Bump on both profiles in one commit and `git pull` on both Macs.
+  version would overwrite newer results. Bump on both profiles in one commit and `git pull` on both Macs - and for
+  `embed_siglip2_full` redeploy lily (§7a, pause it first).
 - A bump makes every row of that analyzer stale → the next run re-does them (claims hand out "another version" as
   to-do). Major: meaning or schema changed, re-run all. Minor: new optional fields. Patch: a fix that changes values.
   Crop-based analyzers (`colors`, `traits`, `segmentation`, `embed_dinov2`, `embed_siglip2`, `vision_labels`,
@@ -452,6 +454,62 @@ decides what is shown.
 only flat 500s), how many puzzles fall to the fallback model and how it does, how many rows are dropped for another
 picture or an older version. Run `--dry-run` first, read `difficulty_prior-last-run.json`, then the real run; report
 `evaluation.overall`, `holdouts`, `folds` and the groups with ≥ 50 puzzles of both models.
+
+### 7a. lily: quick estimates of new pictures (`derive --quick-fallback`, since 2026-12)
+
+A picture added during the day used to wait for the Macs' night: its puzzle's next time prediction fell back to the
+brand × size guess (30 days to 2026-12-12: 1,659 live first tries without a picture estimate, 23.6 % typical miss vs
+16.8 % with one). lily now closes most of that wait in the background - no player waits, the add-result flow is
+unchanged (a time added together with the brand-new puzzle is predicted before lily has seen the picture; the
+prediction is frozen then, so those ~1,200 a month keep the brand guess - `10-gap-experiments.md` E5).
+
+- **Where**: lily.srv `apps/msp-vision` (its own app, not msp-ai: it holds a write-scoped token and needs the public
+  image host, msp-ai holds a read-only export token on an internal-only network). Image
+  `ghcr.io/myspeedpuzzling/puzzle-vision:sha-<commit>` built by `.github/workflows/puzzle-vision.yml` from
+  `tools/puzzle-vision/Dockerfile` (CPU torch 2.14.1, the Macs' transformers pins, pillow-heif - Linux has no `sips`);
+  rolled out with `/srv/msp-vision/deploy.sh sha-<commit>` on the box. Thread counts are pinned to the quota
+  (`PUZZLE_VISION_TORCH_THREADS`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` = 4): numpy's OpenBLAS otherwise sizes
+  itself by the host's 16 cores and the ridge fits run ~10× slower inside a 4-CPU quota (measured). Runs in `mspai.slice` (with msp-ai never more
+  than 8 of 16 threads and 24 GB) with its own caps: 4 CPUs, 8 GB, read-only root, no capabilities, no port.
+- **Every 10 minutes** (`/etc/cron.d/msp-vision` → `cycle.sh`, flock - never two cycles; gated on
+  `/srv/msp-vision/ENABLED` and on `/etc/cron.d/myspeedpuzzling`, so a maintenance pauses it):
+  1. `run --profile lily --daily --max-images 200 --hours 0.25` - the normal claim → download → analyse → store flow,
+     worker `lily-lily` (`PUZZLE_VISION_HOST`), claims of 24, lease from 2.5 s a picture. An idle cycle only reads the
+     work list and never loads the model. SigLIP 2 runs in **fp32 on 4 CPU threads** (`PUZZLE_VISION_TORCH_THREADS`;
+     2.5 s a picture, cosine ≥ 0.9996 to the Macs' fp16 vectors), same analyzer version as the Macs (the payload's
+     `model` says `fp32 cpu`). The model comes from the `msp-vision_hf` volume, the hub is offline at runtime.
+  2. `derive --profile lily --quick-fallback` (`derive/quick_fallback.py`):
+     - **fit** at most every 24 h (`--refit-hours`), never 00:00-04:00 UTC unless there is no fit at all: the fallback
+       model `ridge-siglip2-full` exactly as the nightly derive fits it (the same reads, `build_corpus`, training rows,
+       `difficulty_prior.fit_and_guard`: train, validate, the **paired guard** against lily's own kept holdout model
+       and the **guard against the model's current record**). A fit either guard refuses is not kept and nothing is
+       pushed until a later fit passes (exit 3). **lily records no model run** - the record stays the nightly run's;
+       the quick estimates carry its model and version (`ridge-siglip2-full` `1.2.0`).
+     - **apply** every cycle: `GET /internal-api/puzzle-difficulty-estimates/missing` (puzzles without an estimate of
+       their current picture, with label + analyses inline), only vectors of the analyzer versions the fit was trained
+       on, then the nightly `estimates_for`: an unchanged training row gets its out-of-fold value and interval; a
+       puzzle the fit trained on under **another picture** gets the full model with `outOfFold: false` (its label was
+       seen); other labelled puzzles `outOfFold: true`, unlabelled `false`. Pushed **only-if-missing**: the server keeps
+       an estimate of the same picture (`already_estimated`) - a quick estimate never replaces the model of record's,
+       and the nightly run replaces every quick one with its own.
+  3. Cached pictures older than 3 days are deleted.
+- **Token**: `INTERNAL_API_VISION_TOKEN` (Infisical `myspeedpuzzling`, + `INTERNAL_API_VISION_NETWORK_CIDR` = the
+  msp-ai network) = `MSP_INTERNAL_API_TOKEN` of Infisical `msp-vision`. It opens only `InternalApiAuthenticator::
+  VISION_ROUTES` (work list, claims, batch store, bulk read, labels, the model record read, the missing list, the
+  estimate push), claims and stores only `embed_siglip2_full`, and every estimate it pushes is only-if-missing whatever
+  it sends. It cannot record a model run, file a change request or touch anything else.
+- **Shown?** The estimates feed the stored predictions at once (the candidate model joins `puzzle_difficulty_estimate`
+  by fingerprint). Picture-only estimates on the Insights / puzzle pages stay behind `ImageEstimateGate`, which fails
+  closed for an estimate generation it has not measured in the group: `ridge-siglip2-full 1.2.0` was measured on a
+  handful of rows only, and a new picture has no `artwork` kind (`unknown`) until the Mac's night - so those surfaces
+  keep showing nothing picture-only for them until a gate record measures the generation.
+- **Check**: the last quick run's numbers in `difficulty_prior-quick-last-run.json` on the `msp-vision_data` volume
+  (`Library/Application Support/puzzle-vision/`); the cron log `/var/log/lily/msp-vision-cron.log`.
+- **Pause**: `rm /srv/msp-vision/ENABLED` (the next tick does nothing). A running cycle stops cleanly on SIGTERM.
+- **A version bump of `embed_siglip2_full`** (§4) must reach lily too: lily rolls out by hand, and an old image would
+  keep storing the old version over the Macs' new rows every 10 minutes. Order: `rm /srv/msp-vision/ENABLED`, merge the
+  bump, `/srv/msp-vision/deploy.sh sha-<commit>`, `touch /srv/msp-vision/ENABLED`. A bump of the fallback model
+  (`MODEL_VERSION` in `difficulty_prior.py`) the same way - lily's kept fit is of the old version and is refitted.
 
 ### The `difficulty_prior` server contract
 

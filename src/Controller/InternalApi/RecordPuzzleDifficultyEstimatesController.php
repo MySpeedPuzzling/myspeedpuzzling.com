@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 use SpeedPuzzling\Web\EventSubscriber\InternalApiAuditSubscriber;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleDifficultyEstimate;
 use SpeedPuzzling\Web\Message\RecordPuzzleDifficultyEstimates;
+use SpeedPuzzling\Web\Security\InternalApiAuthenticator;
 use SpeedPuzzling\Web\Value\PuzzleDifficultyEstimateInput;
 use SpeedPuzzling\Web\Value\PuzzleDifficultyEstimateOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,7 +23,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * logDifficulty, logP10, logP90, outOfFold, trainingSize, imageFingerprint, computedAt?}]}`. One transaction; a
  * refused item never fails the others: the answer lists every item's outcome in order - `stored`,
  * `stale_fingerprint`, `hidden`, `unknown_puzzle` or `invalid` (with `errors`). A body that is no such list is a 422.
- * Idempotent: the same batch again stores the same values.
+ * Idempotent: the same batch again stores the same values. `onlyIfMissing: true` on an item keeps an existing estimate
+ * of the same picture (`already_estimated`); the image pipeline's scoped token (INTERNAL_API_VISION_TOKEN) always gets
+ * that, whatever it sends - its quick estimates never replace the nightly model's.
  *
  * The audit log gets the counts per outcome, never the values.
  */
@@ -53,6 +56,8 @@ final class RecordPuzzleDifficultyEstimatesController extends AbstractController
             ]);
         }
 
+        $onlyIfMissing = $this->getUser()?->getUserIdentifier() === InternalApiAuthenticator::VISION_USER_IDENTIFIER;
+
         /** @var array<int, PuzzleDifficultyEstimateInput> $valid */
         $valid = [];
         /** @var array<int, PuzzleDifficultyEstimateOutcome> $outcomes */
@@ -60,7 +65,8 @@ final class RecordPuzzleDifficultyEstimatesController extends AbstractController
 
         foreach ($items as $index => $item) {
             try {
-                $valid[$index] = PuzzleDifficultyEstimateInput::fromItem($item);
+                $input = PuzzleDifficultyEstimateInput::fromItem($item);
+                $valid[$index] = $onlyIfMissing ? $input->withOnlyIfMissing() : $input;
             } catch (InvalidPuzzleDifficultyEstimate $exception) {
                 $outcomes[$index] = PuzzleDifficultyEstimateOutcome::invalid($exception->getMessage(), $exception->errors);
             }

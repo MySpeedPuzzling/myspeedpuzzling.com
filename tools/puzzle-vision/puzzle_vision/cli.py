@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .config import DEFAULT_BASE_URL, Settings, token_provider_for
+from .config import DEFAULT_BASE_URL, Settings, default_base_url, token_provider_for
 
 log = logging.getLogger("puzzle_vision")
 
@@ -120,7 +120,8 @@ def cmd_run(a: argparse.Namespace, ctx: Context) -> int:
         return rc
     if a.daily:
         # players' new finished photos (~150 a day) before the derive, so the estimate's second view is current
-        cmd_finished_photos(argparse.Namespace(limit=None, workers=None, dry_run=False, no_embed=False), ctx)
+        if ctx.profile.finished_photo:
+            cmd_finished_photos(argparse.Namespace(limit=None, workers=None, dry_run=False, no_embed=False), ctx)
         if ctx.profile.derive_after_daily:
             cmd_derive(argparse.Namespace(only=None, dry_run=False, json=False, force_model=False), ctx)
         if ctx.profile.propose_crops_daily:
@@ -218,6 +219,8 @@ def cmd_status(a: argparse.Namespace, ctx: Context) -> int:
 
 
 def cmd_derive(a: argparse.Namespace, ctx: Context) -> int:
+    if getattr(a, "quick_fallback", False):
+        return cmd_quick_fallback(a, ctx)
     from .derive import Deriver
     from .lock import ModelLock
 
@@ -233,6 +236,20 @@ def cmd_derive(a: argparse.Namespace, ctx: Context) -> int:
     _print(summary, True)
     # a blocked difficulty_prior push is not a crash, but a manual run should not look like a clean success
     return 3 if isinstance(summary.get("difficulty_prior"), dict) and summary["difficulty_prior"].get("blocked") else 0
+
+
+def cmd_quick_fallback(a: argparse.Namespace, ctx: Context) -> int:
+    """`derive --quick-fallback` (lily): the fallback model's estimates of the puzzles without one of their current
+    picture - derive/quick_fallback.py. Exit 3 when the push guards refused the fit (nothing pushed)."""
+    from .derive import quick_fallback
+
+    if a.only or getattr(a, "force_model", False):
+        print("--quick-fallback takes neither --only nor --force-model (it never overrides a push guard)")
+        return 1
+    summary = quick_fallback.run(ctx.api, ctx.settings.state_dir, refit_hours=a.refit_hours, dry_run=a.dry_run)
+    _print(summary, True)
+    fit = summary.get("fit")
+    return 3 if isinstance(fit, dict) and fit.get("blocked") else 0
 
 
 def cmd_finished_photos(a: argparse.Namespace, ctx: Context) -> int:
@@ -511,7 +528,8 @@ def parser() -> argparse.ArgumentParser:
     from .profiles import available
 
     common.add_argument("--profile", help=f"machine profile ({', '.join(available())}); default $PUZZLE_VISION_PROFILE")
-    common.add_argument("--base-url", default=DEFAULT_BASE_URL, help="API base URL (testing only; production is the default)")
+    common.add_argument("--base-url", default=default_base_url(),
+                        help=f"API base URL (default $MSP_BASE_URL, else {DEFAULT_BASE_URL}; another one takes the token from $MSP_INTERNAL_API_TOKEN only)")
     common.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -548,6 +566,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--force-model", action="store_true",
                    help="difficulty_prior: record + push although the holdout Spearman dropped > 0.05 (a human's decision)")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--quick-fallback", action="store_true",
+                   help="lily: only the fallback model's estimates of puzzles without one of their current picture (runbook 'lily')")
+    s.add_argument("--refit-hours", type=float, default=24.0, help="--quick-fallback: refit the model when its fit is older")
     s.set_defaults(fn=cmd_derive)
 
     s = sub.add_parser("finished-photos", parents=[common])

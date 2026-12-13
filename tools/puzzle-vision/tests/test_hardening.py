@@ -240,6 +240,7 @@ def _artwork_stage_on_a_photo(tmp_path, answers):
 
 
 def test_artwork_asks_again_constrained_when_the_answer_is_broken(tmp_path):
+    pytest.importorskip("mlx_vlm", reason="the Mac model stack (`uv sync --extra ml`)")
     # a real answer from the M3 backfill: a stray token in the key, the same on every greedy retry
     broken = '{"kind": "flat", "bbox_2b": [0, 0, 1000, 998], "corners": [[0, 0], [1000, 0], [1000, 998], [0, 998]]}'
     good = '{"kind": "box_front", "bbox_2d": [100, 100, 900, 900], "corners": [[100, 100], [900, 100], [900, 900], [100, 900]]}'
@@ -250,6 +251,7 @@ def test_artwork_asks_again_constrained_when_the_answer_is_broken(tmp_path):
 
 
 def test_artwork_never_asks_twice_for_a_valid_answer(tmp_path):
+    pytest.importorskip("mlx_vlm", reason="the Mac model stack (`uv sync --extra ml`)")
     good = '{"kind": "box_front", "bbox_2d": [100, 100, 900, 900], "corners": [[100, 100], [900, 100], [900, 900], [100, 900]]}'
     stage, p, asked = _artwork_stage_on_a_photo(tmp_path, {False: good, True: "never asked"})
     stage.analyse(p)

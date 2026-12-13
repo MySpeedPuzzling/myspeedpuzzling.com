@@ -3698,8 +3698,10 @@ paths:
         One transaction; a refused item never fails the others - every item gets its outcome, in order. An estimate
         replaces the puzzle's stored one whole (idempotent: the same batch again stores the same values). Refused:
         secret puzzles / pictures (`hidden`), another picture than the puzzle's current one (`stale_fingerprint`),
-        unknown puzzles (`unknown_puzzle`), invalid items (`invalid` with `errors`). The same puzzle twice: the later
-        item wins.
+        unknown puzzles (`unknown_puzzle`), invalid items (`invalid` with `errors`), and an item sent `onlyIfMissing`
+        when the puzzle has an estimate of the same picture already (`already_estimated` - kept whole). The same puzzle
+        twice: the later item wins. For the image pipeline's scoped token (INTERNAL_API_VISION_TOKEN) every item is
+        only-if-missing.
       requestBody:
         required: true
         content:
@@ -3726,7 +3728,7 @@ paths:
                 properties:
                   counts:
                     type: object
-                    required: [stored, stale_fingerprint, hidden, unknown_puzzle, invalid]
+                    required: [stored, stale_fingerprint, hidden, unknown_puzzle, already_estimated, invalid]
                     additionalProperties:
                       type: integer
                   items:
@@ -3739,7 +3741,7 @@ paths:
                         puzzleId: { type: string }
                         status:
                           type: string
-                          enum: [stored, stale_fingerprint, hidden, unknown_puzzle, invalid]
+                          enum: [stored, stale_fingerprint, hidden, unknown_puzzle, already_estimated, invalid]
                         message: { type: string }
                         currentFingerprint:
                           type: string
@@ -3754,6 +3756,50 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "422":
           $ref: "#/components/responses/InvalidDifficultyEstimate"
+
+  /internal-api/puzzle-difficulty-estimates/missing:
+    get:
+      summary: Puzzles whose current picture has no difficulty estimate yet (lily's quick estimates)
+      operationId: listPuzzlesMissingDifficultyEstimate
+      description: |
+        A shown picture and no estimate of its fingerprint (none, or one of an older picture), in puzzle id order;
+        secret puzzles never. Each carries its training label (or null) and the current picture's stored analyses of
+        the analyzers named in `analyses`.
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+        - { name: after, in: query, required: false, description: The nextCursor of the previous page, schema: { type: string, format: uuid } }
+        - name: analyses
+          in: query
+          required: false
+          description: Comma-separated analyzers whose current results to include, e.g. embed_siglip2_full,artwork
+          schema: { type: string }
+      responses:
+        "200":
+          description: A page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [puzzles, nextCursor]
+                properties:
+                  puzzles:
+                    type: array
+                    items:
+                      type: object
+                      required: [puzzleId, imageFingerprint, piecesCount, manufacturerId, addedAt, label, analyses]
+                      properties:
+                        puzzleId: { type: string, format: uuid }
+                        imageFingerprint: { type: string }
+                        piecesCount: { type: integer }
+                        manufacturerId: { type: [string, "null"] }
+                        addedAt: { type: [string, "null"], format: date-time }
+                        label: { type: [object, "null"], description: The labels endpoint's item shape }
+                        analyses: { type: object, description: analyzer => the bulk read's item shape (current picture only) }
+                  nextCursor: { type: [string, "null"] }
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /internal-api/puzzle-difficulty-estimates/model:
     get:
@@ -7701,6 +7747,9 @@ components:
           type: [string, "null"]
           maxLength: 50
           description: The version of the picture-factor basis - required with pictureFactors, refused without them
+        onlyIfMissing:
+          type: boolean
+          description: Store only when the puzzle has no estimate of this picture yet (else `already_estimated`, kept)
     PuzzleDifficultyEstimateModelBody:
       type: object
       additionalProperties: false

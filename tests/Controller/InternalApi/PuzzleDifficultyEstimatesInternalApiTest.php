@@ -165,7 +165,7 @@ final class PuzzleDifficultyEstimatesInternalApiTest extends WebTestCase
         ]]);
         self::assertResponseIsSuccessful();
 
-        self::assertSame(['stored' => 1, 'stale_fingerprint' => 2, 'hidden' => 2, 'unknown_puzzle' => 1, 'invalid' => 1], $answer['counts']);
+        self::assertSame(['stored' => 1, 'stale_fingerprint' => 2, 'hidden' => 2, 'unknown_puzzle' => 1, 'already_estimated' => 0, 'invalid' => 1], $answer['counts']);
         self::assertIsArray($answer['items']);
         self::assertSame(
             ['stored', 'stale_fingerprint', 'hidden', 'hidden', 'unknown_puzzle', 'invalid', 'stale_fingerprint'],
@@ -204,7 +204,7 @@ final class PuzzleDifficultyEstimatesInternalApiTest extends WebTestCase
         foreach ([1, 2] as $run) {
             $answer = self::callInternalApi($browser, 'PUT', '/internal-api/puzzle-difficulty-estimates', $batch);
             self::assertResponseIsSuccessful();
-            self::assertSame(['stored' => 2, 'stale_fingerprint' => 0, 'hidden' => 0, 'unknown_puzzle' => 0, 'invalid' => 0], $answer['counts'], "run $run");
+            self::assertSame(['stored' => 2, 'stale_fingerprint' => 0, 'hidden' => 0, 'unknown_puzzle' => 0, 'already_estimated' => 0, 'invalid' => 0], $answer['counts'], "run $run");
         }
 
         self::assertSame(2, $this->database()->fetchOne('SELECT COUNT(*) FROM puzzle_difficulty_estimate'));

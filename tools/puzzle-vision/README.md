@@ -18,5 +18,8 @@ uv run puzzle-vision status --profile m3-max
 uv run pytest                                       # pure-python tests, light dependencies only, no models
 ```
 
+**lily** (the production server, CPU, every 10 minutes): profile `lily` + `derive --quick-fallback` in the image
+built from `Dockerfile` (workflow `.github/workflows/puzzle-vision.yml`) - runbook §7a.
+
 Layout: `puzzle_vision/` (cli, api, config, workstate, lock, download, `stages/`, `derive/`, `proposals/`),
 `profiles/` (one TOML per machine: phases, analyzers, versions, requires), `launchd/` (job template), `tests/`.

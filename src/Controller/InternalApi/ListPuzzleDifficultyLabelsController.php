@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
-use DateTimeInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficultyLabels;
-use SpeedPuzzling\Web\Results\PuzzleDifficultyLabel;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -68,20 +66,7 @@ final class ListPuzzleDifficultyLabelsController extends AbstractController
         $page = $this->getPuzzleDifficultyLabels->page($limit, $after);
 
         return new JsonResponse([
-            'labels' => array_map(
-                static fn (PuzzleDifficultyLabel $label): array => [
-                    'puzzleId' => $label->puzzleId,
-                    'logDifficulty' => $label->logDifficulty,
-                    'labelSource' => $label->labelSource,
-                    'meanLogIndex' => $label->meanLogIndex,
-                    'indexCount' => $label->indexCount,
-                    'piecesCount' => $label->piecesCount,
-                    'manufacturerId' => $label->manufacturerId,
-                    'addedAt' => $label->addedAt?->format(DateTimeInterface::ATOM),
-                    'imageFingerprint' => $label->imageFingerprint,
-                ],
-                $page['items'],
-            ),
+            'labels' => array_map(PuzzleDifficultyLabelJson::of(...), $page['items']),
             'nextCursor' => $page['nextCursor'],
         ]);
     }

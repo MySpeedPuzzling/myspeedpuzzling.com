@@ -10,6 +10,11 @@
 
 SigLIP gets a fixed 384×384 input (squash - the processor squashes to that anyway) so MPS never recompiles kernels for
 a new input shape (5× slower for the first ~30 s otherwise, §19). Batches of 8.
+
+Without MPS (lily, image-pipeline.md "lily") the models run in **fp32 on the CPU** - half precision on a CPU is slow
+and partly unsupported - with PUZZLE_VISION_TORCH_THREADS threads (torch would take every core of the host, not the
+container's quota). Measured on lily 2026-12-12: SigLIP 2 2.5 s a picture on 4 threads, its vector at cosine >= 0.9996
+of the Mac's fp16 MPS one, so the analyzer version stays the same (the payload's `model` says which precision).
 """
 
 from __future__ import annotations
@@ -65,11 +70,31 @@ def pooled_patches(tokens: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return unit(tokens.mean(axis=(0, 1))), np.stack([unit(c) for c in cells])
 
 
+THREADS_ENV = "PUZZLE_VISION_TORCH_THREADS"
+
+
 class _Torch:
     def _device(self) -> str:
         import torch
 
         return "mps" if torch.backends.mps.is_available() else "cpu"
+
+    def _setup(self) -> None:
+        """Device and precision: fp16 on MPS (the Macs), fp32 on the CPU with a capped thread count."""
+        import os
+
+        import torch
+
+        self.torch = torch
+        self.device = self._device()
+        self.dtype = torch.float16 if self.device == "mps" else torch.float32
+        threads = os.environ.get(THREADS_ENV, "").strip()
+        if self.device == "cpu" and threads.isdigit() and int(threads) > 0:
+            torch.set_num_threads(int(threads))
+
+    @property
+    def precision(self) -> str:
+        return "fp16" if getattr(self, "device", "mps") == "mps" else "fp32 cpu"
 
 
 class Siglip2Stage(Stage, _Torch):
@@ -80,22 +105,20 @@ class Siglip2Stage(Stage, _Torch):
 
     @property
     def model(self) -> str:
-        return f"{SIGLIP2} fp16"
+        return f"{SIGLIP2} {self.precision}"
 
     def load(self) -> None:
-        import torch
         from transformers import AutoModel, AutoProcessor
 
-        self.torch = torch
-        self.device = self._device()
-        self.net = AutoModel.from_pretrained(SIGLIP2, dtype=torch.float16).to(self.device).eval()
+        self._setup()
+        self.net = AutoModel.from_pretrained(SIGLIP2, dtype=self.dtype).to(self.device).eval()
         self.proc = AutoProcessor.from_pretrained(SIGLIP2)
 
     def vectors(self, images: list[Image.Image]) -> np.ndarray:
         torch = self.torch
         with torch.no_grad():
             x = self.proc(images=images, return_tensors="pt").to(self.device)
-            f = self.net.get_image_features(pixel_values=x["pixel_values"].half())
+            f = self.net.get_image_features(pixel_values=x["pixel_values"].to(self.dtype))
             f = getattr(f, "pooler_output", f)
             return torch.nn.functional.normalize(f.float(), dim=-1).cpu().numpy()
 
@@ -123,15 +146,13 @@ class Dinov2Stage(Stage, _Torch):
 
     @property
     def model(self) -> str:
-        return f"{DINOV2_L} fp16"
+        return f"{DINOV2_L} {self.precision}"
 
     def load(self) -> None:
-        import torch
         from transformers import AutoImageProcessor, AutoModel
 
-        self.torch = torch
-        self.device = self._device()
-        self.net = AutoModel.from_pretrained(DINOV2_L, dtype=torch.float16).to(self.device).eval()
+        self._setup()
+        self.net = AutoModel.from_pretrained(DINOV2_L, dtype=self.dtype).to(self.device).eval()
         self.proc = AutoImageProcessor.from_pretrained(DINOV2_L)
 
     def analyse_batch(self, ps: list[Prepared]) -> list[dict[str, Any] | Exception]:
@@ -139,7 +160,7 @@ class Dinov2Stage(Stage, _Torch):
         try:
             with torch.no_grad():
                 x = self.proc(images=[Image.fromarray(p.subject) for p in ps], return_tensors="pt").to(self.device)
-                v = self.net(pixel_values=x["pixel_values"].half()).last_hidden_state[:, 0]
+                v = self.net(pixel_values=x["pixel_values"].to(self.dtype)).last_hidden_state[:, 0]
                 vs = torch.nn.functional.normalize(v.float(), dim=-1).cpu().numpy()
         except Exception as e:  # noqa: BLE001
             if len(ps) == 1:
@@ -157,7 +178,7 @@ class Dinov2PatchesStage(Dinov2Stage):
             images = [squash(p.subject, DINOV2_SIDE) for p in ps]
             with torch.no_grad():
                 x = self.proc(images=images, do_resize=False, do_center_crop=False, return_tensors="pt").to(self.device)
-                t = self.net(pixel_values=x["pixel_values"].half()).last_hidden_state[:, 1:].float().cpu().numpy()
+                t = self.net(pixel_values=x["pixel_values"].to(self.dtype)).last_hidden_state[:, 1:].float().cpu().numpy()
         except Exception as e:  # noqa: BLE001
             if len(ps) == 1:
                 return [e]

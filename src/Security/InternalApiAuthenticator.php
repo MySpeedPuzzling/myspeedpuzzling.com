@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Security;
 
+use SpeedPuzzling\Web\Controller\InternalApi\ClaimPuzzleImagesController;
+use SpeedPuzzling\Web\Controller\InternalApi\GetPuzzleDifficultyEstimateModelController;
+use SpeedPuzzling\Web\Controller\InternalApi\ListPuzzleDifficultyLabelsController;
+use SpeedPuzzling\Web\Controller\InternalApi\ListPuzzleImageAnalysesController;
+use SpeedPuzzling\Web\Controller\InternalApi\ListPuzzleImagesController;
+use SpeedPuzzling\Web\Controller\InternalApi\ListPuzzlesMissingDifficultyEstimateController;
+use SpeedPuzzling\Web\Controller\InternalApi\RecordPuzzleDifficultyEstimatesController;
+use SpeedPuzzling\Web\Controller\InternalApi\RecordPuzzleImageAnalysesController;
+use SpeedPuzzling\Web\Controller\InternalApi\ReleasePuzzleImageClaimsController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,6 +42,32 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
 
     public const string AI_USER_IDENTIFIER = 'internal-api-ai';
 
+    public const string VISION_USER_IDENTIFIER = 'internal-api-vision';
+
+    /**
+     * What the image pipeline's token (INTERNAL_API_VISION_TOKEN, the lily `msp-vision` jobs - docs/features/insights/
+     * image-pipeline.md "lily") may call, by the routed controller and method: the work list, claims, storing analyses
+     * in batches (only VISION_ANALYZERS), the bulk analysis read, the labels, the model record (read), the puzzles missing an
+     * estimate and storing estimates - those only where none of the current picture exists (the controller forces
+     * `onlyIfMissing`). Nothing else: no change requests, no model record writes, no other admin endpoint.
+     *
+     * @var array<class-string, list<string>>
+     */
+    public const array VISION_ROUTES = [
+        ListPuzzleImagesController::class => ['GET'],
+        ClaimPuzzleImagesController::class => ['POST'],
+        ReleasePuzzleImageClaimsController::class => ['POST'],
+        RecordPuzzleImageAnalysesController::class => ['POST'],
+        ListPuzzleImageAnalysesController::class => ['GET'],
+        ListPuzzleDifficultyLabelsController::class => ['GET'],
+        GetPuzzleDifficultyEstimateModelController::class => ['GET'],
+        ListPuzzlesMissingDifficultyEstimateController::class => ['GET'],
+        RecordPuzzleDifficultyEstimatesController::class => ['PUT'],
+    ];
+
+    /** The analyzers the image pipeline's token may store results of (lily embeds the whole picture only) */
+    public const array VISION_ANALYZERS = ['embed_siglip2_full'];
+
     /**
      * Whether the request is one the `internal_api` firewall guards. Decoded like the firewall's and the router's own
      * matching (rawurldecode), so `/internal%2Dapi/…` - authenticated and routed like `/internal-api/…` - is one too.
@@ -56,6 +91,12 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
         // Comma-separated CIDRs the AI token is accepted from, matched against the TCP peer - empty = anywhere
         #[Autowire(env: 'INTERNAL_API_AI_NETWORK_CIDR')]
         private readonly string $aiNetworkCidr = '',
+        // Scoped to VISION_ROUTES - the lily image pipeline's own token, rotatable alone
+        #[Autowire(env: 'INTERNAL_API_VISION_TOKEN')]
+        private readonly string $visionToken = '',
+        // Comma-separated CIDRs the vision token is accepted from, matched against the TCP peer - empty = anywhere
+        #[Autowire(env: 'INTERNAL_API_VISION_NETWORK_CIDR')]
+        private readonly string $visionNetworkCidr = '',
     ) {
     }
 
@@ -63,7 +104,7 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
     {
         // Closed-by-default: if neither token is configured, the firewall never authenticates,
         // so access_control denies the request rather than letting an empty token match.
-        if ($this->internalApiToken === '' && $this->aiToken === '') {
+        if ($this->internalApiToken === '' && $this->aiToken === '' && $this->visionToken === '') {
             return false;
         }
 
@@ -84,23 +125,53 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
                 throw new CustomUserMessageAuthenticationException('This token is valid for /internal-api/ai/* only.');
             }
 
-            if ($this->isFromAiNetwork($request) === false) {
+            if (self::isFromNetwork($request, $this->aiNetworkCidr) === false) {
                 throw new CustomUserMessageAuthenticationException('This token is not accepted from this address.');
             }
 
             return self::passport(self::AI_USER_IDENTIFIER);
         }
 
+        if ($this->visionToken !== '' && hash_equals($this->visionToken, $submittedToken)) {
+            if (self::isVisionRoute($request) === false) {
+                throw new CustomUserMessageAuthenticationException('This token is not valid for this endpoint.');
+            }
+
+            if (self::isFromNetwork($request, $this->visionNetworkCidr) === false) {
+                throw new CustomUserMessageAuthenticationException('This token is not accepted from this address.');
+            }
+
+            return self::passport(self::VISION_USER_IDENTIFIER);
+        }
+
         throw new CustomUserMessageAuthenticationException('Invalid internal API token.');
+    }
+
+    /**
+     * Whether the routed controller and the method are in VISION_ROUTES. The firewall runs after the router, so the
+     * route is known here (an unknown path is a 404 before any token is looked at; a request without a controller is
+     * refused all the same).
+     */
+    public static function isVisionRoute(Request $request): bool
+    {
+        $controller = $request->attributes->get('_controller');
+
+        if (!is_string($controller)) {
+            return false;
+        }
+
+        $class = str_ends_with($controller, '::__invoke') ? substr($controller, 0, -strlen('::__invoke')) : $controller;
+
+        return in_array($request->getMethod(), self::VISION_ROUTES[$class] ?? [], true);
     }
 
     /**
      * The raw TCP peer, never getClientIp(): production trusts private subnets as proxies, so getClientIp() would take
      * the client's word from X-Forwarded-For.
      */
-    private function isFromAiNetwork(Request $request): bool
+    private static function isFromNetwork(Request $request, string $cidrs): bool
     {
-        $networks = array_values(array_filter(array_map(trim(...), explode(',', $this->aiNetworkCidr)), static fn (string $network): bool => $network !== ''));
+        $networks = array_values(array_filter(array_map(trim(...), explode(',', $cidrs)), static fn (string $network): bool => $network !== ''));
 
         if ($networks === []) {
             return true;

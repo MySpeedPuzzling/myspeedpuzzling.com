@@ -20,7 +20,7 @@ from typing import Any, Callable, Iterator
 import httpx
 
 from . import USER_AGENT
-from .config import DEFAULT_BASE_URL, read_token
+from .config import DEFAULT_BASE_URL, forwarded_headers, read_token
 
 log = logging.getLogger(__name__)
 
@@ -284,7 +284,7 @@ class DifficultyEstimate:
 @dataclass
 class EstimateOutcome:
     puzzle_id: str
-    status: str  # stored | stale_fingerprint | hidden | unknown_puzzle | invalid
+    status: str  # stored | stale_fingerprint | hidden | unknown_puzzle | already_estimated (onlyIfMissing) | invalid
     message: str | None = None
     current_fingerprint: str | None = None
     errors: dict[str, Any] | None = None
@@ -337,7 +337,7 @@ class InternalApi:
         self.base_url = base_url.rstrip("/")
         self._token_provider = token_provider
         self._client = httpx.Client(base_url=self.base_url, transport=transport, timeout=timeout,
-                                    headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+                                    headers={"User-Agent": USER_AGENT, "Accept": "application/json", **forwarded_headers()})
         self.min_interval = min_interval
         self.max_retries = max_retries
         self.sleep = sleep
@@ -547,13 +547,15 @@ class InternalApi:
             if not after:
                 return
 
-    def store_difficulty_estimates(self, estimates: list[DifficultyEstimate]) -> list[EstimateOutcome]:
+    def store_difficulty_estimates(self, estimates: list[DifficultyEstimate], only_if_missing: bool = False) -> list[EstimateOutcome]:
         """`PUT` in chunks of <= 500 (one transaction each, a refused item never fails the others). Idempotent: the
-        current value per puzzle is replaced. `hidden` / `stale_fingerprint` / `unknown_puzzle` = skip, nothing stored."""
+        current value per puzzle is replaced. `hidden` / `stale_fingerprint` / `unknown_puzzle` = skip, nothing stored.
+        `only_if_missing` (the quick estimates): an existing estimate of the same picture is kept - `already_estimated`."""
         outcomes: list[EstimateOutcome] = []
+        extra = {"onlyIfMissing": True} if only_if_missing else {}
         for start in range(0, len(estimates), ESTIMATE_BATCH_MAX):
             chunk = estimates[start:start + ESTIMATE_BATCH_MAX]
-            data = self._request("PUT", "/internal-api/puzzle-difficulty-estimates", json={"items": [e.to_api() for e in chunk]}).json()
+            data = self._request("PUT", "/internal-api/puzzle-difficulty-estimates", json={"items": [e.to_api() | extra for e in chunk]}).json()
             by_index = {int(i.get("index", n)): i for n, i in enumerate(data.get("items", []))}
             for n, e in enumerate(chunk):
                 item = by_index.get(n, {})
@@ -562,6 +564,26 @@ class InternalApi:
                     current_fingerprint=item.get("currentFingerprint"), errors=item.get("errors"),
                 ))
         return outcomes
+
+    def missing_estimates_page(self, analyses: tuple[str, ...] | list[str] = (), after: str | None = None, limit: int = 200) -> dict[str, Any]:
+        """`GET /internal-api/puzzle-difficulty-estimates/missing`: puzzles whose current picture has no estimate yet,
+        each with its `label` (or None) and the current picture's analyses of `analyses` inline."""
+        params: dict[str, Any] = {"limit": limit}
+        if analyses:
+            params["analyses"] = ",".join(analyses)
+        if after:
+            params["after"] = after
+        data = self._request("GET", "/internal-api/puzzle-difficulty-estimates/missing", params=params).json()
+        return {"puzzles": list(data.get("puzzles") or []), "nextCursor": data.get("nextCursor")}
+
+    def iter_missing_estimates(self, analyses: tuple[str, ...] | list[str] = (), limit: int = 200) -> Iterator[dict[str, Any]]:
+        after = None
+        while True:
+            page = self.missing_estimates_page(analyses, after=after, limit=limit)
+            yield from page["puzzles"]
+            after = page["nextCursor"]
+            if not after:
+                return
 
     def record_difficulty_model(self, record: DifficultyModelRecord) -> dict[str, Any]:
         """`201` with the stored record (`id`, `receivedAt`, ...) - it becomes the current one. 422 = invalid fields."""

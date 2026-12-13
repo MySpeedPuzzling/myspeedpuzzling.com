@@ -8,7 +8,8 @@ namespace SpeedPuzzling\Web\Value;
  * What became of one item of `PUT /internal-api/puzzle-difficulty-estimates`: `stored`, `stale_fingerprint` (made
  * from another picture than the puzzle's current one - `currentFingerprint` says which, null when the puzzle has no
  * image), `hidden` (a secret puzzle or picture - `hide_until` / `hide_image_until` ahead: never an estimate),
- * `unknown_puzzle` or `invalid` (`errors` by field).
+ * `unknown_puzzle`, `already_estimated` (sent `onlyIfMissing` and the puzzle has an estimate of this picture already -
+ * kept as it is) or `invalid` (`errors` by field).
  */
 final readonly class PuzzleDifficultyEstimateOutcome
 {
@@ -20,10 +21,12 @@ final readonly class PuzzleDifficultyEstimateOutcome
 
     public const string UNKNOWN_PUZZLE = 'unknown_puzzle';
 
+    public const string ALREADY_ESTIMATED = 'already_estimated';
+
     public const string INVALID = 'invalid';
 
     /** @var list<string> */
-    public const array STATUSES = [self::STORED, self::STALE_FINGERPRINT, self::HIDDEN, self::UNKNOWN_PUZZLE, self::INVALID];
+    public const array STATUSES = [self::STORED, self::STALE_FINGERPRINT, self::HIDDEN, self::UNKNOWN_PUZZLE, self::ALREADY_ESTIMATED, self::INVALID];
 
     /**
      * @param array<string, string> $errors
@@ -60,6 +63,11 @@ final readonly class PuzzleDifficultyEstimateOutcome
     public static function unknownPuzzle(): self
     {
         return new self(self::UNKNOWN_PUZZLE, 'No such puzzle.');
+    }
+
+    public static function alreadyEstimated(): self
+    {
+        return new self(self::ALREADY_ESTIMATED, 'The puzzle has an estimate of this picture already - kept, nothing was stored (onlyIfMissing).');
     }
 
     /**

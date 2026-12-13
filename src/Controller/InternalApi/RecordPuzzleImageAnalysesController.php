@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 use SpeedPuzzling\Web\EventSubscriber\InternalApiAuditSubscriber;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleImageAnalysis;
 use SpeedPuzzling\Web\Message\RecordPuzzleImageAnalyses;
+use SpeedPuzzling\Web\Security\InternalApiAuthenticator;
 use SpeedPuzzling\Web\Value\PuzzleImageAnalysisInput;
 use SpeedPuzzling\Web\Value\PuzzleImageAnalysisOutcome;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,6 +22,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * `{"items": [{puzzleId, analyzer, analyzerVersion, imageFingerprint, analyzedAt?, result}]}`, each item like the PUT.
  * One transaction; a refused item never fails the others: the answer lists every item's outcome in order - `stored`,
  * `stale_fingerprint`, `not_found` or `invalid` (with `errors`). A body that is no such list at all is a 422.
+ *
+ * The image pipeline's scoped token (INTERNAL_API_VISION_TOKEN) may store only InternalApiAuthenticator::
+ * VISION_ANALYZERS - any other analyzer is that item's `invalid` outcome.
  *
  * The audit log gets the counts per outcome, never the payloads.
  */
@@ -51,6 +55,8 @@ final class RecordPuzzleImageAnalysesController extends AbstractController
             ]);
         }
 
+        $vision = $this->getUser()?->getUserIdentifier() === InternalApiAuthenticator::VISION_USER_IDENTIFIER;
+
         /** @var array<int, PuzzleImageAnalysisInput> $valid */
         $valid = [];
         /** @var array<int, PuzzleImageAnalysisOutcome> $outcomes */
@@ -58,7 +64,13 @@ final class RecordPuzzleImageAnalysesController extends AbstractController
 
         foreach ($items as $index => $item) {
             try {
-                $valid[$index] = PuzzleImageAnalysisInput::fromItem($item);
+                $input = PuzzleImageAnalysisInput::fromItem($item);
+
+                if ($vision && in_array($input->analyzer->value, InternalApiAuthenticator::VISION_ANALYZERS, true) === false) {
+                    throw new InvalidPuzzleImageAnalysis(['analyzer' => sprintf('this token may store only %s.', implode(', ', InternalApiAuthenticator::VISION_ANALYZERS))]);
+                }
+
+                $valid[$index] = $input;
             } catch (InvalidPuzzleImageAnalysis $exception) {
                 $outcomes[$index] = PuzzleImageAnalysisOutcome::invalid($exception->getMessage(), $exception->errors);
             }

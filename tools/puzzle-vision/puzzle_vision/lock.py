@@ -39,11 +39,36 @@ def parse_memory_pressure(output: str) -> int | None:
     return None
 
 
+CGROUP_DIR = Path("/sys/fs/cgroup")
+
+
+def cgroup_free_percent(cgroup_dir: Path = CGROUP_DIR) -> int | None:
+    """Free share of a Linux container's memory limit (cgroup v2), None without a limit. Used = memory.current minus
+    the reclaimable inactive file cache (what `docker stats` shows) - reading cached images and the model file must not
+    look like memory pressure."""
+    try:
+        limit = (cgroup_dir / "memory.max").read_text().strip()
+        if not limit.isdigit():
+            return None
+        current = int((cgroup_dir / "memory.current").read_text().strip())
+        inactive = 0
+        for line in (cgroup_dir / "memory.stat").read_text().splitlines():
+            key, _, value = line.partition(" ")
+            if key == "inactive_file" and value.strip().isdigit():
+                inactive = int(value)
+    except (OSError, ValueError):
+        return None
+    used = max(0, current - inactive)
+    return max(0, min(100, round(100 * (1 - used / max(1, int(limit))))))
+
+
 def free_memory_percent(run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> int:
     try:
         out = run(["memory_pressure"], capture_output=True, text=True, check=False).stdout
     except FileNotFoundError:
-        return 100  # not a Mac (tests on Linux) - nothing to measure
+        # not a Mac: a container's own limit (lily), else nothing to measure (tests on Linux)
+        value = cgroup_free_percent()
+        return 100 if value is None else value
     value = parse_memory_pressure(out or "")
     return 100 if value is None else value
 

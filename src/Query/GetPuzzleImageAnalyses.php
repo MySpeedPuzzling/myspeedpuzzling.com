@@ -41,19 +41,21 @@ readonly final class GetPuzzleImageAnalyses
      * puzzle's present picture from one of an older picture; pass $onlyCurrent to get the current ones only.
      *
      * @param list<string> $puzzleIds
+     * @param null|list<ImageAnalyzer> $analyzers only these analyzers' rows (null = all)
      *
      * @return array<string, array<string, PuzzleImageAnalysisResult>>
      */
-    public function forPuzzles(array $puzzleIds, bool $onlyCurrent = false): array
+    public function forPuzzles(array $puzzleIds, bool $onlyCurrent = false, null|array $analyzers = null): array
     {
         $puzzleIds = array_values(array_unique(array_map(strtolower(...), array_filter($puzzleIds, Uuid::isValid(...)))));
 
-        if ($puzzleIds === []) {
+        if ($puzzleIds === [] || $analyzers === []) {
             return [];
         }
 
         $current = self::sqlCurrent();
         $onlyCurrentCondition = $onlyCurrent ? "AND {$current}" : '';
+        $analyzerCondition = $analyzers !== null ? 'AND a.analyzer IN (:analyzers)' : '';
 
         $rows = $this->database->executeQuery(
             <<<SQL
@@ -72,14 +74,17 @@ WHERE a.puzzle_id IN (:puzzleIds)
     AND (p.hide_until IS NULL OR p.hide_until <= :now)
     AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now)
     {$onlyCurrentCondition}
+    {$analyzerCondition}
 ORDER BY a.puzzle_id, a.analyzer
 SQL,
             [
                 'puzzleIds' => $puzzleIds,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+                'analyzers' => array_map(static fn (ImageAnalyzer $analyzer): string => $analyzer->value, $analyzers ?? []),
             ],
             [
                 'puzzleIds' => ArrayParameterType::STRING,
+                'analyzers' => ArrayParameterType::STRING,
             ],
         )->fetchAllAssociative();
 

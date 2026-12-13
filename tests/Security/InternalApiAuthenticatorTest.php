@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Tests\Security;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Controller\InternalApi\ListPuzzleImagesController;
+use SpeedPuzzling\Web\Controller\InternalApi\RecordPuzzleDifficultyEstimateModelController;
+use SpeedPuzzling\Web\Controller\InternalApi\RecordPuzzleDifficultyEstimatesController;
 use SpeedPuzzling\Web\Security\InternalApiAuthenticator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -183,6 +186,59 @@ final class InternalApiAuthenticatorTest extends TestCase
         self::assertSame(InternalApiAuthenticator::AI_USER_IDENTIFIER, $user->getUserIdentifier());
     }
 
+    public function testVisionTokenIsAcceptedOnItsRoutesOnly(): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '', 'vision-token', '10.200.120.0/24');
+
+        $request = $this->createRequestWithAuthHeader('Bearer vision-token', '/internal-api/puzzle-difficulty-estimates', '10.200.120.7', 'PUT');
+        $request->attributes->set('_controller', RecordPuzzleDifficultyEstimatesController::class);
+        self::assertTrue($authenticator->supports($request));
+        self::assertSame(InternalApiAuthenticator::VISION_USER_IDENTIFIER, $authenticator->authenticate($request)->getUser()->getUserIdentifier());
+
+        $invoke = $this->createRequestWithAuthHeader('Bearer vision-token', '/internal-api/puzzle-images', '10.200.120.7');
+        $invoke->attributes->set('_controller', ListPuzzleImagesController::class . '::__invoke');
+        self::assertSame(InternalApiAuthenticator::VISION_USER_IDENTIFIER, $authenticator->authenticate($invoke)->getUser()->getUserIdentifier());
+    }
+
+    /**
+     * @return iterable<string, array{null|string, string, string}>
+     */
+    public static function refusedVisionRequests(): iterable
+    {
+        yield 'model record write' => [RecordPuzzleDifficultyEstimateModelController::class, 'POST', '10.200.120.7'];
+        yield 'right controller, wrong method' => [RecordPuzzleDifficultyEstimatesController::class, 'GET', '10.200.120.7'];
+        yield 'unrouted' => [null, 'GET', '10.200.120.7'];
+        yield 'from outside the network' => [RecordPuzzleDifficultyEstimatesController::class, 'PUT', '203.0.113.7'];
+    }
+
+    #[DataProvider('refusedVisionRequests')]
+    public function testVisionTokenIsRefusedElsewhere(null|string $controller, string $method, string $peer): void
+    {
+        $authenticator = new InternalApiAuthenticator('main-token', 'ai-token', '', 'vision-token', '10.200.120.0/24');
+        $request = $this->createRequestWithAuthHeader('Bearer vision-token', '/internal-api/x', $peer, $method);
+
+        if ($controller !== null) {
+            $request->attributes->set('_controller', $controller);
+        }
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+
+        $authenticator->authenticate($request);
+    }
+
+    public function testVisionTokenAloneKeepsTheFirewallOpenButAnEmptyOneNeverMatches(): void
+    {
+        self::assertTrue((new InternalApiAuthenticator('', '', '', 'vision-token'))->supports($this->createRequestWithAuthHeader('Bearer x')));
+
+        $authenticator = new InternalApiAuthenticator('main-token');
+        $request = $this->createRequestWithAuthHeader('Bearer ', '/internal-api/puzzle-images');
+        $request->attributes->set('_controller', ListPuzzleImagesController::class);
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+
+        $authenticator->authenticate($request);
+    }
+
     public function testOnAuthenticationFailureReturns401Json(): void
     {
         $authenticator = new InternalApiAuthenticator('secret-token');
@@ -197,9 +253,9 @@ final class InternalApiAuthenticatorTest extends TestCase
         );
     }
 
-    private function createRequestWithAuthHeader(string $authorization, string $path = '/internal-api/whatever', string $peer = '127.0.0.1'): Request
+    private function createRequestWithAuthHeader(string $authorization, string $path = '/internal-api/whatever', string $peer = '127.0.0.1', string $method = 'GET'): Request
     {
-        $request = Request::create($path, server: ['REMOTE_ADDR' => $peer]);
+        $request = Request::create($path, $method, server: ['REMOTE_ADDR' => $peer]);
         $request->headers->set('Authorization', $authorization);
 
         return $request;

@@ -18,6 +18,12 @@ from typing import Callable
 DEFAULT_BASE_URL = "https://myspeedpuzzling.com"
 KEYCHAIN_SERVICE = "msp-internal-api"
 TOKEN_ENV = "MSP_INTERNAL_API_TOKEN"
+# lily (image-pipeline.md "lily"): the app inside the box, by its internal name - with the public host forwarded, as
+# the msp-ai jobs call it. The token then comes from TOKEN_ENV only (token_provider_for).
+BASE_URL_ENV = "MSP_BASE_URL"
+FORWARDED_HOST_ENV = "MSP_FORWARDED_HOST"
+# A fixed worker name in a container (its hostname is a new id every run): `<this>-<profile>`
+WORKER_HOST_ENV = "PUZZLE_VISION_HOST"
 
 
 class TokenMissing(RuntimeError):
@@ -99,8 +105,19 @@ class Settings:
         return worker_id(self.profile_name)
 
 
+def default_base_url() -> str:
+    return os.environ.get(BASE_URL_ENV, "").strip() or DEFAULT_BASE_URL
+
+
+def forwarded_headers() -> dict[str, str]:
+    """Host + X-Forwarded-* of the public site when the API is called inside the box (MSP_FORWARDED_HOST), else none."""
+    host = os.environ.get(FORWARDED_HOST_ENV, "").strip()
+    return {"Host": host, "X-Forwarded-Proto": "https", "X-Forwarded-Host": host} if host else {}
+
+
 def worker_id(profile_name: str, hostname: str | None = None) -> str:
-    """`<hostname>-<profile>`, at most 64 characters (the claim API's limit)."""
-    host = (hostname or socket.gethostname()).split(".", 1)[0].lower() or "mac"
+    """`<hostname>-<profile>` (the hostname from PUZZLE_VISION_HOST when set - a container's changes every run), at
+    most 64 characters (the claim API's limit)."""
+    host = (hostname or os.environ.get(WORKER_HOST_ENV, "").strip() or socket.gethostname()).split(".", 1)[0].lower() or "mac"
     wid = f"{host}-{profile_name}"
     return wid[-64:]

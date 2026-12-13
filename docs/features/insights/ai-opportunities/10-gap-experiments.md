@@ -74,6 +74,12 @@ Strongest inputs: picture estimate, brand, the predicted time, difficulty, the t
   the 1,236 need the prediction to wait ~1 minute for lily's picture (visible: the recap card appears a moment later).
 - Picture changes (admin edit, change request, merge, revert) already re-run every analyzer: a new picture always gets a
   new file name → new fingerprint → every analysis stale (`PuzzleImageFingerprint`).
+- **Built (Jan 2026-12-12: in the background, players never wait)**: lily embeds new / changed pictures every 10
+  minutes (`tools/puzzle-vision` profile `lily`, lily.srv `apps/msp-vision`) and pushes the fallback model's estimate
+  of every puzzle without one of its current picture (`derive --quick-fallback`: the nightly fit and push guards,
+  only-if-missing - never replaces the model of record's; runbook `image-pipeline.md` §7a). It reaches the ~420 a month
+  added after the puzzle; the 1,236 added together with it keep the brand guess (the add flow does not wait). Picture-
+  only display stays behind `ImageEstimateGate` (the fallback generation is not measured yet).
 
 ### E6 - first tries: learnable headroom per slice, with new signals - **at the limit**
 257k first tries with a stored candidate v7 prediction; LightGBM trained before 2026-09-15, tested from 2026-10-15 (29,895).
@@ -109,6 +115,6 @@ Jan 2026-12-12: a rough estimate with a guest says why ("… is a guest, so we h
 sharper with every result you add together") - being built.
 
 ## Next, in order
-1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow); the lily quick-fallback profile is being built.
+1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
 3. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

@@ -1,5 +1,7 @@
 """`describe` 1.1.0: how sure the model was of every closed-list choice, read from the recorded top tokens."""
 
+import pytest
+
 from puzzle_vision.stages import describe as ds
 
 # A toy tokenizer: a token id is an index into this list, decoding joins the pieces.
@@ -58,7 +60,7 @@ def test_the_payload_keeps_the_probabilities_beside_the_answer_but_parity_ignore
 
 
 def test_the_recorder_passes_the_constrained_logits_through_and_keeps_the_top_tokens():
-    import mlx.core as mx
+    mx = pytest.importorskip("mlx.core", reason="the Mac model stack (`uv sync --extra ml`)")
 
     inner = lambda ids, logits: logits + mx.array([[0.0, -mx.inf, 0.0, 0.0]])  # noqa: E731 - token 1 not allowed
     rec = ds.ChoiceRecorder(inner, top_k=2)

@@ -655,6 +655,12 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 **Value:** the UTC day (`Y-m-d`) both apps became public; empty, invalid or in the future = not public. **Set it on launch day** on lily (`docs/features/mobile-apps/store/launch-plan.md`).
 **Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
 
+## Store numbers (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_REPORTS_BUCKET`, `APP_STORE_PROVIDER_TOKEN`)
+
+**Where:** `AppStoreReports`, `GooglePlayReports` (`config/services.php`, default empty), read by the daily `myspeedpuzzling:import-store-statistics`.
+**Value:** `APP_STORE_CONNECT_KEY_ID` + `_ISSUER_ID` + `_PRIVATE_KEY` (a "Sales and Reports" key) switch the App Store on, `GOOGLE_PLAY_REPORTS_BUCKET` Google Play (with the billing's service account). Empty = that store is skipped ("not configured"). `APP_STORE_PROVIDER_TOKEN` is the `pt` of our App Store links (`StoreLinks`): without it Apple ignores the campaign.
+**How to get them:** `docs/features/activity-analytics.md` "Store numbers". Credentials, not a rollout switch - they stay.
+
 ## Display image preset (`DISPLAY_IMAGE_PRESET` = configuration, no flag)
 
 - **Feature:** the pictures of timer screens and stream overlays (competition toolkit D7, `docs/features/competitions-management/displays.md`, design `toolkit/D-displays-overlays.md` §10.2) are served through imgproxy with a preset sized for a 1920 × 1080 screen

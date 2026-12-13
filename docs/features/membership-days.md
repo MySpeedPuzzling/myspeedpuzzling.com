@@ -15,6 +15,7 @@ by the daily cron `myspeedpuzzling:record-membership-days` (`RecordMembershipDay
 | `paid` | a subscription ran (Stripe or an app store: `COALESCE(ends_at, billing_period_ends_at)` reached into the day) |
 | `trial` | the free trial ran (`trial_started_at` … `trial_ends_at` overlaps the day) |
 | `granted` | `granted_until` beyond the trial reached into the day (gift voucher, referral reward, admin grant) |
+| `billed_by` | who billed a paid day: `stripe`, `app_store`, `google_play` (2026-12-13); null = not paid, a store's test purchase (sandbox), or an older day |
 | `recorded_at` | when the row was written |
 
 Raw facts only, never a decision like "counts for the season": those rules are not settled (Leaderboards redesign,

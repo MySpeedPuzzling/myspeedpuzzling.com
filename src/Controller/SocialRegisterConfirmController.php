@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Security\GoogleLoginAuthenticator;
 use SpeedPuzzling\Web\Security\MicrosoftLoginAuthenticator;
 use SpeedPuzzling\Web\Security\UserAccountProvider;
 use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
+use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Value\ParkedSocialRegistration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -130,6 +131,7 @@ final class SocialRegisterConfirmController extends AbstractController
                 timezone: is_string($timezone) ? $timezone : null,
                 // `??`: a profile parked by the previous release (blue-green deploy) has no such property yet
                 appleRefreshToken: $parked->profile->appleRefreshToken ?? null, // @phpstan-ignore nullCoalesce.unnecessary (unset in a profile the previous release parked)
+                device: ClientDevice::fromRequest($request),
             ));
         } catch (HandlerFailedException $exception) {
             $reason = $exception->getPrevious();

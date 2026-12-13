@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\RegisterUser;
 use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
 use SpeedPuzzling\Web\Security\LoginFormAuthenticator;
 use SpeedPuzzling\Web\Security\UserAccountProvider;
+use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -81,6 +82,7 @@ final class RegisterController extends AbstractController
                         newsletter: $data->newsletter,
                         termsAccepted: $data->termsAccepted,
                         timezone: $data->timezone,
+                        device: ClientDevice::fromRequest($request),
                     ),
                 );
             } catch (HandlerFailedException $exception) {

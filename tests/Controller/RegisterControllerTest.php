@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Value\ClientDevice;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -54,6 +55,7 @@ final class RegisterControllerTest extends WebTestCase
         $player = $browser->getContainer()->get(PlayerRepository::class)->findByUserId($userId);
         self::assertNotNull($player);
         self::assertFalse($player->newsletterEnabled, 'No newsletter without the ticked box');
+        self::assertSame(ClientDevice::WebComputer, $player->registeredFrom);
 
         // The verification mail goes out - and carries nothing but the verification link
         $messages = self::getMailerMessages();

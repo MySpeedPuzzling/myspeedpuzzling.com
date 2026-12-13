@@ -238,6 +238,15 @@
 
 .ev-round-row-remove {
     grid-area: remove;
+
+    // Exactly its 44 px column - Bootstrap's padding made it wider and it stuck out on a phone
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        padding: 0;
+    }
 }
 
 .ev-round-row-alert {

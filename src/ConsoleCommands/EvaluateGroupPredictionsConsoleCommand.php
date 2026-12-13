@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use SpeedPuzzling\Web\Message\EvaluateGroupPredictions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionEvaluator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PeakMemory;
 use SpeedPuzzling\Web\Value\GroupModelParameters;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -44,6 +45,8 @@ final class EvaluateGroupPredictionsConsoleCommand extends Command
         $this->addOption('off', null, InputOption::VALUE_REQUIRED, 'Parts to switch off in every variant, comma separated: ' . implode(', ', GroupModelParameters::PARTS));
         $this->addOption('variant', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'v1, v2 (every v2 part on) or shipped (v2 without the killed parts), each optionally followed by -<part>… (v2-puzzle); several allowed', [GroupPredictionEvaluator::SHIPPED]);
         $this->addOption('ablation', null, InputOption::VALUE_NONE, 'The variants v1, v2 and v2 without each of its parts');
+        $this->addOption('v3-ablation', null, InputOption::VALUE_NONE, 'The variants shipped (v2), v3 and v3 without each of its parts (model v3)');
+        $this->addOption('compare', null, InputOption::VALUE_NONE, 'Only the comparison of the variants (typical miss %, hits) - no per-variant tables');
         $this->addOption('live', null, InputOption::VALUE_NONE, "Compare with v1's stored live rows on the same results");
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Print the numbers as JSON');
     }
@@ -77,6 +80,10 @@ final class EvaluateGroupPredictionsConsoleCommand extends Command
             $variants = ['v1', 'v2', ...array_map(static fn (string $part): string => 'v2-' . $part, GroupModelParameters::V2_PARTS)];
         }
 
+        if ($input->getOption('v3-ablation') === true) {
+            $variants = [GroupPredictionEvaluator::SHIPPED, 'v3', ...array_map(static fn (string $part): string => 'v3-' . $part, array_values(array_diff(GroupModelParameters::V3_PARTS, GroupPredictionModel::V3_KILLED_PARTS)))];
+        }
+
         foreach ($variants as $variant) {
             try {
                 GroupPredictionEvaluator::variant($variant);
@@ -96,6 +103,14 @@ final class EvaluateGroupPredictionsConsoleCommand extends Command
         }
 
         foreach ($result['splits'] as $cut => $byVariant) {
+            if (count($byVariant) > 1) {
+                self::compare($io, $cut, $byVariant);
+            }
+
+            if ($input->getOption('compare') === true) {
+                continue;
+            }
+
             foreach ($byVariant as $variant => $evaluation) {
                 $io->title(sprintf('Pair/team model %s fitted before %s%s', $variant, $cut, $off !== [] ? ' without ' . implode(', ', $off) : ''));
                 $io->table(['group', 'n', 'model', 'bias', 'rule alone', '50 % / 80 % hits', 'width 50 %', 'reference n', 'reference vs model', 'reference hits'], array_map(
@@ -147,6 +162,44 @@ final class EvaluateGroupPredictionsConsoleCommand extends Command
         $io->writeln(sprintf('Peak memory: %s MB resident, %d MB PHP; load %.1f s, fit and score %.1f s', $memory['resident_peak_mb'] ?? '-', $memory['php_peak_mb'], $result['seconds']['load'], $result['seconds']['fit_and_score']));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The variants side by side on the slices every variant shares: the typical miss (e^error − 1, error = mean
+     * |ln actual ÷ predicted|), its change against the first variant, the 50 % / 80 % hits.
+     *
+     * @param array<string, array{parameters: array<string, mixed>, groups: array<string, array<string, null|int|float>>, reliability: array<string, array<string, null|int|float>>, live: array<string, array<string, null|int|float>>}> $byVariant
+     */
+    private static function compare(SymfonyStyle $io, string $cut, array $byVariant): void
+    {
+        $variants = array_keys($byVariant);
+        $first = $byVariant[$variants[0]]['groups'];
+        $slices = array_values(array_filter(array_keys($first), static fn (string $group): bool => !str_contains($group, ': ') || preg_match('/^(first|repeats): (unknown members|size|own earlier time)/', $group) === 1));
+        $rows = [];
+
+        foreach ($slices as $slice) {
+            $row = [$slice, $first[$slice]['rows']];
+            $base = (float) $first[$slice]['error'];
+
+            foreach ($variants as $index => $variant) {
+                $numbers = $byVariant[$variant]['groups'][$slice] ?? null;
+
+                if ($numbers === null) {
+                    $row[] = '-';
+
+                    continue;
+                }
+
+                $error = (float) $numbers['error'];
+                $change = $index > 0 && $base > 0 ? sprintf(' (%+.1f %%)', (exp($error) - 1) / (exp($base) - 1) * 100 - 100) : '';
+                $row[] = sprintf('%.1f %%%s · %s / %s', (exp($error) - 1) * 100, $change, self::percent($numbers['window50Hit']), self::percent($numbers['window80Hit']));
+            }
+
+            $rows[] = $row;
+        }
+
+        $io->title(sprintf('Typical miss (e^error − 1) · 50 %% / 80 %% hits, fitted before %s', $cut));
+        $io->table(['slice', 'n', ...$variants], $rows);
     }
 
     private static function date(mixed $value, string $name): null|DateTimeImmutable

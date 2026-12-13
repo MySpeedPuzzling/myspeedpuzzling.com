@@ -101,6 +101,9 @@ brand-new players (~1,000 first tries a month) and unknown sizes - small.
 ### E7 - pairs/teams: interactions - **−1.9 % with explicit terms → team v3 candidate being built**
 Interactions (difficulty × size 3 / 4+, picture × 4+, guests × first try, pieces × 4+, event × 4+, results together,
 a long pause) + a brand × size offset: 13.1 % → 12.9 % (−1.9 %); first 14.3 → 14.0, guest 15.9 → 15.6, 4+ 16.9 → 16.4.
+Built 2026-12-13 as the side-by-side pair/team model v3 (`docs/features/pair-team-predictions/README.md` "Model v3"):
+on honest cuts −2.1 % (2026-09-01) / −1.8 % (2026-10-01), hits as v2's (its windows move with the centre); results together, a long pause, k = 0 and
+the members' solo volume were killed by the ablation; repeats after the own earlier time stay v2's.
 
 ### E8 - guests: precise once the line-up has history; say why when it has not (90 days, group v2)
 

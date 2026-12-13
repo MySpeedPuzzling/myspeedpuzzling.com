@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\PuzzleIntelligence\Group;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Query\GetGroupMemberSoloCounts;
 use SpeedPuzzling\Web\Query\GetGroupPredictionResults;
 use SpeedPuzzling\Web\Query\GetGroupPuzzleFirstAttempts;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PaceHistoryReadiness;
@@ -14,7 +15,8 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PaceTimelineLoader;
 /**
  * Loads every pair/team result with its as-of inputs (GroupResultSet): the members' paces and drift before the solve
  * (the pace history with its rows' drift - PaceTimeline::paceBefore(), directRowBefore()) and the puzzle's shown
- * difficulty before it (GroupDifficultyTimeline). Three statements, two through a cursor; the pace history and the
+ * difficulty before it (GroupDifficultyTimeline), and model v3's members' solo volume (GetGroupMemberSoloCounts). Four
+ * statements, two through a cursor; the pace history and the
  * puzzles' index events are released before it returns. Nothing before the pace history is built (an empty set).
  */
 readonly final class GroupResultSetLoader
@@ -24,6 +26,7 @@ readonly final class GroupResultSetLoader
         private GetGroupPuzzleFirstAttempts $getGroupPuzzleFirstAttempts,
         private PaceTimelineLoader $paceTimelineLoader,
         private PaceHistoryReadiness $paceHistoryReadiness,
+        private GetGroupMemberSoloCounts $getGroupMemberSoloCounts,
     ) {
     }
 
@@ -53,6 +56,9 @@ readonly final class GroupResultSetLoader
         $teams = [];
         $puzzles = [];
         $players = [];
+        $brands = [];
+        // Model v3's members' solo volume, released when the set is built
+        $soloCounts = $this->getGroupMemberSoloCounts->byTime();
 
         foreach ($this->getGroupPredictionResults->rows($now) as $row) {
             /** @var list<null|string> $members */
@@ -102,11 +108,19 @@ readonly final class GroupResultSetLoader
                 default => 0,
             };
             $set->fingerprint[] = GroupPredictionModel::fingerprint($row['team_id'], $row['puzzle_id'], $pieces, $solved, $first, $unboxed, $secret);
+            // Model v3's inputs
+            $set->brand[] = $row['brand_id'] !== null ? $brands[$row['brand_id']] ??= count($brands) : -1;
+            [$soloMin, $soloMax, $soloNone] = $soloCounts[$row['id']] ?? [0, 0, 0];
+            $set->soloMin[] = $soloMin;
+            $set->soloMax[] = $soloMax;
+            $set->soloNone[] = $soloNone;
         }
 
         $set->teamIds = array_map(strval(...), array_keys($teams));
         $set->playerIds = array_map(strval(...), array_keys($players));
         $set->puzzleIds = array_map(strval(...), array_keys($puzzles));
+        $set->brandIds = array_map(strval(...), array_keys($brands));
+        unset($soloCounts);
 
         return [$set, $timeline, $difficulty];
     }

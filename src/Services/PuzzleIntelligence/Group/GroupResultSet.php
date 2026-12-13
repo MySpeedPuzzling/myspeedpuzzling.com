@@ -71,6 +71,21 @@ final class GroupResultSet
     public array $playerIds = [];
     /** @var list<string> the puzzles' ids by their number */
     public array $puzzleIds = [];
+    /**
+     * Model v3's own inputs (GroupCorrection) - optional: a set without them (an older test set) replays v2 the same,
+     * v3's terms read 0 / no brand.
+     *
+     * @var list<int> the puzzle's brand, numbered (-1 = none)
+     */
+    public array $brand = [];
+    /** @var list<string> the brands' ids by their number */
+    public array $brandIds = [];
+    /** @var list<int> the fewest solo results a registered member had before the result (strictly, by the as-of tuple) */
+    public array $soloMin = [];
+    /** @var list<int> the most */
+    public array $soloMax = [];
+    /** @var list<int> registered members without any solo result before it */
+    public array $soloNone = [];
 
     public function count(): int
     {
@@ -87,6 +102,23 @@ final class GroupResultSet
         $end = $this->memberStart[$i + 1] ?? count($this->memberPlayers);
 
         return array_slice($this->memberPlayers, $this->memberStart[$i], $end - $this->memberStart[$i]);
+    }
+
+    /**
+     * Members without a player account (unknown members also count players without a pace)
+     */
+    public function guests(int $i): int
+    {
+        $end = $this->memberStart[$i + 1] ?? count($this->memberPlayers);
+
+        return $this->members[$i] - ($end - $this->memberStart[$i]);
+    }
+
+    public function brandIdOf(int $i): null|string
+    {
+        $brand = $this->brand[$i] ?? -1;
+
+        return $brand >= 0 ? $this->brandIds[$brand] ?? null : null;
     }
 
     public function isPredictable(int $i): bool

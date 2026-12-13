@@ -21,6 +21,8 @@ use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
  * solo or in any pair/team, every logged time of it (with or without seconds, suspicious or not: they have seen the
  * puzzle) - as [solved, tracked] epoch seconds, null for a guest or a member who never logged it.
  * GroupResultSetLoader::knowers() counts who of them solved it strictly before the result.
+ *
+ * Model v3 (GroupCorrection): the puzzle's brand (the members' solo volume: GetGroupMemberSoloCounts).
  */
 readonly final class GetGroupPredictionResults
 {
@@ -30,14 +32,14 @@ readonly final class GetGroupPredictionResults
     }
 
     /**
-     * @return iterable<array{id: string, team_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, first_attempt: bool|int|string, unboxed: bool|int|string, secret: bool|int|string, competition: bool|int|string, solved_ts: float|int|string, tracked_ts: float|int|string, members: string, member_first: string, image_log: null|float|string}>
+     * @return iterable<array{id: string, team_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, first_attempt: bool|int|string, unboxed: bool|int|string, secret: bool|int|string, competition: bool|int|string, solved_ts: float|int|string, tracked_ts: float|int|string, members: string, member_first: string, image_log: null|float|string, brand_id: null|string}>
      */
     public function rows(DateTimeImmutable $now): iterable
     {
         $notSecret = StatisticalInputsSql::NOT_SECRET;
         $fingerprint = PuzzleImageFingerprint::sql('p.image');
 
-        /** @var iterable<array{id: string, team_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, first_attempt: bool|int|string, unboxed: bool|int|string, secret: bool|int|string, competition: bool|int|string, solved_ts: float|int|string, tracked_ts: float|int|string, members: string, member_first: string, image_log: null|float|string}> $rows */
+        /** @var iterable<array{id: string, team_id: string, puzzle_id: string, pieces_count: int|string, seconds_to_solve: int|string, first_attempt: bool|int|string, unboxed: bool|int|string, secret: bool|int|string, competition: bool|int|string, solved_ts: float|int|string, tracked_ts: float|int|string, members: string, member_first: string, image_log: null|float|string, brand_id: null|string}> $rows */
         $rows = CursorRows::iterate($this->connection, "
             WITH team_members AS MATERIALIZED (
                 SELECT m.team_id, json_agg(m.player_id ORDER BY m.member_key) AS members
@@ -89,7 +91,8 @@ readonly final class GetGroupPredictionResults
                 EXTRACT(EPOCH FROM pst.tracked_at) AS tracked_ts,
                 tm.members,
                 tpf.member_first,
-                img.log_difficulty AS image_log
+                img.log_difficulty AS image_log,
+                p.manufacturer_id AS brand_id
             FROM puzzle_solving_time pst
             JOIN team_members tm ON tm.team_id = pst.puzzling_team_id
             JOIN team_puzzle_first tpf ON tpf.team_id = pst.puzzling_team_id AND tpf.puzzle_id = pst.puzzle_id

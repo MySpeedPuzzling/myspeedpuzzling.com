@@ -15,7 +15,8 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionModelParametersProvi
  * The pair/team model's daily job (`myspeedpuzzling:fit-group-prediction-model`, its own process - nothing of it runs in
  * the shown model's jobs or on the add-time path): every pair/team result loaded once (GroupResultSetLoader), then for
  * every model version side by side (GroupPredictionModel::VERSIONS - v1 keeps being written until a later step switches;
- * v2 without its killed parts):
+ * v2 without its killed parts; v3 = v2 × e^(correction), built on this run's v2 fit, rows of predictor `group` only -
+ * docs/features/pair-team-predictions/README.md "Model v3"):
  * 1. with rows on: the times without rows of the version (or with a changed fingerprint) predicted with **yesterday's**
  *    fit of the version, which has not seen the ones added since - those are the live, out-of-sample rows;
  * 2. the version refitted on everything (group_prediction_fit, a row per version);
@@ -78,7 +79,10 @@ readonly final class GroupModelRecalculator
         $fitted = [];
 
         foreach (GroupPredictionModel::VERSIONS as $version) {
-            $parameters = $this->model->fit($set, (float) $now->getTimestamp(), $tau, self::partsOff($version), $version);
+            // v3 = v2 corrected: on top of v2's fit of this run (the same base - not fitted twice)
+            $parameters = $version >= 3 && isset($fitted[2])
+                ? $this->model->correctFrom($set, (float) $now->getTimestamp(), $fitted[2], self::partsOff($version))
+                : $this->model->fit($set, (float) $now->getTimestamp(), $tau, self::partsOff($version), $version);
             $fitted[$version] = $parameters;
             $fit = $fits[$version] ?? null;
 
@@ -114,6 +118,12 @@ readonly final class GroupModelRecalculator
 
         $newest = $fitted[GroupPredictionModel::MODEL_VERSION];
 
+        foreach ($fitted[3]->summary as $key => $value) {
+            if (str_starts_with($key, 'correction')) {
+                $summary['v3_' . $key] = $value;
+            }
+        }
+
         return $summary + $newest->summary + [
             'times_written' => $written,
             'times_forgotten' => $forgotten,
@@ -124,12 +134,16 @@ readonly final class GroupModelRecalculator
     }
 
     /**
-     * v1 as it was; the newest version without the parts its evaluation killed.
+     * v1 as it was; v2 without the parts its evaluation killed; v3 = that v2 corrected, without v3's killed parts.
      *
      * @return list<string>
      */
     public static function partsOff(int $version): array
     {
-        return $version >= 2 ? GroupPredictionModel::KILLED_PARTS : [];
+        return match (true) {
+            $version >= 3 => [...GroupPredictionModel::KILLED_PARTS, ...GroupPredictionModel::V3_KILLED_PARTS],
+            $version >= 2 => GroupPredictionModel::KILLED_PARTS,
+            default => [],
+        };
     }
 }

@@ -101,9 +101,10 @@ centres; `correctionInputs()` walks them in solve order (the team residual from 
 with the brand × size offsets (≥ 20 results each). Stored in the v3 fit's JSON (`group_prediction_fit` row 3,
 `correction`) - no migration. `replay()` applies it after `predictRow()`: v3 has a centre exactly where v2 has one.
 
-**Inputs.** `GetGroupPredictionResults` gained the puzzle's brand and, per result, the registered members' solo results
-strictly before it (fewest, most, how many had none) - one window count over each member's solo and pair/team results,
-a pair/team result first on the same tuple. `GroupResultSet::$brand` / `$soloMin` / `$soloMax` / `$soloNone` are
+**Inputs.** `GetGroupPredictionResults` gained the puzzle's brand; `GetGroupMemberSoloCounts` (one more statement of
+the loader, ~1 s) gives per result the registered members' solo results strictly before it (fewest, most, how many had
+none) - one window count over each member's solo and pair/team results, a pair/team result first on the same tuple. Its
+own statement on purpose: joined into the results cursor, the planner picked a nested loop over two CTEs (minutes). `GroupResultSet::$brand` / `$soloMin` / `$soloMax` / `$soloNone` are
 optional: a set without them replays v2 bit for bit (`GroupCorrectionTest`).
 
 **Never shown.** `MODEL_VERSION` stays 2: `predictRow()`, the forward path (`GroupLineUpEstimateSource`,

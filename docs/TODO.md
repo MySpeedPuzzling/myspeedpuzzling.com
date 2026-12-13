@@ -37,6 +37,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android shell: consume the bottom system-bar inset in `SideInsets.kt` while the tab bar is shown, so `env(safe-area-inset-bottom)` is 0 in the tab WebViews (today every fixed bottom bar of the site keeps a navigation bar's height too much in the Android app; the launcher works around it on the server with `is-android-app`). Needs a release + a walk of the pages with bottom bars (home feed, chat composer, selection bars, multiscan); then the `is-android-app` workaround can go once old binaries are gone
 - [ ] Confirm the inferred cause with a probe page (`env(safe-area-inset-bottom)` printed) on a 3-button-navigation phone
 
+## Pair/team model v3 - v2 corrected by explicit terms, side by side (`docs/features/pair-team-predictions/README.md` "Model v3", 2026-12-13)
+
+- [ ] Production: deploy; run `myspeedpuzzling:fit-group-prediction-model` by hand once (same command as the cron, `SENTRY_DSN=`) - the v3 first fill writes ~84k `group` rows of model_version 3 (reconstructed); note seconds, `resident_peak_mb`, `v3_correction_*` in the summary.
+- [ ] Check the rows: `SELECT model_version, source, count(*) FROM solving_time_prediction WHERE predictor = 'group' GROUP BY 1, 2` (v3 ≈ v2's count, no `group_baseline` of version 3) and that `group_shown` / the puzzle page still read v2 (`group_prediction_fit` row 2 untouched, forward state version 2).
+- [ ] Evaluate on a fresh copy: `evaluate-group-predictions --fit-before=2026-09-01,2026-10-01 --v3-ablation --compare`, and after two weeks the paired live comparison of the v3 and v2 `group` rows (`myspeedpuzzling:evaluate-prediction-candidate --candidate=group:3 --reference=group:2`) before any flip - flip rule in the README (proposed, Jan decides).
+
 ## Pair/team predictions - Insights "How you do together" + methodology (`docs/features/pair-team-predictions/README.md` "As built (step 6)", 2026-12-12)
 
 - [ ] Methodology: quote the share of pair/team results inside the "likely" windows only once live `group_shown` rows confirm them (STATUS.md "Gate verdict") - the section says "will be shown once enough real results are in" until then.

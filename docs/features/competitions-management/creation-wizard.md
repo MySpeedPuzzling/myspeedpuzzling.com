@@ -33,7 +33,8 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   several-rounds templates ask each generated round's day and time.
 - **"24-hour format" + the zone under every round start** (2026-12-12, after an organiser typed 02:00 for 2 PM):
   wherever a round's start is typed - Basics, Structure (start times + schedule table: one help line under the rows,
-  the alert per row), series Dates / "Add the next dates", the round add/edit form - the field says "24-hour format,
+  the alert per row), series Dates / "Add the next dates" (one help line over "Rounds on each date" and one over the
+  list of dates, the alert per round row - template and every date's rows), the round add/edit form - the field says "24-hour format,
   Eastern Time (Toronto)" (`StartTimeZoneLabel`: the events pages' zone name `EventsPageDates::zoneName()` + the zone
   id's city; the name alone for an assumed zone = no country, `RoundTimezone::isAssumed()`), always the zone the start
   is saved in (Basics: `EventWizardBasicsController::startZone()`). A start between 0:00 and 6:59 (`NightStartTime`)

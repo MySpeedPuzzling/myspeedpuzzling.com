@@ -177,6 +177,18 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertCount(0, $crawler->filter('#event-wizard-dates-preview'));
         self::assertStringContainsString('is-invalid', (string) $crawler->filter('input[name="moreRounds[0][startTime]"]')->attr('class'));
+
+        // A round at 2:00 in the night: its own row asks (the start time hint), on the rules page and first under every date (sorted by start)
+        $query = self::TWO_ROUNDS;
+        $query['moreRounds'][0]['startTime'] = '02:00';
+        $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates?' . http_build_query($query));
+        self::assertResponseIsSuccessful();
+        $nightRows = $crawler->filter('[data-round-row][data-controller="start-time-hint"]')->reduce(
+            static fn (Crawler $row): bool => $row->filter('[data-start-time-hint-target="alert"]:not([hidden])')->count() === 1,
+        );
+        self::assertSame(['moreRounds[0][startTime]', 'date_rounds[2027-01-16][0][startTime]', 'date_rounds[2027-01-23][0][startTime]', 'date_rounds[2027-01-30][0][startTime]'], $nightRows->each(
+            static fn (Crawler $row): string => (string) $row->filter('[data-start-time-hint-target="field"]')->attr('name'),
+        ));
     }
 
     public function testTheSeriesPageLeadsToEachRoundInOneTapAndBack(): void

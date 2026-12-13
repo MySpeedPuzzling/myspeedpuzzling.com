@@ -16752,7 +16752,6 @@ event_wizard:
         date: "Date"
         date_to: "Dernier jour"
         start_time: "Début à"
-        start_time_help: "L'heure de début de la compétition, dans le fuseau horaire du pays de l'événement."
         rounds_move_help: "Les heures des manches se trouvent à l'étape Structure. Une nouvelle date décale toutes les manches (sauf une manche avec un puzzle secret ou déjà commencée)."
         start_time_invalid: "Saisissez l'heure en heures et minutes, par exemple 10:00."
         date_required: "Choisissez le jour où il a lieu."
@@ -17048,7 +17047,6 @@ event_wizard_series:
         with_rounds: "comporte une manche"
         no_rounds: "Pas de manches - seulement des dates au calendrier"
         start_time_help: "Le même début à chaque date."
-        start_time_zone: "En %zone%."
         start_time_required: "Choisissez l'heure de début de chaque date."
         minutes_limit_required: "Saisissez la limite de temps en minutes."
         team_size_range: "Une équipe compte de %min% à %max% personnes."
@@ -20567,3 +20565,10 @@ notification_settings:
     email:
         saved: "Vos réglages des e-mails sont enregistrés."
         title: "E-mail"
+
+# The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
+start_time_hint:
+    help: "Format 24 heures, %zone%"
+    night: "Début à %time% en pleine nuit ? Les heures sont au format 24 heures, fuseau horaire : %zone%. Pour un début l’après-midi, saisissez %afternoon%."
+    help_touch: "Fuseau horaire : %zone%"
+    night_touch: "Début à %time% en pleine nuit ? L’heure est celle de ce fuseau : %zone%. Pour un début l’après-midi, choisissez %afternoon%."

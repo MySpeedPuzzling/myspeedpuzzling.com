@@ -166,11 +166,19 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         self::assertSame(0, $this->roundsCount($competitionId));
 
         $form = $crawler->filter('form[name="event_wizard_starts"]')->form();
-        self::fillStarts($form, [['2027-06-15', '10:00'], ['2027-06-17', '10:00'], ['2027-06-16', '09:00'], ['2027-06-16', '12:00']]);
+        self::fillStarts($form, [['2027-06-15', '10:00'], ['2027-06-17', '10:00'], ['2027-06-16', '09:00'], ['2027-06-16', '05:45']]);
         $crawler = $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('The event takes place from 2027-06-15 to 2027-06-16', $crawler->filter('[data-event-wizard-starts-row="1"]')->text());
         self::assertSame(0, $this->roundsCount($competitionId));
+        // One help line under the rows; a row typed in the night shows its alert at once, the others none
+        self::assertCount(1, $crawler->filter('form[name="event_wizard_starts"] [data-start-time-hint-help]'));
+        self::assertStringStartsWith('24-hour format, ', trim($crawler->filter('form[name="event_wizard_starts"] [data-start-time-hint-help] .start-time-hint-desk')->text()));
+        self::assertNotNull($crawler->filter('[data-event-wizard-starts-row="0"] [data-start-time-hint-target="alert"]')->attr('hidden'));
+        $nightAlert = $crawler->filter('[data-event-wizard-starts-row="3"] [data-start-time-hint-target="alert"]');
+        self::assertNull($nightAlert->attr('hidden'));
+        self::assertStringStartsWith('Starting at 5:45 in the early hours? Times are in 24-hour format and in ', trim($nightAlert->filter('.start-time-hint-desk')->text()));
+        self::assertStringEndsWith('For 5:45 PM, enter 17:45.', trim($nightAlert->filter('.start-time-hint-desk')->text()));
 
         $form = $crawler->filter('form[name="event_wizard_starts"]')->form();
         self::fillStarts($form, [['2027-06-15', '10:00'], ['2027-06-15', '13:00'], ['2027-06-16', '09:00'], ['2027-06-16', '12:00']]);
@@ -272,10 +280,14 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
         $form = $crawler->filter('form[name="event_wizard_schedule"]')->form();
         $form['event_wizard_schedule[rows][new0][name]'] = 'Late round';
-        $form['event_wizard_schedule[rows][new0][start]'] = '2027-06-16T10:00';
+        $form['event_wizard_schedule[rows][new0][start]'] = '2027-06-16T03:00';
         $crawler = $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('The event takes place from 2027-06-15 to 2027-06-15', $crawler->filter('[data-event-wizard-schedule-row="new"]')->first()->text());
+        // The table's help line once, the night start's alert on its own row (the saved 09:00-11:00 rounds have none)
+        self::assertSame('24-hour format, Central European Time (Prague)', trim($crawler->filter('form[name="event_wizard_schedule"] [data-start-time-hint-help] .start-time-hint-desk')->text()));
+        self::assertSame('Starting at 3:00 in the early hours? Times are in 24-hour format and in Central European Time (Prague). For 3 PM, enter 15:00.', trim($crawler->filter('[data-event-wizard-schedule-row="new"]')->first()->filter('[data-start-time-hint-target="alert"] .start-time-hint-desk')->text()));
+        self::assertCount(1, $crawler->filter('form[name="event_wizard_schedule"] [data-start-time-hint-target="alert"]:not([hidden])'));
         self::assertSame(3, $this->roundsCount($competitionId));
 
         // Down to one round: refused, nothing changed
@@ -304,6 +316,10 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->buildTemplate($crawler, ['template' => 'every_round_counts', 'soloRounds' => '2', 'pairsRounds' => '0', 'teamsRounds' => '0']);
         $select = 'select[name="event_wizard_starts[timezone]"]';
         self::assertSame('America/New_York', $crawler->filter($select . ' option[selected]')->attr('value'), 'The country\'s default first');
+        // Every row and the help line follow the zone question
+        self::assertSame('24-hour format, Eastern Time (New York)', trim($crawler->filter('form[name="event_wizard_starts"] [data-start-time-hint-help] .start-time-hint-desk')->text()));
+        self::assertSame(['#event_wizard_starts_timezone'], array_values(array_unique($crawler->filter('form[name="event_wizard_starts"] [data-controller="start-time-hint"]')->each(static fn (Crawler $hint): string => (string) $hint->attr('data-start-time-hint-zone-select-value')))));
+        self::assertCount(3, $crawler->filter('form[name="event_wizard_starts"] [data-controller="start-time-hint"]'), 'Two rows + the help line');
         self::assertContains($crawler->filter($select . ' option')->first()->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'));
 
         $form = $crawler->filter('form[name="event_wizard_starts"]')->form();
@@ -324,6 +340,10 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
         $select = 'select[name="event_wizard_schedule[timezone]"]';
         self::assertSame('America/Chicago', $crawler->filter($select . ' option[selected]')->attr('value'), 'The zone of the event\'s rounds');
+        self::assertSame('24-hour format, Central Time (Chicago)', trim($crawler->filter('form[name="event_wizard_schedule"] [data-start-time-hint-help] .start-time-hint-desk')->text()));
+        // The Denver round's own row names its own zone - the zone it is saved in while the question stays
+        self::assertSame('Mountain Time (Denver)', $crawler->filter('[data-event-wizard-schedule-row="' . $rounds[1]['id'] . '"]')->attr('data-start-time-hint-label-value'));
+        self::assertSame('Central Time (Chicago)', $crawler->filter('[data-event-wizard-schedule-row="' . $rounds[0]['id'] . '"]')->attr('data-start-time-hint-label-value'));
         $form = $crawler->filter('form[name="event_wizard_schedule"]')->form();
         $form['event_wizard_schedule[rows][new0][name]'] = 'Bonus round';
         $form['event_wizard_schedule[rows][new0][start]'] = '2027-06-15T12:00';
@@ -360,6 +380,8 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->buildTemplate($crawler, ['template' => 'every_round_counts', 'soloRounds' => '2', 'pairsRounds' => '0', 'teamsRounds' => '0']);
         self::assertCount(0, $crawler->filter('select[name="event_wizard_starts[timezone]"]'));
         self::assertCount(0, $crawler->filter('[data-event-wizard-timezone]'));
+        self::assertSame('24-hour format, Central European Time (Prague)', trim($crawler->filter('form[name="event_wizard_starts"] [data-start-time-hint-help] .start-time-hint-desk')->text()));
+        self::assertNull($crawler->filter('form[name="event_wizard_starts"] [data-controller="start-time-hint"]')->attr('data-start-time-hint-zone-select-value'));
         $this->createRounds($crawler, ['09:00', '10:00']);
         self::assertResponseRedirects();
         self::assertSame(['Europe/Prague', 'Europe/Prague'], array_column($this->rounds($competitionId), 'timezone'));

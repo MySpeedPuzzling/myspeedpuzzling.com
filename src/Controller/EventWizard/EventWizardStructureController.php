@@ -877,6 +877,10 @@ final class EventWizardStructureController extends AbstractController
             'advancement_steps' => $toolkit && $rounds !== [] ? $this->getCompetitionAdvancementSteps->ofCompetition($competitionId) : [],
             'standings' => $standings,
             'joining_standings' => $joining,
+            // The zone the starts are typed in when no zone is asked (a country with one clock, or none), named under
+            // them (templates/competition/_start_time_hint.html.twig)
+            'start_zone' => RoundTimezone::resolve(null, $competition->locationCountryCode),
+            'start_zone_assumed' => RoundTimezone::isAssumed(null, $competition->locationCountryCode),
         ], new Response(status: $refused ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

@@ -67,6 +67,10 @@
                                 </div>
                             {% endif %}
 
+                            {#- The start's zone is the round's own (the zone field) - renamed under the start when it changes -#}
+                            {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+                            {%- set start_zone_label = start_time_zone_label(form.timezone.vars.value ?: constant('SpeedPuzzling\\Web\\Value\\RoundTimezone::FALLBACK')) -%}
+                            {%- set start_hint = {label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id} -%}
                             {% if single_day is not null %}
                                 <div class="mb-3">
                                     <label class="form-label">{{ 'competition.round.form.date'|trans }}</label>
@@ -74,29 +78,35 @@
                                         <i class="ci-calendar me-1"></i>{{ single_day|format_date('medium', timezone: false) }}
                                     </div>
                                 </div>
-                                <div class="row mb-3">
+                                <div class="row mb-3" {{ start_time_hint.controller(start_hint) }}>
                                     <div class="col-6">
                                         {{ form_label(form.startsAtTime) }}
                                         <div class="input-group">
-                                            {{ form_widget(form.startsAtTime, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}'}}) }}
+                                            {{ form_widget(form.startsAtTime, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}', 'data-start-time-hint-target': 'field'}}) }}
                                             <i class="bi bi-clock position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
                                         </div>
                                         {{ form_errors(form.startsAtTime) }}
+                                        {{ start_time_hint.help(start_zone_label) }}
                                     </div>
                                     <div class="col-6">
                                         {{ form_row(form.timezone) }}
                                     </div>
+                                    {{ start_time_hint.alert(form.startsAtTime.vars.value, start_zone_label, 'col-12') }}
                                 </div>
                             {% else %}
-                                <div class="mb-3">
-                                    {{ form_label(form.startsAt) }}
-                                    <div class="input-group">
-                                        {{ form_widget(form.startsAt, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}}) }}
-                                        <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+                                <div {{ start_time_hint.controller(start_hint) }}>
+                                    <div class="mb-3">
+                                        {{ form_label(form.startsAt) }}
+                                        <div class="input-group">
+                                            {{ form_widget(form.startsAt, {'attr': {'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}', 'data-start-time-hint-target': 'field'}}) }}
+                                            <i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none;"></i>
+                                        </div>
+                                        {{ form_errors(form.startsAt) }}
+                                        {{ start_time_hint.help(start_zone_label) }}
+                                        {{ start_time_hint.alert(form.startsAt.vars.value, start_zone_label) }}
                                     </div>
-                                    {{ form_errors(form.startsAt) }}
+                                    {{ form_row(form.timezone) }}
                                 </div>
-                                {{ form_row(form.timezone) }}
                             {% endif %}
                             {# The round's puzzles page links here #}
                             <div id="reveal-delay">{{ form_row(form.revealDelayMinutes) }}</div>

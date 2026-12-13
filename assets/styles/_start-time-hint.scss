@@ -1,0 +1,16 @@
+// The hint under a round's start time (templates/competition/_start_time_hint.html.twig): our picker on a desktop is a
+// 24-hour list, while on a touch-first device the field is the device's own time input, which shows the device's own
+// 12/24-hour clock (flatpickr's mobile mode, datepicker_locale.js isTouchFirst() - the same media query). Both
+// wordings are in the page and CSS shows the one that fits, so nothing swaps after load.
+
+@media (hover: none) and (pointer: coarse) {
+    .start-time-hint-desk {
+        display: none;
+    }
+}
+
+@media not all and (hover: none) and (pointer: coarse) {
+    .start-time-hint-touch {
+        display: none;
+    }
+}

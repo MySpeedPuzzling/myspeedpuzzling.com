@@ -200,18 +200,7 @@ final class EventWizardBasicsController extends AbstractController
             assert($data->dateFrom !== null && $startTime !== null);
             $countryCode = $data->locationCountryCode;
 
-            $chosenZone = $form->has('timezone') ? $form->get('timezone')->getData() : null;
-
-            if (LeagueWizardTimezones::hasSeveralClocks($countryCode) && is_string($chosenZone) && in_array($chosenZone, LeagueWizardTimezones::ofCountry($countryCode), true)) {
-                // A country with several clocks: the zone the organiser chose
-                $timezone = $chosenZone;
-            } else {
-                // The round's zone: the event's country's - unless the organiser chose another on the round's own page
-                $timezone = RoundTimezone::resolve(null, $countryCode);
-                if ($round !== null && $round->timezone !== null && $round->timezone !== RoundTimezone::resolve(null, $competition->locationCountryCode)) {
-                    $timezone = $round->timezone;
-                }
-            }
+            $timezone = self::startZone($form, $countryCode, $round, $competition);
 
             try {
                 $startsAt = RoundTimezone::toInstant($data->dateFrom->format('Y-m-d') . ' ' . $startTime, $timezone);
@@ -219,7 +208,7 @@ final class EventWizardBasicsController extends AbstractController
                 // A time skipped or repeated by a daylight-saving change - say so instead of guessing
                 $form->get('startTime')->addError(new FormError($this->translator->trans('competition.round.form.invalid_local_time')));
 
-                return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $competition?->logo);
+                return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $competition?->logo, $round, $competition);
             }
 
             try {
@@ -274,7 +263,7 @@ final class EventWizardBasicsController extends AbstractController
                     throw $failure;
                 }
 
-                return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $competition?->logo);
+                return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $competition?->logo, $round, $competition);
             }
 
             $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
@@ -290,7 +279,7 @@ final class EventWizardBasicsController extends AbstractController
             return $this->redirectToRoute($next->route(), ['competitionId' => $competitionId], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $competition?->logo);
+        return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $competition?->logo, $round, $competition);
     }
 
     /**
@@ -374,8 +363,10 @@ final class EventWizardBasicsController extends AbstractController
      * @param FormInterface<CompetitionFormData> $form
      * @param array<string, null|string> $restoredPhotos
      */
-    private function page(FormInterface $form, EventWizardProgress $progress, array $restoredPhotos, string $playerId, null|string $organizationName, null|string $currentLogo): Response
+    private function page(FormInterface $form, EventWizardProgress $progress, array $restoredPhotos, string $playerId, null|string $organizationName, null|string $currentLogo, null|CompetitionRound $round = null, null|Competition $competition = null): Response
     {
+        $countryCode = $form->getData()->locationCountryCode;
+
         return $this->render('event_wizard/basics.html.twig', [
             'form' => $form,
             'progress' => $progress,
@@ -383,7 +374,32 @@ final class EventWizardBasicsController extends AbstractController
             'organization_name' => $organizationName,
             'current_logo' => $currentLogo,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
+            // The zone the start time is saved in, named under it (templates/competition/_start_time_hint.html.twig)
+            'start_zone' => $form->has('startTime') ? self::startZone($form, $countryCode, $round, $competition) : null,
+            'start_zone_assumed' => RoundTimezone::isAssumed(null, $countryCode),
         ]);
+    }
+
+    /**
+     * The zone the single round's start is typed in: in a country with several clocks the zone the organiser chose (one
+     * of its own), else the country's - unless the organiser chose another on the round's own page; no country =
+     * RoundTimezone::FALLBACK
+     *
+     * @param FormInterface<CompetitionFormData> $form
+     */
+    private static function startZone(FormInterface $form, null|string $countryCode, null|CompetitionRound $round, null|Competition $competition): string
+    {
+        $chosenZone = $form->has('timezone') ? $form->get('timezone')->getData() : null;
+
+        if (LeagueWizardTimezones::hasSeveralClocks($countryCode) && is_string($chosenZone) && in_array($chosenZone, LeagueWizardTimezones::ofCountry($countryCode), true)) {
+            return $chosenZone;
+        }
+
+        if ($round !== null && $round->timezone !== null && $round->timezone !== RoundTimezone::resolve(null, $competition?->locationCountryCode)) {
+            return $round->timezone;
+        }
+
+        return RoundTimezone::resolve(null, $countryCode);
     }
 
     private function addCompetition(string $competitionId, string $playerId, CompetitionFormData $data): AddCompetition

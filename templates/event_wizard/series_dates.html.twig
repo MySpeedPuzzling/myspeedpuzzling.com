@@ -101,22 +101,27 @@
                     <div data-organizer-form-target="part" data-show-field="category" data-show-values="team">
                         {{ form_row(form.teamSize) }}
                     </div>
-                    <div class="row">
+                    {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
+                    {#- The start's zone: the zone question's answer (a country with several clocks), else the series' -#}
+                    {%- set start_zone_label = form.timezone is defined and form.timezone.vars.value is not empty
+                        ? start_time_zone_label(form.timezone.vars.value)
+                        : start_time_zone_label(timezone, timezone_assumed) %}
+                    <div class="row" {{ start_time_hint.controller({label: start_zone_label, zone_select: form.timezone is defined ? '#' ~ form.timezone.vars.id : null}) }}>
                         <div class="col-12 col-sm-6">
                             <div class="required">{{ form_row(form.minutesLimit) }}</div>
                         </div>
                         <div class="col-12 col-sm-6">
                             <div class="required">
                                 {{ form_label(form.startTime) }}
-                                {{ form_widget(form.startTime, {attr: form.startTime.vars.attr|merge({class: 'form-control w-auto date-picker'})}) }}
+                                {{ form_widget(form.startTime, {attr: form.startTime.vars.attr|merge({class: 'form-control w-auto date-picker', 'data-start-time-hint-target': 'field'})}) }}
                                 {{ form_errors(form.startTime) }}
                             </div>
+                            {{ start_time_hint.help(start_zone_label) }}
                         </div>
+                        {{ start_time_hint.alert(form.startTime.vars.value, start_zone_label, 'col-12 mt-2') }}
                         {% if form.timezone is defined %}
                             {#- A country with several clocks (US, Canada, Australia…): the zone is asked, its zones first -#}
                             <div class="col-12 col-sm-8 mt-3" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
-                        {% else %}
-                            <div class="col-12 form-text mt-1">{{ 'event_wizard_series.dates.start_time_zone'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}) }}</div>
                         {% endif %}
                     </div>
                 </div>

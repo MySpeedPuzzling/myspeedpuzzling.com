@@ -31,6 +31,26 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   default. Review shows every inferred value with "edit". **Never a round's start**: the organiser schedules every round
   (Jan 2026-11-17) - the one-round path's start is Basics' date + time, the series' rounds start at the typed time, the
   several-rounds templates ask each generated round's day and time.
+- **"24-hour format" + the zone under every round start** (2026-12-12, after an organiser typed 02:00 for 2 PM):
+  wherever a round's start is typed - Basics, Structure (start times + schedule table: one help line under the rows,
+  the alert per row), series Dates / "Add the next dates", the round add/edit form - the field says "24-hour format,
+  Eastern Time (Toronto)" (`StartTimeZoneLabel`: the events pages' zone name `EventsPageDates::zoneName()` + the zone
+  id's city; the name alone for an assumed zone = no country, `RoundTimezone::isAssumed()`), always the zone the start
+  is saved in (Basics: `EventWizardBasicsController::startZone()`). A start between 0:00 and 6:59 (`NightStartTime`)
+  shows an `alert-info` under it: "Starting at 2:00 in the early hours? Times are in 24-hour format and in Eastern Time
+  (Toronto). For 2 PM, enter 14:00." - a nudge, never blocking (night starts are real). On a touch-first device the
+  field is the device's own time input with the device's own 12/24-hour clock, so help and alert carry a phone wording
+  too ("Time zone: …", "Starting at 2 AM, in the early hours? … For an afternoon start, choose 2 PM."), shown by CSS on
+  `isTouchFirst()`'s media query (`_start-time-hint.scss`) - both in the page, nothing swaps. Schedule-table rows of
+  existing rounds name their own zone (the zone they keep). One partial
+  `templates/competition/_start_time_hint.html.twig` (macros `controller` / `help` / `alert`) + one controller
+  `start_time_hint_controller.js` (rules in `assets/start_time_hint.js`, twins of the PHP over
+  `tests/fixtures/start-time-hint-cases.json`): a night value already in the field (saved, 422) is server-rendered, so
+  `connect()` changes nothing; the alert follows the field's `input`/`change` (flatpickr fires both on the form's input,
+  desktop and the phone's own picker); the zone question (`zoneSelect`) or, on Basics, the country chosen
+  (`country_zones` from `finishView`, the question while shown) renames the zone. Not on the league wizard's places
+  (browser time input), the stopwatch / online "start at" or reveal times. Tests: `StartTimeHintScriptTest`,
+  `NightStartTimeTest`, `StartTimeZoneLabelTest` + the wizard and round page tests.
 - **Composites for atomicity, no new domain concepts**: `StartEventWizardDraft`, `SaveEventWizardBasics`,
   `SetUpEventWizardRound`, `SetUpEventWizardStructure`, `SetUpEventWizardPuzzles`, `AddEventWizardEditions`,
   `PublishEventWizardSeries` dispatch the existing messages inside one transaction. `LockUntilCommittedMiddleware` is

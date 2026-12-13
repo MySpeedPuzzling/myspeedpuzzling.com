@@ -1,0 +1,23 @@
+[
+    {"value": "02:00", "night": {"time": "2:00", "hour12": "2", "afternoon": "14:00"}},
+    {"value": "2:00", "night": {"time": "2:00", "hour12": "2", "afternoon": "14:00"}},
+    {"value": "00:00", "night": {"time": "0:00", "hour12": "12", "afternoon": "12:00"}},
+    {"value": "00:30", "night": {"time": "0:30", "hour12": "12:30", "afternoon": "12:30"}},
+    {"value": "06:59", "night": {"time": "6:59", "hour12": "6:59", "afternoon": "18:59"}},
+    {"value": "05:45", "night": {"time": "5:45", "hour12": "5:45", "afternoon": "17:45"}},
+    {"value": "07:00", "night": null},
+    {"value": "7:00", "night": null},
+    {"value": "12:00", "night": null},
+    {"value": "14:00", "night": null},
+    {"value": "23:59", "night": null},
+    {"value": "2027-06-15T03:00", "night": {"time": "3:00", "hour12": "3", "afternoon": "15:00"}},
+    {"value": "2027-06-15T19:00", "night": null},
+    {"value": "14.12.2026 01:15", "night": {"time": "1:15", "hour12": "1:15", "afternoon": "13:15"}},
+    {"value": "14.12.2026 10:05", "night": null},
+    {"value": "", "night": null},
+    {"value": "2", "night": null},
+    {"value": "02:7", "night": null},
+    {"value": "02:75", "night": null},
+    {"value": "123:00", "night": null},
+    {"value": "nonsense", "night": null}
+]

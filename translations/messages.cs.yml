@@ -16754,7 +16754,6 @@ event_wizard:
         date: "Datum"
         date_to: "Poslední den"
         start_time: "Začátek v"
-        start_time_help: "Kdy soutěž začíná – v časovém pásmu země, kde se událost koná."
         rounds_move_help: "Časy kol jsou v kroku Struktura. Nové datum posune všechna kola s sebou (kromě kola s tajným puzzle nebo kola, které už začalo)."
         start_time_invalid: "Napište čas jako hodiny a minuty, například 10:00."
         date_required: "Zvolte den, kdy se koná."
@@ -17050,7 +17049,6 @@ event_wizard_series:
         with_rounds: "má kolo"
         no_rounds: "Bez kol – jen termíny v kalendáři"
         start_time_help: "Každý termín začíná ve stejný čas."
-        start_time_zone: "V pásmu %zone%."
         start_time_required: "Zvolte, kdy každý termín začíná."
         minutes_limit_required: "Napište časový limit v minutách."
         team_size_range: "Tým má %min% až %max% lidí."
@@ -20570,3 +20568,10 @@ notification_settings:
     email:
         saved: "Nastavení e-mailů je uložené."
         title: "E-mail"
+
+# The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
+start_time_hint:
+    help: "24hodinový formát, %zone%"
+    night: "Začátek %time% – opravdu v noci? Časy se zadávají ve 24hodinovém formátu, časové pásmo: %zone%. Začátek odpoledne by byl %afternoon%."
+    help_touch: "Časové pásmo: %zone%"
+    night_touch: "Začátek %time% – opravdu v noci? Čas platí v pásmu: %zone%. Začátek odpoledne by byl %afternoon%."

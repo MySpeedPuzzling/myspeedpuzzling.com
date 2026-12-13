@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\EventType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\ChoiceList\ChoiceListInterface;
@@ -197,12 +198,23 @@ final class EventWizardBasicsFormType extends AbstractType
     public function finishView(FormView $view, FormInterface $form, array $options): void
     {
         $values = [];
-        $collect = static function (array $choices) use (&$collect, &$values): void {
+        $zones = [];
+        $collect = static function (array $choices) use (&$collect, &$values, &$zones): void {
             foreach ($choices as $choice) {
                 if ($choice instanceof ChoiceGroupView) {
                     $collect($choice->choices);
-                } elseif ($choice instanceof ChoiceView && is_string($choice->data) && LeagueWizardTimezones::hasSeveralClocks($choice->data)) {
-                    $values[] = $choice->value;
+                } elseif ($choice instanceof ChoiceView && is_string($choice->data)) {
+                    $severalClocks = LeagueWizardTimezones::hasSeveralClocks($choice->data);
+
+                    if ($severalClocks) {
+                        $values[] = $choice->value;
+                    }
+
+                    // The zone a start is saved in (EventWizardBasicsController::startZone()): the country's, or the
+                    // zone question's first answer
+                    $zones[$choice->value] = $severalClocks
+                        ? (LeagueWizardTimezones::defaultOf($choice->data) ?? RoundTimezone::resolve(null, $choice->data))
+                        : RoundTimezone::resolve(null, $choice->data);
                 }
             }
         };
@@ -210,6 +222,9 @@ final class EventWizardBasicsFormType extends AbstractType
         $countryChoices = $view['locationCountryCode']->vars['choices'] ?? [];
         $collect(is_array($countryChoices) ? $countryChoices : []);
         $view->vars['several_clock_values'] = array_values(array_unique($values));
+        // Country field value => the zone its start time is typed in - the start time's hint renames the zone when the
+        // country changes on the page (templates/competition/_start_time_hint.html.twig)
+        $view->vars['country_zones'] = $zones;
     }
 
     /**

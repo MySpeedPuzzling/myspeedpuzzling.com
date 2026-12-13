@@ -16748,7 +16748,6 @@ event_wizard:
         date: "日付"
         date_to: "最終日"
         start_time: "開始時刻"
-        start_time_help: "大会の開始時刻です。イベント開催国のタイムゾーンで入力します。"
         rounds_move_help: "ラウンドの時刻は「構成」ステップにあります。日付を変えると、すべてのラウンドも一緒に移動します（非公開パズルがあるラウンドや、すでに始まったラウンドは除きます）。"
         start_time_invalid: "時と分で時刻を入力してください（例：10:00）。"
         date_required: "開催日を選んでください。"
@@ -17044,7 +17043,6 @@ event_wizard_series:
         with_rounds: "ラウンドあり"
         no_rounds: "ラウンドなし - カレンダー上の日程のみ"
         start_time_help: "すべての日程で同じ開始時刻です。"
-        start_time_zone: "%zone%の時刻。"
         start_time_required: "各日程の開始時刻を選んでください。"
         minutes_limit_required: "制限時間を分で入力してください。"
         team_size_range: "チームの人数は%min%〜%max%人です。"
@@ -20535,3 +20533,10 @@ notification_settings:
     email:
         saved: "メールの設定を保存しました。"
         title: "メール"
+
+# The hint under a round's start time (templates/competition/_start_time_hint.html.twig): the zone + a night start
+start_time_hint:
+    help: "24時間表記・%zone%"
+    night: "開始時刻が深夜・早朝の%time%になっています。時刻は24時間表記で、タイムゾーンは%zone%です。午後の開始なら%afternoon%と入力してください。"
+    help_touch: "タイムゾーン：%zone%"
+    night_touch: "開始時刻が深夜・早朝の%time%になっています。時刻は%zone%です。午後の開始なら%afternoon%（午後%hour12%）を選んでください。"

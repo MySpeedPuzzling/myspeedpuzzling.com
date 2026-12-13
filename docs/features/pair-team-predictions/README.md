@@ -78,21 +78,26 @@ explicit terms - the pattern of the solo candidate's v9 (`RepeatCorrectionModel`
 (`Value\GroupCorrection`, inputs `GroupCorrectionInputs`), every input as of the result (only data strictly before it by
 `(COALESCE(finished_at, tracked_at), tracked_at)`):
 
-| Part (switch) | Terms |
-|---|---|
-| `corr_puzzle` | the picture estimate (0 without one), ln D v2 used, ln pieces |
-| `corr_volume` | ln(1 + the fewest solo results of a registered member before), ln(1 + the most), members with none |
-| `corr_situation` | at an event; a repeat (the lab's "no index" flag was exactly this: stored rows carry `k` only for first tries) |
-| `corr_team` | the pair's/team's earlier v2 residuals, faded (half-life 180 d), Σ w r ÷ (Σ w + 2) - overlaps v2's synergy `s` |
-| `corr_guests` | guests in the pair/team (members without an account - not "unknown", which also counts players without a pace) |
-| `corr_history` | min(earlier results together, 20) ÷ 20; more than 180 days since the previous one |
-| `corr_interactions` | ln D × [4+], ln D × [3], picture × [4+], guests × first try, ln pieces × [4+], first try × [4+], event × [4+] |
-| `corr_unrated` | the puzzle had no difficulty index before (k = 0) - not in the lab's design |
-| `corr_brand` | the shrunk offset per brand × size class (κ from 3 … 1000 on the window's newest quarter; the lab used 50) |
-| `corr_windows` | windows re-fitted around the corrected centre (v2's raking + quantiles); off = v2's scale and quantiles moved with the centre |
+| Part (switch) | Terms | Verdict (evaluation.md "Model v3") |
+|---|---|---|
+| `corr_puzzle` | the picture estimate (0 without one), ln D v2 used, ln pieces | kept |
+| `corr_volume` | ln(1 + the fewest solo results of a registered member before), ln(1 + the most), members with none | **killed** (no gain on 09-01) |
+| `corr_situation` | at an event; a repeat (the lab's "no index" flag was exactly this: stored rows carry `k` only for first tries) | kept |
+| `corr_team` | the pair's/team's earlier v2 residuals, faded (half-life 180 d), Σ w r ÷ (Σ w + 2) - overlaps v2's synergy `s` | kept |
+| `corr_guests` | guests in the pair/team (members without an account - not "unknown", which also counts players without a pace) | kept (small) |
+| `corr_history` | min(earlier results together, 20) ÷ 20; more than 180 days since the previous one | **killed** |
+| `corr_interactions` | ln D × [4+], ln D × [3], picture × [4+], guests × first try, ln pieces × [4+], first try × [4+], event × [4+] | kept |
+| `corr_unrated` | the puzzle had no difficulty index before (k = 0) - not in the lab's design | **killed** |
+| `corr_brand` | the shrunk offset per brand × size class (κ from 3 … 1000 on the window's newest quarter; the lab used 50) | kept (κ 100) |
+| `corr_windows` | windows re-fitted around the corrected centre (v2's raking + quantiles); off = v2's scale and quantiles moved with the centre | kept - both hold the hits, re-fitted is narrower |
 
 The lab's `unboxed` term is left out: unboxed results are not predictable (`NOT_PREDICTABLE_UNBOXED`), so it is 0 on
-every predicted row.
+every predicted row. **A repeat after the pair's/team's own earlier time stays v2's** (`GroupPredictionModel::corrects()`;
+neither fitted on nor corrected): it starts from that time, and the correction made it 2 % worse on both cuts.
+
+**Result** (cuts 2026-09-01 / 2026-10-01): typical miss 13.17 → 12.90 % (−2.1 %) / 13.56 → 13.31 % (−1.8 %), first
+tries −2.3 / −2.2 %, repeats −1.6 / −1.3 %, teams 4+ −3.1 / −3.2 %, with a guest −1.7 / −2.1 %; hits 49/78 on both, like
+v2. Every slice in `evaluation.md` "Model v3".
 
 **Fit.** In the daily group job (`GroupModelRecalculator`, VERSIONS `[1, 2, 3]`): on top of the run's v2 fit
 (`GroupPredictionModel::correctFrom()` - v2 is not fitted twice), the v2 replay without windows gives v2's sequential

@@ -5,6 +5,74 @@ hypotheses") against the pass criteria fixed before running, on three time split
 The code: `GroupPredictionModel` (`MODEL_VERSION` 2, `KILLED_PARTS`), `GroupModelParameters::V2_PARTS`,
 `myspeedpuzzling:evaluate-group-predictions`. As built: `docs/features/puzzle-intelligence/README.md` "Model v2".
 
+## Model v3 (2026-12-13) - v2 corrected by explicit terms, side by side
+
+[`README.md`](./README.md) "Model v3" has the design. Measured on the local copy of production (times to 2026-12-12)
+with `evaluate-group-predictions --fit-before=2026-09-01,2026-10-01 --v3-ablation --json`: fitted before the cut, every
+result from the cut on predicted as of its moment. **Typical miss** = e^(mean |ln actual ÷ predicted|) − 1; hits = share
+inside the 50 % / 80 % windows. "v2" = the shipped v2 (`KILLED_PARTS` off), "v3" = v2 + the kept parts (puzzle,
+situation, team, guests, interactions, brand × size, re-fitted windows; `V3_KILLED_PARTS` off).
+
+| slice | n (09-01) | v2 → v3, cut 2026-09-01 | hits v2 → v3 | n (10-01) | v2 → v3, cut 2026-10-01 | hits v2 → v3 |
+|---|---:|---|---|---:|---|---|
+| all | 11,233 | 13.17 % → 12.90 % (**−2.1 %**) | 49/78 → 49/78 | 7,916 | 13.56 % → 13.31 % (**−1.8 %**) | 49/78 → 49/78 |
+| first tries | 6,294 | 14.67 % → 14.34 % (−2.3 %) | 48/78 → 48/77 | 4,478 | 15.11 % → 14.77 % (−2.2 %) | 49/78 → 49/77 |
+| repeats | 4,939 | 11.27 % → 11.09 % (−1.6 %) | 50/79 → 50/79 | 3,438 | 11.59 % → 11.44 % (−1.3 %) | 50/79 → 48/79 |
+| unknown members 0 | 5,633 | 11.24 % → 10.96 % (−2.5 %) | 48/78 → 48/78 | 3,845 | 11.46 % → 11.23 % (−2.0 %) | 49/78 → 48/78 |
+| unknown members 1 | 4,324 | 13.68 % → 13.47 % (−1.5 %) | 49/80 → 49/79 | 3,084 | 14.11 % → 13.91 % (−1.5 %) | 48/78 → 48/78 |
+| unknown members 2+ | 1,276 | 20.17 % → 19.81 % (−1.8 %) | 50/78 → 49/78 | 987 | 20.35 % → 19.87 % (−2.4 %) | 51/79 → 50/79 |
+| with a guest | 3,760 | 15.95 % → 15.67 % (−1.7 %) | 49/79 → 49/79 | 2,739 | 16.36 % → 16.01 % (−2.1 %) | 49/79 → 49/79 |
+| size 2 | 8,535 | 11.82 % → 11.63 % (−1.6 %) | 49/79 → 49/79 | 5,979 | 12.04 % → 11.87 % (−1.4 %) | 49/79 → 49/78 |
+| size 3 | 410 | 19.35 % → 19.21 % (−0.7 %) | 46/74 → 46/74 | 296 | 19.20 % → 19.11 % (−0.4 %) | 47/76 → 46/75 |
+| size 4+ | 2,288 | 17.19 % → 16.66 % (−3.1 %) | 48/78 → 48/78 | 1,641 | 18.25 % → 17.66 % (−3.2 %) | 49/78 → 49/78 |
+| repeat after own earlier time | 910 | 9.86 % → 9.86 % (v2's) | 46/77 → 46/77 | 619 | 10.00 % → 10.00 % (v2's) | 44/77 → 44/77 |
+
+The lab's −1.9 % (stored production rows, test from 2026-10-15) holds on honest cuts: −2.1 % / −1.8 %. The worst slice
+of all printed ones: repeats of teams of 4, 13.10 → 13.10 % / 13.93 → 14.02 % (+0.7 %, n 365) - noise at that n.
+Windows: the 50 % window of a first try narrows 20.2 → 19.5 % / 21.0 → 20.5 % wide (80 %: 44.0 → 41.9 % / 45.3 →
+43.9 %) at the same hits.
+
+**Ablation** (the full v3 without one part, all results; a part is kept only with a gain on both cuts):
+
+| part | v3 without it, 09-01 | 10-01 | verdict |
+|---|---|---|---|
+| (every part, incl. volume) | 12.90 % (−2.1 %) | 13.30 % (−1.9 %) | |
+| `corr_puzzle` | 12.98 % (−1.5 %) | 13.37 % (−1.4 %) | kept - the largest (picture × size 4+, ln D × size 4+) |
+| `corr_team` | 12.94 % (−1.7 %) | 13.35 % (−1.6 %) | kept - despite the overlap with v2's synergy |
+| `corr_situation` | 12.94 % (−1.7 %) | 13.34 % (−1.7 %) | kept |
+| `corr_interactions` | 12.92 % (−1.9 %) | 13.33 % (−1.8 %) | kept |
+| `corr_brand` | 12.92 % (−1.9 %) | 13.31 % (−1.8 %) | kept (κ 100, ~125 offsets) |
+| `corr_guests` | 12.91 % (−2.0 %) | 13.31 % (−1.8 %) | kept (small) |
+| `corr_volume` | 12.90 % (−2.1 %) | 13.31 % (−1.8 %) | **killed** - no gain on 09-01, 0.01 points on 10-01 |
+| `corr_history` | no change (12.92 % / 13.33 % with and without, first run) | | **killed** |
+| `corr_unrated` (k = 0) | no change (12.92 % / 13.33 %, first run) | | **killed** |
+| `corr_windows` | same centre; hits 49/78 re-fitted vs 50/79 with v2's scale, first-try 50 % width 19.5 vs 20.2 % | | **kept** (re-fitted) - both hold the windows |
+| correcting repeats after the own earlier time | +2.0 % / +2.0 % on that slice (n 910 / 619, first run) | | **left out** - those stay v2's (`GroupPredictionModel::corrects()`) |
+
+Fitted coefficients (cut 2026-10-01, every part on): intercept −0.012, picture +0.18, ln D −0.033, picture × [4+]
++0.36, ln D × [4+] −0.28, ln D × [3] +0.03, team residual +0.13, repeat +0.016, guests +0.012, guests × first try
+−0.009, first try × [4+] +0.015, event −0.007. Big teams lean on the picture estimate far more than v2's ln D assumes.
+
+**Flip rule (proposed, not decided):** v3 beats v2 on both cuts (yes: −2.1 % / −1.8 %), no slice worse beyond noise (yes:
+worst +0.7 % on n 365), 50 % / 80 % hits within ±2 points of v2's (yes: largest move 50 → 48 on repeats at 10-01). It
+passes; the next evidence is live: two weeks of v3 `group` rows next to v2's on production
+(`evaluate-prediction-candidate --candidate=group:3 --reference=group:2`), then Jan decides.
+
+**Cost** (local copy, Docker VM shared with other worktrees - wall times are noisy, compare within a row):
+
+| daily `fit-group-prediction-model --rows` (`memory_limit=1G`, `APP_DEBUG=0`, warm cache) | wall inside the command | load | v3's part | resident peak | PHP peak |
+|---|---:|---:|---:|---:|---:|
+| main (v1 + v2), nothing to write - two runs back to back | 34.7 / 38.2 s | 16.1 / 17.4 s | - | 385 / 368 MB | 316 MB |
+| this branch (v1 + v2 + v3), v3's first fill (84,083 times written, reconstructed) | 68.9 s | 21.7 s | 16.3 s | 419 MB | 338 MB |
+| this branch, next day (nothing to write) | 56.5 s | 20.2 s | 15.1 s | 389 MB | 330 MB |
+| evaluation, 2 cuts × 10 variants (`--v3-ablation`, `memory_limit=2G`) | load 11.9 s + 222 s | | | 365 MB | 309 MB |
+
+So v3 adds ~3-4 s to the load (the brand column + `GetGroupMemberSoloCounts`, ~80k rows held until the set is built)
+and ~15 s of fitting (v2's windowless replay, the correction's inputs, Huber with 3 backfit rounds - 34 iterations over
+63k rows and 14 terms, the re-fitted windows' replay; plus v3's replay with yesterday's fit in step 1), and +14 MB PHP
+peak. Production ran 28 s / 365 MB on 2026-12-12; expect ~40-45 s and ~380-400 MB there - inside the 1 GB limit. The
+solo-count statement still runs while `corr_volume` is killed (one constant to switch it back on; ~1 s).
+
 ## Verdict
 
 | Part | Verdict | First-try error with the part (joint test: full v2 against full v2 without it), 04-01 / 06-01 / 10-27 | Why |

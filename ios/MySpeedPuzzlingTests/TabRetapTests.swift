@@ -5,7 +5,7 @@ import XCTest
 /// table as Android's AddFlowTest.
 final class TabRetapTests: XCTestCase {
     func testOnItsRootEveryTabTapsThePagesRetapLinkOrScrollsToTheTop() {
-        // The Me tab's You page → the own profile (F9); any other root → the top
+        // A page with a re-tap link (none since 2026-12-13) → its link; any other root → the top
         for rootIsAddForm in [true, false] {
             XCTAssertEqual(TabRetap.decide(isAddTab: false, atRoot: true, rootIsAddForm: rootIsAddForm), .rootTap)
         }

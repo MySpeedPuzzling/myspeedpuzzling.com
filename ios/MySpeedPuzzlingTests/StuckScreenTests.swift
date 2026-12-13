@@ -30,6 +30,19 @@ final class StuckScreenTests: XCTestCase {
         XCTAssertNil(run(seconds: 60, counting: { _ in true }, clock: &clock))
     }
 
+    func testALoadOnAShownPageCountsFromItsStart() {
+        // Back: the page was rendered once, its next load never answers
+        var clock = StuckScreenClock()
+        XCTAssertNil(run(seconds: 5, counting: { _ in true }, clock: &clock))
+        clock.finish()
+        clock.restart()
+        XCTAssertEqual(clock.waited, 0)
+        XCTAssertEqual(run(seconds: 30, counting: { _ in true }, clock: &clock), 15)
+        // One report per screen
+        clock.restart()
+        XCTAssertNil(run(seconds: 30, counting: { _ in true }, clock: &clock))
+    }
+
     func testTimeHiddenOrInTheBackgroundDoesNotCount() {
         var clock = StuckScreenClock()
         // 10 s in front, 100 s hidden (another tab, a sheet over it, the app in the background), then in front again

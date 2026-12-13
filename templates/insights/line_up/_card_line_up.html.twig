@@ -83,7 +83,10 @@
                 <div class="est-card__note" data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null %} · {{ certainty.translationKey|trans }}{% endif %}</div>
             {%- endif -%}
             {%- if estimate.rough -%}
-                <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough">{{ 'insights.line_up.rough'|trans }}</div>
+                {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), else the
+                    generic sentence (LineUp::roughNote()) -#}
+                {%- set rough_note = line_up.roughNote -%}
+                <div class="est-card__note lu-rough" data-testid="estimate-card-line-up-rough" data-rough-reason="{{ rough_note.guest ? 'guest' : 'generic' }}">{{ rough_note.key|trans(rough_note.params) }}</div>
             {%- else -%}
                 <div class="est-card__note">
                     {%- if estimate.basis.value == 'together' and line_up.resultsTogether > 0 -%}

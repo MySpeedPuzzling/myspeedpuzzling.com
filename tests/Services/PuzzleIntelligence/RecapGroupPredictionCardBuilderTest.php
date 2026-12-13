@@ -69,6 +69,32 @@ final class RecapGroupPredictionCardBuilderTest extends TestCase
         self::assertSame(RecapPredictionOutcome::Past, $this->builder->build($rough, 4200, 2, null, true)?->predicted?->outcome);
     }
 
+    public function testARoughPredictionSaysWhyWhenTheLineUpHasAGuest(): void
+    {
+        $rough = self::estimate(3600, 3300, 3900, 3000, 4300, rough: true);
+
+        // A guest: by name - "… you add together" for the line-up, neutral for anybody else
+        $guest = $this->builder->build($rough, 3700, 2, null, true, ['Anna']);
+        self::assertNotNull($guest?->roughNote);
+        self::assertTrue($guest->roughNote->isGuest());
+        self::assertSame('recap_prediction.group.rough_guest.one', $guest->roughNote->key);
+        self::assertSame(['%name%' => 'Anna'], $guest->roughNote->params);
+        self::assertSame('recap_prediction.group.rough_guest_other.one', $this->builder->build($rough, 3700, 2, null, false, ['Anna'])?->roughNote?->key);
+
+        // Several guests: their count; a blank name does not count
+        $team = $this->builder->build($rough, 3700, 4, null, true, ['Anna', 'Petr', ' ']);
+        self::assertSame('recap_prediction.group.rough_guest.many', $team?->roughNote?->key);
+        self::assertSame(['%count%' => 2], $team->roughNote->params);
+
+        // Registered players only (a new line-up, a puzzle without a difficulty): the generic sentence
+        $registered = $this->builder->build($rough, 3700, 2, null, true);
+        self::assertSame('recap_prediction.group.rough_label', $registered?->roughNote?->key);
+        self::assertFalse($registered->roughNote->isGuest());
+
+        // Firm stays firm with a guest: the stored flag decides, the guest only says why
+        self::assertNull($this->builder->build(self::estimate(3600, 3300, 3900, 3000, 4300), 3700, 2, null, true, ['Anna'])?->roughNote);
+    }
+
     public function testTheBasisAndTheNextTryAreForTheLineUpOnly(): void
     {
         $predicted = self::estimate(3600, 3300, 3900, 3000, 4300, basis: LineUpEstimateBasis::Together, together: 4);

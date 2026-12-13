@@ -444,6 +444,8 @@ $est-grid: #e3e9ef;
 
 .lu-rough {
     font-style: italic;
+    // A guest's name is typed by the owner - a long one without spaces still wraps at 320 px
+    overflow-wrap: anywhere;
 }
 
 .lu-alone {

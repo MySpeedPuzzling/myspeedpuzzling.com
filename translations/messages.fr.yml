@@ -12027,6 +12027,10 @@ insights:
         for_you_two: "≈ %time% pour vous deux"
         for_your_team: "≈ %time% pour votre équipe"
         rough: "Une estimation approximative · pas encore assez de données sur cette équipe ou ce puzzle"
+        # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
+        rough_guest:
+            one: "Une estimation approximative · %name% participe sans compte, nous n'avons donc pas encore ses temps en solo. Elle s'affinera à chaque résultat que vous ajoutez ensemble."
+            many: "Une estimation approximative · votre équipe compte %count% personnes sans compte, nous n'avons donc pas encore leurs temps en solo. Elle s'affinera à chaque résultat que vous ajoutez ensemble."
         none: "Pas encore d'estimation pour ce groupe."
         alone: "Seul ≈ %time%"
         empty:
@@ -19975,6 +19979,13 @@ recap_prediction:
                 past: "%margin% au-delà de l'estimation approximative"
             detail: "Estimé ≈ %estimate%, terminé en %time%."
         rough_label: "Une estimation approximative · pas encore assez de données sur cette équipe ou ce puzzle"
+        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
+        rough_guest:
+            one: "Une estimation approximative · %name% participe sans compte, nous n'avons donc pas encore ses temps en solo. Elle s'affinera à chaque résultat que vous ajoutez ensemble."
+            many: "Une estimation approximative · votre équipe compte %count% personnes sans compte, nous n'avons donc pas encore leurs temps en solo. Elle s'affinera à chaque résultat que vous ajoutez ensemble."
+        rough_guest_other:
+            one: "Une estimation approximative · %name% participe sans compte, ses temps en solo ne sont donc pas encore connus. Elle s'affinera à chaque nouveau résultat commun."
+            many: "Une estimation approximative · cette équipe compte %count% personnes sans compte, leurs temps en solo ne sont donc pas encore connus. Elle s'affinera à chaque nouveau résultat commun."
         basis:
             together: "D'après votre résultat ensemble|D'après vos %count% résultats ensemble"
             members: "D'après le rythme de chacun - pas encore assez de résultats ensemble"

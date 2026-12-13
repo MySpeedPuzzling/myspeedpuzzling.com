@@ -12032,6 +12032,10 @@ insights:
         for_you_two: "≈ %time% para vosotros dos"
         for_your_team: "≈ %time% para tu equipo"
         rough: "Una estimación aproximada · aún hay pocos datos de este grupo o de este puzzle"
+        # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
+        rough_guest:
+            one: "Una estimación aproximada · %name% participa sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada resultado conjunto que añadáis."
+            many: "Una estimación aproximada · en tu equipo hay %count% personas sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada resultado conjunto que añadáis."
         none: "Aún no hay estimación para este grupo."
         alone: "Solo ≈ %time%"
         empty:
@@ -19982,6 +19986,13 @@ recap_prediction:
                 past: "%margin% por encima de la estimación aproximada"
             detail: "Estimado ≈ %estimate%, terminado en %time%."
         rough_label: "Una estimación aproximada · aún hay pocos datos de este grupo o de este puzzle"
+        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
+        rough_guest:
+            one: "Una estimación aproximada · %name% participa sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada resultado conjunto que añadáis."
+            many: "Una estimación aproximada · en tu equipo hay %count% personas sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada resultado conjunto que añadáis."
+        rough_guest_other:
+            one: "Una estimación aproximada · %name% participa sin cuenta, así que aún no hay tiempos suyos en solitario. Se afinará con cada nuevo resultado conjunto."
+            many: "Una estimación aproximada · en este equipo hay %count% personas sin cuenta, así que aún no hay tiempos suyos en solitario. Se afinará con cada nuevo resultado conjunto."
         basis:
             together: "A partir de vuestro resultado juntos|A partir de vuestros %count% resultados juntos"
             members: "A partir del ritmo propio de cada persona - aún hay pocos resultados juntos"

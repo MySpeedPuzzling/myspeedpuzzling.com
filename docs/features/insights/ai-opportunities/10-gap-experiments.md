@@ -75,8 +75,40 @@ Strongest inputs: picture estimate, brand, the predicted time, difficulty, the t
 - Picture changes (admin edit, change request, merge, revert) already re-run every analyzer: a new picture always gets a
   new file name → new fingerprint → every analysis stale (`PuzzleImageFingerprint`).
 
+### E6 - first tries: learnable headroom per slice, with new signals - **at the limit**
+257k first tries with a stored candidate v7 prediction; LightGBM trained before 2026-09-15, tested from 2026-10-15 (29,895).
+New signals beyond what the model knows: the early solvers' strength (a puzzle's earlier first-try solvers' own speed,
+as of then) and their gap to the player, days since joining, pair/team volume, the player's own speed on other sizes.
+
+| slice | today | flexible, known inputs | + new signals | hits |
+|---|---|---|---|---|
+| all first tries | 9.7 % | 9.8 % | 9.8 % | 50 / 79 |
+| puzzle with 1-4 results | 11.2 % | 11.0 % (−1.7 %) | 10.9 % (−2.5 %) | 49 / 79 |
+| puzzle with 20+ results | 7.6 % | 7.5 % | 7.5 % | 50 / 80 |
+| player with < 10 first tries | 14.4 % | 13.8 % (−4.5 %) | 13.8 % | 47 / 77 |
+| never solved this size | 19.0 % | 18.4 % (−3.3 %) | 18.6 % | 49 / 79 |
+| unboxed | 16.9 % | worse | worse | 49 / 80 |
+
+Not even the flexible model beats first tries overall; early solvers' strength gives < 1 point on 1-4 results. Left:
+brand-new players (~1,000 first tries a month) and unknown sizes - small.
+
+### E7 - pairs/teams: interactions - **−1.9 % with explicit terms → team v3 candidate being built**
+Interactions (difficulty × size 3 / 4+, picture × 4+, guests × first try, pieces × 4+, event × 4+, results together,
+a long pause) + a brand × size offset: 13.1 % → 12.9 % (−1.9 %); first 14.3 → 14.0, guest 15.9 → 15.6, 4+ 16.9 → 16.4.
+
+### E8 - guests: precise once the line-up has history; say why when it has not (90 days, group v2)
+
+| line-up | results together before | marked rough | typical miss |
+|---|---|---|---|
+| with a guest | none | 96 % | 22.4 % |
+| with a guest | 1-2 / 3-9 | 30 % / 17 % | 14.9 % / 14.2 % |
+| with a guest | 10+ | 2 % | 10.8 % |
+| no guest | 10+ | 0 % | 10.5 % |
+
+Jan 2026-12-12: a rough estimate with a guest says why ("… is a guest, so we have no solo times for them yet. It gets
+sharper with every result you add together") - being built.
+
 ## Next, in order
-1. E5 decision (A: wait for the picture on the creator's result; B: lily for later solvers + changed pictures; M1 hourly).
-2. Team v3 explicit terms (−1.5 %), first looking for interaction terms (difficulty × size) to get closer to the 5 %.
-3. Puzzles with 1-4 results (are early solvers a skewed sample? should the picture keep more weight?).
-4. Thin-history players (a better starting pace from other sizes, the picture, team results).
+1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow); the lily quick-fallback profile is being built.
+2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
+3. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

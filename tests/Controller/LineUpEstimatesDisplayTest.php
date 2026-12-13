@@ -303,6 +303,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $roughCard = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_02 . '/estimate-card?tab=pair', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertCount(1, $roughCard->filter('[data-testid="estimate-card-line-up-rough"]'), 'No canary: the pair\'s estimate here must be rough');
         self::assertSame('14 together', trim($roughCard->filter('[data-testid="estimate-card-line-up-state"]')->text()));
+        self::assertSame('generic', $roughCard->filter('[data-testid="estimate-card-line-up-rough"]')->attr('data-rough-reason'), 'a registered pair rough by the puzzle: the generic sentence, no guest named');
 
         // The team (a guest: the model has no results of it, so its estimate rests on each person's pace and its card
         // prints no count at all - never another number); its chooser row says its own 3, as Insights did
@@ -329,7 +330,10 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('for your team', $time->text());
         self::assertSame('?', trim($time->filter('.lu-rough-mark')->text()));
         self::assertStringContainsString('(estimated)', $time->text());
-        self::assertStringContainsString('A rough estimate · not enough data on this line-up or puzzle yet', $card->filter('[data-testid="estimate-card-line-up-rough"]')->text());
+        // The team has a guest (Grandma): the rough sentence says why, by name, without a gendered pronoun
+        $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]');
+        self::assertSame('guest', $rough->attr('data-rough-reason'));
+        self::assertSame('A rough estimate · Grandma is a guest, so we have no solo times for them yet. It gets sharper with every result you add together.', trim($rough->text()));
         // STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices - only the 80 % range, no certainty
         self::assertCount(0, $card->filter('[data-testid="estimate-card-line-up-likely"]'));
         self::assertStringNotContainsString('half of solves land inside', $card->text());
@@ -363,6 +367,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
             self::assertSame('', $sheet->getAttribute('data-estimate-sheet-likely-value'));
             self::assertSame('', $sheet->getAttribute('data-estimate-sheet-certainty-value'));
             self::assertNotSame('', $sheet->getAttribute('data-estimate-sheet-range80-value'));
+            self::assertStringStartsWith('A rough estimate · Grandma is a guest', $sheet->getAttribute('data-estimate-sheet-basis-value'), 'the sheet says why, like the card');
         }
 
         // Unset (null - "Solo" and "never chosen" are the same value) = D3 again
@@ -513,6 +518,11 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $card = $browser->request('GET', (string) $byName['with Tom Lineup']->attr('href'), server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertStringContainsString('with Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
         self::assertStringContainsString('est-card--estimated', (string) $card->filter('[data-testid="estimate-card"]')->attr('class'), 'a new line-up is rough');
+        self::assertStringContainsString('Not puzzled together yet', $card->filter('[data-testid="estimate-card-line-up-state"]')->text());
+        // Registered players only: the generic rough sentence, no guest named
+        $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]');
+        self::assertSame('generic', $rough->attr('data-rough-reason'));
+        self::assertSame('A rough estimate · not enough data on this line-up or puzzle yet', trim($rough->text()));
         $chooserUrl = (string) $card->filter('[data-testid="estimate-card-line-up"]')->attr('data-line-up-sheet-url-value');
         self::assertStringContainsString('with=' . $tomCode, $chooserUrl);
 

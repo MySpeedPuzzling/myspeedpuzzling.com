@@ -242,6 +242,8 @@ SQL,
     {
         $real = self::REAL_PLAYER;
         $days = self::COMPARED_DAYS;
+        // An imported result carries the day it was solved, not the day it was added - old ones would count as "before"
+        $addedByHand = "(result.created_via IS NULL OR result.created_via NOT IN ('event_import', 'spreadsheet_import', 'bulk'))";
 
         $row = $this->database->fetchAssociative(
             <<<SQL
@@ -258,8 +260,8 @@ WITH switched AS (
     SELECT
         (SELECT COUNT(*) FROM player_activity_day activity WHERE activity.player_id = switched.player_id AND activity.day >= switched.day - {$days} AND activity.day < switched.day) AS days_before,
         (SELECT COUNT(*) FROM player_activity_day activity WHERE activity.player_id = switched.player_id AND activity.day >= switched.day AND activity.day < switched.day + {$days}) AS days_after,
-        (SELECT COUNT(*) FROM puzzle_solving_time result WHERE result.player_id = switched.player_id AND result.tracked_at >= switched.day - {$days} AND result.tracked_at < switched.day) AS results_before,
-        (SELECT COUNT(*) FROM puzzle_solving_time result WHERE result.player_id = switched.player_id AND result.tracked_at >= switched.day AND result.tracked_at < switched.day + {$days}) AS results_after
+        (SELECT COUNT(*) FROM puzzle_solving_time result WHERE result.player_id = switched.player_id AND {$addedByHand} AND result.tracked_at >= switched.day - {$days} AND result.tracked_at < switched.day) AS results_before,
+        (SELECT COUNT(*) FROM puzzle_solving_time result WHERE result.player_id = switched.player_id AND {$addedByHand} AND result.tracked_at >= switched.day AND result.tracked_at < switched.day + {$days}) AS results_after
     FROM switched
 )
 SELECT COUNT(*) AS players, AVG(days_before) AS days_before, AVG(days_after) AS days_after, AVG(results_before) AS results_before, AVG(results_after) AS results_after

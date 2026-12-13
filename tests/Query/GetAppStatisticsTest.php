@@ -128,9 +128,19 @@ final class GetAppStatisticsTest extends KernelTestCase
         // The 29th day
         $this->activity(PlayerFixture::PLAYER_REGULAR, '2020-02-29', ['seen_ios']);
 
+        $mine = $this->database->fetchFirstColumn('SELECT id FROM puzzle_solving_time WHERE player_id = :player ORDER BY id LIMIT 3', ['player' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertCount(3, $mine);
+        $this->database->executeStatement("UPDATE puzzle_solving_time SET tracked_at = '2019-06-01 10:00' WHERE player_id = :player", ['player' => PlayerFixture::PLAYER_REGULAR]);
+        // An old result imported from a spreadsheet stands on its own day - it was not added before the app
+        foreach ([['2020-01-20 10:00', 'spreadsheet_import'], ['2020-02-10 10:00', 'form'], ['2020-02-11 10:00', null]] as $index => [$trackedAt, $createdVia]) {
+            $this->database->update('puzzle_solving_time', ['tracked_at' => $trackedAt, 'created_via' => $createdVia], ['id' => $mine[$index]]);
+        }
+
         $comparison = $this->query->switchComparison($this->from, $this->to);
 
         self::assertSame(1, $comparison->players);
+        self::assertSame(0.0, $comparison->resultsBefore);
+        self::assertSame(2.0, $comparison->resultsAfter);
         self::assertSame(1.0, $comparison->activeDaysBefore);
         self::assertSame(2.0, $comparison->activeDaysAfter);
     }

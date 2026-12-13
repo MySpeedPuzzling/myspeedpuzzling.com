@@ -1,1 +1,1 @@
-puzzle,timer,stopwatch,log,collection,wishlist,swap,library,leaderboard,championship,results,lend
+stopwatch,log,collection,wishlist,swap,library,leaderboard,championship,results,lend,journal,times

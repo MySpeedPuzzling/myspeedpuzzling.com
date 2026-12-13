@@ -276,6 +276,8 @@ final class EventWizardSeriesDatesController extends AbstractController
             // Two rounds of one kind on a date are told apart by a number ("Solo 1", "Solo 2")
             $perCategory = array_count_values(array_map(static fn (DateRoundRow $row): string => $row->category, $rows));
             $numbers = [];
+            // ...numbered by start time, whatever order the rows were added in; the keys stay the posted rows' (errors)
+            uasort($rows, static fn (DateRoundRow $a, DateRoundRow $b): int => ($a->normalizedStartTime() ?? '99:99') <=> ($b->normalizedStartTime() ?? '99:99'));
 
             foreach ($rows as $index => $row) {
                 foreach ($row->invalidFields() as $field) {

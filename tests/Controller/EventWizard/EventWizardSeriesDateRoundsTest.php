@@ -68,7 +68,8 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
         $rounds = self::dateRounds($values);
         $rounds['2027-01-16'][1] = ['category' => 'team', 'startTime' => '15:00', 'minutesLimit' => '120', 'teamSize' => '4'];
         unset($rounds['2027-01-23'][1]);
-        $rounds['2027-01-30']['17000'] = ['category' => 'solo', 'startTime' => '18:30', 'minutesLimit' => '45', 'teamSize' => ''];
+        // Added last but earliest: it becomes "Solo 1"
+        $rounds['2027-01-30']['17000'] = ['category' => 'solo', 'startTime' => '09:00', 'minutesLimit' => '45', 'teamSize' => ''];
         $values['date_rounds'] = $rounds;
 
         $this->browser->request('POST', $this->datesUrl($seriesId), $values);
@@ -78,9 +79,9 @@ final class EventWizardSeriesDateRoundsTest extends WebTestCase
             ['2027-01-16', '11:00', 'solo', 60, null, 'Solo'],
             ['2027-01-16', '15:00', 'team', 120, 4, 'Teams'],
             ['2027-01-23', '11:00', 'solo', 60, null, 'Solo'],
-            ['2027-01-30', '11:00', 'solo', 60, null, 'Solo 1'],
+            ['2027-01-30', '09:00', 'solo', 45, null, 'Solo 1'],
+            ['2027-01-30', '11:00', 'solo', 60, null, 'Solo 2'],
             ['2027-01-30', '14:00', 'duo', 90, null, 'Pairs'],
-            ['2027-01-30', '18:30', 'solo', 45, null, 'Solo 2'],
         ], $this->roundsOf($seriesId));
 
         // Review lists every round of each date

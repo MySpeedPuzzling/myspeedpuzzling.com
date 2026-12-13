@@ -287,8 +287,8 @@ sentence says that instead of the generic one:
   locale: en "for them", cs "%name% je host, takže sólové časy zatím nemáme", es / fr "participa sin cuenta" /
   "participe sans compte" (invitado/a and invité(e) are gendered). Every other rough case keeps the generic sentence
   ("not enough data on this line-up or puzzle yet": a new line-up of registered players, a puzzle without a difficulty,
-  a big team). A blank guest name does not count; an unclaimed person of an imported result is not called a guest on
-  the recap (`anonymousSlot`).
+  a big team). A blank guest name does not count. (The recap reads the guests from the result's people; an imported
+  result with unclaimed people never has a frozen row - only the add handler writes one.)
 - **Guests only**: a registered member without a solo pace is not known at the render points (`LineUp` carries no pace;
   the forward path's `GroupRowInputs::$unknown` is a count that by design never leaves the class; the frozen row stores
   no such fact), and naming one would be a fact about one member (D6).

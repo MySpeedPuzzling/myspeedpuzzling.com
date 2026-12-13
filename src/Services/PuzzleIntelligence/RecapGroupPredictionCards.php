@@ -46,8 +46,8 @@ readonly final class RecapGroupPredictionCards
     }
 
     /**
-     * The guests of the result's pair/team (no account - no solo times), as the owner typed them; an unclaimed person of
-     * an imported result is not called a guest
+     * The guests of the result's pair/team (no account - no solo times), as the owner typed them. Only a result added
+     * through the add handler has a frozen row (GroupShownPredictor) - never an imported one with unclaimed people
      *
      * @return list<string>
      */
@@ -56,7 +56,7 @@ readonly final class RecapGroupPredictionCards
         $names = [];
 
         foreach ($solve->players ?? [] as $puzzler) {
-            if ($puzzler->playerId === null && $puzzler->anonymousSlot === null && $puzzler->playerName !== null) {
+            if ($puzzler->playerId === null && $puzzler->playerName !== null) {
                 $names[] = $puzzler->playerName;
             }
         }

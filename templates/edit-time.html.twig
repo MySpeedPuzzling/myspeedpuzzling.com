@@ -8,7 +8,7 @@
 
 {% block content %}
     {% if return_url|default(null) %}
-        <p class="mt-3">
+        <p class="web-back mt-3">
             <a href="{{ return_url }}" class="text-decoration-none" data-turbo="false">
                 <i class="bi bi-arrow-left"></i>
                 {% if return_title|default(null) %}

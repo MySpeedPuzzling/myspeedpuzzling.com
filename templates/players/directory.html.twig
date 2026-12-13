@@ -36,7 +36,7 @@
 
         <twig:Players:Directory :criteria="criteria" />
 
-        <p class="players-directory-back">
+        <p class="players-directory-back web-back">
             <a href="{{ path('players', scope.isWorld ? {} : {scope: scope.queryValue}) }}">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 {% if scope.isWorld %}

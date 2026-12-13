@@ -2,6 +2,6 @@
    every mobile OS puts "back", and above the heading it is never under the
    keyboard. A plain link, first in tab order after the skip link.
    Parameters: href (optional, defaults to /login - pass it to keep ?return=). #}
-<a class="auth-back-link" href="{{ href|default(path('login')) }}">
+<a class="auth-back-link web-back" href="{{ href|default(path('login')) }}">
     <i class="bi bi-chevron-left" aria-hidden="true"></i>{{ 'auth.back_to_sign_in'|trans }}
 </a>

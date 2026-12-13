@@ -24,7 +24,7 @@
     ]}) }}
 
     <div class="results-import pb-4" data-results-import-preview="{{ event.key }}">
-        <p class="mb-2"><a href="{{ back_url }}" class="small"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'results_import.preview.back'|trans }}</a></p>
+        <p class="web-back mb-2"><a href="{{ back_url }}" class="small"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'results_import.preview.back'|trans }}</a></p>
 
         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
             {{ include('results_import/_status_badge.html.twig', {status: item.status}) }}

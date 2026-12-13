@@ -115,6 +115,8 @@ what fits that platform best** - a native feel and the device's own conventions,
   like Android (Material 3: system Back closes overlays first, solid bars), the web stays a good website.
 - Prefer what the shells already do natively (bar buttons, the native search screen, bridge components, pull-to-refresh)
   and settled patterns of apps people know over web widgets that feel like a page in a wrapper.
+- **Never a second Back in the apps**: the native one is always there, so a page's own "‹ Back to …" link gets the class
+  `web-back` (hidden in the apps; `NativeBackLinkTest`, `.claude/rules/frontend.md`).
 - No visible blips in the apps (white flashes, jumps, spinners popping for 100 ms) and never stale data on a cached page.
 - Branch markup with the Twig functions `is_native_app()` / `is_ios()` / `is_android()` / `is_web()`; in a design proposal
   show how it looks on each platform, with the platform guideline behind each choice.

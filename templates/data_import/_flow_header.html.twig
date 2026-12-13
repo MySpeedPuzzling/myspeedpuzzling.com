@@ -34,7 +34,7 @@
 <nav class="mx-auto mb-3" style="max-width: 720px;" aria-label="{{ 'data_import.flow.steps_label'|trans }}" data-testid="import-flow-header" data-step="{{ current }}">
     <div class="d-flex align-items-center gap-1">
         <a href="{{ path('data_imports') }}" class="d-inline-flex align-items-center flex-shrink-0 text-nowrap text-decoration-none fs-sm" style="min-height: 44px;" data-testid="import-flow-back">
-            <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'data_import.flow.imports'|trans }}
+            <i class="bi bi-chevron-left me-1 web-back" aria-hidden="true"></i>{{ 'data_import.flow.imports'|trans }}
         </a>
         <a href="{{ path('data_import_detail', {importId: import.importId}) }}" class="flex-grow-1 text-truncate text-end text-body fw-medium text-decoration-none d-block" style="min-width: 0; line-height: 44px;" data-testid="import-flow-file" title="{{ 'data_import.flow.where_you_are'|trans }}">
             {{- import_name -}}

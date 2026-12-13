@@ -140,15 +140,13 @@ html.native-app {
         transition: none;
     }
 
-    // Two Back buttons (R4-5): the web's "← Back to …" links next to the native Back - the chat header's, the
-    // "Back to" chip (_return_back_button.html.twig and its copies: a wrapper holding only that link), the small
-    // "← Messages / Requests / Profile" links above a heading, the player and rating cards' page back. Step links of a
-    // flow (the import's Back, a period's Previous) are buttons of their own and stay.
-    .conversation-back,
-    .players-card-page-back,
-    :is(div, p):has(> a.btn-outline-secondary.py-1.px-2:only-child > i.ci-arrow-left:first-child),
-    p:has(> a:only-child > i.bi-arrow-left:first-child),
-    a.fs-sm.d-inline-block:has(> i.bi-arrow-left:first-child) {
+    // Two Back buttons (R4-5): every screen of the apps has the native Back (or a sheet's ✕), so a page's own link
+    // back to where it belongs carries `web-back` - on the link, on a wrapper holding only that link (no gap stays),
+    // or on the arrow alone where the link's words still say something (the import header's "Imports", a competitor's
+    // event). Steps of a flow and pickers keep theirs. NativeBackLinkTest fails on a back link without it.
+    // The breadcrumbs row with nothing but its ‹ button leaves whole.
+    .web-back,
+    .page-crumbs:has(> .web-back:only-child) {
         display: none !important;
     }
 

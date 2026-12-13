@@ -96,6 +96,7 @@ final class OnlineJoinControllerTest extends WebTestCase
         self::assertTrue($cookie->isHttpOnly());
         self::assertSame('lax', $cookie->getSameSite());
         self::assertSame(1, $this->joinedCount());
+        $this->keepCookie($browser, $cookie->getValue(), $token);
 
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
@@ -308,6 +309,16 @@ final class OnlineJoinControllerTest extends WebTestCase
         }
 
         return $browser;
+    }
+
+    /**
+     * The cookie without its expiry: it counts from the test's fixed clock, while the test browser drops cookies by the
+     * real one - 60 days after that date (2026-12-13, 12:00 UTC) this test failed everywhere from one hour to the next
+     */
+    private function keepCookie(KernelBrowser $browser, null|string $value, string $token): void
+    {
+        self::assertNotNull($value);
+        $browser->getCookieJar()->set(new Cookie(OnlineJoinCookie::NAME, $value, null, '/en/join/' . $token, 'localhost', true, true));
     }
 
     private function enableJoin(): string

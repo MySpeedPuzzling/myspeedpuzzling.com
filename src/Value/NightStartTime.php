@@ -33,7 +33,12 @@ final readonly class NightStartTime
             return null;
         }
 
-        $last = $matches[array_key_last($matches)];
+        $last = end($matches);
+
+        if ($last === false) {
+            return null;
+        }
+
         $hour = (int) $last[1];
         $minutes = $last[2];
 

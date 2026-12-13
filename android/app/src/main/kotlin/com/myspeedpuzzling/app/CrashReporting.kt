@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import io.sentry.Breadcrumb
 import io.sentry.Sentry
@@ -37,9 +38,23 @@ object CrashReporting {
         }
     }
 
+    /**
+     * Google Play's pre-launch report robot runs the app on Firebase Test Lab devices, which set this system setting.
+     * Its slow virtual phones leave pages half loaded (ANDROID-A: "Screen stuck without a page" on the welcome page,
+     * two "devices" with one OS build QKR1.191246.002, a 288x448 screen and a clock in 2027): nothing a player feels.
+     * The Play Console's pre-launch report already lists the robot's crashes and ANRs.
+     */
+    fun isTestLab(firebaseTestLabSetting: String?): Boolean = firebaseTestLabSetting == "true"
+
     fun start(application: Application) {
         val dsn = BuildConfig.SENTRY_DSN
         if (dsn.isBlank()) return
+        // Diagnostics never throw into the app's start: a phone that refuses the read is a phone, not the robot
+        val testLabSetting = runCatching { Settings.System.getString(application.contentResolver, "firebase.test.lab") }.getOrNull()
+        if (isTestLab(testLabSetting)) {
+            Log.d(TAG, "Not started: Firebase Test Lab (Play pre-launch report)")
+            return
+        }
 
         SentryAndroid.init(application) { options ->
             options.dsn = dsn

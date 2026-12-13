@@ -17,6 +17,15 @@ class CrashReportingTest {
     }
 
     @Test
+    fun onlyFirebaseTestLabIsLeftOut() {
+        // Play's pre-launch robot (Firebase Test Lab) sets firebase.test.lab=true; every phone of a player has no such setting
+        assertTrue(CrashReporting.isTestLab("true"))
+        assertFalse(CrashReporting.isTestLab(null))
+        assertFalse(CrashReporting.isTestLab(""))
+        assertFalse(CrashReporting.isTestLab("false"))
+    }
+
+    @Test
     fun theRenderProcessLineIsRecognised() {
         // Hotwire's Session.logEvent line: the event name padded, then the session's attributes
         val line = "onRenderProcessGone                 [session: home, didCrash: true]"

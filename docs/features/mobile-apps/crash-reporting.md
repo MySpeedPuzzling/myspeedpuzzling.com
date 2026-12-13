@@ -222,6 +222,11 @@ else), Sentry Android Gradle plugin 6.28.0.
   adapter: it drops HTTP breadcrumbs, scrubs message, params, exception values, thread names, transaction,
   fingerprint, tags, extras, map contexts and breadcrumbs, clears request and server name, and keeps only `user.id`
   (the installation id).
+  **Not on Google Play's pre-launch robot** (Firebase Test Lab, system setting `firebase.test.lab=true`,
+  `CrashReporting.isTestLab`): its slow virtual phones sent "Screen stuck without a page" on `/native/en/welcome`
+  (ANDROID-A, 2026-12-12: an "Honor 20e" and a "OnePlus 8 Pro" with the same OS build `QKR1.191246.002`, 2 cores, a
+  288x448 screen, the clock in 2027). Nothing a player feels; the Play Console's pre-launch report lists the robot's
+  crashes and ANRs itself.
 - `ReportScrubber.kt`: the one sanitizer (pure Kotlin). A path template keeps only lowercase words joined by `-` / `_`;
   every other segment becomes `:id`. Scheme, host, port, user info, query and fragment always go. Free text: e-mail
   addresses → `[email]`, `token=` / `ticket=` / `return=` / `code=` … values → `:id`, every URL and bare path → its

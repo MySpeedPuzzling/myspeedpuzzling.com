@@ -149,7 +149,8 @@ final class InternalApiAuthenticator extends AbstractAuthenticator
 
     /**
      * Whether the routed controller and the method are in VISION_ROUTES. The firewall runs after the router, so the
-     * route is known here; an unrouted path (404) has no controller and is refused.
+     * route is known here (an unknown path is a 404 before any token is looked at; a request without a controller is
+     * refused all the same).
      */
     public static function isVisionRoute(Request $request): bool
     {

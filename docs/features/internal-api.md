@@ -1113,7 +1113,7 @@ No reviewer needed.
 - **The image pipeline's scoped token** `INTERNAL_API_VISION_TOKEN` (+ optional `INTERNAL_API_VISION_NETWORK_CIDR`,
   matched on `REMOTE_ADDR` like the AI token's): valid only on `InternalApiAuthenticator::VISION_ROUTES` (by the routed
   controller and method: the work list, claims + release, the batch analysis store, the bulk analysis read, the labels,
-  the model record `GET`, the missing list, the estimate `PUT`) - anything else, an unrouted path included, `401`.
+  the model record `GET`, the missing list, the estimate `PUT`) - any other endpoint `401` (an unknown path is a `404` for every token).
   Claims and stores only `VISION_ANALYZERS` (`embed_siglip2_full`; another analyzer = `400` on a claim, that item's
   `invalid` on a store); every estimate it pushes is only-if-missing whatever it sends. lily.srv `apps/msp-vision`.
 - **Model record** `POST` `{model, modelVersion, trainingSize, holdoutSpearman, evaluation, createdAt?}` → `201`

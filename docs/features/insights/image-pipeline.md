@@ -196,7 +196,8 @@ command again: production is the truth, the local work state is only a cache.
   carry `@tax<TAXONOMY_VERSION>` (`tags 1.0.0+fusion@tax1.0.0`). The versions live in `profiles/*.toml`; a test pins
   that both machines name the same version for every analyzer.
 - **One version per analyzer at a time.** The API compares versions for equality, never order: a machine on an older
-  version would overwrite newer results. Bump on both profiles in one commit and `git pull` on both Macs.
+  version would overwrite newer results. Bump on both profiles in one commit and `git pull` on both Macs - and for
+  `embed_siglip2_full` redeploy lily (§7a, pause it first).
 - A bump makes every row of that analyzer stale → the next run re-does them (claims hand out "another version" as
   to-do). Major: meaning or schema changed, re-run all. Minor: new optional fields. Patch: a fix that changes values.
   Crop-based analyzers (`colors`, `traits`, `segmentation`, `embed_dinov2`, `embed_siglip2`, `vision_labels`,
@@ -500,10 +501,13 @@ prediction is frozen then, so those ~1,200 a month keep the brand guess - `10-ga
   closed for an estimate generation it has not measured in the group: `ridge-siglip2-full 1.2.0` was measured on a
   handful of rows only, and a new picture has no `artwork` kind (`unknown`) until the Mac's night - so those surfaces
   keep showing nothing picture-only for them until a gate record measures the generation.
-- **Check**: `docker compose --file /srv/msp-vision/compose.yaml run --rm --no-deps -T jobs status --profile lily`;
-  the last quick run's numbers in `difficulty_prior-quick-last-run.json` on the `msp-vision_data` volume
+- **Check**: the last quick run's numbers in `difficulty_prior-quick-last-run.json` on the `msp-vision_data` volume
   (`Library/Application Support/puzzle-vision/`); the cron log `/var/log/lily/msp-vision-cron.log`.
 - **Pause**: `rm /srv/msp-vision/ENABLED` (the next tick does nothing). A running cycle stops cleanly on SIGTERM.
+- **A version bump of `embed_siglip2_full`** (§4) must reach lily too: lily rolls out by hand, and an old image would
+  keep storing the old version over the Macs' new rows every 10 minutes. Order: `rm /srv/msp-vision/ENABLED`, merge the
+  bump, `/srv/msp-vision/deploy.sh sha-<commit>`, `touch /srv/msp-vision/ENABLED`. A bump of the fallback model
+  (`MODEL_VERSION` in `difficulty_prior.py`) the same way - lily's kept fit is of the old version and is refitted.
 
 ### The `difficulty_prior` server contract
 

@@ -115,6 +115,6 @@ SQL,
             $types,
         )->fetchAllAssociative();
 
-        return array_values(array_map(PuzzleDifficultyLabel::fromDatabaseRow(...), $rows));
+        return array_map(PuzzleDifficultyLabel::fromDatabaseRow(...), $rows);
     }
 }

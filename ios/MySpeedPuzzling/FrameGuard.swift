@@ -12,8 +12,15 @@ final class FrameGuardedUserContentController: WKUserContentController {
 
     /// The names this controller wrapped - read by the unit test that pins the wiring to Hotwire
     private(set) var guardedNames: Set<String> = []
+    private(set) var wrapsTurbo = false
 
     override func add(_ scriptMessageHandler: WKScriptMessageHandler, name: String) {
+        // Turbo's own messages (main frame only already): the page Back reveals, RevealedPage.swift
+        if name == RevealedPage.handlerName {
+            wrapsTurbo = true
+            super.add(TurboMessageHandler(wrapping: scriptMessageHandler), name: name)
+            return
+        }
         guard Self.guarded.contains(name) else {
             super.add(scriptMessageHandler, name: name)
             return

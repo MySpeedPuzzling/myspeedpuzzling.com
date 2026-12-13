@@ -285,7 +285,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Look at the finish photo strip (phones) and grid (desktop) with real photos before the switch-on - the preview had
   no photo files
 - [ ] Apps: Android Back returning to All before leaving the tab (overlay bridge), page recycling after ~8 pages, the
-  pill as the Home tab's re-tap target (`data-native-tab-retap` is the You page's alone - `NativeContractTest`), a
+  pill as the Home tab's re-tap target (`data-native-tab-retap`, which no page carries now - `NativeContractTest`), a
   settings-version check when the Customize sheet is swiped away (v1: Done reloads Home)
 - [ ] Phone web: Customize as a bottom offcanvas instead of the site modal; a no-JS save of the switches
 - [ ] "Since" words by the viewer's time zone (last night / this morning) - v1 says "Since your last visit"; the seen

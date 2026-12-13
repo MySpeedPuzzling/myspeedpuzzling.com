@@ -478,6 +478,11 @@ would keep the scrolling" (F11).
   shops) - 自分 alone reads odd as a tab label, and 5 kana are narrower than コミュニティ. The keys keep their names; the guest
   gate's "Your puzzling profile" texts and the public profile page are not renamed. Installed builds keep "Profile"
   (the label is in the binary) until the next store release; only the You page's title changes for them.
+- **Since 2026-12-13 "Me" always shows the You page** (Jan: "remove the double tap - clicking on profile will always open
+  the profile menu", both platforms): the player row lost `data-native-tab-retap`, so a re-tap on the You page scrolls
+  to the top like on every tab and the profile is one tap on the row. Server side only - installed builds too. The
+  shells still know the attribute; no page carries it (`NativeContractTest::testNoPageTurnsATabReTapIntoALink`). Below
+  where it says "re-tap link" is how it was from 2026-12-05 to then.
 - **What a tap on the tab in front does** - one pure decision per shell (iOS `TabRetap.decide`, AddFlow.swift; Android
   `AddFlow.reselect`; the same table in `TabRetapTests` / `AddFlowTest`):
 
@@ -490,7 +495,7 @@ would keep the scrolling" (F11).
   chains, #274). So "Me" on the You page → the own profile pushed, Back → You; "Me" on the profile → back to You. A
   guest's gate has none (scrolls). The server decides the target by the attribute; no path-configuration property,
   so the bundled configs are unchanged. Old builds ignore the attribute. The shells follow only a link to the site's
-  own origin; `NativeContractTest::testOnlyTheYouPageCarriesARetapLink` keeps the attribute on the You page alone.
+  own origin; (until 2026-12-13 the You page alone carried the attribute).
 - **After a save on Add** the stack is [root form, recap] on both shells (AddFlow pushes the recap over the tab's root
   form); a re-tap pops and the root form loads fresh (iOS reloads it in `clearAll`; Android's restore visit fetches it,
   class C - no page cache), Back from the recap too. The root itself is never the recap, so "scroll" never strands a
@@ -519,6 +524,42 @@ would keep the scrolling" (F11).
   `IncomingRoutingTest` checks every `selectTab` in `MainActivity`); Android tab preload, `TabStartOver`, the auth-state reporting
   tab, iOS `NavBarPrefill` and the page cache (You page and profile are class C) are untouched - the push is an
   ordinary link visit.
+
+## Back after a deploy (the frozen Me tab, 2026-12-13)
+
+Jan's iPhone (build 1323): the Me tab stuck - no tap, no scroll, the top bar's buttons and a re-tap dead, the other tabs
+fine, a tile grey as if pressed. What stood there was **Hotwire's screenshot of the page**, without a web view under it.
+
+**Cause** (Hotwire iOS 1.3.1, upstream #218, fix open in PR #270): Back starts the revealed page's visit while the page
+being left is still Hotwire's "topmost" one (until the transition ends). When Turbo gives that visit up before, Hotwire
+reloads the topmost page - the one just left, into a screen that is going away. The revealed page keeps its screenshot for
+good: a tab switch does not ask again, and the stuck-screen watchdog had ended with the page's first render. Turbo gives a
+visit up when
+- the answer names other `data-turbo-track="reload"` files than the document: **the first Back after any deploy that
+  changed the build** (every page without a kept copy), or Back from a page with files of its own (online
+  competition pages, live results) - no deploy needed;
+- the site cannot be reached (offline, a dropped connection): Hotwire asks once more and reloads the same wrong page.
+
+On production: the deploy of 01:50 UTC, then `/native/en/you` (Back from Import) followed by a cold load of `/en/import`
+at 01:51:00; the same again with the profile at 02:09:44 after the deploy of 02:00. **Android is not affected**: its
+`Session.pageInvalidated()` reloads the visit that runs.
+
+**Fix, two layers** (`ios/MySpeedPuzzling/RevealedPage.swift`, no fork; iOS builds from 2026-12-13 on):
+1. `TurboMessageHandler` sits between Turbo's messages and Hotwire (the content controller of FrameGuard.swift): an
+   invalidated page during a transition loads the **revealed** page; a failed request is handed on once the transition is
+   over, when Hotwire's own retry and error screen hit the right page. Outside a transition nothing changes.
+2. `LostPage`, the safety net for any cause: a web screen in front without the web view for 1.5 s loads its page again
+   (at most 3 times) and sends the Sentry warning `Screen lost its page` - such a report means a cause layer 1 does not
+   know. It asks only after a screen appeared or lost the web view.
+
+The stuck-screen watchdog now also counts a page's later loads (crash-reporting.md). **Upgrading Hotwire**: with #270
+released, layer 1 can go (`RevealedPageTests` fails when the messages are renamed); #278's `dismiss` change needs its own
+pop-to-root fix, in the same PR.
+
+Walked on iOS 27.2 (`BackAfterDeployTests` through `ios/ci/deploy_probe_proxy.py`, which fakes a deploy and an outage): Back
+button, swipe back, a cancelled swipe, the tab re-tapped, the site down, a page with its own files. Before: the Back
+button, the swipe and the outage froze (page with its own files: with both layers off). After: 6 of 6, and the same with
+layer 2 alone.
 
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 

@@ -226,6 +226,19 @@ enum CrashReporting {
         SentrySDK.capture(event: event)
     }
 
+    /// A screen in front had lost the web view and loads its page again (RevealedPage.swift LostPage): the player saw a
+    /// dead page for a moment, from a cause not known yet
+    static func reportLostPage(path: String) {
+        guard isRunning else { return }
+        breadcrumb("watchdog", "screen lost its page \(path)", data: ["path": path], level: .warning)
+
+        let event = Event(level: .warning)
+        event.message = SentryMessage(formatted: "Screen lost its page")
+        event.fingerprint = ["screen-lost-page", path]
+        event.tags = ["screen.path": path]
+        SentrySDK.capture(event: event)
+    }
+
     // MARK: Self test (never in a shipped build)
 
     /// `-MSPSentrySelfTest crash` on the launch command (simctl/Xcode) crashes the app 5 s after launch - its report is

@@ -119,12 +119,12 @@
       "screen": "Puzzles tab: the puzzle database list with pictures, piece counts and community times",
       "members_only": false,
       "captions": {
-        "en": {"headline": "590,000+ solve times", "subline": "Know how long a puzzle takes before you start"},
-        "cs": {"headline": "Přes 590 000 časů skládání", "subline": "Zjisti, jak dlouho puzzle trvá, než začneš"},
-        "de": {"headline": "590.000+ Puzzlezeiten", "subline": "Sieh vorher, wie lange ein Puzzle dauert"},
-        "es": {"headline": "Más de 590.000 tiempos", "subline": "Descubre cuánto se tarda antes de empezar"},
-        "fr": {"headline": "Plus de 590 000 temps", "subline": "Sachez combien de temps il faut avant de commencer"},
-        "ja": {"headline": "590,000件以上の完成タイム", "subline": "始める前に、完成までの目安がわかる"}
+        "en": {"headline": "600,000+ solve times", "subline": "Know how long a puzzle takes before you start"},
+        "cs": {"headline": "Přes 600 000 časů skládání", "subline": "Zjisti, jak dlouho puzzle trvá, než začneš"},
+        "de": {"headline": "600.000+ Puzzlezeiten", "subline": "Sieh vorher, wie lange ein Puzzle dauert"},
+        "es": {"headline": "Más de 600.000 tiempos", "subline": "Descubre cuánto se tarda antes de empezar"},
+        "fr": {"headline": "Plus de 600 000 temps", "subline": "Sachez combien de temps il faut avant de commencer"},
+        "ja": {"headline": "600,000件以上の完成タイム", "subline": "始める前に、完成までの目安がわかる"}
       }
     },
     {

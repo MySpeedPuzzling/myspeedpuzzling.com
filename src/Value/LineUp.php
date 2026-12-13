@@ -94,6 +94,33 @@ readonly final class LineUp
     }
 
     /**
+     * The names of the line-up's guests (people without an account - no solo times), as the owner typed them
+     *
+     * @return list<string>
+     */
+    public function guestNames(): array
+    {
+        $names = [];
+
+        foreach ($this->members as $member) {
+            if ($member->guest) {
+                $names[] = $member->label;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * What a rough estimate of this line-up says (the card, the list sheet): the guest by name, several guests by
+     * their count, else the generic sentence - RoughEstimateNote
+     */
+    public function roughNote(): RoughEstimateNote
+    {
+        return RoughEstimateNote::of($this->guestNames(), 'insights.line_up.rough', 'insights.line_up.rough_guest');
+    }
+
+    /**
      * The people as one short line: "Anna", "Anna, Tomáš", "Anna, Tomáš +2"
      */
     public function membersLabel(int $limit = 2): string

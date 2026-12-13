@@ -4,6 +4,8 @@
     line-up's next try together - the solo card's look and tone (_prediction_card.html.twig), never failure wording.
     A rough prediction (D5, the gate verdict) has no "likely" window and no bar: the estimate, the time and a dashed "?"
     with "A rough estimate · not enough data on this line-up or puzzle yet" - marked by words and outline, never by colour alone.
+    With a guest in the result's line-up the sentence says why instead (card.roughNote, RoughEstimateNote): "Anna is a guest,
+    so we have no solo times for them yet …" - from the stored rough flag and the result's own line-up, never re-derived.
     Not full (card.full false: anybody outside the line-up, not an admin): the prediction and a neutral headline only - no
     basis, no next try. No "Why?" sheet and no hit-rate fact: the windows' hit rates are not confirmed on live rows yet.
     Plain HTML and CSS - the same in the web, the iOS and the Android app.
@@ -45,7 +47,7 @@
         {% if predicted.rough %}
             <p class="recap-prediction__rough" data-testid="recap-group-prediction-rough">
                 <span class="recap-prediction__rough-mark" aria-hidden="true">?</span>
-                <span>{{ (g ~ '.rough_label')|trans }}</span>
+                <span data-rough-reason="{{ card.roughNote is not null and card.roughNote.guest ? 'guest' : 'generic' }}">{{ card.roughNote is not null ? card.roughNote.key|trans(card.roughNote.params) : (g ~ '.rough_label')|trans }}</span>
             </p>
         {% else %}
             {# The window bar: the 80 % range pale, the 50 % window strong, the time as a dot - positions from the builder #}

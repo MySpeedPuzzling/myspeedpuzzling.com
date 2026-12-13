@@ -42,7 +42,26 @@ readonly final class RecapGroupPredictionCards
             ? ($this->lineUpEstimateSource->estimatesFor($viewer, $lineUp, [$solve->puzzleId])[$solve->puzzleId] ?? null)
             : null;
 
-        return $this->builder->build($predicted, $solve->time, $lineUp->size, $nextTry, $full);
+        return $this->builder->build($predicted, $solve->time, $lineUp->size, $nextTry, $full, self::guestNamesOf($solve));
+    }
+
+    /**
+     * The guests of the result's pair/team (no account - no solo times), as the owner typed them. Only a result added
+     * through the add handler has a frozen row (GroupShownPredictor) - never an imported one with unclaimed people
+     *
+     * @return list<string>
+     */
+    public static function guestNamesOf(SolvedPuzzleDetail $solve): array
+    {
+        $names = [];
+
+        foreach ($solve->players ?? [] as $puzzler) {
+            if ($puzzler->playerId === null && $puzzler->playerName !== null) {
+                $names[] = $puzzler->playerName;
+            }
+        }
+
+        return $names;
     }
 
     /**

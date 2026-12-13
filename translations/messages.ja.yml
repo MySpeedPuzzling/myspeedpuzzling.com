@@ -12023,6 +12023,10 @@ insights:
         for_you_two: "ふたりなら ≈ %time%"
         for_your_team: "チームなら ≈ %time%"
         rough: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
+        # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
+        rough_guest:
+            one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
+            many: "おおまかな予想 · チームにゲストが%count%人いるため、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
         none: "この組み合わせの予想はまだありません。"
         alone: "ひとりなら ≈ %time%"
         empty:
@@ -19937,6 +19941,13 @@ recap_prediction:
                 past: "おおまかな予測より%margin%長い"
             detail: "予測 約%estimate%、記録 %time%。"
         rough_label: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
+        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
+        rough_guest:
+            one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
+            many: "おおまかな予想 · チームにゲストが%count%人いるため、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
+        rough_guest_other:
+            one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒の記録が増えるたびに精度が上がります。"
+            many: "おおまかな予想 · このチームにはゲストが%count%人いるため、ソロのタイムがまだありません。一緒の記録が増えるたびに精度が上がります。"
         basis:
             together: "一緒の記録%count%件から"
             members: "それぞれのペースから - 一緒の記録がまだ少ないため"

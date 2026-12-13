@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\LineUpEstimateBasis;
 use SpeedPuzzling\Web\Value\RecapPredictionOutcome;
+use SpeedPuzzling\Web\Value\RoughEstimateNote;
 
 /**
  * The recap's pair/team card (D6: the frozen prediction + "Your next try together", docs/features/pair-team-predictions/
@@ -35,8 +36,11 @@ readonly final class RecapGroupPredictionCardBuilder
     /**
      * @param null|LineUpEstimate $predicted the frozen prediction (GetGroupShownPrediction) - null: none was made
      * @param null|LineUpEstimate $nextTry the line-up's estimate now (only for a member of it - $full)
+     * @param list<string> $guestNames the guests of the result's own line-up - the one the frozen row was made for (its
+     *                                 fingerprint drops the row when the line-up changes); they only say WHY a stored
+     *                                 rough prediction was rough, never whether it was
      */
-    public function build(null|LineUpEstimate $predicted, null|int $timeSeconds, int $size, null|LineUpEstimate $nextTry, bool $full): null|RecapGroupPredictionCard
+    public function build(null|LineUpEstimate $predicted, null|int $timeSeconds, int $size, null|LineUpEstimate $nextTry, bool $full, array $guestNames = []): null|RecapGroupPredictionCard
     {
         $predictedPart = $predicted !== null && $timeSeconds !== null && $timeSeconds > 0 && $predicted->predictedSeconds > 0
             ? $this->predicted($predicted, $timeSeconds)
@@ -58,6 +62,9 @@ readonly final class RecapGroupPredictionCardBuilder
             nextTryText: $nextTry !== null ? $this->windowFormatter->margin($nextTry->roundedSeconds()) : null,
             nextTryRangeText: $nextTry !== null && !$nextTry->rough ? $this->windowFormatter->range($nextTry->window()) : null,
             full: $full,
+            roughNote: $predictedPart !== null && $predictedPart->rough
+                ? RoughEstimateNote::of($guestNames, 'recap_prediction.group.rough_label', $full ? 'recap_prediction.group.rough_guest' : 'recap_prediction.group.rough_guest_other')
+                : null,
         );
     }
 

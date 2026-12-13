@@ -335,6 +335,8 @@ $rp-track: #e9ecf2;
         color: $rp-muted;
         font-size: .8125rem;
         line-height: 1.35;
+        // The sentence may name a guest (typed by the owner): wrap even a long name without spaces
+        overflow-wrap: anywhere;
     }
 
     &__rough-mark {

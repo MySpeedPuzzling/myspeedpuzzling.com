@@ -12032,6 +12032,10 @@ insights:
         for_you_two: "≈ %time% für euch zwei"
         for_your_team: "≈ %time% für dein Team"
         rough: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
+        # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
+        rough_guest:
+            one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher haben wir noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
+            many: "Eine grobe Schätzung · in eurem Team sind %count% Gäste, daher haben wir von ihnen noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
         none: "Für diese Besetzung gibt es noch keine Schätzung."
         alone: "Allein ≈ %time%"
         empty:
@@ -19973,6 +19977,13 @@ recap_prediction:
                 past: "%margin% über der groben Schätzung"
             detail: "Geschätzt ≈ %estimate%, fertig in %time%."
         rough_label: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
+        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
+        rough_guest:
+            one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher haben wir noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
+            many: "Eine grobe Schätzung · in eurem Team sind %count% Gäste, daher haben wir von ihnen noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
+        rough_guest_other:
+            one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher gibt es noch keine Solo-Zeiten. Mit jedem weiteren gemeinsamen Ergebnis wird sie genauer."
+            many: "Eine grobe Schätzung · in diesem Team sind %count% Gäste, daher gibt es von ihnen noch keine Solo-Zeiten. Mit jedem weiteren gemeinsamen Ergebnis wird sie genauer."
         basis:
             together: "Aus eurem gemeinsamen Ergebnis|Aus euren %count% gemeinsamen Ergebnissen"
             members: "Aus dem eigenen Tempo jeder Person - noch zu wenige gemeinsame Ergebnisse"

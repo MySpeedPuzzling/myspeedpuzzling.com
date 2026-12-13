@@ -12279,6 +12279,10 @@ insights:
         for_you_two: "≈ %time% for you two"
         for_your_team: "≈ %time% for your team"
         rough: "A rough estimate · not enough data on this line-up or puzzle yet"
+        # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
+        rough_guest:
+            one: "A rough estimate · %name% is a guest, so we have no solo times for them yet. It gets sharper with every result you add together."
+            many: "A rough estimate · your team has %count% guests, so we have no solo times for them yet. It gets sharper with every result you add together."
         none: "No estimate for this line-up yet."
         alone: "Alone ≈ %time%"
         empty:
@@ -20231,6 +20235,13 @@ recap_prediction:
                 past: "%margin% over the rough estimate"
             detail: "Estimated ≈ %estimate%, finished in %time%."
         rough_label: "A rough estimate · not enough data on this line-up or puzzle yet"
+        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
+        rough_guest:
+            one: "A rough estimate · %name% is a guest, so we have no solo times for them yet. It gets sharper with every result you add together."
+            many: "A rough estimate · your team has %count% guests, so we have no solo times for them yet. It gets sharper with every result you add together."
+        rough_guest_other:
+            one: "A rough estimate · %name% is a guest, so there are no solo times for them yet. It gets sharper with every result added together."
+            many: "A rough estimate · this team has %count% guests, so there are no solo times for them yet. It gets sharper with every result added together."
         basis:
             together: "From your result together|From your %count% results together"
             members: "From each person's own pace - not enough results together yet"

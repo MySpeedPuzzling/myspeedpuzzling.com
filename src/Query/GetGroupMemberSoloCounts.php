@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Model v3's solo volume of a pair/team result's members (GroupCorrection, docs/features/pair-team-predictions/README.md
- * "Model v3"): over its registered members, their solo results (not suspicious, with or without seconds) strictly before
+ * "Model v3"): over its registered members, their solo results (not suspicious, with or without seconds, not an unfinished result - CountsAsSolve) strictly before
  * the result by the as-of tuple (COALESCE(finished_at, tracked_at), tracked_at) - the fewest, the most and how many
  * members had none. One window count per player over their solo results and their pair/team results, a pair/team
  * result ordered first on the same tuple so a solo of the very same moment is not "before". The same pair/team results
@@ -30,6 +30,7 @@ readonly final class GetGroupMemberSoloCounts
     public function byTime(): array
     {
         $counts = [];
+        $countsAsSolve = CountsAsSolve::condition('pst');
 
         foreach (
             $this->connection->iterateNumeric("
@@ -46,7 +47,7 @@ readonly final class GetGroupMemberSoloCounts
                     FROM (
                         SELECT NULL::uuid AS time_id, pst.player_id, COALESCE(pst.finished_at, pst.tracked_at) AS solved, pst.tracked_at, false AS is_group
                         FROM puzzle_solving_time pst
-                        WHERE pst.puzzling_type = 'solo' AND pst.suspicious = false AND pst.player_id IN (SELECT player_id FROM group_member_rows)
+                        WHERE pst.puzzling_type = 'solo' AND pst.suspicious = false AND {$countsAsSolve} AND pst.player_id IN (SELECT player_id FROM group_member_rows)
                         UNION ALL
                         SELECT g.time_id, g.player_id, g.solved, g.tracked_at, true FROM group_member_rows g
                     ) s

@@ -109,7 +109,8 @@ final class PuzzleLineUpChooserController extends AbstractController
             'people' => $people,
             'has_line_ups' => $choices->ofKind($kind) !== [],
             'shown_codes' => $shown !== null && $shown->isNew() ? EstimateCardRequest::join($shown->memberCodes()) : null,
-            'shown_team' => $shown === null && $teamId !== '' ? $teamId : null,
+            // with= codes of an existing team carry on as that team (a stale or hand-made URL; the card sends team=)
+            'shown_team' => $shown !== null ? $shown->teamId : ($teamId !== '' ? $teamId : null),
             'in_frame' => $inFrame,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

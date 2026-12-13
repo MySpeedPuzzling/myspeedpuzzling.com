@@ -523,6 +523,11 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $frame->filter('[aria-current="true"]'), 'only the shown line-up is ticked');
         self::assertStringContainsString('with=' . $tomCode, (string) $frame->filter('[data-testid="line-up-choose-people"]')->attr('href'));
 
+        // with= codes of an existing pair (a stale URL) carry on as that pair, not as a dropped context
+        $annaCode = strtoupper($this->codeOf($this->playerNamed('Anna Lineup')));
+        $frame = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&with=' . $annaCode, server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertStringContainsString('team=' . $annaPair, (string) $frame->filter('[data-testid="line-up-choose-people"]')->attr('href'));
+
         // A code that is no choice changes nothing
         $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair&with=NOBODY99', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
         self::assertStringContainsString('with Anna Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());

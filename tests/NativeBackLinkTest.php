@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Finder\Finder;
-use Symfony\Component\Translation\TranslatorBagInterface;
 
 /**
  * Never a second Back in the iOS and Android apps: every screen has the native one (or a sheet's ✕), so a page's own
@@ -108,9 +107,7 @@ final class NativeBackLinkTest extends KernelTestCase
      */
     private function unmarkedBackLinks(): array
     {
-        $translator = self::getContainer()->get('translator');
-        assert($translator instanceof TranslatorBagInterface);
-        $english = $translator->getCatalogue('en');
+        $english = self::getContainer()->get('translator')->getCatalogue('en');
 
         $unmarked = [];
 

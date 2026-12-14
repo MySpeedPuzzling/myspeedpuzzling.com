@@ -250,3 +250,12 @@ on production data or support mail (Jan's call whether the policy names such a p
 | S6 | both | Email Address | no change | the optional e-mail of a guest joining an online competition |
 
 Privacy policy: lines for all of the above in `privacy_policy.content_v2` + `data_deletion.content` (6 locales, 2026-12-13).
+
+**Read against the stores' own rules (2026-12-14)** - Apple 5.1.1(i)-(v) and 5.1.2(i), Google Play User Data policy and the
+Data safety definitions:
+- Section 13 now says that the service providers must protect the data at least as well as the policy describes - Apple asks
+  for this confirmation by name. It stands on the data processing agreements with them.
+- "No analytics of other companies in the apps" holds: Google Analytics loads only with `is_web()` (`base.html.twig`).
+- Model copies: the snapshot job keeps 14 daily and 12 monthly copies, so "at most 12 months" is true.
+- WJPF (section 11): the bulk sync last ran 2026-08-09..11, before the apps. **Do not run it again for everybody**: Apple
+  5.1.2(i) wants explicit permission before personal data goes to a third party. The Connect button asks first and is fine.

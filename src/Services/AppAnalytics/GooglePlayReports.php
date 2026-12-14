@@ -98,7 +98,7 @@ readonly class GooglePlayReports
      *
      * @throws StoreApiUnavailable
      */
-    private function file(string $token, string $report, DateTimeImmutable $month, string $dimension): null|StoreReportRows
+    private function file(#[\SensitiveParameter] string $token, string $report, DateTimeImmutable $month, string $dimension): null|StoreReportRows
     {
         $name = sprintf('stats/%1$s/%1$s_%2$s_%3$s_%4$s.csv', $report, $this->packageName, $month->format('Ym'), $dimension);
 

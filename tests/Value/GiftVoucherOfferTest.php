@@ -65,8 +65,8 @@ final class GiftVoucherOfferTest extends TestCase
     {
         yield ['2026-11-14', false];
         yield ['2026-11-15', true];
-        yield ['2026-12-24', true];
-        yield ['2026-12-25', false];
+        yield ['2026-12-20', true];
+        yield ['2026-12-21', false];
         yield ['2027-01-06', false];
         yield ['2027-06-01', false];
     }

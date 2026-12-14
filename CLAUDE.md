@@ -120,6 +120,9 @@ what fits that platform best** - a native feel and the device's own conventions,
 - No visible blips in the apps (white flashes, jumps, spinners popping for 100 ms) and never stale data on a cached page.
 - Branch markup with the Twig functions `is_native_app()` / `is_ios()` / `is_android()` / `is_web()`; in a design proposal
   show how it looks on each platform, with the platform guideline behind each choice.
+- **A change in `ios/` or `android/` adds its line to `docs/features/mobile-apps/CHANGELOG.md` in the same pull request**;
+  version numbers, store release notes, releasing and keeping old installed apps working:
+  `docs/features/mobile-apps/releasing.md`. Most changes are web only and need no release.
 
 ### Turbo - the three gotchas that break forms (full section: `.claude/rules/frontend.md`)
 - **Forms inside the `modal-frame` MUST set an explicit `action:` on `form_start`**, otherwise the modal silently closes and nothing is saved.

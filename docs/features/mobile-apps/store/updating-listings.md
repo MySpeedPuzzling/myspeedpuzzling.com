@@ -107,7 +107,7 @@ Edit the files directly; `check.py` enforces the limits and words below and runs
 | Google Play | `title.txt` | 30 characters | yes (strongest) |
 | | `short_description.txt` | 80 characters | yes |
 | | `full_description.txt` | 4,000 characters (the App Store description; its first sentence speaks to every puzzler since 2026-12-14, the App Store gets it with the next version) | yes |
-| | `changelogs/default.txt` | 500 characters (release notes, not uploaded by the listing workflow) | - |
+| | `changelogs/default.txt` | 500 characters (release notes, sent by the *Android* workflow with each build) | - |
 
 Rules the checker enforces (`BANNED_*` lists in check.py, per locale):
 

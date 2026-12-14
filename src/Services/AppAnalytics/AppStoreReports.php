@@ -116,7 +116,7 @@ readonly class AppStoreReports
      *
      * @throws StoreApiUnavailable
      */
-    private function reports(string $token): array
+    private function reports(#[\SensitiveParameter] string $token): array
     {
         $requestId = null;
 
@@ -151,7 +151,7 @@ readonly class AppStoreReports
      *
      * @throws StoreApiUnavailable
      */
-    private function instances(string $token, string $reportId, DateTimeImmutable $from): array
+    private function instances(#[\SensitiveParameter] string $token, string $reportId, DateTimeImmutable $from): array
     {
         $instances = [];
 
@@ -173,7 +173,7 @@ readonly class AppStoreReports
      *
      * @throws StoreApiUnavailable
      */
-    private function segments(string $token, string $instanceId): array
+    private function segments(#[\SensitiveParameter] string $token, string $instanceId): array
     {
         $urls = [];
 
@@ -211,7 +211,7 @@ readonly class AppStoreReports
      *
      * @throws StoreApiUnavailable
      */
-    private function get(string $token, string $path): array
+    private function get(#[\SensitiveParameter] string $token, string $path): array
     {
         try {
             $response = $this->httpClient->request('GET', self::BASE_URL . $path, [

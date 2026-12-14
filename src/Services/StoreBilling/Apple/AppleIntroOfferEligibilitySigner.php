@@ -32,7 +32,7 @@ readonly class AppleIntroOfferEligibilitySigner
      * The .p8 content as Infisical / env transport hands it over - real newlines may arrive as literal `\n` (as
      * APPLE_PRIVATE_KEY does, AppleProviderWithInlineKey)
      */
-    public static function pem(string $privateKey): string
+    public static function pem(#[\SensitiveParameter] string $privateKey): string
     {
         return str_replace('\\n', "\n", trim($privateKey));
     }

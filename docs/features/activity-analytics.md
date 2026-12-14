@@ -56,7 +56,7 @@ What the platform split alone could not answer: who moves from the web to an app
 |---|---|---|
 | `player_activity_day.seen_web_ios` / `_android` / `_computer` | what the website was open on that day (with `seen_web`; all three false on a web day before 2026-12-13 = not known) | 24 months |
 | `player_app` (`PlayerApp`) | one row per player and app: first and last day, first and last version, `started_as` = who they were on the first day (`new` = account under 24 hours old, else `free` / `trial` / `paid` / `granted`) | with the account |
-| `player.registered_from` | device of the sign-up; older accounts filled from the sign-in log by the one-off `myspeedpuzzling:backfill-registration-devices` | with the account |
+| `player.registered_from` | device of the sign-up; older accounts filled from the sign-in log by the one-off `myspeedpuzzling:backfill-registration-devices`. Empty = signed up on the web before the apps were public (Jan 2026-12-14), only the device is not known | with the account |
 | `result_entry` (`ResultEntry`) | one row per result saved through the add form (hidden ones too, under the id they will have) and its device; nothing for the API and imports | with the account |
 | `membership_day.billed_by` | who billed a paid day: `stripe` / `app_store` / `google_play`; null = not paid, a store's test purchase, or a day before 2026-12-13 | with the account |
 
@@ -114,7 +114,7 @@ What only the stores know - who downloaded the app without signing in - read dai
 
 Admins only, aggregates only (`GetAppStatistics`), 30 / 90 / 365 UTC days: new app players by who they were, active players web / app / both and how many pay, sign-ups by device, memberships started / ended / moved by who bills them and whether the player had an app by then, opens of the membership page, retention, results by device, notifications, guest opens and link clicks.
 
-- Never from before `APPS_PUBLIC_SINCE` once that day has come: the testers are no app users. The stores' review accounts (`app-review%@myspeedpuzzling.com`) never count.
+- Never from before `APPS_PUBLIC_SINCE` once that day has come: the testers are no app users. The stores' review accounts (`app-review%@myspeedpuzzling.com`, `play-review@`) never count.
 - **Retention** = of the players whose first app day is at least N days ago, those seen in that app N or more days after it.
 - **Before and after the app** compares the same players (28 days each way). App players against web players would only show that keen players take the app.
 - Membership starts and ends are runs of paid `membership_day` rows; a gap up to 7 days is one run, so an end shows up a week later. The table begins on 2026-12-11.

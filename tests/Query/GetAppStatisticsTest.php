@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Query\GetAppStatistics;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -45,13 +46,15 @@ final class GetAppStatisticsTest extends KernelTestCase
         ], $this->query->newAppPlayers($this->from, $this->to));
     }
 
-    public function testTheStoresReviewAccountsAreNeverCounted(): void
+    #[TestWith(['app-review-new@myspeedpuzzling.com'])]
+    #[TestWith(['play-review@myspeedpuzzling.com'])]
+    public function testTheStoresReviewAccountsAreNeverCounted(string $email): void
     {
         $this->app(PlayerFixture::PLAYER_REGULAR, 'ios', '2020-01-12 10:00', '2020-01-12 10:00', 'free');
         $this->activity(PlayerFixture::PLAYER_REGULAR, '2020-01-12', ['seen_ios']);
         $this->database->executeStatement(
-            "UPDATE user_account SET email = 'app-review-new@myspeedpuzzling.com' WHERE user_id = (SELECT user_id FROM player WHERE id = :id)",
-            ['id' => PlayerFixture::PLAYER_REGULAR],
+            'UPDATE user_account SET email = :email WHERE user_id = (SELECT user_id FROM player WHERE id = :id)',
+            ['email' => $email, 'id' => PlayerFixture::PLAYER_REGULAR],
         );
 
         self::assertSame([], $this->query->newAppPlayers($this->from, $this->to));

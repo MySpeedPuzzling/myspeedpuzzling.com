@@ -10,12 +10,39 @@ console who gets the build (testers) and when it goes to review.
 
 - The website side the build relies on is **deployed to production** (new tab URLs, path configuration, bridge
   components). The apps open production.
-- Raise the user-visible version when it is more than a rebuild: iOS `MARKETING_VERSION` in `ios/project.yml`,
-  Android `versionName` in `android/app/build.gradle.kts`. Build numbers are automatic (1000 + workflow run number).
+- The version and the changelog are right ("Versions and changelog" below). Build numbers are automatic (1000 + workflow
+  run number).
 - Release notes / store texts: `ios/fastlane/metadata/`, `android/fastlane/metadata/android/` (all 6 languages) -
   numbers, texts, screenshots and their upload: [store/updating-listings.md](store/updating-listings.md).
 - App Review / Play checklist: README "Pre-submission checklist" (purchase canary green, demo account, account deletion,
   report/block, privacy answers).
+
+## Versions and changelog
+
+**One number for both apps**, in three places that `AppVersionTest` keeps equal: `MARKETING_VERSION` in `ios/project.yml`,
+`versionName` in `android/app/build.gradle.kts`, the newest heading in [CHANGELOG.md](CHANGELOG.md). A store may skip a
+version; the numbers stay together.
+
+- **Every pull request that changes `ios/` or `android/`** adds its line to the newest version in CHANGELOG.md. Is that
+  version already released in a store? Then the pull request opens the next one: a new heading + both numbers.
+- **Which number:** fixes and small things = the last one (1.0.1), a new native feature = the middle one (1.1.0), the first
+  one only when Jan says so. Apple accepts no new build of a version it has already released.
+- **What's New for players** comes from that version's changelog lines, in plain words, only what a player notices, in all
+  6 languages: `ios/fastlane/metadata/<locale>/release_notes.txt` (uploaded by *Store listings* with the new version) and
+  `android/fastlane/metadata/android/<locale>/changelogs/default.txt` (at most 500 characters; the *Android* workflow sends it
+  with every build). Limits and banned words: `python3 tools/store-metadata/check.py`.
+- **After the release** write the date and the build number into the heading.
+
+**Backward compatibility.** Most changes are on the website and reach every installed version at once, so most need no
+release. The price: the website talks to **old apps too**, for months or years. So:
+- The website uses a native feature only when the app says it has it (`native_bridge_component()` in Twig,
+  `hasBridgeComponent()` in PHP), and works without it.
+- Nothing an installed app already relies on is renamed, removed or given another meaning: bridge components, their events
+  and fields, the user agent, `/native/*` addresses, `*_v1.json`, store product ids. Only add; a breaking change is a `_v2`
+  next to a working `_v1`. `NativeContractTest` pins the names.
+- The website side is deployed before the app version that needs it.
+- Last resort for a version that cannot be kept working: the "please update" page (`NATIVE_APP_MIN_VERSION_*`,
+  `NATIVE_APP_MIN_BUILD_*`), with Jan's OK.
 
 ## iOS → TestFlight → App Store
 

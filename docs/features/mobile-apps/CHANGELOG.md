@@ -1,0 +1,20 @@
+# Mobile apps - changelog
+
+What changed **in the apps themselves** (`ios/`, `android/`), newest version first. Website changes reach the apps with the
+normal deploy and do not belong here. How to release and how numbers work: [releasing.md](releasing.md) "Versions and
+changelog".
+
+One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
+both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
+
+## 1.0.1 - in preparation
+
+iOS: TestFlight build 1344 (2026-12-14). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
+
+- The store's own rating window after a saved result, rare and never from a button *(both)* - [review-prompt.md](review-prompt.md)
+- Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;
+  on Google Play since 2026-12-14)*
+
+## 1.0.0 - App Store 2026-12-14 (build 1340), Google Play closed test since 2026-12-02
+
+- The first version *(both)*

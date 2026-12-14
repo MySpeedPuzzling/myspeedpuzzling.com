@@ -13,8 +13,8 @@ differ. Every answer is under 300 characters, in case the fields are short. Refr
 **How did you recruit users for your closed test? (friends and family, a paid provider?)** - 300 characters, seen in the Console
 2026-12-14
 
-> We invited players of our own website, MySpeedPuzzling.com, who use it regularly and offered to help. They got an e-mail with the
-> link to join the test. They are volunteers from several countries: nobody was paid and we used no testing provider.
+> We asked the community of our own website, MySpeedPuzzling.com. Its users offered to help and got an e-mail with the link to join
+> the test; we stopped accepting offers after 40 testers. All are volunteers from several countries. Nobody was paid, no testing provider.
 
 **How easy was it to recruit testers?** → *Easy* (the website's players volunteered).
 
@@ -57,7 +57,7 @@ differ. Every answer is under 300 characters, in case the fields are short. Refr
 ## Before the production release
 
 - The listing with its pictures is uploaded (updating-listings.md), the old title "Jigsaw Tracker" is gone.
-- Data safety matches `privacy-answers.md`. **Open 2026-12-14: App activity → In-app search history is not declared yet** (row S1:
-  collected, not shared, not ephemeral, required, Analytics) - save it with Jan's OK before applying.
+- Data safety matches `privacy-answers.md`. In-app search history (row S1) was added and sent for review on
+  2026-12-14 (Jan's OK). Still different: the form says the e-mail address is shared, `privacy-answers.md` P4 says it no longer is.
 - The verified social sign-in callback (`NATIVE_AUTH_HTTPS_CALLBACK_ANDROID`, STATUS.md "MUST before the public launch"): walk on a
   real Android phone, then switch on.

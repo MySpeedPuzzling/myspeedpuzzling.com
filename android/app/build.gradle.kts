@@ -78,7 +78,8 @@ android {
         targetSdk = 36
         // CI passes -Pmsp.versionCode=<run number>; every Play upload needs a higher one
         versionCode = ((findProperty("msp.versionCode") as String?) ?: "1").toInt()
-        versionName = (findProperty("msp.versionName") as String?) ?: "1.0.0"
+        // The same number as iOS (ios/project.yml) and the newest heading of docs/features/mobile-apps/CHANGELOG.md
+        versionName = (findProperty("msp.versionName") as String?) ?: "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
         buildConfigField("boolean", "STORE_BILLING", "$storeBilling")

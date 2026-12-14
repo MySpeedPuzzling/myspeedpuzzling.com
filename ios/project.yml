@@ -24,6 +24,8 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
+    # iPhone only. Here it covers the test bundles; the app and the widget repeat it in their own settings, because
+    # XcodeGen's presets write "1,2" into every iOS target and a target's value wins over this one.
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # Jan's Apple Developer team (Individual). Not a secret: it is printed in every signed app.
@@ -46,6 +48,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
@@ -98,6 +101,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.myspeedpuzzling.app.widget
+        TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: NO
         # Kept by hand and preprocessed like the app's (NSAllowsLocalNetworking in Debug only)

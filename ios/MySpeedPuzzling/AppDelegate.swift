@@ -120,6 +120,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             HapticComponent.self,
             PushComponent.self,
             AppSettingsComponent.self,
+            // The App Store's rating window after a saved result (ReviewPromptComponent.swift, review-prompt.md)
+            ReviewPromptComponent.self,
             // The native search screen (SearchScreen, docs/features/site-search.md)
             SearchComponent.self,
             // A link to another tab's start URL switches to that tab (TabLinks.swift, native-chrome.md "Links to a tab")

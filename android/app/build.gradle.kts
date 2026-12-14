@@ -199,6 +199,9 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
     implementation("com.google.firebase:firebase-messaging")
 
+    // Google Play's own rating window (docs/features/mobile-apps/review-prompt.md)
+    implementation("com.google.android.play:review:2.0.2")
+
     // The home-screen widget and its 30-minute refresh (docs/features/mobile-apps/widget.md)
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")

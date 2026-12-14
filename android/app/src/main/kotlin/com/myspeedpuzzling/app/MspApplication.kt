@@ -54,6 +54,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("haptic", ::HapticComponent),
             BridgeComponentFactory("overlay", ::OverlayComponent), // = OverlayComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
+            // Google Play's rating window after a saved result (ReviewPromptComponent.kt, review-prompt.md)
+            BridgeComponentFactory("review-prompt", ::ReviewPromptComponent), // = ReviewPromptComponent.NAME
             // The native search screen (MspSearchFragment, docs/features/site-search.md)
             BridgeComponentFactory("search", ::SearchComponent), // = SearchComponent.NAME
             // The page of a tab shown again hears it from the shell (ShownAgain.kt, native-chrome.md "Fresh when shown again")

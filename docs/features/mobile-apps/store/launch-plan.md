@@ -181,15 +181,10 @@ Story: frame 1 screenshot + "Track your puzzles. Join the community." + link sti
 
 ## Ratings and reviews
 
-- **Now (no native review bridge yet):** ask in person - testers and players who write to us happily - for an honest
+- **In person:** ask - testers and players who write to us happily - for an honest
   review. Never offer anything in return, never ask only the happy ones through a "do you like us?" filter (both stores
   forbid incentives and gating; research D §6). Reply to every review in the first weeks, in the reviewer's language.
-- **Later (phase 7, needs a native bridge component - e.g. `review-prompt` advertised by the shell like
-  `barcode-scanner`):** the website asks the shell to show the system review dialog (iOS `RequestReviewAction`,
-  Android In-App Review API) **right after a successful moment**: a time saved, the player has saved at least 3 times,
-  the app was installed at least 3 days ago, and our own cap of once per 4 months. Never on the first session, never
-  after an error, never from a button labelled "rate us". The system decides whether to show it (iOS at most 3 times a
-  year); the web side only signals the moment.
+- **In the apps** (iOS from 1.0.1): the store's own rating window after a saved result - [review-prompt.md](../review-prompt.md).
 
 ## Numbers to watch
 

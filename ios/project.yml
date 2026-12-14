@@ -22,7 +22,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "1.0.1"
     CURRENT_PROJECT_VERSION: "1"
     # iPhone only. Here it covers the test bundles; the app and the widget repeat it in their own settings, because
     # XcodeGen's presets write "1,2" into every iOS target and a target's value wins over this one.

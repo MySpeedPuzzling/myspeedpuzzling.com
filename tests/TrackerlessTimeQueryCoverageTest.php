@@ -62,6 +62,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'MessageHandler/RecalculateIncrementalPuzzleIntelligenceOnSolvingTimeChange.php' => 'A solo time\'s player\'s metrics: a time without a tracker (an imported single person nobody has claimed, solo-and-relays.md §1) returns before anything - nobody\'s metrics.',
         'Query/AchievementSqlRules.php' => self::OWN,
         'Query/CountCompetitionResults.php' => self::COUNTS,
+        'Query/CountPlayerSolves.php' => self::OWN,
         'Query/FindSimilarSpeedPuzzler.php' => self::SOLO,
         'Query/GetAccountDeletionSummary.php' => self::OWN,
         'Entity/WaitingEventLink.php' => 'A link the player made for their own time - an imported result is refused before (canBeModifiedBy()).',

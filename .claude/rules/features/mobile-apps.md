@@ -284,6 +284,7 @@ progress: `STATUS.md` there.
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
   `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name. **Opens**: `PushFanOut` writes `sent_push` + `?pushed=<id>`;
   `PushOpenedSubscriber` → `RecordPushOpened` (once, owner); export `pushes`.
+- **Store rating window** (`review-prompt.md`): asked after a saved result, never by how it went, never from a button.
 - **Home-screen widget** (`widget.md`): `GET /native/widget/community_v1.json`
   (one 10-minute snapshot for everybody, ETag without `generatedAt`) names only public players
   nobody blocked, solo, not imported, not suspicious; the fastest only when plausible, else `mostSolved`. Version 1 =
@@ -342,9 +343,8 @@ progress: `STATUS.md` there.
   format). Upload only through `.github/workflows/store-listings.yml` (dry-run first; App Store between versions =
   promotional text only, everything else with a version; never submits, never creates a version; Play needs
   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`).
-- **Camera + microphone in the web view** (2026-12-03, STATUS "Stream: legal-code"): the online competition's page and
+- **Camera + microphone in the web view** (STATUS "Stream: legal-code"): the online competition's page and
   studio run inside the app and use getUserMedia. iOS: `UIController` grants capture to our host, permission texts in
   6 locales name online competitions + the live studio, `allowsInlineMediaPlayback` on (`AppDelegate.swift`). Android:
-  Hotwire's `WebViewPermissionDelegate` grants our registered origins after the runtime prompt **only for permissions
-  the manifest declares** (`CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`) - a new capture type needs its manifest
+  granted to our origins after the prompt **only for permissions the manifest declares** (`CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`) - a new capture type needs its manifest
   line. Store privacy answers: `store/privacy-answers.md`

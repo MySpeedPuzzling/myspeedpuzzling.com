@@ -80,6 +80,9 @@ final class NativeContractTest extends WebTestCase
         'nav-badges',
         // The app's page in the system settings - the camera refused once (docs/features/mobile-apps/rc-fixes.md)
         'app-settings',
+        // The store's own rating window after a saved result (docs/features/mobile-apps/review-prompt.md): `ask`, no data,
+        // no reply - native_review_prompt_controller.js
+        'review-prompt',
         // The native search screen (docs/features/site-search.md): `connect` {placeholder, scanTitle, scanLocked, query}
         // answered by {action: query|submit|scan}; `fill` {query} - native_search_controller.js
         'search',

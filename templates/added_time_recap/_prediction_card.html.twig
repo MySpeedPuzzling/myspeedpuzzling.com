@@ -33,8 +33,8 @@
     </div>
     <p class="recap-prediction__detail" data-testid="recap-prediction-detail">
         {#- Each sentence stays in one piece where it fits -#}
-        {%- if card.full and card.backDated -%}
-            <span>{{ 'recap_prediction.detail.time'|trans({'%time%': card.timeText}) }}</span>{{ ' ' -}}
+        {%- if card.backDated -%}
+            {%- if card.full -%}<span>{{ 'recap_prediction.detail.time'|trans({'%time%': card.timeText}) }}</span>{{ ' ' }}{%- endif -%}
             <span>{{ 'recap_prediction.detail.back_then'|trans({'%range%': card.rangeText}) }}</span>
         {%- else -%}
             <span>{{ card.slowerLimitText is not null and card.full

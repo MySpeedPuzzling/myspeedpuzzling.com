@@ -20307,7 +20307,7 @@ recap_prediction:
         personal_best:
             headline_you:
                 "1": "¡Nueva marca personal!"
-                "2": "¡Tu mejor tiempo hasta ahora!"
+                2: "¡Más rápido que nunca!"
                 "3": "¡Marca personal batida!"
             message_you:
                 "1": "¡Nosotros predecimos, tú bates récords!"

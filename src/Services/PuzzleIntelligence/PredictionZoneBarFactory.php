@@ -32,20 +32,15 @@ readonly final class PredictionZoneBarFactory
     public function create(PredictionZones $zones, null|int $timeSeconds = null): PredictionZoneBar
     {
         $list = $zones->zones();
-        $ends = [];
         $total = 0;
 
         foreach ($list as $entry) {
             $total += self::share($entry['zone']);
-
-            if ($entry['end'] !== null) {
-                $ends[] = $entry['end'];
-            }
         }
 
-        $labels = $this->formatter->labels($ends);
-        // Every prediction has the lines of its likely window
-        $open = $ends !== [] ? max(1, (int) round((max($ends) - min($ends)) * self::OPEN_ZONE_SHARE)) : 1;
+        $lines = $zones->lines();
+        $labels = $this->formatter->labels($zones);
+        $open = max(1, (int) round((max($lines) - min($lines)) * self::OPEN_ZONE_SHARE));
         $timeZone = $timeSeconds !== null ? $zones->zoneOf($timeSeconds) : null;
 
         $segments = [];

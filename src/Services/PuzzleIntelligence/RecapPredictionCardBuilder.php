@@ -65,6 +65,8 @@ readonly final class RecapPredictionCardBuilder
         $textSet = match (true) {
             !$full => null,
             $backDated => RecapTextSet::BackDated,
+            // A time waiting for verification: no jokes about its speed
+            $zone === PredictionZone::Wow && $goodNewsFacts !== null && $goodNewsFacts->suspicious => RecapTextSet::Great,
             !$zone->isOnPaceOrFaster() && RecapGoodNewsPicker::isPersonalBest($goodNewsFacts, $timeSeconds) => RecapTextSet::PersonalBest,
             default => RecapTextSet::ofZone($zone),
         };
@@ -79,11 +81,11 @@ readonly final class RecapPredictionCardBuilder
             firstTry: $firstTry,
             attempt: $prediction->isPersonalized ? $prediction->predictedAttemptNumber : null,
             timeText: $this->timeFormatter->shortTime($timeSeconds),
-            rangeText: PredictionWindowFormatter::unbroken($this->windowFormatter->range($window)),
-            slowerLimitText: $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil) : null,
+            rangeText: PredictionWindowFormatter::unbroken($this->windowFormatter->range($window, PredictionWindowFormatter::inMinutes($zones))),
+            slowerLimitText: $zone === PredictionZone::Within && $zones->withinUntil !== null ? $this->windowFormatter->limit($zones->withinUntil, $zones) : null,
             bar: $this->zoneBarFactory->create($zones, $timeSeconds),
             goodNews: $full && !$backDated && $goodNewsFacts !== null
-                ? $this->goodNewsPicker->pick($goodNewsFacts, $zone, $timeSeconds, $piecesCount, $firstTry ? self::difficulty($prediction, $basis) : null)
+                ? $this->goodNewsPicker->pick($goodNewsFacts, $zone, $timeSeconds, $piecesCount, $firstTry && $basis->difficultySource !== DifficultySource::Image ? self::difficulty($prediction, $basis) : null)
                 : null,
             basisKey: $basisKey,
             basisParams: $basisParams,
@@ -187,12 +189,14 @@ readonly final class RecapPredictionCardBuilder
         }
 
         $range80 = $zones->outerRange();
-        $texts = $range80 !== null ? $this->windowFormatter->ranges($zones->window, $range80) : [$this->windowFormatter->range($zones->window), null];
-        $facts[] = new RecapPredictionFact(value: $texts[0], labelKey: $prefix . 'pace_range');
+        $inMinutes = PredictionWindowFormatter::inMinutes($zones);
+        $pace = $this->windowFormatter->range($zones->window, $inMinutes);
+        $whole = $range80 !== null ? $this->windowFormatter->range($range80, $inMinutes) : null;
+        $facts[] = new RecapPredictionFact(value: $pace, labelKey: $prefix . 'pace_range');
 
         // Both ends can meet the likely window's: the second range would only repeat the first
-        if ($texts[1] !== null && $texts[1] !== $texts[0]) {
-            $facts[] = new RecapPredictionFact(value: $texts[1], labelKey: $prefix . 'whole_range');
+        if ($whole !== null && $whole !== $pace) {
+            $facts[] = new RecapPredictionFact(value: $whole, labelKey: $prefix . 'whole_range');
         }
 
         return $facts;

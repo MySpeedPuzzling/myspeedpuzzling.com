@@ -14,9 +14,9 @@ use SpeedPuzzling\Web\Results\RecapGoodNewsFacts;
  * docs/features/insights/prediction-feel.md). Only for the player themselves and an admin: it reads the player's own
  * history. Two statements, both by index: the player's own results, the other results of the puzzle.
  *
- * - Own times: solo, timed, boxed, not suspicious, solved before this one - (solved, tracked), the order
+ * - Own times: solo, timed, not suspicious, solved before this one - (solved, tracked), the order
  *   GetPredictionBasis and the predictions use.
- * - "Usual" = the median of at least MINIMUM_FOR_USUAL of them at the same piece count in 12 months.
+ * - "Usual" = the median of at least MINIMUM_FOR_USUAL boxed ones at the same piece count in 12 months.
  * - A result known to its month or year stands on the first day of it, the order the predictions use; a result known to
  *   its year only is counted in no month.
  * - Counts of results: as the tracker or a registered member of the pair/team (CountsAsSolve), not suspicious.
@@ -103,8 +103,9 @@ readonly final class GetRecapGoodNewsFacts
                     -- Known to its year only: stands on 1 January, yet it is no result of that month
                     (pst.finished_at_precision IS DISTINCT FROM 'year') AS has_month,
                     COALESCE(pst.pieces_count_snapshot, z.pieces_count) AS pieces_count,
-                    -- The times this solve can be compared with
-                    (pst.puzzling_type = 'solo' AND pst.seconds_to_solve IS NOT NULL AND pst.unboxed = false) AS comparable
+                    -- The times this solve can be compared with - a personal best beats the unboxed ones too
+                    (pst.puzzling_type = 'solo' AND pst.seconds_to_solve IS NOT NULL) AS comparable,
+                    pst.unboxed
                 FROM mine
                 JOIN puzzle_solving_time pst ON pst.id = mine.id
                 JOIN puzzle z ON z.id = pst.puzzle_id
@@ -124,10 +125,10 @@ readonly final class GetRecapGoodNewsFacts
                 (ARRAY_AGG(b.seconds ORDER BY b.solved_at, b.tracked_at) FILTER (WHERE b.comparable AND b.puzzle_id = me.puzzle_id))[1] AS previous_first,
                 MIN(b.seconds) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count) AS best_at_size,
                 COUNT(*) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count) AS results_at_size,
-                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b.seconds) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count AND b.solved_at >= me.solved_at - INTERVAL '1 year') AS usual,
-                COUNT(*) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count AND b.solved_at >= me.solved_at - INTERVAL '1 year') AS usual_count,
-                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b.seconds) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count AND b.solved_at < me.solved_at - INTERVAL '1 year' AND b.solved_at >= me.solved_at - INTERVAL '2 years') AS usual_year_earlier,
-                COUNT(*) FILTER (WHERE b.comparable AND b.pieces_count = me.pieces_count AND b.solved_at < me.solved_at - INTERVAL '1 year' AND b.solved_at >= me.solved_at - INTERVAL '2 years') AS usual_year_earlier_count,
+                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b.seconds) FILTER (WHERE b.comparable AND b.unboxed = false AND b.pieces_count = me.pieces_count AND b.solved_at >= me.solved_at - INTERVAL '1 year') AS usual,
+                COUNT(*) FILTER (WHERE b.comparable AND b.unboxed = false AND b.pieces_count = me.pieces_count AND b.solved_at >= me.solved_at - INTERVAL '1 year') AS usual_count,
+                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY b.seconds) FILTER (WHERE b.comparable AND b.unboxed = false AND b.pieces_count = me.pieces_count AND b.solved_at < me.solved_at - INTERVAL '1 year' AND b.solved_at >= me.solved_at - INTERVAL '2 years') AS usual_year_earlier,
+                COUNT(*) FILTER (WHERE b.comparable AND b.unboxed = false AND b.pieces_count = me.pieces_count AND b.solved_at < me.solved_at - INTERVAL '1 year' AND b.solved_at >= me.solved_at - INTERVAL '2 years') AS usual_year_earlier_count,
                 COUNT(b.puzzle_id) + 1 AS nth_result,
                 COUNT(b.puzzle_id) FILTER (WHERE b.has_month AND DATE_TRUNC('month', b.solved_at) = DATE_TRUNC('month', me.solved_at)) + 1 AS nth_this_month
             FROM me

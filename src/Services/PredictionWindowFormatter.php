@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\PredictionWindow;
+use SpeedPuzzling\Web\Value\PredictionZones;
 
 /**
  * The text of a prediction window and of a margin outside it, in the site's compact duration format
@@ -23,9 +24,25 @@ readonly final class PredictionWindowFormatter
     ) {
     }
 
-    public function range(PredictionWindow $window): string
+    /**
+     * @param null|bool $minutesOnly the style of the whole card (inMinutes()) - null: this window alone decides
+     */
+    public function range(PredictionWindow $window, null|bool $minutesOnly = null): string
     {
-        return $this->format($window, self::minutesOnly($window));
+        return $this->format($window, $minutesOnly ?? self::minutesOnly($window));
+    }
+
+    /**
+     * One style for everything a card says about its zones - the likely window, the other lines in words, the minutes
+     * under the bar: range()'s rule asked of all its lines. Apart, one card read "1h 1min – 1h 9min, up to 75 min".
+     */
+    public static function inMinutes(PredictionZones $zones): bool
+    {
+        $lines = $zones->lines();
+
+        return array_all($lines, static fn (int $line): bool => $line % 60 === 0)
+            && min($lines) < 3600
+            && max($lines) < self::MINUTES_ONLY_BELOW_SECONDS;
     }
 
     /**
@@ -43,27 +60,20 @@ readonly final class PredictionWindowFormatter
     }
 
     /**
-     * The lines of one zone bar (PredictionZones) in one style, the unit on the last one only - four long labels do not
-     * fit a phone: "53", "57", "64", "68 min"; from 90 min on "1:40", "1:51", "2:05", "2:10 h"; tiny puzzles on the
-     * 10-second grid "0:50", "1:10 min".
+     * The lines of one zone bar in the card's style, the unit on the last one only - four long labels do not fit a phone:
+     * "53", "57", "64", "68 min"; from an hour on "1:40", "1:51", "2:05", "2:10 h"; tiny puzzles on the 10-second grid
+     * "0:50", "1:10 min".
      *
-     * @param list<int> $ends
-     *
-     * @return list<string>
+     * @return non-empty-list<string>
      */
-    public function labels(array $ends): array
+    public function labels(PredictionZones $zones): array
     {
-        if ($ends === []) {
-            return [];
-        }
-
-        $hasSeconds = array_any($ends, static fn (int $end): bool => $end % 60 !== 0);
-        $isLong = max($ends) >= self::MINUTES_ONLY_BELOW_SECONDS;
+        $lines = $zones->lines();
 
         [$labels, $unit] = match (true) {
-            $hasSeconds => [array_map(static fn (int $end): string => sprintf('%d:%02d', intdiv($end, 60), $end % 60), $ends), 'min'],
-            $isLong => [array_map(static fn (int $end): string => sprintf('%d:%02d', intdiv($end, 3600), intdiv($end % 3600, 60)), $ends), 'h'],
-            default => [array_map(static fn (int $end): string => (string) intdiv($end, 60), $ends), 'min'],
+            self::inMinutes($zones) => [array_map(static fn (int $line): string => (string) intdiv($line, 60), $lines), 'min'],
+            array_any($lines, static fn (int $line): bool => $line % 60 !== 0) => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 60), $line % 60), $lines), 'min'],
+            default => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 3600), intdiv($line % 3600, 60)), $lines), 'h'],
         };
 
         $labels[array_key_last($labels)] .= ' ' . $unit;
@@ -72,13 +82,11 @@ readonly final class PredictionWindowFormatter
     }
 
     /**
-     * One line of a zone bar inside a sentence ("Under 57 min is a great time"): minutes up to 90 min, else "1h 51min"
+     * One line of the zones inside a sentence ("Under 57 min is a great time"): "57 min" or "1h 51min", as the card's range
      */
-    public function limit(int $seconds): string
+    public function limit(int $seconds, PredictionZones $zones): string
     {
-        return $seconds % 60 === 0 && $seconds < self::MINUTES_ONLY_BELOW_SECONDS
-            ? sprintf('%d min', intdiv($seconds, 60))
-            : $this->timeFormatter->compactTime($seconds);
+        return self::inMinutes($zones) ? sprintf('%d min', intdiv($seconds, 60)) : $this->timeFormatter->compactTime($seconds);
     }
 
     /**

@@ -8,10 +8,10 @@
 {%- set zones = prediction_zones(window, range80) -%}
 {{- include('insights/estimate/_zone_bar.html.twig', {bar: prediction_zone_bar(zones), named: true, group: group, testid: 'estimate-card-zones'}, with_context = false) -}}
 <div class="est-card__lines">
-    <div data-testid="estimate-card-pace">{{ (group ? 'insights.line_up.your_pace' : 'insights.estimate.your_pace')|trans({'%range%': window|prediction_window_range}) }}</div>
+    <div data-testid="estimate-card-pace">{{ (group ? 'insights.line_up.your_pace' : 'insights.estimate.your_pace')|trans({'%range%': prediction_pace(zones)}) }}</div>
     {%- if zones.wowUnder is not null and zones.greatUnder is not null -%}
-        <div class="est-card__note" data-testid="estimate-card-zones-text">{{ 'insights.estimate.zones'|trans({'%great%': zones.greatUnder|prediction_limit, '%wow%': zones.wowUnder|prediction_limit}) }}</div>
+        <div class="est-card__note" data-testid="estimate-card-zones-text">{{ 'insights.estimate.zones'|trans({'%great%': zones.greatUnder|prediction_limit(zones), '%wow%': zones.wowUnder|prediction_limit(zones)}) }}</div>
     {%- elseif zones.wowUnder is not null -%}
-        <div class="est-card__note" data-testid="estimate-card-zones-text">{{ 'insights.estimate.zones_wow_only'|trans({'%wow%': zones.wowUnder|prediction_limit}) }}</div>
+        <div class="est-card__note" data-testid="estimate-card-zones-text">{{ 'insights.estimate.zones_wow_only'|trans({'%wow%': zones.wowUnder|prediction_limit(zones)}) }}</div>
     {%- endif -%}
 </div>

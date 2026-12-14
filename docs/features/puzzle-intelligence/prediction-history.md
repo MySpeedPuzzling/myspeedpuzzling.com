@@ -269,7 +269,7 @@ The stored (and the live) `range_low/high` is the window players see - since Ins
   `seconds|prediction_margin`): "57–64 min" when the window starts under an hour and ends under 90 min (also past
   the hour: "50–70 min"), otherwise in hours ("50min – 2h 20min", "1h 50min – 2h 20min"), "30s – 1min" on the 10-second grid; margins "20s" / "3 min" / "1h 5min".
 - **Wording** (`puzzle_intelligence.prediction.window.*`, all 6 locales, `PredictionWindowMessagesTest`):
-  "Likely 57–64 min · half of solves land inside" (`likely_half`; cards: `likely` = "Likely 57–64 min").
+  "Likely 57–64 min · half of solves land inside" (`likely_half` - since 2026-12-14 the friendly zones instead, `docs/features/insights/prediction-feel.md`; cards: `likely` = "Likely 57–64 min").
 - **Outcome** (recap) - read against the **shown** window, so "inside" agrees with the numbers on the card:
   inside = "Inside your likely window – only half of solves do"; outside = side + margin to the nearer shown end,
   "3 min faster than likely" / "5 min slower than likely" - never failure wording. A first try (statistical

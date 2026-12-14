@@ -87,6 +87,23 @@ final readonly class PredictionZones
     }
 
     /**
+     * The lines between the zones, from the fastest
+     *
+     * @return non-empty-list<int>
+     */
+    public function lines(): array
+    {
+        $lines = array_values(array_filter([$this->wowUnder, $this->greatUnder], static fn (null|int $line): bool => $line !== null));
+        $lines[] = $this->paceUntil;
+
+        if ($this->withinUntil !== null) {
+            $lines[] = $this->withinUntil;
+        }
+
+        return $lines;
+    }
+
+    /**
      * The outer range as the bar draws it: never narrower than the likely window. Null without an 80 % range.
      */
     public function outerRange(): null|PredictionWindow

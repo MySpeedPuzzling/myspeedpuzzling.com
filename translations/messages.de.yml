@@ -2460,7 +2460,7 @@ badges:
   "the_same_puzzle": "Für das gleiche Puzzle"
   "puzzle_detail": "Ergebnisse"
   "add_to_collection": "Zu meiner Sammlung hinzufügen"
-  "in_collection": "In Ihrer Sammlung"
+  in_collection: "In deiner Sammlung"
   "meta":
     "title": "Zeit hinzugefügt"
   "performance":
@@ -20206,7 +20206,7 @@ recap_prediction:
         wow:
             headline:
                 "1": "Wow, superschnell!"
-                "2": "Das war der Blitz!"
+                2: "Schnell wie der Blitz!"
                 "3": "Volle Fahrt voraus!"
                 "4": "Was für ein Tempo!"
             message:
@@ -20304,7 +20304,7 @@ recap_prediction:
         personal_best:
             headline_you:
                 "1": "Neue persönliche Bestzeit!"
-                "2": "Deine schnellste Zeit bisher!"
+                2: "Schneller als je zuvor!"
                 "3": "Persönliche Bestzeit geknackt!"
             message_you:
                 "1": "Wir sagen vorher, du brichst Rekorde!"
@@ -20338,7 +20338,7 @@ recap_prediction:
                 "3": "Die Teile erinnern sich noch an dich."
                 "4": "Auch alte Puzzles zählen."
                 "5": "Ein Klassiker aus dem Archiv."
-                "6": "Die Box hat sie für dich aufbewahrt."
+                6: "Die Box hat es für dich aufbewahrt."
         team:
             message:
                 "1": "Wer hat denn das letzte Teil versteckt?"

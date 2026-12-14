@@ -44,8 +44,7 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
         $this->add(9000, 40);
         $this->add(7500, 30);
         $this->add(8000, 20);
-        // Never compared with: unboxed, waiting for verification, solved after this one, a pair
-        $this->add(100, 15, ['unboxed' => true]);
+        // Never compared with: waiting for verification, solved after this one, a pair
         $this->add(101, 15, ['suspicious' => true]);
         $this->add(102, -1);
         $this->add(103, 15, ['puzzling_type' => 'duo', 'puzzlers_count' => 2]);
@@ -58,8 +57,14 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
         self::assertSame(7500, $facts->previousBestAtSize);
         self::assertSame(3, $facts->resultsAtSize);
         self::assertNull($facts->usualAtSize, 'Three results are no habit');
-        // Counted as results: the three, the unboxed one, the pair, the one without a time - and this one
-        self::assertSame(7, $facts->nthResult);
+        // Counted as results: the three, the pair, the one without a time - and this one
+        self::assertSame(6, $facts->nthResult);
+
+        // "New personal best" has to beat an unboxed time too
+        $this->add(6000, 15, ['unboxed' => true]);
+        self::assertSame(6000, $this->facts()->previousBest);
+        self::assertSame(6000, $this->facts()->previousLast);
+        self::assertSame(6000, $this->facts()->previousBestAtSize);
     }
 
     public function testTheUsualTimeOfTheYearAndOfTheYearBefore(): void
@@ -69,8 +74,11 @@ final class GetRecapGoodNewsFactsTest extends KernelTestCase
             $this->add($seconds + 2000, 400 + $index);
         }
 
+        $this->add(10, 25, ['unboxed' => true]);
+        $this->add(11, 26, ['unboxed' => true]);
+
         $facts = $this->facts();
-        self::assertSame(7200, $facts->usualAtSize);
+        self::assertSame(7200, $facts->usualAtSize, 'The habit is of boxed times');
         self::assertSame(9200, $facts->usualAtSizeYearEarlier);
     }
 

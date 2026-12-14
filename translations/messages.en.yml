@@ -20562,7 +20562,7 @@ recap_prediction:
         personal_best:
             headline_you:
                 "1": "A new personal best!"
-                "2": "Your fastest one yet!"
+                2: "Faster than ever before!"
                 "3": "Personal best broken!"
             message_you:
                 "1": "We predict, you break records!"

@@ -40,7 +40,8 @@ readonly final class RecapGoodNewsPicker
     }
 
     /**
-     * @param null|float $difficulty how hard the puzzle was measured when the prediction was made (1.0 = average)
+     * @param null|float $difficulty how hard the puzzle was measured when the prediction was made (1.0 = average); null
+     *                               when only its picture says so
      */
     public function pick(RecapGoodNewsFacts $facts, PredictionZone $zone, int $seconds, int $piecesCount, null|float $difficulty): null|RecapGoodNews
     {

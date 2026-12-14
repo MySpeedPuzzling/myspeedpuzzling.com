@@ -97,6 +97,45 @@ final class RecapTextsTest extends TestCase
     }
 
     /**
+     * We know the time, never the reason: a longer one can come from a long break since the last solve, a child at the
+     * table or a tricky picture. "Up to 55 min on a slower day" told a player it was them (feedback 2026-12-14).
+     */
+    public function testALongerTimeIsNeverASlowDay(): void
+    {
+        $patterns = [
+            'en' => '/\b(slow\w*|(great|good|bad|off) day)\b/iu',
+            'cs' => '/pomal|\bden\b|\bdne\b/iu',
+            'de' => '/langsam|ruhiger|\bTag\b/iu',
+            'es' => '/\blent[oa]|tranquil|\bdía\b/iu',
+            'fr' => '/\blent|tranquil|\bjour\b/iu',
+            'ja' => '/ゆっくり|遅い|不調|調子の悪い|の日/u',
+        ];
+
+        foreach (self::LOCALES as $locale) {
+            $texts = self::texts($locale);
+
+            $checked = [
+                ...$texts['recap_prediction'],
+                ...$texts['insights.estimate'],
+                ...$texts['insights.line_up'],
+                ...$texts['puzzle_intelligence.prediction'],
+                // The two texts next to them that said it too; the rest of their pages compares with the median solver
+                'mark_unboxed' => $texts['insights.nudges']['insights.nudges.mark_unboxed.text'],
+                'prediction_zones' => $texts['puzzle_intelligence.methodology']['puzzle_intelligence.methodology.prediction_zones'],
+            ];
+
+            foreach ($checked as $key => $text) {
+                // A joke about a superfast solve: "the puzzle wants a slow-motion replay"
+                if (str_starts_with($key, 'recap_prediction.say.wow.')) {
+                    continue;
+                }
+
+                self::assertDoesNotMatchRegularExpression($patterns[$locale], $text, "{$locale}: {$key}");
+            }
+        }
+    }
+
+    /**
      * Czech says "ty" and French "tu" to one player (Jan 2026-12-14); only texts for a pair or a team are plural
      */
     public function testCzechAndFrenchAreInformalWithOnePlayer(): void
@@ -124,7 +163,7 @@ final class RecapTextsTest extends TestCase
         $flat = self::flatten($messages);
         $sections = [];
 
-        foreach (['recap_prediction.say', 'recap_prediction', 'insights.estimate', 'added_time_recap', 'puzzle_intelligence.prediction'] as $section) {
+        foreach (['recap_prediction.say', 'recap_prediction', 'insights.estimate', 'insights.line_up', 'insights.nudges', 'added_time_recap', 'puzzle_intelligence.prediction', 'puzzle_intelligence.methodology'] as $section) {
             $sections[$section] = array_filter($flat, static fn (string $key): bool => str_starts_with($key, $section . '.'), ARRAY_FILTER_USE_KEY);
             self::assertNotSame([], $sections[$section], $section);
         }

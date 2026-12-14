@@ -4949,7 +4949,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Difficulté du puzzle :"
         prediction_statistical_example_predicted: "Avant les ajustements :"
         prediction_statistical_range: "La plage est la fenêtre probable : la moitié des résolutions y tombent. Sa largeur dépend de la régularité de vos temps récents, de notre certitude sur votre rythme et sur la difficulté du puzzle, de la façon dont les joueurs le vivent différemment, de notre connaissance de vos goûts et, pour un puzzle que personne n'a encore résolu, de la ressemblance entre ses pièces ; les compétitions et les résolutions sans l'image de la boîte ont leur propre largeur ajustée. Elle est ajustée chaque nuit pour que la moitié des résolutions réelles y tombent vraiment. Affichée arrondie : à 10 secondes pour les prédictions de moins de 3 minutes, sinon à la minute – une fenêtre de 20 minutes ou plus à 5 minutes, ou à 10 minutes pour les prédictions d'une heure ou plus."
-        prediction_zones: "Sur les cartes, la fenêtre probable s’appelle <strong>Ton rythme</strong> : la moitié des résolutions réelles y tombent. Un temps plus rapide est <strong>Super</strong> (environ 15 sur 100) ou <strong>Waouh</strong> (environ 10 sur 100). Les temps plus lents n’ont pas de nom : environ 15 sur 100 restent dans la plage entière - la ligne « D’un super jour à un jour plus tranquille », où tombent 8 résolutions sur 10 - et environ 10 sur 100 prennent plus de temps."
+        prediction_zones: "Sur les cartes, la fenêtre probable s’appelle <strong>Ton rythme</strong> : la moitié des résolutions réelles y tombent. Un temps plus rapide est <strong>Super</strong> (environ 15 sur 100) ou <strong>Waouh</strong> (environ 10 sur 100). Les temps plus longs n’ont pas de nom : environ 15 sur 100 restent dans la plage élargie, où tombent 8 résolutions sur 10, et environ 10 sur 100 prennent encore plus de temps."
         prediction_group_title: "Duos et équipes"
         prediction_group_desc: "Un duo ou une équipe a sa propre estimation, construite à partir des personnes qui le composent – la composition exacte, invités compris. Elle a quatre parties :"
         prediction_group_paces: "<strong>Vos rythmes combinés.</strong> Le rythme en solo de chacun s'additionne comme des vitesses : deux personnes qui mettent chacune une heure mettraient une demi-heure si rien ne se perdait."
@@ -12138,7 +12138,7 @@ insights:
         sheet:
             title: "Ton estimation de temps"
             likely: "Temps le plus probable"
-            range80: "D’un super jour à un jour plus tranquille"
+            range80: "La plage élargie que nous prévoyons"
             basis: "Sur quoi elle repose"
             certainty: "Degré de certitude"
             estimated_note: "Estimé : le puzzle a encore trop peu de résolutions pour être mesuré. Les estimations ont un contour en pointillés et un point d’interrogation."
@@ -12604,7 +12604,7 @@ insights:
             text: "Avec lui, les résultats que vous enregistrez le jour même montrent votre rythme selon le moment de la journée."
         mark_unboxed:
             title: "Dites-nous quand vous avez fait un puzzle sans l'image"
-            text: "Faire un puzzle sans l'image est bien plus difficile. Sans la marque, un tel résultat ressemble à un jour lent."
+            text: "Faire un puzzle sans l'image est bien plus difficile. Sans la marque, personne ne voit à quel point un tel résultat est bon."
         unrated_puzzles:
             title: "[0,1]%count% de vos puzzles n'a pas encore de difficulté|]1,Inf[%count% de vos puzzles n'ont pas encore de difficulté"
             text: "Un puzzle en reçoit une dès qu'assez de puzzleurs l'ont fait. Ses résultats comptent quand même dans vos graphiques de forme et de médiane."
@@ -20146,7 +20146,7 @@ recap_prediction:
     why: "Pourquoi ?"
     hide: "Masquer"
     why_title: "Pourquoi cette prédiction"
-    bar_help: "Sur la barre, à gauche c’est plus rapide, à droite plus lent. Le point est ton temps."
+    bar_help: "Plus c’est à gauche sur la barre, plus c’est rapide. Le point est ton temps."
     tuned: "Nous avons aussi tenu compte des puzzles qui te conviennent."
     methodology: "Comment fonctionnent les prédictions"
     next_try:
@@ -20167,7 +20167,7 @@ recap_prediction:
         from_few: "d’après quelques temps et des puzzles semblables"
         from_picture: "d’après l’image"
         pace_range: "Ton rythme - là où nous t’attendions le plus"
-        whole_range: "D’un super jour à un jour plus tranquille"
+        whole_range: "La plage élargie que nous prévoyions"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         eyebrow:
@@ -20195,7 +20195,7 @@ recap_prediction:
     detail:
         prediction: "Notre prédiction : %range%."
         time: "Ton temps : %time%."
-        prediction_within: "Notre prédiction : %range%, jusqu’à %limit% un jour plus tranquille."
+        prediction_within: "Notre prédiction : le plus probable, %range%, voire %limit%."
         back_then: "À l’époque, nous aurions prédit %range%."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.

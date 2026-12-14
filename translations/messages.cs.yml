@@ -4884,7 +4884,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Obtížnost puzzle:"
         prediction_statistical_example_predicted: "Před zpřesněním:"
         prediction_statistical_range: "Rozsah je pravděpodobné okno: dovnitř padne polovina složení. Jeho šířka vychází z toho, jak vyrovnané jsou vaše poslední časy, jak jistí si jsme vaším tempem a obtížností puzzle, jak rozdílně ho hráči vnímají, jak dobře známe vaši chuť a u puzzle, které ještě nikdo neskládal, z toho, jak podobně vypadají jeho dílky; soutěže a skládání bez obrázku z krabice mají svou vlastní naladěnou šířku. Každou noc se ladí tak, aby dovnitř opravdu padla polovina skutečných složení. Zobrazuje se zaokrouhlený: u predikcí pod 3 minuty na 10 sekund, jinak na minuty – okno široké 20 minut a víc na 5 minut, u predikcí od jedné hodiny na 10 minut."
-        prediction_zones: "Na kartách se pravděpodobnému oknu říká <strong>Tvoje tempo</strong>: padne do něj polovina skutečných složení. Rychlejší čas je <strong>Skvělé</strong> (asi 15 ze 100 složení) nebo <strong>Fofr</strong> (asi 10 ze 100). Pomalejší časy jméno nemají: asi 15 ze 100 je ještě uvnitř celého rozsahu - řádek „Od skvělého dne po pomalejší“, kam padne 8 z 10 složení - a asi 10 ze 100 trvá déle."
+        prediction_zones: "Na kartách se pravděpodobnému oknu říká <strong>Tvoje tempo</strong>: padne do něj polovina skutečných složení. Rychlejší čas je <strong>Skvělé</strong> (asi 15 ze 100 složení) nebo <strong>Fofr</strong> (asi 10 ze 100). Delší časy jméno nemají: asi 15 ze 100 je ještě uvnitř širšího rozmezí, kam padne 8 z 10 složení, a asi 10 ze 100 trvá ještě déle."
         prediction_group_title: "Dvojice a týmy"
         prediction_group_desc: "Dvojice nebo tým dostane vlastní odhad, sestavený z lidí v ní – z přesné sestavy, včetně hostů. Má čtyři části:"
         prediction_group_paces: "<strong>Vaše tempa dohromady.</strong> Sólo tempa všech se sečtou jako rychlosti: dva lidé, kterým to každému trvá hodinu, by to zvládli za půl hodiny, kdyby se nic neztratilo."
@@ -12141,7 +12141,7 @@ insights:
         sheet:
             title: "Odhad tvého času"
             likely: "Nejpravděpodobnější čas"
-            range80: "Od skvělého dne po pomalejší"
+            range80: "Širší rozmezí, se kterým počítáme"
             basis: "Z čeho vychází"
             certainty: "Jak je jistý"
             estimated_note: "Odhad: puzzle má zatím příliš málo složení, aby šlo změřit. Odhady poznáš podle čárkovaného okraje a otazníku."
@@ -12607,7 +12607,7 @@ insights:
             text: "S ním výsledky zapsané ve stejný den, kdy jste je složili, ukážou vaše tempo podle denní doby."
         mark_unboxed:
             title: "Dejte nám vědět, když skládáte bez obrázku"
-            text: "Skládání bez obrázku je mnohem těžší. Bez označení takový výsledek vypadá jako pomalý den."
+            text: "Skládání bez obrázku je mnohem těžší. Bez označení nikdo nepozná, jak dobrý takový výsledek doopravdy je."
         unrated_puzzles:
             title: "{1}1 vaše puzzle zatím nemá obtížnost|[2,4]%count% vaše puzzle zatím nemají obtížnost|[0,Inf[%count% vašich puzzle zatím nemá obtížnost"
             text: "Puzzle ji dostane, jakmile ho složí dost lidí. Jeho výsledky se přitom počítají do grafu formy i mediánu."
@@ -20149,7 +20149,7 @@ recap_prediction:
     why: "Proč?"
     hide: "Skrýt"
     why_title: "Proč tahle předpověď"
-    bar_help: "Na pruhu je vlevo rychleji a vpravo pomaleji. Tečka je tvůj čas."
+    bar_help: "Čím víc vlevo na pruhu, tím rychleji. Tečka je tvůj čas."
     tuned: "Vzali jsme v úvahu i to, jaká puzzle ti sedí."
     methodology: "Jak předpovědi fungují"
     next_try:
@@ -20170,7 +20170,7 @@ recap_prediction:
         from_few: "podle pár časů a podobných puzzle"
         from_picture: "podle obrázku"
         pace_range: "Tvoje tempo - kde jsme tě čekali nejspíš"
-        whole_range: "Od skvělého dne po pomalejší"
+        whole_range: "Širší rozmezí, se kterým jsme počítali"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         eyebrow:
@@ -20198,7 +20198,7 @@ recap_prediction:
     detail:
         prediction: "Naše předpověď: %range%."
         time: "Tvůj čas: %time%."
-        prediction_within: "Naše předpověď: %range%, v pomalejší den až %limit%."
+        prediction_within: "Naše předpověď: nejspíš %range%, klidně až %limit%."
         back_then: "Tehdy bychom předpověděli %range%."
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.

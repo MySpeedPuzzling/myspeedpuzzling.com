@@ -57,7 +57,8 @@ A test with players: two versions, two halves of the members, 30 days, one quiet
 | 6 | Puzzle page: a target or only zones | Only zones | **Zones, no target** (Jan 2026-12-14, after seeing all three on phones) |
 | 7 | The page title and the red "slower" numbers in the history block under the card | Neutral title, no red | **Fix both**: "Puzzle done!" / "Puzzle hotové!", slower differences grey, Jan 2026-12-14 |
 | 8 | Tone (Jan 2026-12-14) | - | Warm, welcoming, always encouraging; light jokes about our crystal ball; several rotating messages per result; messages short; Czech says "ty", other languages informal too |
-| 9 | Odds on the cards (Jan 2026-12-14: "what is 5 in 10 lands in?") | Remove them | **No odds on cards, lists or "Why?"**: "Your pace: 57–64 min", "From a great day to a slower one: 53–68 min"; hit rates only on the "how predictions work" page |
+| 9 | Odds on the cards (Jan 2026-12-14: "what is 5 in 10 lands in?") | Remove them | **No odds on cards, lists or "Why?"**: "Your pace: 57–64 min", "The wider range we expected: 53–68 min"; hit rates only on the "how predictions work" page |
+| 10 | "Up to 55 min on a slower day" (player feedback 2026-12-14: the solve came months after the last one, nothing was slow about the day; Jan: calling someone or their day slow is not motivating) | Never give a reason for a longer time - we do not know it | "Our prediction: **most likely 47–52 min, up to 55 min**" (cs "nejspíš 47–52 min, klidně až 55 min"); "The wider range we expect(ed)" instead of "From a great day to a slower one"; the bar's help only says which side is faster. `RecapTextsTest::testALongerTimeIsNeverASlowDay` |
 
 ### The texts
 
@@ -242,7 +243,7 @@ Weak spots: no study tests "celebrate fast, normalise slow" directly, and eviden
 - **Small puzzles**: where the fast lines meet, one second under the range is Wow; where the slow ones meet, one second
   over it is the last zone (open question for Jan in `docs/TODO.md`).
 - **Who sees what** did not change: the whole card for the player and an admin; another member the time, our prediction and the bar without names.
-- **Puzzle page**: `insights/estimate/_zones.html.twig`, also for a firm pair/team estimate; a rough one says "Probably 50–80 min". Lists and their sheet keep one line, the sheet says "Most likely time" and "From a great day to a slower one".
+- **Puzzle page**: `insights/estimate/_zones.html.twig`, also for a firm pair/team estimate; a rough one says "Probably 50–80 min". Lists and their sheet keep one line, the sheet says "Most likely time" and "The wider range we expect".
 - **The exact rates** are on the methodology page only (`puzzle_intelligence.methodology.prediction_zones`).
 - Solved on the way: the recap's title ("Puzzle done!") and the red differences in its history block.
 

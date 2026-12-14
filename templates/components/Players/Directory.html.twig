@@ -2,7 +2,8 @@
     The directory of puzzlers (docs/features/players-page/README.md, "Browse all"): a filter bar, "N puzzlers", cards,
     Show more. The filter bar is a plain GET form; players_directory_controller.js applies every change at once and
     lands back here (#players-directory), the <noscript> button covers browsers without JavaScript. Filter, sort and
-    "Show more" URLs are noindex variants, so the links carry rel="nofollow".
+    "Show more" URLs are noindex variants, so the links carry rel="nofollow". In the apps every one of them replaces the
+    screen (docs/features/mobile-apps/native-chrome.md "One screen for one list"): pushed, each tap stacked another one.
 
     Sorted by Most active (the default) it is the Community page's Most active full list
     (docs/features/home-feed/phase-1-community.md): a period switch and a Solo/All toggle above the cards, as server
@@ -83,10 +84,10 @@
     {% if criteria.sort.isDefault %}
         {% set switch_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
         <div class="community-full-list-controls">
-            {{ include('players/_period_switch.html.twig', {period: criteria.period, last_month_start: last_month_start, links: this.periodUrls}) }}
+            {{ include('players/_period_switch.html.twig', {period: criteria.period, last_month_start: last_month_start, links: this.periodUrls, replace: is_native_app()}) }}
             <div class="community-period community-kind community-period-{{ switch_platform }}{{ switch_platform == 'web' ? ' players-tabs' }}" role="group" aria-label="{{ 'players.most_active.kind_label'|trans }}" data-testid="community-kind">
                 {%- for kind, url in this.kindUrls -%}
-                    <a href="{{ url }}" class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}" rel="nofollow"{% if criteria.kind.value == kind %} aria-current="true"{% endif %}>
+                    <a href="{{ url }}" class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}" rel="nofollow"{% if is_native_app() %} data-turbo-action="replace"{% endif %}{% if criteria.kind.value == kind %} aria-current="true"{% endif %}>
                         {%- if switch_platform == 'android' %}<i class="bi bi-check2 community-period-check" aria-hidden="true"></i>{% endif -%}
                         {{- ('players.most_active.' ~ kind)|trans -}}
                     </a>
@@ -156,7 +157,7 @@
         {% set show_more_url = this.showMoreUrl(page) %}
         {% if show_more_url is not null %}
             <div class="players-directory-more">
-                <a class="btn btn-outline-primary" href="{{ show_more_url }}" rel="nofollow">{{ 'players.directory.show_more'|trans }}</a>
+                <a class="btn btn-outline-primary" href="{{ show_more_url }}" rel="nofollow"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>{{ 'players.directory.show_more'|trans }}</a>
             </div>
         {% elseif page.hasMore %}
             <p class="players-directory-note">{{ 'players.directory.limit_reached'|trans({'%shown%': page.cards|length|plain_number}) }}</p>
@@ -165,7 +166,7 @@
         <div class="players-directory-empty">
             {% if criteria.hasFilters %}
                 <p class="mb-2">{{ 'players.directory.empty_filtered'|trans }}</p>
-                <a href="{{ this.clearFiltersUrl }}" rel="nofollow">{{ 'players.directory.clear_filters'|trans }}</a>
+                <a href="{{ this.clearFiltersUrl }}" rel="nofollow"{% if is_native_app() %} data-turbo-action="replace"{% endif %}>{{ 'players.directory.clear_filters'|trans }}</a>
             {% elseif criteria.scope.country is not null %}
                 <p class="mb-0">{{ 'players_per_country.empty'|trans({'%country%': criteria.scope.country.value}) }}</p>
             {% else %}

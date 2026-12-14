@@ -5,7 +5,8 @@ import { visit } from '@hotwired/turbo';
  * The directory's filter bar (docs/features/players-page/README.md, "Browse all"). It is a plain GET form; this applies
  * every change at once - a sort, a scope, a filter chip - and lands back on the directory (#players-directory), so on a
  * country page the spotlight above does not push the cards out of view. Empty values stay out of the URL, and the page
- * starts again from its first 24 cards. Without JavaScript the <noscript> button submits the form.
+ * starts again from its first 24 cards. In the apps the filtered list replaces the screen instead of stacking another
+ * one (docs/features/mobile-apps/native-chrome.md "One screen for one list"). Without JavaScript the <noscript> button submits the form.
  */
 export default class extends Controller {
     apply(event) {
@@ -26,6 +27,6 @@ export default class extends Controller {
 
         const query = parameters.toString();
 
-        visit(`${url.pathname}${query === '' ? '' : `?${query}`}#players-directory`);
+        visit(`${url.pathname}${query === '' ? '' : `?${query}`}#players-directory`, window.isNativeApp ? { action: 'replace' } : {});
     }
 }

@@ -23,6 +23,15 @@ final class CrashReportingTests: XCTestCase {
         XCTAssertFalse(CrashReporting.isRunning)
     }
 
+    func testOnlyThePageThePlayerLooksAtIsReportedWhenItsProcessEnds() {
+        XCTAssertTrue(WebProcessWatch.isInFront(inWindow: true, appState: .active))
+        // A hidden tab or a closed sheet
+        XCTAssertFalse(WebProcessWatch.isInFront(inWindow: false, appState: .active))
+        // Ended while the app was away, told on the way back
+        XCTAssertFalse(WebProcessWatch.isInFront(inWindow: true, appState: .background))
+        XCTAssertFalse(WebProcessWatch.isInFront(inWindow: true, appState: .inactive))
+    }
+
     func testAnEventLeavesWithoutUrlsAndWithOnlyTheInstallationId() {
         let event = Event(level: .error)
         event.message = SentryMessage(formatted: "failed https://myspeedpuzzling.com/en/player/0191f3a2-7b4c-7d8e-9f01-23456789abcd?return=/x")

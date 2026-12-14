@@ -284,7 +284,7 @@ progress: `STATUS.md` there.
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)
   `followed` (`SwitchOnPushCategory`). One `native-push` sender per page: the shells reply by event name. **Opens**: `PushFanOut` writes `sent_push` + `?pushed=<id>`;
   `PushOpenedSubscriber` → `RecordPushOpened` (once, owner); export `pushes`.
-- **Store rating window** (`review-prompt.md`): asked after a saved result, never by how it went, never from a button.
+- **Store rating window** (`review-prompt.md`): after a save, 4+ weeks in the app; never by how it went or by a button.
 - **Home-screen widget** (`widget.md`): `GET /native/widget/community_v1.json`
   (one 10-minute snapshot for everybody, ETag without `generatedAt`) names only public players
   nobody blocked, solo, not imported, not suspicious; the fastest only when plausible, else `mostSolved`. Version 1 =

@@ -169,36 +169,40 @@ enum CrashReporting {
     // MARK: Events
 
     /// The web view's content process ended (memory pressure, a WebKit crash): Hotwire reloads the page itself
-    /// (Navigator `reloadIfPermitted`, in the background on return) - this says that it happened, and where. iOS ends
-    /// several web views' processes at once (each tab and sheet has its own): a burst within a second is one event with
-    /// the count and the paths, so a wave never eats the key's 300 events an hour.
+    /// (Navigator `reloadIfPermitted`, in the background on return). An event only when the page the player was looking at
+    /// was among them (WebProcessWatch.isInFront); a hidden tab's or closed sheet's is a breadcrumb, for whatever
+    /// follows it. iOS ends several web views' processes at once (each tab and sheet has its own): a burst within a second
+    /// is one event with the count and the paths, so a wave never eats the key's 300 events an hour.
     @MainActor
-    static func webContentProcessTerminated(url: URL?) {
+    static func webContentProcessTerminated(url: URL?, inFront: Bool) {
         guard isRunning else { return }
         let path = url.map(DiagnosticsScrubber.pathTemplate(of:)) ?? "-"
-        breadcrumb("webview", "web content process terminated \(path)", level: .warning)
+        breadcrumb("webview", "web content process terminated \(path)", data: ["in_front": inFront], level: .warning)
 
         terminatedPaths.append(path)
+        if inFront { terminatedInFront = path }
         guard terminatedPaths.count == 1 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             let paths = terminatedPaths
+            let frontPath = terminatedInFront
             terminatedPaths = []
-            let inForeground = UIApplication.shared.applicationState != .background
+            terminatedInFront = nil
+            guard let frontPath else { return }
 
             let event = Event(level: .warning)
             event.message = SentryMessage(formatted: "Web content process terminated")
             event.fingerprint = ["webview-process-terminated"]
-            event.tags = ["app.in_foreground": inForeground ? "yes" : "no"]
+            event.tags = ["screen.path": frontPath]
             event.context = ["web_view": [
                 "count": paths.count,
                 "paths": Array(Set(paths)).sorted().prefix(10).joined(separator: ", "),
-                "in_foreground": inForeground,
             ]]
             SentrySDK.capture(event: event)
         }
     }
 
     @MainActor private static var terminatedPaths: [String] = []
+    @MainActor private static var terminatedInFront: String?
 
     /// The stuck-screen watchdog's one report for a screen (StuckScreen.swift)
     static func reportStuckScreen(path: String, stage: StuckVisitStage, waited: TimeInterval, webViewAttached: Bool, webViewPath: String?, readyState: String, presented: Bool) {

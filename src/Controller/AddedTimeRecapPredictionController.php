@@ -81,7 +81,7 @@ final class AddedTimeRecapPredictionController extends AbstractController
         }
 
         $prediction = $this->getSolvingTimePrediction->resultForTime($timeId);
-        $card = $prediction !== null ? $this->recapPredictionCards->forSolve($solve, $prediction, full: true, withNextTry: false) : null;
+        $card = $prediction !== null ? $this->recapPredictionCards->forSolve($solve, $prediction, full: true, withNextTry: false, withGoodNews: false) : null;
 
         if ($card === null) {
             throw $this->createNotFoundException();

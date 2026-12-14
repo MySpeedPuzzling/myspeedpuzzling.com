@@ -116,9 +116,9 @@ final class AddedTimeRecapController extends AbstractController
         }
 
         // The members' prediction card. The whole of it (basis, "Why?" facts = the player's earlier times and dates, the
-        // next try) for the player and for an admin (who must see what the player saw); another member sees the window,
-        // the bar and a neutral headline only - and nothing of a player whose profile is hidden from them or who keeps
-        // out of the rankings (docs/features/insights/README.md §3 "Prediction windows")
+        // next try) for the player and for an admin (who must see what the player saw); another member sees the time,
+        // our prediction and the bar only - and nothing of a player whose profile is hidden from them or who keeps
+        // out of the rankings (docs/features/insights/prediction-feel.md)
         $viewerIsOwner = $viewer !== null && $viewer->playerId === $solvingPuzzle->playerId;
         $fullPredictionCard = $viewerIsOwner || $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         $predictionHidden = !$fullPredictionCard && ($player->isPrivate || $player->rankingOptedOut);

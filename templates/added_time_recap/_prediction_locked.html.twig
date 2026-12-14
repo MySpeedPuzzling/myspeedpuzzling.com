@@ -6,14 +6,14 @@
         <div class="recap-prediction__blur" aria-hidden="true">
             <div class="recap-prediction__head">
                 <span class="recap-prediction__badge recap-prediction__badge--mint"><i class="bi bi-bullseye"></i></span>
-                <span class="recap-prediction__headline">{{ 'recap_prediction.headline.inside'|trans }}</span>
+                <span class="recap-prediction__headline">{{ 'recap_prediction.say.pace.headline_you.1'|trans }}</span>
             </div>
-            <p class="recap-prediction__detail">{{ 'recap_prediction.detail.inside'|trans({'%time%': '35:22', '%range%': '31–36 min'}) }}</p>
-            <div class="recap-prediction__bar">
-                <div class="recap-prediction__track"></div>
-                <div class="recap-prediction__band80" style="left: 14%; width: 72%;"></div>
-                <div class="recap-prediction__band50" style="left: 32%; width: 34%;"></div>
-                <div class="recap-prediction__dot recap-prediction__dot--mint" style="left: 58%;"><span class="recap-prediction__dot-label">35:22</span></div>
+            <p class="recap-prediction__detail">{{ 'recap_prediction.detail.plain'|trans({'%time%': '35:22', '%range%': '31–36 min'}) }}</p>
+            <div class="zone-bar zone-bar--with-dot">
+                {% for zone in [{name: 'wow', left: 0, width: 18}, {name: 'great', left: 18, width: 20}, {name: 'pace', left: 38, width: 30}, {name: 'within', left: 68, width: 18}, {name: 'long', left: 86, width: 14}] %}
+                    <span class="zone-bar__zone zone-bar__zone--{{ zone.name }}" style="left: {{ zone.left }}%; width: {{ zone.width }}%"></span>
+                {% endfor %}
+                <span class="zone-bar__dot" style="left: 64%"><span class="zone-bar__time">35:22</span></span>
             </div>
         </div>
         <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center">

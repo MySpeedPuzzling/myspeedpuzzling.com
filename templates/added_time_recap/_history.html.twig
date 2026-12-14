@@ -83,7 +83,7 @@
                                             {% if delta < 0 %}
                                                 <span class="text-success tabular-nums">-{{ (delta|abs)|puzzlingTime }}</span>
                                             {% elseif delta > 0 %}
-                                                <span class="text-danger tabular-nums">+{{ delta|puzzlingTime }}</span>
+                                                <span class="text-muted tabular-nums">+{{ delta|puzzlingTime }}</span>
                                             {% else %}
                                                 <span class="text-muted tabular-nums">+00:00:00</span>
                                             {% endif %}
@@ -94,7 +94,7 @@
                                         {% set delta_best = result.time - best_time %}
                                         <div>
                                             <i class="bi bi-star text-muted me-1" style="font-size: 0.7rem;"></i>
-                                            <span class="text-danger tabular-nums">+{{ delta_best|puzzlingTime }}</span>
+                                            <span class="text-muted tabular-nums">+{{ delta_best|puzzlingTime }}</span>
                                         </div>
                                     {% endif %}
                                 </div>
@@ -131,7 +131,7 @@
                                 </div>
                                 <div>
                                     <i class="bi bi-star text-muted me-1" style="font-size: 0.7rem;"></i>
-                                    <span class="text-danger tabular-nums">+00:01:44</span>
+                                    <span class="text-muted tabular-nums">+00:01:44</span>
                                 </div>
                             </div>
                         </div>
@@ -149,11 +149,11 @@
                             <div class="fs-xs text-end" style="padding-right: 30px;">
                                 <div>
                                     <i class="bi bi-arrow-return-left text-muted me-1"></i>
-                                    <span class="text-danger tabular-nums">+00:05:10</span>
+                                    <span class="text-muted tabular-nums">+00:05:10</span>
                                 </div>
                                 <div>
                                     <i class="bi bi-star text-muted me-1" style="font-size: 0.7rem;"></i>
-                                    <span class="text-danger tabular-nums">+00:05:06</span>
+                                    <span class="text-muted tabular-nums">+00:05:06</span>
                                 </div>
                             </div>
                         </div>

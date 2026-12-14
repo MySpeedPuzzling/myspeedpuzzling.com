@@ -2501,23 +2501,23 @@ badges:
 "added_time_recap":
   "meta":
     "title": "Čas přidán"
-  "title": "Skvělý čas, jen tak dál!"
+  title: "Puzzle hotové!"
   "add_time": "Přidat další čas"
   "the_same_puzzle": "Ke stejným puzzlím"
   "puzzle_detail": "Výsledky"
   "add_to_collection": "Přidat do mé sbírky"
-  "in_collection": "Ve vaší sbírce"
+  in_collection: "Ve tvé sbírce"
   "performance":
-    "your_time": "Váš čas"
+    your_time: "Tvůj čas"
     "ppm": "%ppm% dílků za minutu"
-    "prediction_unavailable_baseline": "Složte více prvních pokusů na %pieces%-dílkových puzzlích pro odemknutí predikcí časů."
-    "prediction_unavailable_difficulty": "Toto puzzle zatím nesložilo dostatek hráčů pro generování predikcí."
-    "prediction_unavailable_opted_out": "Hodnocení je vypnuté v nastavení vašeho profilu."
+    prediction_unavailable_baseline: "Slož ještě pár puzzle s %pieces% dílky na první pokus a odemkneš si předpovědi časů."
+    prediction_unavailable_difficulty: "Tohle puzzle zatím složilo málo lidí, proto k němu ještě nemáme předpověď."
+    prediction_unavailable_opted_out: "Hodnocení je vypnuté v nastavení tvého profilu."
   "history":
-    "title": "Vaše historie s tímto puzzle"
-    "first_time": "Toto puzzle skládáte poprvé! Složte ho znovu a sledujte své zlepšení."
+    title: "Tvoje historie s tímto puzzle"
+    first_time: "Tohle puzzle skládáš poprvé! Slož ho znovu a uvidíš svůj pokrok."
     "new_personal_best": "Nejrychlejší na tomto puzzle!"
-    "distance_from_best": "%time% od vašeho nejrychlejšího času na tomto puzzle"
+    distance_from_best: "%time% od tvého nejrychlejšího času na tomto puzzle"
     "current_solve": "aktuální"
   "insights":
     "title": "Statistiky puzzle"
@@ -4916,18 +4916,17 @@ puzzle_intelligence:
         skill_sensitivity: "Citlivost na dovednosti"
         skill_sensitivity_desc: "Rozhodují na tomto puzzle hodně dovednosti?"
     prediction:
-        title: "Vaše predikce"
+        title: "Tvoje predikce"
         estimated_time: "Odhadovaný čas"
         window:
             likely: "Pravděpodobně %range%"
-            likely_half: "Pravděpodobně %range% · vejde se sem polovina složení"
         explanation: "Podle vašeho tempa, obtížnosti tohoto puzzle (dokud ho skládalo málo lidí, pomáhá i jeho obrázek) a toho, jaká puzzle vám sedí."
         not_available: "Složte ještě %count% %pieces%-dílkových puzzlí pro odemknutí predikcí"
         predicted_label: "Predikce"
-        last_time: "Váš poslední čas: %time%"
+        last_time: "Tvůj poslední čas: %time%"
         expected_improvement: "↓ %delta% rychleji (%percent%%)"
         not_available_generic: "Pro predikci vašeho času potřebujeme více vašich dat pro tento počet dílků."
-        time_predictions_opted_out: "Predikce časů máte vypnuté."
+        time_predictions_opted_out: "Predikce časů jsou vypnuté."
         difficulty_for_you: "Obtížnost pro vaši úroveň"
         personal_explanation: "Na základě vašich %count% předchozích složení tohoto puzzle."
         personal_attempt_explanation: "Predikce pro váš pokus č. %attempt%, na základě vašich %count% předchozích složení a trendu zlepšování."
@@ -12086,55 +12085,58 @@ puzzle_tags:
 
 insights:
     estimate:
-        for_you: "≈ %time% pro vás"
+        for_you: "≈ %time% pro tebe"
         community_time: "Obvykle ≈ %time%"
-        locked: "≈ ? pro vás"
+        locked: "≈ ? pro tebe"
         locked_hint: "Členové vidí u každého puzzle svůj vlastní čas."
-        none: "Pro váš vlastní odhad zatím nemáme dost dat."
+        none: "Pro tvůj vlastní odhad zatím nemáme dost dat."
         tier_estimated: "%tier% (odhad)"
-        range80_line: "8 z 10 složení: %range%"
+        range80_line: "Od skvělého dne po pomalejší: %range%"
+        your_pace: "Tvoje tempo: %range%"
+        zones: "Pod %great% je to skvělý čas, pod %wow% fofr"
+        zones_wow_only: "Pod %wow% je to fofr"
         state:
             picture: "Zatím nikdo nesložil · podle obrázku"
             first_solves: "{1}Zatím 1 složení · první složení|[0,Inf[Zatím %count% složení · první složení"
             measured: "{1}1 složení · změřeno|[0,Inf[%count% složení · změřeno"
-            your_solves: "{1}Z vašeho složení|[0,Inf[Z vašich %count% složení"
+            your_solves: "{1}Z tvého složení|[0,Inf[Z tvých %count% složení"
             community: "Obvyklé pro %pieces% dílků"
         basis:
-            picture: "Vaše tempo a obrázek krabice – tohle puzzle zatím nikdo nesložil."
-            first_solves: "{1}Vaše tempo a první složení tohoto puzzle – odhad, dokud ho nesloží 5 puzzlerů.|[0,Inf[Vaše tempo a prvních %count% složení tohoto puzzle – odhad, dokud ho nesloží 5 puzzlerů."
-            measured: "{1}Vaše tempo a obtížnost puzzle změřená na 1 puzzlerovi.|[0,Inf[Vaše tempo a obtížnost puzzle změřená na %count% puzzlerech."
-            your_solves: "{1}Vaše vlastní složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují.|[0,Inf[Vašich %count% složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují."
-            community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne vaše vlastní. To přijde, jakmile začnete měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne vaše vlastní. To přijde, jakmile začnete měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne vaše vlastní. To přijde, jakmile začnete měřit své první pokusy."
+            picture: "Tvoje tempo a obrázek krabice – tohle puzzle zatím nikdo nesložil."
+            first_solves: "{1}Tvoje tempo a první složení tohoto puzzle – odhad, dokud ho nesloží 5 puzzlerů.|[0,Inf[Tvoje tempo a prvních %count% složení tohoto puzzle – odhad, dokud ho nesloží 5 puzzlerů."
+            measured: "{1}Tvoje tempo a obtížnost puzzle změřená na 1 puzzlerovi.|[0,Inf[Tvoje tempo a obtížnost puzzle změřená na %count% puzzlerech."
+            your_solves: "{1}Tvoje vlastní složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují.|[0,Inf[Tvých %count% složení tohoto puzzle a to, jak se puzzleři obvykle zlepšují."
+            community: "{1}Obvyklé tempo 1 puzzlera u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[2,4]Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy.|[0,Inf[Obvyklé tempo %count% puzzlerů u %pieces% dílků – zatím ne tvoje vlastní. To přijde, jakmile začneš měřit své první pokusy."
         certainty:
             high: "Docela jistý"
             medium: "Přibližný"
             low: "Hrubý odhad"
         a11y:
             estimated_short: "(odhad)"
-            for_you: "pro vás"
-            estimated: "pro vás, odhad"
+            for_you: "pro tebe"
+            estimated: "pro tebe, odhad"
             community: "obvyklý čas, ne osobní"
             details: "Zobrazit podrobnosti"
         sheet:
-            title: "Odhad vašeho času"
-            likely: "Pravděpodobně (vejde se sem polovina složení)"
-            range80: "8 z 10 složení"
+            title: "Odhad tvého času"
+            likely: "Tvoje tempo"
+            range80: "Od skvělého dne po pomalejší"
             basis: "Z čeho vychází"
             certainty: "Jak je jistý"
             estimated_note: "Odhad: puzzle má zatím příliš málo složení, aby šlo změřit. Odhady poznáte podle čárkovaného okraje a otazníku."
         context:
-            hardest_1: "Nejtěžší puzzle s %pieces% dílky ve vaší sbírce"
-            hardest_2: "Druhé nejtěžší puzzle s %pieces% dílky ve vaší sbírce"
-            hardest_3: "Třetí nejtěžší puzzle s %pieces% dílky ve vaší sbírce"
-            easiest_1: "Nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
-            easiest_2: "Druhé nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
-            easiest_3: "Třetí nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
-            likely_hardest_1: "Nejspíš nejtěžší puzzle s %pieces% dílky ve vaší sbírce"
-            likely_hardest_2: "Nejspíš druhé nejtěžší puzzle s %pieces% dílky ve vaší sbírce"
-            likely_hardest_3: "Nejspíš třetí nejtěžší puzzle s %pieces% dílky ve vaší sbírce"
-            likely_easiest_1: "Nejspíš nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
-            likely_easiest_2: "Nejspíš druhé nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
-            likely_easiest_3: "Nejspíš třetí nejlehčí puzzle s %pieces% dílky ve vaší sbírce"
+            hardest_1: "Nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
+            hardest_2: "Druhé nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
+            hardest_3: "Třetí nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
+            easiest_1: "Nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
+            easiest_2: "Druhé nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
+            easiest_3: "Třetí nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
+            likely_hardest_1: "Nejspíš nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
+            likely_hardest_2: "Nejspíš druhé nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
+            likely_hardest_3: "Nejspíš třetí nejtěžší puzzle s %pieces% dílky ve tvé sbírce"
+            likely_easiest_1: "Nejspíš nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
+            likely_easiest_2: "Nejspíš druhé nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
+            likely_easiest_3: "Nejspíš třetí nejlehčí puzzle s %pieces% dílky ve tvé sbírce"
     line_up:
         switch_label: "Pro koho odhad"
         tab:
@@ -12153,6 +12155,8 @@ insights:
             own_time: "Z vašeho vlastního tempa."
         for_you_two: "≈ %time% pro vás dva"
         for_your_team: "≈ %time% pro váš tým"
+        your_pace: "Vaše společné tempo: %range%"
+        probably: "Nejspíš %range%"
         rough: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
@@ -20083,114 +20087,252 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
-    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
-    group:
-        eyebrow:
-            pair: "Předpověď · vy dva"
-            team: "Předpověď · váš tým"
-            pair_other: "Předpověď · tato dvojice"
-            team_other: "Předpověď · tento tým"
-        headline:
-            inside: "Přesně ve vašem společném tempu"
-            ahead: "O %margin% před vaším oknem"
-            past: "Kousek za vaším oknem"
-            past_far: "Tentokrát těžší oříšek"
-        detail:
-            inside: "%time% skončil ve vašem okně %range%."
-            ahead: "%time% překonal vaše okno %range%. Skvělá spolupráce."
-            past: "%margin% přes %end%. Každý společný čas zpřesní další předpověď."
-        rough:
-            headline:
-                inside: "Přesně podle našeho hrubého odhadu"
-                ahead: "O %margin% rychleji než náš hrubý odhad"
-                past: "O %margin% déle než náš hrubý odhad"
-            detail: "Odhadovali jsme ≈ %estimate% - zvládli jste to za %time%."
-        rough_other:
-            headline:
-                inside: "Přesně podle hrubého odhadu"
-                ahead: "O %margin% rychleji než hrubý odhad"
-                past: "O %margin% déle než hrubý odhad"
-            detail: "Odhad ≈ %estimate%, hotovo za %time%."
-        rough_label: "Hrubý odhad · o této sestavě nebo puzzle je zatím málo dat"
-        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
-        rough_guest:
-            one: "Hrubý odhad · %name% je host, takže sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
-            many: "[0,4]Hrubý odhad · ve tvém týmu jsou %count% hosté, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · ve tvém týmu je %count% hostů, takže jejich sólové časy zatím nemáme. S každým vaším společným výsledkem bude přesnější."
-        rough_guest_other:
-            one: "Hrubý odhad · %name% je host, takže sólové časy zatím chybí. S každým dalším společným výsledkem bude přesnější."
-            many: "[0,4]Hrubý odhad · v tomto týmu jsou %count% hosté, takže jejich sólové časy zatím chybí. S každým dalším společným výsledkem bude přesnější.|[5,Inf[Hrubý odhad · v tomto týmu je %count% hostů, takže jejich sólové časy zatím chybí. S každým dalším společným výsledkem bude přesnější."
-        basis:
-            together: "Z vašeho společného výsledku|Z vašich %count% společných výsledků|Z vašich %count% společných výsledků"
-            members: "Z vlastního tempa každého z vás - zatím málo společných výsledků"
-            own_time: "Z vašeho dřívějšího společného času na této skládačce"
-        next_try:
-            label: "Váš příští společný pokus"
-            rough: "hrubý odhad"
+    eyebrow:
+        attempt: "Naše předpověď · pokus č. %attempt%"
+        first_try: "Naše předpověď · první pokus"
+        plain: "Naše předpověď"
+    detail:
+        plain: "Naše předpověď: %range%. Tvůj čas: %time%."
+        within: "Naše předpověď: %range%, v pomalejší den až %limit%. Tvůj čas: %time%."
+        back_dated: "Tvůj čas: %time%. Tehdy bychom předpověděli %range%."
+    bar_label: "Naše předpověď: %range%. Čas: %time%."
+    zone:
+        wow: "Fofr"
+        great: "Skvělé"
+        pace: "Tvoje tempo"
+        pace_group: "Vaše tempo"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
-        headline:
-            inside: "Přesně v tempu"
-            ahead: "O %margin% rychleji než rozmezí"
-            past: "Těsně za rozmezím"
-            past_far: "Tentokrát to bylo náročnější"
-            back_then: "Tehdejší rozmezí"
-        detail:
-            inside: "%time% padl do rozmezí %range%."
-            ahead: "%time% překonal rozmezí %range%."
-            ahead_first_try: "Rychlejší první pokus, než se předpokládalo."
-            past: "O %margin% přes %end%."
-            back_then: "%time%, přidáno později - proto bez hodnocení, jen předpovězené rozmezí."
-        bar_label: "Rozmezí %range%, čas %time%"
-    eyebrow:
-        attempt: "Předpověď · pokus č. %attempt%"
-        first_try: "Předpověď · první pokus"
-        plain: "Předpověď"
-    headline:
-        inside: "Přesně ve vašem tempu"
-        ahead: "O %margin% před vaším rozmezím"
-        past: "Těsně za vaším rozmezím"
-        past_far: "Tentokrát to bylo náročnější"
-        back_then: "Vaše rozmezí v té době"
-    detail:
-        inside: "%time% se vešlo do vašeho rozmezí %range%."
-        ahead: "%time% překonalo vaše rozmezí %range%. Pěkný pokrok."
-        ahead_first_try: "Rychlejší první pokus, než jsme čekali. Pěkná rezerva."
-        past: "O %margin% nad %end%. Každý přidaný čas zpřesní další předpověď."
-        back_then: "%time%, přidáno později - proto bez hodnocení, jen rozmezí, na které ukazovaly vaše dřívější časy."
-    bar_label: "Rozmezí %range%, váš čas %time%"
+        headline: "Hotovo za %time%"
+        detail: "Naše předpověď: %range%."
+        rough: "Náš hrubý tip: asi %estimate%."
+    good_news:
+        personal_best: "Nový osobní rekord na tomto puzzle! Dosud: %time%"
+        previous_best: "Tvůj dosavadní rekord na tomto puzzle: %time%"
+        faster_than_last: "O %margin% rychleji než minule, pěkně!"
+        faster_than_first: "O %margin% rychleji než poprvé na tomto puzzle!"
+        best_at_size: "Nový osobní rekord na %pieces% dílků!"
+        faster_than_usual: "Rychleji než tvůj obvyklý čas na %pieces% dílků (%time%)"
+        getting_faster: "Zrychluješ! O rok dřív ti %pieces% dílků obvykle trvalo %time%."
+        faster_than_most: "Rychleji než většina prvních pokusů na tomto puzzle"
+        among_first: "Mezi prvními 5, kdo tu tohle puzzle složili!"
+        milestone: "Puzzle číslo %count%, paráda!"
+        harder: "Těžší kousek: asi o %percent% % těžší než průměrné puzzle s %pieces% dílky"
+        this_month: "%count%. puzzle tento měsíc"
+        one_more: "Další puzzle je hotové!"
+        together: "%count%. společné puzzle!"
     basis:
-        personal: "Z vašeho dřívějšího složení tohoto puzzle|Z vašich %count% dřívějších složení tohoto puzzle|Z vašich %count% dřívějších složení tohoto puzzle"
-        solves: "Vaše tempo u %pieces% dílků × jak se vedlo %count% hráči|Vaše tempo u %pieces% dílků × jak se vedlo %count% hráčům|Vaše tempo u %pieces% dílků × jak se vedlo %count% hráčům"
-        solves_other_sizes: "Vaše tempo z jiných velikostí × jak se vedlo %count% hráči|Vaše tempo z jiných velikostí × jak se vedlo %count% hráčům|Vaše tempo z jiných velikostí × jak se vedlo %count% hráčům"
-        shrunk: "Vaše tempo × pár složení a podobná puzzle"
-        shrunk_other_sizes: "Vaše tempo z jiných velikostí × pár složení a podobná puzzle"
-        image: "Vaše tempo × co napovídá obrázek"
-        image_other_sizes: "Vaše tempo z jiných velikostí × co napovídá obrázek"
-        general: "Vaše tempo × obtížnost tohoto puzzle"
-        tuned: "vyladěno na puzzle jako toto"
+        personal: "Podle tvého dřívějšího času na tomto puzzle|Podle tvých %count% dřívějších časů na tomto puzzle|Podle tvých %count% dřívějších časů na tomto puzzle"
+        solves: "Podle tvého obvyklého tempa na %pieces% dílků a času %count% dalšího puzzlera na tomto puzzle|Podle tvého obvyklého tempa na %pieces% dílků a časů %count% dalších puzzlerů na tomto puzzle|Podle tvého obvyklého tempa na %pieces% dílků a časů %count% dalších puzzlerů na tomto puzzle"
+        solves_other_sizes: "Podle tvého tempa na jiných počtech dílků a času %count% dalšího puzzlera na tomto puzzle|Podle tvého tempa na jiných počtech dílků a časů %count% dalších puzzlerů na tomto puzzle|Podle tvého tempa na jiných počtech dílků a časů %count% dalších puzzlerů na tomto puzzle"
+        shrunk: "Podle tvého obvyklého tempa a podobných puzzle - tohle zatím složilo málo lidí"
+        shrunk_other_sizes: "Podle tvého tempa na jiných počtech dílků a podobných puzzle - tohle zatím složilo málo lidí"
+        image: "Podle tvého obvyklého tempa a obrázku - tohle puzzle předtím nikdo nesložil"
+        image_other_sizes: "Podle tvého tempa na jiných počtech dílků a obrázku - tohle puzzle předtím nikdo nesložil"
+        general: "Podle tvého obvyklého tempa a obtížnosti tohoto puzzle"
     why: "Proč?"
     hide: "Skrýt"
-    why_title: "Proč toto rozmezí"
+    why_title: "Proč tahle předpověď"
+    bar_help: "Na pruhu je vlevo rychleji a vpravo pomaleji. Tečka je tvůj čas."
+    tuned: "Vzali jsme v úvahu i to, jaká puzzle ti sedí."
     methodology: "Jak předpovědi fungují"
     next_try:
-        label: "Váš další pokus"
-        likely: "pravděpodobně %range%"
+        label: "Tvůj další pokus"
+        likely: "naše předpověď: %range%"
     fact:
-        first_time: "Váš první čas na tomto puzzle"
-        first_time_on: "Váš první čas na tomto puzzle (%date%)"
-        last_time: "Váš poslední čas na tomto puzzle"
-        last_time_on: "Váš poslední čas na tomto puzzle (%date%)"
-        expected_gain: "Zrychlení, které jsme čekali oproti minule"
-        harder: "Těžší než průměrné puzzle o %pieces% dílcích"
-        easier: "Lehčí než průměrné puzzle o %pieces% dílcích"
-        average_value: "Průměr"
-        average: "Obtížnost mezi puzzle o %pieces% dílcích"
-        from_players: "od %count% hráče|od %count% hráčů|od %count% hráčů"
-        from_few: "z pár složení a podobných puzzle"
-        from_picture: "z toho, co napovídá obrázek"
-        half_value: "1 ze 2"
-        half: "Složení končí v tmavém pásu"
-        half_and_80: "Složení končí v tmavém pásu · světlý pás pojme 8 z 10"
+        first_time: "Tvůj první čas na tomto puzzle"
+        first_time_on: "Tvůj první čas na tomto puzzle (%date%)"
+        last_time: "Tvůj minulý čas na tomto puzzle"
+        last_time_on: "Tvůj minulý čas na tomto puzzle (%date%)"
+        expected_gain: "O kolik rychlejší čas jsme tentokrát čekali"
+        expected_gain_value: "asi o %percent% %"
+        difficulty: "Tohle puzzle proti průměrnému s %pieces% dílky"
+        harder_value: "asi o %percent% % těžší"
+        easier_value: "asi o %percent% % lehčí"
+        average_value: "zhruba stejné"
+        from_players: "podle času %count% puzzlera|podle časů %count% puzzlerů|podle časů %count% puzzlerů"
+        from_few: "podle pár časů a podobných puzzle"
+        from_picture: "podle obrázku"
+        pace_range: "Tvoje tempo - kde jsme tě čekali nejspíš"
+        whole_range: "Od skvělého dne po pomalejší"
+    # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
+    group:
+        eyebrow:
+            pair: "Naše předpověď · vy dva"
+            team: "Naše předpověď · váš tým"
+            pair_other: "Naše předpověď · tato dvojice"
+            team_other: "Naše předpověď · tento tým"
+        detail:
+            plain: "Naše předpověď: %range%. Váš společný čas: %time%."
+            within: "Naše předpověď: %range%, v pomalejší den až %limit%. Váš společný čas: %time%."
+            rough: "Tipovali jsme asi %estimate%. Váš společný čas: %time%."
+        rough_label: "Jen hrubý tip: zatím je málo společných výsledků nebo výsledků na tomto puzzle."
+        rough_guest:
+            one: "Jen hrubý tip: %name% je host, takže sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
+            many: "[0,4]Jen hrubý tip: ve vašem týmu jsou %count% hosté, takže jejich sólové časy nemáme. S každým vaším společným výsledkem bude přesnější.|[5,Inf[Jen hrubý tip: ve vašem týmu je %count% hostů, takže jejich sólové časy nemáme. S každým vaším společným výsledkem bude přesnější."
+        rough_guest_other:
+            one: "Jen hrubý tip: %name% je host, takže sólové časy chybí. S každým dalším společným výsledkem bude přesnější."
+            many: "[0,4]Jen hrubý tip: v tomto týmu jsou %count% hosté, takže jejich sólové časy chybí. S každým dalším společným výsledkem bude přesnější.|[5,Inf[Jen hrubý tip: v tomto týmu je %count% hostů, takže jejich sólové časy chybí. S každým dalším společným výsledkem bude přesnější."
+        basis:
+            together: "Podle vašeho společného výsledku|Podle vašich %count% společných výsledků|Podle vašich %count% společných výsledků"
+            members: "Podle vlastního tempa každého z vás - společných výsledků je zatím málo"
+            own_time: "Podle vašeho dřívějšího společného času na tomto puzzle"
+        next_try:
+            label: "Váš další společný pokus"
+            rough: "jen hrubý tip"
+    # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
+    # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
+    # headline / message speak to nobody (pairs and teams get them too), *_you to one player.
+    say:
+        wow:
+            headline:
+                "1": "Páni, to byl fofr!"
+                "2": "To byl blesk!"
+                "3": "Plný plyn!"
+                "4": "To bylo tempo!"
+            message:
+                "1": "Sonic by záviděl."
+                "2": "Tohle naše věštecká koule neviděla!"
+                "3": "Nekouří se ještě ze stolu?"
+                "4": "Dílky se ani nestačily rozkoukat."
+                "5": "Jedno mrknutí a hotovo."
+                "6": "Paráda!"
+                "7": "Na tomhle stole rychlost neomezujeme."
+                "8": "Víko krabice je pořád v šoku."
+                "9": "Příště dáme ke stolu radar."
+                "10": "Dílky prosí o přestávku."
+                "11": "Stihla se vůbec zahřát židle?"
+                "12": "Puzzle žádá zpomalený záběr."
+        great:
+            headline:
+                "1": "Skvělý čas!"
+                "2": "Rychleji, než jsme věštili!"
+                "3": "To mělo spád!"
+            headline_you:
+                "1": "Letíš!"
+            message:
+                "1": "Poslední dílek dorazil s předstihem."
+                "2": "Věštecká koule smeká."
+                "3": "Okrajové dílky se nestihly schovat."
+                "4": "Ta káva očividně zabrala."
+                "5": "Šlo to jako po másle!"
+                "6": "Další puzzle už je nervózní."
+                "7": "Dílky ještě popadají dech."
+                "8": "I rohové dílky koukaly."
+                "9": "Krabice se ani nestihla usadit."
+                "10": "Dílky hlásí průvan."
+            message_you:
+                "1": "Jen tak dál!"
+        pace:
+            headline:
+                "1": "Trefa!"
+                "2": "Jako hodinky!"
+            headline_you:
+                "1": "Přesně ve tvém tempu"
+                "2": "Přesně tvůj rytmus"
+            message:
+                "1": "Takovou přesnost by vlaky záviděly."
+                "2": "Přesně podle věštecké koule."
+                "3": "Švýcarští hodináři uznale kývají."
+                "4": "Věštecká koule se teď dme pýchou."
+                "5": "Pěkná práce!"
+                "6": "Ani jeden dílek nepřišel pozdě."
+                "7": "Metronom si dělá poznámky."
+                "8": "Tempomat, verze puzzle."
+                "9": "Stopky uctivě pokyvují."
+            message_you:
+                "1": "Podle tebe si seřídíme hodinky."
+                "2": "Podle tebe by šla vařit vajíčka."
+        within:
+            headline:
+                "1": "Poctivé skládání!"
+                "2": "Další je hotové!"
+                "3": "A je složeno!"
+            headline_you:
+                "1": "Pěkně ve tvém rozmezí"
+            message:
+                "1": "Krabice prázdná, mise splněna."
+                "2": "Věštecká koule spokojeně kývá."
+                "3": "A teď… zpátky do krabice?"
+                "4": "Dobrá práce!"
+                "5": "Kočka chce svůj stůl zpátky."
+                "6": "Dílky si to náramně užily."
+                "7": "Stůl je zase volný. Zatím."
+            message_you:
+                "1": "Kraje byly ta lehčí část, viď?"
+                "2": "Teď si čaj vychutnej."
+                "3": "Další krabice už po tobě kouká."
+                "4": "Puzzle ti dává pět hvězdiček."
+        long:
+            headline:
+                "1": "Tohle puzzle si řeklo o víc času"
+                "2": "Tohle puzzle se nedalo!"
+                "3": "Puzzle mělo vlastní plány"
+                "4": "A je hotovo, do posledního dílku!"
+            message:
+                "1": "Ten jeden dílek se schovával schválně."
+                "2": "Takový zvrat věštecká koule nečekala."
+                "3": "Neseděla na dílcích kočka?"
+                "4": "Může za to obloha. Jako vždycky."
+                "5": "Poslední dílek potěší pokaždé."
+                "6": "Skvělé, že je hotové!"
+                "7": "A to ta krabice vypadala tak nevinně."
+                "8": "Tohle puzzle prostě chtělo společnost."
+                "9": "Vypadaly všechny dílky stejně?"
+                "10": "Víc zábavy za stejnou cenu."
+                "11": "Půlka dílků byla v utajení."
+                "12": "Dílky měly tajnou poradu."
+        personal_best:
+            headline_you:
+                "1": "Nový osobní rekord!"
+                "2": "Tvůj nejrychlejší čas!"
+                "3": "Osobní rekord padl!"
+            message_you:
+                "1": "My věštíme, ty lámeš rekordy!"
+                "2": "Tvoje minulé já chce odvetu."
+                "3": "Tohle puzzle nemělo šanci."
+                "4": "Starý rekord může do důchodu."
+                "5": "Věštecká koule prosí o autogram."
+                "6": "Krásný pokrok!"
+                "7": "Starý rekord žádá přepočítání."
+                "8": "Trénink 1, puzzle 0."
+                "9": "Tohle puzzle chce lehčího soupeře."
+                "10": "Bude to chtít větší poličku na poháry."
+                "11": "Starý rekord nic netušil."
+        rough_guess:
+            headline:
+                "1": "Tipli jsme trochu málo"
+                "2": "Náš tip nevyšel"
+                "3": "Teprve poznáváme vaše tempo"
+            message:
+                "1": "Věštecká koule vás teprve poznává."
+                "2": "Dáte další? Pro vědu!"
+        back_dated:
+            headline_you:
+                "1": "Vzpomínka z krabice!"
+                "2": "Fajn, že je tu taky!"
+                "3": "Přidáno do tvé historie!"
+                "4": "Pozdrav z minulosti!"
+            message_you:
+                "1": "Lepší pozdě než nikdy!"
+                "2": "Naše věštecká koule vidí i do minulosti."
+                "3": "Dílky si tě ještě pamatují."
+                "4": "I staré skládání se počítá."
+                "5": "Klasika z archivu."
+                "6": "Krabice ti ho poctivě hlídala."
+        team:
+            message:
+                "1": "Tak kdo schoval poslední dílek?"
+                "2": "Víc rukou, víc legrace."
+                "3": "Skvělá spolupráce!"
+                "4": "Obešlo se to bez boje o kraje?"
+                "5": "Kdo měl na starost oblohu?"
+                "6": "Plácněte si!"
+                "7": "Čí loket ležel na tom dílku?"
+                "8": "Svačina taky pomohla, že?"
+            message_pair:
+                "1": "Dvě hlavy, jeden stůl."
+                "2": "Poslední dílek má dva svědky."
 gift_voucher:
     promo:
         title: "Dokonalý dárek pro puzzlaře neexistuje…"

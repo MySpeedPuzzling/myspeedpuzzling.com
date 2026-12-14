@@ -14,7 +14,7 @@
     <div class="container py-3 recap-prediction-sheet" style="max-width: 560px;" data-testid="recap-prediction-sheet">
         {% if is_web() %}<h1 class="h4 mb-3">{{ 'recap_prediction.why_title'|trans }}</h1>{% endif %}
         <p class="recap-prediction-sheet__basis">
-            {{ card.basisKey|trans(card.basisParams) }}{% if card.tuned %} · {{ 'recap_prediction.basis.tuned'|trans }}{% endif %}
+            {{ card.basisKey|trans(card.basisParams) }}
         </p>
         {{ include('added_time_recap/_prediction_facts.html.twig', {card: card}) }}
     </div>

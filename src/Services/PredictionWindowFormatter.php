@@ -57,6 +57,53 @@ readonly final class PredictionWindowFormatter
         return [$this->timeFormatter->compactTime($window->lowSeconds), $this->timeFormatter->compactTime($window->highSeconds)];
     }
 
+    /**
+     * The lines of one zone bar (PredictionZones) in one style, the unit on the last one only - four long labels do not
+     * fit a phone: "53", "57", "64", "68 min"; from 90 min on "1:40", "1:51", "2:05", "2:10 h"; tiny puzzles on the
+     * 10-second grid "0:50", "1:10 min".
+     *
+     * @param list<int> $ends
+     *
+     * @return list<string>
+     */
+    public function labels(array $ends): array
+    {
+        if ($ends === []) {
+            return [];
+        }
+
+        $hasSeconds = array_any($ends, static fn (int $end): bool => $end % 60 !== 0);
+        $isLong = max($ends) >= self::MINUTES_ONLY_BELOW_SECONDS;
+
+        [$labels, $unit] = match (true) {
+            $hasSeconds => [array_map(static fn (int $end): string => sprintf('%d:%02d', intdiv($end, 60), $end % 60), $ends), 'min'],
+            $isLong => [array_map(static fn (int $end): string => sprintf('%d:%02d', intdiv($end, 3600), intdiv($end % 3600, 60)), $ends), 'h'],
+            default => [array_map(static fn (int $end): string => (string) intdiv($end, 60), $ends), 'min'],
+        };
+
+        $labels[array_key_last($labels)] .= ' ' . $unit;
+
+        return array_values($labels);
+    }
+
+    /**
+     * One line of a zone bar inside a sentence ("Under 57 min is a great time"): minutes up to 90 min, else "1h 51min"
+     */
+    public function limit(int $seconds): string
+    {
+        return $seconds % 60 === 0 && $seconds < self::MINUTES_ONLY_BELOW_SECONDS
+            ? sprintf('%d min', intdiv($seconds, 60))
+            : $this->timeFormatter->compactTime($seconds);
+    }
+
+    /**
+     * A measured time as the cards print it ("57:40", "01:09:12")
+     */
+    public function exact(int $seconds): string
+    {
+        return $this->timeFormatter->shortTime($seconds);
+    }
+
     private static function minutesOnly(PredictionWindow $window): bool
     {
         return $window->lowSeconds % 60 === 0

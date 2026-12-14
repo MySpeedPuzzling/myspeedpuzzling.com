@@ -109,6 +109,24 @@ final class GetAppControllerTest extends WebTestCase
         self::assertStringContainsString('The Android app is coming soon', $browser->getCrawler()->filter('main')->text());
     }
 
+    public function testThePageShowsTheAppInItsOwnLanguage(): void
+    {
+        $browser = self::createClient();
+
+        foreach (['en' => '/en/puzzle-tracker-app', 'cs' => '/sledovani-puzzli-aplikace', 'de' => '/de/puzzle-tracker-app', 'es' => '/es/aplicacion-seguimiento-puzzles', 'fr' => '/fr/application-suivi-puzzles', 'ja' => '/ja/パズルトラッカーアプリ'] as $locale => $path) {
+            $crawler = $browser->request('GET', $path);
+
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString(sprintf('img/app/year-%s.', $locale), (string) $crawler->filter('.app-page-hero-phone')->attr('src'));
+            self::assertFileExists(sprintf(__DIR__ . '/../../public/img/app/year-%s.webp', $locale));
+        }
+
+        // An iPhone's screen has no place inside the Android app
+        $browser->request('GET', '/en/puzzle-tracker-app', server: ['HTTP_USER_AGENT' => self::APP]);
+        self::assertSelectorNotExists('.app-page-hero-phone');
+        self::assertSelectorExists('.app-page-mascot');
+    }
+
     private static function launch(KernelBrowser $browser, string $android = '2020-01-01'): void
     {
         $container = $browser->getContainer();

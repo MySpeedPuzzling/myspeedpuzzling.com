@@ -4504,6 +4504,7 @@ puzzle_tracker_app:
         ios_app: "iPhoneアプリ"
         android_app: "Androidアプリ"
         android_soon: "Androidアプリも近日公開"
+        phone_alt: "スマートフォンのMySpeedPuzzlingアプリ：1年間のパズルの記録と月ごとのグラフ"
         trust_free: "無料"
         trust_community: "活発なコミュニティ"
         trust_platforms: "あらゆるデバイスで動作"

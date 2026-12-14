@@ -4589,6 +4589,7 @@ puzzle_tracker_app:
         ios_app: "Aplikace pro iPhone"
         android_app: "Aplikace pro Android"
         android_soon: "Aplikace pro Android už brzy"
+        phone_alt: "Aplikace MySpeedPuzzling v telefonu: rok skládání v číslech a graf po měsících"
         trust_free: "Zdarma"
         trust_community: "Aktivní komunita"
         trust_platforms: "Funguje na jakémkoli zařízení"

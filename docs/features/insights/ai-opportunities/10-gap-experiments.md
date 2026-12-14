@@ -120,7 +120,8 @@ sharper with every result you add together") - being built.
 ### E9 - breaks: the time since the last solve is in, how much *you* forget is not - **worth a v10 candidate, Jan decides** (2026-12-14)
 A player wrote: several solves within 1-2 months bring great times, months later the same puzzle takes longer again - could
 the prediction count the time since the last solve? It does since v8 (`RepeatSkillModel`, v9's days term). Checked on
-174,220 solo repeats with a stored v9 prediction (production, read-only; the rows before 2026-12-12 are reconstructed):
+174,220 solo repeats with a stored v9 prediction (production, read-only; the rows before 2026-12-12 are reconstructed).
+The table holds the 98,835 of the last 365 days:
 
 | days since the last solve (last 365 days) | repeats | typical bias | typical miss | faster / Your pace / slower than it, of 100 |
 |---|---|---|---|---|
@@ -131,7 +132,7 @@ the prediction count the time since the last solve? It does since v8 (`RepeatSki
 | 6-12 months | 11,876 | −0.7 % | 6.8 % | 27 / 50 / 23 |
 | over a year | 7,319 | about −0.5 % | 7.1 % | 26 / 50 / 25 |
 
-So on average a break is priced right. Two things are not in the model:
+So on average a long break is priced right; the largest bias is after 1-4 weeks (+1.4 %). Two things are not in the model:
 - **The player's own forgetting.** The miss after a 60+ day break, beyond the player's usual miss, stays with the player: before
   and after 2026-07-01 it correlates 0.40 (325 players with 8+ of both kinds in both periods); the quarter that kept the
   most took 2.6 % less than predicted later on, the quarter that kept the least 1.6 % more.
@@ -147,12 +148,15 @@ the practice pattern and the player's own earlier misses, each × the gap):
 | close together, then a break (582 / 280) | 8.1 % / 8.9 % | 7.5 % / 8.2 % (−7 to −8 %) | 7.5 % / 8.1 % (−7 to −9 %) |
 | all repeats (41,307 / 22,304) | 6.8 % / 6.9 % | 6.4 % / 6.4 % (−7 %) | 6.7 % / 6.8 % (−2 %) |
 
-For comparison, v9 gained 1.5 % over v8. On a 50-minute puzzle it is 10-25 seconds closer on average: a real but small step,
-and one solve still varies by more than that. **Proposed v10 terms:** the player's own after-break miss and their own usual
+With the plain terms a 50-minute puzzle is about 6 seconds closer after a long break and about 20 for the close-together
+pattern (the flexible model: 11 and 20): small, and one solve varies by far more. For comparison, v9 gained 1.5 % over v8.
+The flexible model gains as much on all repeats as after breaks, so repeats have some headroom left beyond breaks (gap map
+#7); with 280 results the difference between the two models in the second row is noise. **Proposed v10 terms:** the player's own after-break miss and their own usual
 repeat miss (both shrunk, as of the solve), solves in the 60 days before the last one, how much the times came down since
 the first try; a wider range for the close-together pattern. Side by side first, like v9.
 
 ## Next, in order
 1. E5: Jan 2026-12-12 - the picture pipeline on lily in the background, players never wait (no change to the add flow) - built (see E5); measure the quick estimates' misses after a month.
 2. Team v3 (E7) - built side by side, evaluated on two cuts, then Jan decides.
-3. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).
+3. E9: a v10 repeat candidate with the player's own forgetting, side by side (`docs/TODO.md` "Inbox promises").
+4. E6 left only small first-try gaps: brand-new players' starting pace (−4.5 % on ~1,000 a month) and unknown sizes (−3 %).

@@ -108,13 +108,23 @@ final class RecapTextsTest extends TestCase
             'de' => '/langsam|ruhiger|\bTag\b/iu',
             'es' => '/\blent[oa]|tranquil|\bdía\b/iu',
             'fr' => '/\blent|tranquil|\bjour\b/iu',
-            'ja' => '/ゆっくり|遅い|不調|の日/u',
+            'ja' => '/ゆっくり|遅い|不調|調子の悪い|の日/u',
         ];
 
         foreach (self::LOCALES as $locale) {
             $texts = self::texts($locale);
 
-            foreach ([...$texts['recap_prediction'], ...$texts['insights.estimate']] as $key => $text) {
+            $checked = [
+                ...$texts['recap_prediction'],
+                ...$texts['insights.estimate'],
+                ...$texts['insights.line_up'],
+                ...$texts['puzzle_intelligence.prediction'],
+                // The two texts next to them that said it too; the rest of their pages compares with the median solver
+                'mark_unboxed' => $texts['insights.nudges']['insights.nudges.mark_unboxed.text'],
+                'prediction_zones' => $texts['puzzle_intelligence.methodology']['puzzle_intelligence.methodology.prediction_zones'],
+            ];
+
+            foreach ($checked as $key => $text) {
                 // A joke about a superfast solve: "the puzzle wants a slow-motion replay"
                 if (str_starts_with($key, 'recap_prediction.say.wow.')) {
                     continue;
@@ -153,7 +163,7 @@ final class RecapTextsTest extends TestCase
         $flat = self::flatten($messages);
         $sections = [];
 
-        foreach (['recap_prediction.say', 'recap_prediction', 'insights.estimate', 'added_time_recap', 'puzzle_intelligence.prediction'] as $section) {
+        foreach (['recap_prediction.say', 'recap_prediction', 'insights.estimate', 'insights.line_up', 'insights.nudges', 'added_time_recap', 'puzzle_intelligence.prediction', 'puzzle_intelligence.methodology'] as $section) {
             $sections[$section] = array_filter($flat, static fn (string $key): bool => str_starts_with($key, $section . '.'), ARRAY_FILTER_USE_KEY);
             self::assertNotSame([], $sections[$section], $section);
         }

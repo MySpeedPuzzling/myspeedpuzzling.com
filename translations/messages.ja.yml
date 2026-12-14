@@ -20163,7 +20163,7 @@ recap_prediction:
     detail:
         prediction: "予測：%range%。"
         time: "あなたのタイム：%time%。"
-        prediction_within: "予測：おそらく%range%、%limit%までは想定内。"
+        prediction_within: "予測：最もありそうなのは%range%、%limit%までは想定内。"
         back_then: "当時の予測なら%range%でした。"
     # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
     # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.

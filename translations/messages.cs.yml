@@ -12141,7 +12141,7 @@ insights:
         sheet:
             title: "Odhad tvého času"
             likely: "Nejpravděpodobnější čas"
-            range80: "Širší rozmezí, které čekáme"
+            range80: "Širší rozmezí, se kterým počítáme"
             basis: "Z čeho vychází"
             certainty: "Jak je jistý"
             estimated_note: "Odhad: puzzle má zatím příliš málo složení, aby šlo změřit. Odhady poznáš podle čárkovaného okraje a otazníku."
@@ -20170,7 +20170,7 @@ recap_prediction:
         from_few: "podle pár časů a podobných puzzle"
         from_picture: "podle obrázku"
         pace_range: "Tvoje tempo - kde jsme tě čekali nejspíš"
-        whole_range: "Širší rozmezí, které jsme čekali"
+        whole_range: "Širší rozmezí, se kterým jsme počítali"
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         eyebrow:

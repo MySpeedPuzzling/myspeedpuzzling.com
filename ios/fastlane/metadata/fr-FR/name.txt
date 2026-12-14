@@ -1,1 +1,1 @@
-MySpeedPuzzling: Puzzle chrono
+MySpeedPuzzling Puzzle Tracker

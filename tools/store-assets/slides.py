@@ -41,6 +41,7 @@ WAVES = [(1080, 170, 2500, 0.4), (1520, 210, 3100, 2.1), (2080, 200, 2700, 4.0)]
 FIRST = [("#6A4AD6", "#8947E6"), ("#A88BF0", "#BC8BEF"), ("#CDBBFB", "#DABCFA"), ("#E7DEFF", "#EEDFFE")]  # slide 1: the violet
 BARS = [(0, 8), (14, 4), (24, 12), (42, 4), (52, 4), (62, 12), (80, 8), (94, 4), (104, 4), (114, 12), (132, 4), (142, 8),
         (156, 12), (174, 4), (184, 4), (194, 12), (212, 8), (226, 4), (236, 12), (254, 4), (264, 8)]  # x, width
+STORE_LOCALE = {"en": "en-US", "cs": "cs", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja"}
 TEXT_W = 1190
 
 
@@ -207,6 +208,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--locales", nargs="*")
     ap.add_argument("--slides", nargs="*", type=int, default=list(range(1, COUNT + 1)))
+    ap.add_argument("--install", type=Path, help="also write <store locale>/NN.jpg here (ios/fastlane/screenshots)")
     a = ap.parse_args()
     texts = {k: v for k, v in json.loads((HERE / "slides.json").read_text("utf-8")).items() if k != "_about"}
     work = a.out / ".work"
@@ -224,6 +226,10 @@ def main() -> None:
             if not any(complete(render_html(html, a.out / code / f"{n:02d}.png", W, H, work), work / f"bg{n}.png")
                        for _ in range(4)):
                 sys.exit(f"{code} slide {n}: Chrome keeps leaving a blank strip")
+            if a.install:
+                to = a.install / STORE_LOCALE[code] / f"{n:02d}.jpg"
+                to.parent.mkdir(parents=True, exist_ok=True)
+                Image.open(a.out / code / f"{n:02d}.png").convert("RGB").save(to, quality=93, subsampling=0, optimize=True)
         print(code, "done")
 
 

@@ -6,7 +6,7 @@ locales, and the artwork (screenshots, Play feature graphic, icon). A person or 
 
 Where the rules come from: [research/D-store-marketing.md](../research/D-store-marketing.md) (store fields, limits,
 policies; §13 keywords, §14 tone and the "largest" claim), [storyboard.md](storyboard.md) (screenshots, consent, tone),
-[captions.json](captions.json) (screenshot texts), [releasing.md](../releasing.md) (app builds).
+[captions.json](captions.json) (Google Play screenshot texts; App Store: `tools/store-assets/slides.json`), [releasing.md](../releasing.md) (app builds).
 
 ## What lives where
 
@@ -67,6 +67,7 @@ never on the feature graphic):
 | App Store `promotional_text.txt` (7 locales) | solve times, next to the "largest public database" claim |
 | `captions.json` frame `09-solve-times` (6 locales) → the rendered screenshots | solve times |
 | `review_information/notes.txt` | puzzles |
+| `tools/store-assets/slides.json` slide 8 (6 locales) → the rendered slide | solve times |
 | storyboard.md, launch-plan.md (drafts) | as written there |
 
 Each locale writes them its own way: en/ja `590,000`, cs/fr `590 000` (a no-break or narrow no-break space is fine and
@@ -131,12 +132,12 @@ Sizes (storyboard.md "Sizes"; `check.py` checks every committed image):
 
 | Asset | Size | Count | Folder |
 |---|---|---|---|
-| App Store iPhone 6.9" | 1320 × 2868 PNG/JPEG, no alpha | 10 per locale (one per `captions.json` frame marked `apple`); en-GB uses the en-US set unless it has its own | `ios/fastlane/screenshots/<locale>/01-….png` |
-| Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale (the frames marked `play`) | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….png` |
+| App Store iPhone 6.9" | 1320 × 2868 PNG/JPEG, no alpha | 10 per locale (the slides of `slides.json`); en-GB uses the en-US set unless it has its own | `ios/fastlane/screenshots/<locale>/01.jpg` … `10.jpg` |
+| Google Play phone | 1080 × 1920, no alpha (sides 320-3840, ≤ 2.3:1, ≤ 8 MB) | 8 per locale (the frames of `captions.json`) | `android/fastlane/metadata/android/<locale>/images/phoneScreenshots/01-….png` |
 | Play feature graphic | 1024 × 500, no alpha | 1 per locale | `…/<locale>/images/featureGraphic.png` |
 | Play icon | 512 × 512 | en-US (the default) | `…/en-US/images/icon.png` |
 
-Files upload in name order - keep the frame ids (`01-track` … `10-community`; the Play set skips the App Store-only `07` and `08`, `captions.json` "stores").
+Files upload in name order - keep the numbers (Play: the frame ids `01-track` … `10-community`, without 07 and 08).
 
 **Consent and data (never skip):** captures show **production data** from a release build, signed in as one of the
 consenting hero accounts (who agreed is recorded outside the repo - the repo is public; never put their names or ids
@@ -152,10 +153,10 @@ PY=tools/store-assets/.venv/bin/python          # setup once: tools/store-assets
 $PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json
 #    only the number frame after a solve-times change:
 $PY -B tools/store-assets/screens/compose.py --theme prism --layout framed --extras <lab>/frames.json --frames 09-solve-times
-# 3. install into the folders fastlane reads
-for l in en-US cs de-DE es-ES fr-FR ja; do
-    mkdir -p ios/fastlane/screenshots/$l && cp tools/store-assets/out/screens/appstore/$l/*.png ios/fastlane/screenshots/$l/
-done
+#    App Store: the ten slides (captures and what they need: tools/store-assets/README.md "App Store slides"),
+#    installed as JPEG (quality 93, 4:4:4 - half the size of PNG in the repo)
+$PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out --install ios/fastlane/screenshots
+# 3. install the Play set into the folders fastlane reads
 for l in en-US cs-CZ de-DE es-ES fr-FR ja-JP; do
     d=android/fastlane/metadata/android/$l/images/phoneScreenshots
     mkdir -p $d && cp tools/store-assets/out/screens/play/$l/*.png $d/

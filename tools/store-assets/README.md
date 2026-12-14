@@ -58,7 +58,24 @@ platforms (Jan 2026-12-04), the same white as the apps' surfaces.
 text stay in the centre 80 %, nothing in the bottom-left corner (Play's video button), no badges or prices.
 Output: `out/feature/<variant>/<store-locale>.png`.
 
-## Screenshots - `screens/compose.py`
+## App Store slides - `slides.py`
+
+The ten App Store screenshots (Jan, 2026-12-14; why and what was rejected: storyboard.md "App Store slides"). Texts in
+`slides.json`, 6 locales; one wave background runs through all ten and on behind the store's gap (`GAP`, measured on a
+phone).
+
+```sh
+$PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out                  # 60 PNGs
+$PY tools/store-assets/slides.py --captures <lab>/cap --out <lab>/out --install ios/fastlane/screenshots
+```
+
+Captures (never committed): `<lab>/cap/<locale>/<name>.png`, 1320 x 2868 from the 6.9" simulator - `year` (a year's
+statistics), `board` (puzzle detail: chart + leaderboard), `cmp-d` and `cmp-f` (compare: head to head, charts),
+`progress` (Insights: pace chart), `lent`, `prediction`, `picker`, `10-community` (events), `activity` (recent activity on
+the **sandbox**: made-up people). `<lab>/cap/board.json` = the leaderboard tile's three rows (real names stay out of the
+repo). The script checks the titles' contrast (3:1), that every text fits and that Chrome left no blank strip.
+
+## Google Play screenshots - `screens/compose.py`
 
 Raw captures + captions -> store frames: a soft brand-tint background, big headline + subline and the capture.
 Every frame of a (store, locale) set shares one layout decided from all of its captions (`SetLayout`): the biggest

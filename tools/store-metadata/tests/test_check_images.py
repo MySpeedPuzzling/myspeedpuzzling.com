@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zlib
 from pathlib import Path
 
@@ -78,8 +79,33 @@ class FrameSets(unittest.TestCase):
         data = json.loads(check.CAPTIONS.read_text(encoding="utf-8"))
         check.check_frame_sets(data)
         self.assertEqual([], check.errors)
-        self.assertEqual(10, len(check.frames_for("apple", data)))
+        self.assertEqual([], check.frames_for("apple", data))  # the App Store set is slides.json
+        self.assertEqual(10, len(check.slides()["en"]))
         self.assertEqual(8, len(check.frames_for("play", data)))
+
+
+class Slides(unittest.TestCase):
+    def setUp(self) -> None:
+        self.committed = check.slides()
+        check.errors.clear()
+
+    def tearDown(self) -> None:
+        check.errors.clear()
+
+    def check(self, data: dict) -> list[str]:
+        with unittest.mock.patch.object(check, "slides", return_value=data):
+            check.check_slides()
+        return check.errors
+
+    def test_the_committed_slides_pass(self) -> None:
+        self.assertEqual([], self.check(self.committed))
+
+    def test_largest_only_next_to_its_number_and_the_same_texts_in_every_locale(self) -> None:
+        self.committed["en"]["4"]["p"] = "The largest puzzle library"
+        del self.committed["cs"]["8"]["n"]
+        errors = self.check(self.committed)
+        self.assertTrue(any(e.startswith("slides/4/en: banned term 'largest'") for e in errors), errors)
+        self.assertIn("slides/cs: not the same slides and texts as en", errors)
 
 
 if __name__ == "__main__":

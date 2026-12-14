@@ -315,6 +315,9 @@ terms in every locale, swap words included (swap, výměna, tauschen, intercambi
 wishlist terms. The description's Membership paragraph says that offering puzzles for a swap needs a membership. Whether
 the swap words stay was open decision 2 there; Jan kept them (2026-12-03). The current keywords are the `keywords.txt` files, not the table above.
 
+**Update 2026-12-14 (Jan):** en is "MySpeedPuzzling Puzzle Tracker" with the App Store subtitle "Jigsaw Collection & Timer";
+"speed" and "puzzling" moved into the keywords. The "largest" claim also stands on App Store slide 8, next to its number.
+
 Why the same name on both stores: one brand string in search results, reviews and links; "Jigsaw Tracker" covers the
 two strongest English phrases ("jigsaw puzzle tracker", "puzzle tracker" - Apple combines name + keyword "puzzle").
 The Play full description equals the App Store description and opens with the locale's core phrase (Google indexes

@@ -33,7 +33,20 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
   solve times, community. Google Play (8): the same without leaderboards and achievements. Czech says "sbírka" for the
   collection (Jan's decision 1b, the app UI follows). The personal-best frame left the set (kept below as an alternative).
 
-## Rules for every frame
+- **App Store slides (Jan, 2026-12-14): a set of their own, rendered by `tools/store-assets/slides.py`** (texts:
+  `slides.json`, 6 locales). They replace round 5's ten frames on the App Store; Google Play keeps the eight frames
+  below until it gets the same look (at 1080 × 1920, with the number only - Play bans "largest" in screenshots).
+  - Two audiences: regular puzzlers, whom the word "speed" scares, and speed puzzlers. Slides 1 and 2 read as one sentence,
+    "Everything for puzzlers" / "and speed puzzlers", with two phones crossed over both; slide 3 "All in one app" shows
+    real pieces of the app as tiles; 4-6 are the puzzler's own questions ("Who has that puzzle?", "Will I finish it
+    tonight?", "What should I solve next?"); then events, the live results with "600,000+", progress, comparing.
+  - The look: one wave background through the whole row in the logo's colours (violet, then coral → pink → violet → blue and
+    back), running on behind the store's gap; white titles with a thick navy edge. **Rejected:** jigsaw-piece
+    backgrounds, 3D props, holes in the phone, icon lists, ice blue and orange.
+  - "The world's largest collection of puzzle times" stands on slide 8 only, right under its number (`check.py`).
+  - Slide 8's people are made up (sandbox); everybody else agreed. No admin buttons, "New" badges or shop offers in a capture.
+
+## Rules for every frame (Google Play set)
 
 - **Portrait, real app UI.** Each frame is a real screen of the app (the native tab bar visible at the bottom), framed
   by a short headline at the top. The compositor (`tools/store-assets/screens/compose.py`) draws one generic device
@@ -81,7 +94,7 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
 
 ## The frames (conversion order)
 
-**10 frames on the App Store, 8 on Google Play** (Jan, round 5). Play allows 2-8 phone screenshots and needs ≥ 4 at
+**Google Play's 8 frames** (Jan, round 5; 7 and 8 below were App Store only and left with the App Store's own slides, 2026-12-14). Play allows 2-8 phone screenshots and needs ≥ 4 at
 ≥ 1080 px for promotion; Apple allows 10, but only the first three show in search and most visitors never scroll past
 the second (research D §3, SplitMetrics 2024). The order: **track → library → progress** (frames 1-3, the ones in
 search results), then compare, the tools (stopwatch, puzzle picker), the sport (leaderboards, achievements - App Store

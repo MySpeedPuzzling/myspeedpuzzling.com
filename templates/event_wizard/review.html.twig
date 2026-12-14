@@ -115,7 +115,7 @@
                         <option value="{{ item.id }}"{% if item.id == chosen_series_id %} selected{% endif %}>{{ item.name }}{% if item.isDraft %} ({{ 'restructure.draft_mark'|trans }}){% elseif not item.isApproved %} ({{ 'restructure.pending_mark'|trans }}){% endif %}</option>
                     {% endfor %}
                 </select>
-                <div class="form-text">{{ 'event_wizard.review.series_help'|trans }}</div>
+                <div class="form-text">{{ 'event_wizard.review.series_help'|trans }} {{ 'restructure.move_event.fact_format'|trans }}</div>
             </div>
         {% endif %}
         <button type="submit" name="action" value="publish" class="btn btn-primary" data-event-wizard-publish>{{ 'event_wizard.review.publish'|trans }}</button>

@@ -10586,6 +10586,7 @@ restructure:
         intro: "Convierte %edition% en una de las fechas de una serie que gestionas."
         fact_stays: "Sus rondas, puzzles, participantes, resultados y fotos se quedan con él."
         fact_series: "Su organización y su aprobación son a partir de ahora las de la serie, y quienes lo siguen seguirán la serie. Un borrador sigue siendo un borrador."
+        fact_format: "Si es en línea o presencial lo decide la serie. Si eso cambia, también toma su ubicación."
         submit: "Mover a la serie"
         no_choices: "Todavía no gestionas ninguna serie. Crea una primero y luego mueve el evento."
         rejected: "Este evento no se aprobó, así que no se puede mover a una serie."

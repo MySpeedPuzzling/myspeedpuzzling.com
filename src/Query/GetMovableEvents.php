@@ -50,19 +50,20 @@ readonly final class GetMovableEvents
         }
 
         $movable = self::MOVABLE;
+        $roundDay = SeriesEditionMatch::sqlRoundLocalDay('cr');
 
         /** @var list<array{id: string, name: string, is_draft: bool, day: null|string, rounds_count: int}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT c.id::text AS id, c.name, c.is_draft, COALESCE(c.date_from, rounds.first_start)::date::text AS day, rounds.rounds_count
+SELECT c.id::text AS id, c.name, c.is_draft, COALESCE(CAST(c.date_from AS DATE), rounds.first_day)::text AS day, rounds.rounds_count
 FROM competition c
 LEFT JOIN LATERAL (
-    SELECT COUNT(*) AS rounds_count, MIN(cr.starts_at) AS first_start
+    SELECT COUNT(*) AS rounds_count, MIN({$roundDay}) AS first_day
     FROM competition_round cr
     WHERE cr.competition_id = c.id
 ) rounds ON true
 WHERE {$movable}
-ORDER BY COALESCE(c.date_from, rounds.first_start) DESC NULLS FIRST, c.name, c.id
+ORDER BY COALESCE(CAST(c.date_from AS DATE), rounds.first_day) DESC NULLS FIRST, c.name, c.id
 LIMIT :limit
 SQL,
             ['ids' => $ids, 'limit' => MoveEventsToSeries::MAX],

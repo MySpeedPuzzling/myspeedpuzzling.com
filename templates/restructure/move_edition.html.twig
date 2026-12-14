@@ -30,6 +30,7 @@
         <ul class="ev-restructure-facts small text-muted">
             <li>{{ (texts ~ 'fact_stays')|trans }}</li>
             <li>{{ (texts ~ (series is null ? 'fact_series' : 'fact_place'))|trans }}</li>
+            {% if series is null %}<li>{{ 'restructure.move_event.fact_format'|trans }}</li>{% endif %}
             <li>{{ 'restructure.move_edition.fact_address'|trans }}</li>
         </ul>
 

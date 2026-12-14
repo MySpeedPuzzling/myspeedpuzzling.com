@@ -10671,6 +10671,7 @@ restructure:
         intro: "Udělejte z události %edition% jeden z termínů série, kterou spravujete."
         fact_stays: "Kola, puzzle, účastníci, výsledky i fotky jí zůstanou."
         fact_series: "Organizaci a schválení má od teď podle série a kdo událost sleduje, sleduje sérii. Koncept zůstane konceptem."
+        fact_format: "Zda je online, nebo na místě, se řídí sérií. Když se to tím změní, převezme od série i místo konání."
         submit: "Přesunout do série"
         no_choices: "Zatím nespravujete žádnou sérii. Nejprve nějakou vytvořte, potom do ní událost přesuňte."
         rejected: "Tato událost nebyla schválena, proto ji nelze přesunout do série."

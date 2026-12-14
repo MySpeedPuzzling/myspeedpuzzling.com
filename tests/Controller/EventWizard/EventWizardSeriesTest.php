@@ -94,7 +94,7 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(12, $crawler->filter('#event-wizard-dates-preview input[name="selected[]"]'));
         self::assertSame('2027-01-16', $crawler->filter('#event-wizard-dates-preview label[data-date]')->first()->attr('data-date'));
-        self::assertStringContainsString('Night Cup 16 January 2027', $crawler->filter('#event-wizard-dates-preview')->text());
+        self::assertSame('Night Cup 16 January 2027', $crawler->filter('input[name="names[2027-01-16]"]')->attr('value'));
 
         $form = $crawler->filter('#event-wizard-dates-preview form')->form();
         $this->browser->submit($form);

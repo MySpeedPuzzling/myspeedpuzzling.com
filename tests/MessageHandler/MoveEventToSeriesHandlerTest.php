@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\EditionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
 use SpeedPuzzling\Web\Exceptions\RejectedEventNotMovable;
+use SpeedPuzzling\Web\Exceptions\RejectedSeriesTakesNoEvents;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddEdition;
 use SpeedPuzzling\Web\Message\JoinCompetition;
@@ -220,6 +221,41 @@ final class MoveEventToSeriesHandlerTest extends KernelTestCase
         self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $edition->series?->id->toString());
         self::assertFalse($edition->isDraft);
         self::assertTrue($edition->isPubliclyVisible());
+    }
+
+    public function testAPendingEventBecomesPublicInAnApprovedSeries(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET approved_at = NULL WHERE id = :id',
+            ['id' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN],
+        );
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+        self::assertFalse($this->competitionRepository->get(OrganizationFixture::COMPETITION_RIVERBEND_OPEN)->isPubliclyVisible());
+
+        $this->move(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::SERIES_LANTERN_NIGHTS);
+
+        self::assertTrue($this->competitionRepository->get(OrganizationFixture::COMPETITION_RIVERBEND_OPEN)->isPubliclyVisible());
+    }
+
+    public function testAnInPersonEventInAnOnlineSeriesTakesItsFormatAndPlace(): void
+    {
+        $this->move(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::SERIES_RIVERBEND_VIRTUAL);
+
+        $edition = $this->competitionRepository->get(OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
+        self::assertTrue($edition->isOnline);
+        self::assertNull($edition->location);
+        self::assertSame($edition->series?->locationCountryCode, $edition->locationCountryCode);
+    }
+
+    public function testARejectedSeriesTakesNoEvents(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_series SET approved_at = NULL, rejected_at = ' . TestClock::SQL_NOW . ' WHERE id = :id',
+            ['id' => OrganizationFixture::SERIES_LANTERN_NIGHTS],
+        );
+        $this->expectException(RejectedSeriesTakesNoEvents::class);
+
+        $this->move(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::SERIES_LANTERN_NIGHTS);
     }
 
     public function testARejectedEventIsRefused(): void

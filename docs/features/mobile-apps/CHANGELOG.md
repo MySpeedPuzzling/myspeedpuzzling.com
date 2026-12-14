@@ -14,6 +14,7 @@ Not sent to Apple yet: Jan decides when (2026-12-14: "we can wait").
 iOS: TestFlight build 1344 (2026-12-14). Android: closed test build 1436 (2026-12-14, still named 1.0.0).
 
 - The store's own rating window after a saved result, rare and never from a button *(both)* - [review-prompt.md](review-prompt.md)
+- The bundled path configuration knows the "Add existing events" form of a series *(both)*
 - Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;
   on Google Play since 2026-12-14)*
 

@@ -177,7 +177,8 @@ SQL,
      */
     public function numberedFree(string $base, string $seriesId, null|string $exceptCompetitionId = null): string
     {
-        $base = $base !== '' ? $base : 'edition';
+        // Room for the number within the column's 255 characters
+        $base = $base !== '' ? rtrim(substr($base, 0, 240), '-') : 'edition';
         $suffix = 2;
 
         while ($this->isTaken($base . '-' . $suffix, $seriesId, $exceptCompetitionId)) {

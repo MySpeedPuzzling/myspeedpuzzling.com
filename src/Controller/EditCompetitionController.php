@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
@@ -98,7 +99,8 @@ final class EditCompetitionController extends AbstractController
         ) : null;
 
         $formData = CompetitionFormData::fromCompetition($competition);
-        $formData->slug = $competition->slug;
+        $originalSlug = $competition->slug;
+        $formData->slug = $originalSlug;
         $currentOrganizationId = $formData->organizationId;
         // Editors have a player profile
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
@@ -194,11 +196,17 @@ final class EditCompetitionController extends AbstractController
 
                     // A date of a series: back to where it was opened, else to the series' dates - the next one is there
                     if ($seriesId !== null) {
-                        $return = ReturnUrl::tryFrom($request->query->get('return'));
+                        // The page it was opened from may be the edition's own - gone with a changed address
+                        $return = $slug === $originalSlug ? ReturnUrl::tryFrom($request->query->getString('return')) : null;
 
-                        return $return !== null
-                            ? $this->redirect($return->path)
-                            : $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
+                        if ($return !== null) {
+                            return $this->redirect($return->path);
+                        }
+
+                        // Who edits only this date (its own maintainer) stays on its form
+                        if ($this->isGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId)) {
+                            return $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
+                        }
                     }
 
                     return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);

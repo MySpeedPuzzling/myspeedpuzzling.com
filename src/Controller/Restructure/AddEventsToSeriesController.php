@@ -52,6 +52,11 @@ final class AddEventsToSeriesController extends AbstractController
         $series = $this->competitionSeriesRepository->get($seriesId);
         $this->denyAccessUnlessGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId);
 
+        // The page is not linked from a rejected series
+        if ($series->isRejected()) {
+            throw $this->createNotFoundException();
+        }
+
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         assert($profile !== null);
 

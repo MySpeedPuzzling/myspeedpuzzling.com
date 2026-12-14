@@ -10921,6 +10921,7 @@ restructure:
         intro: "Make %edition% one of the dates of a series you manage."
         fact_stays: "Its rounds, puzzles, participants, results and photos stay with it."
         fact_series: "Its organization and approval are the series' from now on, and its followers follow the series. A draft stays a draft."
+        fact_format: "Online or in person follows the series. If that changes, so does its place."
         submit: "Move to the series"
         no_choices: "You do not manage any series yet. Create one first, then move the event into it."
         rejected: "This event was not approved, so it cannot move into a series."

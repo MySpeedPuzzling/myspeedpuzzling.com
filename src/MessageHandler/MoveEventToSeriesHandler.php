@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Exceptions\RejectedEventNotMovable;
+use SpeedPuzzling\Web\Exceptions\RejectedSeriesTakesNoEvents;
 use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Query\GetRoundsUsingOnlineTiming;
 use SpeedPuzzling\Web\Query\GetRoundsWithPublishedOfficialResults;
@@ -67,6 +68,7 @@ readonly final class MoveEventToSeriesHandler
     /**
      * @throws EditionAlreadyInSeries
      * @throws RejectedEventNotMovable
+     * @throws RejectedSeriesTakesNoEvents
      * @throws InvalidCompetitionSlug
      * @throws CompetitionSlugTaken
      * @throws EditionNotMovableIntoDraft
@@ -82,6 +84,10 @@ readonly final class MoveEventToSeriesHandler
 
         if ($oldSeries !== null && $target->id->equals($oldSeries->id)) {
             throw new EditionAlreadyInSeries();
+        }
+
+        if ($target->isRejected()) {
+            throw new RejectedSeriesTakesNoEvents();
         }
 
         // An edition's approval is its series' - a rejected event would become public

@@ -349,11 +349,13 @@ class Competition implements EntityWithEvents
             throw new LogicException('An edition moves to another series with moveToSeries().');
         }
 
-        if ($this->isOnline !== $series->isOnline || $this->location === null) {
-            $this->location = $series->location;
-        }
+        // The place and its country are one fact - never the event's country with the series' town
+        $hasNoPlace = $this->location === null && ($this->locationCountryCode === null || $this->locationCountryCode === $series->locationCountryCode);
 
-        $this->locationCountryCode ??= $series->locationCountryCode;
+        if ($this->isOnline !== $series->isOnline || $hasNoPlace) {
+            $this->location = $series->location;
+            $this->locationCountryCode = $series->locationCountryCode;
+        }
 
         $types = $this->eventTypes();
         $this->assignOrganization(null);

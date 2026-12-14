@@ -64,7 +64,14 @@ final class MovesInternalApiTest extends WebTestCase
         self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $answer['series']['seriesId']);
 
         $browser->request('GET', '/en/events/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG);
-        self::assertResponseRedirects('/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG, 301);
+        $address = '/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG;
+        self::assertResponseRedirects($address, 301);
+
+        // Another series' edition takes the same address there - the old link still leads to the moved event
+        self::callInternalApi($browser, 'PATCH', '/internal-api/competitions/' . OrganizationFixture::EDITION_VIRTUAL_NEXT, ['slug' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG]);
+        self::assertResponseIsSuccessful();
+        $browser->request('GET', '/en/events/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG);
+        self::assertResponseRedirects($address, 301);
     }
 
     public function testMovingAnEditionIsRefusedWhenItCannotBe(): void

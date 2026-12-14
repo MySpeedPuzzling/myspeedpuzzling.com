@@ -10586,6 +10586,7 @@ restructure:
         intro: "Machen Sie %edition% zu einem Termin einer Serie, die Sie verwalten."
         fact_stays: "Runden, Puzzles, Teilnehmer, Ergebnisse und Fotos bleiben erhalten."
         fact_series: "Organisation und Freigabe richten sich ab jetzt nach der Serie, und wer der Veranstaltung folgt, folgt der Serie. Ein Entwurf bleibt ein Entwurf."
+        fact_format: "Ob online oder vor Ort, richtet sich nach der Serie. Ändert sich das, gilt auch der Ort der Serie."
         submit: "In die Serie verschieben"
         no_choices: "Sie verwalten noch keine Serie. Legen Sie zuerst eine an und verschieben Sie dann die Veranstaltung."
         rejected: "Diese Veranstaltung wurde nicht freigegeben und kann daher nicht in eine Serie verschoben werden."

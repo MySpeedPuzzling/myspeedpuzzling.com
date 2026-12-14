@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionPageSections;
 use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetEventOffers;
+use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
@@ -32,6 +33,7 @@ use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderCardResolver;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTitle;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\FollowTarget;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -45,6 +47,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class EventDetailController extends AbstractController
 {
     public function __construct(
+        readonly private GetEventUrlRedirect $getEventUrlRedirect,
         readonly private GetCompetitionEvents $getCompetitionEvents,
         readonly private GetEventAttendance $getEventAttendance,
         readonly private GetEventOffers $getEventOffers,
@@ -90,6 +93,13 @@ final class EventDetailController extends AbstractController
         }
 
         if ($competition->series !== null && $competition->series->slug !== null && $competition->slug !== null) {
+            // An event of this address that moved into a series wins over another series' edition of the same slug
+            $moved = $this->getEventUrlRedirect->target(EventUrlPath::event($competition->slug));
+
+            if ($moved !== null) {
+                return $this->redirectToRoute($moved['route'], $moved['params'], Response::HTTP_MOVED_PERMANENTLY);
+            }
+
             return $this->redirectToRoute('edition_detail', [
                 'seriesSlug' => $competition->series->slug,
                 'editionSlug' => $competition->slug,

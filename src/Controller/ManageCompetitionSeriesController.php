@@ -60,7 +60,7 @@ final class ManageCompetitionSeriesController extends AbstractController
             'past_editions' => $pastEditions,
             'edition_rounds' => $editionRounds,
             // "Add existing events" - only for an organiser who has one-time events
-            'has_events_to_add' => $profile !== null && $this->getMovableEvents->hasAny($profile->playerId),
+            'has_events_to_add' => $profile !== null && $series->rejectedAt === null && $this->getMovableEvents->hasAny($profile->playerId),
         ]);
     }
 }

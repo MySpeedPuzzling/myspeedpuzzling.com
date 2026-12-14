@@ -482,8 +482,11 @@ results path.
   or back), maintainers (they edit this one date), rounds, puzzles, participants, results, photos, its own draft flag.
 - The series' from now on: organization, approval, online. A pending event in an approved series is **public** (Jan
   2026-12-14); what approving does follows (waiting result links, "official results are out").
-- Its followers follow the series (who follows both keeps one row). `/events/{slug}` and its rounds' results pages 301.
-- Refused: a rejected event (`RejectedEventNotMovable`), online timing into an in-person series, the hidden target above.
+- Its followers follow the series (who follows both keeps one row). `/events/{slug}` and its rounds' results pages 301 - also
+  when another series' edition takes the same slug later (`EventDetailController` reads the redirect first).
+- Known and left: a hidden result saved as a pick of an edition's old series is released into that old series, and a link
+  waiting for an event's approval is dropped when its result moved with an edition meanwhile.
+- Refused: a rejected event (`RejectedEventNotMovable`) or series (`RejectedSeriesTakesNoEvents`), online timing into an in-person series, the hidden target above.
 
 **Several at once** ("Add existing events" on the series page and on "Add the next dates"): the viewer's own one-time events,
 the latest date first, nothing ticked, at most 100. One transaction under every event's participants lock - one refusal

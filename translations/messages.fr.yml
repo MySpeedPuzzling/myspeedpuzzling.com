@@ -10668,6 +10668,7 @@ restructure:
         intro: "Faites de %edition% l'une des dates d'une série que vous gérez."
         fact_stays: "Ses manches, puzzles, participants, résultats et photos restent avec lui."
         fact_series: "Son organisation et son approbation sont désormais celles de la série, et les personnes qui le suivent suivent la série. Un brouillon reste un brouillon."
+        fact_format: "En ligne ou sur place, c'est la série qui décide. Si cela change, il prend aussi le lieu de la série."
         submit: "Déplacer vers la série"
         no_choices: "Vous ne gérez encore aucune série. Créez-en une d'abord, puis déplacez-y l'événement."
         rejected: "Cet événement n'a pas été approuvé, il ne peut donc pas être déplacé vers une série."

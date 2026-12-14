@@ -205,7 +205,7 @@ final class EventWizardSeriesDatesController extends AbstractController
 
         $response = $this->render('event_wizard/series_dates.html.twig', [
             // "Add existing events" instead of typing them again - on "Add the next dates" only
-            'has_events_to_add' => $progress === null && $player !== null && $this->getMovableEvents->hasAny($player->playerId),
+            'has_events_to_add' => $progress === null && $player !== null && $series->rejectedAt === null && $this->getMovableEvents->hasAny($player->playerId),
             'form' => $form,
             'series' => $series,
             'progress' => $progress,

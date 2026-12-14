@@ -126,7 +126,7 @@
         {%- if item.isEdition and item.seriesId and is_granted('COMPETITION_SERIES_EDIT', item.seriesId) -%}
             {%- set links = links|merge([{label: 'organizer_tools.menu.move_edition', url: path('move_edition', {competitionId: item.id}|merge(back))}]) -%}
         {#- A one-time event into one of their series - only for whom manages a series (no statement of its own) -#}
-        {%- elseif not item.isEdition and manages_series() -%}
+        {%- elseif not item.isEdition and not item.isRejected and manages_series() -%}
             {%- set links = links|merge([{label: 'organizer_tools.menu.move_event', url: path('move_edition', {competitionId: item.id}|merge(back))}]) -%}
         {%- endif -%}
         {%- set draft_routes = {publish: 'publish_competition', unpublish: 'unpublish_competition', param: 'competitionId'} -%}

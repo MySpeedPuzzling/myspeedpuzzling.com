@@ -2918,7 +2918,8 @@ badges:
     <ul>
         <li>Proporcionas tu dirección de email para iniciar sesión y comunicarte con los administradores de la plataforma.</li>
         <li><strong>La dirección de email no es pública</strong> – no aparece en ningún lugar de tu perfil y los demás jugadores no pueden verla.</li>
-        <li>Nunca vendemos tu dirección de correo ni la cedemos para fines de marketing de terceros. Solo trabajan con ella los proveedores de servicios que nos ayudan a gestionar la plataforma (ver sección 13) y, si tienes una cuenta en la World Jigsaw Puzzle Federation, la usamos para vincular ambas cuentas (ver sección 11).</li>
+        <li>Nunca vendemos tu dirección de correo ni la cedemos para fines de marketing de terceros. Gestionamos la plataforma nosotros mismos: la dirección se guarda en nuestra propia base de datos, en un servidor al que solo nosotros podemos acceder.</li>
+        <li>Solo llega a otra empresa cuando es técnicamente necesario: a Amazon Web Services, que te entrega nuestros correos, a Stripe cuando pagas en la web, y puede formar parte de un informe de error en Sentry (ver sección 13). Una aplicación de terceros solo la recibe si tú mismo lo apruebas.</li>
         <li>Cuando creas una cuenta con correo electrónico y contraseña, te enviamos un único mensaje con un enlace para confirmar que la dirección es realmente tuya. Aparte de eso, solo te enviamos los correos que tu cuenta necesita (por ejemplo, enlaces de inicio de sesión, el restablecimiento de la contraseña o la confirmación de la eliminación de la cuenta) y los mensajes que tú mismo has activado en la configuración.</li>
     </ul>
     <h2>4. Contraseña</h2>
@@ -2997,7 +2998,13 @@ badges:
     <h2>10. Boletín</h2>
     <p>Si te suscribes a nuestro boletín (en tu configuración o con el formulario del pie de página, que te pide confirmar la suscripción por correo), usamos tu dirección de correo y tu idioma preferido para enviártelo. La base jurídica es tu consentimiento (art. 6.1.a del RGPD). Puedes darte de baja en cualquier momento con el enlace que incluye cada boletín o en tu configuración; dejamos de enviártelo de inmediato. La lista de suscriptores funciona en nuestro propio servidor.</p>
     <h2>11. Vinculación con la World Jigsaw Puzzle Federation</h2>
-    <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gestiona la base de datos internacional de jugadores que se usa en las competiciones oficiales. Para averiguar si también tienes una cuenta de jugador en la WJPF, le enviamos tu dirección de correo. Si tienen una cuenta de jugador con la misma dirección, ambas partes guardan el identificador de jugador de la otra, de modo que las dos plataformas saben que ambas cuentas pertenecen al mismo jugador. También puedes vincular las cuentas tú mismo desde tu cuenta de la WJPF.</p>
+    <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gestiona la base de datos internacional de jugadores que se usa en las competiciones oficiales. Puedes conectar tu cuenta de MySpeedPuzzling con tu cuenta de jugador de la WJPF. Esto ocurre solo con tu consentimiento explícito, nunca de forma automática:</p>
+    <ul>
+        <li>Lo inicias tú desde tu cuenta de la WJPF, inicias sesión aquí y lo confirmas con el botón «Conectar cuentas». Hasta que lo confirmes, no se intercambia ningún dato sobre ti.</li>
+        <li>Cuando lo confirmas, la WJPF recibe el identificador de tu perfil de MySpeedPuzzling y nosotros recibimos tu número de jugador de la WJPF y la dirección de tu perfil en la WJPF. Tu dirección de correo no se envía.</li>
+        <li>La base jurídica es tu consentimiento (art. 6.1.a del RGPD). Puedes retirarlo en cualquier momento escribiendo a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; entonces eliminamos la conexión aquí y pedimos a la WJPF que también la elimine.</li>
+    </ul>
+    <p>Antes de introducir esta norma, comparamos una vez, en agosto de 2026, direcciones de correo con la WJPF para encontrar jugadores con cuenta en ambos lados, y conectamos las cuentas cuya dirección coincidía. Ya no lo hacemos. Si quieres que se elimine una conexión así, escríbenos del mismo modo.</p>
     <h2>12. Estadísticas de uso, registros y informes de errores</h2>
     <ul>
         <li><strong>Actividad:</strong> registramos qué días has estado activo con la sesión iniciada y si fue en nuestra aplicación para iOS o Android o en el sitio web (en un iPhone o iPad, un dispositivo Android o un ordenador), para entender cómo se usa la plataforma. Estos registros se eliminan a los 24 meses, o de inmediato junto con tu cuenta. Mientras tengas tu cuenta, también guardamos en cuál de ellos la creaste, desde cuándo y en qué versión usas nuestras aplicaciones, y desde dónde se añadieron tus resultados.</li>
@@ -3073,7 +3080,8 @@ badges:
     <ul>
         <li>Proporcionas tu dirección de email para iniciar sesión y comunicarte con los administradores de la plataforma.</li>
         <li><strong>La dirección de email no es pública</strong> – no aparece en ningún lugar de tu perfil y los demás jugadores no pueden verla.</li>
-        <li>Nunca vendemos tu dirección de correo ni la cedemos para fines de marketing de terceros. Solo trabajan con ella los proveedores de servicios que nos ayudan a gestionar la plataforma (ver sección 13) y, si tienes una cuenta en la World Jigsaw Puzzle Federation, la usamos para vincular ambas cuentas (ver sección 11).</li>
+        <li>Nunca vendemos tu dirección de correo ni la cedemos para fines de marketing de terceros. Gestionamos la plataforma nosotros mismos: la dirección se guarda en nuestra propia base de datos, en un servidor al que solo nosotros podemos acceder.</li>
+        <li>Solo llega a otra empresa cuando es técnicamente necesario: a Amazon Web Services, que te entrega nuestros correos, a Stripe cuando pagas en la web, y puede formar parte de un informe de error en Sentry (ver sección 13). Una aplicación de terceros solo la recibe si tú mismo lo apruebas.</li>
         <li>Cuando creas una cuenta con correo electrónico y contraseña, te enviamos un único mensaje con un enlace para confirmar que la dirección es realmente tuya. Aparte de eso, solo te enviamos los correos que tu cuenta necesita (por ejemplo, enlaces de inicio de sesión, el restablecimiento de la contraseña o la confirmación de la eliminación de la cuenta) y los mensajes que tú mismo has activado en la configuración.</li>
     </ul>
     <h2>4. Contraseña</h2>
@@ -3155,7 +3163,13 @@ badges:
     <h2>10. Boletín</h2>
     <p>Si te suscribes a nuestro boletín (en tu configuración o con el formulario del pie de página, que te pide confirmar la suscripción por correo), usamos tu dirección de correo y tu idioma preferido para enviártelo. La base jurídica es tu consentimiento (art. 6.1.a del RGPD). Puedes darte de baja en cualquier momento con el enlace que incluye cada boletín o en tu configuración; dejamos de enviártelo de inmediato. Con el formulario del pie de página guardamos además la dirección IP desde la que llegó la suscripción y cuándo la confirmaste, como prueba de tu consentimiento. La lista de suscriptores funciona en nuestro propio servidor.</p>
     <h2>11. Vinculación con la World Jigsaw Puzzle Federation</h2>
-    <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gestiona la base de datos internacional de jugadores que se usa en las competiciones oficiales. Para averiguar si también tienes una cuenta de jugador en la WJPF, le enviamos tu dirección de correo. Si tienen una cuenta de jugador con la misma dirección, ambas partes guardan el identificador de jugador de la otra, de modo que las dos plataformas saben que ambas cuentas pertenecen al mismo jugador. También puedes vincular las cuentas tú mismo desde tu cuenta de la WJPF.</p>
+    <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gestiona la base de datos internacional de jugadores que se usa en las competiciones oficiales. Puedes conectar tu cuenta de MySpeedPuzzling con tu cuenta de jugador de la WJPF. Esto ocurre solo con tu consentimiento explícito, nunca de forma automática:</p>
+    <ul>
+        <li>Lo inicias tú desde tu cuenta de la WJPF, inicias sesión aquí y lo confirmas con el botón «Conectar cuentas». Hasta que lo confirmes, no se intercambia ningún dato sobre ti.</li>
+        <li>Cuando lo confirmas, la WJPF recibe el identificador de tu perfil de MySpeedPuzzling y nosotros recibimos tu número de jugador de la WJPF y la dirección de tu perfil en la WJPF. Tu dirección de correo no se envía.</li>
+        <li>La base jurídica es tu consentimiento (art. 6.1.a del RGPD). Puedes retirarlo en cualquier momento escribiendo a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>; entonces eliminamos la conexión aquí y pedimos a la WJPF que también la elimine.</li>
+    </ul>
+    <p>Antes de introducir esta norma, comparamos una vez, en agosto de 2026, direcciones de correo con la WJPF para encontrar jugadores con cuenta en ambos lados, y conectamos las cuentas cuya dirección coincidía. Ya no lo hacemos. Si quieres que se elimine una conexión así, escríbenos del mismo modo.</p>
     <h2>12. Estadísticas de uso, registros y informes de errores</h2>
     <ul>
         <li><strong>Actividad:</strong> registramos qué días has estado activo con la sesión iniciada y si fue en nuestra aplicación para iOS o Android o en el sitio web (en un iPhone o iPad, un dispositivo Android o un ordenador), para entender cómo se usa la plataforma. Estos registros se eliminan a los 24 meses, o de inmediato junto con tu cuenta. Mientras tengas tu cuenta, también guardamos en cuál de ellos la creaste, desde cuándo y en qué versión usas nuestras aplicaciones, y desde dónde se añadieron tus resultados.</li>
@@ -3167,9 +3181,9 @@ badges:
     </ul>
     <p>La base jurídica de los registros de actividad, los registros del servidor, los informes de errores, las búsquedas y los códigos de barras desconocidos es nuestro interés legítimo en ofrecer un servicio seguro y que funcione, y en entender cómo se usa (art. 6.1.f del RGPD).</p>
     <h2>13. Quién trata datos por encargo nuestro</h2>
-    <p>No vendemos datos personales. Para gestionar la plataforma usamos estos proveedores de servicios, que tratan los datos solo por encargo nuestro y siguiendo nuestras instrucciones, y deben protegerlos al menos tan bien como describe esta política:</p>
+    <p>No vendemos datos personales. Gestionamos la plataforma nosotros mismos. Estas empresas le prestan servicios técnicos; tratan los datos solo por encargo nuestro y siguiendo nuestras instrucciones, y deben protegerlos al menos tan bien como describe esta política:</p>
     <ul>
-        <li><strong>Hetzner Online GmbH</strong> (Alemania): servidores, base de datos y almacenamiento de las imágenes subidas, en centros de datos de la UE,</li>
+        <li><strong>Hetzner Online GmbH</strong> (Alemania): los servidores en los que funciona nuestra base de datos (Hetzner es dueña del hardware y no tiene acceso de inicio de sesión a ellos) y almacenamiento de las imágenes subidas y de las copias de seguridad, en centros de datos de la UE,</li>
         <li><strong>Seznam.cz, a.s.</strong> (República Checa): nuestro buzón de correo; allí se reciben y se guardan los correos que nos envías (por ejemplo, a support@myspeedpuzzling.com),</li>
         <li><strong>Amazon Web Services EMEA SARL</strong> (Luxemburgo): envío de nuestros correos electrónicos desde un centro de datos en la UE (Suecia); guarda las direcciones a las que no se pudieron entregar nuestros correos, para no volver a intentarlo,</li>
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irlanda): pagos de la membresía,</li>

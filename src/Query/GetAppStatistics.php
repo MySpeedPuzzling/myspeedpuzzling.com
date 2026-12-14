@@ -29,7 +29,7 @@ readonly final class GetAppStatistics
     // The store review accounts (docs/features/mobile-apps/releasing.md) - signed in by robots and reviewers
     private const string REAL_PLAYER = "NOT EXISTS (
         SELECT 1 FROM user_account
-        WHERE user_account.user_id = player.user_id AND user_account.email LIKE 'app-review%@myspeedpuzzling.com'
+        WHERE user_account.user_id = player.user_id AND (user_account.email LIKE 'app-review%@myspeedpuzzling.com' OR user_account.email = 'play-review@myspeedpuzzling.com')
     )";
 
     public function __construct(
@@ -71,6 +71,9 @@ SQL,
     }
 
     /**
+     * `unknown` = on the web, on a device nobody noted: every account without one is from before the apps were public
+     * (the last one from 2026-12-02), and each sign-up since 2026-12-13 notes its device.
+     *
      * @return list<array{day: string, device: string, players: int}> device = ClientDevice or `unknown`
      */
     public function signUps(DateTimeImmutable $from, DateTimeImmutable $to): array

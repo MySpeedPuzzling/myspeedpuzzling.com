@@ -73,11 +73,6 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('listmonkApiUser', '%env(trim:string:LISTMONK_API_USER)%');
     $parameters->set('listmonkApiToken', '%env(trim:string:LISTMONK_API_TOKEN)%');
 
-    // WJPF (worldjigsawpuzzle.org) player pairing - shared static token, both directions.
-    // Empty token disables the outbound client and the inbound endpoint alike.
-    $parameters->set('wjpfApiUrl', '%env(trim:string:WJPF_API_URL)%');
-    $parameters->set('wjpfApiToken', '%env(trim:string:WJPF_API_TOKEN)%');
-
     // Lifetime of a magic sign-in link. Single source for the firewall's login_link
     // config (config/packages/security.php) and for the copy that tells the user how
     // long the link is good for.
@@ -309,9 +304,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$nativeAuthSchemeFallbackAndroid', '%env(bool:NATIVE_AUTH_SCHEME_FALLBACK_ANDROID)%')
         ->bind('$listmonkApiUrl', '%listmonkApiUrl%')
         ->bind('$listmonkApiUser', '%listmonkApiUser%')
-        ->bind('$listmonkApiToken', '%listmonkApiToken%')
-        ->bind('$wjpfApiUrl', '%wjpfApiUrl%')
-        ->bind('$wjpfApiToken', '%wjpfApiToken%');
+        ->bind('$listmonkApiToken', '%listmonkApiToken%');
 
     // The `sessions` table keeps the layout Symfony's PdoSessionHandler defines, and
     // that handler's schema listener is what keeps it in Doctrine's schema (without

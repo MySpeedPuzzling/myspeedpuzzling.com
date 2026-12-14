@@ -13,9 +13,7 @@ use SpeedPuzzling\Web\Repository\WjpfIdentityRepository;
 use SpeedPuzzling\Web\Value\WjpfPairingStatus;
 
 /**
- * Writes the outcome of a WJPF lookup onto a player, creating the mapping row on first
- * contact. Shared by the outbound sync and the inbound pairing endpoint so both directions
- * produce identical rows and identical warnings.
+ * Writes a confirmed WJPF pairing onto a player, creating the mapping row on first contact.
  */
 readonly final class WjpfIdentityRecorder
 {
@@ -24,20 +22,6 @@ readonly final class WjpfIdentityRecorder
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
-    }
-
-    /**
-     * @param array<string, mixed> $response
-     */
-    public function recordNotFound(Player $player, string $email, array $response): WjpfIdentity
-    {
-        $now = $this->clock->now();
-        $identity = $this->findOrCreate($player, $email, WjpfPairingStatus::NotFound, $now);
-        $identity->recordNotFound($email, $response, $now);
-
-        $this->wjpfIdentityRepository->save($identity);
-
-        return $identity;
     }
 
     /**

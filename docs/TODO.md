@@ -10,6 +10,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
 - [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
+## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
+
+- [ ] Jan decides about the rows of the one-off comparison of August 2026 (2,289 connected, 8,067 "not found"): keep the connections until a player asks, or delete them here and ask WJPF to delete theirs. The "not found" rows have no use any more.
+- [ ] Remove `WJPF_API_URL` from production's settings (nothing reads it).
 
 ## Flaky test: sandbox simulation (2026-12-13)
 

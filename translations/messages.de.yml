@@ -2908,7 +2908,8 @@ badges:
     <ul>
         <li>Sie geben Ihre E-Mail-Adresse für die Anmeldung und Kommunikation mit den Plattform-Administratoren an.</li>
         <li><strong>Die E-Mail-Adresse ist nicht öffentlich</strong> - sie erscheint nirgendwo in Ihrem Profil, und andere Spieler können sie nicht sehen.</li>
-        <li>Wir verkaufen Ihre E-Mail-Adresse niemals und geben sie auch nicht für Werbezwecke anderer weiter. Mit ihr arbeiten nur die Dienstleister, die uns beim Betrieb der Plattform helfen (siehe Abschnitt 13), und – falls Sie ein Konto bei der World Jigsaw Puzzle Federation haben – wir nutzen sie, um die beiden Konten zu verknüpfen (siehe Abschnitt 11).</li>
+        <li>Wir verkaufen Ihre E-Mail-Adresse niemals und geben sie auch nicht für Werbezwecke anderer weiter. Wir betreiben die Plattform selbst: Die Adresse ist in unserer eigenen Datenbank gespeichert, auf einem Server, auf dem nur wir uns anmelden können.</li>
+        <li>An ein anderes Unternehmen geht sie nur, wenn es technisch notwendig ist: an Amazon Web Services, das Ihnen unsere E-Mails zustellt, an Stripe, wenn Sie auf der Website bezahlen, und sie kann Teil eines Fehlerberichts in Sentry sein (siehe Abschnitt 13). Eine Anwendung eines Drittanbieters erhält sie nur, wenn Sie das selbst genehmigen.</li>
         <li>Wenn Sie ein Konto mit E-Mail-Adresse und Passwort anlegen, schicken wir Ihnen einmalig eine Nachricht mit einem Link, mit dem Sie bestätigen, dass die Adresse wirklich Ihnen gehört. Ansonsten senden wir Ihnen nur E-Mails, die Ihr Konto benötigt (z. B. Anmeldelinks, das Zurücksetzen des Passworts oder die Bestätigung einer Kontolöschung), sowie Nachrichten, die Sie in Ihren Einstellungen selbst aktiviert haben.</li>
     </ul>
     <h2>4. Passwort</h2>
@@ -2987,7 +2988,13 @@ badges:
     <h2>10. Newsletter</h2>
     <p>Wenn Sie unseren Newsletter abonnieren (in Ihren Einstellungen oder über das Formular in der Fußzeile, bei dem Sie das Abonnement per E-Mail bestätigen), verwenden wir Ihre E-Mail-Adresse und Ihre bevorzugte Sprache, um ihn Ihnen zu senden. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können sich jederzeit über den Link in jedem Newsletter oder in Ihren Einstellungen abmelden; wir stellen den Versand dann sofort ein. Die Abonnentenliste läuft auf unserem eigenen Server.</p>
     <h2>11. Verknüpfung mit der World Jigsaw Puzzle Federation</h2>
-    <p>Die World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) betreibt die internationale Spielerdatenbank für offizielle Wettbewerbe. Um herauszufinden, ob Sie auch ein Spielerkonto bei der WJPF haben, senden wir der WJPF Ihre E-Mail-Adresse. Gibt es dort ein Spielerkonto mit derselben Adresse, speichern beide Seiten die Spielerkennung der jeweils anderen, sodass beide Plattformen wissen, dass die beiden Konten demselben Spieler gehören. Sie können die Konten auch selbst von Ihrem WJPF-Konto aus verknüpfen.</p>
+    <p>Die World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) betreibt die internationale Spielerdatenbank für offizielle Wettbewerbe. Sie können Ihr MySpeedPuzzling-Konto mit Ihrem Spielerkonto bei der WJPF verbinden. Das geschieht nur mit Ihrer ausdrücklichen Einwilligung, niemals automatisch:</p>
+    <ul>
+        <li>Sie starten die Verbindung selbst von Ihrem WJPF-Konto aus, melden sich hier an und bestätigen sie mit der Schaltfläche „Konten verbinden“. Solange Sie nicht bestätigen, werden keine Daten über Sie ausgetauscht.</li>
+        <li>Wenn Sie bestätigen, erhält die WJPF die Kennung Ihres MySpeedPuzzling-Profils, und wir erhalten Ihre WJPF-Spielernummer und die Adresse Ihres WJPF-Profils. Ihre E-Mail-Adresse wird nicht übermittelt.</li>
+        <li>Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können sie jederzeit per E-Mail an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> widerrufen; wir löschen die Verbindung dann bei uns und bitten die WJPF, sie ebenfalls zu löschen.</li>
+    </ul>
+    <p>Bevor wir diese Regel eingeführt haben, haben wir einmal, im August 2026, E-Mail-Adressen mit der WJPF abgeglichen, um Spieler mit einem Konto auf beiden Seiten zu finden, und die Konten mit übereinstimmender Adresse verbunden. Das tun wir nicht mehr. Wenn Sie eine solche Verbindung entfernen lassen möchten, schreiben Sie uns auf demselben Weg.</p>
     <h2>12. Nutzungsstatistiken, Protokolle und Fehlerberichte</h2>
     <ul>
         <li><strong>Aktivität:</strong> Wir erfassen, an welchen Tagen Sie angemeldet aktiv waren und ob dies in unserer iOS- oder Android-App oder auf der Website war (auf einem iPhone oder iPad, einem Android-Gerät oder einem Computer), um zu verstehen, wie die Plattform genutzt wird. Diese Einträge werden nach 24 Monaten gelöscht oder sofort zusammen mit Ihrem Konto. Solange Ihr Konto besteht, speichern wir außerdem, wo davon Sie es erstellt haben, seit wann und in welcher Version Sie unsere Apps nutzen und von wo Ihre Ergebnisse hinzugefügt wurden.</li>
@@ -3063,7 +3070,8 @@ badges:
     <ul>
         <li>Sie geben Ihre E-Mail-Adresse für die Anmeldung und Kommunikation mit den Plattform-Administratoren an.</li>
         <li><strong>Die E-Mail-Adresse ist nicht öffentlich</strong> - sie erscheint nirgendwo in Ihrem Profil, und andere Spieler können sie nicht sehen.</li>
-        <li>Wir verkaufen Ihre E-Mail-Adresse niemals und geben sie auch nicht für Werbezwecke anderer weiter. Mit ihr arbeiten nur die Dienstleister, die uns beim Betrieb der Plattform helfen (siehe Abschnitt 13), und – falls Sie ein Konto bei der World Jigsaw Puzzle Federation haben – wir nutzen sie, um die beiden Konten zu verknüpfen (siehe Abschnitt 11).</li>
+        <li>Wir verkaufen Ihre E-Mail-Adresse niemals und geben sie auch nicht für Werbezwecke anderer weiter. Wir betreiben die Plattform selbst: Die Adresse ist in unserer eigenen Datenbank gespeichert, auf einem Server, auf dem nur wir uns anmelden können.</li>
+        <li>An ein anderes Unternehmen geht sie nur, wenn es technisch notwendig ist: an Amazon Web Services, das Ihnen unsere E-Mails zustellt, an Stripe, wenn Sie auf der Website bezahlen, und sie kann Teil eines Fehlerberichts in Sentry sein (siehe Abschnitt 13). Eine Anwendung eines Drittanbieters erhält sie nur, wenn Sie das selbst genehmigen.</li>
         <li>Wenn Sie ein Konto mit E-Mail-Adresse und Passwort anlegen, schicken wir Ihnen einmalig eine Nachricht mit einem Link, mit dem Sie bestätigen, dass die Adresse wirklich Ihnen gehört. Ansonsten senden wir Ihnen nur E-Mails, die Ihr Konto benötigt (z. B. Anmeldelinks, das Zurücksetzen des Passworts oder die Bestätigung einer Kontolöschung), sowie Nachrichten, die Sie in Ihren Einstellungen selbst aktiviert haben.</li>
     </ul>
     <h2>4. Passwort</h2>
@@ -3145,7 +3153,13 @@ badges:
     <h2>10. Newsletter</h2>
     <p>Wenn Sie unseren Newsletter abonnieren (in Ihren Einstellungen oder über das Formular in der Fußzeile, bei dem Sie das Abonnement per E-Mail bestätigen), verwenden wir Ihre E-Mail-Adresse und Ihre bevorzugte Sprache, um ihn Ihnen zu senden. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können sich jederzeit über den Link in jedem Newsletter oder in Ihren Einstellungen abmelden; wir stellen den Versand dann sofort ein. Beim Formular in der Fußzeile speichern wir außerdem die IP-Adresse, von der das Abonnement kam, und wann Sie es bestätigt haben, als Nachweis Ihrer Einwilligung. Die Abonnentenliste läuft auf unserem eigenen Server.</p>
     <h2>11. Verknüpfung mit der World Jigsaw Puzzle Federation</h2>
-    <p>Die World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) betreibt die internationale Spielerdatenbank für offizielle Wettbewerbe. Um herauszufinden, ob Sie auch ein Spielerkonto bei der WJPF haben, senden wir der WJPF Ihre E-Mail-Adresse. Gibt es dort ein Spielerkonto mit derselben Adresse, speichern beide Seiten die Spielerkennung der jeweils anderen, sodass beide Plattformen wissen, dass die beiden Konten demselben Spieler gehören. Sie können die Konten auch selbst von Ihrem WJPF-Konto aus verknüpfen.</p>
+    <p>Die World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) betreibt die internationale Spielerdatenbank für offizielle Wettbewerbe. Sie können Ihr MySpeedPuzzling-Konto mit Ihrem Spielerkonto bei der WJPF verbinden. Das geschieht nur mit Ihrer ausdrücklichen Einwilligung, niemals automatisch:</p>
+    <ul>
+        <li>Sie starten die Verbindung selbst von Ihrem WJPF-Konto aus, melden sich hier an und bestätigen sie mit der Schaltfläche „Konten verbinden“. Solange Sie nicht bestätigen, werden keine Daten über Sie ausgetauscht.</li>
+        <li>Wenn Sie bestätigen, erhält die WJPF die Kennung Ihres MySpeedPuzzling-Profils, und wir erhalten Ihre WJPF-Spielernummer und die Adresse Ihres WJPF-Profils. Ihre E-Mail-Adresse wird nicht übermittelt.</li>
+        <li>Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können sie jederzeit per E-Mail an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> widerrufen; wir löschen die Verbindung dann bei uns und bitten die WJPF, sie ebenfalls zu löschen.</li>
+    </ul>
+    <p>Bevor wir diese Regel eingeführt haben, haben wir einmal, im August 2026, E-Mail-Adressen mit der WJPF abgeglichen, um Spieler mit einem Konto auf beiden Seiten zu finden, und die Konten mit übereinstimmender Adresse verbunden. Das tun wir nicht mehr. Wenn Sie eine solche Verbindung entfernen lassen möchten, schreiben Sie uns auf demselben Weg.</p>
     <h2>12. Nutzungsstatistiken, Protokolle und Fehlerberichte</h2>
     <ul>
         <li><strong>Aktivität:</strong> Wir erfassen, an welchen Tagen Sie angemeldet aktiv waren und ob dies in unserer iOS- oder Android-App oder auf der Website war (auf einem iPhone oder iPad, einem Android-Gerät oder einem Computer), um zu verstehen, wie die Plattform genutzt wird. Diese Einträge werden nach 24 Monaten gelöscht oder sofort zusammen mit Ihrem Konto. Solange Ihr Konto besteht, speichern wir außerdem, wo davon Sie es erstellt haben, seit wann und in welcher Version Sie unsere Apps nutzen und von wo Ihre Ergebnisse hinzugefügt wurden.</li>
@@ -3157,9 +3171,9 @@ badges:
     </ul>
     <p>Rechtsgrundlage für die Aktivitätseinträge, Serverprotokolle, Fehlerberichte, Suchanfragen und unbekannten Barcodes ist unser berechtigtes Interesse an einem sicheren, funktionierenden Dienst und daran zu verstehen, wie er genutzt wird (Art. 6 Abs. 1 lit. f DSGVO).</p>
     <h2>13. Wer Daten für uns verarbeitet</h2>
-    <p>Wir verkaufen keine personenbezogenen Daten. Für den Betrieb der Plattform nutzen wir diese Dienstleister, die Daten nur in unserem Auftrag und nach unseren Weisungen verarbeiten und sie mindestens so gut schützen müssen, wie es diese Datenschutzerklärung beschreibt:</p>
+    <p>Wir verkaufen keine personenbezogenen Daten. Wir betreiben die Plattform selbst. Diese Unternehmen erbringen dafür technische Dienste; sie verarbeiten Daten nur in unserem Auftrag und nach unseren Weisungen und müssen sie mindestens so gut schützen, wie es diese Datenschutzerklärung beschreibt:</p>
     <ul>
-        <li><strong>Hetzner Online GmbH</strong> (Deutschland) – Server, Datenbank und Speicherung hochgeladener Bilder, in Rechenzentren in der EU,</li>
+        <li><strong>Hetzner Online GmbH</strong> (Deutschland) – die Server, auf denen unsere Datenbank läuft (Hetzner gehört die Hardware, hat aber keinen Login zu ihnen), und Speicherung hochgeladener Bilder und der Backups, in Rechenzentren in der EU,</li>
         <li><strong>Seznam.cz, a.s.</strong> (Tschechische Republik) – unser E-Mail-Postfach: E-Mails, die Sie uns senden (zum Beispiel an support@myspeedpuzzling.com), werden dort empfangen und gespeichert,</li>
         <li><strong>Amazon Web Services EMEA SARL</strong> (Luxemburg) – Zustellung unserer E-Mails aus einem Rechenzentrum in der EU (Schweden); speichert Adressen, an die unsere E-Mails nicht zugestellt werden konnten, damit sie nicht erneut versucht werden,</li>
         <li><strong>Stripe</strong> (Stripe Payments Europe, Limited, Irland) – Zahlungen für die Mitgliedschaft,</li>

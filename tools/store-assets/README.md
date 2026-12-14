@@ -48,6 +48,7 @@ page; dark: deep navy with a light halo behind the logo), no text. Writes an iOS
 (Info.plist `UILaunchScreen`: `UIColorName` / `UIImageName`) and Android 12+ SplashScreen resources
 (`drawable{,-night}-*/splash_icon.png`: 288 dp canvas, mark inside the 192 dp circle, no icon background;
 `values{,-night}/splash_colors.xml`), used through `androidx.core:core-splashscreen` (also below Android 12).
+The theme names `drawable/splash_logo.xml`, a one-frame animation around it: Android 12+ stretches a still icon from 108 dp (blurry).
 The installed light ground can differ from the candidate's lab tint (`LIGHT_GROUND`): white for `prism` on both
 platforms (Jan 2026-12-04), the same white as the apps' surfaces.
 

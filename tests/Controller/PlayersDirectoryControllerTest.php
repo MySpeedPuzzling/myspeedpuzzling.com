@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
 use SpeedPuzzling\Web\MessageHandler\RecalculateCommunityStatsHandler;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -82,10 +83,10 @@ final class PlayersDirectoryControllerTest extends WebTestCase
     public function testInTheAppsTheListReplacesItsOwnScreen(): void
     {
         $browser = self::createClient();
-        $inserted = self::getContainer()->get(Connection::class)->executeStatement(<<<'SQL'
-INSERT INTO player (id, user_id, code, name, registered_at)
-SELECT gen_uuid_v7(), 'auth0|directory-' || n, 'dirapp' || n, 'Directory ' || n, NOW() FROM generate_series(1, 20) n
-SQL);
+        $inserted = self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO player (id, user_id, code, name, registered_at) SELECT gen_uuid_v7(), 'auth0|directory-' || n, 'dirapp' || n, 'Directory ' || n, "
+            . TestClock::SQL_NOW . ' FROM generate_series(1, 20) n',
+        );
         self::assertSame(20, $inserted);
 
         foreach (['Mozilla/5.0 (iPhone) Hotwire Native iOS; Turbo Native iOS;' => true, 'Mozilla/5.0 (Macintosh) Safari/605.1.15' => false] as $userAgent => $app) {
@@ -96,9 +97,7 @@ SQL);
             // Show more, the four periods, All / Solo
             self::assertCount(7, $links, $userAgent);
 
-            foreach ($links as $link) {
-                self::assertSame($app ? 'replace' : '', $link->getAttribute('data-turbo-action'), $userAgent);
-            }
+            self::assertSame(array_fill(0, 7, $app ? 'replace' : ''), $links->extract(['data-turbo-action']), $userAgent);
         }
     }
 

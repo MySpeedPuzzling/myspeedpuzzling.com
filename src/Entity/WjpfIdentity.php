@@ -104,20 +104,6 @@ class WjpfIdentity
     /**
      * @param array<string, mixed> $response
      */
-    public function recordNotFound(string $checkedEmail, array $response, DateTimeImmutable $checkedAt): void
-    {
-        $this->checkedEmail = $checkedEmail;
-        $this->status = WjpfPairingStatus::NotFound;
-        $this->checkedAt = $checkedAt;
-        $this->lastResponse = $response;
-
-        // wjpfId / pairedAt are deliberately left alone: a player who disappears from their
-        // database (or changes the address there) should not silently lose an earlier match.
-    }
-
-    /**
-     * @param array<string, mixed> $response
-     */
     public function recordPairing(
         string $checkedEmail,
         string $wjpfId,

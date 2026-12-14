@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
+
+- [ ] Jan decides about the rows of the one-off comparison of August 2026 (2,289 connected, 8,067 "not found"): keep the connections until a player asks, or delete them here and ask WJPF to delete theirs. The "not found" rows have no use any more.
+- [ ] Remove `WJPF_API_URL` from production's settings (nothing reads it).
+
 ## Flaky test: sandbox simulation (2026-12-13)
 
 - [ ] `SandboxSimulatedResultsTest::testEveryPlannedResultIsSaved` fails now and then ("This result is already saved"): the player ids are new in every run and feed `SandboxTimeModel`, so two of the 25 planned results can come out identical in spite of the fixed seed. The cron itself tolerates a refused result.

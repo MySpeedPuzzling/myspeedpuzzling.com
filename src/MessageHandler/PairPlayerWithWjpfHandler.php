@@ -28,26 +28,23 @@ readonly final class PairPlayerWithWjpfHandler
     {
         $player = $this->playerRepository->get($message->playerId);
 
-        // The code flow carries no address, so fall back to the one we hold - checked_email
-        // is "which address this row is about", and provenance lives in last_response.source.
-        $email = $message->email ?? $this->playerAccountEmail->ofPlayer($player) ?? '';
+        // checked_email is "which address this row is about" on our side only - no address travels in this flow
+        $email = $this->playerAccountEmail->ofPlayer($player) ?? '';
 
         $this->wjpfIdentityRecorder->recordPairing(
             player: $player,
             email: $email,
             wjpfId: $message->wjpfId,
             wjpfNameUrl: $message->wjpfNameUrl,
-            // They asked us who owns this address, so by definition their record is about to
-            // point at the player we answered with - there is nothing to conflict with.
+            // Their record is about to point at the player we answered with - there is nothing to conflict with
             conflictingMySpeedPuzzlingId: null,
             // Their side performs the write off the back of our response; we have not
             // observed it, so this is not evidence that it landed.
             claimLanded: false,
             response: [
-                'source' => $message->source,
+                'source' => 'wjpf_pairing_code',
                 'idjugador' => $message->wjpfId,
                 'nombreurl' => $message->wjpfNameUrl,
-                'email' => $message->email,
             ],
         );
     }

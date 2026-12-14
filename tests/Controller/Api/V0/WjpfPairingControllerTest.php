@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Controller\Api\V0;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\Wjpf\WjpfPairingCodeStore;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Value\WjpfPairingStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,51 +16,32 @@ final class WjpfPairingControllerTest extends WebTestCase
     private const string PATH = '/api/v0/wjpf-pairing';
     private const string TOKEN = 'test-wjpf-token';
 
-    public function testKnownEmailIsAnsweredWithThePlayerId(): void
-    {
-        $browser = self::createClient();
-
-        $browser->request('POST', self::PATH, [
-            'token' => self::TOKEN,
-            'idusuario' => '189',
-            'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
-            'nombreurl' => 'john-doe',
-        ]);
-
-        self::assertResponseIsSuccessful();
-
-        $response = $this->decode($browser);
-        self::assertSame('ok', $response['status']);
-        // Exact casing matters - their client reads $respuesta['MySpeedPuzzlingId'].
-        self::assertSame(PlayerFixture::PLAYER_REGULAR, $response['MySpeedPuzzlingId']);
-
-        $row = $this->identityRow($browser, PlayerFixture::PLAYER_REGULAR);
-        self::assertNotNull($row);
-        self::assertSame('189', $row['wjpf_id']);
-        self::assertSame('john-doe', $row['wjpf_name_url']);
-        self::assertSame(WjpfPairingStatus::Paired->value, $row['status']);
-    }
-
     /**
-     * Their client writes whatever it finds straight into its database, so the id key must
-     * be absent rather than empty when we have no match.
+     * The privacy policy (section 11) promises that nothing is exchanged before the player confirms it here: a request
+     * without the code of a confirmation learns nothing and stores nothing, whether we know the address or not.
      */
-    public function testUnknownEmailReturnsErrorWithoutAnIdKey(): void
+    public function testAnEmailAddressAloneIsNeverAnswered(): void
     {
         $browser = self::createClient();
+        $answers = [];
 
-        $browser->request('POST', self::PATH, [
-            'token' => self::TOKEN,
-            'idusuario' => '999',
-            'email' => 'nobody-at-all@example.com',
-        ]);
+        foreach ([PlayerFixture::PLAYER_REGULAR_EMAIL, 'nobody@example.com'] as $email) {
+            $browser->request('POST', self::PATH, [
+                'token' => self::TOKEN,
+                'idusuario' => '189',
+                'email' => $email,
+                'nombreurl' => 'john-doe',
+            ]);
 
-        self::assertResponseIsSuccessful();
+            self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
 
-        $response = $this->decode($browser);
-        self::assertSame('error', $response['status']);
-        self::assertSame('player not found', $response['mensaje']);
-        self::assertArrayNotHasKey('MySpeedPuzzlingId', $response);
+            $answers[] = $response = $this->decode($browser);
+            self::assertSame('error', $response['status']);
+            self::assertArrayNotHasKey('MySpeedPuzzlingId', $response);
+        }
+
+        self::assertSame($answers[0], $answers[1]);
+        self::assertNull($this->identityRow($browser, PlayerFixture::PLAYER_REGULAR));
     }
 
     public function testInvalidTokenIsRejected(): void
@@ -97,7 +77,7 @@ final class WjpfPairingControllerTest extends WebTestCase
 
         $browser->request('POST', self::PATH . '?token=' . self::TOKEN, [
             'idusuario' => '189',
-            'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
+            'code' => $this->pairingCode($browser),
         ]);
 
         self::assertResponseIsSuccessful();
@@ -112,7 +92,7 @@ final class WjpfPairingControllerTest extends WebTestCase
         $browser->request('POST', self::PATH, [
             'token' => self::TOKEN,
             'idjugador' => '42',
-            'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
+            'code' => $this->pairingCode($browser),
         ]);
 
         self::assertResponseIsSuccessful();
@@ -202,7 +182,7 @@ final class WjpfPairingControllerTest extends WebTestCase
         $browser->request('POST', self::PATH, [
             'token' => self::TOKEN,
             'idusuario' => '189',
-            'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
+            'code' => $this->pairingCode($browser),
         ]);
 
         self::assertResponseHeaderSame('Content-Type', 'application/json');
@@ -219,7 +199,7 @@ final class WjpfPairingControllerTest extends WebTestCase
             content: (string) json_encode([
                 'token' => self::TOKEN,
                 'idusuario' => '189',
-                'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
+                'code' => $this->pairingCode($browser),
             ], JSON_THROW_ON_ERROR),
         );
 
@@ -243,7 +223,7 @@ final class WjpfPairingControllerTest extends WebTestCase
             content: http_build_query([
                 'token' => self::TOKEN,
                 'idusuario' => '189',
-                'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
+                'code' => $this->pairingCode($browser),
             ]),
         );
 
@@ -257,24 +237,16 @@ final class WjpfPairingControllerTest extends WebTestCase
 
         $browser->request('POST', self::PATH, [
             'token' => self::TOKEN,
-            'email' => PlayerFixture::PLAYER_REGULAR_EMAIL,
+            'code' => $this->pairingCode($browser),
         ]);
 
         self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
     }
 
-    public function testEmailMatchingIsCaseInsensitive(): void
+    /** What the player's "Connect accounts" on our consent page hands to WJPF */
+    private function pairingCode(KernelBrowser $browser): string
     {
-        $browser = self::createClient();
-
-        $browser->request('POST', self::PATH, [
-            'token' => self::TOKEN,
-            'idusuario' => '189',
-            'email' => mb_strtoupper(PlayerFixture::PLAYER_REGULAR_EMAIL),
-        ]);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->decode($browser)['MySpeedPuzzlingId']);
+        return $browser->getContainer()->get(WjpfPairingCodeStore::class)->issue(PlayerFixture::PLAYER_REGULAR);
     }
 
     /**

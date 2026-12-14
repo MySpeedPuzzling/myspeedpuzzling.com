@@ -15,7 +15,7 @@ enum WjpfPairingStatus: string
      */
     case Paired = 'paired';
 
-    /** The e-mail was checked against their database and matched no row. */
+    /** Historical: the one-off e-mail comparison of August 2026 found no row in their database. Never written any more. */
     case NotFound = 'not_found';
 
     /**

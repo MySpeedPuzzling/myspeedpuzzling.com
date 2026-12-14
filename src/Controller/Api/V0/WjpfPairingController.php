@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\Api\V0;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\PairPlayerWithWjpf;
-use SpeedPuzzling\Web\Query\GetPlayerIdByEmail;
 use SpeedPuzzling\Web\Services\Wjpf\WjpfPairingCodeStore;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,8 +15,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * WJPF-initiated pairing: they send us one of their players' e-mail addresses and we answer
- * with the matching MySpeedPuzzling id, which their side then stores.
+ * Last step of the pairing a player confirmed on our consent page
+ * ({@see \SpeedPuzzling\Web\Controller\ConfirmConnectWjpfController}): WJPF redeems the player's single-use code and we
+ * answer with their MySpeedPuzzling id, which their side then stores. The code is the only way in - there is no lookup by
+ * e-mail address.
  *
  * The response shape mirrors their own conventions (`status` / `mensaje` / `coderror`) because
  * their client branches on those fields, not on HTTP status codes.
@@ -28,7 +29,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class WjpfPairingController extends AbstractController
 {
     public function __construct(
-        readonly private GetPlayerIdByEmail $getPlayerIdByEmail,
         readonly private WjpfPairingCodeStore $wjpfPairingCodeStore,
         readonly private MessageBusInterface $commandBus,
         readonly private LoggerInterface $logger,
@@ -56,50 +56,31 @@ final class WjpfPairingController extends AbstractController
         // They send `idusuario` (confirmed 2026-08-09); `idjugador` is accepted as an alias
         // because it is the column name on their side and appeared in an earlier draft.
         $wjpfId = $this->param($request, 'idusuario') ?? $this->param($request, 'idjugador');
-        $email = $this->param($request, 'email');
         $nombreUrl = $this->param($request, 'nombreurl');
         $code = $this->param($request, 'code');
 
-        if ($wjpfId === null || ($email === null && $code === null)) {
+        // Nothing is exchanged without the player's explicit consent (privacy policy, section 11): the single-use code
+        // exists only after the player pressed "Connect accounts" here. An e-mail address proves no consent, so a
+        // request that carries only one learns nothing - not even whether we know the address.
+        if ($wjpfId === null || $code === null) {
             return $this->json([
                 'status' => 'error',
-                'mensaje' => 'idusuario and either code or email are required',
+                'mensaje' => 'idusuario and code are required - the player has to confirm the pairing on MySpeedPuzzling',
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // A code is proof the player authorised this in their own browser, so it outranks an
-        // address - and it is the only path that works when the two sites hold different ones.
-        if ($code !== null) {
-            $playerId = $this->wjpfPairingCodeStore->consume($code);
-            $source = PairPlayerWithWjpf::SOURCE_PAIRING_CODE;
+        $playerId = $this->wjpfPairingCodeStore->consume($code);
 
-            if ($playerId === null) {
-                $this->logger->warning('WJPF pairing code could not be redeemed', [
-                    'wjpf_id' => $wjpfId,
-                    'client_ip' => $request->getClientIp(),
-                ]);
+        if ($playerId === null) {
+            $this->logger->warning('WJPF pairing code could not be redeemed', [
+                'wjpf_id' => $wjpfId,
+                'client_ip' => $request->getClientIp(),
+            ]);
 
-                return $this->json([
-                    'status' => 'error',
-                    'mensaje' => 'code invalid or expired',
-                ]);
-            }
-        } else {
-            $playerId = $this->getPlayerIdByEmail->byEmail((string) $email);
-            $source = PairPlayerWithWjpf::SOURCE_INBOUND;
-
-            if ($playerId === null) {
-                $this->logger->info('WJPF pairing request for an unknown e-mail', [
-                    'wjpf_id' => $wjpfId,
-                ]);
-
-                // No MySpeedPuzzlingId key at all: their client writes whatever it finds
-                // straight into its database, so an absent key is safer than an empty one.
-                return $this->json([
-                    'status' => 'error',
-                    'mensaje' => 'player not found',
-                ]);
-            }
+            return $this->json([
+                'status' => 'error',
+                'mensaje' => 'code invalid or expired',
+            ]);
         }
 
         $this->commandBus->dispatch(
@@ -107,8 +88,6 @@ final class WjpfPairingController extends AbstractController
                 playerId: $playerId,
                 wjpfId: $wjpfId,
                 wjpfNameUrl: $nombreUrl,
-                email: $code !== null ? null : $email,
-                source: $source,
             ),
         );
 

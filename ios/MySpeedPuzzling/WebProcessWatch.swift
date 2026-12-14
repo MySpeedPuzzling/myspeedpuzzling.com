@@ -1,4 +1,14 @@
+import UIKit
 import WebKit
+
+/// Which ended web processes a player noticed (docs/features/mobile-apps/crash-reporting.md)
+enum WebProcessWatch {
+    /// Only the page in a window of the active app. iOS ends the hidden tabs' and closed sheets' processes whenever it
+    /// needs the memory, and every page's after hours in the background; Hotwire loads those again before they are seen.
+    static func isInFront(inWindow: Bool, appState: UIApplication.State) -> Bool {
+        inWindow && appState == .active
+    }
+}
 
 /// The web content process terminating, told to CrashReporting next to Hotwire's own recovery
 /// (docs/features/mobile-apps/crash-reporting.md). Hotwire Native 1.3.1 hears it as the web view's navigation delegate

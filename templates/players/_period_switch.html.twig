@@ -13,6 +13,7 @@
         names another month than the numbers below it
       - links (array<string, string>, optional): period value => URL - plain links (the full list); without them the
         segments are tabs of players_tabs_controller.js (group "period") on a wrapper around the panels
+      - replace (bool, optional): the links replace the screen (the apps' full list)
       - id_prefix (string, optional): for the tabs' ids
 #}
 {% set switch_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
@@ -54,7 +55,8 @@
                class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}"
                {% if selected %}aria-current="true"{% endif %}
                {% if full_label != label %}aria-label="{{ full_label }}"{% endif %}
-               rel="nofollow"
+               rel="nofollow"{% if replace|default(false) %} data-turbo-action="replace"{% endif %}
+
             >
                 {%- if switch_platform == 'android' %}<i class="bi bi-check2 community-period-check" aria-hidden="true"></i>{% endif -%}
                 {{- label -}}

@@ -76,6 +76,32 @@ final class PlayersDirectoryControllerTest extends WebTestCase
         self::assertSelectorTextContains('.players-directory-card-chips', 'Swaps');
     }
 
+    /**
+     * docs/features/mobile-apps/native-chrome.md "One screen for one list": pushed, every tap stacked another screen
+     */
+    public function testInTheAppsTheListReplacesItsOwnScreen(): void
+    {
+        $browser = self::createClient();
+        $inserted = self::getContainer()->get(Connection::class)->executeStatement(<<<'SQL'
+INSERT INTO player (id, user_id, code, name, registered_at)
+SELECT gen_uuid_v7(), 'auth0|directory-' || n, 'dirapp' || n, 'Directory ' || n, NOW() FROM generate_series(1, 20) n
+SQL);
+        self::assertSame(20, $inserted);
+
+        foreach (['Mozilla/5.0 (iPhone) Hotwire Native iOS; Turbo Native iOS;' => true, 'Mozilla/5.0 (Macintosh) Safari/605.1.15' => false] as $userAgent => $app) {
+            $crawler = $browser->request('GET', '/en/puzzlers/all', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful();
+
+            $links = $crawler->filter('.players-directory-more a, .community-full-list-controls a');
+            // Show more, the four periods, All / Solo
+            self::assertCount(7, $links, $userAgent);
+
+            foreach ($links as $link) {
+                self::assertSame($app ? 'replace' : '', $link->getAttribute('data-turbo-action'), $userAgent);
+            }
+        }
+    }
+
     public function testNobodyMatchingOffersToClearTheFilters(): void
     {
         $browser = self::createClient();

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetRanking;
+use SpeedPuzzling\Web\Query\HasUsedAppSince;
 use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
@@ -43,6 +44,9 @@ final class AddedTimeRecapController extends AbstractController
     /** The apps ask for a store rating only after this many results (docs/features/mobile-apps/review-prompt.md) */
     private const int REVIEW_PROMPT_RESULTS = 5;
 
+    /** … and only once the player has used this app for this long (Jan 2026-12-15: not new users, they get used to it first) */
+    private const string REVIEW_PROMPT_APP_AGE = '-28 days';
+
     public function __construct(
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetPlayerProfile $getPlayerProfile,
@@ -63,6 +67,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private RecapGroupPredictionCards $recapGroupPredictionCards,
         readonly private PlatformDetector $platformDetector,
         readonly private CountPlayerSolves $countPlayerSolves,
+        readonly private HasUsedAppSince $hasUsedAppSince,
     ) {
     }
 
@@ -193,11 +198,13 @@ final class AddedTimeRecapController extends AbstractController
 
         $celebrate = $solvingPuzzle->trackedAt !== null && RecapProgress::isFresh($solvingPuzzle->trackedAt, $this->clock->now());
 
-        // The store's own rating window in the apps: the solver, right after a save, with enough results - never depending
-        // on how the result went. The phone decides the rest (docs/features/mobile-apps/review-prompt.md)
+        // The store's own rating window in the apps: the solver, right after a save, with enough results, after weeks with
+        // the app - never depending on how the result went. The phone decides the rest
+        // (docs/features/mobile-apps/review-prompt.md)
         $askForReview = $celebrate
             && $viewerIsOwner
             && $this->platformDetector->hasBridgeComponent('review-prompt')
+            && $this->hasUsedAppSince->check($viewer->playerId, $this->platformDetector->detect(), $this->clock->now()->modify(self::REVIEW_PROMPT_APP_AGE))
             && $this->countPlayerSolves->hasAtLeast($viewer->playerId, self::REVIEW_PROMPT_RESULTS);
 
         return $this->render('added_time_recap.html.twig', [

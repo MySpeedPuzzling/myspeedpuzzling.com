@@ -58,6 +58,7 @@ differ. Every answer is under 300 characters, in case the fields are short. Refr
 
 - The listing with its pictures is uploaded (updating-listings.md), the old title "Jigsaw Tracker" is gone.
 - Data safety matches `privacy-answers.md`. In-app search history (row S1) was added and sent for review on
-  2026-12-14 (Jan's OK). Still different: the form says the e-mail address is shared, `privacy-answers.md` P4 says it no longer is.
+  2026-12-14 (Jan's OK). The e-mail address is no longer marked as shared (P4), so the store page
+  says that no data is shared with third parties.
 - The verified social sign-in callback (`NATIVE_AUTH_HTTPS_CALLBACK_ANDROID`, STATUS.md "MUST before the public launch"): walk on a
   real Android phone, then switch on.

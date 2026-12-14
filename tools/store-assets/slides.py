@@ -72,7 +72,7 @@ def background(n: int) -> str:
         defs += "".join(gradient(f"i{i}", [(0, a), (1, b)], 1.4, 600) for i, (a, b) in enumerate(ICE))
         edge = "L".join(f"{ice_edge(y) - n * STEP:.1f} {y}" for y in range(-20, H + 41, 20))
         defs += (f'<clipPath id="ice"><path d="M-60 -20L{edge}L-60 {H + 40}Z"/></clipPath>'
-                 '<filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>')
+                 f'<filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="{W + 400}" height="{H + 400}"><feGaussianBlur stdDeviation="26"/></filter>')
         ice = (f'<path d="M{edge}" fill="none" stroke="rgba(60,0,40,.45)" stroke-width="46" filter="url(#soft)"/>'
                f'<g clip-path="url(#ice)">{paint("i")}</g>')
     return f'<svg class="bg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>{defs}</defs>{paint("g")}{ice}</svg>'
@@ -110,9 +110,9 @@ class Locale:
             sys.exit(f"{p}: missing or not {W} x {H}")
         return p
 
-    def small_line(self, text: str, rows: int) -> str:
+    def small_line(self, text: str, rows: int, width: int = 1220) -> str:
         for size in range(54, 45, -1):
-            if self.small.getlength(text) / 200 * size / 1220 <= rows * .95:
+            if self.small.getlength(text) / 200 * size / width <= rows * .95:
                 return f'<p style="font-size:{size}px">{text}</p>'
         sys.exit(f'{self.code}: "{text}" does not fit into {rows} line(s)')
 
@@ -121,7 +121,7 @@ class Locale:
         lines = t["h"].split("|")
         z = self.size(lines + (self.texts["2"]["h"].split("|") if n == 1 else self.texts["1"]["h"].split("|") if n == 2 else []), top)
         return (f'<div class="t"><h1 style="font-size:{z}px">{"<br>".join(lines)}</h1>'
-                f'{self.small_line(t["p"], rows)}</div>')
+                f'{self.small_line(t["p"], rows, 1120 if n < 3 else 1220)}</div>')
 
     def slide(self, n: int) -> str:
         one = lambda name: phone(self.cap(name), 150, 930, 1020)  # noqa: E731

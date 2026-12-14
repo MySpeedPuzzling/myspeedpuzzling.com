@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SensitiveParameter;
+use SpeedPuzzling\Web\Value\ClientDevice;
 
 readonly final class RegisterUser
 {
@@ -20,6 +21,8 @@ readonly final class RegisterUser
         public bool $termsAccepted = false,
         // What the browser reported in the form's hidden field (docs/features/player-timezone.md) - stored only when listed
         public null|string $timezone = null,
+        // The app or web device the form was sent from
+        public null|ClientDevice $device = null,
     ) {
     }
 }

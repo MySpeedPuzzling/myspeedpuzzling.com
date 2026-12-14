@@ -38,6 +38,7 @@ final class NativeMorePageTest extends WebTestCase
         'membership' => 'linked for a member (the status page, D5) or when the binary sells (sells_membership() - the store paywall); the test signs in a non-member with a shell that does not sell',
         'affiliate_dashboard' => 'referral program - a web purchase path (D5)',
         'puzzle_tracker_app' => 'the landing page that advertises the app',
+        'get_app' => 'the link to the app in the stores - shown on the website only, once the apps are public',
         'newsletter_turn_on' => 'a form of the footer; the newsletter is in Edit profile',
         // The footer's "popular searches" for search engines; the catalogue is the Puzzles tab
         'brand_pieces_puzzles' => 'a search-engine link of the footer',

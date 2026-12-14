@@ -73,6 +73,19 @@ class ActivityDailySummary
         #[Immutable]
         #[Column(type: Types::INTEGER, options: ['default' => 0])]
         public int $activeAndroid = 0,
+        /**
+         * What the website was open on (player_activity_day.seen_web_*, two kinds of one player count in both). 0 in all
+         * three with players on the web = a day before the split (2026-12-13).
+         */
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $activeWebIos = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $activeWebAndroid = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $activeWebComputer = 0,
     ) {
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
+use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\OauthProvider;
 
 /**
@@ -31,6 +32,8 @@ final readonly class RegisterWithOauthIdentity
         /** Sign in with Apple: the refresh token of this authorization (WP15) */
         #[\SensitiveParameter]
         public null|string $appleRefreshToken = null,
+        // The app or web device the form was sent from
+        public null|ClientDevice $device = null,
     ) {
     }
 }

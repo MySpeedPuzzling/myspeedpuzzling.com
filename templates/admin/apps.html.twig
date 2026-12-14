@@ -1,0 +1,405 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.apps.title'|trans }}{% endblock %}
+
+{% block content %}
+    {% set totals = {players: 0, moved: 0, members: 0, sign_ups: 0, app_sign_ups: 0, started: 0, started_with_app: 0} %}
+    {% set by_type = {} %}
+    {% for row in new_app_players %}
+        {% set by_type = by_type|merge({(row.type): (by_type[row.type] ?? {ios: 0, android: 0})|merge({(row.platform): (by_type[row.type][row.platform] ?? 0) + row.players})}) %}
+        {% set totals = totals|merge({
+            players: totals.players + row.players,
+            moved: totals.moved + (row.type in ['free', 'trial', 'paid', 'granted'] ? row.players : 0),
+            members: totals.members + (row.type in ['paid', 'granted'] ? row.players : 0),
+        }) %}
+    {% endfor %}
+    {% set by_device = {} %}
+    {% for row in sign_ups %}
+        {% set by_device = by_device|merge({(row.device): (by_device[row.device] ?? 0) + row.players}) %}
+        {% set totals = totals|merge({
+            sign_ups: totals.sign_ups + row.players,
+            app_sign_ups: totals.app_sign_ups + (row.device in ['ios_app', 'android_app'] ? row.players : 0),
+        }) %}
+    {% endfor %}
+    {% for row in membership_starts %}
+        {% set totals = totals|merge({started: totals.started + row.started, started_with_app: totals.started_with_app + row.hadApp}) %}
+    {% endfor %}
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h1 class="h3 mb-0">{{ 'admin.apps.title'|trans }}</h1>
+        <div class="btn-group btn-group-sm" role="group" aria-label="{{ 'admin.apps.period'|trans }}">
+            {% for period in periods %}
+                <a href="{{ path('admin_apps', {days: period}) }}" class="btn {{ period == days ? 'btn-primary' : 'btn-outline-primary' }}"{% if period == days %} aria-current="true"{% endif %}>{{ 'admin.apps.days'|trans({'%days%': period}) }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <p class="text-muted mb-2">{{ 'admin.apps.intro'|trans({'%from%': from|format_date('medium', timezone: 'UTC'), '%to%': to|format_date('medium', timezone: 'UTC')}) }}</p>
+
+    {% if launch_day is null %}
+        <div class="alert alert-info py-2">{{ 'admin.apps.before_launch'|trans }}</div>
+    {% endif %}
+
+    <div class="row g-3 my-3" data-app-totals>
+        {% for label, value in {
+            'admin.apps.total.players': totals.players|plain_number,
+            'admin.apps.total.moved': totals.moved|plain_number,
+            'admin.apps.total.members': totals.members|plain_number,
+            'admin.apps.total.sign_ups': totals.app_sign_ups|plain_number ~ ' / ' ~ totals.sign_ups|plain_number,
+            'admin.apps.total.memberships': totals.started_with_app|plain_number ~ ' / ' ~ totals.started|plain_number,
+        } %}
+            <div class="col-6 col-md-4 col-lg">
+                <div class="card card-body shadow-sm h-100 text-center">
+                    <div class="h3 mb-1">{{ value }}</div>
+                    <div class="fs-sm text-muted">{{ label|trans }}</div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5 mb-1">{{ 'admin.apps.new_players.title'|trans }}</h2>
+        <p class="text-muted fs-sm">{{ 'admin.apps.new_players.intro'|trans }}</p>
+        {% if new_app_players is empty %}
+            <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+        {% else %}
+            <div class="mb-3" style="height: 260px">{{ render_chart(new_app_players_chart) }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-app-players>
+                    <thead>
+                        <tr>
+                            <th>{{ 'admin.apps.new_players.type'|trans }}</th>
+                            <th class="text-end">iOS</th>
+                            <th class="text-end">Android</th>
+                            <th class="text-end">{{ 'admin.apps.together'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for type, players in by_type %}
+                            <tr>
+                                <td>{{ ('admin.apps.type.' ~ type)|trans }}</td>
+                                <td class="text-end">{{ players.ios|plain_number }}</td>
+                                <td class="text-end">{{ players.android|plain_number }}</td>
+                                <td class="text-end fw-medium">{{ (players.ios + players.android)|plain_number }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5 mb-1">{{ 'admin.apps.store.title'|trans }}</h2>
+        <p class="text-muted fs-sm">{{ 'admin.apps.store.intro'|trans }}</p>
+        {% if store is empty %}
+            <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+        {% else %}
+            <div class="mb-3" style="height: 260px">{{ render_chart(store_installs_chart) }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle{{ store_campaigns is empty ? ' mb-0' }}" data-store>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th class="text-end">App Store</th>
+                            <th class="text-end">Google Play</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for metric, values in store %}
+                            <tr>
+                                <td>{{ ('admin.apps.store.' ~ metric)|trans }}</td>
+                                <td class="text-end fw-medium">{{ values.ios_app is defined ? values.ios_app|plain_number : '-' }}</td>
+                                <td class="text-end fw-medium">{{ values.android_app is defined ? values.android_app|plain_number : '-' }}</td>
+                            </tr>
+                        {% endfor %}
+                        {% if store_rating is not null %}
+                            <tr>
+                                <td>{{ 'admin.apps.store.rating'|trans }}</td>
+                                <td class="text-end fw-medium">-</td>
+                                <td class="text-end fw-medium">{{ store_rating|number_format(1) }}</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% if store_campaigns is not empty %}
+                <h3 class="h6 mb-1">{{ 'admin.apps.store.campaigns'|trans }}</h3>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" data-campaigns>
+                        <tbody>
+                            {% for row in store_campaigns %}
+                                <tr>
+                                    <td><code>{{ row.segment }}</code></td>
+                                    <td>{{ ('admin.apps.device.' ~ row.device)|trans }}</td>
+                                    <td class="text-end fw-medium">{{ row.value|plain_number }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5 mb-1">{{ 'admin.apps.active.title'|trans }}</h2>
+        <p class="text-muted fs-sm">{{ 'admin.apps.active.intro'|trans }}</p>
+        <div class="mb-3" style="height: 260px">{{ render_chart(active_chart) }}</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0" data-active>
+                <thead>
+                    <tr>
+                        <th>{{ 'admin.apps.active.used'|trans }}</th>
+                        <th class="text-end">{{ 'admin.apps.players'|trans }}</th>
+                        <th class="text-end">{{ 'admin.apps.active.paying'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for use, row in active_by_use %}
+                        <tr>
+                            <td>{{ ('admin.apps.active.' ~ use)|trans }}</td>
+                            <td class="text-end fw-medium">{{ row.players|plain_number }}</td>
+                            <td class="text-end">{{ row.paid|plain_number }}{% if row.players > 0 %} <small class="text-muted">({{ (row.paid / row.players * 100)|round }} %)</small>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5 mb-1">{{ 'admin.apps.sign_ups.title'|trans }}</h2>
+        <p class="text-muted fs-sm">{{ 'admin.apps.sign_ups.intro'|trans }}</p>
+        {% if sign_ups is empty %}
+            <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+        {% else %}
+            <div class="mb-3" style="height: 260px">{{ render_chart(sign_ups_chart) }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-sign-ups>
+                    <thead>
+                        <tr>
+                            <th>{{ 'admin.apps.where'|trans }}</th>
+                            <th class="text-end">{{ 'admin.apps.sign_ups.title'|trans }}</th>
+                            <th class="text-end">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for device, players in by_device|sort|reverse(true) %}
+                            <tr>
+                                <td>{{ ('admin.apps.device.' ~ device)|trans }}</td>
+                                <td class="text-end fw-medium">{{ players|plain_number }}</td>
+                                <td class="text-end">{{ (players / totals.sign_ups * 100)|round }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5 mb-1">{{ 'admin.apps.membership.title'|trans }}</h2>
+        <p class="text-muted fs-sm">{{ 'admin.apps.membership.intro'|trans }}</p>
+        {% if membership_starts is empty and membership_ends is empty %}
+            <p class="text-muted">{{ 'admin.apps.nothing_yet'|trans }}</p>
+        {% else %}
+            {% set ends = membership_ends %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle" data-membership-starts>
+                    <thead>
+                        <tr>
+                            <th>{{ 'admin.apps.membership.billed_by'|trans }}</th>
+                            <th class="text-end">{{ 'admin.apps.membership.started'|trans }}</th>
+                            <th class="text-end">{{ 'admin.apps.membership.had_app'|trans }}</th>
+                            <th class="text-end">{{ 'admin.apps.membership.moved'|trans }}</th>
+                            <th class="text-end">{{ 'admin.apps.membership.changed'|trans }}</th>
+                            <th class="text-end">{{ 'admin.apps.membership.ended'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in membership_starts %}
+                            <tr>
+                                <td>{{ ('admin.apps.biller.' ~ row.billedBy)|trans }}</td>
+                                <td class="text-end fw-medium">{{ row.started|plain_number }}</td>
+                                <td class="text-end">{{ row.hadApp|plain_number }}</td>
+                                <td class="text-end">{{ row.movedFromWeb|plain_number }}</td>
+                                <td class="text-end">{{ row.changedBiller|plain_number }}</td>
+                                <td class="text-end">{{ (ends[row.billedBy] ?? 0)|plain_number }}</td>
+                            </tr>
+                            {% set ends = ends|filter((value, biller) => biller != row.billedBy) %}
+                        {% endfor %}
+                        {% for biller, players in ends %}
+                            <tr>
+                                <td>{{ ('admin.apps.biller.' ~ biller)|trans }}</td>
+                                <td class="text-end fw-medium">0</td>
+                                <td class="text-end">0</td>
+                                <td class="text-end">0</td>
+                                <td class="text-end">0</td>
+                                <td class="text-end">{{ players|plain_number }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        <h3 class="h6 mb-1">{{ 'admin.apps.membership.page_title'|trans }}</h3>
+        <p class="text-muted fs-sm">{{ 'admin.apps.membership.page_intro'|trans }}</p>
+        {% if membership_page is empty %}
+            <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" data-membership-page>
+                    <tbody>
+                        {% for row in membership_page %}
+                            <tr>
+                                <td>{{ ('admin.apps.device.' ~ row.device)|trans }}</td>
+                                <td>{{ ('admin.apps.membership.' ~ row.segment)|trans }}</td>
+                                <td class="text-end fw-medium">{{ row.value|plain_number }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card card-body shadow-sm h-100">
+                <h2 class="h5 mb-1">{{ 'admin.apps.retention.title'|trans }}</h2>
+                <p class="text-muted fs-sm">{{ 'admin.apps.retention.intro'|trans }}</p>
+                {% if retention is empty %}
+                    <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0" data-retention>
+                            <thead>
+                                <tr>
+                                    <th>{{ 'admin.apps.retention.app'|trans }}</th>
+                                    <th>{{ 'admin.apps.new_players.type'|trans }}</th>
+                                    <th class="text-end">{{ 'admin.apps.players'|trans }}</th>
+                                    <th class="text-end text-nowrap">{{ 'admin.apps.retention.day_1'|trans }}</th>
+                                    <th class="text-end text-nowrap">{{ 'admin.apps.retention.day_7'|trans }}</th>
+                                    <th class="text-end text-nowrap">{{ 'admin.apps.retention.day_30'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in retention %}
+                                    <tr>
+                                        <td>{{ row.platform == 'ios' ? 'iOS' : 'Android' }}</td>
+                                        <td>{{ ('admin.apps.type.' ~ row.type)|trans }}</td>
+                                        <td class="text-end fw-medium">{{ row.players|plain_number }}</td>
+                                        {% for day in [1, 7, 30] %}
+                                            <td class="text-end text-nowrap">{{ row.percent(day) is null ? '-' : row.percent(day) ~ ' %' }}</td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card card-body shadow-sm h-100">
+                <h2 class="h5 mb-1">{{ 'admin.apps.comparison.title'|trans }}</h2>
+                <p class="text-muted fs-sm">{{ 'admin.apps.comparison.intro'|trans({'%days%': compared_days}) }}</p>
+                {% if comparison.players == 0 %}
+                    <p class="text-muted mb-0">{{ 'admin.apps.comparison.empty'|trans({'%days%': compared_days}) }}</p>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle" data-comparison>
+                            <thead>
+                                <tr>
+                                    <th>{{ 'admin.apps.comparison.per_player'|trans }}</th>
+                                    <th class="text-end">{{ 'admin.apps.comparison.before'|trans }}</th>
+                                    <th class="text-end">{{ 'admin.apps.comparison.after'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>{{ 'admin.apps.comparison.active_days'|trans }}</td>
+                                    <td class="text-end">{{ comparison.activeDaysBefore }}</td>
+                                    <td class="text-end fw-medium">{{ comparison.activeDaysAfter }}</td>
+                                </tr>
+                                <tr>
+                                    <td>{{ 'admin.apps.comparison.results'|trans }}</td>
+                                    <td class="text-end">{{ comparison.resultsBefore }}</td>
+                                    <td class="text-end fw-medium">{{ comparison.resultsAfter }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted fs-sm mb-0">{{ 'admin.apps.players'|trans }}: {{ comparison.players|plain_number }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card card-body shadow-sm h-100">
+                <h2 class="h5 mb-1">{{ 'admin.apps.results.title'|trans }}</h2>
+                <p class="text-muted fs-sm">{{ 'admin.apps.results.intro'|trans }}</p>
+                {% if results is empty %}
+                    <p class="text-muted mb-0">{{ 'admin.apps.nothing_yet'|trans }}</p>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0" data-results>
+                            <thead>
+                                <tr>
+                                    <th>{{ 'admin.apps.where'|trans }}</th>
+                                    <th class="text-end">{{ 'admin.apps.results.count'|trans }}</th>
+                                    <th class="text-end">{{ 'admin.apps.players'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in results %}
+                                    <tr>
+                                        <td>{{ ('admin.apps.device.' ~ row.device)|trans }}</td>
+                                        <td class="text-end fw-medium">{{ row.results|plain_number }}</td>
+                                        <td class="text-end">{{ row.players|plain_number }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card card-body shadow-sm h-100">
+                <h2 class="h5 mb-1">{{ 'admin.apps.other.title'|trans }}</h2>
+                <p class="text-muted fs-sm">{{ 'admin.apps.other.intro'|trans }}</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" data-other>
+                        <tbody>
+                            <tr>
+                                <td>{{ 'admin.apps.other.push_players'|trans }}</td>
+                                <td class="text-end fw-medium text-nowrap">{{ push.players_with_push|plain_number }} / {{ push.players_with_app|plain_number }}</td>
+                            </tr>
+                            <tr>
+                                <td>{{ 'admin.apps.other.push_opened'|trans }}</td>
+                                <td class="text-end fw-medium text-nowrap">{{ push.opened|plain_number }} / {{ push.sent|plain_number }}{% if push.sent > 0 %} <small class="text-muted">({{ (push.opened / push.sent * 100)|round }} %)</small>{% endif %}</td>
+                            </tr>
+                            {% for row in guest_opens %}
+                                <tr>
+                                    <td>{{ 'admin.apps.other.guest_opens'|trans }}, {{ ('admin.apps.device.' ~ row.device)|trans }}</td>
+                                    <td class="text-end fw-medium">{{ row.value|plain_number }}</td>
+                                </tr>
+                            {% endfor %}
+                            {% for row in get_app_clicks %}
+                                <tr>
+                                    <td>{{ 'admin.apps.other.clicks'|trans }} <code>{{ row.segment }}</code>, {{ ('admin.apps.device.' ~ row.device)|trans }}</td>
+                                    <td class="text-end fw-medium">{{ row.value|plain_number }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

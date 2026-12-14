@@ -28,6 +28,7 @@ Day boundaries are **UTC** (deterministic; chart tooling can shift display timez
 The apps (`docs/features/mobile-apps/`) are Hotwire Native shells and run no Google Analytics, so this table is how we know how many players use them. `PlayerActivitySubscriber` takes the platform from the terminating request's user agent (`PlatformDetector::fromRequest()` — the same markers the templates use: `MySpeedPuzzling iOS/<version>;` / `Hotwire Native iOS` and the Android equivalents; anything else is web). The request is passed explicitly because the request stack may already be empty at `kernel.terminate`.
 
 - A player may use several platforms in one day: the Redis marker is per platform, so the first app visit after a web visit still reaches the upsert and sets its flag.
+- **Requests an app makes beside its web view are no web visit** (2026-12-13): the shells' own HTTP client fetches the path configuration at every launch, on Android with the web view's session cookie but without our user agent, so `seen_web` was set for nearly every Android app player (12 Dec: 32 of 33). The subscriber now skips `/native/*` and `okhttp` / `CFNetwork` / `Dalvik` requests that carry no app marker. **App-only days between 2026-12-02 and the fix cannot be told apart** (a flag is only ever turned on): count "app only" and "switched from web" from the day after the fix.
 - The snapshot counts `active_web` / `active_ios` / `active_android` per locale (`COUNT(*) FILTER (WHERE seen_…)`). **They overlap**: a player seen on web and in the app counts in both, so their sum can exceed `active_players`, which stays the distinct total. Members/trials are not split by platform.
 - **History**: raw rows written before the split got the column defaults `seen_web = true`, `seen_ios = seen_android = false` — correct, the apps had not shipped. Summary rows snapshotted before the split hold `0` in all three platform columns: read them as "not split, all web" (`active_web = active_players`). Do not re-snapshot old days to fill them in — the snapshot evaluates memberships at "now" and would rewrite the historic `active_members`.
 
@@ -46,6 +47,78 @@ GROUP BY day ORDER BY day;
 ```
 
 Or from the immortal aggregates: `SELECT day, SUM(active_players), SUM(active_web), SUM(active_ios), SUM(active_android) FROM activity_daily_summary GROUP BY day ORDER BY day`.
+
+## Apps and web devices (2026-12-13)
+
+What the platform split alone could not answer: who moves from the web to an app, who signs up where, whether the apps add results or only move them, and who pays through a store. `ClientDevice` (`ios_app`, `android_app`, `web_ios`, `web_android`, `web_computer`) is read from the user agent, which is never stored with it; most iPads on the web say they are a Mac and count as computers.
+
+| Where | What | Kept |
+|---|---|---|
+| `player_activity_day.seen_web_ios` / `_android` / `_computer` | what the website was open on that day (with `seen_web`; all three false on a web day before 2026-12-13 = not known) | 24 months |
+| `player_app` (`PlayerApp`) | one row per player and app: first and last day, first and last version, `started_as` = who they were on the first day (`new` = account under 24 hours old, else `free` / `trial` / `paid` / `granted`) | with the account |
+| `player.registered_from` | device of the sign-up; older accounts filled from the sign-in log by the one-off `myspeedpuzzling:backfill-registration-devices` | with the account |
+| `result_entry` (`ResultEntry`) | one row per result saved through the add form (hidden ones too, under the id they will have) and its device; nothing for the API and imports | with the account |
+| `membership_day.billed_by` | who billed a paid day: `stripe` / `app_store` / `google_play`; null = not paid, a store's test purchase, or a day before 2026-12-13 | with the account |
+
+- **The stores never say who installed the app.** "App users per type" is the first day a player is seen signed in there (`player_app`), not a download.
+- `player_app` is written by `RecordPlayerActivityHandler`, once per player, app and day. Players already in an app before the table existed (the testers) keep their true first day from `player_activity_day`, with `started_as` null.
+- **The add form knows nothing of `result_entry`**: `PuzzleAddController` leaves a note on the request (`ResultEntrySubscriber::noteSavedResult()`), the row is written at `kernel.terminate`, a failure is logged and the result is untouched.
+- Testers, review accounts and store robots: everything before launch day is a test period - count adopters from the launch on.
+
+## Daily counts (`app_metric_day`)
+
+Plain numbers a day for what no other table holds (`AppMetric`), no person in them, kept for good:
+
+| Metric | Split by | Counted |
+|---|---|---|
+| `guest_open` | app | the guest Home (`native_welcome`) opened in an app; opens, not people - no device id on purpose |
+| `membership_page` | device, `member` (a free trial too) / `not_member` | players on the membership page, each once a day per device (Redis marker); in the apps it is the paywall or the status page |
+| `get_app_click` | device, where the link stands | `/get-app` followed, see below |
+| `store_*` | app | the stores' own numbers, see "Store numbers" |
+
+A controller calls `AppMetricSubscriber::note($request, …)`, the subscriber counts at `kernel.terminate` (`CountAppMetric`, an atomic upsert): a page never waits for it nor fails because of it. Robots and prefetches are left out where they say so. Something that can be computed from existing rows gets a query, not a metric here.
+
+## Links to the apps (`/get-app`)
+
+One address for "the app" everywhere outside the stores: an iPhone goes to the App Store, an Android phone to Google Play, a computer to the Puzzle Tracker App page. `?from=` says where the link stands - a case of `AppLinkSource`, never free text - and reaches the store as the campaign (Apple `pt` + `ct`, Google `referrer` with `utm_campaign`), so the stores report **installs** per place. Our own clicks include unmarked robots: trust the stores' numbers. `?store=ios|android` names the store.
+
+- Newsletter: `https://myspeedpuzzling.com/get-app?from=newsletter`; Instagram, Facebook, Discord, `event`, `qr`, `email` likewise.
+- **Off until the apps are public**: `APPS_PUBLIC_SINCE` (`docs/features/feature_flags.md`). Until then it leads everybody to the page, and the footer link and the two buttons on the Puzzle Tracker App page (web only) are hidden.
+- Apple ignores `ct` without the provider token: App Store Connect → App Analytics → Campaigns, once the app has data → `APP_STORE_PROVIDER_TOKEN`.
+
+## Store numbers (`ImportStoreStatistics`)
+
+What only the stores know - who downloaded the app without signing in - read daily into `app_metric_day` by `myspeedpuzzling:import-store-statistics` (`--days=10`). Aggregates, no person. Each store is read once its credentials are set; without them the command says `not configured` and asks nobody.
+
+| Metric | App Store (Analytics Reports API) | Google Play (CSV files in the reports bucket) |
+|---|---|---|
+| `store_installs` | Downloads Standard, First-time download | installs, Daily User Installs |
+| `store_redownloads` | Downloads Standard, Redownload | - |
+| `store_uninstalls` | Installation and Deletion Standard, Delete (only people who share analytics) | installs, Daily User Uninstalls |
+| `store_page_views` | Discovery and Engagement Standard, Page view | store performance, Store listing visitors |
+| `store_campaign_installs` (segment = `AppLinkSource`) | Downloads Detailed, Campaign (small numbers withheld) | store performance, UTM campaign |
+| `store_rating` (x 100) | - | ratings, Total Average Rating |
+
+- The stores finish a day 2-7 days later and correct it: each run **replaces** the days it read (`AppMetricDayRepository::replace()`), never adds. Of two Apple reports about a day the one processed later is right.
+- Columns are found by name, never by position. A missing Google file (404) is a young month; a missing Apple downloads report is a warning, not zero.
+- One store's trouble is logged as a warning and never costs the other's numbers; the next run reads the missed days again. Apple keeps reports 35 days: after a longer outage `--days=35`.
+
+**Setting it up (once, by Jan):**
+
+1. **Apple, order the reports** (Apple writes none before): workflow *store listings*, `store` app-store, `apple_scope` analytics-reports, `mode` upload. It uses the Admin key the workflow already has; dry-run only says whether they are ordered. The first reports come after 1-2 days.
+2. **Apple, a key for the server:** App Store Connect → Users and Access → Integrations → App Store Connect API → new team key with the role **Sales and Reports** (never the Admin key). On lily `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and, from Infisical, `APP_STORE_CONNECT_PRIVATE_KEY`.
+3. **Google:** Play Console → Users and permissions → the `play-api` service account → account permission "View app information and download bulk reports (read-only)". The bucket: Download reports → Statistics → Copy Cloud Storage URI, the part `pubsite_prod_rev_…` → `GOOGLE_PLAY_REPORTS_BUCKET` on lily. Access may take a day to work.
+4. Run the command once by hand and compare one day with the consoles: the parsers were written from the stores' documentation, not from a real file.
+
+## The page (`/admin/apps`)
+
+Admins only, aggregates only (`GetAppStatistics`), 30 / 90 / 365 UTC days: new app players by who they were, active players web / app / both and how many pay, sign-ups by device, memberships started / ended / moved by who bills them and whether the player had an app by then, opens of the membership page, retention, results by device, notifications, guest opens and link clicks.
+
+- Never from before `APPS_PUBLIC_SINCE` once that day has come: the testers are no app users. The stores' review accounts (`app-review%@myspeedpuzzling.com`) never count.
+- **Retention** = of the players whose first app day is at least N days ago, those seen in that app N or more days after it.
+- **Before and after the app** compares the same players (28 days each way). App players against web players would only show that keen players take the app.
+- Membership starts and ends are runs of paid `membership_day` rows; a gap up to 7 days is one run, so an end shows up a week later. The table begins on 2026-12-11.
+- `activity_daily_summary` keeps the active players per web device (`active_web_ios` / `_android` / `_computer`) beyond the 24 months of the raw rows.
 
 ## Cron (on the box, daily)
 

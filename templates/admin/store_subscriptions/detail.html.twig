@@ -3,7 +3,7 @@
 {% block title %}Store subscription{% endblock %}
 
 {% block content %}
-    <p class="mb-2"><a href="{{ path('admin_store_subscriptions') }}">&larr; Store subscriptions</a></p>
+    <p class="web-back mb-2"><a href="{{ path('admin_store_subscriptions') }}">&larr; Store subscriptions</a></p>
     <h1 class="h3 mb-3">
         {{ subscription.store }} · {{ subscription.state }}
         {% if subscription.environment == 'sandbox' %}<span class="badge bg-secondary">sandbox</span>{% endif %}

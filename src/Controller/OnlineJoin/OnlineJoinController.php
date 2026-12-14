@@ -158,7 +158,7 @@ final class OnlineJoinController extends AbstractController
                         $participant = $this->participantRepository->get($outcome->participantId);
 
                         if ($participant->onlineToken !== null && $participant->player === null) {
-                            $this->cookie->remember($response, $token, $participant->onlineToken, $now->getTimestamp());
+                            $this->cookie->remember($response, $token, $participant->onlineToken);
                         }
                     }
 

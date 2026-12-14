@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use SpeedPuzzling\Web\EventSubscriber\AppMetricSubscriber;
 use SpeedPuzzling\Web\Services\CatalogueNumbersProvider;
 use SpeedPuzzling\Web\Services\CommunityShowcase;
 use SpeedPuzzling\Web\Services\HomepageStatistics;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\AccountDeletedNoticeCookie;
+use SpeedPuzzling\Web\Value\AppMetric;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,6 +80,11 @@ final class NativeWelcomeController extends AbstractController
             }
 
             return $response;
+        }
+
+        // Guests of the apps, as a plain number a day - not the page a sign-out lands on
+        if ($request->attributes->get('_route') === 'native_welcome' && PlatformDetector::fromRequest($request)->isNativeApp()) {
+            AppMetricSubscriber::note($request, AppMetric::GuestOpen);
         }
 
         $response = $this->render('native/welcome.html.twig', [

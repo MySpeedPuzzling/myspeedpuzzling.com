@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\BirthYear;
+use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\MyDataColumns;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\StoreAccountToken;
@@ -60,6 +61,14 @@ class Player
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::JSON, options: ['default' => '[]'])]
     private array $favoritePlayers = [];
+
+    /**
+     * Which app or kind of web device the account was created on (docs/features/activity-analytics.md) - analytics only,
+     * never shown. Null for accounts from before it was recorded and those not made by a person signing up.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, nullable: true, enumType: ClientDevice::class)]
+    public null|ClientDevice $registeredFrom = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
@@ -511,6 +520,14 @@ class Player
     /**
      * The player's own choice (profile settings) - null clears it. Anything TimezoneIdentifier does not list is refused.
      */
+    /**
+     * Set once, by the sign-up itself (or the one-off backfill from the sign-in log) - never changed later.
+     */
+    public function registeredOn(ClientDevice $device): void
+    {
+        $this->registeredFrom ??= $device;
+    }
+
     public function changeTimezone(null|string $timezone): void
     {
         if ($timezone !== null && TimezoneIdentifier::isListed($timezone) === false) {

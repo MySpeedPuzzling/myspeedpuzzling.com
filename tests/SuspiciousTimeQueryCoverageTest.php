@@ -41,6 +41,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetAccountDeletionSummary.php' => 'Counts what an account deletion removes - everything.',
         'Entity/WaitingEventLink.php' => self::WRITE,
         'Query/GetWaitingEventLinks.php' => self::WRITE . ' Waiting event links ("Link my results" before the event is approved) - no figure.',
+        'Query/GetAppStatistics.php' => 'The admin page of the apps (docs/features/activity-analytics.md "The page"): the average number of results the same players added by hand before and after their first day in an app - how much they use the site, whatever the result is flagged; no time figure.',
         'Query/GetAdminCompetitions.php' => self::ADMIN,
         'Query/GetAdminSeries.php' => self::ADMIN,
         'Query/GetBotTrustEligibility.php' => 'Bot-blocker trust eligibility: any result the account logged, suspicious or not, shows a person using the site - no figure is shown.',

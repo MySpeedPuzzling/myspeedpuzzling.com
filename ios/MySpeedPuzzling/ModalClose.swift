@@ -23,6 +23,21 @@ final class MspWebViewController: HotwireWebViewController {
         isInFront: { [weak self] in self?.isInFront ?? false },
         report: { [weak self] waited in self?.reportStuck(waited: waited) }
     )
+    /// Left without the web view: a picture of the page, which loads itself again (RevealedPage.swift)
+    private lazy var lostPage = LostPage(
+        verdict: { [weak self] loads in
+            guard let self else { return .fine }
+            return LostPage.verdict(
+                hasWebView: visitableView.webView != nil,
+                inWindow: isViewLoaded && view.window != nil,
+                inFront: isInFront,
+                moving: navigationController?.transitionCoordinator != nil,
+                showsError: ErrorScreen.isShown(on: self),
+                loads: loads
+            )
+        },
+        load: { [weak self] in self?.loadLostPage() }
+    )
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -77,6 +92,7 @@ final class MspWebViewController: HotwireWebViewController {
             CrashReporting.breadcrumb("sheet", "sheet opened \(DiagnosticsScrubber.pathTemplate(of: initialVisitableURL))")
         }
         stuckWatch.screenAppeared()
+        lostPage.check()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -111,6 +127,15 @@ final class MspWebViewController: HotwireWebViewController {
     override func visitableWillDeactivateWebView() {
         loading.webViewWillLeave()
         super.visitableWillDeactivateWebView()
+        lostPage.check()
+    }
+
+    private func loadLostPage() {
+        guard let session = RevealedPage.session(of: self) else { return }
+        CrashReporting.reportLostPage(path: DiagnosticsScrubber.pathTemplate(of: currentVisitableURL))
+        session.visit(self, reload: true)
+        // Hotwire's topmost page is the one that appeared last - told here, as no transition will
+        session.visitableViewDidAppear(self)
     }
 
     override func visitableDidActivateWebView(_ webView: WKWebView) {
@@ -189,6 +214,7 @@ final class MspWebViewController: HotwireWebViewController {
         loading.pageRendered(in: visitableView.webView)
         NotificationCenter.default.post(name: Self.didRender, object: self)
         stuckWatch.finish()
+        lostPage.rendered()
         CrashReporting.visit("rendered", url: currentVisitableURL)
 
         // A page without the `button` component (no `connect` coming) keeps no buttons it cannot answer
@@ -220,6 +246,8 @@ final class MspWebViewController: HotwireWebViewController {
     override func showVisitableActivityIndicator() {
         loading.loadingStarted()
         visitStage = .started
+        // Back, a reload: waiting for its page again, like the first time
+        stuckWatch.loadStarted()
         CrashReporting.visit("started", url: currentVisitableURL)
         // Hotwire calls this when a visit of this page starts (a reload, pull to refresh and Try again too), never for a
         // tab merely shown: a load in front makes the tab the player's again (TabStartOver.visitStarted)

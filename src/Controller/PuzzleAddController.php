@@ -14,6 +14,7 @@ use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
+use SpeedPuzzling\Web\EventSubscriber\ResultEntrySubscriber;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
 use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
@@ -746,6 +747,11 @@ final class PuzzleAddController extends AbstractController
                 // Photos 2-5 of the result (docs/features/result-photos.md) - the very last step, one that never throws
                 if ($mode !== PuzzleAddMode::Collection && $hiddenUntilCheck === null) {
                     $this->resultPhotosForm->saveSubmitted($request, $timeId->toString(), $userProfile->playerId, newResult: true);
+                }
+
+                // Only a note on the request: written after the response is sent, never in the way of the result
+                if ($mode !== PuzzleAddMode::Collection) {
+                    ResultEntrySubscriber::noteSavedResult($request, $timeId->toString(), $userProfile->playerId);
                 }
 
                 return $response;

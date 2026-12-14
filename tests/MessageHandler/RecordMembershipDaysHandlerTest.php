@@ -53,6 +53,23 @@ final class RecordMembershipDaysHandlerTest extends KernelTestCase
         self::assertSame(['paid' => false, 'trial' => true, 'granted' => false], $rows[PlayerFixture::PLAYER_REGULAR]);
         self::assertSame(['paid' => false, 'trial' => false, 'granted' => true], $rows[PlayerFixture::PLAYER_PRIVATE]);
         self::assertArrayNotHasKey(PlayerFixture::PLAYER_WITH_FAVORITES, $rows);
+
+        // Who billed it: only a paid day has somebody
+        self::assertSame('stripe', $this->billedBy(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertNull($this->billedBy(PlayerFixture::PLAYER_REGULAR));
+        self::assertNull($this->billedBy(PlayerFixture::PLAYER_PRIVATE));
+    }
+
+    public function testAStorePurchaseIsBilledByTheStoreAndATestPurchaseByNobody(): void
+    {
+        $this->billThroughStore(PlayerFixture::PLAYER_WITH_STRIPE, 'app_store', 'production');
+        $this->billThroughStore(PlayerFixture::PLAYER_ADMIN, 'google_play', 'sandbox');
+
+        self::assertSame(2, $this->record($this->yesterday));
+
+        self::assertSame('app_store', $this->billedBy(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertTrue($this->rowsOf($this->yesterday)[PlayerFixture::PLAYER_ADMIN]['paid']);
+        self::assertNull($this->billedBy(PlayerFixture::PLAYER_ADMIN));
     }
 
     public function testRunningTwiceWritesNothingMore(): void
@@ -72,6 +89,36 @@ final class RecordMembershipDaysHandlerTest extends KernelTestCase
         $this->record($twoDaysAgo);
 
         self::assertArrayNotHasKey(PlayerFixture::PLAYER_REGULAR, $this->rowsOf($twoDaysAgo));
+    }
+
+    private function billedBy(string $playerId): mixed
+    {
+        return $this->connection->fetchOne(
+            'SELECT billed_by FROM membership_day WHERE day = :day AND player_id = :player',
+            ['day' => $this->yesterday->format('Y-m-d'), 'player' => $playerId],
+        );
+    }
+
+    private function billThroughStore(string $playerId, string $store, string $environment): void
+    {
+        $id = Uuid::uuid7()->toString();
+        $now = $this->yesterday->format('Y-m-d H:i:s');
+
+        $this->connection->insert('store_subscription', [
+            'id' => $id,
+            'player_id' => $playerId,
+            'store' => $store,
+            'store_key' => $id,
+            'environment' => $environment,
+            'product_id' => 'membership',
+            'state' => 'active',
+            'auto_renew' => 'true',
+            'shared_ownership' => 'false',
+            'created_at' => $now,
+            'updated_at' => $now,
+            'last_synced_at' => $now,
+        ]);
+        $this->connection->update('membership', ['store_subscription_id' => $id], ['player_id' => $playerId]);
     }
 
     private function record(DateTimeImmutable $day): int

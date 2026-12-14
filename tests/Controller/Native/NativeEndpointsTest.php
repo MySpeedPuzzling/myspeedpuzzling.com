@@ -366,8 +366,8 @@ final class NativeEndpointsTest extends WebTestCase
         $router = $browser->getContainer()->get(RouterInterface::class);
         $ownProfile = $router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_WITH_STRIPE]);
         self::assertSame($ownProfile, $crawler->filter('[data-testid="native-you-player"]')->attr('href'));
-        // A re-tap of the Me tab here follows that row (F9) - the only re-tap link of the page
-        self::assertSame([$ownProfile], $crawler->filter('a[data-native-tab-retap]')->each(static fn ($link): null|string => $link->attr('href')));
+        // The Me tab always shows this page: a re-tap opens nothing (Jan 2026-12-13, before: the own profile)
+        self::assertCount(0, $crawler->filter('[data-native-tab-retap]'));
         self::assertCount(1, $crawler->filter('[data-testid="native-you-sign-out"]'));
         self::assertGreaterThan(5, $crawler->filter('[data-testid="native-you-account"] a')->count());
         // A tab root: the logo on the left of the top bar

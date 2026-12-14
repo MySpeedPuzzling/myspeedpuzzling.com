@@ -381,10 +381,14 @@
     >
         <div class="lr-bar">
             <div class="lr-bar-row">
-                {# Organisers only (referees - live-results.md "Referees" - get no organiser tools): shown by the controller #}
-                <a class="lr-icon-btn" href="#" hidden data-live-results-target="organiserLink" data-href="{{ path('manage_competition_rounds', {competitionId: competition_placeholder}) }}" aria-label="{{ 'live_results.back_to_rounds'|trans }}" title="{{ 'live_results.back_to_rounds'|trans }}">
-                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                </a>
+                {# Organisers only (referees - live-results.md "Referees" - get no organiser tools): shown by the controller.
+                   Not in the apps: the native Back is right above it (this lean layout has no html.native-app, so
+                   `web-back` would not work here); the same link under the list stays #}
+                {% if is_web() %}
+                    <a class="lr-icon-btn" href="#" hidden data-live-results-target="organiserLink" data-href="{{ path('manage_competition_rounds', {competitionId: competition_placeholder}) }}" aria-label="{{ 'live_results.back_to_rounds'|trans }}" title="{{ 'live_results.back_to_rounds'|trans }}">
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
                 {# The event's rounds come with the state #}
                 <select class="form-select lr-round-select" aria-label="{{ 'live_results.round'|trans }}" data-action="live-results#switchRound" data-live-results-target="roundSelect" disabled>
                     <option value="">{{ 'live_results.page.loading'|trans }}</option>

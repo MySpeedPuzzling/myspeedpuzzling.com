@@ -319,15 +319,15 @@ def build(cid: str, out: Path):
     A = 432
     frac_a = android_frac()
     and_dir = out / "android"
+    and_dir.mkdir(exist_ok=True)
+    # before the layers are drawn: rsvg-convert leaves out an <image> whose file is missing, without an error
+    shutil.copy(out / "logo.svg", and_dir / "logo.svg")
+    shutil.copy(out / "logo-outline.svg", and_dir / "logo-outline.svg")
     raster(tile(spec, A, parts=("ground",)), A, and_dir / "ic_launcher_background.png")
     raster(tile(spec, A, parts=("under", "logo", "over"), frac=frac_a, centre=(AND_CX, AND_CY)), A,
            and_dir / "ic_launcher_foreground.png")
     Pm = Place(A, frac_a, 0.0, AND_CX, AND_CY)
     raster(svg_doc(A, "", Pm.image(href="logo-outline.svg")), A, and_dir / "ic_launcher_monochrome.png")
-    for f in [and_dir / "ic_launcher_background.png", and_dir / "ic_launcher_foreground.png",
-              and_dir / "ic_launcher_monochrome.png"]:
-        shutil.copy(out / "logo.svg", f.parent / "logo.svg")
-        shutil.copy(out / "logo-outline.svg", f.parent / "logo-outline.svg")
     return frac_a
 
 
@@ -338,6 +338,9 @@ def check(out: Path):
         assert im.size == (size, size), (name, im.size)
         assert im.mode == mode, (name, im.mode)
     assert Image.open(out / "play-512.png").getextrema()[3][0] == 255, "play icon must be opaque"
+    for layer in ("foreground", "monochrome"):
+        alpha = Image.open(out / f"android/ic_launcher_{layer}.png").convert("RGBA").getchannel("A")
+        assert alpha.getextrema()[1] == 255, f"the Android {layer} layer has no logo"
 
 
 # --------------------------------------------------------------------------------------------- install

@@ -39,7 +39,7 @@ LAYERS = [
 ]
 WAVES = [(1080, 170, 2500, 0.4), (1520, 210, 3100, 2.1), (2080, 200, 2700, 4.0)]  # height, swing, length, shift
 FIRST = [("#2C3679", "#3E4AA8"), ("#6E85DA", "#7F8DE2"), ("#A9BBF3", "#B3BDF6"), ("#D8E4FF", "#DEE4FF")]  # slide 1: the navy
-FIRST_EDGE = "#F95053"  # its titles mirror slide 2: coral edge on navy, navy edge on coral
+FIRST_EDGE = "#10153D"  # a darker blue: the navy edge of the other slides would vanish on navy
 BARS = [(0, 8), (14, 4), (24, 12), (42, 4), (52, 4), (62, 12), (80, 8), (94, 4), (104, 4), (114, 12), (132, 4), (142, 8),
         (156, 12), (174, 4), (184, 4), (194, 12), (212, 8), (226, 4), (236, 12), (254, 4), (264, 8)]  # x, width
 STORE_LOCALE = {"en": "en-US", "cs": "cs", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja"}

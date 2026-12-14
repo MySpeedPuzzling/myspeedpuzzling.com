@@ -23,6 +23,7 @@ COPIED = [
     "docs/features/mobile-apps/store/captions.json",
     "docs/features/mobile-apps/store/storyboard.md",
     "docs/features/mobile-apps/store/launch-plan.md",
+    "tools/store-assets/slides.json",
 ]
 
 
@@ -99,6 +100,9 @@ class RefreshEndToEnd(RepoCopy):
             if sep:
                 for name, old in p.items():
                     self.assertEqual(0, rn.count_number(line, old, sep), f"old {name} left in captions: {line}")
+        slides = json.loads((self.tmp / COPIED[5]).read_text(encoding="utf-8"))
+        for loc, sep in rn.SEPARATOR.items():
+            self.assertEqual(1, rn.count_number(slides[loc]["8"]["n"], floors["solve_times"], sep), f"slide 8 {loc}")
         # the frame that carries the number got the new one
         self.assertIn(rn.fmt(floors["solve_times"], ","), (self.tmp / COPIED[2]).read_text(encoding="utf-8"))
         self.assertEqual([], rn.verify())

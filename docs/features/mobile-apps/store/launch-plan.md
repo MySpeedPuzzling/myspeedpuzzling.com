@@ -190,5 +190,5 @@ support URL), 2, 5 (four review accounts - releasing.md), 6 (`primary_category.t
 11. **Minimum age** for accounts (privacy-answers.md P5): **decided 2026-12-03** (replacing "none" of 12-02): the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate.
 12. **Report button** on profiles, photos and marketplace listings before the first review (privacy-answers.md P3) -
     build it now, or risk a 1.2 question?
-13. **Name**: "MySpeedPuzzling Jigsaw Tracker" (EN) / localised suffixes (research D §13) - OK to rename the App Store
+13. **Name** - decided 2026-12-14: "MySpeedPuzzling Puzzle Tracker", subtitle "Jigsaw Collection & Timer" (EN). Was: "MySpeedPuzzling Jigsaw Tracker" (EN) / localised suffixes (research D §13) - OK to rename the App Store
     Connect record from plain "MySpeedPuzzling"?

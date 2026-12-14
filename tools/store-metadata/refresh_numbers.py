@@ -62,6 +62,7 @@ def targets() -> list[Path]:
         ROOT / "ios/fastlane/metadata",
         ROOT / "android/fastlane/metadata/android",
         ROOT / "docs/features/mobile-apps/store/captions.json",
+        ROOT / "tools/store-assets/slides.json",
         ROOT / "docs/features/mobile-apps/store/storyboard.md",
         ROOT / "docs/features/mobile-apps/store/launch-plan.md",
     ]
@@ -181,6 +182,20 @@ def update_captions(path: Path, changes: dict[str, tuple[int, int]], write: bool
     return count
 
 
+def update_slides(path: Path, changes: dict[str, tuple[int, int]]) -> int:
+    """The App Store slides: locale -> slide -> texts (tools/store-assets/slides.py)."""
+    data, count = json.loads(path.read_text(encoding="utf-8")), 0
+    for loc, texts in data.items():
+        for slide in texts.values() if loc in SEPARATOR else ():
+            for key in slide:
+                for old, new in changes.values():
+                    slide[key], n = replace_number(slide[key], old, new, SEPARATOR[loc])
+                    count += n
+    if count:
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return count
+
+
 def load_published() -> dict:
     return json.loads(NUMBERS.read_text())
 
@@ -198,6 +213,12 @@ def verify() -> list[str]:
         rel = path.relative_to(ROOT)
         if path.suffix == ".json":
             data = json.loads(path.read_text(encoding="utf-8"))
+            if path.name == "slides.json":
+                for loc in SEPARATOR:
+                    for n, slide in data[loc].items():
+                        groups.setdefault(f"slides.json {n}", {})[loc] = tuple(
+                            count_number(" ".join(slide.values()), v, SEPARATOR[loc]) for v in published.values())
+                continue
             frames = list(data.get("frames", [])) + ([data["feature_graphic"]] if "feature_graphic" in data else [])
             for frame in frames:
                 for loc, entry in frame.get("captions", {}).items():
@@ -293,7 +314,7 @@ def main() -> int:
     total = 0
     for path in target_files():
         if path.suffix == ".json":
-            total += update_captions(path, changes, write=True)
+            total += update_slides(path, changes) if path.name == "slides.json" else update_captions(path, changes, write=True)
             continue
         loc = locale_of(path.relative_to(ROOT))
         seps = [SEPARATOR[loc]] if loc else sorted(set(SEPARATOR.values()))  # review notes: any format

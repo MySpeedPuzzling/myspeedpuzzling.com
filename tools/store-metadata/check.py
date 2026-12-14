@@ -18,10 +18,11 @@ What it checks (docs/features/mobile-apps/research/D-store-marketing.md has the 
   description and Apple's promotional text (ALLOW_MEMBERSHIP / ALLOW_LARGEST)
 - URLs are https; every locale has every file
 - Google Play files have no trailing newline (fastlane supply uploads them as read, research D §11)
-- docs/features/mobile-apps/store/captions.json: screenshot headline/subline lengths in every locale
+- docs/features/mobile-apps/store/captions.json (Google Play): screenshot headline/subline lengths in every locale
+- tools/store-assets/slides.json (App Store): the texts of the ten slides, the same slides in every locale
 - store images that are committed (ios/fastlane/screenshots/<locale>/, android .../<locale>/images/): sizes, no alpha
   where the store refuses it; with --screenshots (the upload workflow's screenshot mode) every locale must have the
-  full set - one image per captions.json frame of that store ("stores", App Store <= 10, Play <= 8) - so an upload
+  full set - App Store: one image per slide of slides.json, Play: one per captions.json frame (<= 8) - so an upload
   never replaces a store set with a partial one
 
 Files are read stripped of surrounding whitespace (fastlane uploads the trimmed text).
@@ -41,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[2]
 IOS = ROOT / "ios/fastlane/metadata"
 ANDROID = ROOT / "android/fastlane/metadata/android"
 CAPTIONS = ROOT / "docs/features/mobile-apps/store/captions.json"
+SLIDES = ROOT / "tools/store-assets/slides.json"
 IOS_SCREENSHOTS = ROOT / "ios/fastlane/screenshots"
 
 IOS_LOCALES = ["en-US", "en-GB", "cs", "de-DE", "es-ES", "fr-FR", "ja"]
@@ -297,6 +299,26 @@ def check_captions() -> list[tuple]:
     return rows
 
 
+def slides() -> dict[str, dict[str, dict]]:
+    """locale -> slide number -> texts of the App Store slides (tools/store-assets/slides.py)."""
+    data = json.loads(SLIDES.read_text(encoding="utf-8"))
+    return {loc: texts for loc, texts in data.items() if not loc.startswith("_")}
+
+
+def check_slides() -> None:
+    """Lengths are slides.py's job (it fits the type and stops on a text that does not fit); here the words."""
+    data = slides()
+    for loc in CAPTION_LOCALES:
+        if loc not in data:
+            errors.append(f"slides/{loc}: missing")
+        elif [(n, sorted(t)) for n, t in data[loc].items()] != [(n, sorted(t)) for n, t in data["en"].items()]:
+            errors.append(f"slides/{loc}: not the same slides and texts as en")
+    for loc, texts in data.items():
+        for n, t in texts.items():
+            # "largest" only on the slide that carries its number (Jan 2026-12-14, research D §14)
+            lint(f"slides/{n}/{loc}", " ".join(t.values()).replace("|", " "), loc, BANNED_IOS, ALLOW_LARGEST if "n" in t else None)
+
+
 # Store images (research D §3, §4; storyboard.md "Sizes"). Apple: the 6.9" iPhone set, no alpha. Play: phone
 # screenshots 1080 x 1920 (sides 320-3840, long side <= 2.3 x short), feature graphic 1024 x 500 without alpha,
 # icon 512 x 512 (32-bit PNG allowed).
@@ -351,7 +373,7 @@ STORE_MAX_FRAMES = {"apple": 10, "play": 8}
 
 
 def frames_for(store: str, data: dict) -> list[dict]:
-    """The frames of one store's set: a frame's "stores" lists the sets that carry it (default: both)."""
+    """The captions.json frames of one store's set: a frame's "stores" lists the sets that carry it (default: both)."""
     return [f for f in data.get("frames", []) if store in f.get("stores", STORE_KEYS)]
 
 
@@ -368,7 +390,7 @@ def check_frame_sets(data: dict) -> None:
 
 def check_images(require: set[str]) -> None:
     data = json.loads(CAPTIONS.read_text(encoding="utf-8")) if CAPTIONS.exists() else {}
-    frames = {store: len(frames_for(store, data)) for store in STORE_KEYS}
+    frames = {"apple": len(slides()["en"]), "play": len(frames_for("play", data))}
     for loc in IOS_LOCALES:
         shots = images_in(IOS_SCREENSHOTS / loc)
         if not shots and loc == "en-GB":
@@ -376,7 +398,7 @@ def check_images(require: set[str]) -> None:
         for shot in shots:
             check_image(f"ios/screenshots/{loc}/{shot.name}", shot, APPLE_SCREENSHOT_SIZES, alpha_ok=False)
         if "apple" in require and len(shots) != frames["apple"]:
-            errors.append(f"ios/screenshots/{loc}: {len(shots)} image(s), the set has {frames['apple']} frames")
+            errors.append(f"ios/screenshots/{loc}: {len(shots)} image(s), the set has {frames['apple']} slides")
         elif len(shots) > 10:
             errors.append(f"ios/screenshots/{loc}: {len(shots)} images, Apple takes at most 10")
     for loc in ANDROID_LOCALES:
@@ -400,6 +422,7 @@ def main() -> int:
                     help="require a full screenshot set in every locale of that store (before uploading them)")
     a = ap.parse_args()
     rows = check_ios() + check_android() + check_captions()
+    check_slides()
     check_images({"apple", "play"} if a.screenshots == "both" else {a.screenshots} if a.screenshots else set())
     width = max((len(f"{r[0]}/{r[1]}/{r[2]}") for r in rows), default=20)
     for store, loc, field, n, limit, unit in rows:

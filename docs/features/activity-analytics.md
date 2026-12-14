@@ -103,11 +103,11 @@ What only the stores know - who downloaded the app without signing in - read dai
 - Columns are found by name, never by position. A missing Google file (404) is a young month; a missing Apple downloads report is a warning, not zero.
 - One store's trouble is logged as a warning and never costs the other's numbers; the next run reads the missed days again. Apple keeps reports 35 days: after a longer outage `--days=35`.
 
-**Setting it up (once, by Jan):**
+**Setting it up (once; done 2026-12-14 except the comparison in step 4):**
 
 1. **Apple, order the reports** (Apple writes none before): workflow *store listings*, `store` app-store, `apple_scope` analytics-reports, `mode` upload. It uses the Admin key the workflow already has; dry-run only says whether they are ordered. The first reports come after 1-2 days.
 2. **Apple, a key for the server:** App Store Connect → Users and Access → Integrations → App Store Connect API → new team key with the role **Sales and Reports** (never the Admin key). On lily `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and, from Infisical, `APP_STORE_CONNECT_PRIVATE_KEY`.
-3. **Google:** Play Console → Users and permissions → the `play-api` service account → account permission "View app information and download bulk reports (read-only)". The bucket: Download reports → Statistics → Copy Cloud Storage URI, the part `pubsite_prod_rev_…` → `GOOGLE_PLAY_REPORTS_BUCKET` on lily. Access may take a day to work.
+3. **Google:** Play Console → Users and permissions → the `play-api` service account → account permission "View app information and download bulk reports (read-only)". The bucket: Download reports → Statistics → Copy Cloud Storage URI, the part `pubsite_prod_…` (older accounts: `pubsite_prod_rev_…`) → `GOOGLE_PLAY_REPORTS_BUCKET` on lily. Access may take a day to work.
 4. Run the command once by hand and compare one day with the consoles: the parsers were written from the stores' documentation, not from a real file.
 
 ## The page (`/admin/apps`)

@@ -68,7 +68,7 @@ opened" in the admin numbers therefore means "the level was revealed".
 | Case (priority order) | Rule | Audience |
 |---|---|---|
 | `xp_launch_reveal` | `XpLaunchRevealRule` | every player with a counted solving time (`PlayerProfile::$hasSolvingTime`), not opted out of XP, once the XP launch switch is on; ignores the pause. Its template is the reveal's first step (`XpLaunchRevealModal` component - its queries run on that one page view only). Opening `/my/xp-reveal` claims the same impression (docs/features/xp-levels/README.md "The launch reveal") |
-| `gift_voucher` | `GiftVoucherAnnouncementRule` | every signed-in player (members too), only 15 Nov - 24 Dec. "Gift a voucher" opens the gift page (`gift_membership`); docs/features/gift-vouchers.md "Announcement modal" |
+| `gift_voucher` | `GiftVoucherAnnouncementRule` | every signed-in player (members too) registered at least 3 days ago, only 15 Nov - 20 Dec. "Gift a voucher" opens the gift page (`gift_membership`); docs/features/gift-vouchers.md "Announcement modal" |
 | `free_trial_offer` | `FreeTrialOfferRule` | players who can start the free trial right now (since 2026-12-02 brand-new accounts too) |
 
 Tests: every fixture player has seen `xp_launch_reveal` long ago (`XpLaunchRevealSeenFixture`), otherwise it would open

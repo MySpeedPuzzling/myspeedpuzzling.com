@@ -17,7 +17,7 @@ use Symfony\Component\Clock\MockClock;
 
 /**
  * The one-time gift voucher announcement modal (docs/features/gift-vouchers.md "Announcement modal"): every signed-in
- * player, only before Christmas, web only, once per player ever.
+ * player registered at least 3 days ago, only until 20 December, web only, once per player ever.
  */
 final class GiftVoucherAnnouncementTest extends WebTestCase
 {
@@ -34,7 +34,7 @@ final class GiftVoucherAnnouncementTest extends WebTestCase
     {
         yield 'a player who is not a member' => [PlayerFixture::PLAYER_REGULAR, self::BEFORE_CHRISTMAS, null, true];
         yield 'a member' => [PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, null, true];
-        yield 'not after Christmas Eve' => [PlayerFixture::PLAYER_WITH_STRIPE, '2026-12-27 12:00:00', null, false];
+        yield 'not after 20 December' => [PlayerFixture::PLAYER_WITH_STRIPE, '2026-12-21 12:00:00', null, false];
         yield 'not before 15 November' => [PlayerFixture::PLAYER_WITH_STRIPE, '2026-11-10 12:00:00', null, false];
         yield 'never in the iOS app' => [PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, NativeChromeTest::ios('button', 'auth-state', 'top-bar'), false];
         yield 'never in the Android app' => [PlayerFixture::PLAYER_WITH_STRIPE, self::BEFORE_CHRISTMAS, NativeChromeTest::android('button', 'auth-state', 'top-bar'), false];
@@ -70,6 +70,27 @@ final class GiftVoucherAnnouncementTest extends WebTestCase
         }
 
         self::assertSame(1, $this->impressions($browser, $player));
+    }
+
+    public function testANewcomerSeesItOnlyAfterThreeDays(): void
+    {
+        $player = PlayerFixture::PLAYER_WITH_STRIPE;
+
+        foreach (['2026-12-12 12:00:01' => 0, '2026-12-12 12:00:00' => 1] as $registeredAt => $expected) {
+            $browser = $this->signedIn($player, self::BEFORE_CHRISTMAS);
+            self::getContainer()->get(Connection::class)->executeStatement(
+                'UPDATE player SET registered_at = :registeredAt WHERE id = :id',
+                ['registeredAt' => $registeredAt, 'id' => $player],
+            );
+
+            $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+            self::assertResponseIsSuccessful();
+            self::assertCount($expected, $crawler->filter(self::MODAL), "Registered {$registeredAt}");
+            // A newcomer's one impression is kept for later
+            self::assertSame($expected, $this->impressions($browser, $player));
+
+            self::ensureKernelShutdown();
+        }
     }
 
     private function signedIn(string $playerId, string $now): KernelBrowser

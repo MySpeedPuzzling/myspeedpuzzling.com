@@ -14,7 +14,7 @@ enum AnnouncementModal: string
     // The XP / levels / achievements launch (docs/features/xp-levels/launch-2026-10.md): one-time, so it goes first
     case XpLaunchReveal = 'xp_launch_reveal';
     // "The perfect gift for a puzzler doesn't exist…" - gift vouchers before Christmas (docs/features/gift-vouchers.md
-    // "Announcement modal"): only until Christmas Eve, so before the free trial offer
+    // "Announcement modal"): only until 20 December, so before the free trial offer
     case GiftVoucher = 'gift_voucher';
     case FreeTrialOffer = 'free_trial_offer';
 

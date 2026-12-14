@@ -93,7 +93,7 @@ So everything below is what the **website** collects through the app - which is 
 | Purchases - Purchase History | **Yes** (store billing shipped, #524) | Yes | App Functionality | The membership is sold in the apps (StoreKit 2 / Play Billing): the server receives and keeps the store's purchase confirmation with the account to grant the membership |
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`; since 2026-12-13 also the app version, the kind of device and from where results were added - same purpose, no device id, no answer changes) and which pushes were opened (`sent_push`, push-notifications.md "Opens", 2026-12-12 - covered by this row, no answer changes) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
-| Search History | **Yes** (S1, since 2026-12-12) | **No** | Analytics | The search-query log (`search_query_log`, `docs/features/search-query-log.md`): the text typed into the site search and the puzzle search, 90 days, no player, session or IP - used to improve the search. GA stays off in the apps (P1) |
+| Search History | **Yes** (S1, since 2026-12-12) | Yes (the server access log) | Analytics, App Functionality | The search-query log (`search_query_log`, `docs/features/search-query-log.md`): the text typed into the site search and the puzzle search, 90 days, no player, session or IP - used to improve the search. GA stays off in the apps (P1) |
 | Diagnostics - Crash Data | **Yes** (C11) | **No** | App Functionality | Sentry SDK in both apps (#708): crash/hang/stuck-screen reports, random installation id, never the account |
 | Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `send_default_pii: true`) |
 | Diagnostics - Other Diagnostic Data | Yes | Yes | App Functionality | Sentry errors with IP and user id; photo-upload/asset beacons to our own Loki |
@@ -241,7 +241,7 @@ on production data or support mail (Jan's call whether the policy names such a p
 
 | # | Store | Row | Set to | Why |
 |---|---|---|---|---|
-| S1 ✱ | Apple | App Privacy → Search History | **Collected: Yes. Purpose: Analytics. Linked to the user: No. Tracking: No** (16 data types) | the search-query log (#772, live 2026-12-12) keeps the typed text 90 days; Apple exempts only what is dropped once the request is served |
+| S1 ✱ | Apple | App Privacy → Search History | **Collected: Yes. Purposes: Analytics, App Functionality. Linked to the user: Yes. Tracking: No** (16 data types) - **published 2026-12-14** | the search-query log (#772, live 2026-12-12) keeps the typed text 90 days; Apple exempts only what is dropped once the request is served |
 | S1 ✱ | Google | Data safety → App activity → In-app search history | **Collected: Yes, Shared: No, Ephemeral: No, Required, Analytics** | as above |
 | S2 | both | Product Interaction / App interactions | no change | push opens (`sent_push`, #792) are covered by the row |
 | S3 | both | Purchase History | no change | gift vouchers are bought on the website only, linked to the buyer's account like the membership |
@@ -259,3 +259,6 @@ Data safety definitions:
 - Model copies: the snapshot job keeps 14 daily and 12 monthly copies, so "at most 12 months" is true.
 - WJPF (section 11): the bulk sync last ran 2026-08-09..11, before the apps. **Do not run it again for everybody**: Apple
   5.1.2(i) wants explicit permission before personal data goes to a third party. The Connect button asks first and is fine.
+- Search History is declared **linked**, not "not linked" as first written: our search log is anonymous, but the access log
+  of the server keeps the page address (with `?search=`) next to the IP address for up to 30 days (security).
+- App Store Connect, same day: DAC7 answered "No" (no personal services); age rating complete (13+, Shared Location No).

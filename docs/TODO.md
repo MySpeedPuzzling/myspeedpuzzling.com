@@ -36,6 +36,9 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Apps - memory, idle cost and the live stream (`docs/features/mobile-apps/performance.md`, 2026-12-12)
 
+- [ ] Events page (`/events`) in the Android app: parts of the list stay blank or are drawn twice after a jump far down (seen 2026-12-14 on the
+  emulator, WebView 133; logcat "tile memory limits exceeded, some content may not draw", the page itself is correct). Check on a real phone;
+  suspects: one drawing layer per row in a list of hundreds (`_event-parts.scss`), the blur in `_events-page.scss`.
 - [ ] Pause the live stream in hidden tabs (4 of 5 WebViews keep a Mercure connection and its ~40 s heartbeat) - only
   with a replay of what was missed (`lastEventID` on reopen; check that the production hub keeps history) or a refresh
   of every page with a live part when shown again (the chat page is not refreshed today)

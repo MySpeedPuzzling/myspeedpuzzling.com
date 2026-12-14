@@ -31,6 +31,7 @@ FROM (
     SELECT 1
     FROM puzzle_solving_time
     WHERE puzzle_solving_time.player_id = :playerId
+        AND puzzle_solving_time.suspicious = false
         AND {$countsAsSolve}
     LIMIT :atLeast
 ) solves

@@ -17416,7 +17416,7 @@ event_wizard:
         same_tables: "Same table for a whole championship: once participants are in, open the seating of a later round and choose \"Same tables as\" an earlier one."
         series: "Part of one of your series?"
         series_none: "No, it stands on its own"
-        series_help: "It becomes one of the series' dates and is public when the series is."
+        series_help: "If you choose one, the event becomes one of its dates and is public when the series is."
         series_gone: "You can no longer add dates to this series. Choose another one."
         flash_series_not_public: "Added to the series. It will be public once the series is."
     get_ready:

@@ -17166,7 +17166,7 @@ event_wizard:
         same_tables: "La même table pour tout un championnat : une fois les participants inscrits, ouvrez le placement d'une manche suivante et choisissez « Les mêmes tables que » une manche précédente."
         series: "Fait-il partie de l'une de vos séries ?"
         series_none: "Non, il est indépendant"
-        series_help: "Il devient l'une des dates de la série et il est public quand la série l'est."
+        series_help: "Si vous en choisissez une, l'événement devient l'une de ses dates et il est public quand la série l'est."
         series_gone: "Vous ne pouvez plus ajouter de dates à cette série. Choisissez-en une autre."
         flash_series_not_public: "Ajouté à la série. Il sera public dès que la série le sera."
     get_ready:

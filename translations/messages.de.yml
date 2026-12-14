@@ -17170,7 +17170,7 @@ event_wizard:
         same_tables: "Derselbe Tisch für eine ganze Meisterschaft: Sobald die Teilnehmenden eingetragen sind, öffne die Sitzordnung einer späteren Runde und wähle „Dieselben Tische wie“ eine frühere."
         series: "Gehört sie zu einer Ihrer Serien?"
         series_none: "Nein, sie steht für sich"
-        series_help: "Sie wird ein Termin der Serie und ist öffentlich, sobald die Serie es ist."
+        series_help: "Wenn Sie eine auswählen, wird die Veranstaltung ein Termin dieser Serie und ist öffentlich, sobald die Serie es ist."
         series_gone: "Sie können dieser Serie keine Termine mehr hinzufügen. Wählen Sie eine andere."
         flash_series_not_public: "Zur Serie hinzugefügt. Öffentlich, sobald die Serie öffentlich ist."
     get_ready:

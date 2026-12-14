@@ -17173,7 +17173,7 @@ event_wizard:
         same_tables: "La misma mesa durante todo un campeonato: cuando estén los participantes, abre la asignación de mesas de una ronda posterior y elige «Las mismas mesas que» una anterior."
         series: "¿Forma parte de una de tus series?"
         series_none: "No, es independiente"
-        series_help: "Se convierte en una de las fechas de la serie y es público cuando lo es la serie."
+        series_help: "Si eliges una, el evento se convierte en una de sus fechas y es público cuando lo es la serie."
         series_gone: "Ya no puedes añadir fechas a esta serie. Elige otra."
         flash_series_not_public: "Añadido a la serie. Será público cuando lo sea la serie."
     get_ready:

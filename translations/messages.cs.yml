@@ -17168,7 +17168,7 @@ event_wizard:
         same_tables: "Stejný stůl po celý šampionát: až budou přihlášení účastníci, otevřete rozsazení pozdějšího kola a zvolte „Stejné stoly jako“ v dřívějším kole."
         series: "Patří do některé z vašich sérií?"
         series_none: "Ne, je samostatná"
-        series_help: "Stane se jedním z termínů série a bude veřejná, když je veřejná série."
+        series_help: "Když sérii vyberete, událost se stane jedním z jejích termínů a bude veřejná, když je veřejná série."
         series_gone: "Do této série už termíny přidávat nemůžete. Vyberte jinou."
         flash_series_not_public: "Přidáno do série. Veřejná bude, jakmile bude veřejná série."
     get_ready:

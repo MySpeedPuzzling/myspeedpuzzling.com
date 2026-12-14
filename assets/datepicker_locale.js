@@ -214,8 +214,9 @@ export function fitDeviceInput(instance) {
 /**
  * An optional field (not `required`) can be emptied again: a small × after the day our calendar shows (flatpickr's
  * inputs are read-only, a click on the chosen day keeps it). Not on a phone - the device's picker has its own Clear /
- * Reset - nor for many days at once. Inside an `.input-group` it is the group's last button, elsewhere it sits over
- * the input's end in a `.date-picker-box`. `clear()` fires change + input on the field (Live models, forms' scripts).
+ * Reset - nor for many days at once. A field with its own icon at the end (`pe-5` + an `i.position-absolute.end-0` next
+ * to it) keeps the icon and gets the × just before it, never over it. Else inside an `.input-group` it is the group's
+ * last button, elsewhere it sits over the input's end in a `.date-picker-box`. `clear()` fires change + input on the field (Live models, forms' scripts).
  * Kept on the instance as `datePickerClear` (the apps' refresh keeps what belongs to a living field) and taken away
  * with it on destroy.
  */
@@ -235,8 +236,13 @@ export function addClearButton(instance, label, doc = globalThis.document) {
     button.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
 
     let box = null;
+    const hasEndIcon = [...(shown.parentElement?.children ?? [])]
+        .some((sibling) => sibling.matches('i.position-absolute.end-0'));
 
-    if (shown.parentElement?.classList.contains('input-group')) {
+    if (hasEndIcon) {
+        button.classList.add('date-picker-clear--before-icon');
+        shown.after(button);
+    } else if (shown.parentElement?.classList.contains('input-group')) {
         button.classList.add('btn', 'btn-outline-secondary');
         shown.after(button);
     } else {

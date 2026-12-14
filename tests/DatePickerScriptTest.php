@@ -216,13 +216,17 @@ final class DatePickerScriptTest extends TestCase
             // A field without a <label for>: nothing to retarget
             ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y'], 'value' => '05.10.2026', 'label' => false],
         ], $zone);
-        [$optionalDesktop, $optionalInGroup, $optionalPhone] = $this->runDevices([
+        [$optionalDesktop, $optionalInGroup, $optionalPhone, $iconInGroup, $timeWithIcon, $iconInPlainBox] = $this->runDevices([
             // An optional range bound on a desktop: × empties it (flatpickr's inputs are read-only)
             ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['altInput' => true, 'dateFormat' => 'Y-m-d'], 'value' => '2026-03-01', 'required' => false],
             // The profile's filter: no second input, inside an input group
             ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['dateFormat' => 'd.m.Y'], 'value' => '', 'required' => false, 'group' => true, 'setDate' => ['05.10.2026', 'd.m.Y']],
             // A phone: the device's picker has its own Clear
             ['userAgent' => 'phone', 'touchFirst' => true, 'options' => ['altInput' => true, 'dateFormat' => 'Y-m-d'], 'value' => '2026-03-01', 'required' => false],
+            // An event's date, a round's start time, "Don't show this result yet": the field draws its own icon at the end
+            ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y'], 'value' => '18.01.2027', 'required' => false, 'group' => true, 'icon' => true],
+            ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['noCalendar' => true, 'enableTime' => true, 'time_24hr' => true, 'dateFormat' => 'H:i'], 'value' => '18:45', 'required' => false, 'group' => true, 'icon' => true],
+            ['userAgent' => 'desktop', 'touchFirst' => false, 'options' => ['altInput' => true, 'dateFormat' => 'd.m.Y'], 'value' => '18.01.2027', 'required' => false, 'group' => 'position-relative', 'icon' => true],
         ], $zone);
 
         self::assertTrue($optionalDesktop['hasClear']);
@@ -238,6 +242,17 @@ final class DatePickerScriptTest extends TestCase
         self::assertFalse($optionalInGroup['clearInBox'] ?? null);
         self::assertStringContainsString('btn', (string) ($optionalInGroup['clearClasses'] ?? ''));
         self::assertSame('', $optionalInGroup['afterClear'] ?? null);
+        self::assertStringNotContainsString('before-icon', (string) ($optionalInGroup['clearClasses'] ?? ''));
+
+        // The × stands before the field's own icon, never over it (reported 2026-12-13)
+        foreach ([$iconInGroup, $timeWithIcon, $iconInPlainBox] as $withIcon) {
+            self::assertSame('date-picker-clear date-picker-clear--before-icon', $withIcon['clearClasses'] ?? null);
+            self::assertFalse($withIcon['clearInBox'] ?? null);
+            self::assertTrue($withIcon['clearAfterShown'] ?? null, 'the style that keeps the text clear of the × needs it right after the shown input');
+            self::assertSame('', $withIcon['afterClear'] ?? null);
+            self::assertFalse($withIcon['clearShownAfterClear'] ?? null);
+            self::assertSame(0, $withIcon['leftAfterDestroy']);
+        }
 
         self::assertFalse($optionalPhone['hasClear']);
         // A required field gets none
@@ -304,11 +319,11 @@ final class DatePickerScriptTest extends TestCase
 
     /**
      * @param list<array<string, mixed>> $devices
-     * @return list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}>
+     * @return list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, clearAfterShown?: bool, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}>
      */
     private function runDevices(array $devices, string $zone): array
     {
-        /** @var list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}> $results */
+        /** @var list<array{hasClear: bool, leftAfterDestroy: int, clearShownAtStart?: bool, clearInBox?: bool, clearClasses?: string, clearAfterShown?: bool, afterClear?: string, clearShownAfterClear?: bool, native: bool, nativeType: null|string, nativeValue: null|string, nativeMin: null|string, nativeMax: null|string, nativeRequired: null|bool, nativeTabindex: null|string, nativeIsField: null|bool, labelFor: null|string, nativeId: null|string, fieldType: string, value: string, fired: list<string>, afterNative?: string, afterSetDate?: string, nativeAfterSetDate?: null|string}> $results */
         $results = $this->runInNodeRaw(['devices' => $devices], $zone)['devices'] ?? [];
 
         return $results;

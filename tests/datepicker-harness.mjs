@@ -128,7 +128,7 @@ const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537
 // One field on a device: `userAgent` (phone / desktop) and `touchFirst` (what isTouchFirst() said), built like
 // datepicker_controller.js does. Then what the player does on the device's own input (`nativeValue`, its change event)
 // or a script's setDate (`setDate`: [value, format]) - with what the form's field holds and which events it fired.
-function device({ userAgent, touchFirst, options, value, nativeValue, setDate, label = true, required = true, group = false }) {
+function device({ userAgent, touchFirst, options, value, nativeValue, setDate, label = true, required = true, group = false, icon = false }) {
     const dom = setupDom('en');
     const doc = dom.window.document;
     Object.defineProperty(globalThis, 'navigator', { value: { userAgent: userAgent === 'phone' ? PHONE : DESKTOP, language: 'en-GB' }, configurable: true, writable: true });
@@ -139,9 +139,13 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
 
     if (group) {
         const wrapper = doc.createElement('div');
-        wrapper.className = 'input-group';
+        wrapper.className = group === true ? 'input-group' : group;
         doc.querySelector('input').before(wrapper);
         wrapper.append(doc.querySelector('input'));
+
+        if (icon) {
+            wrapper.insertAdjacentHTML('beforeend', '<i class="ci-calendar position-absolute top-50 end-0 translate-middle-y me-3"></i>');
+        }
     }
 
     const flatpickr = require('flatpickr');
@@ -194,6 +198,7 @@ function device({ userAgent, touchFirst, options, value, nativeValue, setDate, l
         result.clearShownAtStart = !clear.button.hidden;
         result.clearInBox = clear.box !== null && clear.box.contains(instance.altInput ?? element);
         result.clearClasses = clear.button.className;
+        result.clearAfterShown = clear.button.previousElementSibling === (instance.altInput ?? element);
         clear.button.click();
         result.afterClear = element.value;
         result.clearShownAfterClear = !clear.button.hidden;

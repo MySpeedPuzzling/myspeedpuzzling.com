@@ -45,7 +45,7 @@ final class AppStatisticsController extends AbstractController
 
         $to = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->setTime(0, 0);
         $from = $to->modify(sprintf('-%d days', $days - 1));
-        $launchDay = $this->appLaunch->isPublic() ? $this->appLaunch->day() : null;
+        $launchDay = $this->appLaunch->firstDay();
 
         if ($launchDay !== null && $launchDay > $from) {
             $from = $launchDay;

@@ -226,13 +226,13 @@ Or paste the texts into App Store Connect / Play Console - the files in the repo
   `APP_REVIEW_DEMO_PASSWORD` (the **expired** account `app-review-expired@` of releasing.md "Store review demo accounts" -
   App Review must reach the paywall, which the lifetime account never sees; changed 2026-12-07) so the version upload
   also fills App Review details.
-- **Google Play** (inert until done - the job then only prints a notice): a Google Cloud service account for CI with a
+- **Google Play** (without a key the job fails): a Google Cloud service account for CI with a
   JSON key, invited in Play Console → Users and permissions with access to the app and the permission to **edit the
   store listing** ("Manage store presence") - the billing runbook's `play-api` account (research H, step 6) only gets
   financial and order permissions, so either add the listing permission to it or (better, least privilege) make a
-  separate CI account. Store its JSON as **`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`** in the `play` environment. Note: the
-  bundle upload in `android.yml` reads `PLAY_SERVICE_ACCOUNT_JSON`; one CI account with release + store presence rights
-  can serve both (the same JSON under both names, or rename one). The Play API also needs the app record and the first,
+  separate CI account. Store its JSON as **`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`** in the `play` environment. Without it the
+  workflow uses `PLAY_SERVICE_ACCOUNT_JSON`, the account `android.yml` uploads the bundles with (since 2026-12-14) - it
+  then needs the store presence permission too. The Play API also needs the app record and the first,
   hand-uploaded bundle (releasing.md).
 - Tools: `tools/store-metadata/Gemfile` + `Gemfile.lock` (fastlane 2.242.0; update with `bundle update fastlane` there,
   read its changelog first), `ruby/setup-ruby` pinned to a commit in the workflow.

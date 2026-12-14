@@ -649,10 +649,10 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
 - **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
 
-## The apps are public (`APPS_PUBLIC_SINCE`)
+## The apps are public (`APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID`)
 
-**Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `apps_are_public()` (footer link, the two buttons on the Puzzle Tracker App page - web only), the start of every period on `/admin/apps`.
-**Value:** the UTC day (`Y-m-d`) both apps became public; empty, invalid or in the future = not public. **Set it on launch day** on lily (`docs/features/mobile-apps/store/launch-plan.md`).
+**Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `ios_app_is_public()` / `android_app_is_public()` (footer link, the buttons on the Puzzle Tracker App page, "The Android app is coming soon" there while only iOS is out - web only), the start of every period on `/admin/apps` (the earlier of the two days).
+**Value:** the UTC day (`Y-m-d`) that app became public in its store; empty, invalid or in the future = not public, nothing links to that store. **Set each on its own launch day** on lily, once the store page answers (`docs/features/mobile-apps/store/launch-plan.md`).
 **Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
 
 ## Store numbers (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_REPORTS_BUCKET`, `APP_STORE_PROVIDER_TOKEN`)

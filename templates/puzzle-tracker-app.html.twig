@@ -41,10 +41,16 @@
                             {{ 'puzzle_tracker_app.hero.cta_features'|trans }}
                         </a>
                     </div>
-                    {% if apps_are_public() and is_web() %}
+                    {% if is_web() and (ios_app_is_public() or android_app_is_public()) %}
                         <div class="d-flex flex-wrap gap-3 mb-4">
-                            <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'ios'}) }}" class="btn btn-dark"><i class="bi bi-apple me-1"></i> {{ 'puzzle_tracker_app.hero.ios_app'|trans }}</a>
-                            <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'android'}) }}" class="btn btn-dark"><i class="bi bi-google-play me-1"></i> {{ 'puzzle_tracker_app.hero.android_app'|trans }}</a>
+                            {% if ios_app_is_public() %}
+                                <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'ios'}) }}" class="btn btn-dark"><i class="bi bi-apple me-1"></i> {{ 'puzzle_tracker_app.hero.ios_app'|trans }}</a>
+                            {% endif %}
+                            {% if android_app_is_public() %}
+                                <a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'app_page', store: 'android'}) }}" class="btn btn-dark"><i class="bi bi-google-play me-1"></i> {{ 'puzzle_tracker_app.hero.android_app'|trans }}</a>
+                            {% else %}
+                                <span class="align-self-center text-muted"><i class="bi bi-google-play me-1"></i> {{ 'puzzle_tracker_app.hero.android_soon'|trans }}</span>
+                            {% endif %}
                         </div>
                     {% endif %}
                     <div class="d-flex flex-wrap gap-4 text-muted small">

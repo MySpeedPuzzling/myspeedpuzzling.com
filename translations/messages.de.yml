@@ -4513,6 +4513,7 @@ puzzle_tracker_app:
         cta_features: "Funktionen ansehen"
         ios_app: "iPhone-App"
         android_app: "Android-App"
+        android_soon: "Die Android-App kommt bald"
         trust_free: "Kostenlos"
         trust_community: "Aktive Community"
         trust_platforms: "Funktioniert auf jedem Gerät"

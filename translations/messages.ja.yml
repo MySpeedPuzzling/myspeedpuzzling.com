@@ -4503,6 +4503,7 @@ puzzle_tracker_app:
         cta_features: "機能を見る"
         ios_app: "iPhoneアプリ"
         android_app: "Androidアプリ"
+        android_soon: "Androidアプリも近日公開"
         trust_free: "無料"
         trust_community: "活発なコミュニティ"
         trust_platforms: "あらゆるデバイスで動作"

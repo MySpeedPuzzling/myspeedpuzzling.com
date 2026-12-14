@@ -211,9 +211,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(EVENT_DAY_HINT)', '1');
     $parameters->set('eventDayHint', '%env(bool:EVENT_DAY_HINT)%');
 
-    // The day both apps became public in the stores (docs/features/feature_flags.md): Y-m-d, empty = not yet - /get-app and
-    // the links to it stay off, the app statistics show the test period. Defaults here: the footer reads it on every page
-    $parameters->set('env(APPS_PUBLIC_SINCE)', '');
+    // The day each app became public in its store (docs/features/feature_flags.md): Y-m-d, empty = not yet - nothing links
+    // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
+    $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');
+    $parameters->set('env(APP_PUBLIC_SINCE_ANDROID)', '');
     $parameters->set('env(APP_STORE_PROVIDER_TOKEN)', '');
 
     // The stores' daily numbers (docs/features/activity-analytics.md "Store numbers"): empty = that store is not read
@@ -683,7 +684,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$serviceAccountJson', '%env(string:GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)%');
 
     $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch::class)
-        ->arg('$appsPublicSince', '%env(trim:string:APPS_PUBLIC_SINCE)%');
+        ->arg('$iosPublicSince', '%env(trim:string:APP_PUBLIC_SINCE_IOS)%')
+        ->arg('$androidPublicSince', '%env(trim:string:APP_PUBLIC_SINCE_ANDROID)%');
 
     $services->set(\SpeedPuzzling\Web\Services\AppAnalytics\AppStoreReports::class)
         ->arg('$httpClient', service('store_billing.http_client'))

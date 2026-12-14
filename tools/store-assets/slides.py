@@ -191,17 +191,17 @@ p{{font-weight:500;line-height:1.25;margin-top:42px;text-wrap:balance;{'word-bre
 .b .m{{background:{NAVY};color:#fff;display:flex;flex-direction:column;justify-content:center}}.m p{{font-size:{38 if self.ja else 41}px;line-height:1.32;margin:0;text-shadow:none;text-wrap:wrap}}.m h3{{margin:24px 0 0}}"""
 
 
-def contrast(bg: Path, n: int) -> float:
+def contrast(bg: Path, n: int, box: tuple[int, int, int, int] | None = None) -> float:
     """Lowest contrast of white text on the bare background behind the headline and the small line."""
-    q = np.asarray(Image.open(bg).convert("RGB").crop((60, 110, 1260, 360 if n == 3 else 760))) / 255
+    q = np.asarray(Image.open(bg).convert("RGB").crop(box or (60, 110, 1260, 360 if n == 3 else 760))) / 255
     lum = np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
     return float((1.05 / (lum + .05)).min())
 
 
-def complete(slide: Path, bg: Path) -> bool:
+def complete(slide: Path, bg: Path, top: int = 2200) -> bool:
     """Headless Chrome now and then leaves a blank strip at the bottom: the free outer edge must equal the background."""
     a, b = (np.asarray(Image.open(p).convert("RGB")).astype(int) for p in (slide, bg))
-    return any(np.abs(a[2200:, x] - b[2200:, x]).max() < 12 for x in (4, W - 5))
+    return any(np.abs(a[top:, x] - b[top:, x]).max() < 12 for x in (4, W - 5))
 
 
 def main() -> None:

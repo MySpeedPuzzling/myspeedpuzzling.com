@@ -28,7 +28,7 @@ redrawn, simplified or recoloured - Jan, 2026-12-02). Candidates (`CANDIDATES`) 
 dashes make the left side long but light). Dark appearance = the same logo, ground darkened (+ a light halo so the
 navy outlines read); tinted = the logo in grayscale (the system multiplies it by the user's tint); Android monochrome =
 the logo's own navy line art (class `fil2` of the SVG). `icon/mark.py` (the redrawn mark of the rejected round 1)
-only supplies the decorative jigsaw pieces of the screenshot and feature-graphic backgrounds now.
+is no longer used by the store pictures.
 
 ```sh
 $PY -B tools/store-assets/icon/build_icons.py --out <lab>/icons       # all candidates
@@ -51,13 +51,6 @@ page; dark: deep navy with a light halo behind the logo), no text. Writes an iOS
 The installed light ground can differ from the candidate's lab tint (`LIGHT_GROUND`): white for `prism` on both
 platforms (Jan 2026-12-04), the same white as the apps' surfaces.
 
-## Play feature graphic - `feature/build_feature.py`
-
-1024 x 500 RGB from `captions.json` `feature_graphic`, all six locales. Variants: `mascot` (Jan's lead pick),
-`mascot-bold`, `mascot-trail` (refinements), `mark` and `night` (the exact logo + the line). Mark and
-text stay in the centre 80 %, nothing in the bottom-left corner (Play's video button), no badges or prices.
-Output: `out/feature/<variant>/<store-locale>.png`.
-
 ## App Store slides - `slides.py`
 
 The ten App Store screenshots (Jan, 2026-12-14; why and what was rejected: storyboard.md "App Store slides"). Texts in
@@ -75,72 +68,30 @@ statistics), `board` (puzzle detail: chart + leaderboard), `cmp-d` and `cmp-f` (
 the **sandbox**: made-up people). `<lab>/cap/board.json` = the leaderboard tile's three rows (real names stay out of the
 repo). The script checks the titles' contrast (3:1), that every text fits and that Chrome left no blank strip.
 
-## Google Play screenshots - `screens/compose.py`
+## Google Play pictures and banner - `play.py`
 
-Raw captures + captions -> store frames: a soft brand-tint background, big headline + subline and the capture.
-Every frame of a (store, locale) set shares one layout decided from all of its captions (`SetLayout`): the biggest
-headline size at which every caption fits two lines, one caption block height (bottom-anchored on the device, a
-fixed gap) and one device position - the set reads as one family side by side. `--layout framed` (default: the
-whole generic drawn phone, tab bar visible), `bleed` (bigger device running off the bottom), `tight` (no device
-frame, a rounded card); `--no-subline` for headline-only sets; themes `coral` (default), `indigo`, `navy`.
-
-| Store | Size | Captures used |
-|---|---|---|
-| App Store (iPhone 6.9", required) | 1320 x 2868 | `captures/ios/<locale>/<frame-id>.png` |
-| Google Play phone | 1080 x 1920 (9:16; Play allows at most 2:1, so a raw 1080 x 2400 capture is never uploaded as is) | `captures/android/<locale>/<frame-id>.png` |
+The eight pictures (1080 x 1920) and the banner (1024 x 500) in the look of the slides, which it reuses; what differs and why:
+storyboard.md "Google Play set". Texts in `captions.json`.
 
 ```sh
-$PY -B tools/store-assets/screens/compose.py                         # everything that has a capture
-$PY -B tools/store-assets/screens/compose.py --locales en ja --stores appstore
+$PY tools/store-assets/play.py --captures <lab>/cap-android --out <lab>/out-play             # 48 PNGs + 6 banners
+$PY tools/store-assets/play.py --captures <lab>/cap-android --out <lab>/out-play --install   # also into android/fastlane
+$PY tools/store-assets/play.py --out <lab>/out-play --install                                # only the banners
 ```
 
-Output: `out/screens/{appstore,play}/<store-locale>/<frame-id>.png` (fastlane `deliver` / `supply` locale names).
-Frame ids and order come from `captions.json`. Optional `screens/frames.json`:
-`{"07-leaderboards": {"highlight": [[x, y, w, h]], "mask": [[x, y, w, h]]}}` (capture pixels): `highlight` draws a
-soft coral outline (e.g. around the player's own row), `mask` blurs a region (rows of players without consent).
-Two more extras float over the device: `callout` = `[{"crop": [x, y, w, h], "width": fw}]` lifts a piece of the
-capture out as a magnified card centred on its own place on the device (a chart that must read at store size; it follows
-the set's device position, `"shift": [dx, dy]` nudges it off a line of text it would cut), `overlay` =
-`[{"src": "img.png", "at": [cx, cy], "width": fw, "rotate": deg}]` places an image (path relative to the extras file),
-e.g. a scanner viewfinder over the result screen; `at`, `shift` and `width` are fractions of the frame.
+It stops on a capture of another size, text over 20 % of the picture, white text under 3:1 and a blank strip.
 
-### Captures
+## Captures
 
-Real screens from a **release build pointed at a prod-env server** - production, or sandbox for made-up players (the
-storyboard's rule) - never local dev: the dev server adds the Symfony debug toolbar. Whoever captures writes
-`captures/<ios|android>/capture.json` = `{"base_url": "https://sandbox.myspeedpuzzling.com", "build": "release"}`;
-`compose.py` refuses a missing file, a non-release build or a local/http base URL, and (backstop) any capture that
-shows the toolbar band (`--no-pixel-guard` if a dark full-width screen trips it). `--placeholder` (lab runs only)
-skips both and stamps PLACEHOLDER on every frame.
-Capture as the consenting hero accounts (storyboard "Real people only with consent"), in each locale, with the native
-tab bar visible. Members-only screens are allowed; `--members-mark` adds a localized "Membership" pill to the frames
-marked `"members_only"` in captions.json.
+Never committed. Real screens from a **release build** on production, or on the sandbox for made-up people, as the hero accounts
+(storyboard "Rules for every picture"), in each locale. Never local dev: it adds the Symfony debug toolbar.
 
-### Drafts from local real data (`--draft`)
-
-For Jan's review before the release builds exist: a local **prod-mode** server (no Symfony toolbar) on the dev
-database copy, a Release build of the app pointed at it, and
-
-```sh
-$PY -B tools/store-assets/screens/compose.py --draft --captures <lab>/captures --extras <lab>/frames.json \
-    --theme prism --layout framed --members-mark --stores appstore --locales en cs
-```
-
-`--draft` skips the capture.json source guard only (the pixel guard against the debug toolbar stays on), stamps a
-small "DRAFT - local data" mark on every frame and writes to `out/screens-draft/` unless `--out` is given. `mask`
-rectangles in the extras file blur rows of players who have not consented. Never upload a draft.
-
-- **iOS** - iPhone 6.9" simulator (1320 x 2868 screenshots), Release configuration (base URL = production; for
-  sandbox pass `MSP_BASE_URL=https:/$()/sandbox.myspeedpuzzling.com` to `xcodebuild`). Clean status bar:
+- **iOS** - the 6.9" simulator (1320 x 2868). Clean status bar:
   `xcrun simctl status_bar booted override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100`.
-  Language: `xcrun simctl spawn booted defaults write -g AppleLanguages '(ja)'` + restart the app.
-  Shot: `xcrun simctl io booted screenshot tools/store-assets/captures/ios/ja/03-leaderboards.png`.
-- **Android** - a 1080-wide phone emulator, release variant (`-Pmsp.releaseBaseUrl=https://sandbox.myspeedpuzzling.com`
-  for sandbox). Demo-mode status bar: `adb shell settings put global sysui_demo_allowed 1`, then
-  `adb shell am broadcast -a com.android.systemui.demo -e command enter`, `... -e command clock -e hhmm 0941`,
-  `... -e command battery -e level 100 -e plugged false`, `... -e command network -e wifi show -e level 4`,
-  `... -e command notifications -e visible false`. Language: `adb shell cmd locale set-app-locales com.myspeedpuzzling.app --locales ja`.
-  Shot: `adb exec-out screencap -p > tools/store-assets/captures/android/ja/03-leaderboards.png`.
+  Language: launch with `-AppleLanguages "(ja)"`. Shot: `xcrun simctl io booted screenshot <file>`.
+- **Android** - an emulator of 1080 x 2400 (the status bar is cut off by `play.py`), release variant (`-Pmsp.releaseBaseUrl=https://sandbox.myspeedpuzzling.com`
+  for the sandbox). Language: `adb shell cmd locale set-app-locales com.myspeedpuzzling.app --locales ja`.
+  Shot: `adb exec-out screencap -p > <file>`.
 
 `captures/` and `out/` are gitignored; the chosen final store images are committed where the upload tooling reads them
 (`ios/fastlane/screenshots/<locale>/`, `android/fastlane/metadata/android/<locale>/images/` - install commands and

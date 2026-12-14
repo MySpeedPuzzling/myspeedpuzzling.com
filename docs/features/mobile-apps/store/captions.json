@@ -1,129 +1,129 @@
 {
-  "_about": "Screenshot captions for Google Play, in conversion order (at most 8; their ids keep the numbers of the former ten-frame set). The App Store set has its own slides since 2026-12-14: tools/store-assets/slides.json. Storyboard and designer notes: storyboard.md. Checked by tools/store-metadata/check.py (headline aim <= 28 chars, subline <= 60). Numbers (solve times, puzzles) are rounded-down floors kept true by tools/store-metadata/refresh_numbers.py - never type them by hand. Exception: frame 1's puzzler count is the solo puzzler count of the puzzle on the screen, taken from the final production capture (the caption must match the screen; refresh_numbers.py does not touch it). No 'Membership' pill on the frames (Jan, round 4). 'members_only': the frame's hero feature needs a membership; the listing description names it (Apple 2.3.2). Locale codes are the site's; map to store folders: en=en-US (+ en-GB on iOS), cs=cs/cs-CZ, de=de-DE, es=es-ES, fr=fr-FR, ja=ja/ja-JP.",
+  "_about": "Texts of the eight Google Play pictures and the banner (feature graphic), drawn by tools/store-assets/play.py. 'headline' lines are split by |; pictures 1 and 2 read as one sentence. 'capture' = the file name of the Android screen. The App Store has its own slides: tools/store-assets/slides.json. Why they differ: storyboard.md \"Google Play set\". Checked by tools/store-metadata/check.py; numbers are rounded-down floors kept true by refresh_numbers.py - never type them by hand. Never 'largest' here: Play bans ranking claims in pictures.",
   "frames": [
     {
-      "id": "01-track",
+      "id": "01-everything",
       "stores": ["play"],
-      "screen": "Puzzle detail of a well-known landscape puzzle as the hero sees it: solo stats with her best time, the time-distribution chart with 'You' in the middle of the pack (members; lifted out as a callout); leaderboard rows below the fold",
-      "members_only": true,
+      "capture": "year",
+      "screen": "Statistics of one year",
       "captions": {
-        "en": {"headline": "Track every puzzle you finish", "subline": "See where your time lands among 1,151 puzzlers"},
-        "cs": {"headline": "Zapisuj každé složené puzzle", "subline": "Uvidíš, kde je tvůj čas mezi 1 151 puzzlery"},
-        "de": {"headline": "Erfasse jedes gelegte Puzzle", "subline": "Sieh, wo deine Zeit unter 1.151 Puzzlern liegt"},
-        "es": {"headline": "Registra todos tus puzzles", "subline": "Mira dónde queda tu tiempo entre 1.151 puzzleros"},
-        "fr": {"headline": "Suivez chaque puzzle terminé", "subline": "Voyez où se situe votre temps parmi 1 151 puzzleurs"},
-        "ja": {"headline": "完成したパズルをすべて記録", "subline": "1,151人のパズラーの中で、自分のタイムの位置がわかる"}
+        "en": {"headline": "Everything|for puzzlers", "subline": "Collection, wish list, lending, statistics"},
+        "cs": {"headline": "Vše pro|puzzlery", "subline": "Sbírka, seznam přání, půjčování, statistiky"},
+        "de": {"headline": "Alles für|Puzzler", "subline": "Sammlung, Wunschliste, Verleih, Statistiken"},
+        "es": {"headline": "Todo para|puzzleros", "subline": "Colección, deseos, préstamos, estadísticas"},
+        "fr": {"headline": "Tout pour les|puzzleurs", "subline": "Collection, souhaits, prêts, statistiques"},
+        "ja": {"headline": "パズル好きの|すべてを", "subline": "コレクション、ほしい物リスト、貸し借り、統計"}
       }
     },
     {
-      "id": "02-library",
+      "id": "02-speed",
       "stores": ["play"],
-      "screen": "The hero's own puzzle library: her collection with box pictures and her times on the cards (Display: My times), the wishlist and lending entries in view. No sell/swap list, no marketplace prices in view",
-      "members_only": false,
+      "capture": "board",
+      "screen": "Puzzle detail: the times chart with 'You' and the leaderboard",
       "captions": {
-        "en": {"headline": "Track your puzzle collection", "subline": "Wishlist, lending and swaps in one place"},
-        "cs": {"headline": "Měj přehled o své sbírce", "subline": "Seznam přání, půjčování i výměny na jednom místě"},
-        "de": {"headline": "Erfasse deine Puzzlesammlung", "subline": "Wunschliste, Verleihen und Tauschen an einem Ort"},
-        "es": {"headline": "Organiza tu colección", "subline": "Lista de deseos, préstamos e intercambios en un lugar"},
-        "fr": {"headline": "Suivez votre collection", "subline": "Liste de souhaits, prêts et échanges au même endroit"},
-        "ja": {"headline": "パズルコレクションを管理", "subline": "ほしいものリスト、貸し出し、交換もまとめて"}
+        "en": {"headline": "and speed|puzzlers", "subline": "Track & compare, predictions, leaderboards"},
+        "cs": {"headline": "i speed|puzzlery", "subline": "Porovnání, předpovědi, žebříčky"},
+        "de": {"headline": "und Speed|Puzzler", "subline": "Vergleiche, Prognosen, Ranglisten"},
+        "es": {"headline": "y speed|puzzleros", "subline": "Comparaciones, predicciones, clasificaciones"},
+        "fr": {"headline": "et les speed|puzzleurs", "subline": "Comparaisons, prédictions, classements"},
+        "ja": {"headline": "スピード|パズラーにも", "subline": "記録と比較、タイム予測、ランキング"}
       }
     },
     {
-      "id": "03-progress",
+      "id": "03-lent",
       "stores": ["play"],
-      "screen": "Own profile scrolled to the average-time-by-month chart (members)",
-      "members_only": true,
+      "capture": "lent",
+      "screen": "The library's Lent out tab",
       "captions": {
-        "en": {"headline": "See how much faster you get", "subline": "Your average time, month by month"},
-        "cs": {"headline": "Sleduj, jak se zrychluješ", "subline": "Tvůj průměrný čas měsíc po měsíci"},
-        "de": {"headline": "Sieh, wie du schneller wirst", "subline": "Deine Durchschnittszeit, Monat für Monat"},
-        "es": {"headline": "Mira cuánto mejoras", "subline": "Tu tiempo medio, mes a mes"},
-        "fr": {"headline": "Voyez vos progrès", "subline": "Votre temps moyen, mois après mois"},
-        "ja": {"headline": "速くなっていく自分が見える", "subline": "平均タイムを月ごとにグラフで"}
+        "en": {"headline": "Who has|that puzzle?", "subline": "Keep track of what you lend and borrow"},
+        "cs": {"headline": "Kdo má|to puzzle?", "subline": "Přehled o tom, co půjčuješ a co máš půjčené"},
+        "de": {"headline": "Wer hat|das Puzzle?", "subline": "Behalte im Blick, was du verleihst und ausleihst"},
+        "es": {"headline": "¿Quién tiene|ese puzzle?", "subline": "Controla lo que prestas y lo que te prestan"},
+        "fr": {"headline": "Qui a|ce puzzle ?", "subline": "Gardez une trace de vos prêts et emprunts"},
+        "ja": {"headline": "あのパズル、|誰に貸した？", "subline": "貸したものも借りたものも、ひと目でわかる"}
       }
     },
     {
-      "id": "04-compare",
+      "id": "04-prediction",
       "stores": ["play"],
-      "screen": "Compare (Community): you and one other puzzler head to head on the puzzles you both solved",
-      "members_only": false,
+      "capture": "prediction",
+      "screen": "Puzzle detail: the predicted time",
       "captions": {
-        "en": {"headline": "Compare with others", "subline": "Your times next to friends and the fastest puzzlers"},
-        "cs": {"headline": "Porovnej se s ostatními", "subline": "Tvoje časy vedle přátel i nejrychlejších puzzlerů"},
-        "de": {"headline": "Vergleiche dich mit anderen", "subline": "Deine Zeiten neben Freunden und den Schnellsten"},
-        "es": {"headline": "Compárate con los demás", "subline": "Tus tiempos junto a amigos y a los más rápidos"},
-        "fr": {"headline": "Comparez-vous aux autres", "subline": "Vos temps face à vos amis et aux plus rapides"},
-        "ja": {"headline": "ほかの人と比べてみよう", "subline": "友だちや速いパズラーとタイムを並べて"}
+        "en": {"headline": "Will I finish|it tonight?", "subline": "See your own predicted time before you start"},
+        "cs": {"headline": "Stihnu to|dnes večer?", "subline": "Odhad tvého času ještě před začátkem"},
+        "de": {"headline": "Schaffe ich es|noch heute?", "subline": "Deine eigene Zeitprognose, bevor du loslegst"},
+        "es": {"headline": "¿Lo acabo|esta noche?", "subline": "Tu tiempo previsto, antes de empezar"},
+        "fr": {"headline": "Je le finis|ce soir ?", "subline": "Votre temps estimé, avant de commencer"},
+        "ja": {"headline": "今夜中に|完成できる？", "subline": "始める前に、自分の予想タイムがわかる"}
       }
     },
     {
-      "id": "05-stopwatch",
+      "id": "05-picker",
       "stores": ["play"],
-      "screen": "Stopwatch running with a puzzle attached (Add tab)",
-      "members_only": false,
+      "capture": "picker",
+      "screen": "What should I solve next?",
       "captions": {
-        "en": {"headline": "Time your solves in the app", "subline": "Solo, in pairs or as a team"},
-        "cs": {"headline": "Stopky přímo v aplikaci", "subline": "Sám, ve dvojici nebo v týmu"},
-        "de": {"headline": "Stoppuhr direkt in der App", "subline": "Allein, zu zweit oder im Team"},
-        "es": {"headline": "Cronómetro en la app", "subline": "En solitario, en pareja o en equipo"},
-        "fr": {"headline": "Chronomètre intégré", "subline": "En solo, en duo ou en équipe"},
-        "ja": {"headline": "ストップウォッチ内蔵", "subline": "ソロでも、ペアでも、チームでも"}
+        "en": {"headline": "What should|I solve next?", "subline": "Tell the app your mood, it picks from your shelf"},
+        "cs": {"headline": "Co skládat|dál?", "subline": "Řekni, na co máš náladu, a vybere z tvé poličky"},
+        "de": {"headline": "Welches Puzzle|als Nächstes?", "subline": "Sag, worauf du Lust hast, sie wählt aus deinem Regal"},
+        "es": {"headline": "¿Qué puzzle|armo ahora?", "subline": "Di qué te apetece y te saca uno de tu estantería"},
+        "fr": {"headline": "Quel puzzle|ensuite ?", "subline": "Selon votre envie, un puzzle tiré de votre étagère"},
+        "ja": {"headline": "次は|どれを組む？", "subline": "気分を伝えれば、棚から1つ選んでくれる"}
       }
     },
     {
-      "id": "06-picker",
+      "id": "06-community",
       "stores": ["play"],
-      "screen": "Puzzle Picker ('What should I solve next?') after a draw from the hero's collection: one puzzle with her times and the community average, the mood filters (pieces, brand, never solved) visible above",
-      "members_only": false,
+      "capture": "10-community",
+      "screen": "The events calendar",
       "captions": {
-        "en": {"headline": "Pick your next puzzle", "subline": "Tell it your mood, get a puzzle from your shelf"},
-        "cs": {"headline": "Vyber si další puzzle", "subline": "Řekni, na co máš náladu, a dostaneš puzzle z poličky"},
-        "de": {"headline": "Finde dein nächstes Puzzle", "subline": "Sag, worauf du Lust hast, und zieh eins aus dem Regal"},
-        "es": {"headline": "Elige tu próximo puzzle", "subline": "Di qué te apetece y te saca uno de tu estantería"},
-        "fr": {"headline": "Votre prochain puzzle", "subline": "Selon votre envie, un puzzle tiré de votre étagère"},
-        "ja": {"headline": "次に組むパズルを選ぼう", "subline": "気分を伝えれば、棚からパズルを1つ選んでくれる"}
+        "en": {"headline": "Meet other|puzzlers", "subline": "Events and puzzle partners near you"},
+        "cs": {"headline": "Potkej další|puzzlery", "subline": "Akce a parťáci na skládání v tvém okolí"},
+        "de": {"headline": "Triff andere|Puzzler", "subline": "Events und Puzzlepartner in deiner Nähe"},
+        "es": {"headline": "Conoce a otros|puzzleros", "subline": "Eventos y compañeros de puzzles cerca de ti"},
+        "fr": {"headline": "Rencontrez|des puzzleurs", "subline": "Événements et partenaires près de chez vous"},
+        "ja": {"headline": "パズル仲間と|つながろう", "subline": "近くのイベントも、パートナー探しも"}
       }
     },
     {
-      "id": "09-solve-times",
+      "id": "07-solve-times",
       "stores": ["play"],
-      "screen": "Puzzles tab: the puzzle database list with pictures, piece counts and community times",
-      "members_only": false,
+      "capture": "activity",
+      "screen": "Recent activity, made-up people (sandbox)",
       "captions": {
-        "en": {"headline": "600,000+ solve times", "subline": "Know how long a puzzle takes before you start"},
-        "cs": {"headline": "Přes 600 000 časů skládání", "subline": "Zjisti, jak dlouho puzzle trvá, než začneš"},
-        "de": {"headline": "600.000+ Puzzlezeiten", "subline": "Sieh vorher, wie lange ein Puzzle dauert"},
-        "es": {"headline": "Más de 600.000 tiempos", "subline": "Descubre cuánto se tarda antes de empezar"},
-        "fr": {"headline": "Plus de 600 000 temps", "subline": "Sachez combien de temps il faut avant de commencer"},
-        "ja": {"headline": "600,000件以上の完成タイム", "subline": "始める前に、完成までの目安がわかる"}
+        "en": {"headline": "600,000+|puzzle times", "subline": "Real solve times on more than 45,000 puzzles"},
+        "cs": {"headline": "600 000+|časů skládání", "subline": "Skutečné časy u více než 45 000 puzzlí"},
+        "de": {"headline": "600.000+|Puzzlezeiten", "subline": "Echte Zeiten zu mehr als 45.000 Puzzles"},
+        "es": {"headline": "600.000+|tiempos de puzzles", "subline": "Tiempos reales de más de 45.000 puzzles"},
+        "fr": {"headline": "600 000+|temps de puzzle", "subline": "De vrais temps sur plus de 45 000 puzzles"},
+        "ja": {"headline": "600,000+|件の完成タイム", "subline": "45,000点以上のパズルの実際のタイム"}
       }
     },
     {
-      "id": "10-community",
+      "id": "08-improve",
       "stores": ["play"],
-      "screen": "Events page (agenda): upcoming competitions and meet-ups",
-      "members_only": false,
+      "capture": "progress",
+      "screen": "Insights: the pace chart",
       "captions": {
-        "en": {"headline": "Join the puzzling community", "subline": "Events, results and puzzle partners"},
-        "cs": {"headline": "Přidej se ke komunitě", "subline": "Akce, výsledky a parťáci na skládání"},
-        "de": {"headline": "Werde Teil der Community", "subline": "Events, Ergebnisse und Puzzlepartner"},
-        "es": {"headline": "Únete a la comunidad", "subline": "Eventos, resultados y compañeros de puzzle"},
-        "fr": {"headline": "Rejoignez la communauté", "subline": "Événements, résultats et partenaires de puzzle"},
-        "ja": {"headline": "パズル仲間とつながろう", "subline": "イベント、大会結果、パートナー探し"}
+        "en": {"headline": "See yourself|improve", "subline": "Every puzzle you add, on your own chart"},
+        "cs": {"headline": "Sleduj, jak|se zlepšuješ", "subline": "Každé přidané puzzle ve tvém grafu"},
+        "de": {"headline": "Sieh, wie du|besser wirst", "subline": "Jedes neue Puzzle in deinem eigenen Diagramm"},
+        "es": {"headline": "Mira cómo|mejoras", "subline": "Cada puzzle que añades, en tu propio gráfico"},
+        "fr": {"headline": "Voyez vos|progrès", "subline": "Chaque puzzle ajouté, sur votre propre graphique"},
+        "ja": {"headline": "上達が|目に見える", "subline": "追加したパズルが、自分だけのグラフに"}
       }
     }
   ],
   "feature_graphic": {
     "id": "play-feature-graphic",
-    "screen": "1024x500, no screenshot required",
+    "screen": "1024x500, the mascot on the waves, no screenshot",
     "captions": {
-      "en": {"headline": "Track your puzzles. Join the community.", "subline": ""},
-      "cs": {"headline": "Zapisuj puzzle. Přidej se ke komunitě.", "subline": ""},
-      "de": {"headline": "Puzzles erfassen. Community finden.", "subline": ""},
-      "es": {"headline": "Registra tus puzzles. Únete a la comunidad.", "subline": ""},
-      "fr": {"headline": "Suivez vos puzzles. Rejoignez la communauté.", "subline": ""},
-      "ja": {"headline": "パズルを記録して、仲間とつながろう", "subline": ""}
+      "en": {"headline": "Everything|for puzzlers|and speed|puzzlers", "subline": ""},
+      "cs": {"headline": "Vše pro|puzzlery|i speed|puzzlery", "subline": ""},
+      "de": {"headline": "Alles für|Puzzler|und Speed|Puzzler", "subline": ""},
+      "es": {"headline": "Todo para|puzzleros|y speed|puzzleros", "subline": ""},
+      "fr": {"headline": "Tout pour les|puzzleurs|et les speed|puzzleurs", "subline": ""},
+      "ja": {"headline": "パズル好きの|すべてを|スピード|パズラーにも", "subline": ""}
     }
   }
 }

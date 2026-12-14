@@ -1,0 +1,17 @@
+{#
+    The friendly zones of an estimate before the solve (docs/features/insights/prediction-feel.md): the zone bar and the same
+    in words - "Your pace: 57–64 min", "Under 57 min is a great time, under 53 min a wow". Nothing to reach, no odds. Two
+    lines that meet after rounding leave only the wow one; without the outer range there is no second sentence at all.
+    Inputs: window (PredictionWindow), range80 (null|PredictionWindow), group (bool: a pair's or team's)
+#}
+{%- set group = group|default(false) -%}
+{%- set zones = prediction_zones(window, range80) -%}
+{{- include('insights/estimate/_zone_bar.html.twig', {bar: prediction_zone_bar(zones), named: true, group: group, testid: 'estimate-card-zones'}, with_context = false) -}}
+<div class="est-card__lines">
+    <div data-testid="estimate-card-pace">{{ (group ? 'insights.line_up.your_pace' : 'insights.estimate.your_pace')|trans({'%range%': prediction_pace(zones)}) }}</div>
+    {%- if zones.wowUnder is not null and zones.greatUnder is not null -%}
+        <div class="est-card__note" data-testid="estimate-card-zones-text">{{ 'insights.estimate.zones'|trans({'%great%': zones.greatUnder|prediction_limit(zones), '%wow%': zones.wowUnder|prediction_limit(zones)}) }}</div>
+    {%- elseif zones.wowUnder is not null -%}
+        <div class="est-card__note" data-testid="estimate-card-zones-text">{{ 'insights.estimate.zones_wow_only'|trans({'%wow%': zones.wowUnder|prediction_limit(zones)}) }}</div>
+    {%- endif -%}
+</div>

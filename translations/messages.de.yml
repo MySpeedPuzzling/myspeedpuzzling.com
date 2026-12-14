@@ -2455,12 +2455,12 @@ badges:
   "back_to_competition": "Zurück zum Wettbewerb"
   "description": "Verbinden Sie Ihr Wettbewerbs-Konto mit dem MySpeedPuzzling-Profil und finden Sie heraus, wie Sie gegen andere Teilnehmer stehen. Um Statistiken relevant zu machen, nehmen wir nur 500-teilige Puzzles der letzten 3 Monate in die Statistiken. Wenn Sie das gleiche Puzzle mehrmals gelöst haben, nehmen wir nur das schnellste!"
 "added_time_recap":
-  "title": "Großartige Zeit, machen Sie weiter so!"
+  title: "Puzzle geschafft!"
   "add_time": "Neue Zeit hinzufügen"
   "the_same_puzzle": "Für das gleiche Puzzle"
   "puzzle_detail": "Ergebnisse"
   "add_to_collection": "Zu meiner Sammlung hinzufügen"
-  "in_collection": "In Ihrer Sammlung"
+  in_collection: "In deiner Sammlung"
   "meta":
     "title": "Zeit hinzugefügt"
   "performance":
@@ -4881,6 +4881,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "Puzzle-Schwierigkeit:"
         prediction_statistical_example_predicted: "Vor den Verfeinerungen:"
         prediction_statistical_range: "Der Bereich ist das wahrscheinliche Fenster: Die Hälfte der Lösungen landet darin. Seine Breite hängt davon ab, wie gleichmäßig deine letzten Zeiten sind, wie sicher wir uns bei deinem Tempo und der Schwierigkeit des Puzzles sind, wie unterschiedlich Spieler das Puzzle erleben, wie gut wir deine Vorlieben kennen und, bei einem Puzzle, das noch niemand gelöst hat, wie ähnlich seine Teile aussehen; Wettbewerbe und Lösungen ohne Schachtelbild bekommen eine eigene angepasste Breite. Er wird jede Nacht so angepasst, dass wirklich die Hälfte der echten Lösungen darin landet. Angezeigt gerundet: bei Vorhersagen unter 3 Minuten auf 10 Sekunden, sonst auf die Minute – ein Fenster ab 20 Minuten Breite auf 5 Minuten, bei Vorhersagen ab einer Stunde auf 10 Minuten."
+        prediction_zones: "Auf den Karten heißt das wahrscheinliche Fenster <strong>Dein Tempo</strong>: Die Hälfte der echten Lösungen landet dort. Eine schnellere Zeit ist <strong>Super</strong> (etwa 15 von 100 Lösungen) oder <strong>Wow</strong> (etwa 10 von 100). Langsamere Zeiten haben keinen Namen: Etwa 15 von 100 liegen noch im ganzen Bereich - der Zeile „Von einem tollen Tag bis zu einem ruhigeren“, in der 8 von 10 Lösungen landen - und etwa 10 von 100 dauern länger."
         prediction_group_title: "Paare und Teams"
         prediction_group_desc: "Ein Paar oder Team bekommt eine eigene Schätzung aus den Menschen darin – genau dieser Besetzung, Gäste eingeschlossen. Sie hat vier Teile:"
         prediction_group_paces: "<strong>Eure Tempos zusammen.</strong> Die Solo-Tempos aller werden wie Geschwindigkeiten addiert: Zwei Leute, die jeweils eine Stunde brauchen, bräuchten eine halbe Stunde, wenn nichts verloren ginge."
@@ -4933,7 +4934,6 @@ puzzle_intelligence:
         estimated_time: "Geschätzte Zeit"
         window:
             likely: "Wahrscheinlich %range%"
-            likely_half: "Wahrscheinlich %range% · die Hälfte aller Lösungen landet hier"
         explanation: "Basierend auf deinem Tempo, der Schwierigkeit dieses Puzzles (solange es wenige gelöst haben, hilft sein Bild mit) und den Puzzles, die dir liegen."
         not_available: "Löse %count% weitere %pieces%-Teile-Puzzles, um Vorhersagen freizuschalten"
         predicted_label: "Vorhersage"
@@ -12108,7 +12108,9 @@ insights:
         locked_hint: "Mitglieder sehen bei jedem Puzzle ihre eigene Zeit."
         none: "Für deine eigene Schätzung reichen die Daten noch nicht."
         tier_estimated: "%tier% (geschätzt)"
-        range80_line: "8 von 10 Lösungen: %range%"
+        your_pace: "Dein Tempo: %range%"
+        zones: "Unter %great% ist eine tolle Zeit, unter %wow% ein Wow"
+        zones_wow_only: "Unter %wow% ist ein Wow"
         state:
             picture: "Noch nicht gelöst · nach dem Bild"
             first_solves: "{1}Bisher 1 Lösung · erste Lösungen|[0,Inf[Bisher %count% Lösungen · erste Lösungen"
@@ -12121,6 +12123,11 @@ insights:
             measured: "{1}Dein Tempo und die Schwierigkeit des Puzzles, gemessen an 1 Puzzler.|[0,Inf[Dein Tempo und die Schwierigkeit des Puzzles, gemessen an %count% Puzzlern."
             your_solves: "{1}Deine eigene Lösung dieses Puzzles und wie sehr sich Puzzler meist verbessern.|[0,Inf[Deine eigenen %count% Lösungen dieses Puzzles und wie sehr sich Puzzler meist verbessern."
             community: "{1}Das übliche Tempo von 1 Puzzler bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst.|[0,Inf[Das übliche Tempo von %count% Puzzlern bei %pieces% Teilen – noch nicht deins. Deins kommt, sobald du deine ersten Versuche stoppst."
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "Hier sind wir uns ziemlich sicher"
+            medium: "Hier sind wir uns einigermaßen sicher"
+            low: "Das hier ist nur eine grobe Schätzung"
         certainty:
             high: "Ziemlich sicher"
             medium: "Einigermaßen sicher"
@@ -12133,8 +12140,8 @@ insights:
             details: "Details anzeigen"
         sheet:
             title: "Deine Zeitschätzung"
-            likely: "Wahrscheinlich (die Hälfte der Lösungen liegt darin)"
-            range80: "8 von 10 Lösungen"
+            likely: "Wahrscheinlichste Zeit"
+            range80: "Von einem tollen Tag bis zu einem ruhigeren"
             basis: "Worauf sie beruht"
             certainty: "Wie sicher"
             estimated_note: "Geschätzt: Das Puzzle hat noch zu wenige Lösungen, um es zu messen. Schätzungen erkennst du am gestrichelten Rand und am Fragezeichen."
@@ -12169,6 +12176,8 @@ insights:
             own_time: "Aus deinem eigenen Tempo."
         for_you_two: "≈ %time% für euch zwei"
         for_your_team: "≈ %time% für dein Team"
+        your_pace: "Euer gemeinsames Tempo: %range%"
+        probably: "Wahrscheinlich %range%"
         rough: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
@@ -20098,114 +20107,251 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
-    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
-    group:
-        eyebrow:
-            pair: "Vorhersage · ihr zwei"
-            team: "Vorhersage · euer Team"
-            pair_other: "Vorhersage · dieses Paar"
-            team_other: "Vorhersage · dieses Team"
-        headline:
-            inside: "Genau in eurem gemeinsamen Tempo"
-            ahead: "%margin% vor eurem Fenster"
-            past: "Knapp über eurem Fenster"
-            past_far: "Diesmal ein härterer Brocken"
-        detail:
-            inside: "%time% liegt in eurem Fenster %range%."
-            ahead: "%time% schlägt euer Fenster %range%. Starke Teamarbeit."
-            past: "%margin% über %end%. Jede gemeinsame Zeit macht die nächste Vorhersage genauer."
-        rough:
-            headline:
-                inside: "Genau auf unserer groben Schätzung"
-                ahead: "%margin% schneller als unsere grobe Schätzung"
-                past: "%margin% über unserer groben Schätzung"
-            detail: "Wir haben ≈ %estimate% geschätzt - ihr habt %time% gebraucht."
-        rough_other:
-            headline:
-                inside: "Genau auf der groben Schätzung"
-                ahead: "%margin% schneller als die grobe Schätzung"
-                past: "%margin% über der groben Schätzung"
-            detail: "Geschätzt ≈ %estimate%, fertig in %time%."
-        rough_label: "Eine grobe Schätzung · zu dieser Besetzung oder diesem Puzzle gibt es noch zu wenige Daten"
-        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
-        rough_guest:
-            one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher haben wir noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
-            many: "Eine grobe Schätzung · in eurem Team sind %count% Gäste, daher haben wir von ihnen noch keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
-        rough_guest_other:
-            one: "Eine grobe Schätzung · %name% ist als Gast dabei, daher gibt es noch keine Solo-Zeiten. Mit jedem weiteren gemeinsamen Ergebnis wird sie genauer."
-            many: "Eine grobe Schätzung · in diesem Team sind %count% Gäste, daher gibt es von ihnen noch keine Solo-Zeiten. Mit jedem weiteren gemeinsamen Ergebnis wird sie genauer."
-        basis:
-            together: "Aus eurem gemeinsamen Ergebnis|Aus euren %count% gemeinsamen Ergebnissen"
-            members: "Aus dem eigenen Tempo jeder Person - noch zu wenige gemeinsame Ergebnisse"
-            own_time: "Aus eurer früheren gemeinsamen Zeit bei diesem Puzzle"
-        next_try:
-            label: "Euer nächster gemeinsamer Versuch"
-            rough: "eine grobe Schätzung"
+    eyebrow:
+        attempt: "Unsere Vorhersage · Versuch %attempt%"
+        first_try: "Unsere Vorhersage · erster Versuch"
+        plain: "Unsere Vorhersage"
+    bar_label: "Unsere Vorhersage: %range%. Die Zeit: %time%."
+    zone:
+        wow: "Wow"
+        great: "Super"
+        pace: "Dein Tempo"
+        pace_group: "Euer Tempo"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
-        headline:
-            inside: "Genau im Tempo"
-            ahead: "%margin% schneller als der Bereich"
-            past: "Knapp über dem Bereich"
-            past_far: "Diesmal etwas kniffliger"
-            back_then: "Der Bereich von damals"
-        detail:
-            inside: "%time% lag im Bereich %range%."
-            ahead: "%time% war schneller als der Bereich %range%."
-            ahead_first_try: "Ein schnellerer erster Versuch als vorhergesagt."
-            past: "%margin% über %end%."
-            back_then: "%time%, später hinzugefügt - daher kein Urteil, nur der vorhergesagte Bereich."
-        bar_label: "Bereich %range%, Zeit %time%"
-    eyebrow:
-        attempt: "Vorhersage · Versuch #%attempt%"
-        first_try: "Vorhersage · erster Versuch"
-        plain: "Vorhersage"
-    headline:
-        inside: "Genau in deinem Tempo"
-        ahead: "%margin% vor deinem Bereich"
-        past: "Knapp über deinem Bereich"
-        past_far: "Diesmal etwas kniffliger"
-        back_then: "Dein Bereich von damals"
-    detail:
-        inside: "%time% liegt in deinem Bereich %range%."
-        ahead: "%time% war schneller als dein Bereich %range%. Schöner Fortschritt."
-        ahead_first_try: "Ein schnellerer erster Versuch als erwartet. Schöner Vorsprung."
-        past: "%margin% über %end%. Jede eingetragene Zeit macht die nächste Vorhersage genauer."
-        back_then: "%time%, später eingetragen - darum ohne Urteil, nur der Bereich, auf den deine früheren Zeiten zeigten."
-    bar_label: "Bereich %range%, deine Zeit %time%"
+        headline: "Fertig in %time%"
+        rough: "Unsere grobe Schätzung: etwa %estimate%."
+    good_news:
+        personal_best: "Neue Bestzeit bei diesem Puzzle! Bisher: %time%"
+        previous_best: "Deine bisherige Bestzeit bei diesem Puzzle: %time%"
+        faster_than_last: "%margin% schneller als beim letzten Mal, stark!"
+        faster_than_first: "%margin% schneller als beim ersten Mal mit diesem Puzzle!"
+        best_at_size: "Neue Bestzeit für %pieces% Teile!"
+        faster_than_usual: "Schneller als deine übliche Zeit für %pieces% Teile (%time%)"
+        getting_faster: "Du wirst schneller! Ein Jahr zuvor hast du für %pieces% Teile meist %time% gebraucht."
+        faster_than_most: "Schneller als die meisten ersten Versuche bei diesem Puzzle"
+        among_first: "Unter den ersten 5 hier, die dieses Puzzle geschafft haben!"
+        milestone: "Puzzle Nummer %count%, wow!"
+        harder: "Ein harter Brocken: etwa %percent% % schwerer als ein durchschnittliches %pieces%-Teile-Puzzle"
+        this_month: "Puzzle Nummer %count% in diesem Monat"
+        one_more: "Wieder ein Puzzle fertig!"
+        together: "Gemeinsames Puzzle Nummer %count%!"
     basis:
-        personal: "Aus deiner früheren Lösung dieses Puzzles|Aus deinen %count% früheren Lösungen dieses Puzzles"
-        solves: "Dein Tempo bei %pieces% Teilen × wie es %count% Person ging|Dein Tempo bei %pieces% Teilen × wie es %count% Personen ging"
-        solves_other_sizes: "Dein Tempo aus anderen Größen × wie es %count% Person ging|Dein Tempo aus anderen Größen × wie es %count% Personen ging"
-        shrunk: "Dein Tempo × wenige Lösungen und ähnliche Puzzles"
-        shrunk_other_sizes: "Dein Tempo aus anderen Größen × wenige Lösungen und ähnliche Puzzles"
-        image: "Dein Tempo × was das Motiv vermuten lässt"
-        image_other_sizes: "Dein Tempo aus anderen Größen × was das Motiv vermuten lässt"
-        general: "Dein Tempo × die Schwierigkeit dieses Puzzles"
-        tuned: "abgestimmt auf Puzzles wie dieses"
+        personal: "Nach deiner früheren Zeit bei diesem Puzzle|Nach deinen %count% früheren Zeiten bei diesem Puzzle"
+        solves: "Nach deinem üblichen Tempo bei %pieces% Teilen und der Zeit von %count% anderen Person bei diesem Puzzle|Nach deinem üblichen Tempo bei %pieces% Teilen und den Zeiten von %count% anderen bei diesem Puzzle"
+        solves_other_sizes: "Nach deinem Tempo bei anderen Teilezahlen und der Zeit von %count% anderen Person bei diesem Puzzle|Nach deinem Tempo bei anderen Teilezahlen und den Zeiten von %count% anderen bei diesem Puzzle"
+        shrunk: "Nach deinem üblichen Tempo und ähnlichen Puzzles - dieses haben erst wenige geschafft"
+        shrunk_other_sizes: "Nach deinem Tempo bei anderen Teilezahlen und ähnlichen Puzzles - dieses haben erst wenige geschafft"
+        image: "Nach deinem üblichen Tempo und dem Motiv - dieses hatte vorher noch niemand geschafft"
+        image_other_sizes: "Nach deinem Tempo bei anderen Teilezahlen und dem Motiv - dieses hatte vorher noch niemand geschafft"
+        general: "Nach deinem üblichen Tempo und der Schwierigkeit dieses Puzzles"
     why: "Warum?"
     hide: "Ausblenden"
-    why_title: "Warum dieser Bereich"
+    why_title: "Warum diese Vorhersage"
+    bar_help: "Auf dem Balken ist links schneller und rechts langsamer. Der Punkt ist deine Zeit."
+    tuned: "Wir haben auch berücksichtigt, welche Puzzles dir liegen."
     methodology: "So funktionieren Vorhersagen"
     next_try:
         label: "Dein nächster Versuch"
-        likely: "wahrscheinlich %range%"
+        likely: "unsere Vorhersage: %range%"
     fact:
         first_time: "Deine erste Zeit bei diesem Puzzle"
         first_time_on: "Deine erste Zeit bei diesem Puzzle (%date%)"
         last_time: "Deine letzte Zeit bei diesem Puzzle"
         last_time_on: "Deine letzte Zeit bei diesem Puzzle (%date%)"
-        expected_gain: "So viel schneller als beim letzten Mal haben wir erwartet"
-        harder: "Schwerer als ein durchschnittliches %pieces%-Teile-Puzzle"
-        easier: "Leichter als ein durchschnittliches %pieces%-Teile-Puzzle"
-        average_value: "Durchschnitt"
-        average: "Schwierigkeit für ein %pieces%-Teile-Puzzle"
-        from_players: "von 1 Person|von %count% Personen"
-        from_few: "aus wenigen Lösungen und ähnlichen Puzzles"
-        from_picture: "aus dem, was das Motiv vermuten lässt"
-        half_value: "1 von 2"
-        half: "Lösungen landen im dunklen Band"
-        half_and_80: "Lösungen landen im dunklen Band · das helle Band fasst 8 von 10"
+        expected_gain: "So viel schneller haben wir dich diesmal erwartet"
+        expected_gain_value: "etwa %percent% %"
+        difficulty: "Dieses Puzzle neben einem durchschnittlichen mit %pieces% Teilen"
+        harder_value: "etwa %percent% % schwerer"
+        easier_value: "etwa %percent% % leichter"
+        average_value: "etwa gleich"
+        from_players: "nach der Zeit von 1 Person|nach den Zeiten von %count% Personen"
+        from_few: "nach wenigen Zeiten und ähnlichen Puzzles"
+        from_picture: "nach dem Motiv"
+        pace_range: "Dein Tempo - hier haben wir dich am ehesten erwartet"
+        whole_range: "Von einem tollen Tag bis zu einem ruhigeren"
+    # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
+    group:
+        eyebrow:
+            pair: "Unsere Vorhersage · ihr zwei"
+            team: "Unsere Vorhersage · euer Team"
+            pair_other: "Unsere Vorhersage · dieses Paar"
+            team_other: "Unsere Vorhersage · dieses Team"
+        rough_label: "Nur eine grobe Schätzung: Es gibt noch zu wenige gemeinsame Ergebnisse oder Ergebnisse bei diesem Puzzle."
+        rough_guest:
+            one: "Nur eine grobe Schätzung: %name% ist als Gast dabei, daher haben wir keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
+            many: "Nur eine grobe Schätzung: In eurem Team sind %count% Gäste, daher haben wir von ihnen keine Solo-Zeiten. Mit jedem gemeinsamen Ergebnis, das ihr eintragt, wird sie genauer."
+        rough_guest_other:
+            one: "Nur eine grobe Schätzung: %name% ist als Gast dabei, daher gibt es keine Solo-Zeiten. Mit jedem weiteren gemeinsamen Ergebnis wird sie genauer."
+            many: "Nur eine grobe Schätzung: In diesem Team sind %count% Gäste, daher gibt es von ihnen keine Solo-Zeiten. Mit jedem weiteren gemeinsamen Ergebnis wird sie genauer."
+        basis:
+            together: "Nach eurem gemeinsamen Ergebnis|Nach euren %count% gemeinsamen Ergebnissen"
+            members: "Nach dem eigenen Tempo jeder Person - es gibt erst wenige gemeinsame Ergebnisse"
+            own_time: "Nach eurer früheren gemeinsamen Zeit bei diesem Puzzle"
+        next_try:
+            label: "Euer nächster gemeinsamer Versuch"
+            rough: "nur eine grobe Schätzung"
+        detail:
+            time: "Eure gemeinsame Zeit: %time%."
+            rough: "Wir haben etwa %estimate% geschätzt."
+    detail:
+        prediction: "Unsere Vorhersage: %range%."
+        time: "Deine Zeit: %time%."
+        prediction_within: "Unsere Vorhersage: %range%, an einem ruhigeren Tag bis %limit%."
+        back_then: "Damals hätten wir %range% vorhergesagt."
+    # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
+    # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
+    # headline / message speak to nobody (pairs and teams get them too), *_you to one player.
+    say:
+        wow:
+            headline:
+                "1": "Wow, superschnell!"
+                2: "Schnell wie der Blitz!"
+                "3": "Volle Fahrt voraus!"
+                "4": "Was für ein Tempo!"
+            message:
+                "1": "Sonic wäre neidisch."
+                "2": "Das sah unsere Kristallkugel nicht kommen!"
+                "3": "Raucht der Tisch noch?"
+                "4": "Die Teile wussten nicht, wie ihnen geschah."
+                "5": "Einmal geblinzelt, schon fertig."
+                "6": "Was für eine Leistung!"
+                "7": "Kein Tempolimit an diesem Tisch."
+                "8": "Der Deckel steht noch unter Schock."
+                "9": "Nächstes Mal stellen wir einen Blitzer auf."
+                "10": "Die Teile bitten um eine Pause."
+                "11": "Wurde der Stuhl überhaupt warm?"
+                "12": "Das Puzzle wünscht eine Zeitlupe."
+        great:
+            headline:
+                "1": "Eine tolle Zeit!"
+                "2": "Schneller als vorhergesagt!"
+                "3": "Das ging flott!"
+            headline_you:
+                "1": "Du fliegst!"
+            message:
+                "1": "Das letzte Teil kam zu früh."
+                "2": "Die Kristallkugel zieht den Hut."
+                "3": "Die Randteile konnten sich nicht verstecken."
+                "4": "Der Kaffee hat eindeutig gewirkt."
+                "5": "Das lief wie geschmiert!"
+                "6": "Das nächste Puzzle wird schon nervös."
+                "7": "Die Teile sind noch außer Atem."
+                "8": "Sogar die Eckteile waren beeindruckt."
+                "9": "Die Box konnte es sich kaum bequem machen."
+                "10": "Die Teile melden Durchzug."
+            message_you:
+                "1": "Weiter so!"
+        pace:
+            headline:
+                "1": "Volltreffer!"
+                "2": "Wie ein Uhrwerk!"
+            headline_you:
+                "1": "Genau in deinem Tempo"
+                "2": "Genau dein Rhythmus"
+            message:
+                "1": "Da wird jeder Fahrplan neidisch."
+                "2": "Genau wie die Kristallkugel es sah."
+                "3": "Schweizer Uhrmacher nicken anerkennend."
+                "4": "Die Kristallkugel ist jetzt sehr stolz."
+                "5": "Schön gleichmäßig gepuzzelt!"
+                "6": "Kein einziges Teil kam zu spät."
+                "7": "Ein Metronom macht sich Notizen."
+                "8": "Tempomat, Puzzle-Edition."
+                "9": "Die Stoppuhr nickt höflich."
+            message_you:
+                "1": "Nach dir könnten wir die Uhr stellen."
+                "2": "Nach dir könnte man Eier kochen."
+        within:
+            headline:
+                "1": "Solide gepuzzelt!"
+                "2": "Wieder eins geschafft!"
+                "3": "Alles geschafft!"
+            headline_you:
+                "1": "Schön in deinem Bereich"
+            message:
+                "1": "Box leer, Mission erfüllt."
+                "2": "Die Kristallkugel nickt zufrieden."
+                "3": "Und jetzt … zurück in die Box?"
+                "4": "Gute Arbeit!"
+                "5": "Die Katze will ihren Tisch zurück."
+                "6": "Die Teile hatten eine schöne Zeit."
+                "7": "Der Tisch ist wieder frei. Vorerst."
+            message_you:
+                "1": "Der Rand war der leichte Teil, oder?"
+                "2": "Die Teepause hast du dir verdient."
+                "3": "Die nächste Box schaut dich schon an."
+                "4": "Das Puzzle gibt dir fünf Sterne."
+        long:
+            headline:
+                "1": "Dieses hat sich Zeit gelassen"
+                "2": "Dieses hat sich gewehrt!"
+                "3": "Dieses hatte eigene Pläne"
+                "4": "Geschafft, bis zum letzten Teil!"
+            message:
+                "1": "Das eine Teil hat sich extra versteckt."
+                "2": "Diese Wendung sah die Kristallkugel nicht."
+                "3": "Saß die Katze auf den Teilen?"
+                "4": "Der Himmel ist schuld. Wie immer."
+                "5": "Das letzte Teil ist immer das schönste."
+                "6": "Toll, dass es fertig ist!"
+                "7": "Dabei sah die Box so harmlos aus."
+                "8": "Dieses Puzzle wollte nur Gesellschaft."
+                "9": "Sahen alle Teile gleich aus?"
+                "10": "Mehr Puzzlespaß zum selben Preis."
+                "11": "Die Hälfte der Teile war getarnt."
+                "12": "Die Teile hatten ein Geheimtreffen."
+        personal_best:
+            headline_you:
+                "1": "Neue persönliche Bestzeit!"
+                2: "Schneller als je zuvor!"
+                "3": "Persönliche Bestzeit geknackt!"
+            message_you:
+                "1": "Wir sagen vorher, du brichst Rekorde!"
+                "2": "Dein früheres Ich will eine Revanche."
+                "3": "Dieses Puzzle hatte keine Chance."
+                "4": "Die alte Bestzeit darf in Rente."
+                "5": "Die Kristallkugel möchte ein Autogramm."
+                "6": "Schöner Fortschritt!"
+                "7": "Die alte Bestzeit will nachzählen lassen."
+                "8": "Übung 1, Puzzle 0."
+                "9": "Dieses Puzzle will leichtere Gegner."
+                "10": "Zeit für ein größeres Pokalregal."
+                "11": "Die alte Bestzeit hat nichts geahnt."
+        rough_guess:
+            headline:
+                "1": "Wir haben zu knapp geschätzt"
+                "2": "Unser Tipp lag daneben"
+                "3": "Wir lernen euer Tempo noch kennen"
+            message:
+                "1": "Die Kristallkugel lernt euch erst kennen."
+                "2": "Noch eins zusammen? Für die Wissenschaft!"
+        back_dated:
+            headline_you:
+                "1": "Eine Erinnerung aus der Box!"
+                "2": "Schön, dass es dabei ist!"
+                "3": "In deinem Verlauf gespeichert!"
+                "4": "Ein Gruß aus der Vergangenheit!"
+            message_you:
+                "1": "Besser spät als nie!"
+                "2": "Unsere Kristallkugel kann auch zurückblicken."
+                "3": "Die Teile erinnern sich noch an dich."
+                "4": "Auch alte Puzzles zählen."
+                "5": "Ein Klassiker aus dem Archiv."
+                6: "Die Box hat es für dich aufbewahrt."
+        team:
+            message:
+                "1": "Wer hat denn das letzte Teil versteckt?"
+                "2": "Mehr Hände, mehr Spaß."
+                "3": "Starke Teamarbeit!"
+                "4": "Kein Streit um die Randteile?"
+                "5": "Wer hatte Himmeldienst?"
+                "6": "High five!"
+                "7": "Wessen Ellbogen lag auf dem Teil?"
+                "8": "Die Snacks haben auch geholfen, oder?"
+            message_pair:
+                "1": "Zwei Köpfe, ein Tisch."
+                "2": "Das letzte Teil hat zwei Zeugen."
 gift_voucher:
     promo:
         title: "Das perfekte Geschenk für Puzzler gibt es nicht…"

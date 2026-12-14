@@ -45,7 +45,9 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $card = $crawler->filter('[data-testid="recap-group-prediction"]');
         self::assertCount(1, $card);
-        self::assertContains($card->attr('data-outcome'), ['inside', 'ahead', 'past']);
+        self::assertContains($card->attr('data-texts'), ['wow', 'great', 'pace', 'within', 'long', 'rough_guess']);
+        self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-message"]'));
+        self::assertStringContainsString('Your time together: ', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
         self::assertStringContainsString('you two', $card->filter('.recap-prediction__eyebrow')->text());
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-basis"]'));
         self::assertCount(1, $crawler->filter('[data-testid="recap-group-prediction-next"]'));
@@ -73,6 +75,9 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         $card = $crawler->filter('[data-testid="recap-group-prediction"]');
         self::assertCount(1, $card);
         self::assertStringContainsString('this pair', $card->filter('.recap-prediction__eyebrow')->text());
+        self::assertSame('other', $card->attr('data-texts'));
+        self::assertStringStartsWith('Finished in ', $crawler->filter('[data-testid="recap-group-prediction-headline"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="recap-group-prediction-message"], [data-testid="recap-group-prediction-good-news"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-group-prediction-basis"]'));
         self::assertCount(0, $crawler->filter('[data-testid="recap-group-prediction-next"]'));
 
@@ -142,18 +147,23 @@ final class AddedTimeRecapGroupPredictionTest extends WebTestCase
         self::assertSame('true', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-rough'));
         $rough = $crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]');
         self::assertSame('guest', $rough->attr('data-rough-reason'));
-        self::assertSame('A rough estimate · Grandma is a guest, so we have no solo times for them yet. It gets sharper with every result you add together.', trim($rough->text()));
+        self::assertSame('Only a rough guess: Grandma is a guest, so we have no solo times for them. It gets better with every result you add together.', trim($rough->text()));
 
         $crawler = $browser->request('GET', '/en/time-added/' . $registered);
         $rough = $crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]');
         self::assertSame('generic', $rough->attr('data-rough-reason'));
-        self::assertSame('A rough estimate · not enough data on this line-up or puzzle yet', trim($rough->text()));
+        self::assertSame('Only a rough guess: there are too few results together or on this puzzle so far.', trim($rough->text()));
+
+        // 42 min against our guess of 40: the guess was short, in the plural, and no zones to draw
+        self::assertSame('rough_guess', $crawler->filter('[data-testid="recap-group-prediction"]')->attr('data-texts'));
+        self::assertSame('We guessed about 40 min. Your time together: 42:00.', $crawler->filter('[data-testid="recap-group-prediction-detail"]')->text());
+        self::assertCount(0, $crawler->filter('.zone-bar'));
 
         // Another member of MSP: the guest too, in neutral words
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/time-added/' . $withGuest);
         $this->assertResponseIsSuccessful();
-        self::assertSame('A rough estimate · Grandma is a guest, so there are no solo times for them yet. It gets sharper with every result added together.', trim($crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]')->text()));
+        self::assertSame('Only a rough guess: Grandma is a guest, so there are no solo times for them. It gets better with every result added together.', trim($crawler->filter('[data-testid="recap-group-prediction-rough"] [data-rough-reason]')->text()));
     }
 
     /**

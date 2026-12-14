@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Results\TimePredictionResult;
 use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PredictionZoneBarFactory;
 use SpeedPuzzling\Web\Value\PredictionWindow;
+use SpeedPuzzling\Web\Value\PredictionZones;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -15,14 +17,17 @@ use Twig\TwigFunction;
  * How prediction windows are shown (PredictionWindow = the rounding, PredictionWindowFormatter = the text):
  * `prediction_window(prediction)` → the shown 50 % "likely" window of a TimePredictionResult,
  * `prediction_range80(prediction)` → the shown 80 % range, null when the prediction has none (stored before model v3),
- * `window|prediction_window_range` → "57–64 min", `seconds|prediction_margin` → "3 min",
+ * `window|prediction_window_range` → "57–64 min",
  * `prediction_window_ranges(window, range80)` → both texts in one style, for where they sit together.
- * The surfaces show the 50 % window only; the 80 % range belongs in the Insights detail sheet (Insights plan Phase 6).
+ * `prediction_zones(window, range80)` → the friendly zones (PredictionZones), `prediction_zone_bar(zones)` → their bar,
+ * `seconds|prediction_limit(zones)` → one line of them in a sentence ("57 min", "1h 51min"), `prediction_pace(zones)` →
+ * the likely window in the same style.
  */
 final class PredictionWindowTwigExtension extends AbstractExtension
 {
     public function __construct(
         readonly private PredictionWindowFormatter $formatter,
+        readonly private PredictionZoneBarFactory $zoneBarFactory,
     ) {
     }
 
@@ -35,6 +40,9 @@ final class PredictionWindowTwigExtension extends AbstractExtension
             new TwigFunction('prediction_window', self::windowOf(...)),
             new TwigFunction('prediction_range80', self::range80Of(...)),
             new TwigFunction('prediction_window_ranges', $this->formatter->ranges(...)),
+            new TwigFunction('prediction_pace', fn (PredictionZones $zones): string => $this->formatter->range($zones->window, PredictionWindowFormatter::inMinutes($zones))),
+            new TwigFunction('prediction_zones', PredictionZones::of(...)),
+            new TwigFunction('prediction_zone_bar', $this->zoneBarFactory->create(...)),
         ];
     }
 
@@ -45,7 +53,7 @@ final class PredictionWindowTwigExtension extends AbstractExtension
     {
         return [
             new TwigFilter('prediction_window_range', $this->formatter->range(...)),
-            new TwigFilter('prediction_margin', $this->formatter->margin(...)),
+            new TwigFilter('prediction_limit', $this->formatter->limit(...)),
         ];
     }
 

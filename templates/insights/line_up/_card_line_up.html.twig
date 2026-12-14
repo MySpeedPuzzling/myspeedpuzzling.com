@@ -1,7 +1,7 @@
 {#
     The Pair / Team tab of the puzzle page's estimate card (docs/features/pair-team-predictions/README.md): the line-up as
     a chip "with Anna ▾" that opens the chooser, then its estimate the way the Solo tab shows one - the time, the bar, the
-    50 % and 80 % windows, what it rests on - and "Alone ≈ X" to compare. A rough estimate (D5: a new line-up, guests,
+    friendly zones, what it rests on - and "Alone ≈ X" to compare. A rough estimate (D5: a new line-up, guests,
     teams until their slice proves itself) gets the dashed outline (the card's class), "?" after the time, "(estimated)"
     for screen readers and the sentence saying so - never colour alone.
 
@@ -66,21 +66,21 @@
         {%- set window = estimate.window -%}
         {%- set range80 = estimate.range80 -%}
         {%- set certainty = estimate.certainty -%}
-        {%- set range_texts = prediction_window_ranges(window, range80) -%}
         <div class="est-card__time" data-testid="estimate-card-line-up-time">
             {{- (kind == 'pair' ? 'insights.line_up.for_you_two' : 'insights.line_up.for_your_team')|trans({'%time%': estimate|estimate_time}) -}}
             {%- if estimate.rough %} <span class="lu-rough-mark" aria-hidden="true">?</span><span class="visually-hidden">{{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
         </div>
-        {{- include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: false}, with_context = false) -}}
+        {#- A rough estimate has no zones, only the outer range: model v2's 50 % window misses badly on exactly the rough slices
+            (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle), and no certainty - it says "rough"
+            on its own line below -#}
+        {{- estimate.rough
+            ? include('insights/estimate/_bar.html.twig', {estimate: estimate, mini: false}, with_context = false)
+            : include('insights/estimate/_zones.html.twig', {window: window, range80: range80, group: true}, with_context = false) -}}
         <div class="est-card__lines">
-            {#- A rough estimate shows only the 80 % range: model v2's 50 % window misses badly on exactly the rough slices
-                (STATUS.md "Gate verdict" - 35-39 % inside on first tries of an unrated puzzle), and no certainty - it says
-                "rough" on its own line below -#}
             {%- if estimate.rough -%}
-                <div data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}</div>
-            {%- else -%}
-                <div data-testid="estimate-card-line-up-likely">{{ 'puzzle_intelligence.prediction.window.likely_half'|trans({'%range%': range_texts[0]}) }}</div>
-                <div class="est-card__note" data-testid="estimate-card-line-up-range80">{{ 'insights.estimate.range80_line'|trans({'%range%': range_texts[1]}) }}{% if certainty is not null %} · {{ certainty.translationKey|trans }}{% endif %}</div>
+                <div data-testid="estimate-card-line-up-range80">{{ 'insights.line_up.probably'|trans({'%range%': range80|prediction_window_range}) }}</div>
+            {%- elseif certainty is not null -%}
+                <div class="est-card__note" data-testid="estimate-card-certainty">{{ ('insights.estimate.certainty_sentence.' ~ certainty.value)|trans }}</div>
             {%- endif -%}
             {%- if estimate.rough -%}
                 {#- Why it is rough: a guest by name (no solo times - the model learns them from the results together), else the

@@ -520,7 +520,7 @@ final class EditTimeController extends AbstractController
     {
         return match ($context) {
             EditTimeReturnContext::PuzzleDetail => $solvedPuzzle->puzzleName,
-            EditTimeReturnContext::TimeRecap => $this->translator->trans('added_time_recap.title'),
+            EditTimeReturnContext::TimeRecap => $this->translator->trans('added_time_recap.meta.title'),
             EditTimeReturnContext::Profile => $this->translator->trans('my_profile.title'),
             EditTimeReturnContext::ReviewResults => $this->translator->trans('review_results.page.title'),
         };

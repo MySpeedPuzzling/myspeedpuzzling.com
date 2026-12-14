@@ -61,8 +61,12 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertCount(1, $card);
         self::assertStringContainsString('for you', $card->filter('[data-testid="estimate-card-time"]')->text());
         self::assertStringContainsString('≈', $card->text());
-        self::assertStringContainsString('half of solves land inside', $card->text());
-        self::assertStringContainsString('8 in 10 solves', $card->text());
+        // The friendly zones (docs/features/insights/prediction-feel.md): the bar and the same in words - no odds, no dot yet
+        self::assertStringStartsWith('Your pace: ', $card->filter('[data-testid="estimate-card-pace"]')->text());
+        self::assertMatchesRegularExpression('/^Under .+ is a (great time, under .+ a )?wow$/', $card->filter('[data-testid="estimate-card-zones-text"]')->text());
+        self::assertGreaterThanOrEqual(4, $card->filter('[data-testid="estimate-card-zones"] .zone-bar__zone')->count());
+        self::assertCount(0, $card->filter('.zone-bar__dot'));
+        self::assertDoesNotMatchRegularExpression('/\d+ in \d+|half of/', $card->text());
         // The panel has no prediction of its own - one time per puzzle on the page
         self::assertCount(0, $page->filter('#puzzleInsights .prediction-window'));
         self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), 'the sheet, once per page');

@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Friendly prediction zones (`docs/features/insights/prediction-feel.md`, 2026-12-14)
+
+- [ ] After two weeks: do the zones hold on live cards (Wow ≈ 10 %, Great ≈ 15 %, Your pace ≈ 50 %)? The methodology page says so.
+- [ ] The Insights page still quotes odds ("the window promises half") - Jan decides whether it stays the place for numbers.
+- [ ] Czech "ty" and French "tu" are on the recap and the estimates only; the rest of the site says "vy" / "vous".
+- [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
+- [ ] Jan: on small puzzles the fast lines often meet, so one second under the range is already "Wow" (about 27 % of cards up to 300 pieces). Recommended: "Great" there, and the calm zone instead of the last one on the slow side.
+
 ## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
 
 - [ ] Jan decides about the rows of the one-off comparison of August 2026 (2,289 connected, 8,067 "not found"): keep the connections until a player asks, or delete them here and ask WJPF to delete theirs. The "not found" rows have no use any more.

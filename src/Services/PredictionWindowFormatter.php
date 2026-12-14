@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Value\PredictionWindow;
+use SpeedPuzzling\Web\Value\PredictionZones;
 
 /**
  * The text of a prediction window and of a margin outside it, in the site's compact duration format
@@ -23,9 +24,25 @@ readonly final class PredictionWindowFormatter
     ) {
     }
 
-    public function range(PredictionWindow $window): string
+    /**
+     * @param null|bool $minutesOnly the style of the whole card (inMinutes()) - null: this window alone decides
+     */
+    public function range(PredictionWindow $window, null|bool $minutesOnly = null): string
     {
-        return $this->format($window, self::minutesOnly($window));
+        return $this->format($window, $minutesOnly ?? self::minutesOnly($window));
+    }
+
+    /**
+     * One style for everything a card says about its zones - the likely window, the other lines in words, the minutes
+     * under the bar: range()'s rule asked of all its lines. Apart, one card read "1h 1min – 1h 9min, up to 75 min".
+     */
+    public static function inMinutes(PredictionZones $zones): bool
+    {
+        $lines = $zones->lines();
+
+        return array_all($lines, static fn (int $line): bool => $line % 60 === 0)
+            && min($lines) < 3600
+            && max($lines) < self::MINUTES_ONLY_BELOW_SECONDS;
     }
 
     /**
@@ -43,18 +60,49 @@ readonly final class PredictionWindowFormatter
     }
 
     /**
-     * The window's two ends as labels under a drawn window (the recap's window bar): "31" + "36 min" in minutes,
-     * "50min" + "2h 20min" otherwise - the same style as range().
+     * The lines of one zone bar in the card's style, the unit on the last one only - four long labels do not fit a phone:
+     * "53", "57", "64", "68 min"; from an hour on "1:40", "1:51", "2:05", "2:10 h"; tiny puzzles on the 10-second grid
+     * "0:50", "1:10 min".
      *
-     * @return array{0: string, 1: string}
+     * @return non-empty-list<string>
      */
-    public function ends(PredictionWindow $window): array
+    public function labels(PredictionZones $zones): array
     {
-        if (self::minutesOnly($window)) {
-            return [(string) intdiv($window->lowSeconds, 60), sprintf('%d min', intdiv($window->highSeconds, 60))];
-        }
+        $lines = $zones->lines();
 
-        return [$this->timeFormatter->compactTime($window->lowSeconds), $this->timeFormatter->compactTime($window->highSeconds)];
+        [$labels, $unit] = match (true) {
+            self::inMinutes($zones) => [array_map(static fn (int $line): string => (string) intdiv($line, 60), $lines), 'min'],
+            array_any($lines, static fn (int $line): bool => $line % 60 !== 0) => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 60), $line % 60), $lines), 'min'],
+            default => [array_map(static fn (int $line): string => sprintf('%d:%02d', intdiv($line, 3600), intdiv($line % 3600, 60)), $lines), 'h'],
+        };
+
+        $labels[array_key_last($labels)] .= ' ' . $unit;
+
+        return $labels;
+    }
+
+    /**
+     * One line of the zones inside a sentence ("Under 57 min is a great time"): "57 min" or "1h 51min", as the card's range
+     */
+    public function limit(int $seconds, PredictionZones $zones): string
+    {
+        return self::inMinutes($zones) ? sprintf('%d min', intdiv($seconds, 60)) : $this->timeFormatter->compactTime($seconds);
+    }
+
+    /**
+     * A measured time as the cards print it ("57:40", "01:09:12")
+     */
+    public function exact(int $seconds): string
+    {
+        return $this->timeFormatter->shortTime($seconds);
+    }
+
+    /**
+     * The same text with every duration kept in one piece ("2h 10min" never breaks between two lines of a sentence)
+     */
+    public static function unbroken(string $text): string
+    {
+        return str_replace('h ', "h\u{00A0}", $text);
     }
 
     private static function minutesOnly(PredictionWindow $window): bool

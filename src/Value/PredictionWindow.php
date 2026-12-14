@@ -101,6 +101,14 @@ final readonly class PredictionWindow
             : self::TEN_MINUTES_STEP_SECONDS;
     }
 
+    /**
+     * The same window reaching out to these (already shown, rounded) ends - PredictionZones::outerRange()
+     */
+    public function stretchedTo(int $lowSeconds, int $highSeconds): self
+    {
+        return new self(min($this->lowSeconds, $lowSeconds), max($this->highSeconds, $highSeconds), $this->stepSeconds);
+    }
+
     public function contains(int $seconds): bool
     {
         return $seconds >= $this->lowSeconds && $seconds <= $this->highSeconds;

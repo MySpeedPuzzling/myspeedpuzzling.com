@@ -480,7 +480,9 @@ Display: rating &times; 1000 (e.g., 0.85 &rarr; 850)</code></pre>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_baseline'|trans }} <strong>55 min</strong></p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_difficulty'|trans }} <strong>1.15</strong> ({{ 'puzzle_intelligence.difficulty.tiers.challenging'|trans }})</p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_predicted'|trans }} 55 &times; 1.15 = <strong>~63 min</strong></p>
-                    <p class="mb-0 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_range'|trans }}</p>
+                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_range'|trans }}</p>
+                    {# The friendly zones of the cards (docs/features/insights/prediction-feel.md) - the only page with their odds. Our own HTML only #}
+                    <p class="mb-0 text-muted" data-testid="methodology-zones">{{ 'puzzle_intelligence.methodology.prediction_zones'|trans|raw }}</p>
                 </div>
             </div>
 

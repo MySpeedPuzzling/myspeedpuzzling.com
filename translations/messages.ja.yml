@@ -2726,7 +2726,7 @@ badges:
   "back_to_competition": "競技会に戻る"
   "description": "競技会アカウントをMySpeedPuzzlingプロフィールと接続し、他の参加者と比べてどの位置にいるかを確認しましょう。統計を関連性のあるものにするため、過去3か月の500ピースパズルのみを統計に含めます。同じパズルを複数回解いた場合、最速のもののみを取ります！"
 "added_time_recap":
-  "title": "素晴らしいタイム、この調子で続けてください！"
+  title: "パズル完成！"
   "add_time": "新しいタイムを追加"
   "the_same_puzzle": "同じパズルに"
   "puzzle_detail": "結果"
@@ -4871,6 +4871,7 @@ puzzle_intelligence:
         prediction_statistical_example_difficulty: "パズル難易度："
         prediction_statistical_example_predicted: "微調整の前："
         prediction_statistical_range: "範囲は「ありそうな幅」で、完成の半分がこの中に入ります。幅は、最近のタイムの安定度、あなたのペースとパズルの難易度についての確かさ、プレイヤーによってこのパズルの感じ方がどれだけ違うか、あなたの好みがどれだけわかっているか、そしてまだ誰も解いていないパズルではピースがどれだけ似て見えるかで決まります。大会や箱の絵なしの完成には、それぞれ専用に調整された幅があります。毎晩、実際の完成の半分が本当にこの中に入るよう調整されます。表示は丸めています。3分未満の予測は10秒単位、それ以外は1分単位で、幅が20分以上なら5分単位、1時間以上の予測では10分単位です。"
+        prediction_zones: "カードでは「ありそうな幅」を<strong>いつものペース</strong>と呼び、実際の完成の半分がここに入ります。それより速いタイムは<strong>好調</strong>（100回のうち約15回）か<strong>最高</strong>（約10回）です。ゆっくりのタイムに名前はありません。約15回はまだ全体の範囲（「絶好調の日からゆっくりの日まで」の行で、10回のうち8回が入ります）の中で、約10回はもっとかかります。"
         prediction_group_title: "ペアとチーム"
         prediction_group_desc: "ペアやチームには、そのメンバー（ゲストも含めた、そのままの組み合わせ）から作る専用の予想があります。4つの要素からできています："
         prediction_group_paces: "<strong>ペースの合計。</strong>全員のソロのペースを速さとして足し合わせます。それぞれ1時間かかる2人なら、何もロスがなければ30分で終わる計算です。"
@@ -4923,7 +4924,6 @@ puzzle_intelligence:
         estimated_time: "推定タイム"
         window:
             likely: "見込み %range%"
-            likely_half: "見込み %range% · 完成の半分がこの範囲に入ります"
         explanation: "あなたのペース、このパズルの難易度（まだ解いた人が少ないうちは絵も手がかりにします）、そしてあなたに合うパズルの傾向に基づく推定です。"
         not_available: "予測を解除するには、あと%count%個の%pieces%pcパズルを解いてください"
         predicted_label: "予測"
@@ -12099,7 +12099,9 @@ insights:
         locked_hint: "メンバーはすべてのパズルで自分の予想タイムを見られます。"
         none: "あなた専用の予想を出すには、まだデータが足りません。"
         tier_estimated: "%tier%（推定）"
-        range80_line: "完成10回のうち8回：%range%"
+        your_pace: "いつものペース：%range%"
+        zones: "%great%を切れば好調、%wow%を切れば最高です"
+        zones_wow_only: "%wow%を切れば最高です"
         state:
             picture: "まだ完成者なし · 画像から推定"
             first_solves: "{1}これまで1回の完成 · 最初の完成から|[0,Inf[これまで%count%回の完成 · 最初の完成から"
@@ -12112,6 +12114,11 @@ insights:
             measured: "{1}あなたのペースと、1人のパズラーで計測したこのパズルの難易度から。|[0,Inf[あなたのペースと、%count%人のパズラーで計測したこのパズルの難易度から。"
             your_solves: "{1}このパズルでのあなた自身の1回の完成と、パズラーの一般的な上達幅から。|[0,Inf[このパズルでのあなた自身の%count%回の完成と、パズラーの一般的な上達幅から。"
             community: "{1}%pieces%ピースでのパズラー1人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。|[0,Inf[%pieces%ピースでのパズラー%count%人の一般的なペースです。まだあなた個人の予想ではありません。初回のタイムを記録し始めると、あなた専用の予想が表示されます。"
+        # The puzzle page's card; the sheet has its own short words (certainty)
+        certainty_sentence:
+            high: "この予測にはかなり自信があります"
+            medium: "この予測にはまずまず自信があります"
+            low: "この予測はおおまかなものです"
         certainty:
             high: "かなり確か"
             medium: "まずまず確か"
@@ -12124,8 +12131,8 @@ insights:
             details: "詳細を表示"
         sheet:
             title: "あなたの予想タイム"
-            likely: "可能性が高い範囲（完成の半分がこの中）"
-            range80: "完成10回のうち8回"
+            likely: "最もありそうなタイム"
+            range80: "絶好調の日からゆっくりの日まで"
             basis: "根拠"
             certainty: "確かさ"
             estimated_note: "推定：このパズルは計測できるほどの完成数がまだありません。推定は点線の枠と疑問符で示されます。"
@@ -12160,6 +12167,8 @@ insights:
             own_time: "あなた自身のペースから。"
         for_you_two: "ふたりなら ≈ %time%"
         for_your_team: "チームなら ≈ %time%"
+        your_pace: "一緒のペース：%range%"
+        probably: "おそらく%range%"
         rough: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
@@ -20062,114 +20071,251 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
-    # A pair/team result's card (D6, docs/features/pair-team-predictions/README.md) - the line-up's members; *_other / rough_other: anybody else
-    group:
-        eyebrow:
-            pair: "予測 · おふたり"
-            team: "予測 · あなたのチーム"
-            pair_other: "予測 · このペア"
-            team_other: "予測 · このチーム"
-        headline:
-            inside: "ぴったりふたりのペース"
-            ahead: "予測の幅より%margin%速い"
-            past: "予測の幅を少しオーバー"
-            past_far: "今回は手ごわいパズルでした"
-        detail:
-            inside: "%time%は予測の幅%range%に収まりました。"
-            ahead: "%time%で予測の幅%range%を上回りました。すばらしいチームワーク。"
-            past: "%end%を%margin%オーバー。一緒に記録を追加するたびに次の予測が正確になります。"
-        rough:
-            headline:
-                inside: "おおまかな予測どおり"
-                ahead: "おおまかな予測より%margin%速い"
-                past: "おおまかな予測より%margin%長い"
-            detail: "予測は約%estimate% - 実際は%time%でした。"
-        rough_other:
-            headline:
-                inside: "おおまかな予測どおり"
-                ahead: "おおまかな予測より%margin%速い"
-                past: "おおまかな予測より%margin%長い"
-            detail: "予測 約%estimate%、記録 %time%。"
-        rough_label: "おおまかな予想 · このメンバーかこのパズルのデータがまだ少なめ"
-        # rough_guest: the line-up's members; rough_guest_other: anybody else (RoughEstimateNote)
-        rough_guest:
-            one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
-            many: "おおまかな予想 · チームにゲストが%count%人いるため、ソロのタイムがまだありません。一緒に記録を追加するたびに精度が上がります。"
-        rough_guest_other:
-            one: "おおまかな予想 · %name%さんはゲスト（アカウントなし）なので、ソロのタイムがまだありません。一緒の記録が増えるたびに精度が上がります。"
-            many: "おおまかな予想 · このチームにはゲストが%count%人いるため、ソロのタイムがまだありません。一緒の記録が増えるたびに精度が上がります。"
-        basis:
-            together: "一緒の記録%count%件から"
-            members: "それぞれのペースから - 一緒の記録がまだ少ないため"
-            own_time: "このパズルでの以前の一緒の記録から"
-        next_try:
-            label: "次回の一緒の挑戦"
-            rough: "おおまかな予測"
+    eyebrow:
+        attempt: "私たちの予測 · %attempt%回目"
+        first_try: "私たちの予測 · 初挑戦"
+        plain: "私たちの予測"
+    bar_label: "予測：%range%。タイム：%time%。"
+    zone:
+        wow: "最高"
+        great: "好調"
+        pace: "いつものペース"
+        pace_group: "いつものペース"
     # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
     other:
-        headline:
-            inside: "ちょうど予測どおり"
-            ahead: "予測範囲より%margin%速い"
-            past: "予測範囲をわずかに超えました"
-            past_far: "今回は少し手ごわかった"
-            back_then: "当時の予測範囲"
-        detail:
-            inside: "%time%は予測範囲%range%に入りました。"
-            ahead: "%time%は予測範囲%range%より速いタイムでした。"
-            ahead_first_try: "予測より速い初挑戦でした。"
-            past: "%end%を%margin%超えました。"
-            back_then: "%time%は後から追加されたため判定はなく、予測範囲のみを表示しています。"
-        bar_label: "予測範囲%range%、タイム%time%"
-    eyebrow:
-        attempt: "予測 · %attempt%回目"
-        first_try: "予測 · 初挑戦"
-        plain: "予測"
-    headline:
-        inside: "ぴったりあなたのペース"
-        ahead: "見込み範囲より%margin%速い"
-        past: "見込み範囲をほんの少し超えました"
-        past_far: "今回は少し手ごわかった"
-        back_then: "当時の見込み範囲"
-    detail:
-        inside: "%time%は見込み範囲 %range% に入りました。"
-        ahead: "%time%は見込み範囲 %range% より速いタイムです。順調に上達しています。"
-        ahead_first_try: "予想より速い初挑戦でした。いいマージンです。"
-        past: "%end%を%margin%超えました。タイムを追加するたびに次の予測がより正確になります。"
-        back_then: "%time%（後から追加）- 判定はなく、それまでのタイムから見た見込み範囲だけを表示しています。"
-    bar_label: "見込み範囲 %range%、あなたのタイム %time%"
+        headline: "%time%で完成"
+        rough: "おおまかな予想：約%estimate%。"
+    good_news:
+        personal_best: "このパズルの自己ベスト更新！これまで：%time%"
+        previous_best: "このパズルのこれまでの自己ベスト：%time%"
+        faster_than_last: "前回より%margin%速いです！"
+        faster_than_first: "このパズルの初挑戦より%margin%速いです！"
+        best_at_size: "%pieces%ピースの自己ベスト更新！"
+        faster_than_usual: "%pieces%ピースのいつものタイム（%time%）より速いです"
+        getting_faster: "速くなっています！1年前は%pieces%ピースにいつも%time%かかっていました。"
+        faster_than_most: "このパズルの初挑戦の多くより速いです"
+        among_first: "ここでこのパズルを完成させた最初の5組のひとつです！"
+        milestone: "通算%count%個目のパズルです！"
+        harder: "手ごわい一品：平均的な%pieces%ピースより約%percent%％難しいパズルです"
+        this_month: "今月%count%個目のパズルです"
+        one_more: "またひとつパズルが完成しました！"
+        together: "一緒に完成させた%count%個目のパズルです！"
     basis:
-        personal: "このパズルの過去%count%回の完成から"
-        solves: "あなたの%pieces%ピースのペース × %count%人の結果"
-        solves_other_sizes: "他のサイズでのあなたのペース × %count%人の結果"
-        shrunk: "あなたのペース × 少数の完成と似たパズル"
-        shrunk_other_sizes: "他のサイズでのあなたのペース × 少数の完成と似たパズル"
-        image: "あなたのペース × 絵柄から見た難しさ"
-        image_other_sizes: "他のサイズでのあなたのペース × 絵柄から見た難しさ"
-        general: "あなたのペース × このパズルの難易度"
-        tuned: "このようなパズル向けに調整"
+        personal: "このパズルの過去%count%回のタイムから"
+        solves: "%pieces%ピースのいつものペースと、このパズルの他の%count%人のタイムから"
+        solves_other_sizes: "他のピース数でのペースと、このパズルの他の%count%人のタイムから"
+        shrunk: "いつものペースと似たパズルから（このパズルを完成させた人はまだ少なめです）"
+        shrunk_other_sizes: "他のピース数でのペースと似たパズルから（このパズルを完成させた人はまだ少なめです）"
+        image: "いつものペースと絵柄から（このパズルはまだ誰も完成させていませんでした）"
+        image_other_sizes: "他のピース数でのペースと絵柄から（このパズルはまだ誰も完成させていませんでした）"
+        general: "いつものペースとこのパズルの難しさから"
     why: "なぜ？"
     hide: "閉じる"
-    why_title: "この見込み範囲の理由"
+    why_title: "この予測の理由"
+    bar_help: "バーは左ほど速く、右ほどゆっくりです。丸があなたのタイムです。"
+    tuned: "得意なパズルの傾向も考慮しています。"
     methodology: "予測の仕組み"
     next_try:
         label: "次の挑戦"
-        likely: "見込み %range%"
+        likely: "予測：%range%"
     fact:
         first_time: "このパズルでの初めてのタイム"
         first_time_on: "このパズルでの初めてのタイム（%date%）"
         last_time: "このパズルでの前回のタイム"
         last_time_on: "このパズルでの前回のタイム（%date%）"
-        expected_gain: "前回から見込んでいた短縮"
-        harder: "平均的な%pieces%ピースのパズルより難しい"
-        easier: "平均的な%pieces%ピースのパズルより易しい"
-        average_value: "平均的"
-        average: "%pieces%ピースのパズルとしての難易度"
-        from_players: "%count%人の結果から"
-        from_few: "少数の完成と似たパズルから"
-        from_picture: "絵柄から見た難しさから"
-        half_value: "2回に1回"
-        half: "濃い帯に入る完成の割合"
-        half_and_80: "濃い帯に入る完成の割合 · 薄い帯には10回に8回"
+        expected_gain: "今回見込んでいた短縮"
+        expected_gain_value: "約%percent%％"
+        difficulty: "平均的な%pieces%ピースのパズルと比べて"
+        harder_value: "約%percent%％難しい"
+        easier_value: "約%percent%％易しい"
+        average_value: "ほぼ同じ"
+        from_players: "%count%人のタイムから"
+        from_few: "少数のタイムと似たパズルから"
+        from_picture: "絵柄から"
+        pace_range: "いつものペース（最も見込んでいた範囲）"
+        whole_range: "絶好調の日からゆっくりの日まで"
+    # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
+    group:
+        eyebrow:
+            pair: "私たちの予測 · おふたり"
+            team: "私たちの予測 · あなたのチーム"
+            pair_other: "私たちの予測 · このペア"
+            team_other: "私たちの予測 · このチーム"
+        rough_label: "おおまかな予想です：一緒の記録か、このパズルの記録がまだ少なめです。"
+        rough_guest:
+            one: "おおまかな予想です：%name%さんはゲスト（アカウントなし）なので、ソロのタイムがありません。一緒に記録を追加するたびに正確になります。"
+            many: "おおまかな予想です：チームにゲストが%count%人いるため、ソロのタイムがありません。一緒に記録を追加するたびに正確になります。"
+        rough_guest_other:
+            one: "おおまかな予想です：%name%さんはゲスト（アカウントなし）なので、ソロのタイムがありません。一緒の記録が増えるたびに正確になります。"
+            many: "おおまかな予想です：このチームにはゲストが%count%人いるため、ソロのタイムがありません。一緒の記録が増えるたびに正確になります。"
+        basis:
+            together: "一緒の記録%count%件から"
+            members: "それぞれのペースから（一緒の記録はまだ少なめです）"
+            own_time: "このパズルでの以前の一緒のタイムから"
+        next_try:
+            label: "次回の一緒の挑戦"
+            rough: "おおまかな予想です"
+        detail:
+            time: "一緒のタイム：%time%。"
+            rough: "予想は約%estimate%。"
+    detail:
+        prediction: "予測：%range%。"
+        time: "あなたのタイム：%time%。"
+        prediction_within: "予測：%range%（ゆっくりの日は%limit%まで）。"
+        back_then: "当時の予測なら%range%でした。"
+    # One headline and one message are drawn by chance every time the card opens (RecapTextPicker; the counts live in
+    # RecapTextSet). Messages: at most 45 characters, jokes about our prediction or the puzzle, never about the player.
+    # headline / message speak to nobody (pairs and teams get them too), *_you to one player.
+    say:
+        wow:
+            headline:
+                "1": "わあ、すごい速さ！"
+                "2": "電光石火！"
+                "3": "全速前進！"
+                "4": "なんというペース！"
+            message:
+                "1": "ソニックもうらやむ速さです。"
+                "2": "うちの水晶玉にも見えませんでした！"
+                "3": "テーブルから煙が出ていませんか？"
+                "4": "ピースたちもびっくりです。"
+                "5": "まばたきする間に完成。"
+                "6": "お見事！"
+                "7": "このテーブルに速度制限はありません。"
+                "8": "箱のふたもまだ驚いています。"
+                "9": "次はスピードカメラを用意します。"
+                "10": "ピースたちが休憩を希望しています。"
+                "11": "椅子が温まる暇もなかったのでは？"
+                "12": "パズルがスロー再生を求めています。"
+        great:
+            headline:
+                "1": "すばらしいタイム！"
+                "2": "予測より速い！"
+                "3": "速かったですね！"
+            headline_you:
+                "1": "絶好調！"
+            message:
+                "1": "最後のピースが早めに到着しました。"
+                "2": "水晶玉も脱帽です。"
+                "3": "端のピースは隠れる暇もなし。"
+                "4": "コーヒーが効きましたね。"
+                "5": "すいすい進みました！"
+                "6": "次のパズルがそわそわしています。"
+                "7": "ピースたちはまだ息を切らしています。"
+                "8": "角のピースも感心しています。"
+                "9": "箱もくつろぐ暇がありませんでした。"
+                "10": "ピースたちが風を感じたそうです。"
+            message_you:
+                "1": "その調子！"
+        pace:
+            headline:
+                "1": "ぴったり！"
+                "2": "時計のような正確さ！"
+            headline_you:
+                "1": "いつものペースどおり"
+                "2": "あなたのリズムそのもの"
+            message:
+                "1": "電車もうらやむ正確さです。"
+                "2": "水晶玉の予言どおりです。"
+                "3": "スイスの時計職人も認める正確さ。"
+                "4": "水晶玉が得意げにしています。"
+                "5": "安定した、いい仕事！"
+                "6": "遅刻したピースはひとつもなし。"
+                "7": "メトロノームがメモを取っています。"
+                "8": "まるでパズル用の自動運転。"
+                "9": "ストップウォッチもうなずいています。"
+            message_you:
+                "1": "時計を合わせたくなる正確さです。"
+                "2": "ゆで卵のタイマーにもなれます。"
+        within:
+            headline:
+                "1": "しっかり完成！"
+                "2": "またひとつ完成！"
+                "3": "できあがり！"
+            headline_you:
+                "1": "いつもの範囲内です"
+            message:
+                "1": "箱は空っぽ、任務完了。"
+                "2": "水晶玉も満足そうです。"
+                "3": "さて…箱に戻しますか？"
+                "4": "おつかれさまでした！"
+                "5": "猫がテーブルを返してほしそうです。"
+                "6": "ピースたちも楽しかったようです。"
+                "7": "テーブルが空きました。今のところは。"
+            message_you:
+                "1": "端っこは簡単でしたよね？"
+                "2": "お茶の時間にしましょう。"
+                "3": "次の箱がこちらを見ています。"
+                "4": "パズルから星5つです。"
+        long:
+            headline:
+                "1": "じっくり型のパズルでした"
+                "2": "手ごわいパズルでした！"
+                "3": "気まぐれなパズルでした"
+                "4": "最後の1ピースまで完成！"
+            message:
+                "1": "あのピース、わざと隠れていましたね。"
+                "2": "水晶玉にも読めない展開でした。"
+                "3": "猫がピースの上にいませんでしたか？"
+                "4": "犯人は空です。いつも空です。"
+                "5": "最後の1ピースはいつも最高です。"
+                "6": "完成おめでとうございます！"
+                "7": "箱は優しそうに見えたのに。"
+                "8": "一緒にいたかっただけのパズルです。"
+                "9": "どのピースも同じに見えましたか？"
+                "10": "同じ値段で、楽しみは多めです。"
+                "11": "ピースの半分は変装していました。"
+                "12": "ピースたちが秘密会議をしていました。"
+        personal_best:
+            headline_you:
+                "1": "自己ベスト更新！"
+                2: "過去の自分を超えました！"
+                "3": "自己ベストを塗り替えました！"
+            message_you:
+                "1": "予測は私たち、記録更新はあなた！"
+                "2": "過去の自分が再戦を望んでいます。"
+                "3": "パズルに勝ち目はありませんでした。"
+                "4": "前のベストは引退です。"
+                "5": "水晶玉がサインを欲しがっています。"
+                "6": "すばらしい上達です！"
+                "7": "前のベストが再計測を求めています。"
+                "8": "練習 1 対 パズル 0。"
+                "9": "パズルがもっと楽な相手を探しています。"
+                "10": "トロフィー棚を大きくしましょう。"
+                "11": "前のベストも予想外だったでしょう。"
+        rough_guess:
+            headline:
+                "1": "予想が少し短すぎました"
+                "2": "私たちの予想は外れました"
+                "3": "ペースをまだ学んでいる途中です"
+            message:
+                "1": "水晶玉はまだ皆さんを勉強中です。"
+                "2": "もう一つ一緒にどうですか？科学のために！"
+        back_dated:
+            headline_you:
+                "1": "思い出の箱からひとつ！"
+                "2": "この記録も加わりました！"
+                "3": "履歴に追加しました！"
+                "4": "過去からのごあいさつ！"
+            message_you:
+                "1": "遅くても大歓迎です！"
+                "2": "うちの水晶玉は過去も見えます。"
+                "3": "ピースたちはまだ覚えています。"
+                "4": "昔の完成も大切な記録です。"
+                "5": "アーカイブからの名作です。"
+                "6": "箱が大切に取っておいてくれました。"
+        team:
+            message:
+                "1": "さて、最後のピースを隠したのは誰？"
+                "2": "手が増えれば、楽しさも増えます。"
+                "3": "すばらしいチームワーク！"
+                "4": "端のピースの取り合いはなし？"
+                "5": "空の担当は誰でしたか？"
+                "6": "ハイタッチ！"
+                "7": "ピースの上のひじは誰の？"
+                "8": "おやつも役に立ちましたよね？"
+            message_pair:
+                "1": "頭は二つ、テーブルは一つ。"
+                "2": "最後のピースには証人が二人。"
 gift_voucher:
     promo:
         title: "パズラーへの完璧なプレゼントなんて存在しない…"

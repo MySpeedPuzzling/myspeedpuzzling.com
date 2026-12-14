@@ -265,7 +265,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#puzzleInsights .prediction-window'));
         $card = $crawler->filter('[data-testid="estimate-card"]');
         self::assertCount(1, $card);
-        self::assertStringContainsString('half of solves land inside', $card->text());
+        self::assertStringContainsString('Your pace: ', $card->text());
     }
 
     public function testActionMenuReturnButtonAndApprovalNoticeAreKeptOutOfSnippets(): void

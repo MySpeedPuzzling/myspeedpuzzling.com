@@ -1,0 +1,28 @@
+{#
+    The zone bar (PredictionZoneBar, docs/features/insights/prediction-feel.md): from the fast side Wow, Great, Your pace,
+    then two quiet zones without a name, the minutes under the lines - and the time as a dot on the recap. Every zone has a
+    fixed share of the width, so names and minutes never overlap on a phone. The sentence next to the bar says the same in
+    words; the bar itself is one picture for screen readers (label) or hidden from them (no label).
+    Inputs: bar (PredictionZoneBar), label (null|string), time_text (null|string), named (bool: zone names),
+            group (bool: a pair's or team's bar), quiet_dot (bool: a neutral dot - no verdict), testid (null|string)
+#}
+{%- set time_text = time_text|default(null) -%}
+{%- set named = named|default(false) -%}
+<div class="zone-bar{{ bar.dot is not null ? ' zone-bar--with-dot' }}{{ named ? ' zone-bar--named' }}"{% if label|default(null) is not null %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}{% if testid|default(null) is not null %} data-testid="{{ testid }}"{% endif %}>
+    {%- for segment in bar.segments -%}
+        <span class="zone-bar__zone zone-bar__zone--{{ segment.zone.value }}" style="left: {{ segment.left }}%; width: {{ segment.width }}%"></span>
+        {%- if segment.endLabel is not null -%}
+            <span class="zone-bar__end" style="left: {{ segment.end }}%">{{ segment.endLabel }}</span>
+        {%- endif -%}
+        {%- if named and segment.zone.hasName -%}
+            <span class="zone-bar__name" style="left: {{ segment.left }}%; width: {{ segment.width }}%">{{ ('recap_prediction.zone.' ~ segment.zone.value ~ (segment.zone.value == 'pace' and group|default(false) ? '_group' : ''))|trans }}</span>
+        {%- endif -%}
+    {%- endfor -%}
+    {%- if bar.dot is not null -%}
+        <span class="zone-bar__dot{{ quiet_dot|default(false) or not bar.dotIsOnPaceOrFaster ? ' zone-bar__dot--quiet' }}" style="left: {{ bar.dot }}%">
+            {%- if time_text is not null -%}
+                <span class="zone-bar__time{{ bar.dot > 85 ? ' zone-bar__time--end' : bar.dot < 15 ? ' zone-bar__time--start' }}">{{ time_text }}</span>
+            {%- endif -%}
+        </span>
+    {%- endif -%}
+</div>

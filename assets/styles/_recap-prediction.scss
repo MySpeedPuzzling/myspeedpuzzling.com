@@ -1,16 +1,14 @@
 // The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig, docs/features/insights/README.md
-// §3 "Prediction windows"): white card with the soft shadow, coral window bands, mint for on/ahead of pace, calm slate
-// past it - never red.
+// §3, prediction-feel.md): white card with the soft shadow, mint for on/ahead of pace, calm slate past it - never red. The
+// zone bar is _zone-bar.scss.
 
 $rp-text: #4b566b;
 $rp-heading: #2b3445;
-$rp-muted: #7d879c;
+$rp-muted: #667085;
 $rp-coral: #fe696a;
 $rp-coral-link: #c93b3d;
-$rp-band80: #ffdede;
-$rp-band50: #fe8d8e;
 $rp-mint: #42d697;
-$rp-mint-text: #15855a;
+$rp-mint-text: #116b48;
 $rp-slate: #6b7487;
 $rp-soft: #f3f5f9;
 $rp-track: #e9ecf2;
@@ -64,10 +62,28 @@ $rp-track: #e9ecf2;
         line-height: 1.3;
     }
 
+    // The fastest zone gets the biggest smile
+    &--wow &__headline {
+        font-size: 1.5rem;
+    }
+
+    &--wow &__badge {
+        width: 38px;
+        height: 38px;
+        background: $rp-mint;
+        color: #0b3b28;
+        font-size: 1.1875rem;
+    }
+
     &__detail {
         margin: .375rem 0 0;
         font-size: .875rem;
         line-height: 1.45;
+
+        // "Your time: 50:12." moves to the next line as a whole
+        > span {
+            display: inline-block;
+        }
     }
 
     &__quiet-text {
@@ -78,98 +94,32 @@ $rp-track: #e9ecf2;
         }
     }
 
-    // --- The window bar ------------------------------------------------------------------------------------------------
-
-    &__bar {
-        position: relative;
-        height: 64px;
-        margin: .75rem 0 .25rem;
-    }
-
-    &__track,
-    &__band80,
-    &__band50 {
-        position: absolute;
-        top: 30px;
-        transform: translateY(-50%);
-    }
-
-    &__track {
-        right: 0;
-        left: 0;
-        height: 4px;
-        border-radius: 2px;
-        background: $rp-track;
-    }
-
-    &__band80 {
-        height: 8px;
-        border-radius: 4px;
-        background: $rp-band80;
-    }
-
-    &__band50 {
-        height: 14px;
-        border-radius: 7px;
-        background: $rp-band50;
-    }
-
-    &__dot {
-        position: absolute;
-        top: 30px;
-        width: 18px;
-        height: 18px;
-        transform: translate(-50%, -50%);
-        border: 5px solid $rp-mint;
-        border-radius: 50%;
-        background: #fff;
-        box-shadow: 0 1px 3px rgba(43, 52, 69, .2);
-
-        &--slate {
-            border-color: $rp-slate;
-        }
-    }
-
-    &__dot-label {
-        position: absolute;
-        bottom: 15px;
-        left: 50%;
-        transform: translateX(-50%);
+    // The short message under the numbers
+    &__message {
+        margin: .25rem 0 0;
         color: $rp-heading;
-        font-size: .8125rem;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-
-        // Near the bar's edges the label grows inward, never out of the card
-        &--end {
-            right: -5px;
-            left: auto;
-            transform: none;
-        }
-
-        &--start {
-            left: -5px;
-            transform: none;
-        }
+        font-size: .875rem;
+        font-weight: 500;
+        line-height: 1.45;
     }
 
-    // The ends sit outside the strong band: the low end's label ends at it, the high end's starts at it - never overlapping
-    &__end {
-        position: absolute;
-        top: 42px;
-        color: $rp-muted;
-        font-size: .75rem;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
+    // One true, good fact about this solve
+    &__good-news {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin: .5rem 0 .625rem;
+        padding: .5625rem .75rem;
+        border-radius: 10px;
+        background: rgba($rp-mint, .12);
+        color: $rp-heading;
+        font-size: .875rem;
+        font-weight: 500;
+        line-height: 1.35;
 
-        &--low {
-            transform: translateX(-100%);
-            padding-right: 2px;
-        }
-
-        &--high {
-            padding-left: 2px;
+        > .bi {
+            flex: 0 0 auto;
+            color: $rp-mint-text;
         }
     }
 
@@ -244,23 +194,45 @@ $rp-track: #e9ecf2;
         border-top: 1px solid $rp-track;
     }
 
+    &__fact-list {
+        margin: 0;
+    }
+
+    // What it is on the left, the number on the right - a long number wraps under its label
     &__fact {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
-        gap: .75rem;
+        justify-content: space-between;
+        gap: .125rem .75rem;
         padding: .5rem 0;
         border-bottom: 1px solid $rp-soft;
     }
 
+    &__fact-label {
+        flex: 1 1 11rem;
+        min-width: 0;
+        font-size: .8125rem;
+        font-weight: 400;
+        line-height: 1.4;
+    }
+
+    &__fact-sub {
+        color: $rp-muted;
+    }
+
     &__fact-value {
-        flex: 0 0 4.75rem;
+        flex: 0 1 auto;
+        margin: 0;
         color: $rp-heading;
-        font-size: .9375rem;
+        font-size: .875rem;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
     }
 
-    &__fact-label {
+    &__fact-note {
+        margin: .5rem 0 0;
+        color: $rp-muted;
         font-size: .8125rem;
         line-height: 1.4;
     }
@@ -277,8 +249,9 @@ $rp-track: #e9ecf2;
 
     &__next {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: .625rem;
+        gap: .25rem .625rem;
         margin-top: .875rem;
         padding: .625rem .75rem;
         border-radius: 12px;
@@ -300,7 +273,8 @@ $rp-track: #e9ecf2;
 
     &__next-text {
         display: flex;
-        flex: 1 1 auto;
+        // On the smallest phones the time goes under it instead of squeezing it
+        flex: 1 1 8rem;
         flex-direction: column;
         min-width: 0;
     }
@@ -318,6 +292,7 @@ $rp-track: #e9ecf2;
 
     &__next-time {
         flex: 0 0 auto;
+        margin-left: auto;
         color: $rp-heading;
         font-size: 1.25rem;
         font-weight: 600;

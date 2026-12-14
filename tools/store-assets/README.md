@@ -92,6 +92,10 @@ Never committed. Real screens from a **release build** on production, or on the 
 - **Android** - an emulator of 1080 x 2400 (the status bar is cut off by `play.py`), release variant (`-Pmsp.releaseBaseUrl=https://sandbox.myspeedpuzzling.com`
   for the sandbox). Language: `adb shell cmd locale set-app-locales com.myspeedpuzzling.app --locales ja`.
   Shot: `adb exec-out screencap -p > <file>`.
+  To open and scroll pages from a script: a local release build with `Hotwire.config.webViewDebuggingEnabled = true` (never committed), then the
+  DevTools port (`adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>`). Every tab is a page there; the one on screen has
+  `"empty":false` in its description. `Turbo.visit()` opens a page, `data[id^=native-nav-badge-]` with value 0 clears the bell's number. On the
+  sandbox press its Enter button first. The events list overfills the emulator's WebView: use the page's own `Page.captureScreenshot` under the bar.
 
 `captures/` and `out/` are gitignored; the chosen final store images are committed where the upload tooling reads them
 (`ios/fastlane/screenshots/<locale>/`, `android/fastlane/metadata/android/<locale>/images/` - install commands and

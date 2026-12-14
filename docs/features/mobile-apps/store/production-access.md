@@ -1,13 +1,20 @@
 # Google Play: applying for production access
 
-Prepared 2026-12-14 (store texts and pictures: updating-listings.md). The closed test began counting on 3 December, so the 14 days are complete about **17 December 2026**. Then: Play Console →
+Prepared 2026-12-14 (store texts and pictures: updating-listings.md). On 14 December the Console counted 12 testers for
+12 days in a row, so the 14 days are complete about **16-17 December 2026**. Nobody may be removed from the tester list before that. Then: Play Console →
 Dashboard → *Apply for production*. Google answers by e-mail, usually within 7 days. Access is only a permission: nothing is published by it.
-The release itself stays planned for 12 January 2027. Keep the closed test running until the answer arrives.
+The release follows as soon as access is granted and Jan says so (iOS is out since 2026-12-14, no joint launch day any more). Keep the closed test running until the answer arrives.
 
 The form asks the questions below ([Play Console help](https://support.google.com/googleplay/android-developer/answer/14151465)); the wording may
 differ. Every answer is under 300 characters, in case the fields are short. Refresh the numbers on the day (activity by day: `/admin/apps`).
 
 ## 1. The closed test
+
+**How did you recruit users for your closed test? (friends and family, a paid provider?)** - 300 characters, seen in the Console
+2026-12-14
+
+> We invited players of our own website, MySpeedPuzzling.com, who use it regularly and offered to help. They got an e-mail with the
+> link to join the test. They are volunteers from several countries: nobody was paid and we used no testing provider.
 
 **How easy was it to recruit testers?** → *Easy* (the website's players volunteered).
 
@@ -50,4 +57,7 @@ differ. Every answer is under 300 characters, in case the fields are short. Refr
 ## Before the production release
 
 - The listing with its pictures is uploaded (updating-listings.md), the old title "Jigsaw Tracker" is gone.
-- Data safety matches `privacy-answers.md`.
+- Data safety matches `privacy-answers.md`. **Open 2026-12-14: App activity → In-app search history is not declared yet** (row S1:
+  collected, not shared, not ephemeral, required, Analytics) - save it with Jan's OK before applying.
+- The verified social sign-in callback (`NATIVE_AUTH_HTTPS_CALLBACK_ANDROID`, STATUS.md "MUST before the public launch"): walk on a
+  real Android phone, then switch on.

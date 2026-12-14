@@ -41,7 +41,7 @@ Why this order and these rules: [research/D-store-marketing.md](../research/D-st
     real pieces of the app as tiles; 4-6 are the puzzler's own questions ("Who has that puzzle?", "Will I finish it
     tonight?", "What should I solve next?"); then events, the live results with "600,000+", progress, comparing.
   - The look: one wave background through the whole row in the logo's colours (navy, then coral → pink → violet → blue and
-    back), running on behind the store's gap; white titles with a thick navy edge (coral on the navy slide 1). **Rejected:** jigsaw-piece
+    back), running on behind the store's gap; white titles with a thick navy edge (a darker blue on the navy slide 1). **Rejected:** jigsaw-piece
     backgrounds, 3D props, holes in the phone, icon lists, ice blue and orange.
   - "The world's largest collection of puzzle times" stands on slide 8 only, right under its number (`check.py`).
   - Slide 8's people are made up (sandbox); everybody else agreed. No admin buttons, "New" badges or shop offers in a capture.

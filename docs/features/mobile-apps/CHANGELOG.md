@@ -15,6 +15,7 @@ iOS: TestFlight build 1344 (2026-12-14). Android: closed test build 1436 (2026-1
 
 - The store's own rating window after a saved result, rare and never from a button *(both)* - [review-prompt.md](review-prompt.md)
 - The app icon on the phone shows the logo; it was an empty light square since the first build *(Android)*
+- The logo on the launch screen is sharp, no longer blurry on Android 12 and newer *(Android)*
 - Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;
   on Google Play since 2026-12-14)*
 

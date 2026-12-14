@@ -291,6 +291,11 @@ was used: relevance is judgement backed by the named evidence.
 | fr | puzzle, chrono / chronomètre, speed puzzle / speed puzzling [GS; Nice "tournoi de speed puzzling"], championnat de puzzle [GS; Open de France 2026], classement, échange de puzzles [GS], puzzle tracker [AH], 1000 pièces, duo / équipe | "carnet puzzle" returns games |
 | ja | ジグソーパズル (must be present, cannot win alone), **スピードパズル** (Yanoman's established term: スピードパズル競技/大会 [web]), 大会 [GS "ジグソーパズル 大会 日本 2026"], タイム / 完成タイム, 1000ピース 時間 [GS], 記録, ランキング, 選手権 (WJPC = 世界ジグソーパズル選手権), ペア / チーム | パズル alone (block games); 難易度 is asked [GS] but difficulty is members-only, so it stays out of the listing |
 
+**Superseded 2026-12-14**: the name is "MySpeedPuzzling Puzzle Tracker" in every language but Japanese (measured on the
+release day: "Puzzle Tracker" in the name is what the first ten results share, most of them with no ratings at all) - the
+fields in force are the files in `ios/fastlane/metadata` and `android/fastlane/metadata/android`. The table below is the
+first proposal, kept for its evidence.
+
 **Chosen fields** (lengths checked by `tools/store-metadata/check.py`; Apple keywords ≤ 100 bytes, no word repeated
 from name/subtitle, no brand or competitor names):
 

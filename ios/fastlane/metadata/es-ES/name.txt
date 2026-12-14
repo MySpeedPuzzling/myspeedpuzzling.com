@@ -1,1 +1,1 @@
-MySpeedPuzzling: Puzzles
+MySpeedPuzzling Puzzle Tracker

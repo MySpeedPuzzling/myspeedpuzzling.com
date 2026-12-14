@@ -4515,6 +4515,7 @@ puzzle_tracker_app:
         ios_app: "Aplicación para iPhone"
         android_app: "Aplicación para Android"
         android_soon: "La aplicación para Android llega pronto"
+        phone_alt: "La aplicación MySpeedPuzzling en un móvil: un año de puzzles en cifras y un gráfico por meses"
         trust_free: "Gratis"
         trust_community: "Comunidad activa"
         trust_platforms: "Funciona en cualquier dispositivo"

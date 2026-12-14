@@ -59,7 +59,15 @@
                     </div>
                 </div>
                 <div class="col-lg-5 text-center mt-4 mt-lg-0">
-                    <img class="img-fluid" src="{{ asset('img/puzzlie-1.png') }}" alt="MySpeedPuzzling Mascot" width="1000" height="949" style="max-height: 300px;">
+                    {% if is_web() %}
+                        {# A real screen of the app in the page's language (docs/features/mobile-apps/store/storyboard.md) #}
+                        <div class="app-page-hero">
+                            <img class="app-page-hero-phone" src="{{ asset('img/app/year-' ~ app.request.locale ~ '.webp') }}" alt="{{ 'puzzle_tracker_app.hero.phone_alt'|trans }}" width="720" height="1564">
+                            <img class="app-page-hero-puzzlie" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
+                        </div>
+                    {% else %}
+                        <img class="app-page-mascot" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -91,7 +99,7 @@
                 <div class="col-md-4">
                     <div class="card border-0 shadow-sm h-100">
                         <div class="card-body p-4">
-                            <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ (global_statistics.totalSeconds / 3600)|plain_number }}</div>
+                            <div class="display-6 fw-bold text-primary mb-2 tabular-nums">{{ (global_statistics.totalSeconds // 3600)|plain_number }}</div>
                             <p class="text-muted mb-0">{{ 'puzzle_tracker_app.community.hours_puzzling'|trans }}</p>
                         </div>
                     </div>

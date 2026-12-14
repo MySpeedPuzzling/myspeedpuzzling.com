@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Value\EventUrlPath;
 
 /**
  * Writes the rows of event_url_redirect (docs/features/organizations/README.md, D6) - only the restructuring handlers
- * call it (MoveEditionToSeries, MoveRoundToCompetition, CreateOrganizationFromSeries). A path that has a row already
+ * call it (MoveEventToSeries, MoveRoundToCompetition, CreateOrganizationFromSeries). A path that has a row already
  * points to the new target: the key is the path, so the last move of a path wins. The rows are read by
  * GetEventUrlRedirect when a page answers 404 (EventUrlRedirectSubscriber).
  */
@@ -43,6 +43,21 @@ readonly final class EventUrlRedirects
         }
 
         $this->eventUrlRedirectRepository->save(EventUrlRedirect::to(Uuid::uuid7(), $path, $target, $this->clock->now()));
+    }
+
+    /**
+     * The old address of a one-time event (`/events/{slug}`) that became an edition, and of each of its rounds' results
+     * pages. Call it with the slug the event had before.
+     */
+    public function rememberEvent(Competition $event, string $slug): void
+    {
+        $this->remember(EventUrlPath::event($slug), $event);
+
+        foreach ($this->competitionRoundRepository->ofCompetition($event) as $round) {
+            if ($round->slug !== null) {
+                $this->remember(EventUrlPath::eventRound($slug, $round->slug), $round);
+            }
+        }
     }
 
     /**

@@ -69,6 +69,11 @@
                     <a href="{{ path('manage_competition_page', {'competitionId': competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary">
                         <i class="bi bi-layout-text-window-reverse me-1"></i>{{ 'page_sections.manage_button'|trans }}
                     </a>
+                    {% if competition.seriesId is null and competition.rejectedAt is null and manages_series() %}
+                        <a href="{{ path('move_edition', {competitionId: competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" data-move-to-series-link>
+                            <i class="bi bi-folder-symlink me-1"></i>{{ 'organizer_tools.menu.move_event'|trans }}
+                        </a>
+                    {% endif %}
                     {#- Asks for the copy's new date first (DuplicateCompetitionController GET) -#}
                     <a href="{{ path('duplicate_competition', {competitionId: competition.id, return: path('edit_competition', {competitionId: competition.id}), return_title: 'competition.edit_event'|trans}) }}" class="btn btn-outline-primary" title="{{ 'event_duplicate.help'|trans }}" data-duplicate-link>
                         <i class="bi bi-copy me-1"></i>{{ 'event_duplicate.button'|trans }}

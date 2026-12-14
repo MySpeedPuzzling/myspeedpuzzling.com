@@ -11,11 +11,12 @@ use SpeedPuzzling\Web\Exceptions\CompetitionSlugTaken;
 use SpeedPuzzling\Web\Exceptions\EditionAlreadyInSeries;
 use SpeedPuzzling\Web\Exceptions\EditionNotMovableIntoDraft;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionSlug;
-use SpeedPuzzling\Web\Exceptions\NotAnEdition;
+use SpeedPuzzling\Web\Exceptions\RejectedEventNotMovable;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddEdition;
 use SpeedPuzzling\Web\Message\JoinCompetition;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
+use SpeedPuzzling\Web\Message\PublishEventIntoSeries;
 use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -29,9 +30,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * docs/features/organizations/README.md "Restructuring tools": an edition moves to another series with its rounds; its
  * slug stays unless taken there; its place follows the new series where it was the old one's (P21); its old addresses
- * redirect; its visibility is the new series'.
+ * redirect; its visibility is the new series'. A one-time event becomes a date of a series the same way.
  */
-final class MoveEditionToSeriesHandlerTest extends KernelTestCase
+final class MoveEventToSeriesHandlerTest extends KernelTestCase
 {
     private MessageBusInterface $messageBus;
     private CompetitionRepository $competitionRepository;
@@ -159,11 +160,87 @@ final class MoveEditionToSeriesHandlerTest extends KernelTestCase
         self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $this->competitionRepository->get(OrganizationFixture::EDITION_LANTERN_2)->series?->id->toString());
     }
 
-    public function testAOneTimeEventIsNoEdition(): void
+    public function testAOneTimeEventBecomesADateOfTheSeriesWithItsFollowersAndOldAddress(): void
     {
-        $this->expectException(NotAnEdition::class);
+        $connection = self::getContainer()->get(Connection::class);
+        $event = OrganizationFixture::COMPETITION_RIVERBEND_OPEN;
+        $target = OrganizationFixture::SERIES_LANTERN_NIGHTS;
+
+        // PLAYER_REGULAR follows both the event and the series, PLAYER_ADMIN only the event
+        $connection->executeStatement('DELETE FROM followed_competition WHERE competition_id = :event OR series_id = :series', ['event' => $event, 'series' => $target]);
+        $this->follow(PlayerFixture::PLAYER_REGULAR, competitionId: $event);
+        $this->follow(PlayerFixture::PLAYER_REGULAR, seriesId: $target);
+        $this->follow(PlayerFixture::PLAYER_ADMIN, competitionId: $event);
+
+        $this->move($event, $target);
+
+        $edition = $this->competitionRepository->get($event);
+        self::assertSame($target, $edition->series?->id->toString());
+        self::assertSame(OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG, $edition->slug);
+        self::assertSame(OrganizationFixture::COMPETITION_RIVERBEND_OPEN_NAME, $edition->name);
+        // Its own place stays, the organization and the approval are the series'
+        self::assertSame('Riverbend', $edition->location);
+        self::assertNull($edition->organization);
+        self::assertNull($edition->approvedAt);
+        self::assertTrue($edition->isPubliclyVisible());
+
+        self::assertSame(
+            ['route' => 'edition_detail', 'params' => ['seriesSlug' => OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG, 'editionSlug' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG]],
+            $this->getEventUrlRedirect->target(EventUrlPath::event(OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG)),
+        );
+
+        // Both follow the series now, once each
+        self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM followed_competition WHERE competition_id = :id', ['id' => $event]));
+        self::assertEqualsCanonicalizing(
+            [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN],
+            $connection->fetchFirstColumn('SELECT player_id::text FROM followed_competition WHERE series_id = :id', ['id' => $target]),
+        );
+    }
+
+    public function testADraftStaysADraftInAPublicSeries(): void
+    {
+        $this->move(OrganizationFixture::COMPETITION_DRAFT_NIGHT, OrganizationFixture::SERIES_LANTERN_NIGHTS);
+
+        $edition = $this->competitionRepository->get(OrganizationFixture::COMPETITION_DRAFT_NIGHT);
+        self::assertTrue($edition->isDraft);
+        self::assertFalse($edition->isPubliclyVisible());
+    }
+
+    public function testPublishingIntoASeriesMovesAndPublishesInOneStep(): void
+    {
+        // The event has its own pending approval - the series is approved, so no admin waits for it
+        $this->messageBus->dispatch(new PublishEventIntoSeries(
+            competitionId: OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT,
+            targetSeriesId: OrganizationFixture::SERIES_LANTERN_NIGHTS,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+        ));
+        self::getContainer()->get('doctrine.orm.entity_manager')->clear();
+
+        $edition = $this->competitionRepository->get(OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT);
+        self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $edition->series?->id->toString());
+        self::assertFalse($edition->isDraft);
+        self::assertTrue($edition->isPubliclyVisible());
+    }
+
+    public function testARejectedEventIsRefused(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition SET approved_at = NULL, rejected_at = " . TestClock::SQL_NOW . ", rejection_reason = 'Not an event' WHERE id = :id",
+            ['id' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN],
+        );
+
+        $this->expectException(RejectedEventNotMovable::class);
 
         $this->move(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::SERIES_LANTERN_NIGHTS);
+    }
+
+    public function testAPublicEventPeopleJoinedIsNotHiddenInASeriesWaitingForApproval(): void
+    {
+        $this->messageBus->dispatch(new JoinCompetition(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, PlayerFixture::PLAYER_REGULAR));
+
+        $this->expectException(EditionNotMovableIntoDraft::class);
+
+        $this->move(OrganizationFixture::COMPETITION_RIVERBEND_OPEN, OrganizationFixture::SERIES_MAPLE_PENDING);
     }
 
     public function testTheSeriesItIsInAlreadyIsRefused(): void
@@ -173,9 +250,20 @@ final class MoveEditionToSeriesHandlerTest extends KernelTestCase
         $this->move(OrganizationFixture::EDITION_LANTERN_1, OrganizationFixture::SERIES_LANTERN_NIGHTS);
     }
 
+    private function follow(string $playerId, null|string $competitionId = null, null|string $seriesId = null): void
+    {
+        self::getContainer()->get(Connection::class)->insert('followed_competition', [
+            'id' => Uuid::uuid7()->toString(),
+            'player_id' => $playerId,
+            'competition_id' => $competitionId,
+            'series_id' => $seriesId,
+            'created_at' => TestClock::now()->format('Y-m-d H:i:s'),
+        ]);
+    }
+
     private function move(string $competitionId, string $seriesId, null|string $newSlug = null): void
     {
-        $this->messageBus->dispatch(new MoveEditionToSeries(
+        $this->messageBus->dispatch(new MoveEventToSeries(
             competitionId: $competitionId,
             targetSeriesId: $seriesId,
             actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,

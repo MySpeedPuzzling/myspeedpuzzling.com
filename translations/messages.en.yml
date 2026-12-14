@@ -10773,6 +10773,7 @@ organizer_tools:
         reject_organization: "Reject organization…"
         to_organization: "Turn into an organization"
         move_edition: "Move to another series"
+        move_event: "Move to a series"
         move_round: "Move to another event or edition"
     form:
         organization: "Organization"
@@ -10896,6 +10897,7 @@ organization_page:
         saved: "Changes saved."
 restructure:
     draft_mark: "draft"
+    pending_mark: "waiting for approval"
     slug_invalid: "This address cannot be used - use letters, digits and hyphens."
     move_edition:
         title: "Move to another series"
@@ -10909,11 +10911,31 @@ restructure:
         slug_help: "Needed only when the new series already has an edition with this edition's address."
         slug_taken: "The new series already has an edition with this address - type another one."
         same_series: "The edition is in this series already."
-        draft_target: "This series is a draft, and people have joined this edition or results are linked to it - a draft never holds those. Publish the series first."
+        draft_target: "This series is not public yet, and people have joined this event or results are linked to it - they would lose its page. Publish the series first."
         submit: "Move the edition"
         no_choices: "There is no other series you manage. Create one first, then move the edition."
         flash:
             moved: "The edition was moved. Its old address leads here."
+    move_event:
+        title: "Move to a series"
+        intro: "Make %edition% one of the dates of a series you manage."
+        fact_stays: "Its rounds, puzzles, participants, results and photos stay with it."
+        fact_series: "Its organization and approval are the series' from now on, and its followers follow the series. A draft stays a draft."
+        submit: "Move to the series"
+        no_choices: "You do not manage any series yet. Create one first, then move the event into it."
+        rejected: "This event was not approved, so it cannot move into a series."
+        flash:
+            moved: "The event is now a date of this series. Its old address leads here."
+    add_events:
+        title: "Add existing events"
+        intro: "Choose your events that are dates of %series%. They move into the series together."
+        no_events: "You have no events outside a series."
+        none_selected: "Choose at least one event."
+        refused: "Nothing was moved. %event%: %reason%"
+        rounds: "{1}1 round|[0,Inf[%count% rounds"
+        submit: "{0}Move events here|{1}Move 1 event here|[2,Inf[Move %count% events here"
+        flash:
+            moved: "{1}1 event is now a date of this series.|[0,Inf[%count% events are now dates of this series."
     move_round:
         title: "Move to another event or edition"
         intro: "Move the round %round% out of %competition% into another event or edition you manage."
@@ -17139,6 +17161,12 @@ event_wizard:
         qualify_challenges_help: "Like the Speed Puzzle World Series: everyone solves every challenge, some back to back on one stopwatch; one total time per solo, pairs and teams championship."
         qualify_empty: "Not sure yet"
         qualify_empty_help: "Start with no rounds and add them one by one."
+        series_new: "A new regular series"
+        your_series_title: "New dates for one of your series?"
+        your_series_dates: "{0}No dates yet|{1}1 date|[2,Inf[%count% dates"
+        your_series_all: "Show all (%count% more)"
+        something_new: "Or something new"
+        add_dates: "Add dates"
     # "Something else" - an event on the calendar without rounds (the calendar path)
     calendar:
         types_help: "Pick one or more. Running a competition? Go back and choose one of the competition answers."
@@ -17385,6 +17413,11 @@ event_wizard:
         edit_puzzles: "Edit puzzles"
         no_rounds: "No rounds yet - you can add them later on the rounds page."
         same_tables: "Same table for a whole championship: once participants are in, open the seating of a later round and choose \"Same tables as\" an earlier one."
+        series: "Part of one of your series?"
+        series_none: "No, it stands on its own"
+        series_help: "It becomes one of the series' dates and is public when the series is."
+        series_gone: "You can no longer add dates to this series. Choose another one."
+        flash_series_not_public: "Added to the series. It will be public once the series is."
     get_ready:
         aria: "Get ready checklist"
         heading: "Get ready"
@@ -17462,6 +17495,8 @@ event_wizard_series:
         category_required: "Choose who competes."
         invalid_local_time_row: "This time does not exist on this day (the clocks change that night) - choose another time."
         rounds_refused: "Some rounds need a fix - see the marked fields below."
+        existing_events: "Already created them as separate events?"
+        date_name: "Name of the date %date%"
     review:
         series: "A regular series"
         dates: "{0}No dates yet|{1}1 date|[2,Inf[%count% dates"

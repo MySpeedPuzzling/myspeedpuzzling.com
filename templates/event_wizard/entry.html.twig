@@ -15,6 +15,22 @@
             <div class="col-lg-8 col-xl-7">
                 <h1 class="h3 mb-3">{{ 'event_wizard_backfill.entry.question'|trans }}</h1>
 
+                {#- An organiser of a series adds its next dates most of the time - offered before the question, with the rest
+                    of their series one tap away -#}
+                {% if managed_series is not empty %}
+                    <section class="mb-4" aria-labelledby="event-wizard-series-title" data-event-wizard-your-series>
+                        <h2 class="h5 mb-2" id="event-wizard-series-title">{{ 'event_wizard.entry.your_series_title'|trans }}</h2>
+                        {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(0, 5)}, with_context = false) }}
+                        {% if managed_series|length > 5 %}
+                            <details class="ev-your-series-more">
+                                <summary>{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - 5}) }}</summary>
+                                {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(5)}, with_context = false) }}
+                            </details>
+                        {% endif %}
+                    </section>
+                    <h2 class="h5 mb-2">{{ 'event_wizard.entry.something_new'|trans }}</h2>
+                {% endif %}
+
                 {#- A GET form: the answer comes back as ?kind= and is sent on (EventWizardEntryController) -#}
                 <form method="get" action="{{ path('event_wizard') }}" data-event-wizard-entry data-controller="organizer-form" data-action="change->organizer-form#update">
                     <div class="d-grid gap-2 mb-3">
@@ -29,7 +45,7 @@
                             <label class="card card-body flex-row align-items-start gap-3 py-3{{ past ? ' border-primary' : '' }}" for="event-wizard-kind-{{ choice.value }}" style="cursor: pointer;"{% if past %} data-event-wizard-past-choice{% endif %}>
                                 <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="kind" value="{{ choice.value }}" id="event-wizard-kind-{{ choice.value }}"{% if choice.value == 'one_round' %} checked{% endif %} required>
                                 <span>
-                                    <span class="d-block fw-semibold">{{ text_key|trans }}</span>
+                                    <span class="d-block fw-semibold">{{ (choice.value == 'series' and managed_series is not empty ? 'event_wizard.entry.series_new' : text_key)|trans }}</span>
                                     <span class="d-block small text-muted">{{ (text_key ~ '_help')|trans }}</span>
                                 </span>
                             </label>

@@ -1760,7 +1760,6 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
 - [ ] Merging duplicate series of other organisers (a merge tool, or moves + delete through the internal API).
 - [ ] Moving participants (round entries, pairs/teams) with a round - `MoveRoundToCompetition` refuses a round with
       entries today.
-- [ ] Moving a one-time event into a series (P23) - its URL, follows and approval change shape; needs its own rules.
 - [ ] Page sections on organization pages (and an organization's own event calendar export).
 - [ ] The restructuring pages (`move_edition`, `move_competition_round`) load every series / event
       (`GetRestructureChoices`) and narrow them in PHP to what the actor may edit (admins: all) - fine at today's
@@ -1866,13 +1865,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       puzzles solved solo with a time in the last 2 years (MspRatingCalculator::getProgress) - rename it (e.g.
       'Different puzzles') and explain what counts (repeats, other piece counts and pair/team results don't), all 6
       locales. Promised to Destanie (MSP #268, follow-up F113).
-- [ ] Canadian Speed Puzzlers follow-ups: (1) MoveEditionToSeries must carry the edition's automatic results along
-      (times with a series pick on the old series linked to the moved edition get the new series as their pick - today
-      the reconciler drops them to series-level of the old series); (2) after editing an edition, redirect back to its
-      series page instead of the events page (faster to rename a list of dates added with Add several dates); (3) event
-      picker while typing: keep the server's date order (live, recent past, upcoming) instead of TomSelect's text score,
-      and fix the option row that breaks when the highlighted name wraps. Promised to Allison (MSP #270, follow-up
-      F115).
+- [ ] Canadian Speed Puzzlers follow-up: the event picker while typing - keep the server's date order (live, recent
+      past, upcoming) instead of TomSelect's text score, and fix the option row that breaks when the highlighted name
+      wraps. Promised to Allison (MSP #270, follow-up F115; its other two points shipped 2026-12-15).
 - [ ] Never refuse a new puzzle whose EAN is already in the database (multiscan quick-add, add form, collection mode):
       show the existing puzzle(s) and ask 'Is it one of these?', and create the new puzzle with the same EAN once the
       player confirms it is a different one. Promised to Lior (MSP #282, follow-up F124). **Multiscan done 2026-12-09**

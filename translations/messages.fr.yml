@@ -10520,6 +10520,7 @@ organizer_tools:
         reject_organization: "Rejeter l'organisation…"
         to_organization: "Transformer en organisation"
         move_edition: "Déplacer vers une autre série"
+        move_event: "Déplacer vers une série"
         move_round: "Déplacer vers un autre événement ou une autre édition"
     form:
         organization: "Organisation"
@@ -10643,6 +10644,7 @@ organization_page:
         saved: "Modifications enregistrées."
 restructure:
     draft_mark: "brouillon"
+    pending_mark: "en attente d'approbation"
     slug_invalid: "Cette adresse ne peut pas être utilisée – utilisez des lettres, des chiffres et des tirets."
     move_edition:
         title: "Déplacer vers une autre série"
@@ -10656,11 +10658,31 @@ restructure:
         slug_help: "Nécessaire uniquement si la nouvelle série a déjà une édition avec l'adresse de cette édition."
         slug_taken: "La nouvelle série a déjà une édition avec cette adresse – saisissez-en une autre."
         same_series: "L'édition est déjà dans cette série."
-        draft_target: "Cette série est un brouillon, et des personnes se sont inscrites à cette édition ou des résultats y sont liés – un brouillon n'en contient jamais. Publiez d'abord la série."
+        draft_target: "Cette série n'est pas encore publique, et des personnes se sont inscrites à cet événement ou des résultats y sont liés – ils perdraient sa page. Publiez d'abord la série."
         submit: "Déplacer l'édition"
         no_choices: "Vous ne gérez aucune autre série. Créez-en une d'abord, puis déplacez l'édition."
         flash:
             moved: "L'édition a été déplacée. Son ancienne adresse mène ici."
+    move_event:
+        title: "Déplacer vers une série"
+        intro: "Faites de %edition% l'une des dates d'une série que vous gérez."
+        fact_stays: "Ses manches, puzzles, participants, résultats et photos restent avec lui."
+        fact_series: "Son organisation et son approbation sont désormais celles de la série, et les personnes qui le suivent suivent la série. Un brouillon reste un brouillon."
+        submit: "Déplacer vers la série"
+        no_choices: "Vous ne gérez encore aucune série. Créez-en une d'abord, puis déplacez-y l'événement."
+        rejected: "Cet événement n'a pas été approuvé, il ne peut donc pas être déplacé vers une série."
+        flash:
+            moved: "L'événement est désormais une date de cette série. Son ancienne adresse mène ici."
+    add_events:
+        title: "Ajouter des événements existants"
+        intro: "Choisissez vos événements qui sont des dates de %series%. Ils rejoignent la série ensemble."
+        no_events: "Vous n'avez aucun événement en dehors d'une série."
+        none_selected: "Choisissez au moins un événement."
+        refused: "Rien n'a été déplacé. %event% : %reason%"
+        rounds: "[0,1]%count% manche|]1,Inf[%count% manches"
+        submit: "{0}Déplacer des événements ici|{1}Déplacer 1 événement ici|[2,Inf[Déplacer %count% événements ici"
+        flash:
+            moved: "[0,1]%count% événement est désormais une date de cette série.|]1,Inf[%count% événements sont désormais des dates de cette série."
     move_round:
         title: "Déplacer vers un autre événement ou une autre édition"
         intro: "Déplacez la manche %round% de %competition% vers un autre événement ou une autre édition que vous gérez."
@@ -16890,6 +16912,12 @@ event_wizard:
         qualify_challenges_help: "Comme la Speed Puzzle World Series : chacun résout tous les défis, certains enchaînés sur un seul chronomètre ; un temps total par championnat individuel, en paires et en équipes."
         qualify_empty: "Je ne sais pas encore"
         qualify_empty_help: "Commencez sans manches et ajoutez-les une par une."
+        series_new: "Une nouvelle série régulière"
+        your_series_title: "De nouvelles dates pour l'une de vos séries ?"
+        your_series_dates: "{0}Pas encore de dates|{1}1 date|[2,Inf[%count% dates"
+        your_series_all: "Tout afficher (%count% de plus)"
+        something_new: "Ou quelque chose de nouveau"
+        add_dates: "Ajouter des dates"
     calendar:
         types_help: "Choisissez-en un ou plusieurs. Vous organisez une compétition ? Revenez en arrière et choisissez l'une des réponses « compétition »."
         types_required: "Choisissez au moins un type d'événement."
@@ -17135,6 +17163,11 @@ event_wizard:
         edit_puzzles: "Modifier les puzzles"
         no_rounds: "Pas encore de manches - vous pourrez les ajouter plus tard sur la page des manches."
         same_tables: "La même table pour tout un championnat : une fois les participants inscrits, ouvrez le placement d'une manche suivante et choisissez « Les mêmes tables que » une manche précédente."
+        series: "Fait-il partie de l'une de vos séries ?"
+        series_none: "Non, il est indépendant"
+        series_help: "Il devient l'une des dates de la série et il est public quand la série l'est."
+        series_gone: "Vous ne pouvez plus ajouter de dates à cette série. Choisissez-en une autre."
+        flash_series_not_public: "Ajouté à la série. Il sera public dès que la série le sera."
     get_ready:
         aria: "Liste des préparatifs"
         heading: "Préparatifs"
@@ -17212,6 +17245,8 @@ event_wizard_series:
         category_required: "Choisissez qui participe."
         invalid_local_time_row: "Cette heure n'existe pas ce jour-là (changement d'heure cette nuit-là) - choisissez une autre heure."
         rounds_refused: "Certaines manches sont à corriger - voir les champs signalés ci-dessous."
+        existing_events: "Les avez-vous déjà créées comme événements séparés ?"
+        date_name: "Nom de la date %date%"
     review:
         series: "Une série régulière"
         dates: "{0}Pas encore de dates|{1}1 date|]1,Inf[%count% dates"

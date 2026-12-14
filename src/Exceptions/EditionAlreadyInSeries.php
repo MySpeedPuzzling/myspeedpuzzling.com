@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Exceptions;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * MoveEditionToSeries to the series the edition is in already.
+ * MoveEventToSeries to the series the edition is in already.
  */
 final class EditionAlreadyInSeries extends ConflictHttpException
 {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Query\GetAdminCompetitions;
 use SpeedPuzzling\Web\Query\GetAdminSeries;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -19,10 +19,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Moves an edition to another series (`{"seriesId": "…", "slug": "…"?}`, MoveEditionToSeries) with its participants,
+ * Moves an edition to another series, or a one-time event into one (`{"seriesId": "…", "slug": "…"?}`, MoveEventToSeries) with its participants,
  * rounds, results and solving times. Its slug stays unless it is taken in the target series (409 - send `slug`). Its
- * old address and its rounds' results addresses answer 301 to the new ones. 409 for a one-time event and for the series
- * it is in already.
+ * old address and its rounds' results addresses answer 301 to the new ones. 409 for a rejected one-time event and for
+ * the series it is in already.
  */
 final class MoveEditionController extends AbstractController
 {
@@ -64,7 +64,7 @@ final class MoveEditionController extends AbstractController
         $input->throwIfInvalid();
         assert($seriesId !== null);
 
-        $this->messageBus->dispatch(new MoveEditionToSeries(
+        $this->messageBus->dispatch(new MoveEventToSeries(
             competitionId: $competition->id->toString(),
             targetSeriesId: $seriesId,
             actingPlayerId: $this->reviewerPlayerId,

@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -190,6 +191,15 @@ final class EditCompetitionController extends AbstractController
                     }
 
                     $this->addFlash('success', $this->translator->trans('competition.flash.updated'));
+
+                    // A date of a series: back to where it was opened, else to the series' dates - the next one is there
+                    if ($seriesId !== null) {
+                        $return = ReturnUrl::tryFrom($request->query->get('return'));
+
+                        return $return !== null
+                            ? $this->redirect($return->path)
+                            : $this->redirectToRoute('manage_competition_series', ['seriesId' => $seriesId]);
+                    }
 
                     return $this->redirectToRoute('edit_competition', ['competitionId' => $competitionId]);
                 } catch (CompetitionSlugTaken) {

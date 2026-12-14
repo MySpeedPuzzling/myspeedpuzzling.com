@@ -22,3 +22,17 @@
         width: 100%;
     }
 }
+
+// The wizard entry's "New dates for one of your series?": a finger's height per row, the rest behind "Show all"
+.ev-your-series .list-group-item {
+    min-height: 56px;
+}
+
+.ev-your-series-more summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--cz-primary, currentcolor);
+    font-weight: 600;
+    cursor: pointer;
+}

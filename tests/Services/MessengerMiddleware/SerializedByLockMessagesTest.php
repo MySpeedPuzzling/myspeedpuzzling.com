@@ -104,10 +104,12 @@ use SpeedPuzzling\Web\Message\KeepRoundPuzzleHiddenEverywhere;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventsToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\ProposeRoundTime;
+use SpeedPuzzling\Web\Message\PublishEventIntoSeries;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
 use SpeedPuzzling\Web\Message\ReconcileRoundResults;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
@@ -435,8 +437,14 @@ final class SerializedByLockMessagesTest extends TestCase
         $competitionId = '018D0004-0000-0000-0000-000000000002';
         $key = CompetitionParticipantsLock::key($competitionId);
 
-        self::assertSame($key, (new MoveEditionToSeries($competitionId, 'series', 'player'))->lockKey());
+        self::assertSame($key, (new MoveEventToSeries($competitionId, 'series', 'player'))->lockKey());
         self::assertSame($key, (new MoveRoundToCompetition('round', $competitionId, 'target', 'player'))->lockKey());
+        self::assertSame($key, (new PublishEventIntoSeries($competitionId, 'series', 'player'))->lockKey());
+        // Several at once: every event's lock, in one order whatever the list's
+        $other = '018D0004-0000-0000-0000-000000000001';
+        $several = new MoveEventsToSeries([$competitionId, $other, strtolower($competitionId)], 'series', 'player');
+        self::assertSame(CompetitionParticipantsLock::key($other), $several->lockKey());
+        self::assertSame([$key], $several->moreLockKeys());
         // Turning the event into a series may delete its participants (dropParticipants) - the ones it checked
         // (docs/features/events-page/high-frequency-series.md P11)
         self::assertSame($key, (new ConvertCompetitionToSeries($competitionId, Uuid::uuid7(), keepAsEdition: false, dropParticipants: true))->lockKey());

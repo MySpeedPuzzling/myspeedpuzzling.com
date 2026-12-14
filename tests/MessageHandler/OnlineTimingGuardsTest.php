@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Message\EditCompetition;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
-use SpeedPuzzling\Web\Message\MoveEditionToSeries;
+use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
@@ -126,7 +126,7 @@ final class OnlineTimingGuardsTest extends KernelTestCase
         $this->useOnlineTiming(CompetitionSeriesFixture::ROUND_EJJ_69);
 
         try {
-            $this->messageBus->dispatch(new MoveEditionToSeries(
+            $this->messageBus->dispatch(new MoveEventToSeries(
                 competitionId: CompetitionSeriesFixture::EDITION_EJJ_69,
                 targetSeriesId: CompetitionSeriesFixture::SERIES_OFFLINE,
                 actingPlayerId: PlayerFixture::PLAYER_ADMIN,

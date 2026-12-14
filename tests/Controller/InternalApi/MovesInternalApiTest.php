@@ -54,13 +54,22 @@ final class MovesInternalApiTest extends WebTestCase
         self::assertSame('lantern-night-online', $answer['slug']);
     }
 
-    public function testMovingAnEditionIsRefusedWhenItCannotBe(): void
+    public function testMovesAOneTimeEventIntoASeries(): void
     {
         $browser = self::createClient();
 
-        // A one-time event
-        self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . CompetitionFixture::COMPETITION_WJPC_2024 . '/move', ['seriesId' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
-        self::assertResponseStatusCodeSame(409);
+        $answer = self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN . '/move', ['seriesId' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);
+        self::assertResponseIsSuccessful();
+        self::assertIsArray($answer['series']);
+        self::assertSame(OrganizationFixture::SERIES_LANTERN_NIGHTS, $answer['series']['seriesId']);
+
+        $browser->request('GET', '/en/events/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG);
+        self::assertResponseRedirects('/en/series/' . OrganizationFixture::SERIES_LANTERN_NIGHTS_SLUG . '/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG, 301);
+    }
+
+    public function testMovingAnEditionIsRefusedWhenItCannotBe(): void
+    {
+        $browser = self::createClient();
 
         // The series it is in
         self::callInternalApi($browser, 'POST', '/internal-api/competitions/' . OrganizationFixture::EDITION_LANTERN_1 . '/move', ['seriesId' => OrganizationFixture::SERIES_LANTERN_NIGHTS]);

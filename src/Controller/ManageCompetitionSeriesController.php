@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetEventWizardSeries;
+use SpeedPuzzling\Web\Query\GetMovableEvents;
 use SpeedPuzzling\Web\Results\EventWizardSeriesRound;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -19,6 +21,8 @@ final class ManageCompetitionSeriesController extends AbstractController
     public function __construct(
         private readonly GetCompetitionSeries $getCompetitionSeries,
         private readonly GetEventWizardSeries $getEventWizardSeries,
+        private readonly GetMovableEvents $getMovableEvents,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -38,6 +42,7 @@ final class ManageCompetitionSeriesController extends AbstractController
         $this->denyAccessUnlessGranted(CompetitionSeriesEditVoter::COMPETITION_SERIES_EDIT, $seriesId);
 
         $series = $this->getCompetitionSeries->byId($seriesId);
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
         $upcomingEditions = $this->getCompetitionSeries->upcomingEditions($seriesId);
         $pastEditions = $this->getCompetitionSeries->pastEditions($seriesId);
 
@@ -54,6 +59,8 @@ final class ManageCompetitionSeriesController extends AbstractController
             'upcoming_editions' => $upcomingEditions,
             'past_editions' => $pastEditions,
             'edition_rounds' => $editionRounds,
+            // "Add existing events" - only for an organiser who has one-time events
+            'has_events_to_add' => $profile !== null && $this->getMovableEvents->hasAny($profile->playerId),
         ]);
     }
 }

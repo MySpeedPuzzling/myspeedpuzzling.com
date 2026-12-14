@@ -168,6 +168,24 @@
     }
 }
 
+.ev-date-name {
+    padding: 0 0 .75rem;
+
+    @media (min-width: 576px) {
+        padding: 0 .25rem .75rem 2.25rem;
+    }
+
+    // 44 px target, 16 px text (no iOS zoom)
+    .form-control {
+        min-height: 44px;
+        font-size: 1rem;
+    }
+
+    .ev-add-editions-item:has(input[name="selected[]"]:not(:checked)) & {
+        opacity: .5;
+    }
+}
+
 .ev-date-rounds-add {
     justify-self: start;
     min-height: 44px;

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\EventWizard;
 
 use SpeedPuzzling\Web\Query\GetEventsToCopy;
 use SpeedPuzzling\Web\Query\GetManagedLeagues;
+use SpeedPuzzling\Web\Query\GetManagedSeries;
 use SpeedPuzzling\Web\Results\LeagueManage\ManagedLeague;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
@@ -25,7 +26,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * The answer comes back to this page as `?kind=` (a GET
  * form - nothing is saved here) and is sent on by target(), the one place that knows where each answer goes. The
  * organization picker is here, only for a player on an organization's team (preselected from `?organization=`, kept
- * on every link); "Copy one of your events" lists the player's 5 most recent events with a link to their Duplicate
+ * on every link); who runs a series gets "New dates for one of your series?" first - a date created as an event of its own
+ * has to be moved later (creation-wizard.md "Your series first"); "Copy one of your events" lists the player's 5 most recent events with a link to their Duplicate
  * form (W4: GET `duplicate_competition` asks the new date and name).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -36,6 +38,7 @@ final class EventWizardEntryController extends AbstractController
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly GetEventsToCopy $getEventsToCopy,
         private readonly GetManagedLeagues $getManagedLeagues,
+        private readonly GetManagedSeries $getManagedSeries,
     ) {
     }
 
@@ -63,6 +66,8 @@ final class EventWizardEntryController extends AbstractController
             'structure_templates' => EventWizardStructureTemplate::cases(),
             'organization_choices' => $organizationChoices,
             'organization_id' => $organizationId,
+            // "New dates for one of your series?" - before the question, for whom runs a series already
+            'managed_series' => $this->getManagedSeries->forPlayer($player->playerId, $organizationId),
             'events_to_copy' => $this->getEventsToCopy->forPlayer($player->playerId),
             // "Continue setting up" a league not published yet (creation-wizard.md "A league")
             'leagues_to_continue' => array_values(array_filter(

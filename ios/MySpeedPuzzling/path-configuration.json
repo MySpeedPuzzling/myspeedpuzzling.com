@@ -442,6 +442,7 @@
                 "^/[^/?]+/series-to-organization/[^/?]+(?:\\?.*)?$",
                 "^/[^/?]+/move-round/[^/?]+(?:\\?.*)?$",
                 "^/[^/?]+/move-edition/[^/?]+(?:\\?.*)?$",
+                "^/[^/?]+/add-events-to-series/[^/?]+(?:\\?.*)?$",
                 "^/zasedaci-poradek-kola/[^/?]+(?:\\?.*)?$",
                 "^/en/round-seating/[^/?]+(?:\\?.*)?$",
                 "^/es/round-seating/[^/?]+(?:\\?.*)?$",

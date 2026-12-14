@@ -373,7 +373,7 @@ What protects a reveal is the hold of 3.3 (D16): while any round of the event ke
 | `DeleteCompetitionHandler` | collects the `event_photo.path`s before delete (rows cascade); dispatches `DeleteEventPhotoFiles($paths)` next to `DeleteCompetitionDisplayImages` |
 | `DuplicateCompetition` | copies **no** photos (Official and Community both stay with the original) |
 | `MoveRoundToCompetition` | Community finishes follow `pst.competition_id` by themselves; uploads stay on their event |
-| `MoveEditionToSeries`, `CreateOrganizationFromSeries` | nothing (rows hang on the competition id) |
+| `MoveEventToSeries`, `CreateOrganizationFromSeries` | nothing (rows hang on the competition id) |
 | `ConvertCompetitionToSeries` | `keepAsEdition: true`: photos stay on the same competition row (now an edition). `keepAsEdition: false`: **REFUSED while event photos exist** (the organiser deletes them or keeps it as an edition). Classified in `ConvertCompetitionForeignKeyCoverageTest` for `event_photo.competition_id`, `event_hidden_result.competition_id` (E1/E2) and `notification.target_competition_id` (E3) (verify the handler's exact options when building) |
 | `UnpublishBlockers` | unchanged (photos never block) |
 | `EventUrlRedirectSubscriber::ROUTES` + `EventUrlPath` | add `event_photos` / `edition_photos`, so old slugs 301 |

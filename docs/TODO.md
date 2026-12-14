@@ -155,8 +155,12 @@ Side by side, not shown (`PREDICTION_SHOWN_MODEL` stays `v8`). Jan runs these on
 ## Search-query log (`docs/features/search-query-log.md`, 2026-12-11)
 
 - [x] lily.srv cron `29 3 * * *` `myspeedpuzzling:prune-search-query-log` (lily.srv 10d8392, 2026-12-12; 03:47 was taken)
-- [ ] Privacy policy (§12 "Usage statistics, logs and error reports", §16 "How long we keep your data") and the store
-  privacy answers ("Search History", not linked to the person) - mention the log, Jan's call
+- [x] Privacy policy §12 + §16 name the search log (and the copies for our own models), 6 locales, 2026-12-13; store answers
+  in `docs/features/mobile-apps/store/privacy-answers.md` "Audit before the iOS submission"
+- [ ] Set the two console rows of that audit (S1): Apple App Privacy "Search History" (Analytics, not linked), Play Data
+  safety "In-app search history"
+- [ ] myspeedpuzzling/ai keeps monthly snapshots for 12 months - searches past their 90 days and rows of deleted accounts
+  (internal ids) included; the privacy policy says so. Shorter retention (e.g. the 14 daily ones only) = shorten the policy too
 
 ## Hidden results P1 (`docs/features/hidden-results.md` §15, 2026-12-11)
 
@@ -553,8 +557,8 @@ every modal and sheet on the site and in the apps and unify:
   while the first report waits (the per-result rule) - fine for now, revisit if moderators miss photos
 - [ ] Results added through multiscan or the API (v1) have no "Show to others" switch - their photos stay private
   until edited in the form or shown by the Edit profile button
-- [ ] Privacy policy V2 got the "Show to others" paragraph (6 locales) - decide whether this is a new version/date and
-  whether players are told; Apple/Google data-safety answers: check that "photos shown to other users" is covered
+- [x] Store answers cover photos shown to others (privacy-answers.md G1/G2); the policy's date is bumped with every change
+- [ ] Decide whether players are told about privacy policy changes (Jan)
 - [ ] Undo of a removed result (graveyard restore, duplicates' auto-removal Undo) brings back the cover only, not photos 2-5
 - [ ] Duplicate merge (`takeOverFrom()`) takes over the cover only - photos 2-5 of the removed copy go with it
 - [ ] Objects of photos 2-5 of a deleted result stay in the bucket (rows go by the cascade) - add them to the

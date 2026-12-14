@@ -17,6 +17,8 @@ iOS: TestFlight build 1344 (2026-12-14). Android: closed test build 1436 (2026-1
   *(both)* - [review-prompt.md](review-prompt.md)
 - Error reports only when the page the player was looking at was ended by iOS, not for hidden tabs *(iOS)* -
   [crash-reporting.md](crash-reporting.md)
+- The app icon on the phone shows the logo; it was an empty light square since the first build *(Android)*
+- The logo on the launch screen is sharp, no longer blurry on Android 12 and newer *(Android)*
 - Store page: the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese, new subtitles and keywords *(iOS;
   on Google Play since 2026-12-14)*
 

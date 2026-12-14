@@ -256,6 +256,33 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertStringNotContainsString('kinds of puzzles suit you', (string) $browser->getResponse()->getContent());
     }
 
+    public function testALongBreakIsOnTheCard(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        // The player's first solve of the puzzle, four months and a few days before this one
+        $database->executeStatement(
+            <<<SQL
+            INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)
+            SELECT '018d0006-0000-0000-0000-0000000009aa', player_id, puzzle_id, 6100, finished_at - INTERVAL '4 months 5 days', finished_at - INTERVAL '4 months 5 days', true, true, false, false, 1, 'solo'
+            FROM puzzle_solving_time WHERE id = :id
+            SQL,
+            ['id' => PuzzleSolvingTimeFixture::TIME_42],
+        );
+        // 7000 s: past the likely range, inside the wider one
+        self::storePrediction($browser, new TimePredictionResult(6300, 6000, 6600, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 6100, range80LowSeconds: 5700, range80HighSeconds: 7200), 9);
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('after_break', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-texts'));
+        self::assertContains($crawler->filter('[data-testid="recap-prediction-headline"]')->text(), self::textsOf('after_break', 'headline'));
+        self::assertSame('We counted in your break: 4 months since the last time.', $crawler->filter('[data-testid="recap-prediction-break"]')->text());
+    }
+
     public function testAFirstTryFromThePictureSaysSo(): void
     {
         $browser = self::createClient();

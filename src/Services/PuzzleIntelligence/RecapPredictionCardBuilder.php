@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\PredictionZone;
 use SpeedPuzzling\Web\Value\PredictionZones;
 use SpeedPuzzling\Web\Value\RecapTextSet;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
+use SpeedPuzzling\Web\Value\SolveBreak;
 
 /**
  * The recap's prediction card from what was stored for the solve (docs/features/insights/prediction-feel.md): the zone of
@@ -55,12 +56,14 @@ readonly final class RecapPredictionCardBuilder
         null|DateTimeImmutable $lastSolveDate = null,
         null|TimePredictionResult $nextTry = null,
         bool $full = true,
+        null|DateTimeImmutable $solvedAt = null,
     ): RecapPredictionCard {
         $window = PredictionWindowTwigExtension::windowOf($prediction);
         $zones = PredictionZones::of($window, PredictionWindowTwigExtension::range80Of($prediction));
         $zone = $zones->zoneOf($timeSeconds);
         $firstTry = !$prediction->isPersonalized;
         [$basisKey, $basisParams] = self::basis($prediction, $basis, $piecesCount);
+        $break = $full && $prediction->isPersonalized ? SolveBreak::between($lastSolveDate, $solvedAt) : null;
 
         $textSet = match (true) {
             !$full => null,
@@ -68,6 +71,8 @@ readonly final class RecapPredictionCardBuilder
             // A time waiting for verification: calmer texts than Wow's (no speed camera)
             $zone === PredictionZone::Wow && $goodNewsFacts !== null && $goodNewsFacts->suspicious => RecapTextSet::Great,
             !$zone->isOnPaceOrFaster() && RecapGoodNewsPicker::isPersonalBest($goodNewsFacts, $timeSeconds) => RecapTextSet::PersonalBest,
+            // The calm zones after a long break: glad to see the player back, whatever the time
+            !$zone->isOnPaceOrFaster() && $break !== null => RecapTextSet::AfterBreak,
             default => RecapTextSet::ofZone($zone),
         };
         $texts = $textSet !== null ? $this->textPicker->forPlayer($textSet) : null;
@@ -90,6 +95,8 @@ readonly final class RecapPredictionCardBuilder
                 : null,
             basisKey: $basisKey,
             basisParams: $basisParams,
+            // Said only where it is true: the models before v8 did not move the prediction by the break
+            break: in_array($basis->modelVersion, ShownPredictionModel::BREAK_COUNTING_VERSIONS, true) ? $break : null,
             // The candidate model (v7) moves a first try by the player's taste for puzzles like this one
             // (CandidatePredictionCalculator::taste()); a repeat has no taste
             tuned: $full && $firstTry && $basis->modelVersion === ShownPredictionModel::CANDIDATE_VERSION,

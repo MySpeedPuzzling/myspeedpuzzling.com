@@ -20137,6 +20137,10 @@ recap_prediction:
         this_month: "%count%. puzzle tento měsíc"
         one_more: "Další puzzle je hotové!"
         together: "%count%. společné puzzle!"
+    # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
+    break:
+        months: "S pauzou jsme počítali: %count% měsíc od minula.|S pauzou jsme počítali: %count% měsíce od minula.|S pauzou jsme počítali: %count% měsíců od minula."
+        years: "S pauzou jsme počítali: víc než rok od minula.|S pauzou jsme počítali: víc než %count% roky od minula.|S pauzou jsme počítali: víc než %count% let od minula."
     basis:
         personal: "Podle tvého dřívějšího času na tomto puzzle|Podle tvých %count% dřívějších časů na tomto puzzle|Podle tvých %count% dřívějších časů na tomto puzzle"
         solves: "Podle tvého obvyklého tempa na %pieces% dílků a času %count% dalšího puzzlera na tomto puzzle|Podle tvého obvyklého tempa na %pieces% dílků a časů %count% dalších puzzlerů na tomto puzzle|Podle tvého obvyklého tempa na %pieces% dílků a časů %count% dalších puzzlerů na tomto puzzle"
@@ -20327,6 +20331,20 @@ recap_prediction:
             message:
                 "1": "Věštecká koule vás teprve poznává."
                 "2": "Dáte další? Pro vědu!"
+        after_break:
+            headline_you:
+                "1": "Vítej zpátky u tohohle puzzle!"
+                "2": "Šťastné shledání!"
+                "3": "Zase spolu, to je radost!"
+            message_you:
+                "1": "Dílkům se po tobě stýskalo."
+                "2": "Dlouho jsme se neviděli, hlásí rohový dílek."
+                "3": "Puzzle se ptalo, kde se touláš."
+                "4": "Krabice potřebovala oprášit."
+                "5": "Dílky si mezitím pěkně zdřímly."
+                "6": "Staří přátelé, stejný stůl."
+                "7": "Krajové dílky tě hned poznaly."
+                "8": "Naše věštecká koule má ráda shledání."
         back_dated:
             headline_you:
                 "1": "Vzpomínka z krabice!"

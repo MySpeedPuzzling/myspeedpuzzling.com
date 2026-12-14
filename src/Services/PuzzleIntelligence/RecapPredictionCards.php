@@ -65,6 +65,7 @@ readonly final class RecapPredictionCards
             lastSolveDate: $lastSolveDate,
             nextTry: $nextTry !== null && $nextTry->predictedSeconds > 0 ? $nextTry : null,
             full: $full,
+            solvedAt: $solve->finishedAt ?? $solve->trackedAt,
         );
     }
 

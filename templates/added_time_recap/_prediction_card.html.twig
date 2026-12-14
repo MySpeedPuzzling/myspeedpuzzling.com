@@ -11,7 +11,7 @@
     Variables: card (RecapPredictionCard), solved_puzzle
 #}
 {% set set = card.textSet is not null ? card.textSet.value : 'other' %}
-{% set quiet = set in ['within', 'long', 'back_dated', 'other'] %}
+{% set quiet = set in ['within', 'long', 'after_break', 'back_dated', 'other'] %}
 <div class="recap-prediction recap-prediction--{{ set }} mb-3" data-testid="recap-prediction" data-zone="{{ card.zone.value }}" data-texts="{{ set }}">
     <p class="recap-prediction__eyebrow">
         {%- if card.backDated -%}
@@ -27,7 +27,7 @@
 
     <div class="recap-prediction__head">
         <span class="recap-prediction__badge recap-prediction__badge--{{ quiet ? 'slate' : 'mint' }}" aria-hidden="true">
-            <i class="bi {{ {wow: 'bi-lightning-charge-fill', great: 'bi-lightning-charge-fill', pace: 'bi-bullseye', personal_best: 'bi-star-fill', within: 'bi-check-lg', long: 'bi-check-lg', back_dated: 'bi-calendar3', other: 'bi-stopwatch'}[set] }}"></i>
+            <i class="bi {{ {wow: 'bi-lightning-charge-fill', great: 'bi-lightning-charge-fill', pace: 'bi-bullseye', personal_best: 'bi-star-fill', within: 'bi-check-lg', long: 'bi-check-lg', after_break: 'bi-check-lg', back_dated: 'bi-calendar3', other: 'bi-stopwatch'}[set] }}"></i>
         </span>
         <h2 class="recap-prediction__headline" data-testid="recap-prediction-headline">
             {{- card.headlineKey is not null ? card.headlineKey|trans : 'recap_prediction.other.headline'|trans({'%time%': card.timeText}) -}}
@@ -62,6 +62,13 @@
         <p class="recap-prediction__good-news" data-testid="recap-prediction-good-news">
             <i class="bi bi-star-fill" aria-hidden="true"></i>
             <span>{{ card.goodNews.key|trans(card.goodNews.params) }}</span>
+        </p>
+    {% endif %}
+
+    {% if card.break is not null %}
+        <p class="recap-prediction__break" data-testid="recap-prediction-break">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+            <span>{{ card.break.translationKey|trans({'%count%': card.break.count}) }}</span>
         </p>
     {% endif %}
 

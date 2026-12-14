@@ -20138,6 +20138,10 @@ recap_prediction:
         this_month: "Puzzle Nummer %count% in diesem Monat"
         one_more: "Wieder ein Puzzle fertig!"
         together: "Gemeinsames Puzzle Nummer %count%!"
+    # A long break since the last solve of the puzzle (SolveBreak); years: whole ones
+    break:
+        months: "Deine Pause ist eingerechnet: %count% Monat seit dem letzten Mal.|Deine Pause ist eingerechnet: %count% Monate seit dem letzten Mal."
+        years: "Deine Pause ist eingerechnet: mehr als ein Jahr seit dem letzten Mal.|Deine Pause ist eingerechnet: mehr als %count% Jahre seit dem letzten Mal."
     basis:
         personal: "Nach deiner früheren Zeit bei diesem Puzzle|Nach deinen %count% früheren Zeiten bei diesem Puzzle"
         solves: "Nach deinem üblichen Tempo bei %pieces% Teilen und der Zeit von %count% anderen Person bei diesem Puzzle|Nach deinem üblichen Tempo bei %pieces% Teilen und den Zeiten von %count% anderen bei diesem Puzzle"
@@ -20328,6 +20332,20 @@ recap_prediction:
             message:
                 "1": "Die Kristallkugel lernt euch erst kennen."
                 "2": "Noch eins zusammen? Für die Wissenschaft!"
+        after_break:
+            headline_you:
+                "1": "Willkommen zurück bei diesem Puzzle!"
+                "2": "Ein frohes Wiedersehen!"
+                "3": "Schön, euch zwei wieder zusammen zu sehen!"
+            message_you:
+                "1": "Die Teile haben dich vermisst."
+                "2": "Lange nicht gesehen, sagt das Eckteil."
+                "3": "Das Puzzle hat schon nach dir gefragt."
+                "4": "Die Schachtel war schon etwas staubig."
+                "5": "Die Teile haben schön lange geschlafen."
+                "6": "Alte Freunde, derselbe Tisch."
+                "7": "Die Randteile haben dich sofort erkannt."
+                "8": "Unsere Kristallkugel liebt Wiedersehen."
         back_dated:
             headline_you:
                 "1": "Eine Erinnerung aus der Box!"

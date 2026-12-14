@@ -65,6 +65,7 @@
   "wjpc_edition": "WJPC %year%"
   "puzzle_add": "Ajouter puzzle"
   "puzzle_tracker_app": "Application Puzzle Tracker"
+  "get_app": "Télécharger l'application"
   "guides": "Guides du speed puzzling"
   "wjpc": "Championnat du monde de puzzle"
   "methodology": "Méthodologie de difficulté et de rating"
@@ -3064,7 +3065,7 @@ competition_referees:
     <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gère la base de données internationale des joueurs utilisée pour les compétitions officielles. Pour savoir si vous avez également un compte joueur WJPF, nous communiquons votre adresse e-mail à la WJPF. Si elle possède un compte joueur avec la même adresse, chaque partie enregistre l'identifiant de joueur de l'autre, afin que les deux plateformes sachent que les deux comptes appartiennent au même joueur. Vous pouvez aussi associer les comptes vous-même depuis votre compte WJPF.</p>
     <h2>12. Statistiques d'utilisation, journaux et rapports d'erreurs</h2>
     <ul>
-        <li><strong>Activité :</strong> nous enregistrons les jours où vous avez été actif sur le site en étant connecté, afin de comprendre comment la plateforme est utilisée. Ces données sont supprimées au bout de 24 mois, ou immédiatement avec votre compte.</li>
+        <li><strong>Activité :</strong> nous enregistrons les jours où vous avez été actif en étant connecté, et si c'était dans notre application iOS ou Android ou sur le site web (sur un iPhone ou iPad, un appareil Android ou un ordinateur), afin de comprendre comment la plateforme est utilisée. Ces données sont supprimées au bout de 24 mois, ou immédiatement avec votre compte. Tant que votre compte existe, nous conservons également où, parmi ceux-ci, vous l'avez créé, depuis quand et dans quelle version vous utilisez nos applications, et d'où vos résultats ont été ajoutés.</li>
         <li><strong>Journaux du serveur :</strong> nos serveurs enregistrent des informations techniques sur les requêtes (comme l'adresse IP, l'adresse de la page et l'identification du navigateur) pour assurer le fonctionnement et la sécurité du service. Ces journaux sont supprimés au bout de 30 jours.</li>
         <li><strong>Rapports d'erreurs :</strong> lorsqu'un problème survient, les détails de l'erreur – qui peuvent inclure l'adresse IP, l'identifiant de votre compte et les données de la requête qui a échoué – sont envoyés à Sentry, un service qui nous aide à trouver et corriger les bugs.</li>
         <li><strong>Google Analytics :</strong> nous utilisons Google Analytics pour savoir combien de personnes visitent le site et quelles pages elles consultent. Il ne se charge qu'après une interaction de votre part avec la page et enregistre des cookies dans votre navigateur (voir la section 14). Vous pouvez le bloquer avec un bloqueur de publicités ou de traçage, ou avec le <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">module complémentaire de désactivation</a> de Google.</li>
@@ -3222,7 +3223,7 @@ competition_referees:
     <p>La World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) gère la base de données internationale des joueurs utilisée pour les compétitions officielles. Pour savoir si vous avez également un compte joueur WJPF, nous communiquons votre adresse e-mail à la WJPF. Si elle possède un compte joueur avec la même adresse, chaque partie enregistre l'identifiant de joueur de l'autre, afin que les deux plateformes sachent que les deux comptes appartiennent au même joueur. Vous pouvez aussi associer les comptes vous-même depuis votre compte WJPF.</p>
     <h2>12. Statistiques d'utilisation, journaux et rapports d'erreurs</h2>
     <ul>
-        <li><strong>Activité :</strong> nous enregistrons les jours où vous avez été actif sur le site en étant connecté, afin de comprendre comment la plateforme est utilisée. Ces données sont supprimées au bout de 24 mois, ou immédiatement avec votre compte.</li>
+        <li><strong>Activité :</strong> nous enregistrons les jours où vous avez été actif en étant connecté, et si c'était dans notre application iOS ou Android ou sur le site web (sur un iPhone ou iPad, un appareil Android ou un ordinateur), afin de comprendre comment la plateforme est utilisée. Ces données sont supprimées au bout de 24 mois, ou immédiatement avec votre compte. Tant que votre compte existe, nous conservons également où, parmi ceux-ci, vous l'avez créé, depuis quand et dans quelle version vous utilisez nos applications, et d'où vos résultats ont été ajoutés.</li>
         <li><strong>Journaux du serveur :</strong> nos serveurs enregistrent des informations techniques sur les requêtes (comme l'adresse IP, l'adresse de la page et l'identification du navigateur) pour assurer le fonctionnement et la sécurité du service. Ces journaux sont supprimés au bout de 30 jours.</li>
         <li><strong>Rapports d'erreurs :</strong> lorsqu'un problème survient, les détails de l'erreur – qui peuvent inclure l'adresse IP, l'identifiant de votre compte et les données de la requête qui a échoué – sont envoyés à Sentry, un service qui nous aide à trouver et corriger les bugs. Les applications iOS et Android y signalent aussi les plantages, les blocages et les écrans qui ne se chargent pas : ce qui s'est passé, le modèle du téléphone, la version du système et de l'application, et les types d'écrans ouverts auparavant. Un tel rapport porte un numéro aléatoire de l'installation de l'application, jamais votre compte, votre nom ni votre adresse e-mail, et l'adresse IP n'est pas enregistrée avec lui.</li>
         <li><strong>Recherches :</strong> nous enregistrons ce qui est saisi dans la recherche du site et dans la recherche de puzzles, avec l'heure, la langue, le nombre de résultats, si la personne était connectée et si c'était sur le site ou dans une application – jamais qui a cherché. Cela nous aide à améliorer la recherche. Ces données sont supprimées après 90 jours, leurs copies destinées à nos propres modèles au plus tard après 12 mois (section 23).</li>
@@ -4049,6 +4050,106 @@ competition_referees:
   "rotate_right": "Pivoter à droite"
   "apply": "Appliquer"
 "admin":
+  "apps":
+    "store":
+      "title": "Téléchargements depuis les stores"
+      "intro": "Ce qu'indiquent Apple et Google, avec 2 à 7 jours de retard. Apple ne compte les suppressions que chez les personnes qui partagent leurs données d'analyse."
+      "store_installs": "Installée pour la première fois"
+      "store_redownloads": "Téléchargée à nouveau"
+      "store_uninstalls": "Désinstallée"
+      "store_page_views": "Ont vu la page du store"
+      "rating": "Note moyenne"
+      "campaigns": "Installations depuis nos liens"
+    "title": "Applications et web"
+    "period": "Période"
+    "days": "%days% jours"
+    "intro": "Du %from% au %to%, jours en UTC. Les comptes de test des stores ne sont pas comptés."
+    "before_launch": "Les applications ne sont pas encore publiques. Les chiffres des applications viennent des testeurs."
+    "nothing_yet": "Rien pour l'instant."
+    "players": "Joueurs"
+    "together": "Total"
+    "where": "Où"
+    "total":
+      "players": "Nouveaux joueurs des applications"
+      "moved": "Venus du site web"
+      "members": "Membres le premier jour dans l'application"
+      "sign_ups": "Inscriptions dans les applications / toutes"
+      "memberships": "Adhésions démarrées par des joueurs avec l'application / toutes"
+    "type":
+      "new": "Nouveau compte"
+      "free": "Joueur sans adhésion"
+      "trial": "Essai gratuit"
+      "paid": "Membre payant"
+      "granted": "Membre sans abonnement"
+      "unknown": "Non enregistré"
+    "device":
+      "ios_app": "Application iOS"
+      "android_app": "Application Android"
+      "web_ios": "Web sur iPhone"
+      "web_android": "Web sur Android"
+      "web_computer": "Web sur ordinateur"
+      "web": "Web"
+      "unknown": "Non enregistré"
+    "biller":
+      "stripe": "Stripe (web)"
+      "app_store": "App Store"
+      "google_play": "Google Play"
+      "unknown": "Non enregistré ou achat de test"
+    "new_players":
+      "title": "Nouveaux joueurs des applications par jour"
+      "intro": "Le premier jour où un joueur était connecté dans une application, et qui il était ce jour-là. Les stores ne disent pas qui l'a téléchargée."
+      "type": "Qui"
+    "active":
+      "title": "Joueurs actifs"
+      "intro": "Joueurs connectés par jour. Qui a utilisé le site et une application compte dans les deux courbes."
+      "used": "Utilisé pendant la période"
+      "paying": "Membres payants"
+      "web": "Seulement le site web"
+      "app": "Seulement une application"
+      "both": "Le site web et une application"
+    "sign_ups":
+      "title": "Inscriptions"
+      "intro": "Où le compte a été créé. La plupart des iPad sur le web comptent comme des ordinateurs."
+    "membership":
+      "title": "Adhésions payantes"
+      "intro": "Qui facture une adhésion commencée ou terminée pendant la période. Une fin apparaît une semaine plus tard."
+      "billed_by": "Facturé par"
+      "started": "Commencées"
+      "had_app": "Avaient déjà l'application"
+      "moved": "Dont venus du site web"
+      "changed": "Venus d'une autre facturation"
+      "ended": "Terminées"
+      "page_title": "Ont ouvert la page d'adhésion"
+      "page_intro": "Chaque joueur une fois par jour et par appareil."
+      "member": "Membre ou en essai gratuit"
+      "not_member": "Pas membre"
+    "retention":
+      "title": "Qui garde l'application"
+      "intro": "Part des joueurs qui ouvrent encore l'application tant de jours après le premier. Seuls ceux qui l'ont depuis aussi longtemps sont comptés."
+      "app": "Application"
+      "day_1": "1 jour"
+      "day_7": "7 jours"
+      "day_30": "30 jours"
+    "comparison":
+      "title": "Avant et après l'application"
+      "intro": "Les mêmes joueurs %days% jours avant et après leur premier jour dans l'application."
+      "empty": "Personne venu du site web n'a encore l'application depuis %days% jours."
+      "per_player": "Moyenne par joueur"
+      "before": "Avant"
+      "after": "Après"
+      "active_days": "Jours actifs"
+      "results": "Résultats ajoutés"
+    "results":
+      "title": "Résultats selon l'endroit d'ajout"
+      "intro": "Résultats enregistrés avec le formulaire. L'API et les imports ne sont pas comptés."
+      "count": "Résultats"
+    "other":
+      "title": "Notifications, visiteurs et liens"
+      "intro": "Les ouvertures par des visiteurs et les clics comptent des visites, pas des personnes."
+      "push_players": "Joueurs de l'application avec notifications activées"
+      "push_opened": "Notifications ouvertes / envoyées"
+      "guest_opens": "Ouverte sans connexion"
+      "clicks": "Clics sur le lien de l'application"
   "free_trial":
     "title": "Essai gratuit et fenêtres d'annonce"
     "intro": "À combien de joueurs chaque fenêtre d'annonce a été montrée, et ce que sont devenus les essais gratuits."
@@ -4462,6 +4563,8 @@ puzzle_tracker_app:
         lead: "Gérez votre collection de puzzles, enregistrez vos temps d'assemblage et rejoignez des milliers de passionnés. Que vous puzzliez pour le plaisir ou la vitesse, MySpeedPuzzling est votre compagnon idéal."
         cta_start: "Commencer gratuitement"
         cta_features: "Voir les fonctionnalités"
+        ios_app: "Application iPhone"
+        android_app: "Application Android"
         trust_free: "Gratuit"
         trust_community: "Communauté active"
         trust_platforms: "Fonctionne sur tous les appareils"

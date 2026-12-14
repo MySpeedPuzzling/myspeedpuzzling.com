@@ -7,7 +7,7 @@
 
 {% block content %}
     <div class="container py-3 rc-page">
-        <p class="mb-3"><a href="{{ path('puzzle_result_detail', {timeId: page.result.timeId}) }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'result_comments.back_to_result'|trans }}</a></p>
+        <p class="web-back mb-3"><a href="{{ path('puzzle_result_detail', {timeId: page.result.timeId}) }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ 'result_comments.back_to_result'|trans }}</a></p>
         {{ include('result_comments/_thread.html.twig', {
             time_id: page.result.timeId,
             summary: page.summary,

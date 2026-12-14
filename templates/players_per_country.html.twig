@@ -38,7 +38,7 @@
 
         <twig:Players:Directory :criteria="criteria" :scopeFixed="true" />
 
-        <p class="players-directory-back">
+        <p class="players-directory-back web-back">
             <a href="{{ path('players', {scope: country.name}) }}">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 {{ 'players.directory.back_country'|trans({'%country%': country.value}) }}

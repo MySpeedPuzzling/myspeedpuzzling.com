@@ -67,7 +67,9 @@ foreground; a hidden app pauses it) sends one Sentry event `Screen stuck without
 the screen's path template, how it got there (visit proposed / started / never started), seconds waited, whether the
 WebView is attached to this screen, the session's ready state, and the breadcrumbs. Fingerprint
 `["screen-stuck", <path template>]`, at most one event per screen instance. A rendered page, an error screen (which
-already has its own visit-error beacon) or leaving the screen clears it. This catches the blank tab that caused the
+already has its own visit-error beacon) or leaving the screen clears it - on iOS until the screen loads again (Back, a
+reload; since 2026-12-13). iOS also sends `Screen lost its page` (fingerprint `["screen-lost-page", <path template>]`)
+when a screen in front had no web view and was loaded again - native-chrome.md "Back after a deploy". This catches the blank tab that caused the
 2026-12-09 reports (a screen that never got a visit at all) and any future visit that hangs.
 
 ### Page does not scroll (Android, our own)
@@ -357,8 +359,8 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
   like values - the same rules as Android's `ReportScrubber`. Idempotent. Network breadcrumb categories are dropped.
 - `StuckScreen.swift` - the watchdog: `StuckScreenClock` (pure) + `StuckScreenWatch` (1 s timer, owned by each
   `MspWebViewController`). Counts while the screen is in the window, top of its stack, nothing presented over that stack,
-  app active; at most 2 s per tick (a suspended app adds nothing). Ended for good by `visitableDidRender` or the error
-  screen. The event: message `Screen stuck without a page`, warning, fingerprint `["screen-stuck", <template>]`, tags
+  app active; at most 2 s per tick (a suspended app adds nothing). Ended by `visitableDidRender` or the error screen,
+  started again by the screen's next load, over for good after its one report. The event: message `Screen stuck without a page`, warning, fingerprint `["screen-stuck", <template>]`, tags
   `screen.path` / `screen.visit` / `screen.web_view_attached`, context `stuck_screen` (path, `visit` = `proposed` -
   never started - or `started`, seconds waited, web view attached, the web view's own path, `document.readyState` if the
   page answers within 1 s, `in_sheet`). A sheet's own screen counts (it is in front); the screen under it does not.

@@ -38,11 +38,15 @@ readonly final class OnlineJoinCookie
         return is_string($value) && OnlineToken::looksValid($value) ? $value : null;
     }
 
-    public function remember(Response $response, string $joinToken, string $participantToken, int $now): void
+    public function remember(Response $response, string $joinToken, string $participantToken): void
     {
+        // Real time: the browser expires the cookie on its own clock
+        // @phpstan-ignore clock.systemTime (cookie expiry: the browser judges it on its own real clock)
+        $expires = time() + self::LIFETIME_SECONDS;
+
         foreach ($this->paths($joinToken) as $path) {
             $response->headers->setCookie(Cookie::create(self::NAME, $participantToken)
-                ->withExpires($now + self::LIFETIME_SECONDS)
+                ->withExpires($expires)
                 ->withPath($path)
                 ->withSecure(true)
                 ->withHttpOnly(true)

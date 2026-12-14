@@ -66,6 +66,7 @@ footer:
     wjpc_edition: "WJPC %year%"
     puzzle_add: "Add puzzle"
     puzzle_tracker_app: "Puzzle Tracker App"
+    get_app: "Get the app"
     guides: "Speed Puzzling Guides"
     wjpc: "World Jigsaw Puzzle Championship"
     methodology: "Difficulty & Rating Methodology"
@@ -3603,7 +3604,7 @@ privacy_policy:
         <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. To find out whether you also have a WJPF player account, we send the WJPF your e-mail address. If they have a player account with the same address, both sides store the other's player identifier, so both platforms know the two accounts belong to the same player. You can also connect the accounts yourself from your WJPF account.</p>
         <h2>12. Usage statistics, logs and error reports</h2>
         <ul>
-            <li><strong>Activity:</strong> we record on which days you were active on the site while signed in, to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account.</li>
+            <li><strong>Activity:</strong> we record on which days you were active while signed in, and whether it was in our iOS or Android app or on the website (on an iPhone or iPad, an Android device or a computer), to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account. As long as you have your account, we also keep on which of these you created it, since when and in which version you have used our apps, and from which of these your results were added.</li>
             <li><strong>Server logs:</strong> our servers log technical information about requests (such as the IP address, the address of the page and the browser identification) to keep the service running and secure. The logs are deleted after 30 days.</li>
             <li><strong>Error reports:</strong> when something goes wrong, the details of the error – which may include the IP address, your account identifier and the data of the request that failed – are sent to Sentry, a service that helps us find and fix bugs.</li>
             <li><strong>Google Analytics:</strong> we use Google Analytics to see how many people visit the website and which pages they use. It only loads after you interact with the page and stores cookies in your browser (see section 14). You can block it with an ad or tracking blocker or with Google's <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">opt-out browser add-on</a>.</li>
@@ -3761,7 +3762,7 @@ privacy_policy:
         <p>The World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) runs the international player database used for official competitions. To find out whether you also have a WJPF player account, we send the WJPF your e-mail address. If they have a player account with the same address, both sides store the other's player identifier, so both platforms know the two accounts belong to the same player. You can also connect the accounts yourself from your WJPF account.</p>
         <h2>12. Usage statistics, logs and error reports</h2>
         <ul>
-            <li><strong>Activity:</strong> we record on which days you were active on the site while signed in, to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account.</li>
+            <li><strong>Activity:</strong> we record on which days you were active while signed in, and whether it was in our iOS or Android app or on the website (on an iPhone or iPad, an Android device or a computer), to understand how the platform is used. These records are deleted after 24 months, or immediately together with your account. As long as you have your account, we also keep on which of these you created it, since when and in which version you have used our apps, and from which of these your results were added.</li>
             <li><strong>Server logs:</strong> our servers log technical information about requests (such as the IP address, the address of the page and the browser identification) to keep the service running and secure. The logs are deleted after 30 days.</li>
             <li><strong>Error reports:</strong> when something goes wrong, the details of the error – which may include the IP address, your account identifier and the data of the request that failed – are sent to Sentry, a service that helps us find and fix bugs. The apps for iOS and Android also report crashes, freezes and screens that do not load there: what went wrong, the model of the phone, the version of the system and of the app, and what kinds of screens were opened before. Such a report carries a random number of the app's installation, never your account, name or e-mail address, and the IP address is not stored with it.</li>
             <li><strong>Searches:</strong> we record what is typed into the site search and the puzzle search, with the time, the language, the number of results, whether the person was signed in and whether it was on the website or in an app – never who searched. It helps us improve the search. These records are deleted after 90 days, their copies for our own models after at most 12 months (section 23).</li>
@@ -4704,6 +4705,106 @@ puzzle_report:
         no_valid_duplicates: "You cannot report a puzzle as a duplicate of itself. Please select a different puzzle."
 
 admin:
+    apps:
+        store:
+            title: "Downloads from the stores"
+            intro: "What Apple and Google report, 2 to 7 days late. Apple counts deletions only for people who share analytics."
+            store_installs: "Installed for the first time"
+            store_redownloads: "Downloaded again"
+            store_uninstalls: "Uninstalled"
+            store_page_views: "Looked at the store page"
+            rating: "Average rating"
+            campaigns: "Installs from our links"
+        title: "Apps & web"
+        period: "Period"
+        days: "%days% days"
+        intro: "From %from% to %to%, UTC days. Test accounts of the stores are left out."
+        before_launch: "The apps are not public yet. App numbers come from the testers."
+        nothing_yet: "Nothing yet."
+        players: "Players"
+        together: "Together"
+        where: "Where"
+        total:
+            players: "New app players"
+            moved: "Came from the web"
+            members: "Members on their first app day"
+            sign_ups: "Sign-ups in the apps / all"
+            memberships: "Memberships started by app players / all"
+        type:
+            new: "New account"
+            free: "Free player"
+            trial: "Free trial"
+            paid: "Paying member"
+            granted: "Member without a subscription"
+            unknown: "Not recorded"
+        device:
+            ios_app: "iOS app"
+            android_app: "Android app"
+            web_ios: "Web on an iPhone"
+            web_android: "Web on Android"
+            web_computer: "Web on a computer"
+            web: "Web"
+            unknown: "Not recorded"
+        biller:
+            stripe: "Stripe (web)"
+            app_store: "App Store"
+            google_play: "Google Play"
+            unknown: "Not recorded, or a test purchase"
+        new_players:
+            title: "New app players per day"
+            intro: "The first day a player was seen signed in to an app, and who they were that day. The stores do not tell who downloaded it."
+            type: "Who"
+        active:
+            title: "Active players"
+            intro: "Signed-in players per day. Somebody who used the web and an app counts in both lines."
+            used: "Used in the period"
+            paying: "Paying members"
+            web: "Only the web"
+            app: "Only an app"
+            both: "The web and an app"
+        sign_ups:
+            title: "Sign-ups"
+            intro: "Where the account was created. Most iPads on the web count as computers."
+        membership:
+            title: "Paid memberships"
+            intro: "Who bills a membership that started or ended in the period. An end shows up a week later."
+            billed_by: "Billed by"
+            started: "Started"
+            had_app: "Had an app by then"
+            moved: "Of those, came from the web"
+            changed: "Moved from another biller"
+            ended: "Ended"
+            page_title: "Opened the membership page"
+            page_intro: "Each player once a day per device."
+            member: "Member or on a free trial"
+            not_member: "Not a member"
+        retention:
+            title: "Who keeps the app"
+            intro: "Share of players still opening the app so many days after their first one. Only players who have had it that long are counted."
+            app: "App"
+            day_1: "1 day"
+            day_7: "7 days"
+            day_30: "30 days"
+        comparison:
+            title: "Before and after the app"
+            intro: "The same players %days% days before and after their first app day."
+            empty: "Nobody who came from the web has had an app for %days% days yet."
+            per_player: "Average per player"
+            before: "Before"
+            after: "After"
+            active_days: "Active days"
+            results: "Results added"
+        results:
+            title: "Results by where they were added"
+            intro: "Results saved through the form. The API and imports are not counted."
+            count: "Results"
+        other:
+            title: "Notifications, guests and links"
+            intro: "Guest opens and link clicks count visits, not people."
+            push_players: "App players with notifications on"
+            push_opened: "Notifications opened / sent"
+            guest_opens: "Opened without signing in"
+            clicks: "Clicks on the app link"
     free_trial:
         title: "Free trial & announcement modals"
         intro: "How many players were shown each announcement modal, and what became of the free trials."
@@ -5042,6 +5143,8 @@ puzzle_tracker_app:
         lead: "Track your puzzle collection, log solving times, and connect with thousands of puzzle lovers. Whether you puzzle for relaxation or speed, MySpeedPuzzling is your all-in-one puzzle companion."
         cta_start: "Start Tracking Free"
         cta_features: "See Features"
+        ios_app: "iPhone app"
+        android_app: "Android app"
         trust_free: "Free to use"
         trust_platforms: "Works on any device"
         trust_community: "Active community"

@@ -42,7 +42,7 @@ readonly final class SnapshotActivityDailySummaryHandler
 
         $connection = $this->entityManager->getConnection();
 
-        /** @var array<array{locale: string, active_players: int|string, active_members: int|string, active_trials: int|string, active_web: int|string, active_ios: int|string, active_android: int|string}> $activityRows */
+        /** @var array<array{locale: string, active_players: int|string, active_members: int|string, active_trials: int|string, active_web: int|string, active_ios: int|string, active_android: int|string, active_web_ios: int|string, active_web_android: int|string, active_web_computer: int|string}> $activityRows */
         $activityRows = $connection->executeQuery(
             <<<SQL
 SELECT
@@ -63,7 +63,10 @@ SELECT
     ) AS active_trials,
     COUNT(*) FILTER (WHERE a.seen_web) AS active_web,
     COUNT(*) FILTER (WHERE a.seen_ios) AS active_ios,
-    COUNT(*) FILTER (WHERE a.seen_android) AS active_android
+    COUNT(*) FILTER (WHERE a.seen_android) AS active_android,
+    COUNT(*) FILTER (WHERE a.seen_web_ios) AS active_web_ios,
+    COUNT(*) FILTER (WHERE a.seen_web_android) AS active_web_android,
+    COUNT(*) FILTER (WHERE a.seen_web_computer) AS active_web_computer
 FROM player_activity_day a
 JOIN player p ON p.id = a.player_id
 LEFT JOIN membership m ON m.player_id = p.id
@@ -87,7 +90,7 @@ SQL,
             ],
         )->fetchAllAssociative();
 
-        /** @var array<string, array{active_players: int, active_members: int, active_trials: int, active_web: int, active_ios: int, active_android: int, new_registrations: int}> $byLocale */
+        /** @var array<string, array{active_players: int, active_members: int, active_trials: int, active_web: int, active_ios: int, active_android: int, active_web_ios: int, active_web_android: int, active_web_computer: int, new_registrations: int}> $byLocale */
         $byLocale = [];
 
         foreach ($activityRows as $row) {
@@ -98,6 +101,9 @@ SQL,
                 'active_web' => (int) $row['active_web'],
                 'active_ios' => (int) $row['active_ios'],
                 'active_android' => (int) $row['active_android'],
+                'active_web_ios' => (int) $row['active_web_ios'],
+                'active_web_android' => (int) $row['active_web_android'],
+                'active_web_computer' => (int) $row['active_web_computer'],
                 'new_registrations' => 0,
             ];
         }
@@ -110,6 +116,9 @@ SQL,
                 'active_web' => 0,
                 'active_ios' => 0,
                 'active_android' => 0,
+                'active_web_ios' => 0,
+                'active_web_android' => 0,
+                'active_web_computer' => 0,
                 'new_registrations' => 0,
             ];
             $byLocale[$row['locale']]['new_registrations'] = (int) $row['new_registrations'];
@@ -123,8 +132,8 @@ SQL,
 
         foreach ($byLocale as $locale => $counts) {
             $connection->executeStatement(
-                'INSERT INTO activity_daily_summary (id, day, locale, active_players, active_members, active_trials, active_web, active_ios, active_android, new_registrations, computed_at)
-                 VALUES (:id, :day, :locale, :activePlayers, :activeMembers, :activeTrials, :activeWeb, :activeIos, :activeAndroid, :newRegistrations, :computedAt)',
+                'INSERT INTO activity_daily_summary (id, day, locale, active_players, active_members, active_trials, active_web, active_ios, active_android, active_web_ios, active_web_android, active_web_computer, new_registrations, computed_at)
+                 VALUES (:id, :day, :locale, :activePlayers, :activeMembers, :activeTrials, :activeWeb, :activeIos, :activeAndroid, :activeWebIos, :activeWebAndroid, :activeWebComputer, :newRegistrations, :computedAt)',
                 [
                     'id' => Uuid::uuid7()->toString(),
                     'day' => $day,
@@ -135,6 +144,9 @@ SQL,
                     'activeWeb' => $counts['active_web'],
                     'activeIos' => $counts['active_ios'],
                     'activeAndroid' => $counts['active_android'],
+                    'activeWebIos' => $counts['active_web_ios'],
+                    'activeWebAndroid' => $counts['active_web_android'],
+                    'activeWebComputer' => $counts['active_web_computer'],
                     'newRegistrations' => $counts['new_registrations'],
                     'computedAt' => $now->format('Y-m-d H:i:sP'),
                 ],

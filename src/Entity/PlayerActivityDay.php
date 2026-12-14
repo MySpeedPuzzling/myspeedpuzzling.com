@@ -58,6 +58,14 @@ class PlayerActivityDay
         public bool $seenIos = false,
         #[Column(options: ['default' => false])]
         public bool $seenAndroid = false,
+        // What the website was open on (ClientDevice) - set together with seenWeb. All false on a web day written before
+        // the split (2026-12-13): not known
+        #[Column(options: ['default' => false])]
+        public bool $seenWebIos = false,
+        #[Column(options: ['default' => false])]
+        public bool $seenWebAndroid = false,
+        #[Column(options: ['default' => false])]
+        public bool $seenWebComputer = false,
     ) {
     }
 }

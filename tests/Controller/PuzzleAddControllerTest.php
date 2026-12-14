@@ -350,6 +350,12 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertIsArray($row);
         self::assertNull($row['seconds_to_solve']);
         self::assertTrue($row['unboxed']);
+
+        // Where it was added from, beside the result (ResultEntrySubscriber)
+        self::assertSame(
+            ['player_id' => PlayerFixture::PLAYER_REGULAR, 'device' => 'web_computer'],
+            self::getContainer()->get(Connection::class)->fetchAssociative('SELECT player_id, device FROM result_entry WHERE result_id = :id', ['id' => $trackingId]),
+        );
     }
 
     public function testSubmitLinksTheTimeToASeriesEdition(): void

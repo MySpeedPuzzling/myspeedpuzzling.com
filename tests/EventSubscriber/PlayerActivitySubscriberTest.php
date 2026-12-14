@@ -97,6 +97,36 @@ final class PlayerActivitySubscriberTest extends WebTestCase
         );
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function fetchedByAnAppProvider(): iterable
+    {
+        yield 'Android path configuration (the web view\'s cookies, no app user agent)' => ['/native/path-configuration/android_v1.json', 'okhttp/5.3.2'];
+        yield 'iOS path configuration' => ['/native/path-configuration/ios_v1.json', 'MySpeedPuzzling/1323 CFNetwork/3896.200.61 Darwin/27.2.0'];
+        yield 'path configuration without any user agent' => ['/native/path-configuration/android_v1.json', ''];
+        yield 'any other page fetched by an app\'s HTTP client' => ['/en/edit-profile', 'okhttp/5.3.2'];
+    }
+
+    #[DataProvider('fetchedByAnAppProvider')]
+    public function testARequestAnAppMakesBesideItsWebViewIsNoWebVisit(string $path, string $userAgent): void
+    {
+        $browser = self::createClient();
+        [$userAccount, $player] = $this->seedAccount($browser);
+        $browser->loginUser($userAccount, 'main');
+
+        $browser->request('GET', $path, server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->countRowsFor($browser, $player));
+
+        // The app's own page right after it: the player was in the app only
+        $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => self::ANDROID_APP_UA]);
+        self::assertSame(
+            ['seen_web' => false, 'seen_ios' => false, 'seen_android' => true],
+            $this->platformFlagsFor($browser, $player),
+        );
+    }
+
     public function testAnonymousRequestRecordsNothing(): void
     {
         $browser = self::createClient();

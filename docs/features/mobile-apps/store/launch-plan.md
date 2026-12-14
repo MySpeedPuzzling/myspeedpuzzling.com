@@ -61,6 +61,10 @@ Use the official badges ("Download on the App Store", "Get it on Google Play"), 
 - **Badges** on the Puzzle Tracker App page (`/en/puzzle-tracker-app`, which already ranks for "puzzle tracker app" and is
   a natural landing page for the store links), in the footer's "MySpeedPuzzling" column, and on the native welcome
   page's web counterpart if one exists. Never inside the apps (`is_web()`).
+- **Switch on the links**: `APPS_PUBLIC_SINCE=<launch day, Y-m-d>` on lily - the footer's "Get the app", the two buttons on
+  the Puzzle Tracker App page, `/get-app`, and the statistics on `/admin/apps` start from that day. In every post, mail and
+  QR code use `https://myspeedpuzzling.com/get-app?from=newsletter` (`instagram`, `facebook`, `discord`, `event`, `qr`,
+  `email`), never a bare store link: the stores then report the installs per place (`docs/features/activity-analytics.md`).
 - The **Marketing URL** in App Store Connect points to the Puzzle Tracker App page; once the badges are there, the two
   link each other.
 
@@ -111,7 +115,7 @@ Story: frame 1 screenshot + "Track your puzzles. Join the community." + link sti
 > Hi! Simona and I run MySpeedPuzzling, a site where puzzlers track the jigsaws they finish - how long they took,
 > solo, in pairs or as a team - and watch themselves get faster over time. You don't have to be fast: most of our
 > puzzlers just like seeing their own progress, and comparing notes with others on the same puzzles. It has grown to
-> 12,000+ puzzlers and 590,000+ recorded solve times on 45,000+ puzzles, so you can see how long a puzzle takes
+> 12,000+ puzzlers and 600,000+ recorded solve times on 45,000+ puzzles, so you can see how long a puzzle takes
 > before you start it. Today it is in the App Store and on Google Play. I am a single developer, so honest feedback
 > (what is confusing, what is missing) is exactly what I am after.
 

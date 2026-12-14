@@ -63,6 +63,7 @@
   "wjpc_edition": "WJPC %year%"
   "puzzle_add": "Puzzle hinzufügen"
   "puzzle_tracker_app": "Puzzle Tracker App"
+  "get_app": "App herunterladen"
   "guides": "Speed Puzzle Guides"
   "wjpc": "Puzzle Weltmeisterschaft (WJPC)"
   "methodology": "Schwierigkeits- & Rating-Methodik"
@@ -2989,7 +2990,7 @@ badges:
     <p>Die World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) betreibt die internationale Spielerdatenbank für offizielle Wettbewerbe. Um herauszufinden, ob Sie auch ein Spielerkonto bei der WJPF haben, senden wir der WJPF Ihre E-Mail-Adresse. Gibt es dort ein Spielerkonto mit derselben Adresse, speichern beide Seiten die Spielerkennung der jeweils anderen, sodass beide Plattformen wissen, dass die beiden Konten demselben Spieler gehören. Sie können die Konten auch selbst von Ihrem WJPF-Konto aus verknüpfen.</p>
     <h2>12. Nutzungsstatistiken, Protokolle und Fehlerberichte</h2>
     <ul>
-        <li><strong>Aktivität:</strong> Wir erfassen, an welchen Tagen Sie angemeldet auf der Website aktiv waren, um zu verstehen, wie die Plattform genutzt wird. Diese Einträge werden nach 24 Monaten gelöscht oder sofort zusammen mit Ihrem Konto.</li>
+        <li><strong>Aktivität:</strong> Wir erfassen, an welchen Tagen Sie angemeldet aktiv waren und ob dies in unserer iOS- oder Android-App oder auf der Website war (auf einem iPhone oder iPad, einem Android-Gerät oder einem Computer), um zu verstehen, wie die Plattform genutzt wird. Diese Einträge werden nach 24 Monaten gelöscht oder sofort zusammen mit Ihrem Konto. Solange Ihr Konto besteht, speichern wir außerdem, wo davon Sie es erstellt haben, seit wann und in welcher Version Sie unsere Apps nutzen und von wo Ihre Ergebnisse hinzugefügt wurden.</li>
         <li><strong>Serverprotokolle:</strong> Unsere Server protokollieren technische Angaben zu Anfragen (etwa die IP-Adresse, die Adresse der Seite und die Browserkennung), um den Dienst am Laufen und sicher zu halten. Die Protokolle werden nach 30 Tagen gelöscht.</li>
         <li><strong>Fehlerberichte:</strong> Wenn etwas schiefgeht, werden die Details des Fehlers – die die IP-Adresse, Ihre Kontokennung und die Daten der fehlgeschlagenen Anfrage enthalten können – an Sentry gesendet, einen Dienst, der uns hilft, Fehler zu finden und zu beheben.</li>
         <li><strong>Google Analytics:</strong> Wir verwenden Google Analytics, um zu sehen, wie viele Menschen die Website besuchen und welche Seiten sie nutzen. Es wird erst geladen, nachdem Sie mit der Seite interagiert haben, und speichert Cookies in Ihrem Browser (siehe Abschnitt 14). Sie können es mit einem Werbe- oder Tracking-Blocker oder mit dem <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Browser-Add-on zur Deaktivierung</a> von Google blockieren.</li>
@@ -3147,7 +3148,7 @@ badges:
     <p>Die World Jigsaw Puzzle Federation (WJPF, worldjigsawpuzzle.org) betreibt die internationale Spielerdatenbank für offizielle Wettbewerbe. Um herauszufinden, ob Sie auch ein Spielerkonto bei der WJPF haben, senden wir der WJPF Ihre E-Mail-Adresse. Gibt es dort ein Spielerkonto mit derselben Adresse, speichern beide Seiten die Spielerkennung der jeweils anderen, sodass beide Plattformen wissen, dass die beiden Konten demselben Spieler gehören. Sie können die Konten auch selbst von Ihrem WJPF-Konto aus verknüpfen.</p>
     <h2>12. Nutzungsstatistiken, Protokolle und Fehlerberichte</h2>
     <ul>
-        <li><strong>Aktivität:</strong> Wir erfassen, an welchen Tagen Sie angemeldet auf der Website aktiv waren, um zu verstehen, wie die Plattform genutzt wird. Diese Einträge werden nach 24 Monaten gelöscht oder sofort zusammen mit Ihrem Konto.</li>
+        <li><strong>Aktivität:</strong> Wir erfassen, an welchen Tagen Sie angemeldet aktiv waren und ob dies in unserer iOS- oder Android-App oder auf der Website war (auf einem iPhone oder iPad, einem Android-Gerät oder einem Computer), um zu verstehen, wie die Plattform genutzt wird. Diese Einträge werden nach 24 Monaten gelöscht oder sofort zusammen mit Ihrem Konto. Solange Ihr Konto besteht, speichern wir außerdem, wo davon Sie es erstellt haben, seit wann und in welcher Version Sie unsere Apps nutzen und von wo Ihre Ergebnisse hinzugefügt wurden.</li>
         <li><strong>Serverprotokolle:</strong> Unsere Server protokollieren technische Angaben zu Anfragen (etwa die IP-Adresse, die Adresse der Seite und die Browserkennung), um den Dienst am Laufen und sicher zu halten. Die Protokolle werden nach 30 Tagen gelöscht.</li>
         <li><strong>Fehlerberichte:</strong> Wenn etwas schiefgeht, werden die Details des Fehlers – die die IP-Adresse, Ihre Kontokennung und die Daten der fehlgeschlagenen Anfrage enthalten können – an Sentry gesendet, einen Dienst, der uns hilft, Fehler zu finden und zu beheben. Die Apps für iOS und Android melden dorthin auch Abstürze, Einfrieren und Bildschirme, die nicht laden: was schiefgegangen ist, das Modell des Telefons, die Version des Systems und der App und welche Arten von Bildschirmen vorher geöffnet waren. Eine solche Meldung enthält eine zufällige Nummer der App-Installation, nie Ihr Konto, Ihren Namen oder Ihre E-Mail-Adresse, und die IP-Adresse wird nicht mit ihr gespeichert.</li>
         <li><strong>Suchanfragen:</strong> Wir zeichnen auf, was in die Suche der Website und in die Puzzlesuche eingegeben wird, mit der Zeit, der Sprache, der Zahl der Ergebnisse, ob die Person angemeldet war und ob auf der Website oder in einer App gesucht wurde – nie, wer gesucht hat. Das hilft uns, die Suche zu verbessern. Diese Einträge werden nach 90 Tagen gelöscht, ihre Kopien für unsere eigenen Modelle nach höchstens 12 Monaten (Abschnitt 23).</li>
@@ -3983,6 +3984,106 @@ badges:
   "rotate_right": "Nach rechts drehen"
   "apply": "Anwenden"
 "admin":
+  "apps":
+    "store":
+      "title": "Downloads aus den Stores"
+      "intro": "Was Apple und Google melden, 2 bis 7 Tage später. Löschungen zählt Apple nur bei Personen, die Analysedaten teilen."
+      "store_installs": "Erstmals installiert"
+      "store_redownloads": "Erneut geladen"
+      "store_uninstalls": "Deinstalliert"
+      "store_page_views": "Store-Seite angesehen"
+      "rating": "Durchschnittliche Bewertung"
+      "campaigns": "Installationen über unsere Links"
+    "title": "Apps & Web"
+    "period": "Zeitraum"
+    "days": "%days% Tage"
+    "intro": "Vom %from% bis %to%, Tage in UTC. Testkonten der Stores zählen nicht."
+    "before_launch": "Die Apps sind noch nicht öffentlich. Die App-Zahlen stammen von den Testern."
+    "nothing_yet": "Noch nichts."
+    "players": "Spieler"
+    "together": "Zusammen"
+    "where": "Wo"
+    "total":
+      "players": "Neue App-Spieler"
+      "moved": "Kamen vom Web"
+      "members": "Mitglieder am ersten App-Tag"
+      "sign_ups": "Registrierungen in den Apps / alle"
+      "memberships": "Von App-Spielern gestartete Mitgliedschaften / alle"
+    "type":
+      "new": "Neues Konto"
+      "free": "Spieler ohne Mitgliedschaft"
+      "trial": "Kostenloser Test"
+      "paid": "Zahlendes Mitglied"
+      "granted": "Mitglied ohne Abo"
+      "unknown": "Nicht erfasst"
+    "device":
+      "ios_app": "iOS-App"
+      "android_app": "Android-App"
+      "web_ios": "Web auf dem iPhone"
+      "web_android": "Web auf Android"
+      "web_computer": "Web am Computer"
+      "web": "Web"
+      "unknown": "Nicht erfasst"
+    "biller":
+      "stripe": "Stripe (Web)"
+      "app_store": "App Store"
+      "google_play": "Google Play"
+      "unknown": "Nicht erfasst oder Testkauf"
+    "new_players":
+      "title": "Neue App-Spieler pro Tag"
+      "intro": "Der erste Tag, an dem ein Spieler angemeldet in einer App war, und wer er an diesem Tag war. Die Stores verraten nicht, wer sie geladen hat."
+      "type": "Wer"
+    "active":
+      "title": "Aktive Spieler"
+      "intro": "Angemeldete Spieler pro Tag. Wer Web und App genutzt hat, zählt in beiden Linien."
+      "used": "Im Zeitraum genutzt"
+      "paying": "Zahlende Mitglieder"
+      "web": "Nur das Web"
+      "app": "Nur eine App"
+      "both": "Web und App"
+    "sign_ups":
+      "title": "Registrierungen"
+      "intro": "Wo das Konto erstellt wurde. Die meisten iPads im Web zählen als Computer."
+    "membership":
+      "title": "Bezahlte Mitgliedschaften"
+      "intro": "Wer eine Mitgliedschaft abrechnet, die im Zeitraum begann oder endete. Ein Ende erscheint eine Woche später."
+      "billed_by": "Abgerechnet über"
+      "started": "Begonnen"
+      "had_app": "Hatten da schon eine App"
+      "moved": "Davon vom Web gekommen"
+      "changed": "Von anderer Abrechnung gewechselt"
+      "ended": "Beendet"
+      "page_title": "Mitgliedschaftsseite geöffnet"
+      "page_intro": "Jeder Spieler einmal pro Tag und Gerät."
+      "member": "Mitglied oder im kostenlosen Test"
+      "not_member": "Kein Mitglied"
+    "retention":
+      "title": "Wer bei der App bleibt"
+      "intro": "Anteil der Spieler, die die App so viele Tage nach dem ersten noch öffnen. Gezählt wird nur, wer sie schon so lange hat."
+      "app": "App"
+      "day_1": "1 Tag"
+      "day_7": "7 Tage"
+      "day_30": "30 Tage"
+    "comparison":
+      "title": "Vor und mit der App"
+      "intro": "Dieselben Spieler %days% Tage vor und nach ihrem ersten App-Tag."
+      "empty": "Noch niemand, der vom Web kam, hat eine App seit %days% Tagen."
+      "per_player": "Durchschnitt pro Spieler"
+      "before": "Vorher"
+      "after": "Nachher"
+      "active_days": "Aktive Tage"
+      "results": "Hinzugefügte Ergebnisse"
+    "results":
+      "title": "Ergebnisse nach Ort der Eingabe"
+      "intro": "Über das Formular gespeicherte Ergebnisse. API und Importe zählen nicht."
+      "count": "Ergebnisse"
+    "other":
+      "title": "Benachrichtigungen, Gäste und Links"
+      "intro": "Öffnungen durch Gäste und Klicks zählen Aufrufe, keine Personen."
+      "push_players": "App-Spieler mit aktiven Benachrichtigungen"
+      "push_opened": "Benachrichtigungen geöffnet / gesendet"
+      "guest_opens": "Ohne Anmeldung geöffnet"
+      "clicks": "Klicks auf den App-Link"
   "free_trial":
     "title": "Kostenloser Test und Ankündigungsfenster"
     "intro": "Wie vielen Spielern welches Ankündigungsfenster gezeigt wurde und was aus den kostenlosen Tests geworden ist."
@@ -4396,6 +4497,8 @@ puzzle_tracker_app:
         lead: "Verwalte deine Puzzle-Sammlung, erfasse Legezeiten und verbinde dich mit Tausenden Puzzle-Fans. Ob entspannt oder auf Zeit – MySpeedPuzzling ist dein Puzzle-Begleiter."
         cta_start: "Kostenlos starten"
         cta_features: "Funktionen ansehen"
+        ios_app: "iPhone-App"
+        android_app: "Android-App"
         trust_free: "Kostenlos"
         trust_community: "Aktive Community"
         trust_platforms: "Funktioniert auf jedem Gerät"

@@ -649,6 +649,18 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
 - **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
 
+## The apps are public (`APPS_PUBLIC_SINCE`)
+
+**Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `apps_are_public()` (footer link, the two buttons on the Puzzle Tracker App page - web only), the start of every period on `/admin/apps`.
+**Value:** the UTC day (`Y-m-d`) both apps became public; empty, invalid or in the future = not public. **Set it on launch day** on lily (`docs/features/mobile-apps/store/launch-plan.md`).
+**Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
+
+## Store numbers (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_REPORTS_BUCKET`, `APP_STORE_PROVIDER_TOKEN`)
+
+**Where:** `AppStoreReports`, `GooglePlayReports` (`config/services.php`, default empty), read by the daily `myspeedpuzzling:import-store-statistics`.
+**Value:** `APP_STORE_CONNECT_KEY_ID` + `_ISSUER_ID` + `_PRIVATE_KEY` (a "Sales and Reports" key) switch the App Store on, `GOOGLE_PLAY_REPORTS_BUCKET` Google Play (with the billing's service account). Empty = that store is skipped ("not configured"). `APP_STORE_PROVIDER_TOKEN` is the `pt` of our App Store links (`StoreLinks`): without it Apple ignores the campaign.
+**How to get them:** `docs/features/activity-analytics.md` "Store numbers". Credentials, not a rollout switch - they stay.
+
 ## Display image preset (`DISPLAY_IMAGE_PRESET` = configuration, no flag)
 
 - **Feature:** the pictures of timer screens and stream overlays (competition toolkit D7, `docs/features/competitions-management/displays.md`, design `toolkit/D-displays-overlays.md` §10.2) are served through imgproxy with a preset sized for a 1920 × 1080 screen

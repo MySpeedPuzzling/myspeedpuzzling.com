@@ -6,7 +6,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <p class="mb-2"><a href="{{ path('admin_imports') }}">&larr; Spreadsheet imports</a></p>
+    <p class="web-back mb-2"><a href="{{ path('admin_imports') }}">&larr; Spreadsheet imports</a></p>
     <h1 class="h3 mb-2">Batch of {{ batch.player_name }}</h1>
     <p class="text-muted mb-3">
         <a href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a> · {{ batch.file_name }} ·

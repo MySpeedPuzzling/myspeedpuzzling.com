@@ -4,6 +4,18 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Flaky test: sandbox simulation (2026-12-13)
+
+- [ ] `SandboxSimulatedResultsTest::testEveryPlannedResultIsSaved` fails now and then ("This result is already saved"): the player ids are new in every run and feed `SandboxTimeModel`, so two of the 25 planned results can come out identical in spite of the fixed seed. The cron itself tolerates a refused result.
+
+## App analytics (`docs/features/activity-analytics.md`, 2026-12-13)
+
+- [ ] 2026-12-14: is `also_web` of Android app players no longer everybody (first clean day after #840)?
+- [ ] Store numbers: the four steps of "Store numbers" → "Setting it up" (Jan), then compare one day with both consoles
+- [ ] Launch day: `APPS_PUBLIC_SINCE` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
+- [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
+- [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
+
 ## Dark theme (tester idea, Jan 2026-12-12)
 
 - [ ] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
@@ -277,7 +289,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Look at the finish photo strip (phones) and grid (desktop) with real photos before the switch-on - the preview had
   no photo files
 - [ ] Apps: Android Back returning to All before leaving the tab (overlay bridge), page recycling after ~8 pages, the
-  pill as the Home tab's re-tap target (`data-native-tab-retap` is the You page's alone - `NativeContractTest`), a
+  pill as the Home tab's re-tap target (`data-native-tab-retap`, which no page carries now - `NativeContractTest`), a
   settings-version check when the Customize sheet is swiped away (v1: Done reloads Home)
 - [ ] Phone web: Customize as a bottom offcanvas instead of the site modal; a no-JS save of the switches
 - [ ] "Since" words by the viewer's time zone (last night / this morning) - v1 says "Since your last visit"; the seen

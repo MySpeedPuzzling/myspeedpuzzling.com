@@ -8,8 +8,9 @@ import UIKit
 /// Counted only while all of these hold: the screen is in the window, it is the top of its stack and nothing is
 /// presented over that stack (the screen under a sheet waits), and the app is active. A tab loaded in the background
 /// (TabPreload) never appeared, the native search screen is not a `MspWebViewController`: both never count. A sheet's
-/// own screen in front counts like any other. A rendered page, an error screen (it has its own visit-error beacon) or
-/// the report itself end the watch for good - at most one report per screen instance.
+/// own screen in front counts like any other. A rendered page or an error screen (it has its own visit-error beacon) ends
+/// the watch until the screen loads again (Back, a reload - a page under Hotwire's screenshot that never comes is as dead
+/// as a blank one); the report ends it for good - at most one per screen instance.
 ///
 /// The clock is pure (StuckScreenTests); `StuckScreenWatch` drives it once a second while the screen is shown.
 struct StuckScreenClock: Equatable {
@@ -20,8 +21,9 @@ struct StuckScreenClock: Equatable {
 
     private(set) var waited: TimeInterval = 0
     private(set) var countingSince: Date?
-    /// Reported or ended (rendered, error screen): never counts again
+    /// Ended (rendered, error screen) or reported: does not count until a load starts, after a report never again
     private(set) var isFinished = false
+    private(set) var hasReported = false
 
     /// The conditions at `now`: counts the time since the last update when it was counting then; true once - the
     /// moment to report
@@ -33,8 +35,17 @@ struct StuckScreenClock: Equatable {
         countingSince = counting ? now : nil
         guard waited >= Self.limit else { return false }
         isFinished = true
+        hasReported = true
         countingSince = nil
         return true
+    }
+
+    /// A load started on the screen: 15 s from now
+    mutating func restart() {
+        guard !hasReported else { return }
+        isFinished = false
+        waited = 0
+        countingSince = nil
     }
 
     mutating func finish() {
@@ -57,6 +68,7 @@ final class StuckScreenWatch {
     static let tick: TimeInterval = 1
 
     private var clock = StuckScreenClock()
+    private var isShown = false
     private var timer: Timer?
     private var lifecycleObservers: [NSObjectProtocol] = []
     /// In front right now (MspWebViewController: window, top of the stack, nothing presented over it)
@@ -70,7 +82,18 @@ final class StuckScreenWatch {
 
     var isFinished: Bool { clock.isFinished }
 
+    /// A visit of this screen starts (the first one before it appears)
+    func loadStarted() {
+        clock.restart()
+        if isShown { startTimer() }
+    }
+
     func screenAppeared() {
+        isShown = true
+        startTimer()
+    }
+
+    private func startTimer() {
         guard !clock.isFinished, timer == nil else { return }
         // A screen always disappears before it goes (popped, dismissed), which stops the timer; should it not, the
         // timer ends itself on the first tick without its watch
@@ -95,6 +118,7 @@ final class StuckScreenWatch {
 
     /// Left the screen (another screen pushed, another tab, popped): the time stops, the watch stays for its return
     func screenDisappeared() {
+        isShown = false
         _ = clock.update(counting: false, now: Date())
         stopTimer()
     }

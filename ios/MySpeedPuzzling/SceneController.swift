@@ -46,6 +46,7 @@ extension SceneController: UIWindowSceneDelegate {
         tabBarController.load(HotwireTab.all)
         // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
         PushNotifications.shared.tabBarController = tabBarController
+        RevealedPage.tabBarController = tabBarController
 
         // Back online: the page in front tries again by itself; a tab shown again (or the app back in front) while the
         // phone is online: so does its page if it shows "No connection" (ConnectionReturn)

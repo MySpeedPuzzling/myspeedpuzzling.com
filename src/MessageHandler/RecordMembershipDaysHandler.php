@@ -13,6 +13,8 @@ use SpeedPuzzling\Web\Entity\MembershipDay;
 use SpeedPuzzling\Web\Message\RecordMembershipDays;
 use SpeedPuzzling\Web\Repository\MembershipDayRepository;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
+use SpeedPuzzling\Web\Value\BillingSource;
+use SpeedPuzzling\Web\Value\StoreEnvironment;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -56,6 +58,7 @@ readonly final class RecordMembershipDaysHandler
                 trial: self::trial($membership, $from, $to),
                 granted: self::granted($membership, $from, $to),
                 recordedAt: $now,
+                billedBy: self::billedBy($membership, $from),
             ));
             $recorded[$playerId] = true;
             $written++;
@@ -70,6 +73,21 @@ readonly final class RecordMembershipDaysHandler
         $subscriptionEnds = $membership->endsAt ?? $membership->billingPeriodEndsAt;
 
         return $subscriptionEnds !== null && $subscriptionEnds > $from;
+    }
+
+    private static function billedBy(Membership $membership, DateTimeImmutable $from): null|BillingSource
+    {
+        if (!self::paid($membership, $from)) {
+            return null;
+        }
+
+        $storeSubscription = $membership->storeSubscription;
+
+        if ($storeSubscription === null) {
+            return BillingSource::Stripe;
+        }
+
+        return $storeSubscription->environment === StoreEnvironment::Production ? $storeSubscription->store->billingSource() : null;
     }
 
     private static function trial(Membership $membership, DateTimeImmutable $from, DateTimeImmutable $to): bool

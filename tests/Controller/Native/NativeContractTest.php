@@ -212,33 +212,22 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
-     * A re-tap of the tab in front on its first screen taps the page's `a[data-native-tab-retap]` (F9: the Me tab's You
-     * page → the own profile; native-chrome.md "Tab re-tap") - both shells look for that selector, the You page has it
+     * A re-tap of the tab in front on its first screen scrolls to the top on every tab (native-chrome.md "Tab re-tap").
+     * Both shells would tap a page's `a[data-native-tab-retap]` instead - no page has one since the Me tab's double tap
+     * to the own profile went (Jan 2026-12-13)
      */
-    public function testBothShellsFollowThePagesRetapLink(): void
-    {
-        $selector = 'a[data-native-tab-retap][href]';
-        self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/ios/MySpeedPuzzling/AddFlow.swift'), 'iOS');
-        self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/AddFlow.kt'), 'Android');
-        self::assertStringContainsString('data-native-tab-retap', (string) file_get_contents(self::ROOT . '/templates/native/you.html.twig'));
-    }
-
-    /**
-     * Only the You page carries a re-tap link: on any other tab root a re-tap must keep scrolling to the top, and a
-     * marker on a shared partial would turn every page using it into a "re-tap opens …" page
-     */
-    public function testOnlyTheYouPageCarriesARetapLink(): void
+    public function testNoPageTurnsATabReTapIntoALink(): void
     {
         $carriers = [];
         $templates = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
 
         foreach ($templates as $file) {
-            if ($file instanceof \SplFileInfo && str_contains((string) file_get_contents($file->getPathname()), 'data-native-tab-retap')) {
+            if ($file instanceof \SplFileInfo && preg_match('/<[a-z][^>]*\sdata-native-tab-retap/', (string) file_get_contents($file->getPathname())) === 1) {
                 $carriers[] = substr($file->getPathname(), strlen(self::ROOT . '/templates/'));
             }
         }
 
-        self::assertSame(['native/you.html.twig'], $carriers);
+        self::assertSame([], $carriers);
     }
 
     /**

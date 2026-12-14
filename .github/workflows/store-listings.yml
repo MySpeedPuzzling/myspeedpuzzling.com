@@ -44,9 +44,9 @@ on:
                 options: [dry-run, upload]
                 default: dry-run
             apple_scope:
-                description: 'App Store: promotional-text = only that field, on the LIVE version, no review; version = every field onto the version being prepared (created by hand in App Store Connect; never submitted)'
+                description: 'App Store: promotional-text = only that field, on the LIVE version, no review; version = every field onto the version being prepared (created by hand in App Store Connect; never submitted); analytics-reports = order the daily download reports, once (upload = order)'
                 type: choice
-                options: [promotional-text, version]
+                options: [promotional-text, version, analytics-reports]
                 default: promotional-text
             artwork:
                 description: 'Also upload the screenshots (App Store: scope version only) and the Play icon + feature graphic - needs the full sets committed'
@@ -159,6 +159,15 @@ jobs:
                         bundle exec ruby app_store.rb promo --write
                     else
                         bundle exec ruby app_store.rb promo
+                    fi
+            # Apple writes its download reports only after they were ordered, with an Admin key (app_store.rb)
+            -   name: Daily reports ordered?
+                if: inputs.apple_scope == 'analytics-reports'
+                run: |
+                    if [ "$MODE" = upload ]; then
+                        bundle exec ruby app_store.rb analytics --write
+                    else
+                        bundle exec ruby app_store.rb analytics
                     fi
             -   name: Store vs repo (download, read-only)
                 if: inputs.apple_scope == 'version'

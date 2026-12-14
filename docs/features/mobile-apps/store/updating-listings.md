@@ -1,6 +1,6 @@
 # Updating the store listings (App Store + Google Play)
 
-The runbook for keeping both store pages current: the numbers in them ("590,000+ solve times"), the texts in all
+The runbook for keeping both store pages current: the numbers in them ("600,000+ solve times"), the texts in all
 locales, and the artwork (screenshots, Play feature graphic, icon). A person or an agent follows it top to bottom; the
 [checklist](#checklist) at the end is the short form.
 
@@ -46,11 +46,12 @@ publishing* is on in Play Console - then it waits for "Publish").
 
 ## 1. Numbers
 
-`tools/store-metadata/refresh_numbers.py` reads the **public counters on the production homepage**
-(`https://myspeedpuzzling.com/en`, one plain GET - no database, no headless browser, nothing written anywhere but the
-repo) and turns them into **rounded-down floors**:
+`tools/store-metadata/refresh_numbers.py` reads the **public counters on production** - the homepage (`/en`) and the
+puzzle database as a guest sees it (`/en/puzzle`), two plain GETs, no database, no headless browser, nothing written
+anywhere but the repo - and turns them into **rounded-down floors**. Never the homepage's "puzzles solved": it counts
+every member of a pair or team (632,230 on 2026-12-13, when 605,670 solve times were recorded):
 
-| Counter (`numbers.json`) | Homepage label | Floor step | Example |
+| Counter (`numbers.json`) | Label | Floor step | Example |
 |---|---|---|---|
 | `solve_times` | "recorded solve times" | 10,000 | 593,822 → 590,000 |
 | `puzzles` | "puzzles" (before "brands") | 5,000 | 46,652 → 45,000 |
@@ -81,10 +82,11 @@ python3 tools/store-metadata/check.py                      # lengths and banned 
 
 - Without `--check` it always writes `checked_on` into `numbers.json`, also when nothing changed - commit that too (it
   is what the 35-day warning reads).
-- It **fails closed** and writes nothing when the homepage does not answer 200, a counter's wording changed (fix the
-  regex in `COUNTERS`), or a counter is below the published floor (a parse slip or removed data - look by hand).
+- It **fails closed** and writes nothing when a page does not answer 200, a counter's wording changed (fix the
+  regex in `COUNTERS`), or a counter is below the published floor or more than twice it (a parse slip - look by hand).
 - If the GitHub runner cannot read the homepage (the bot protection may block datacenter IPs), the monthly job fails
-  with "could not be read" - run the script from a Mac instead.
+  with "could not be read" - run the script from a Mac instead. Refused there too (403): save both pages from a
+  signed-out browser and run it with `--html home.html puzzle.html` - never work around the bot protection.
 - When `solve_times` changed, frame `09-solve-times` must be re-rendered in every locale of both stores (step 3).
   The other counters appear only in texts.
 

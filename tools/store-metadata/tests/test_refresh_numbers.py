@@ -27,9 +27,12 @@ COPIED = [
 
 
 def homepage(solve_times: int, puzzles: int, puzzlers: int, brands: int) -> str:
-    return (f"<html><body><div><strong>{solve_times:,}</strong> recorded solve times</div>"
-            f"<div><strong>{puzzles:,}</strong> puzzles</div><div><strong>{brands:,}</strong> brands</div>"
-            f"<div><strong>{puzzlers:,}</strong> puzzlers worldwide</div></body></html>")
+    """The homepage's counters (label first, then the number) and the puzzle database's numbers, one after the other."""
+    return (f"<html><body><dl><dt>puzzles solved</dt><dd>{solve_times + 25_000:,}</dd><dt>hours spent puzzling</dt>"
+            f"<dd>715,746</dd><dt>puzzlers worldwide</dt><dd>{puzzlers:,}</dd></dl><p>See what everyone is puzzling</p></body></html>\n"
+            f"<html><body><div><strong>{puzzles}</strong> puzzles</div><div><strong>{brands}</strong> brands</div>"
+            f"<div><strong>31285</strong> puzzles with an EAN barcode</div>"
+            f"<div><strong>{solve_times:,}</strong> recorded solve times</div></body></html>")
 
 
 class RepoCopy(unittest.TestCase):
@@ -116,6 +119,19 @@ class RefreshEndToEnd(RepoCopy):
         with self.assertRaises(SystemExit):
             self.run_main("--html", str(page))
         self.assertEqual(before, rn.NUMBERS.read_text())
+
+    def test_a_counter_that_doubled_writes_nothing(self) -> None:
+        page = self.tmp / "home.html"
+        p = self.published
+        page.write_text(homepage(p["solve_times"], p["puzzles"], p["puzzlers"] * 60, p["brands"]), "utf-8")
+        before = rn.NUMBERS.read_text()
+        with self.assertRaises(SystemExit):
+            self.run_main("--html", str(page))
+        self.assertEqual(before, rn.NUMBERS.read_text())
+
+    def test_the_hours_next_to_the_puzzlers_are_not_read(self) -> None:
+        p = self.published
+        self.assertEqual(p, rn.read_counters(rn.page_text(homepage(**p))))
 
     def test_check_reports_without_writing(self) -> None:
         page = self.tmp / "home.html"

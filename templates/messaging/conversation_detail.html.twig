@@ -21,7 +21,7 @@
      data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
      data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}">
     <div class="card-header conversation-header d-flex align-items-center gap-2">
-        <a href="{{ back_url }}" class="conversation-back btn btn-sm btn-outline-secondary d-inline-flex align-items-center flex-shrink-0" title="{{ back_title }}">
+        <a href="{{ back_url }}" class="conversation-back web-back btn btn-sm btn-outline-secondary d-inline-flex align-items-center flex-shrink-0" title="{{ back_title }}">
             <i class="ci-arrow-left" aria-hidden="true"></i>
             <span class="conversation-back-label text-truncate ms-1">{{ back_title }}</span>
         </a>

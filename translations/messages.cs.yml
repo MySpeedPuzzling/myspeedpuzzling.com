@@ -63,6 +63,7 @@
   "wjpc_edition": "WJPC %year%"
   "puzzle_add": "Přidat puzzle"
   "puzzle_tracker_app": "Puzzle tracker aplikace"
+  "get_app": "Stáhnout aplikaci"
   "guides": "Průvodce speed puzzlingem"
   "wjpc": "Mistrovství světa ve skládání puzzle"
   "methodology": "Metodika obtížnosti a ratingu"
@@ -3072,7 +3073,7 @@ recap_progress:
     <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Abychom zjistili, jestli máte hráčský účet i u WJPF, pošleme WJPF vaši e-mailovou adresu. Pokud u nich existuje hráčský účet se stejnou adresou, obě strany si uloží hráčský identifikátor té druhé, takže obě platformy vědí, že oba účty patří stejnému hráči. Účty si můžete propojit i sami ze svého účtu u WJPF.</p>
     <h2>12. Statistiky používání, logy a hlášení chyb</h2>
     <ul>
-        <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli na webu aktivní jako přihlášení, abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem.</li>
+        <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli aktivní jako přihlášení a jestli to bylo v naší aplikaci pro iOS či Android, nebo na webu (na iPhonu či iPadu, na zařízení s Androidem, nebo na počítači), abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem. Po dobu existence vašeho účtu si také pamatujeme, kde z těchto míst jste ho vytvořili, odkdy a v jaké verzi používáte naše aplikace a odkud z nich byly přidány vaše výsledky.</li>
         <li><strong>Serverové logy:</strong> naše servery zaznamenávají technické údaje o požadavcích (například IP adresu, adresu stránky a identifikaci prohlížeče), abychom udrželi službu v chodu a v bezpečí. Logy se mažou po 30 dnech.</li>
         <li><strong>Hlášení chyb:</strong> když se něco pokazí, odešlou se podrobnosti o chybě – mohou obsahovat IP adresu, identifikátor vašeho účtu a údaje z požadavku, který selhal – do služby Sentry, která nám pomáhá chyby najít a opravit.</li>
         <li><strong>Google Analytics:</strong> pomocí Google Analytics sledujeme, kolik lidí web navštěvuje a které stránky používají. Načte se až poté, co se stránkou začnete pracovat, a ukládá do vašeho prohlížeče cookies (viz bod 14). Zablokovat ho můžete blokátorem reklam či sledování nebo <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">doplňkem prohlížeče od Googlu</a>.</li>
@@ -3230,7 +3231,7 @@ recap_progress:
     <p>Světová federace skládání puzzle (World Jigsaw Puzzle Federation, WJPF, worldjigsawpuzzle.org) spravuje mezinárodní databázi hráčů, která se používá pro oficiální soutěže. Abychom zjistili, jestli máte hráčský účet i u WJPF, pošleme WJPF vaši e-mailovou adresu. Pokud u nich existuje hráčský účet se stejnou adresou, obě strany si uloží hráčský identifikátor té druhé, takže obě platformy vědí, že oba účty patří stejnému hráči. Účty si můžete propojit i sami ze svého účtu u WJPF.</p>
     <h2>12. Statistiky používání, logy a hlášení chyb</h2>
     <ul>
-        <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli na webu aktivní jako přihlášení, abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem.</li>
+        <li><strong>Aktivita:</strong> zaznamenáváme, ve které dny jste byli aktivní jako přihlášení a jestli to bylo v naší aplikaci pro iOS či Android, nebo na webu (na iPhonu či iPadu, na zařízení s Androidem, nebo na počítači), abychom rozuměli tomu, jak se platforma používá. Tyto záznamy se mažou po 24 měsících, případně okamžitě spolu s vaším účtem. Po dobu existence vašeho účtu si také pamatujeme, kde z těchto míst jste ho vytvořili, odkdy a v jaké verzi používáte naše aplikace a odkud z nich byly přidány vaše výsledky.</li>
         <li><strong>Serverové logy:</strong> naše servery zaznamenávají technické údaje o požadavcích (například IP adresu, adresu stránky a identifikaci prohlížeče), abychom udrželi službu v chodu a v bezpečí. Logy se mažou po 30 dnech.</li>
         <li><strong>Hlášení chyb:</strong> když se něco pokazí, odešlou se podrobnosti o chybě – mohou obsahovat IP adresu, identifikátor vašeho účtu a údaje z požadavku, který selhal – do služby Sentry, která nám pomáhá chyby najít a opravit. Aplikace pro iOS a Android tam hlásí také pády, zamrznutí a obrazovky, které se nenačtou: co se pokazilo, model telefonu, verzi systému a aplikace a jaké druhy obrazovek byly předtím otevřené. Takové hlášení nese náhodné číslo instalace aplikace, nikdy váš účet, jméno ani e-mail, a IP adresa se s ním neukládá.</li>
         <li><strong>Hledání:</strong> zaznamenáváme, co se píše do hledání na webu a do hledání puzzle, spolu s časem, jazykem, počtem výsledků, tím, zda byl dotyčný přihlášený a zda hledal na webu, nebo v aplikaci – nikdy ne, kdo hledal. Pomáhá nám to hledání zlepšovat. Tyto záznamy mažeme po 90 dnech, jejich kopie pro naše vlastní modely nejpozději po 12 měsících (bod 23).</li>
@@ -4058,6 +4059,106 @@ recap_progress:
   "rotate_right": "Otočit doprava"
   "apply": "Použít"
 "admin":
+  "apps":
+    "store":
+      "title": "Stažení z obchodů"
+      "intro": "Co hlásí Apple a Google, o 2 až 7 dní později. Smazání počítá Apple jen u lidí, kteří sdílejí analytiku."
+      "store_installs": "Poprvé nainstalováno"
+      "store_redownloads": "Staženo znovu"
+      "store_uninstalls": "Odinstalováno"
+      "store_page_views": "Zobrazili stránku v obchodě"
+      "rating": "Průměrné hodnocení"
+      "campaigns": "Instalace z našich odkazů"
+    "title": "Aplikace a web"
+    "period": "Období"
+    "days": "%days% dní"
+    "intro": "Od %from% do %to%, dny v UTC. Testovací účty obchodů se nepočítají."
+    "before_launch": "Aplikace ještě nejsou veřejné. Čísla z aplikací jsou od testerů."
+    "nothing_yet": "Zatím nic."
+    "players": "Hráči"
+    "together": "Celkem"
+    "where": "Kde"
+    "total":
+      "players": "Noví hráči v aplikacích"
+      "moved": "Přišli z webu"
+      "members": "Členové v první den v aplikaci"
+      "sign_ups": "Registrace v aplikacích / všechny"
+      "memberships": "Členství zahájená hráči s aplikací / všechna"
+    "type":
+      "new": "Nový účet"
+      "free": "Hráč bez členství"
+      "trial": "Zkušební období"
+      "paid": "Platící člen"
+      "granted": "Člen bez předplatného"
+      "unknown": "Nezaznamenáno"
+    "device":
+      "ios_app": "Aplikace iOS"
+      "android_app": "Aplikace Android"
+      "web_ios": "Web na iPhonu"
+      "web_android": "Web na Androidu"
+      "web_computer": "Web na počítači"
+      "web": "Web"
+      "unknown": "Nezaznamenáno"
+    "biller":
+      "stripe": "Stripe (web)"
+      "app_store": "App Store"
+      "google_play": "Google Play"
+      "unknown": "Nezaznamenáno nebo testovací nákup"
+    "new_players":
+      "title": "Noví hráči v aplikacích po dnech"
+      "intro": "První den, kdy byl hráč přihlášený v aplikaci, a kým ten den byl. Obchody neříkají, kdo si ji stáhl."
+      "type": "Kdo"
+    "active":
+      "title": "Aktivní hráči"
+      "intro": "Přihlášení hráči po dnech. Kdo použil web i aplikaci, je v obou čarách."
+      "used": "Používali v období"
+      "paying": "Platící členové"
+      "web": "Jen web"
+      "app": "Jen aplikaci"
+      "both": "Web i aplikaci"
+    "sign_ups":
+      "title": "Registrace"
+      "intro": "Kde účet vznikl. Většina iPadů na webu se počítá jako počítač."
+    "membership":
+      "title": "Placená členství"
+      "intro": "Kdo účtuje členství, které v období začalo nebo skončilo. Konec se ukáže až po týdnu."
+      "billed_by": "Účtuje"
+      "started": "Začalo"
+      "had_app": "Už měli aplikaci"
+      "moved": "Z toho přišli z webu"
+      "changed": "Přešli odjinud"
+      "ended": "Skončilo"
+      "page_title": "Otevřeli stránku členství"
+      "page_intro": "Každý hráč jednou za den a zařízení."
+      "member": "Člen nebo zkušební období"
+      "not_member": "Není člen"
+    "retention":
+      "title": "Kdo u aplikace zůstává"
+      "intro": "Podíl hráčů, kteří aplikaci otevírají i tolik dní po prvním dni. Počítají se jen hráči, kteří ji tak dlouho mají."
+      "app": "Aplikace"
+      "day_1": "1 den"
+      "day_7": "7 dní"
+      "day_30": "30 dní"
+    "comparison":
+      "title": "Před aplikací a s ní"
+      "intro": "Stejní hráči %days% dní před prvním dnem v aplikaci a po něm."
+      "empty": "Nikdo, kdo přišel z webu, ještě nemá aplikaci %days% dní."
+      "per_player": "Průměr na hráče"
+      "before": "Před"
+      "after": "Po"
+      "active_days": "Aktivní dny"
+      "results": "Přidané výsledky"
+    "results":
+      "title": "Výsledky podle místa přidání"
+      "intro": "Výsledky uložené přes formulář. API a importy se nepočítají."
+      "count": "Výsledky"
+    "other":
+      "title": "Oznámení, hosté a odkazy"
+      "intro": "Otevření hosty a kliknutí na odkazy počítají návštěvy, ne lidi."
+      "push_players": "Hráči v aplikaci se zapnutými oznámeními"
+      "push_opened": "Otevřená / odeslaná oznámení"
+      "guest_opens": "Otevřeno bez přihlášení"
+      "clicks": "Kliknutí na odkaz na aplikaci"
   "free_trial":
     "title": "Zkušební období a oznamovací okna"
     "intro": "Kolika hráčům se zobrazilo které oznamovací okno a co se stalo se zkušebními obdobími."
@@ -4471,6 +4572,8 @@ puzzle_tracker_app:
         lead: "Sledujte svou sbírku puzzle, zaznamenávejte časy skládání a spojte se s tisíci milovníky puzzle. Ať už skládáte pro relaxaci nebo na rychlost, MySpeedPuzzling je váš kompletní puzzle společník."
         cta_start: "Začněte zdarma"
         cta_features: "Zobrazit funkce"
+        ios_app: "Aplikace pro iPhone"
+        android_app: "Aplikace pro Android"
         trust_free: "Zdarma"
         trust_community: "Aktivní komunita"
         trust_platforms: "Funguje na jakémkoli zařízení"

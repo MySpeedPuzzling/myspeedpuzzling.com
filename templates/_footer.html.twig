@@ -51,6 +51,12 @@
             <h2 class="footer-heading">MySpeedPuzzling</h2>
             <ul class="footer-links">
                 <li><a href="{{ path('puzzle_tracker_app') }}">{{ 'footer.puzzle_tracker_app'|trans }}</a></li>
+                {%- if apps_are_public() %}
+
+                    {# Once both apps are in the stores (docs/features/activity-analytics.md "Links to the apps"); no Turbo: it leaves the site, and a prefetch would count as a click #}
+                    <li><a rel="nofollow" data-turbo="false" href="{{ path('get_app', {from: 'footer'}) }}">{{ 'footer.get_app'|trans }}</a></li>
+                {%- endif %}
+
                 <li><a rel="nofollow" href="{{ path('membership') }}">{{ 'menu.membership'|trans }}</a></li>
                 <li><a href="{{ path('feature_requests') }}">{{ 'menu.feature_requests'|trans }}</a></li>
                 <li><a rel="nofollow" href="{{ path('puzzles_needing_improvement') }}">{{ 'puzzles_needing_improvement.footer_link'|trans }}</a></li>

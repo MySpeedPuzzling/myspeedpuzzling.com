@@ -185,6 +185,37 @@
   display: none;
 }
 
+// A field with its own icon at the end (`pe-5` + the icon, e.g. an event's date): the × stands before the icon
+.date-picker-clear--before-icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 2.5rem;
+  z-index: 5; // over a focused input in an .input-group, like its icon
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $text-muted;
+  font-size: .75rem;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: $body-color;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.form-control.pe-5:has(+ .date-picker-clear--before-icon:not([hidden])) {
+  padding-inline-end: 4.5rem !important; // `pe-5` is !important too
+}
+
 // A Live Component's date box keyed by its values (templates: `.date-picker-keyed` around the data-live-ignore box) - a
 // plain block, never `display: contents` (after a <legend> it is what Bootstrap's `legend + * { clear: left }` clears)
 .date-picker-keyed {

@@ -99,8 +99,7 @@ final class EditCompetitionController extends AbstractController
         ) : null;
 
         $formData = CompetitionFormData::fromCompetition($competition);
-        $originalSlug = $competition->slug;
-        $formData->slug = $originalSlug;
+        $formData->slug = $competition->slug;
         $currentOrganizationId = $formData->organizationId;
         // Editors have a player profile
         $playerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
@@ -196,8 +195,8 @@ final class EditCompetitionController extends AbstractController
 
                     // A date of a series: back to where it was opened, else to the series' dates - the next one is there
                     if ($seriesId !== null) {
-                        // The page it was opened from may be the edition's own - gone with a changed address
-                        $return = $slug === $originalSlug ? ReturnUrl::tryFrom($request->query->getString('return')) : null;
+                        // The page it was opened from may be the edition's own - gone with a changed address (null = unchanged)
+                        $return = $slug === null ? ReturnUrl::tryFrom($request->query->getString('return')) : null;
 
                         if ($return !== null) {
                             return $this->redirect($return->path);

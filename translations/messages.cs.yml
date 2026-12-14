@@ -4588,6 +4588,7 @@ puzzle_tracker_app:
         cta_features: "Zobrazit funkce"
         ios_app: "Aplikace pro iPhone"
         android_app: "Aplikace pro Android"
+        android_soon: "Aplikace pro Android už brzy"
         trust_free: "Zdarma"
         trust_community: "Aktivní komunita"
         trust_platforms: "Funguje na jakémkoli zařízení"

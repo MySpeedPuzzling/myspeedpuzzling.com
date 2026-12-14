@@ -340,7 +340,7 @@ progress: `STATUS.md` there.
   words), numbers = rounded-down floors of the homepage counters kept by `tools/store-metadata/refresh_numbers.py`
   (monthly + before a release; `--verify` = same numbers in every locale; never type a number by hand in another
   format). Upload only through `.github/workflows/store-listings.yml` (dry-run first; App Store between versions =
-  promotional text only, everything else with a version; never submits, never creates a version; Play inert until
+  promotional text only, everything else with a version; never submits, never creates a version; Play needs
   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`).
 - **Camera + microphone in the web view** (2026-12-03, STATUS "Stream: legal-code"): the online competition's page and
   studio run inside the app and use getUserMedia. iOS: `UIController` grants capture to our host, permission texts in

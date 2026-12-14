@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\AppAnalytics;
 
 use SpeedPuzzling\Web\Value\AppLinkSource;
 use SpeedPuzzling\Web\Value\ClientDevice;
+use SpeedPuzzling\Web\Value\Platform;
 
 /**
  * The apps' store pages with the place the link stands in as the campaign, so the stores' own reports say how many
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Value\ClientDevice;
 readonly class StoreLinks
 {
     public function __construct(
+        private AppLaunch $appLaunch,
         private string $appStoreAppId,
         // The provider token of App Store Connect (App Analytics -> Campaigns); without it Apple ignores `ct`
         private string $appStoreProviderToken,
@@ -23,7 +25,7 @@ readonly class StoreLinks
     }
 
     /**
-     * Null on a computer (there is no one store to send it to) and for an app that is not configured.
+     * Null on a computer (there is no one store to send it to) and for an app that is not public or not configured.
      */
     public function forDevice(ClientDevice $device, AppLinkSource $source): null|string
     {
@@ -36,7 +38,7 @@ readonly class StoreLinks
 
     public function appStore(AppLinkSource $source): null|string
     {
-        if ($this->appStoreAppId === '') {
+        if ($this->appStoreAppId === '' || $this->appLaunch->isPublic(Platform::Ios) === false) {
             return null;
         }
 
@@ -47,7 +49,7 @@ readonly class StoreLinks
 
     public function googlePlay(AppLinkSource $source): null|string
     {
-        if ($this->googlePlayPackageName === '') {
+        if ($this->googlePlayPackageName === '' || $this->appLaunch->isPublic(Platform::Android) === false) {
             return null;
         }
 

@@ -86,10 +86,33 @@ final class GetAppControllerTest extends WebTestCase
         self::assertSelectorNotExists('a[href^="/get-app"]');
     }
 
-    private static function launch(KernelBrowser $browser): void
+    public function testOnlyTheIphoneAppIsOut(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::launch($browser, android: '');
+
+        $browser->request('GET', '/get-app?from=newsletter', server: ['HTTP_USER_AGENT' => self::IPHONE]);
+        self::assertStringStartsWith('https://apps.apple.com/app/id6700000001?', self::location($browser));
+
+        // Google Play has no page of the app yet: our own page, also for a link that names the store
+        $browser->request('GET', '/get-app?from=newsletter', server: ['HTTP_USER_AGENT' => self::ANDROID_PHONE]);
+        self::assertStringEndsWith('/puzzle-tracker-app', self::location($browser));
+        $browser->request('GET', '/get-app?from=newsletter&store=android', server: ['HTTP_USER_AGENT' => self::COMPUTER]);
+        self::assertStringEndsWith('/puzzle-tracker-app', self::location($browser));
+
+        $browser->request('GET', '/en/puzzle-tracker-app', server: ['HTTP_USER_AGENT' => self::ANDROID_PHONE]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, 'a[href="/get-app?from=footer"]');
+        self::assertSelectorCount(1, 'a[href^="/get-app?from=app_page"]');
+        self::assertSelectorExists('a[href="/get-app?from=app_page&store=ios"]');
+        self::assertStringContainsString('The Android app is coming soon', $browser->getCrawler()->filter('main')->text());
+    }
+
+    private static function launch(KernelBrowser $browser, string $android = '2020-01-01'): void
     {
         $container = $browser->getContainer();
-        $container->set(AppLaunch::class, new AppLaunch($container->get(ClockInterface::class), '2020-01-01'));
+        $container->set(AppLaunch::class, new AppLaunch($container->get(ClockInterface::class), '2020-01-01', $android));
     }
 
     private static function location(KernelBrowser $browser): string

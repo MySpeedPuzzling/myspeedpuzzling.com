@@ -22,7 +22,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * stands (AppLinkSource) - counted here as a click and passed to the store as the campaign. `?store=ios|android` names
  * the store, for a link that says which app it is.
  *
- * Until the apps are public (AppLaunch) and inside the apps it always leads to the page, uncounted.
+ * An app that is not in its store yet (AppLaunch) leads to the page, the click still counts - it says who waits for it.
+ * Before the first app is public, and inside the apps, it always leads to the page, uncounted.
  */
 final class GetAppController extends AbstractController
 {
@@ -39,7 +40,7 @@ final class GetAppController extends AbstractController
         $source = AppLinkSource::fromQuery($request->query->get('from'));
         $storeUrl = null;
 
-        if ($this->appLaunch->isPublic() && $device->platform()->isNativeApp() === false) {
+        if ($this->appLaunch->firstDay() !== null && $device->platform()->isNativeApp() === false) {
             AppMetricSubscriber::note($request, AppMetric::GetAppClick, $source->value);
             $storeUrl = match ($request->query->get('store')) {
                 'ios' => $this->storeLinks->appStore($source),

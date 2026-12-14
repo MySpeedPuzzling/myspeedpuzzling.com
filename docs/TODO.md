@@ -26,7 +26,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] 2026-12-14: is `also_web` of Android app players no longer everybody (first clean day after #840)?
 - [x] Store numbers, set up 2026-12-14: Apple's reports ordered, the "Sales and Reports" key and the Google bucket in Infisical
 - [ ] Store numbers: Google answered 403 right after the permission was given (it may take a day) - does the 09:18 import read both stores by 2026-12-16? Then compare one day with both consoles
-- [ ] Launch day: `APPS_PUBLIC_SINCE` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
+- [ ] Each app's launch day: `APP_PUBLIC_SINCE_IOS` / `APP_PUBLIC_SINCE_ANDROID` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
 

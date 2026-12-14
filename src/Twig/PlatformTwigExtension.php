@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Value\Platform;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -33,8 +34,9 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
             new TwigFunction('sells_membership', $this->platformDetector->sellsMembership(...)),
-            // Are both apps public in the stores - may the website link to them (path('get_app'), web only)?
-            new TwigFunction('apps_are_public', $this->appLaunch->isPublic(...)),
+            // Is the app in its store - may the website link to it (path('get_app'), web only)?
+            new TwigFunction('ios_app_is_public', fn (): bool => $this->appLaunch->isPublic(Platform::Ios)),
+            new TwigFunction('android_app_is_public', fn (): bool => $this->appLaunch->isPublic(Platform::Android)),
         ];
     }
 }

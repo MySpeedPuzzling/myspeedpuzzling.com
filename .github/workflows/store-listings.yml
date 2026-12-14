@@ -244,18 +244,17 @@ jobs:
             PLAY_HOLD: ${{ inputs.play_hold_for_console }}
         steps:
             -   uses: actions/checkout@v7
-            # Inert until the Play service account exists (runbook "Setup"): `secrets` cannot be read in a job-level if
+            # A run without the key must not look like a success (it did on 2026-12-14)
             -   name: Play service account present?
                 id: key
                 env:
-                    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
                 run: |
                     if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
-                        echo "::notice::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not set in the play environment - nothing to do (updating-listings.md \"Setup\")"
-                        echo "ready=false" >> "$GITHUB_OUTPUT"
-                    else
-                        echo "ready=true" >> "$GITHUB_OUTPUT"
+                        echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON / PLAY_SERVICE_ACCOUNT_JSON is not set in the play environment - nothing to do (updating-listings.md \"Setup\")"
+                        exit 1
                     fi
+                    echo "ready=true" >> "$GITHUB_OUTPUT"
             # Pinned to a commit (v1.338.0, 2026-11-06): it runs in a job that holds the Play service account key
             -   if: steps.key.outputs.ready == 'true'
                 uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
@@ -270,7 +269,7 @@ jobs:
             -   name: Store vs repo (download, read-only)
                 if: steps.key.outputs.ready == 'true'
                 env:
-                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
                 run: |
                     bundle exec fastlane supply init --package_name com.myspeedpuzzling.app --track "$PLAY_TRACK" \
                         --metadata_path "$RUNNER_TEMP/play-now"
@@ -280,7 +279,7 @@ jobs:
             -   name: Listing ${{ inputs.mode == 'upload' && 'upload' || 'validation' }}
                 if: steps.key.outputs.ready == 'true'
                 env:
-                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+                    SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
                 run: |
                     skip_art=true
                     [ "$ARTWORK" = true ] && skip_art=false

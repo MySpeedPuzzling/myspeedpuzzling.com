@@ -4579,6 +4579,7 @@ puzzle_tracker_app:
         cta_features: "Voir les fonctionnalités"
         ios_app: "Application iPhone"
         android_app: "Application Android"
+        android_soon: "L'application Android arrive bientôt"
         trust_free: "Gratuit"
         trust_community: "Communauté active"
         trust_platforms: "Fonctionne sur tous les appareils"

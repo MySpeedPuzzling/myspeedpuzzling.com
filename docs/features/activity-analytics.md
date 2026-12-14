@@ -83,7 +83,7 @@ A controller calls `AppMetricSubscriber::note($request, …)`, the subscriber co
 One address for "the app" everywhere outside the stores: an iPhone goes to the App Store, an Android phone to Google Play, a computer to the Puzzle Tracker App page. `?from=` says where the link stands - a case of `AppLinkSource`, never free text - and reaches the store as the campaign (Apple `pt` + `ct`, Google `referrer` with `utm_campaign`), so the stores report **installs** per place. Our own clicks include unmarked robots: trust the stores' numbers. `?store=ios|android` names the store.
 
 - Newsletter: `https://myspeedpuzzling.com/get-app?from=newsletter`; Instagram, Facebook, Discord, `event`, `qr`, `email` likewise.
-- **Off until the apps are public**: `APPS_PUBLIC_SINCE` (`docs/features/feature_flags.md`). Until then it leads everybody to the page, and the footer link and the two buttons on the Puzzle Tracker App page (web only) are hidden.
+- **Off until the app is public, each store on its own**: `APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID` (`docs/features/feature_flags.md`). An app that is not out yet leads to the page (once the other one is out the click counts: who waits for it); before both, it leads everybody there uncounted, and the footer link and the two buttons on the Puzzle Tracker App page (web only) are hidden.
 - Apple ignores `ct` without the provider token: App Store Connect → App Analytics → Campaigns, once the app has data → `APP_STORE_PROVIDER_TOKEN`.
 
 ## Store numbers (`ImportStoreStatistics`)
@@ -114,7 +114,7 @@ What only the stores know - who downloaded the app without signing in - read dai
 
 Admins only, aggregates only (`GetAppStatistics`), 30 / 90 / 365 UTC days: new app players by who they were, active players web / app / both and how many pay, sign-ups by device, memberships started / ended / moved by who bills them and whether the player had an app by then, opens of the membership page, retention, results by device, notifications, guest opens and link clicks.
 
-- Never from before `APPS_PUBLIC_SINCE` once that day has come: the testers are no app users. The stores' review accounts (`app-review%@myspeedpuzzling.com`, `play-review@`) never count.
+- Never from before the first app's launch day once it has come: the testers are no app users. While only the iPhone app is out, the Android numbers are still the testers'. The stores' review accounts (`app-review%@myspeedpuzzling.com`, `play-review@`) never count.
 - **Retention** = of the players whose first app day is at least N days ago, those seen in that app N or more days after it.
 - **Before and after the app** compares the same players (28 days each way). App players against web players would only show that keen players take the app.
 - Membership starts and ends are runs of paid `membership_day` rows; a gap up to 7 days is one run, so an end shows up a week later. The table begins on 2026-12-11.

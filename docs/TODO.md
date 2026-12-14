@@ -26,7 +26,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] 2026-12-14: is `also_web` of Android app players no longer everybody (first clean day after #840)?
 - [x] Store numbers, set up 2026-12-14: Apple's reports ordered, the "Sales and Reports" key and the Google bucket in Infisical
 - [ ] Store numbers: Google answered 403 right after the permission was given (it may take a day) - does the 09:18 import read both stores by 2026-12-16? Then compare one day with both consoles
-- [ ] Each app's launch day: `APP_PUBLIC_SINCE_IOS` / `APP_PUBLIC_SINCE_ANDROID` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
+- [x] iOS launch day 2026-12-14: `APP_PUBLIC_SINCE_IOS` on lily, the iPhone link leads to the App Store, buttons on the Puzzle Tracker App page
+- [ ] Android launch day: `APP_PUBLIC_SINCE_ANDROID` on lily, then one look at `/admin/apps` and at `/get-app?from=footer` on both phones
+- [ ] "Puzzle Tracker" in the App Store search: our place in us, gb, cz, de once a week (2026-12-14, release day: cz 58th, others not in the list yet); App Store 1.0.1 carries the new names
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
 

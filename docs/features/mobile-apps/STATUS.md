@@ -4,6 +4,13 @@ The record of progress. Decisions and phases: [README.md](README.md).
 
 ## Road to launch (reconciled 2026-12-07 - read this first)
 
+**iOS is out: released on the App Store 2026-12-14** (1.0, build 1340, 174 countries), Android follows alone once Google
+grants production access (asked for about 2026-12-17) - Jan, the same evening: waiting for a joint launch would cost
+players. Done with it: website links for iPhones (`APP_PUBLIC_SINCE_IOS`), Apple's Production test notification,
+Streamlined Purchasing off, `store:reconcile` for both stores, the Google Play store page uploaded and in Google's review.
+Next: **1.0.1** - the name "MySpeedPuzzling Puzzle Tracker" in every language but Japanese and the store's rating window
+([review-prompt.md](review-prompt.md)).
+
 Target: **both stores live Tue 2027-01-12**. Jan's rule (2026-12-02): testers are invited only **after Jan's own
 review round**, which comes when **all implementation is finished**; that round is **visual feedback only, no new
 features**. The store screenshots are captured **after** the visual fixes (they must show the final UI).
@@ -24,7 +31,7 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [x] CI caching/reliability #528, store-listing runbook + metadata upload workflow #529 (squash-pushed as 9e34106f0), CI docs #534 merged
 - [x] Production secrets in Infisical (prod + sandbox): `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON` and the store billing ones (billing-runbook.md)
 - [ ] lily: sandbox `.well-known` passthrough (not confirmed in the 2026-12-03 reconcile)
-- [x] lily: `/webhooks/` router without the bot-blocker, `myspeedpuzzling:store:reconcile` cron - **the cron is paused until the App Store release** by the marker file `store-reconcile.off-until-launch` (Apple's production API refuses the key before the app is live)
+- [x] lily: `/webhooks/` router without the bot-blocker, `myspeedpuzzling:store:reconcile` cron (both stores since 2026-12-14) - it was paused until the App Store release (Apple's production API refuses the key before the app is live)
 - [x] Store consoles configured on both stores: Play subscription `membership` (monthly/yearly, trial offer, prices incl. £5/£50) + RTDN Pub/Sub (project `myspeedpuzzling-a161d`); App Store Connect subscription group + products + intro offer + Server Notifications V2 URLs (billing-runbook.md "As configured")
 - [x] Fresh builds with everything: TestFlight (run 47012322325) + Play internal (run 47012326722)
 - [x] `LEGAL_TEXTS_V2=1` live on production (legal V2, review fixes #536)
@@ -36,8 +43,8 @@ features**. The store screenshots are captured **after** the visual fixes (they 
   e-mailed deletion link opens the app (AASA from the server; the Android filter needs the next build), a link of
   another account asks first - account-deletion.md "In the apps, and a link of another account". Device check: tap the
   link in Mail / Gmail, delete a throwaway account in the app, see the goodbye page and the other tabs signed out
-- [ ] App Store: **Streamlined Purchasing OFF** once 1.0 is approved (billing-runbook.md Apple step 12)
-- [ ] App Store: re-run Apple's **Production test notification** after the release (it answered 401 before the app was live) and lift the reconcile pause
+- [x] App Store: **Streamlined Purchasing OFF** once 1.0 is approved (billing-runbook.md Apple step 12)
+- [x] App Store: re-run Apple's **Production test notification** after the release (it answered 401 before the app was live) and lift the reconcile pause
 
 **2. Jan's review round** - **done 2026-12-04 → 12-07** (feedback F1-F26 in many rounds, all merged and live;
 builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). Still open from it: the 4th tab (Jan considers a
